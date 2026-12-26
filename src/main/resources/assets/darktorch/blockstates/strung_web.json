@@ -1,0 +1,624 @@
+{
+ "variants": {
+  "fire=0": [
+   {
+    "model": "darktorch:block/abyss/strung_web",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=1": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=2": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=3": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=4": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=5": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=6": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=7": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=8": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ],
+  "fire=9": [
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 0,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_1",
+    "y": 270,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/strung_web_burning_2",
+    "y": 270,
+    "weight": 3
+   }
+  ]
+ }
+}

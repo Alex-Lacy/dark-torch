@@ -5,6 +5,7 @@ import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Moon;
 import darktorch.abyss.MoonBlock;
+import darktorch.abyss.Windmill;
 import darktorch.abyss.Yesod;
 import darktorch.abyss.kin.QuietBeasts;
 import darktorch.abyss.mob.Blows;
@@ -56,9 +57,14 @@ public class MillGiant extends Fight<MillGiant.Act> {
     /** The hill under it, when it's a mill. */
     public static final int MOUND = 2;
     public static final int RISE = 68, POLE = 19, CHAFF = 30, WIND = 100, SIT = 43, SAT = 123, UP = 148, SHRUG = 36, WAKE = 60, FLOUR = 31, PALM = 22, MOW = 41, SWEEP = 28, FALL = 120;
-    private static final double ARM = 7.75, HIGH = 9.5, CAP = 20.4, ALONG = 5.2;
+    /** How big its drawing is, how far over it bows, and how far down it lets itself, in the drawing's own measure. */
+    public static final double SIZE = 1.5;
+    public static final float BENDS = 30, SINKS = 41.6f;
+    private static final double PX = SIZE / 16;
+    /** Its sails, its hips, the top of its cap, where its sails touch the ground when it bows, and where they go round when it mows. */
+    private static final double ARM = 79 * PX, HIGH = 72 * PX, CAP = 203 * PX, ALONG = 5, MOWN = 13.6;
 
-    private static final EntityDataAccessor<Float> ANGLE = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.FLOAT), BOW = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> ANGLE = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.FLOAT), BOW = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.FLOAT), HILL = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> CLOTH = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.BOOLEAN), OPEN = SynchedEntityData.defineId(MillGiant.class, EntityDataSerializers.BOOLEAN);
 
     /** Its hands, in the order they pass somebody along. */
@@ -74,6 +80,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
     private @Nullable Act last;
     private int rest, flips = -1, came;
     private boolean twice;
+    private double sunk;
     private Vec3 aim = Vec3.ZERO;
 
     // ---- Client only ----
@@ -88,7 +95,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(ANGLE, 45f).define(BOW, 0f).define(CLOTH, true).define(OPEN, true);
+        builder.define(ANGLE, 45f).define(BOW, 0f).define(HILL, 0f).define(CLOTH, true).define(OPEN, true);
     }
 
     @Override
@@ -112,6 +119,11 @@ public class MillGiant extends Fight<MillGiant.Act> {
         return entityData.get(BOW);
     }
 
+    /** How far up its hill it is. */
+    public float up() {
+        return entityData.get(HILL);
+    }
+
     public boolean cloth() {
         return entityData.get(CLOTH);
     }
@@ -128,7 +140,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
     @Override
     protected AABB makeBoundingBox(Vec3 at) {
         double from = legs != null && !low() ? HIGH - 0.5 : 0;
-        return new AABB(at.x - 3.6, at.y + from, at.z - 3.6, at.x + 3.6, at.y + from + 10.5, at.z + 3.6);
+        return new AABB(at.x - 3.9, at.y + from, at.z - 3.9, at.x + 3.9, at.y + from + 12, at.z + 3.9);
     }
 
     // ---- The hill ----
@@ -192,6 +204,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
 
     private void stays() {
         setPos(getX(), floor(position()), getZ());
+        entityData.set(HILL, (float) (getY() - flat()));
     }
 
     // ---- Its sails ----
@@ -202,17 +215,28 @@ public class MillGiant extends Fight<MillGiant.Act> {
     }
 
     private double lean() {
-        return Math.toRadians((act() == Act.MOWS ? 72 : 24) * bow() + (form() > 0 ? 12 * (1 - bow()) : 0));
+        return Math.toRadians(BENDS * bow());
     }
 
     private double sinks() {
-        return 71 * 2 / 16.0 * (act() == Act.MOWS ? 0.3 : 0.55) * bow() + (low() ? 71 / 8.0 : 0);
+        return low() ? HIGH : SINKS * PX * bow();
     }
 
     /** Where they go round. It leans, and lets itself down, to bring them to the ground: see the drawing of it, which does the same. */
     private Vec3 hub() {
-        double l = lean();
-        return position().add(0, HIGH - sinks() + 5.5 * Math.cos(l) - 6.1 * Math.sin(l), 0).add(way().scale(6.1 * Math.cos(l) + 5.5 * Math.sin(l)));
+        double l = lean(), up = 80 * PX, out = 61 * PX;
+        return position().add(0, HIGH - sinks() + up * Math.cos(l) - out * Math.sin(l), 0).add(way().scale(out * Math.cos(l) + up * Math.sin(l)));
+    }
+
+    /** The top of its cap, wherever it has that just now. */
+    private Vec3 top() {
+        double l = act() == Act.MOWS ? Math.toRadians(18) * mown() : lean(), up = CAP - HIGH;
+        return position().add(0, HIGH - sunk + up * Math.cos(l), 0).add(way().scale(up * Math.sin(l)));
+    }
+
+    /** How far down to its mowing it has got. */
+    private double mown() {
+        return Math.clamp((since - 12) / (double) (MOW - 12), 0, 1) * (1 - Math.clamp((since - MOW - mowing()) / 20.0, 0, 1));
     }
 
     /** So far out along the arm that's at an angle: 0 is straight up, and it goes round to its left. */
@@ -227,6 +251,11 @@ public class MillGiant extends Fight<MillGiant.Act> {
         int p = Moon.phase(Yesod.time(level()));
         int off = Math.min(p, 8 - p);
         return 360f / (off <= 1 ? 100 : off == 2 ? 120 : 160);
+    }
+
+    /** And how long it mows for: twice round. */
+    public int mowing() {
+        return Math.round(720 / speed() * 0.6f);
     }
 
     private void spins(float by) {
@@ -313,6 +342,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
         setBoundingBox(makeBoundingBox(position()));
         legs(level);
         falls(level);
+        sunk += ((act() == Act.MOWS ? 32 * PX * mown() : sinks()) - sunk) * 0.4;
         carries(level);
         cap(level);
         rest--;
@@ -409,9 +439,9 @@ public class MillGiant extends Fight<MillGiant.Act> {
             legs.clear();
             return;
         }
-        if (legs.isEmpty()) for (int k = 0; k < 4; k++) legs.add(Prop.put(level, this, "leg", position(), 0, 1.8, 5));
-        for (int k = 0; k < 4; k++) {
-            Vec3 at = position().add(side().scale(k < 2 ? 4.6 : -4.6)).add(way().scale(k % 2 == 0 ? 3.6 : -3.6));
+        if (legs.isEmpty()) for (int k = 0; k < 2; k++) legs.add(Prop.put(level, this, "leg", position(), 0, 1.8, 5));
+        for (int k = 0; k < 2; k++) {
+            Vec3 at = position().add(side().scale((k * 2 - 1) * 25 * PX));
             legs.get(k).setPos(at.x, at.y, at.z);
         }
     }
@@ -439,7 +469,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
         else if (over || far > 16) begin(last != Act.CHAFFS ? Act.CHAFFS : form() > 0 ? Act.FLOURS : Act.STANDS, p);
         else if (far < 4.4) begin(last == Act.SITS || random.nextBoolean() ? Act.POLES : Act.SITS, p);
         else if (front < -1) begin(Act.POLES, p);
-        else if (form() > 0 && last != Act.MOWS && random.nextInt(3) == 0) begin(Act.MOWS, p);
+        else if (form() > 0 && far > 6 && last != Act.MOWS && random.nextInt(3) == 0) begin(Act.MOWS, p);
         else if (form() > 0 && last != Act.FLOURS && random.nextInt(4) == 0) begin(Act.FLOURS, p);
         else if (far < 9 && front > far * 0.8) {
             entityData.set(CLOTH, form() == 0 && last == Act.TURNS ? !cloth() : random.nextInt(5) < 3);
@@ -549,7 +579,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
                     }
                 }
                 case "cap" -> {
-                    Vec3 at = position().add(0, CAP, 0);
+                    Vec3 at = top();
                     s.setPos(at.x, at.y, at.z);
                     if (s.jumps() && s.sat() > 10 && act() != Act.SHRUGS) {
                         s.drops();
@@ -558,7 +588,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
                     }
                 }
                 case "rope" -> {
-                    Vec3 at = hand(2).add(0, -4.5, 0);
+                    Vec3 at = hand(2).add(0, -3, 0);
                     s.setPos(at.x, at.y, at.z);
                     if (s.jumps() && s.sat() > 10) {
                         s.drops();
@@ -603,10 +633,13 @@ public class MillGiant extends Fight<MillGiant.Act> {
         sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 2, 0.6f + k * 0.1f);
     }
 
-    /** Where each of its hands is, near enough: two high in front and two low behind. */
+    /** Where each of its hands is, near enough: the two out of its front windows, and then the two behind. The last of them it holds high. */
     private Vec3 hand(int k) {
-        return position().add(side().scale(k == 0 || k == 2 ? 9.4 : -9.4)).add(way().scale(k < 2 ? 5 : -2.5)).add(0, k < 2 ? 19 : 14, 0);
+        double[] h = HOLDS[k];
+        return position().add(side().scale(h[0])).add(0, h[1], 0).add(way().scale(h[2]));
     }
+
+    private static final double[][] HOLDS = {{6.7, 5.6, 2.8}, {-9, 6.2, 5}, {7.9, 5.6, -5.8}, {-11.8, 10.6, -5.1}};
 
     /** Down on its cap. */
     private void onto(ServerLevel level, ServerPlayer p, boolean bySail) {
@@ -622,8 +655,8 @@ public class MillGiant extends Fight<MillGiant.Act> {
     private void cap(ServerLevel level) {
         if (low() || act() == Act.STOPS || act() == Act.WAKES) return;
         for (ServerPlayer p : level.players()) if (Blows.fair(p) && joined(p) && !p.isPassenger() && soft.getOrDefault(p.getUUID(), -1) < 0) {
-            Vec3 o = p.position().subtract(position().add(0, CAP, 0));
-            if (o.horizontalDistance() < 3 && Math.abs(o.y) < 1.6 && bow() < 0.1) onto(level, p, false);
+            Vec3 o = p.position().subtract(top());
+            if (act() != Act.MOWS && o.horizontalDistance() < 3 && Math.abs(o.y) < 1.6 && bow() < 0.1) onto(level, p, false);
         }
         boolean on = seats.stream().anyMatch(s -> s.kind().equals("cap"));
         if (!on || act() != Act.STANDS) return;
@@ -740,7 +773,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
         Zone zone = Zone.disc(new Vec3(aim.x, flat(), aim.z), 2.6);
         if (since == 5) mark(level, zone, FLOUR - 5);
         if (since > 16 && since < FLOUR) {
-            Vec3 at = hand(1).lerp(zone.at(), (since - 16) / (double) (FLOUR - 16));
+            Vec3 at = position().add(0, 10, 0).add(way().scale(7.8)).lerp(zone.at(), (since - 16) / (double) (FLOUR - 16));
             level.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 4, 0.4, 0.4, 0.4, 0);
         }
         if (since == FLOUR) {
@@ -759,30 +792,29 @@ public class MillGiant extends Fight<MillGiant.Act> {
         if (p != null && since < PALM) level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY(1.3), p.getZ(), 2, 0.4, 0.1, 0.4, 0);
         if (since == PALM) for (ServerPlayer q : fighters(level)) {
             if (q.isPassenger() || q.position().distanceTo(position().add(0, CAP, 0)) > 8.5 || !hit(level, q, number("palm", 2), false)) continue;
-            Seat s = Seat.take(level, this, q, q.position(), HANDS[3]);
+            Seat s = Seat.take(level, this, q, q.position(), HANDS[0]);
             if (s == null) continue;
             seats.add(s);
-            hands(s, 3);
+            hands(s, 0);
         }
         if (since >= PALM + 14) act(seats.isEmpty() ? Act.STANDS : Act.CARRIES);
     }
 
-    /** It bows until its sails lie flat over the ground, and goes round twice. */
+    /** It lets its sails down on a pole in front of it until they lie flat over the ground, and they go round twice. Under it is the place to be. */
     private void mows(ServerLevel level) {
-        int whole = Math.round(720 / speed() * 0.6f);
+        int whole = mowing();
         Vec3 o = new Vec3(getX(), flat(), getZ());
-        Zone zone = Zone.disc(o.add(way().scale(7.1)), 7.9).tall(0.5, 3);
+        Zone zone = Zone.disc(o.add(way().scale(MOWN)), 7.8).tall(0.5, 3);
         if (since < 6 && foe(level) != null) face(foe(level).position(), 6);
         if (since == 6) {
             mark(level, zone, MOW - 6 + whole);
             sound(SoundEvents.WOODEN_DOOR_CLOSE, 3, 0.3f);
         }
-        if (since < MOW + whole) bows(1, 0.03);
-        else bows(0, 0.05);
+        bows(0, 0.06);
         if (since >= MOW && since < MOW + whole) {
             spins(speed() / 0.6f);
             if (since % 8 == 0) sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.35f);
-            for (ServerPlayer p : level.players()) if (Blows.fair(p) && zone.holds(p) && p.position().subtract(position()).horizontalDistance() > 4.4 && hit(level, p, number("mow", 6), false)) Blows.push(p, p.position().subtract(position()), 1.6, 0.4);
+            for (ServerPlayer p : level.players()) if (Blows.fair(p) && zone.holds(p) && hit(level, p, number("mow", 6), false)) Blows.push(p, p.position().subtract(position()), 1.6, 0.4);
         }
         if (since >= MOW + whole + 22) rests(Act.STANDS);
     }
@@ -837,20 +869,7 @@ public class MillGiant extends Fight<MillGiant.Act> {
     /** A mill, and nothing but a mill. */
     private static Arena mill() {
         Arena a = new Arena();
-        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = 0; y <= 16; y++) {
-            double d = Math.hypot(x, z), wide = y <= 10 ? 3.6 - y * 0.04 : 4.2 * (1 - (y - 11) / 6.0);
-            if (d > wide) continue;
-            boolean wall = d > wide - 1.1;
-            a.set(x, y, z, z > 2 && x == 0 && y < 2 ? Blocks.AIR : y > 10 ? Blocks.DARK_OAK_PLANKS : wall ? Blocks.CALCITE : y == 6 ? Blocks.SPRUCE_PLANKS : Blocks.AIR);
-        }
-        a.set(0, 11, 4, Blocks.STRIPPED_SPRUCE_LOG).set(0, 11, 5, Blocks.STRIPPED_SPRUCE_LOG);
-        for (int k = 0; k < 4; k++) {
-            int[] w = {k == 0 ? 1 : k == 2 ? -1 : 0, k == 1 ? 1 : k == 3 ? -1 : 0};
-            for (int t = 1; t <= 9; t++) {
-                a.set(w[0] * t, 11 + w[1] * t, 5, Blocks.SPRUCE_FENCE);
-                if (t > 2) a.set(w[0] * t - w[1], 11 + w[1] * t + w[0], 5, Blocks.WOOL.white());
-            }
-        }
+        Windmill.stands(a::set, d -> d, 0, 0, 0);
         return a;
     }
 

@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/eden_bark",
+    "weight": 12
+   },
+   {
+    "model": "darktorch:block/abyss/eden_bark_1",
+    "weight": 12
+   },
+   {
+    "model": "darktorch:block/abyss/eden_bark_2",
+    "weight": 6
+   },
+   {
+    "model": "darktorch:block/abyss/eden_bark_3",
+    "weight": 1
+   }
+  ]
+ }
+}

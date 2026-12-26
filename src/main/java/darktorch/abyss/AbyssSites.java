@@ -32,7 +32,7 @@ final class AbyssSites {
             Site s = new Site(b, i);
             b.doubting = i.slab() == AbyssMap.DAAT;
             FindSites.build(s);
-            if (b.doubting) coffer(s, 5, 1 / 12.0);
+            if (b.doubting) coffer(s, 5, FindSites.real(i.find()));
             b.doubting = false;
             return;
         }
@@ -55,11 +55,9 @@ final class AbyssSites {
             case POOL -> pool(s);
             case REMNANT -> {
                 switch (AbyssPlaces.remnant(i)) {
-                    case 0 -> throne(s);
+                    case 0, 3, 4 -> KeterRemnants.build(s, AbyssPlaces.remnant(i));
                     case 1 -> doorway(s);
                     case 2 -> stair(s);
-                    case 3 -> table(s);
-                    case 4 -> colonnade(s);
                     default -> casts(s);
                 }
             }
@@ -264,11 +262,13 @@ final class AbyssSites {
             s.set(0, 3, -1, block("doubt_lantern"));
         } else if (i.kind() == AbyssMap.Kind.DOUBT_WOOD || i.kind() == AbyssMap.Kind.DOUBT_GROVE) for (int k = 0, n = i.kind() == AbyssMap.Kind.DOUBT_WOOD ? 6 : 11; k < n; k++) {
             // A few trees about, or a ring of them round one that stands alone.
-            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 13 + s.roll(k, 4, 81) * 2;
+            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 14.5 + s.roll(k, 4, 81) * 2;
             int dx = (int) Math.round(Math.cos(a) * d), dz = (int) Math.round(Math.sin(a) * d), high = 4 + (int) (s.roll(k, 5, 81) * 3);
             for (int y = high - 2; y <= high + 1; y++) {
                 int w = y > high - 1 ? 1 : 2;
-                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox, y, dz + oz, leaf);
+                // Those of a ring lean in toward the one in the middle.
+                int inX = n == 11 ? -(int) Math.signum(Math.round(dx / 10.0)) : 0, inZ = n == 11 ? -(int) Math.signum(Math.round(dz / 10.0)) : 0;
+                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox + inX, y, dz + oz + inZ, leaf);
             }
             s.fill(dx, 0, dz, dx, high, dz, log);
         }
@@ -288,7 +288,7 @@ final class AbyssSites {
             boolean buckle = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && Math.abs(dx) <= 2, strap = dz == 0 && Math.abs(dx) > 2;
             if (buckle || strap) s.set(dx, 0, dz, mark);
         }
-        if (s.roll(0, 2, 82) * 28 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
+        if (s.roll(0, 2, 82) * 18 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
     }
 
     /** Da'at's chests: so much of the time there, and otherwise not. */
@@ -296,7 +296,7 @@ final class AbyssSites {
         boolean doubting = s.b.doubting;
         s.b.doubting = false;
         if (s.roll(0, 1, 82) < real) s.chest(0, 1, z, S, "daat");
-        else s.b.put(s.wx(0, z), s.y + 1, s.wz(0, z), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "minecraft:chest", t -> {});
+        else s.b.put(s.wx(0, z), s.y + 1, s.wz(0, z), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "darktorch:floor_chest", t -> {});
         s.b.doubting = doubting;
     }
 
@@ -411,18 +411,6 @@ final class AbyssSites {
                 s.set(dx, 0, dz, d > 3.4 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : d > 2.4 ? block("inscribed_halo_stone") : block("polished_crownstone"));
                 for (int k = 1; k < 4; k++) s.set(dx, k, dz, Blocks.AIR.defaultBlockState());
             }
-        // The heap of ash that has the Divider in it, when nobody has that. Everyone walks past it.
-        if (s.x != 0 || s.z != 0) return;
-        for (int dx = -3; dx <= 3; dx++)
-            for (int dz = -3; dz <= 3; dz++) {
-                double d = AbyssMap.hypot(dx, dz);
-                int deep = (int) Math.round(8 - d * 1.9 + (s.roll(dx, dz, 92) - 0.5) * 1.6);
-                if (d > 3.1 || deep < 1) continue;
-                long x = s.x + RelicSites.HEAP_X + dx, z = s.z + RelicSites.HEAP_Z + dz;
-                s.b.put(x, s.y, z, block("crownstone"));
-                s.b.put(x, s.y + 1, z, block("pale_ash").setValue(PaleAshBlock.LAYERS, d < 0.5 ? 8 : Math.min(deep, 7)));
-                for (int k = 2; k < 5; k++) s.b.put(x, s.y + k, z, Blocks.AIR.defaultBlockState());
-            }
     }
 
     private static void pool(Site s) {
@@ -441,27 +429,6 @@ final class AbyssSites {
                     s.set(dx, 0, dz, block("polished_crownstone"));
                 }
             }
-    }
-
-    private static void throne(Site s) {
-        // A dais of three steps, and one high-backed seat facing the void.
-        s.clear(-4, -4, 4, 4, 12);
-        for (int k = 0; k < 3; k++) {
-            int r = 4 - k;
-            s.fill(-r, 1 + k, -r, r, 1 + k, r - k, block("polished_crownstone"));
-            for (int dx = -r; dx <= r; dx++) s.stairs(dx, 1 + k, r - k, "crownstone_brick_stairs", N);
-        }
-        // Wide enough for something far bigger than you, its arms reaching forward to the edge of the dais.
-        for (int dx = -1; dx <= 1; dx++) s.stairs(dx, 4, -1, "halo_stone_stairs", N);
-        for (int side = -2; side <= 2; side += 4) {
-            s.fill(side, 4, -1, side, 5, 1, block("crownstone_bricks"));
-            s.set(side, 6, 1, block("halo_stone"));
-            s.set(side, 9, -2, block("halo_stone"));
-        }
-        s.fill(-2, 4, -2, 2, 8, -2, block("crownstone_bricks"));
-        s.fill(-1, 6, -2, 1, 8, -2, block("inscribed_halo_stone"));
-        s.fill(-1, 9, -2, 1, 9, -2, block("halo_stone"));
-        s.fill(0, 10, -2, 0, 11, -2, block("halo_stone"));
     }
 
     private static void doorway(Site s) {
@@ -489,50 +456,6 @@ final class AbyssSites {
             }
             if (k < 6) for (int y = 1; y < k; y++) s.fill(-1, y, 7 - k, 1, y, 7 - k, block("crownstone_bricks"));
         }
-    }
-
-    private static void table(Site s) {
-        s.clear(-3, -7, 3, 7, 4);
-        for (int dz = -5; dz <= 5; dz++) {
-            for (int dx = -1; dx <= 0; dx++) {
-                s.set(dx, 1, dz, Math.abs(dz) == 5 || dz == 0 ? block("crownstone_brick_wall") : Blocks.AIR.defaultBlockState());
-                s.set(dx, 2, dz, block("crownstone_slab").setValue(SlabBlock.TYPE, SlabType.TOP));
-                double set = s.roll(dx, dz, 2);
-                if (set < 0.3) s.set(dx, 3, dz, Blocks.CANDLE.defaultBlockState());
-                else if (set < 0.75) s.set(dx, 3, dz, block("pale_ash").setValue(PaleAshBlock.LAYERS, 1 + (int) (set * 3)));
-                else if (set < 0.85) s.set(dx, 3, dz, Blocks.FLOWER_POT.defaultBlockState());
-            }
-            if (dz % 2 == 0 && Math.abs(dz) < 5) {
-                if (s.roll(9, dz, 3) < 0.85) s.stairs(-3, 1, dz, "crownwood_stairs", W);
-                if (s.roll(8, dz, 3) < 0.85) s.stairs(2, 1, dz, "crownwood_stairs", E);
-            }
-        }
-        s.table(0, 3, 5, Tables.RARE_TABLE);
-        // One guest never left.
-        if (s.roll(7, 7, 3) < 0.6) {
-            BlockState guest = block("ash_cast").setValue(AshCastBlock.FACING, s.face(N));
-            s.set(0, 1, 7, guest);
-            s.set(0, 2, 7, guest.setValue(AshCastBlock.HALF, DoubleBlockHalf.UPPER));
-        }
-        s.stairs(-1, 1, -7, "halo_stone_stairs", N);
-        s.stairs(0, 1, -7, "halo_stone_stairs", N);
-    }
-
-    private static void colonnade(Site s) {
-        for (int side = -1; side <= 1; side += 2)
-            for (int k = -2; k <= 2; k++) {
-                int dx = side * 4, dz = k * 4, high = s.roll(dx, dz, 4) < 0.3 ? 2 + (int) (s.roll(dx, dz, 5) * 3) : 8;
-                if (Math.abs(dz) > 7 && s.i.r() < 17) continue;
-                s.fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, block("polished_crownstone"));
-                s.set(dx, 1, dz, block("halo_stone"));
-                s.fill(dx, 2, dz, dx, high, dz, block("crownstone_pillar"));
-                if (high == 8) s.set(dx, 8, dz, block("chiseled_crownstone"));
-                if (high == 8) {
-                    s.fill(dx - 1, 9, dz - 1, dx + 1, 9, dz + 1, block("crownstone_brick_slab"));
-                    s.set(dx, 9, dz, block("halo_stone"));
-                    s.set(dx, 10, dz, block("crownstone_brick_slab"));
-                } else s.set(dx + side, 1, dz + 1, block("crownstone_brick_slab"));
-            }
     }
 
     private static void casts(Site s) {
@@ -999,7 +922,7 @@ final class AbyssSites {
         s.b.put(x - 2, s.y + 2, z - 3, Blocks.CAULDRON.defaultBlockState());
         s.b.put(x + 1, s.y + 1, z - 1, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, Direction.EAST));
         // Pinned out on the bench beside the hearth.
-        if (s.roll(3, 0, 72) * 270 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
+        if (s.roll(3, 0, 72) * 180 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
         if (!forgeChest(s.i)) s.b.put(x - 3, s.y + 1, z + 1, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
         else s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
             t.putString("LootTable", "darktorch:chests/gevurah_forge");
@@ -1080,7 +1003,7 @@ final class AbyssSites {
             net.minecraft.nbt.CompoundTag worn = new net.minecraft.nbt.CompoundTag();
             worn.store("head", net.minecraft.world.item.ItemStack.CODEC, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
             t.put("equipment", worn);
-            if (s.roll(2, 2, 81) * 1000 * HELMETS < 1) t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.tag("weather_eye")));
+            if (s.roll(2, 2, 81) * 700 * HELMETS < 1) t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.tag("weather_eye")));
         });
     }
 
@@ -1253,7 +1176,7 @@ final class AbyssSites {
         s.set(0, 1, 0, block("chiseled_palace_marble"));
         s.set(0, 2, 0, Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
         // At the foot of the rod, in the middle of the circle.
-        if (s.roll(0, 9, 70) * 12 < 1) RelicSites.lay(s.b, s.wx(0, 1), s.y + 1, s.wz(0, 1), "golden_link_chesed");
+        if (s.roll(0, 9, 70) * 6 < 1) RelicSites.lay(s.b, s.wx(0, 1), s.y + 1, s.wz(0, 1), "golden_link_chesed");
     }
 
     /** A long ruined hall of empty cots. Whoever ran it left the medicine. */

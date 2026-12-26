@@ -290,6 +290,10 @@ public class Atalanta extends Fight<Atalanta.Act> {
             by.sendOverlayMessage(Component.translatable("message.darktorch.atalanta.later"));
             return true;
         }
+        if (Lame.is(by)) {
+            by.sendOverlayMessage(Component.translatable("message.darktorch.atalanta.lame"));
+            return true;
+        }
         if (has(by) == 0) {
             by.sendOverlayMessage(Component.translatable("message.darktorch.atalanta.hands"));
             return true;
@@ -465,7 +469,9 @@ public class Atalanta extends Fight<Atalanta.Act> {
                 level.sendParticles(ParticleTypes.CRIT, q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0);
             }
             level.playSound(null, p.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.HOSTILE, 2, 0.6f);
-            hit(level, p, number("spear", 14), false);
+            hit(level, p, number("spear", 2), false);
+            // The leg it went through is hers.
+            if (p.isAlive()) Lame.lames(p);
         }
         if (since < SPEAR + 20) return;
         // Whoever she caught can try again tomorrow.

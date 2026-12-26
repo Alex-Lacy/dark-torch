@@ -153,8 +153,9 @@ go('TOAST_GUEST', 3.4, UP + [
     (2.5, dict(body={'r': (8, 16, 0), 'p': (0, -3, -5)}, belly=(8, 12, 0), chest=(8, 12, 0), head=(-10, -34, 0), jaw=(38, 0, 0), cup_hand=H(2, 50, 28, 96, 0, 0), hook_hand=H(-24, 36, -8, -18, 0, 12), leg_left=(7, 2, 5), leg_right=(-7, 2, -7), swing=20)),
     (2.72, dict(body={'r': (7, 14, 0), 'p': (0, -3, -4)}, belly=(7, 10, 0), chest=(7, 10, 0), head=(-8, -28, 0), jaw=(28, 0, 0), cup_hand=H(4, 44, 27, 78, 0, 0), hook_hand=H(-24, 34, -6, -14, 0, 10), leg_left=(7, 2, 5), leg_right=(-7, 2, -7), swing=-8)), END(3.4)])
 
-ring = [(1.7 + i * .2, dict(body={'r': (0, 0, 3 * math.cos(a)), 'p': (1.4 * math.cos(a), -1, 1.4 * math.sin(a))}, belly=(-4 - 3 * math.sin(a), 0, 4 * math.cos(a)), chest=(-5 - 3 * math.sin(a), 0, 4 * math.cos(a)), head=(-10, 10 * math.cos(a), 0), jaw=(16 + 10 * abs(math.sin(a)), 0, 0), cup_hand=H(8 + 9 * math.cos(a), 66, 4 + 9 * math.sin(a), 14 * math.sin(a), 0, 14 * math.cos(a)),
-                             hook_hand=H(-20, 31 + (4 if i % 2 else 0), 6), swing=9 * math.sin(a))) for i, a in ((i, i * math.pi / 2.5) for i in range(11))]
+# Round goes his cup, and he goes about after it from foot to foot.
+ring = [(1.7 + i * .2, dict(body={'r': (0, 24 * n, -6 * m), 'p': (-3.4 * m, -1.8 + 1.6 * abs(m), 1.4 * math.sin(a))}, belly=(-4 - 3 * math.sin(a), 10 * n, 4 * math.cos(a) + 3 * m), chest=(-5 - 3 * math.sin(a), 8 * n, 4 * math.cos(a) + 3 * m), leg_left=H(7, 2 + 11 * max(0, m), 1 + 8 * max(0, m) - 5 * n), leg_right=H(-7, 2 + 11 * max(0, -m), -1 + 8 * max(0, -m) + 5 * n), head=(-10, 10 * math.cos(a) - 26 * n, 0), jaw=(16 + 10 * abs(math.sin(a)), 0, 0), cup_hand=H(8 + 9 * math.cos(a), 66, 4 + 9 * math.sin(a), 14 * math.sin(a), 0, 14 * math.cos(a)),
+                             hook_hand=H(-20, 31 + (4 if i % 2 else 0), 6), swing=9 * math.sin(a) + 9 * m)) for i, a, m, n in ((i, i * math.pi / 2.5, math.sin(i * math.pi / 2), math.cos(i * math.pi / 2)) for i in range(11))]
 go('TOAST_DANCE', 4.3, UP + ring + [END(4.3)])
 
 go('TOAST_DEAD', 3.5, UP + [
@@ -201,9 +202,10 @@ def tread(t, side, back_to=True):
     """Knee to his chest over a second and more, and then through the floor with it."""
     k = 1 if side == 'left' else -1
     other = 'right' if side == 'left' else 'left'
-    lean = lambda up, foot, tip, drop=0, **m: dict(body={'r': (-4 * up, 0, -7 * k * up), 'p': (-5 * k * up, -1.6 + drop, 0)}, belly=(-3 * up, 0, 5 * k * up), chest=(4 * up, 0, 4 * k * up), **{f'leg_{side}': H(7.5 * k, *foot, tip, 0, 0), f'leg_{other}': (-7 * k, 2, 0)}, **m)
-    return [(t - .5, lean(.7, (15, 11), 6, head=(10, 0, 0), jaw=(10, 0, 0), cup_hand=(19, 40, 9), hook_hand=H(-23, 36, 3, 0, 0, 10), swing=8)), (t - .12, lean(1.15, (21, 13), -8, head=(14, 0, 0), jaw=(18, 0, 0), cup_hand=(21, 45, 6), hook_hand=H(-25, 40, 2, 0, 0, 14), swing=-5)),
-            (t, lean(-.4, (2, 5), 0, -5, head=(6, 0, 0), jaw=(34, 0, 0), cup_hand=(19, 30, 12), hook_hand=H(-22, 28, 6, 0, 0, 5), swing=-20)), (t + .12, lean(-.2, (2, 5), 0, -3, head=(2, 0, 0), jaw=(22, 0, 0), cup_hand=(18, 34, 12), hook_hand=H(-21, 31, 6, 0, 0, 5), swing=12))]
+    # He turns away from the knee as it comes up, and it brings him round when it goes down.
+    lean = lambda up, foot, tip, drop=0, **m: dict(body={'r': (-4 * up, 21 * k * up, -7 * k * up), 'p': (-5 * k * up, -1.6 + drop, 0)}, belly=(-3 * up, 9 * k * up, 5 * k * up), chest=(4 * up, 8 * k * up, 4 * k * up), **{f'leg_{side}': H(7.5 * k, *foot, tip, 0, 0), f'leg_{other}': (-7 * k, 2, 0)}, **m)
+    return [(t - .5, lean(.7, (16, 11), 6, head=(10, -22 * k, 0), jaw=(10, 0, 0), cup_hand=(19, 40, 9), hook_hand=H(-23, 36, 3, 0, 0, 10), swing=8)), (t - .12, lean(1.15, (24, 14), -10, head=(14, -36 * k, 0), jaw=(18, 0, 0), cup_hand=(21, 45, 6), hook_hand=H(-25, 40, 2, 0, 0, 14), swing=-5)),
+            (t, lean(-.6, (2, 5), 0, -6, head=(6, 20 * k, 0), jaw=(34, 0, 0), cup_hand=(19, 30, 12), hook_hand=H(-22, 28, 6, 0, 0, 5), swing=-20)), (t + .12, lean(-.45, (2, 5), 0, -4, head=(2, 14 * k, 0), jaw=(22, 0, 0), cup_hand=(18, 34, 12), hook_hand=H(-21, 31, 6, 0, 0, 5), swing=12))]
 
 
 go('TREAD', 1.8, [(0, {}), (.3, dict(body={'r': (2, 0, 0), 'p': (-2, -3, 0)}, belly=(5, 0, 0), chest=(4, 0, 0), head=(8, 0, 0), swing=-4))] + tread(1.2, 'left') + [END(1.8)])

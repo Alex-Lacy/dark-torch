@@ -347,9 +347,33 @@ public class Chashmalim extends Fight<Chashmalim.Act> {
         if (knots[k].getY() > g.y) knots[k].setPos(knots[k].getX(), Math.max(g.y, knots[k].getY() - 0.3), knots[k].getZ());
     }
 
+    /** Whether rain is falling there: the storm's own in the Abyss, and anywhere else the sky's. */
+    private boolean rained(ServerLevel level, Vec3 at) {
+        if (level.dimension() != darktorch.abyss.Abyss.LEVEL) return rains || level.isRainingAt(BlockPos.containing(at).above());
+        Vec3 v = darktorch.abyss.Slabs.virtual(at);
+        var rain = darktorch.abyss.AbyssWeather.on(darktorch.abyss.AbyssLight.map(level), level.getGameTime(), v.x, at.y + 1, v.z);
+        return rain == darktorch.abyss.AbyssWeather.Rain.DRIZZLE || rain == darktorch.abyss.AbyssWeather.Rain.DOWNPOUR;
+    }
+
+    /** For the tests, whose own world is a desert. */
+    public boolean rains;
+
+    public void oil(int k) {
+        oiled[k] = OIL;
+        lost[k] = 0;
+    }
+
+    public boolean oiled(int k) {
+        return oiled[k] > 0;
+    }
+
     private void oils(ServerLevel level) {
         for (int k = 0; k < 3; k++) {
             if (oiled[k] > 0) oiled[k]--;
+            if (oiled[k] > 0 && tickCount % 10 == 0 && rained(level, core(k))) {
+                oiled[k] = 0;
+                level.sendParticles(ParticleTypes.SPLASH, core(k).x, core(k).y, core(k).z, 30, 0.7, 0.6, 0.7, 0);
+            }
             if (hp[k] <= 0 || act() != Act.CONVERSES && act() != Act.PAUSES && act() != Act.SPEAKS) continue;
             for (ChesedOil.Flask f : level.getEntitiesOfClass(ChesedOil.Flask.class, knots[k].getBoundingBox().inflate(0.6))) {
                 f.discard();

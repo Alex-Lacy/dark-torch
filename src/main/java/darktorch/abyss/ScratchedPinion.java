@@ -77,9 +77,8 @@ public final class ScratchedPinion extends Item {
             s.shrink(1);
             return InteractionResult.SUCCESS_SERVER;
         }
-        String[] ways = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
-        String way = ways[Math.floorMod(Math.round(Math.atan2(-dx, dz) / (Math.PI / 4)), 8)], how = far < 120 ? "near" : far < 400 ? "walk" : "far", up = dy > 24 ? ".up" : dy < -24 ? ".down" : "";
-        p.sendOverlayMessage(Component.translatable("message.darktorch.scratched_pinion." + how + up, Component.translatable("direction.darktorch." + way)));
+        String how = far < 120 ? "near" : far < 400 ? "walk" : "far", up = dy > 24 ? ".up" : dy < -24 ? ".down" : "";
+        p.sendOverlayMessage(Component.translatable("message.darktorch.scratched_pinion." + how + up, AbyssRules.way(dx, dz)));
         server.playSound(null, p, SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.7f, 1.4f);
         p.getCooldowns().addCooldown(s, 10);
         return InteractionResult.SUCCESS_SERVER;

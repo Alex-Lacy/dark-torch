@@ -33,10 +33,13 @@ public class SamaelModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(64, 93).addBox(11F, -23F, -24F, 7F, 5F, 8F)
                         .texOffs(68, 119).addBox(11.6F, -25F, -23F, 6F, 2F, 7F)
                         .texOffs(174, 107).addBox(-18F, -21F, -24F, 6F, 3F, 8F)
-                        .texOffs(182, 119).addBox(-13.4F, -21F, -15F, 3F, 3F, 3F)
-                        .texOffs(40, 129).addBox(-12.6F, -21.2F, -14.2F, 1F, 1F, 1F)
-                        .texOffs(194, 119).addBox(12F, -28F, -20.4F, 3F, 3F, 3F)
-                        .texOffs(206, 119).addBox(-16.4F, -22.6F, -21F, 2F, 2F, 4F),
+                        .texOffs(194, 119).addBox(-13.4F, -21F, -15F, 3F, 3F, 3F)
+                        .texOffs(86, 129).addBox(-12.6F, -21.2F, -14.2F, 1F, 1F, 1F)
+                        .texOffs(206, 119).addBox(11.8F, -26F, -21.6F, 5F, 1F, 5F)
+                        .texOffs(182, 119).addBox(12.8F, -30F, -20.6F, 3F, 4F, 3F)
+                        .texOffs(226, 119).addBox(12.2F, -31F, -21.2F, 5F, 1F, 5F)
+                        .texOffs(74, 129).addBox(13.4F, -32.4F, -20F, 2F, 1F, 2F)
+                        .texOffs(0, 129).addBox(-16.4F, -22.6F, -21F, 2F, 2F, 4F),
                 PartPose.offset(0F, 24F, 0F));
         root.addOrReplaceChild("stool",
                 CubeListBuilder.create()
@@ -76,13 +79,13 @@ public class SamaelModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(144, 30).addBox(-4F, -9F, -4F, 8F, 9F, 8F)
                         .texOffs(86, 107).addBox(-4.4F, -9.8F, -3F, 9F, 4F, 8F)
                         .texOffs(224, 107).addBox(-4.3F, -6F, 0.4F, 9F, 6F, 4F)
-                        .texOffs(238, 119).addBox(-4.4F, -9.6F, -4.4F, 4F, 2F, 2F)
-                        .texOffs(36, 129).addBox(-0.7F, -4.6F, -5F, 1F, 2F, 1F),
+                        .texOffs(22, 129).addBox(-4.4F, -9.6F, -4.4F, 4F, 2F, 2F)
+                        .texOffs(82, 129).addBox(-0.7F, -4.6F, -5F, 1F, 2F, 1F),
                 PartPose.offset(0F, -3F, 0F));
         head.addOrReplaceChild("tail",
                 CubeListBuilder.create()
                         .texOffs(242, 0).addBox(-2F, -1F, -0.6F, 4F, 13F, 2F)
-                        .texOffs(0, 129).addBox(-2.3F, 1F, -0.9F, 5F, 1F, 3F),
+                        .texOffs(34, 129).addBox(-2.3F, 1F, -0.9F, 5F, 1F, 3F),
                 PartPose.offsetAndRotation(0F, -2F, 4F, 0.13963F, 0F, 0F));
         PartDefinition armLeft = chest.addOrReplaceChild("arm_left",
                 CubeListBuilder.create()
@@ -95,19 +98,19 @@ public class SamaelModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 11F, 0F));
         PartDefinition handLeft = foreLeft.addOrReplaceChild("hand_left",
                 CubeListBuilder.create()
-                        .texOffs(218, 119).addBox(-1.6F, -0.2F, -1.1F, 3F, 3F, 2F)
+                        .texOffs(246, 119).addBox(-1.6F, -0.2F, -1.1F, 3F, 3F, 2F)
                         .texOffs(250, 64).addBox(-1.6F, 2.6F, -0.9F, 1F, 3F, 1F)
                         .texOffs(250, 107).addBox(-0.5F, 2.6F, -0.9F, 1F, 3F, 1F)
-                        .texOffs(250, 119).addBox(0.6F, 2.6F, -0.9F, 1F, 3F, 1F),
+                        .texOffs(50, 129).addBox(0.6F, 2.6F, -0.9F, 1F, 3F, 1F),
                 PartPose.offset(0F, 10.4F, 0F));
         handLeft.addOrReplaceChild("thumb_left",
                 CubeListBuilder.create()
-                        .texOffs(16, 129).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F),
+                        .texOffs(54, 129).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F),
                 PartPose.offsetAndRotation(-1.4F, 0.8F, -0.6F, -0.41888F, 0F, 0.59341F));
         handLeft.addOrReplaceChild("slip_left",
                 CubeListBuilder.create()
-                        .texOffs(242, 93).addBox(-2.4F, -4F, -0.5F, 5F, 8F, 1F),
-                PartPose.offset(0F, 3F, -1.3F));
+                        .texOffs(242, 93).addBox(-2.4F, -4F, 0F, 5F, 8F, 1F),
+                PartPose.offset(0F, 3F, 1.3F));
         PartDefinition armRight = chest.addOrReplaceChild("arm_right",
                 CubeListBuilder.create()
                         .texOffs(224, 0).addBox(-2.2F, -1.6F, -2.4F, 4F, 13F, 5F),
@@ -119,19 +122,19 @@ public class SamaelModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 11F, 0F));
         PartDefinition handRight = foreRight.addOrReplaceChild("hand_right",
                 CubeListBuilder.create()
-                        .texOffs(228, 119).addBox(-1.6F, -0.2F, -1.1F, 3F, 3F, 2F)
-                        .texOffs(20, 129).addBox(-1.6F, 2.6F, -0.9F, 1F, 3F, 1F)
-                        .texOffs(24, 129).addBox(-0.5F, 2.6F, -0.9F, 1F, 3F, 1F)
-                        .texOffs(28, 129).addBox(0.6F, 2.6F, -0.9F, 1F, 3F, 1F),
+                        .texOffs(12, 129).addBox(-1.6F, -0.2F, -1.1F, 3F, 3F, 2F)
+                        .texOffs(58, 129).addBox(-1.6F, 2.6F, -0.9F, 1F, 3F, 1F)
+                        .texOffs(62, 129).addBox(-0.5F, 2.6F, -0.9F, 1F, 3F, 1F)
+                        .texOffs(66, 129).addBox(0.6F, 2.6F, -0.9F, 1F, 3F, 1F),
                 PartPose.offset(0F, 10.4F, 0F));
         handRight.addOrReplaceChild("thumb_right",
                 CubeListBuilder.create()
-                        .texOffs(32, 129).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F),
+                        .texOffs(70, 129).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F),
                 PartPose.offsetAndRotation(1.4F, 0.8F, -0.6F, -0.41888F, 0F, -0.59341F));
         handRight.addOrReplaceChild("slip_right",
                 CubeListBuilder.create()
-                        .texOffs(144, 119).addBox(-2.4F, -4F, -0.5F, 5F, 8F, 1F),
-                PartPose.offset(0F, 3F, -1.3F));
+                        .texOffs(144, 119).addBox(-2.4F, -4F, 0F, 5F, 8F, 1F),
+                PartPose.offset(0F, 3F, 1.3F));
         handRight.addOrReplaceChild("quill",
                 CubeListBuilder.create()
                         .texOffs(202, 107).addBox(-0.4F, -0.4F, -9F, 1F, 1F, 10F)

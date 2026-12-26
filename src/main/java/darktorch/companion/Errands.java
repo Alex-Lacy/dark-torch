@@ -179,7 +179,7 @@ final class Errands {
             BlockPos b = p.blockPosition().offset(random.nextInt(2 * r + 1) - r, random.nextInt(8) - 3, random.nextInt(2 * r + 1) - r);
             if (!level.isLoaded(b)) continue;
             BlockState s = level.getBlockState(b);
-            if (!CURIOSITIES.contains(s.getBlock()) && !s.is(BlockTags.FLOWERS) && !(s.getBlock() instanceof CropBlock) && !(Work.ore(s) && Work.open(level, b))) continue;
+            if (!CURIOSITIES.contains(s.getBlock()) && !darktorch.abyss.FloorChestBlock.is(s) && !s.is(BlockTags.FLOWERS) && !(s.getBlock() instanceof CropBlock) && !(Work.ore(s) && Work.open(level, b))) continue;
             if (looksAt(level, p, Vec3.atCenterOf(b), null)) return true;
         }
         return false;

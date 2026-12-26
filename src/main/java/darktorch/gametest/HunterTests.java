@@ -165,4 +165,30 @@ final class HunterTests {
             done(helper, b, p);
         });
     }
+
+    /** A minute with nothing moving the tide and it goes back down, no better than it was, till the bell's rung again. */
+    static void sinks(GameTestHelper helper) {
+        float[] had = {0};
+        int[] when = {0};
+        ring(helper, FightMobs.TIDE_HUNTER.get(), 62, (b, p, t) -> {
+            if (t < 62) return;
+            at(p, ledge(b, 3).add(0, 8, 0));
+            if (t == 62) {
+                in(b);
+                b.ring(helper.getLevel(), b.home().add(5, 16, 0), Hunter.BRIGHT, null);
+                b.setHealth(b.getMaxHealth() * 0.8f);
+                had[0] = b.left();
+            }
+            if (b.act() == Act.WAITS && when[0] == 0) {
+                check(helper, t - 62 >= 1200, "not before a minute: " + (t - 62));
+                check(helper, b.left() == had[0], "it keeps its wounds: " + b.left());
+                when[0] = t;
+                b.begins(helper.getLevel());
+                check(helper, b.act() == Act.COMES && b.left() == had[0], "and comes again as it was: " + b.act() + " " + b.left());
+                done(helper, b, p);
+                return;
+            }
+            check(helper, t < 1500, "it should have gone by now: " + b.act());
+        });
+    }
 }

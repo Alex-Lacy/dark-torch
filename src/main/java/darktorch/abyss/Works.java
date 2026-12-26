@@ -454,6 +454,33 @@ final class Works {
             for (int j = 0; j < 4; j++) k.box(-6, 7 - j, -4 + j * 2, 6, 7 - j, -3 + j * 2, "mercywood_slab[type=top]").box(-6, 7 - j, -4 + j * 2 + 1, 6, 7 - j, -4 + j * 2 + 1, "mercywood_slab[type=bottom]");
             k.box(-5, 5, -3, 5, 6, -3, wood).box(-4, 1, -2, 4, 1, -2, "mercywood_stairs[facing=north]").set(0, 1, 0, "campfire[lit=true]").set(-4, 1, 1, "barrel[facing=up]").set(4, 1, 0, "light_blue_bed[part=foot,facing=south]").set(4, 1, 1, "light_blue_bed[part=head,facing=south]").set(-3, 3, 0, "air").set(0, 4, 2, "dew_lantern").barrel(-4, 1, 0);
         });
+        whole("chesed_storms_eye", k -> {
+            // A storm has stood round this place since before anyone thought to mark it, and it has never once rained here.
+            String glass = "fulgurite";
+            k.disc(0, 0, 18, 0, "sand").ring(0, 0, 16.4, 18, 0, brick + "|" + moss).ring(0, 0, 10, 11.2, 0, polished);
+            // Eight needles lean out at it, each with a rod on it that has been struck every hour of every day.
+            for (int n = 0; n < 8; n++) {
+                double a = n * Math.PI / 4 + Math.PI / 8, c = Math.cos(a), s = Math.sin(a);
+                boolean broken = n == 5;
+                int tall = broken ? 6 : 15;
+                k.bar(c * 13.6, 0, s * 13.6, c * 14, 2, s * 14, 1.6, brick + "|" + moss).bar(c * 14, 2, s * 14, c * (14 + tall / 5.0), tall, s * (14 + tall / 5.0), 0.8, brick + "|" + brick + "|" + glass);
+                int x = (int) Math.round(c * (14 + tall / 5.0)), z = (int) Math.round(s * (14 + tall / 5.0));
+                if (broken) k.bar(c * 14 - s * 3, 1, s * 14 + c * 3, c * 17 - s * 9, 1, s * 17 + c * 9, 0.7, brick + "|" + moss);
+                else k.set(x, tall + 1, z, "chiseled_mercystone").set(x, tall + 2, z, "waxed_lightning_rod[facing=up]");
+                // What ran down them has made glass of the ground.
+                for (int j = 0; j < 7; j++) k.set((int) Math.round(c * (12.6 - j * 0.9) + Math.sin(j * 1.7 + n) * 0.9), 0, (int) Math.round(s * (12.6 - j * 0.9) + Math.cos(j * 1.3 + n) * 0.9), glass);
+            }
+            // A pool without a ripple, and one tree on an island in it.
+            k.disc(0, 0, 8.4, -3, "polished_mercystone").disc(0, 0, 8.4, -2, "water").disc(0, 0, 8.4, -1, "water").disc(0, 0, 8.4, 0, "water").ring(0, 0, 8.4, 9.6, -2, polished).ring(0, 0, 8.4, 9.6, -1, polished).ring(0, 0, 8.4, 9.8, 0, polished);
+            k.disc(0, 0, 3.4, -2, "mercystone").disc(0, 0, 3.2, -1, "mercystone").disc(0, 0, 3, 0, "dew_moss").disc(0, 0, 1.6, 1, "dew_moss");
+            k.bar(0, 1, 0, 1, 8, 0, 0.9, "mercywood_log[axis=y]").bar(1, 7, 0, 5, 11, 2, 0.4, "mercywood_log[axis=y]").bar(1, 7, 0, -4, 11, -2, 0.4, "mercywood_log[axis=y]").bar(1, 7, 0, 0, 12, -4, 0.4, "mercywood_log[axis=y]").bar(1, 7, 0, 0, 12, 4, 0.4, "mercywood_log[axis=y]");
+            String leaf = "mercy_leaves";
+            k.ball(5, 12, 2, 3.6, 2.2, 3.4, leaf).ball(-4, 12, -2, 3.8, 2.3, 3.4, leaf).ball(0, 13, -4, 3.4, 2.2, 3.2, leaf).ball(0, 13, 4, 3.4, 2.1, 3.2, leaf).ball(0, 14, 0, 4.2, 2.4, 4, leaf);
+            // Stepping stones, and a seat to hear it from.
+            k.set(0, 0, 5, slab + "[type=top,waterlogged=true]").set(0, 0, 7, slab + "[type=top,waterlogged=true]").set(-5, 0, 3, "lily_pad").set(4, 0, -5, "lily_pad").box(-7, 1, 13, -5, 1, 13, "mercywood_stairs[facing=south]").set(-4, 1, 13, "dew_lantern");
+            // Somebody shut a piece of the storm in a box, and that's why there's a piece missing.
+            k.chest(0, 1, 2, S, ChesedStorms.STORM_CHEST);
+        });
         add("chesed_almshouses", k -> {
             // Four rooms, each with a bed, a bowl and a door that has no lock.
             for (int n = 0; n < 4; n++) {

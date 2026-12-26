@@ -443,6 +443,40 @@ public final class Yesod {
         return new Place(i.kind().name().toLowerCase(java.util.Locale.ROOT), new Vec3(i.x() + Slabs.realX(AbyssMap.YESOD, 0), i.y() + 2, i.z() + Slabs.realZ(AbyssMap.YESOD, 0)));
     }
 
+    private static final String FIRST_DREAM = "darktorch_dreamt_of_a_well";
+
+    /** The nearest well that's open now, and will be when somebody has got to it if there's one like that. One that's higher up, or down under the tide's reach, or will have shut by then, counts as further off. */
+    private static @org.jspecify.annotations.Nullable Place openWell(ServerLevel level, AbyssMap map, double x, double y, double z) {
+        long now = time(level);
+        return YesodMap.wells(map, x, z, DREAMS_REACH * 1.5).stream().filter(w -> w.state(now).solid() && AbyssMap.hypot(w.x() - x, w.z() - z) > 24)
+                .min(java.util.Comparator.comparingDouble((YesodMap.Well w) -> AbyssMap.hypot(w.x() - x, w.z() - z) + 4 * Math.max(0, w.y() - y) + (w.on() == YesodMap.On.LOW ? 300 : 0) + (w.on() != YesodMap.On.ROCK && !w.state(now + LASTS / 2).solid() ? 400 : 0)))
+                .map(w -> new Place("well", new Vec3(w.x() + 0.5 + Slabs.realX(AbyssMap.YESOD, 0), w.y() + 3, w.z() + 0.5 + Slabs.realZ(AbyssMap.YESOD, 0)))).orElse(null);
+    }
+
+    /** What a dial says to someone who reads it, who gets a thread to follow there too. */
+    static Component dial(ServerPlayer p, ServerLevel level, BlockPos pos, int phase) {
+        Component moon = Component.translatable("message.darktorch.yesod.dial." + phase);
+        AbyssMap map = AbyssLight.map(level);
+        double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+        Place well = map == null ? null : openWell(level, map, x, pos.getY(), z);
+        if (well == null) return Component.translatable("message.darktorch.yesod.dial.none", moon);
+        Vec3 to = well.at.subtract(Vec3.atCenterOf(pos));
+        if (ivory(level, pos)) to = to.yRot((float) Math.PI * 0.75f);
+        THREADS.put(p.getUUID(), new Thread(Vec3.atCenterOf(pos).add(to), time(level) + LASTS));
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8f);
+        return Component.translatable("message.darktorch.yesod.dial.well" + (to.y > 24 ? ".up" : to.y < -24 ? ".down" : ""), moon, AbyssRules.about(to.horizontalDistance()), AbyssRules.way(to.x, to.z));
+    }
+
+    /** Whether a place is on one of the islands people camp on. The hares keep off those. */
+    public static boolean camp(ServerLevel level, BlockPos pos) {
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null || !here(level, pos)) return false;
+        double x = Slabs.virtualX(pos.getX()) + 0.5, z = Slabs.virtualZ(pos.getZ()) + 0.5;
+        for (AbyssMap.Island i : map.islands(AbyssMap.YESOD, x - 24, z - 24, x + 24, z + 24, pos.getY() - 24, pos.getY() + 24))
+            if (i.kind() == AbyssMap.Kind.CAMP && AbyssMap.hypot(i.x() - x, i.z() - z) < AbyssMap.flat(i) + 4) return true;
+        return false;
+    }
+
     /** You can only sleep in a camp, or in the temples that were built for it. */
     private static boolean bed(AbyssMap map, BlockPos cot) {
         double x = Slabs.virtualX(cot.getX()) + 0.5, z = Slabs.virtualZ(cot.getZ()) + 0.5;
@@ -472,10 +506,17 @@ public final class Yesod {
         }
         double x = Slabs.virtualX(cot.getX()), z = Slabs.virtualZ(cot.getZ());
         boolean ivory = ivory(level, cot);
-        Place at = place(map, x, cot.getY(), z, turn);
+        // The first anyone has on this floor is always of a well that's open.
+        Place well = ivory || p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBooleanOr(FIRST_DREAM, false) ? null : openWell(level, map, x, cot.getY(), z);
+        Place at = well != null ? well : place(map, x, cot.getY(), z, turn);
         if (at == null) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.nothing"));
             return;
+        }
+        if (well != null) {
+            net.minecraft.nbt.CompoundTag kept = p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+            kept.putBoolean(FIRST_DREAM, true);
+            p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, kept);
         }
         DREAMT.put(p.getUUID(), turn);
         Vec3 to = at.at;
@@ -494,7 +535,7 @@ public final class Yesod {
 
     /** Sleepers in the wrong country, and when they wake up. */
     private static final Map<UUID, Long> MARES = new HashMap<>();
-    private static final DustParticleOptions SILVER = new DustParticleOptions(0xDCE4FF, 0.75f);
+    private static final DustParticleOptions SILVER = new DustParticleOptions(0xA9B8FF, 0.95f);
 
     private static void thread(ServerLevel level, ServerPlayer p, long now) {
         Long mare = MARES.get(p.getUUID());
@@ -504,13 +545,13 @@ public final class Yesod {
         }
         Thread t = THREADS.get(p.getUUID());
         if (t == null || now % 3 != 0) return;
-        Vec3 from = p.position().add(0, p.getBbHeight() * 0.62, 0), way = t.to.subtract(from);
+        Vec3 from = p.getEyePosition().add(0, -0.1, 0), way = t.to.subtract(from);
         if (now > t.until || way.horizontalDistance() < 16) {
             THREADS.remove(p.getUUID());
             return;
         }
         if (t.until - now > LASTS) return;
-        // It hangs in the air ahead of you, and sways.
+        // It hangs in the air ahead of you, and sways: at the height of the eyes, where there is sky behind it and not white ground.
         Vec3 dir = way.normalize(), side = new Vec3(-dir.z, 0, dir.x).normalize();
         for (int k = 0; k < 16; k++) {
             double d = 1.6 + k * 0.7 + now % 9 / 9.0 * 0.7, sway = Math.sin(now * 0.05 + d * 0.8) * 0.12 * Math.min(1, d / 5);

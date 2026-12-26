@@ -58,8 +58,11 @@ final class RelicEvents {
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
         bus.addListener(Divider::laid);
+        bus.addListener(Divider::held);
         bus.addListener(Divider::twinDrops);
         bus.addListener(Divider::halfExperience);
+        bus.addListener(Divider::split);
+        bus.addListener(Divider::turned);
         bus.addListener(CrownOfTithes::drops);
         bus.addListener(GevurahRelics::digs);
         bus.addListener(GevurahRelics::harvests);
@@ -119,6 +122,7 @@ final class RelicEvents {
         bus.addListener(MalkuthRelics::offTheGround);
         bus.addListener(MalkuthRelics::riverHarm);
         bus.addListener(MalkuthRelics::riverHeal);
+        Captives.register(bus);
         bus.addListener(ClerksCrown::noShooting);
         bus.addListener(Beak::clean);
         bus.addListener(SecondHand::struck);
@@ -154,6 +158,7 @@ final class RelicEvents {
         bus.addListener(RelicEvents::expired);
         bus.addListener(LampRoom::tick);
         bus.addListener(LampRoom::stopped);
+        bus.addListener(BrassChoir::stopped);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
     }

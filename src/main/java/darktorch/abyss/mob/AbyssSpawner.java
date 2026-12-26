@@ -33,9 +33,16 @@ public final class AbyssSpawner {
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
+    /** The help a zombie of ours calls on Hard has to have something to stand on. The game only sees to that for its own, and ours would come out of the air. */
+    public static void helped(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck event) {
+        if (event.getSpawnType() != net.minecraft.world.entity.EntitySpawnReason.REINFORCEMENT || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntityType()).getNamespace().equals(darktorch.DarkTorchMod.MODID)) return;
+        BlockPos under = event.getPos().below();
+        if (!event.getLevel().getBlockState(under).isFaceSturdy(event.getLevel(), under, net.minecraft.core.Direction.UP)) event.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+    }
+
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        falling(level, player);
+        FallCatch.tick(level, map, player);
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach) && !(m instanceof YesodMobs.Crab) && !(m instanceof net.minecraft.world.entity.monster.Shulker) && darktorch.abyss.Bodies.of(m) == null);
@@ -50,6 +57,7 @@ public final class AbyssSpawner {
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
+        if (slab == AbyssMap.CHOKMAH && at.y < Slabs.LAND_MAX_Y - Slabs.floorDepth(slab) / 3.0) wheels(level, map, at, r, near, wheels);
         boolean small = closeBy(map, slab, at);
         for (int tries = 0; tries < 8; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = small ? NEAR_SMALL + r.nextDouble() * (FAR_SMALL - NEAR_SMALL) : NEAR + r.nextDouble() * (FAR - NEAR);
@@ -107,6 +115,27 @@ public final class AbyssSpawner {
         }
     }
 
+    /** Lower down there are more that pull, in a hundred, over and above the rest, and half as many to lift as pull in all; and twice that where the wheels are. */
+    private static final int WHEELS_LOW = 7;
+
+    /** Lower in Chokmah, more Pull Ophanim, and Lift Ophanim out over the drops. */
+    private static void wheels(ServerLevel level, AbyssMap map, Vec3 at, RandomSource r, java.util.List<Mob> near, boolean room) {
+        if (r.nextInt(100) >= WHEELS_LOW * (country(map, AbyssMap.CHOKMAH, BlockPos.containing(at)) == Countries.CHOKMAH_WHEELYARD ? 2 : 1)) return;
+        boolean lift = r.nextBoolean();
+        if (lift ? near.stream().filter(m -> m instanceof LiftOphan).count() >= 2 : !room) return;
+        double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
+        Vec3 to = at.add(Math.cos(a) * d, r.nextInt(17) - 12, Math.sin(a) * d);
+        if (!FallCatch.open(level, map, to) || !clear(map, BlockPos.containing(to))) return;
+        if (!lift) {
+            LesserOphan o = ChokmahMobs.LESSER_OPHAN.get().spawn(level, BlockPos.containing(to), EntitySpawnReason.NATURAL);
+            if (o != null) o.setKind(LesserOphan.Kind.PULL);
+            return;
+        }
+        // It lies over a drop, not over somebody's path.
+        for (int k = 2; k < 24; k += 2) if (!open(level, BlockPos.containing(to).below(k))) return;
+        ChokmahMobs.LIFT_OPHAN.get().spawn(level, BlockPos.containing(to), EntitySpawnReason.NATURAL);
+    }
+
     /**
      * Araphel's price, "the dark breeds": one creature of the floor you are on, right beside you, never a boss and never in a
      * wall. Outside the Abyss it is one of the overworld's own. Returns whether anything came.
@@ -147,38 +176,6 @@ public final class AbyssSpawner {
         return false;
     }
 
-    /** A long fall in Chokmah's lowest third meets a Pull Ophan waiting below (panel A20, B as repaired by feasibility): it
-     *  is placed 40 to 60 blocks under the faller once they have been in the air this long, and never more often than
-     *  AGAIN. Land already stops a blind drop, so this only catches someone steering round the islands. */
-    static final int AIRBORNE = 80, AGAIN = 600, BELOW_NEAR = 40, BELOW_FAR = 60;
-    private static final java.util.Map<java.util.UUID, long[]> AIR = new java.util.HashMap<>();
-
-    private static void falling(ServerLevel level, ServerPlayer player) {
-        long[] a = AIR.computeIfAbsent(player.getUUID(), u -> new long[] {0, Long.MIN_VALUE / 2});
-        boolean up = !player.onGround() && !player.isInWater() && !player.getAbilities().flying && !player.isPassenger() && player.getDeltaMovement().y < 0;
-        a[0] = up ? a[0] + 1 : 0;
-        if (a[0] < AIRBORNE || level.getGameTime() - a[1] < AGAIN || !AbyssRules.canHurt(player)) return;
-        if (Slabs.slabAt((long) Math.floor(player.getX()), (long) Math.floor(player.getZ())) != AbyssMap.CHOKMAH) return;
-        if (player.getY() > Slabs.landMinY(AbyssMap.CHOKMAH) + Slabs.floorDepth(AbyssMap.CHOKMAH) / 3) return;
-        if (level.getEntitiesOfClass(LesserOphan.class, player.getBoundingBox().inflate(COUNTED)).size() >= OPHANIM) return;
-        if (wheelBelow(level, player, level.getRandom()) != null) a[1] = level.getGameTime();
-    }
-
-    /** Puts a Pull Ophan in open air 40 to 60 blocks under the player, already after them. */
-    public static @org.jetbrains.annotations.Nullable LesserOphan wheelBelow(ServerLevel level, ServerPlayer player, RandomSource r) {
-        for (int tries = 0; tries < 6; tries++) {
-            double a = r.nextDouble() * Math.PI * 2, d = r.nextDouble() * 6;
-            BlockPos p = BlockPos.containing(player.getX() + Math.cos(a) * d, player.getY() - BELOW_NEAR - r.nextInt(BELOW_FAR - BELOW_NEAR + 1), player.getZ() + Math.sin(a) * d);
-            if (!AbyssRules.ready(level, p) || !open(level, p) || !open(level, p.above()) || !open(level, p.below())) continue;
-            LesserOphan o = ChokmahMobs.LESSER_OPHAN.get().spawn(level, p, EntitySpawnReason.NATURAL);
-            if (o == null) continue;
-            o.setKind(LesserOphan.Kind.PULL);
-            o.setTarget(player);
-            return o;
-        }
-        return null;
-    }
-
     /** Half the small islands get their creatures close by. The other half are somewhere to rest. */
     private static boolean closeBy(AbyssMap map, int slab, Vec3 at) {
         double x = Slabs.virtualX((long) Math.floor(at.x)), z = Slabs.virtualZ((long) Math.floor(at.z));
@@ -186,7 +183,7 @@ public final class AbyssSpawner {
         return false;
     }
 
-    private static boolean open(ServerLevel level, BlockPos pos) {
+    static boolean open(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         return s.getCollisionShape(level, pos).isEmpty() && s.getFluidState().isEmpty();
     }

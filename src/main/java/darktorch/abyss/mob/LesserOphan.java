@@ -48,6 +48,9 @@ public class LesserOphan extends Monster {
     private static final int GAZE_LOCK = 24, GAZE_FIRE = 32, RISE = 16, SUNS = 34, PULL = 60;
     private static final float GAZE_DAMAGE = 12, SLAM_DAMAGE = 10, SUN_DAMAGE = 12;
 
+    /** How long one that was set there for a faller stays, however far off they still are. */
+    private int waits;
+
     /** Client only: the age at which its present attack was first seen, or -1. */
     public int actingSince = -1;
 
@@ -110,6 +113,22 @@ public class LesserOphan extends Monster {
         entityData.set(KIND, in.getIntOr("Kind", 0));
     }
 
+    /** Set where somebody is about to be, who may still be far over it. */
+    void waits() {
+        waits = 20 * 20;
+    }
+
+    /** Somebody is being held where it can reach them. */
+    void rouse(Player p) {
+        setTarget(p);
+        if (act < 0) rest = 0;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return waits <= 0 && super.removeWhenFarAway(distance);
+    }
+
     private Vec3 middle() {
         return position().add(0, getBbHeight() / 2, 0);
     }
@@ -117,6 +136,7 @@ public class LesserOphan extends Monster {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (waits > 0) waits--;
         LivingEntity target = getTarget();
         if (tickCount % 10 == 0)
             for (Player p : level.getEntitiesOfClass(Player.class, new AABB(middle(), middle()).inflate(BURN + 1)))
@@ -134,7 +154,7 @@ public class LesserOphan extends Monster {
         lookAt(target, 20, 20);
         if (act < 0) {
             hover(target);
-            if (--rest <= 0 && distanceTo(target) < 22 && hasLineOfSight(target)) {
+            if (--rest <= 0 && distanceTo(target) < (kind() == Kind.PULL ? reach(target) + 2 : 22) && hasLineOfSight(target)) {
                 act = 0;
                 entityData.set(ACTING, true);
                 playSound(SoundEvents.BLAZE_AMBIENT, 1.2f, 0.6f + kind().ordinal() * 0.15f);
@@ -321,13 +341,18 @@ public class LesserOphan extends Monster {
         stop(90);
     }
 
+    /** How far off a Pull Ophan has hold of someone: further when a Lift Ophan has them floating. For Balance. */
+    private static double reach(LivingEntity e) {
+        return LiftOphan.lifted(e) ? 24 : 14;
+    }
+
     /** Drags you in toward its fire. */
     private void pull(ServerLevel level, LivingEntity target) {
         move(Vec3.ZERO, 0.4);
         Vec3 c = middle();
-        for (Player p : level.getEntitiesOfClass(Player.class, new AABB(c, c).inflate(14), AbyssRules::canHurt)) {
+        for (Player p : level.getEntitiesOfClass(Player.class, new AABB(c, c).inflate(24), AbyssRules::canHurt)) {
             Vec3 to = c.subtract(p.getBoundingBox().getCenter());
-            if (to.length() > 14 || !hasLineOfSight(p)) continue;
+            if (to.length() > reach(p) || !hasLineOfSight(p)) continue;
             Vec3 tug = to.normalize().scale(0.085);
             p.push(tug.x, tug.y * 0.8 + (p.onGround() ? 0.04 : 0.02), tug.z);
             p.syncVelocity = true;

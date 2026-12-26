@@ -55,6 +55,8 @@ public class ChainedDragon extends Fight<ChainedDragon.Act> {
     private record Wound(int[] left, java.util.function.Supplier<Vec3> at) {}
 
     final DragonWorm[] worms = {new DragonWorm(this, 1), new DragonWorm(this, -1)};
+    /** Whether the Golden Chain has been laid in the seal's groove. Until then its stakes don't move. */
+    private boolean loose;
     private final List<Prop> seal = new ArrayList<>(), rings = new ArrayList<>();
     private final List<Wound> wounds = new ArrayList<>();
     private final List<Mob> vermin = new ArrayList<>();
@@ -242,12 +244,34 @@ public class ChainedDragon extends Fight<ChainedDragon.Act> {
 
     // ---- What's used ----
 
+    /** The chain goes in the seal's groove, and comes back. Worn or held, it's the same. */
+    private void lays(ServerLevel level, Prop what, ServerPlayer by) {
+        var chain = darktorch.relic.Relics.GOLDEN_CHAIN.get();
+        if (!by.isHolding(chain) && darktorch.relic.Relics.places(by).stream().noneMatch(s -> s.is(chain))) {
+            level.playSound(null, what.blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1, 0.5f);
+            by.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.chained_dragon.groove"));
+            return;
+        }
+        loose = true;
+        for (Prop s : seal) {
+            s.state(1);
+            level.sendParticles(ParticleTypes.WAX_ON, s.getX(), s.getY() + 0.5, s.getZ(), 12, 0.3, 0.5, 0.3, 0);
+        }
+        level.playSound(null, what.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 2, 0.5f);
+        level.playSound(null, what.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 1.5f, 0.5f);
+        by.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.chained_dragon.loose"));
+    }
+
     @Override
     protected boolean used(ServerLevel level, Prop what, ServerPlayer by, int held) {
         if (!Blows.fair(by)) return false;
         join(by);
         switch (what.kind()) {
             case "seal" -> {
+                if (!loose) {
+                    lays(level, what, by);
+                    return true;
+                }
                 if (held % 12 == 0) level.playSound(null, what.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 1, 0.5f);
                 if (held < ticks("draw", 40)) return false;
                 level.playSound(null, what.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 2, 0.5f);
@@ -757,6 +781,11 @@ public class ChainedDragon extends Fight<ChainedDragon.Act> {
     }
 
     // ---- For the tests, and the film ----
+
+    /** Those still in the seal. */
+    public List<Prop> stakes() {
+        return seal;
+    }
 
     @Override
     public void does(String what) {

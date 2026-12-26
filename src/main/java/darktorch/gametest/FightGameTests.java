@@ -1,11 +1,16 @@
 package darktorch.gametest;
 
 import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
 import darktorch.fight.BoarFlowers;
 import darktorch.fight.Fight;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Fights;
+import darktorch.fight.FirstCup;
 import darktorch.fight.GreatBoar;
+import darktorch.fight.Lairs;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -80,6 +85,47 @@ final class FightGameTests {
         add(event, "mill_chaff_stops_at_the_granary", MillTests::chaff);
         add(event, "mill_was_a_giant_if_hes_seen", MillTests::seen);
         add(event, "mill_was_a_mill_if_he_isnt", MillTests::unseen);
+        add(event, "dragon_seal_wants_the_golden_chain", DragonTests::sealed);
+        add(event, "beetle_starts_when_its_crust_is_struck", BeetleTests::struck);
+        add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
+        VesselTests.register(event);
+        add(event, "face_woken_only_by_a_long_dive", FaceTests::woken);
+        add(event, "face_woken_by_the_hollow_crown", FaceTests::knocked);
+        add(event, "face_counts_eyes_pupils_and_skin", FaceTests::counted);
+        add(event, "face_blinks_on_who_stays", FaceTests::blinks);
+        add(event, "face_shakes_off_a_pillar", FaceTests::pillar);
+        add(event, "face_gale_and_its_nose", FaceTests::gale);
+        add(event, "face_speaks_a_puff_a_word", FaceTests::words);
+        add(event, "face_opened_for_good", FaceTests::opened);
+        add(event, "face_sinks_and_mends", FaceTests::sinks);
+        add(event, "watcher_comes_to_the_crowned", WatcherTests::sits);
+        add(event, "watcher_is_caught_in_a_shards_light", WatcherTests::caught);
+        add(event, "watcher_takes_the_shorter_way", WatcherTests::crosses);
+        add(event, "watcher_takes_five_times", WatcherTests::takes);
+        add(event, "watcher_leaves_holes", WatcherTests::crumbles);
+        add(event, "watcher_ends_in_the_pool", WatcherTests::last);
+        add(event, "watcher_climbs_after_them", WatcherTests::climbs);
+        add(event, "face_changes_at_half", FaceTests::changes);
+        add(event, "face_calls_a_lamp", FaceTests::calls);
+        add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
+        add(event, "face_far_from_trunks", FaceTests::places);
+        add(event, "lilith_counts_only_carried_light", LilithTests::counted);
+        add(event, "lilith_minds_blows_and_meals", LilithTests::minds);
+        add(event, "lilith_points_at_lights", LilithTests::points);
+        add(event, "lilith_owl_steals", LilithTests::owl);
+        add(event, "lilith_stands_at_88", LilithTests::stands);
+        add(event, "lilith_mother_is_what_is_lit", LilithTests::parts);
+        add(event, "lilith_sweep_has_two_ways_out", LilithTests::sweep);
+        add(event, "lilith_stoops_on_the_strip", LilithTests::stoop);
+        add(event, "lilith_turns_and_spits", LilithTests::turn);
+        add(event, "lilith_boards_heal_four_times", LilithTests::boards);
+        add(event, "lilith_kills_who_runs", LilithTests::runs);
+        add(event, "lilith_friend_is_a_candle", LilithTests::friend);
+        add(event, "lilith_all_of_it", LilithTests::whole);
+        add(event, "hunter_sinks_with_no_ring", HunterTests::sinks);
+        add(event, "chashmal_rain_washes_oil_off", ChashmalimTests::washed);
+        add(event, "lairs_are_where_their_islands_are", FightGameTests::lairs);
+        add(event, "boar_first_cup_is_owed", FightGameTests::firstCup);
         add(event, "dragon_is_stopped_at_the_end_of_its_chain", DragonTests::held);
         add(event, "dragon_is_bound_by_three_stakes", DragonTests::bound);
         add(event, "dragon_wounds_lift_one_notch", DragonTests::wounds);
@@ -139,9 +185,12 @@ final class FightGameTests {
         add(event, "ladon_seven_can_be_carried_out", LadonTests::seven);
         add(event, "ladon_shuts_only_whoever_woke_the_last", LadonTests::eighth);
         add(event, "ladon_sees_whoever_stands_in_front", LadonTests::sees);
+        add(event, "bosses_that_have_not_settled_stop_nobody_digging", FightGameTests::unsettled);
         add(event, "atalanta_catches_whoever_throws_nothing", AtalantaTests::nothing);
         add(event, "atalanta_is_beaten_with_three_apples", AtalantaTests::three);
         add(event, "atalanta_is_no_slower_for_the_quick", AtalantaTests::quick);
+        add(event, "atalanta_takes_a_leg", AtalantaTests::lames);
+        add(event, "rests_by_what_it_gives", FightGameTests::rests);
         add(event, "atalanta_stops_for_a_flier", AtalantaTests::flies);
         add(event, "general_is_never_beaten_twice_by_one_thing", GeneralTests::proves);
         add(event, "general_is_hurt_by_the_ground", GeneralTests::ground);
@@ -302,6 +351,57 @@ final class FightGameTests {
         b.hurtServer((ServerLevel) b.level(), b.level().damageSources().playerAttack(p), (float) worth);
     }
 
+    /** Beaten, the Smith leaves three chests' worth and is gone for as many days as his numbers say. */
+    private static void rests(GameTestHelper helper) {
+        int[] since = {0};
+        ring(helper, FightMobs.SMITH.get(), 22, (b, p, t) -> {
+            if (t == 1) b.lair("smith/test" + b.getId());
+            if (t < 2) return;
+            String key = "smith/test" + b.getId();
+            if (t == 2) b.kill(helper.getLevel());
+            if (!b.isRemoved()) return;
+            double away = Lairs.away(helper.getLevel(), key);
+            check(helper, away > 2.9 && away <= 3, "he should be gone three days: " + away);
+            check(helper, !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, b.getBoundingBox().inflate(6)).isEmpty(), "and leave something");
+            done(helper, b, p);
+        });
+    }
+
+    /** Whoever stands on a boss's island is on it as far as its boss is concerned: the map's coordinates aren't the world's. */
+    private static void lairs(GameTestHelper helper) {
+        AbyssMap map = new AbyssMap(5);
+        for (Lairs.Lair l : Lairs.all()) {
+            AbyssMap.Island is = null;
+            for (int reach = 600; reach <= 9600 && is == null; reach *= 2)
+                for (AbyssMap.Island i : map.islands(l.slab(), -reach, -reach, reach, reach, Slabs.MIN_Y, Slabs.MAX_Y)) if (l.has(i)) is = i;
+            check(helper, is != null, l.name() + " has no island within 9,600 blocks");
+            Vec3 real = new Vec3(is.x() + Slabs.realX(l.slab(), 0), is.y() + 1, is.z() + Slabs.realZ(l.slab(), 0));
+            long hash = is.hash();
+            check(helper, Lairs.about(map, l.slab(), real, 72, 40).stream().anyMatch(i -> i.hash() == hash && l.has(i) && Math.hypot(i.x() - real.x, i.z() - real.z) < 1), l.name() + " isn't found by somebody standing on its island at " + real);
+        }
+        helper.succeed();
+    }
+
+    /** Drunk, the Boar's called, and not at once. Poured, it never is. Only the first counts. */
+    private static void firstCup(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 20, (b, p, t) -> {
+            if (t != 2) return;
+            ServerLevel level = helper.getLevel();
+            long now = level.getGameTime();
+            String drunk = "first_cup/test" + now, poured = "first_cup/other" + now;
+            check(helper, !FirstCup.up(level, drunk, now + 100_000), "nothing's owed till somebody drinks");
+            check(helper, FirstCup.drinks(p, drunk) && !FirstCup.drinks(p, drunk), "only the first is owed");
+            check(helper, !FirstCup.up(level, drunk, now + 1000) && FirstCup.up(level, drunk, now + 6000), "it should take from one minute to five");
+            check(helper, !FirstCup.pours(p, drunk, p.blockPosition()), "it's too late to pour one then");
+            check(helper, FirstCup.pours(p, poured, p.blockPosition()) && !FirstCup.drinks(p, poured), "once poured, the rest can be drunk");
+            check(helper, !FirstCup.up(level, poured, now + 100_000), "and the Boar never comes");
+            check(helper, b.act() == GreatBoar.Act.WASTES, "it shouldn't have woken yet: " + b.act());
+            b.begins(level);
+            check(helper, b.act() == GreatBoar.Act.CIRCLES, "called, it comes for them: " + b.act());
+            done(helper, b, p);
+        });
+    }
+
     private static void worth(GameTestHelper helper) {
         ring(helper, FightMobs.GREAT_BOAR.get(), 20, (b, p, t) -> {
             if (t != 2) return;
@@ -436,5 +536,30 @@ final class FightGameTests {
             check(helper, all[4].isRemoved() || all[4].burning(), "the fire never got across");
             done(helper, b, p);
         });
+    }
+
+    /** One of each boss that has no place yet, as in land that's loaded but not ticking, while somebody digs beside them. */
+    private static void unsettled(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        List<net.minecraft.world.entity.Entity> all = new ArrayList<>();
+        for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            if (!net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(darktorch.DarkTorchMod.MODID)) continue;
+            var e = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            if (!(e instanceof darktorch.fight.Fight<?>)) continue;
+            e.snapTo(net.minecraft.world.phys.Vec3.atCenterOf(at));
+            all.add(e);
+        }
+        check(helper, all.size() > 10, "bosses: " + all.size());
+        var dir = net.minecraft.core.Direction.UP;
+        net.neoforged.neoforge.common.CommonHooks.onLeftClickBlock(p, at, dir, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+        boolean dug = p.gameMode.destroyBlock(at);
+        all.forEach(net.minecraft.world.entity.Entity::discard);
+        p.discard();
+        check(helper, dug && level.getBlockState(at).isAir(), "the block should be dug");
+        helper.succeed();
     }
 }

@@ -70,6 +70,16 @@ public final class ModConfigs {
             .comment("Balance's damage pass of 25 December (balance/floor-changes.md, Part B): Abyss mobs, the Grave Warden and the Greater Ophan hit harder,",
                     "and the Warden has 600 health. Not yet seen by AL. Off puts back the numbers from before.")
             .define("floorDamagePass", true);
+    public static final ModConfigSpec.IntValue EXECUTIONER_HEALTH = BUILDER
+            .comment("The Executioner's health (balance/floor-changes.md, Part N3), in line with the other bosses since 26 December. It was 1024 before that, and 1500 in his spec.")
+            .defineInRange("executionerHealth", 2000, 100, 10000);
+    public static final ModConfigSpec.BooleanValue EXECUTIONER_IN_LINE = BUILDER
+            .comment("The Executioner's blows keep the other bosses' rules: light armour takes at most half again, nobody dies of one blow from full health, and he takes",
+                    "no more than 8 hearts in any 3 seconds. The block is outside all of it. Off puts back his blows from before.")
+            .define("executionerInLine", true);
+    public static final ModConfigSpec.IntValue DIVIDER_REST = BUILDER
+            .comment("How long the Divider rests after each use, in seconds (balance/floor-changes.md, Part R5; AL asked for 15 to 20). It was 60 before 26 December.")
+            .defineInRange("dividerRestSeconds", 20, 1, 3600);
 
     public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")
@@ -81,6 +91,29 @@ public final class ModConfigs {
     public static final ModConfigSpec.BooleanValue COMPANION_SPEAKS = BUILDER
             .comment("The Eleventh may, at most once in ten minutes, say the name of a block or item in chat to players near it.")
             .define("eleventhSpeaks", true);
+
+    /** From AL's answer of 26 December: the dead there keep getting up, so they have to be slower about it. */
+    public static final ModConfigSpec.IntValue BODY_LIES_FIRST = BUILDER
+            .comment("Netzach: how long something you killed lies before it gets up, in seconds. The first time.")
+            .defineInRange("netzachBodyLiesFirst", 12, 1, 3600);
+    public static final ModConfigSpec.IntValue BODY_LIES_SECOND = BUILDER
+            .comment("The second time.")
+            .defineInRange("netzachBodyLiesSecond", 24, 1, 3600);
+    public static final ModConfigSpec.IntValue BODY_LIES_AFTER = BUILDER
+            .comment("Every time from the third on.")
+            .defineInRange("netzachBodyLiesAfter", 36, 1, 3600);
+    public static final ModConfigSpec.IntValue BODY_RISES_MOST = BUILDER
+            .comment("How often one body can get up again. Killed after that, it stays dead. 0 is no limit.")
+            .defineInRange("netzachBodyRisesMost", 0, 0, 1000);
+    public static final ModConfigSpec.DoubleValue KETER_TRAIL_HOURS = BUILDER
+            .comment("About how many hours somebody spends in Keter between one second trail of footprints and the next. 0 is never.")
+            .defineInRange("keterTrailHours", 3.0, 0.0, 1000.0);
+    public static final ModConfigSpec.IntValue BODIES_FOLLOW_MOST = BUILDER
+            .comment("How many bodies can be up and after one player at once. It was 8 before 26 December 2026.")
+            .defineInRange("netzachBodiesFollowMost", 12, 1, 100);
+    public static final ModConfigSpec.IntValue BODIES_NEAR_MOST = BUILDER
+            .comment("How many bodies, lying or up, there can be within 48 blocks of each other. One more, and the oldest crumbles. It was 14 before 26 December 2026.")
+            .defineInRange("netzachBodiesNearMost", 20, 1, 200);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

@@ -243,13 +243,13 @@ final class Kit {
     }
 
     /** A chest set down on open ground near the middle, facing it, wherever there turns out to be room. */
-    void tuck() {
+    void tuck(String table) {
         for (int t = 0; t < 60; t++) {
             double a = roll(500 + t) * Math.PI * 2, r = 2.4 + t * 0.06;
             int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
             BlockState under = laid(x, 0, z);
             if (ground(x, z) != 0 || laid(x, 1, z) != null || laid(x, 2, z) != null || under != null && !under.isSolid()) continue;
-            chest(x, 1, z, Math.abs(x) > Math.abs(z) ? x > 0 ? Direction.WEST : Direction.EAST : z > 0 ? Direction.NORTH : Direction.SOUTH);
+            chest(x, 1, z, Math.abs(x) > Math.abs(z) ? x > 0 ? Direction.WEST : Direction.EAST : z > 0 ? Direction.NORTH : Direction.SOUTH, table);
             return;
         }
     }

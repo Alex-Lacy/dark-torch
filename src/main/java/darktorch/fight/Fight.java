@@ -112,6 +112,9 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return false;
     }
 
+    /** Somebody has struck one of its blocks, whatever comes of it. */
+    protected void hitsGround(ServerLevel level, ServerPlayer by, BlockPos p) {}
+
     /** What it mustn't walk into: where each stands, and how far round it to go. */
     protected List<Vec3> posts() {
         return List.of();
@@ -252,7 +255,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     }
 
     /** Whose place this is, if it was put there by {@link Lairs}. Such a one isn't kept with the world: its place puts it back. */
-    void lair(String key) {
+    public void lair(String key) {
         lair = key;
     }
 
@@ -267,14 +270,18 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
 
     /** It's over, without its dying. */
     protected void beaten(ServerLevel level) {
-        if (lair != null) Lairs.beaten(level, lair);
+        if (lair != null) Lairs.beaten(level, lair, number("days_away", 3));
         net.minecraft.world.entity.ExperienceOrb.award(level, position(), ticks("experience", 300));
         for (ServerPlayer p : fighters(level)) MusicNet.over(p, getId());
     }
 
     /** It has gone off, and won't be back for as long as if it had been beaten. */
     protected void away(ServerLevel level) {
-        if (lair != null) Lairs.beaten(level, lair);
+        away(level, number("days_away", 3));
+    }
+
+    protected void away(ServerLevel level, double days) {
+        if (lair != null) Lairs.beaten(level, lair, days);
     }
 
     /** Drops so many chests' worth of what's found in one kind of chest. */
@@ -664,7 +671,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     protected void tickDeath() {
         deathTime++;
         if (deathTime < dying() || !(level() instanceof ServerLevel level) || isRemoved()) return;
-        if (lair != null) Lairs.beaten(level, lair);
+        if (lair != null) Lairs.beaten(level, lair, number("days_away", 3));
         net.minecraft.world.entity.ExperienceOrb.award(level, position(), ticks("experience", 300));
         gone(level);
         remove(RemovalReason.KILLED);

@@ -30,7 +30,7 @@ public final class Finds {
             {"keter_thorn_brake", "harp white_cloth ash_nest 7 gold_drop thorn_ladder small_crown"},
             {"keter_shard_field", "lone_door sundial gouged shard_table crossed_shards 7 dark_glyph"},
             {"keter_feather_fall", "wings 9 quill down_bed bowl_feather wing_bone 8 feather_heap"},
-            {"keter_court", "outward_thrones 9 censer fallen_bell 7 trumpet 9 sky_well half_stair 7"},
+            {"keter_court", "outward_thrones 9 censer fallen_bell 9 trumpet 11 sky_well half_stair 7"},
             {"keter", "arch waymark rest fallen_pillar 10"},
             {"malkuth_black_plains", "plough scarecrow door 7 mound 7 stones 7 charcoal bone_cart dead_orchard 8"},
             {"malkuth_russet_desert", "milestone machine 7 dry_well egg packs 7 wind_arch 7 dry_boat signpost"},
@@ -88,7 +88,7 @@ public final class Finds {
             {"chesed_meadow", "open_tent 14 5 rain_cistern 13 6 almshouses 15 5"},
             {"chesed_ice", "frozen_hospice 17 6 frozen_mill 12 6"},
             {"chesed_kings_land", "tithe_barn 14 6 boundary_ring 15 6"},
-            {"chesed", "wayside_shelter 8 7"},
+            {"chesed", "wayside_shelter 8 7 storms_eye 19 0.1"},
             {"gevurah_cinder", "city_of_refuge 30 5 ordeal 13 7"},
             {"gevurah_swords", "gibbet_row 18 7 watch_tower 8 7"},
             {"gevurah_works", "great_forge 23 6 armoury 13 7"},
@@ -142,6 +142,9 @@ public final class Finds {
             IN.put(c, own.stream().mapToInt(Integer::intValue).toArray());
         }
     }
+
+    /** The one with a storm standing round it that never moves off. */
+    static final int STORMS_EYE = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).name.equals("chesed_storms_eye")).findFirst().orElseThrow();
 
     private static final int[] DAAT = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.DAAT).toArray(),
             OTHERS = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab > AbyssMap.DAAT && ALL.get(k).level >= 6.5 || ALL.get(k).slab == AbyssMap.BINAH && ALL.get(k).level >= 6.5).toArray();

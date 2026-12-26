@@ -145,6 +145,15 @@ public final class AbyssGenerator extends ChunkGenerator {
             }
             LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
             if (!state.is(Blocks.AIR) || !section.hasOnlyAir()) section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+            if (!state.hasBlockEntity()) return;
+            // A bell, a skull or a banner is drawn by what's in it, and is nothing to look at without. The game makes one for each of these when the chunk's done.
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", "DUMMY");
+            tag.putInt("x", pos.getX());
+            tag.putInt("y", pos.getY());
+            tag.putInt("z", pos.getZ());
+            chunk.setBlockEntityNbt(tag);
+            holding = true;
         }
 
         BlockState get(long x, int y, long z) {
@@ -256,8 +265,8 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** A chest, wet through if it holds a storm (Chesed's trap: the water is its tell). */
         void chest(long x, int y, long z, Direction facing, String table, boolean wet) {
-            put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
-                    .setValue(net.minecraft.world.level.block.ChestBlock.WATERLOGGED, wet), "minecraft:chest",
+            put(x, y, z, AbyssBlocks.chest(slab).setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
+                    .setValue(net.minecraft.world.level.block.ChestBlock.WATERLOGGED, wet), "darktorch:floor_chest",
                     t -> {
                         t.putString("LootTable", DarkTorchMod.MODID + ":chests/" + table);
                         t.putLong("LootTableSeed", AbyssMap.mix(map.seed(), x, y, z));
@@ -301,7 +310,8 @@ public final class AbyssGenerator extends ChunkGenerator {
             }
             for (Island i : islands) {
                 land(i);
-                CountryLand.dress(this, i);
+                if (i.form().odd()) Oddities.dress(this, i);
+                else CountryLand.dress(this, i);
             }
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
@@ -317,7 +327,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (Island i : islands) if (near(i, i.kind() == Kind.BLADES || i.kind() == Kind.MOUNT ? 40 : 16)) AbyssSites.build(this, i);
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
-            if (slab == AbyssMap.NETZACH) mats(islands);
+            if (slab == AbyssMap.NETZACH) webs();
             if (slab == AbyssMap.YESOD) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) YesodLand.trunk(this, h);
             for (Island i : islands) lookout(i);
             heights();
@@ -489,7 +499,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                 BlockState stone = (i.scorched() ? AbyssBlocks.SCORCHED_SAGESTONE : AbyssBlocks.SAGESTONE).get().defaultBlockState(), starry = AbyssBlocks.STARRY_SAGESTONE.get().defaultBlockState();
                 boolean field = i.kind() == Kind.STARFIELD;
                 columns(i, (x, z, hi, lo, n) -> {
-                    int dust = i.scorched() ? 0 : 1 + (int) (n * 2.99);
+                    int dust = i.scorched() || i.form() == AbyssMap.Form.SLICE || i.form() == AbyssMap.Form.LENS ? 0 : 1 + (int) (n * 2.99);
                     for (int y = lo; y <= hi; y++) {
                         BlockState s = stone;
                         if (y > hi - dust && y > lo) s = AbyssBlocks.STAR_DUST.get().defaultBlockState();
@@ -590,31 +600,20 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
         }
 
-        /** How many mats of vine there are on the way down through Netzach, and how thick they are: thick enough that nothing falls through one between two ticks. */
-        private static final int MATS = 6, MAT = 4;
+        /** Webs from island to island, so that nobody dives through the whole floor. */
+        private boolean byTrunk(long x, int y, long z) {
+            AbyssMap.Trunk t = map.trunk(slab, y, x + 0.5, z + 0.5, 40);
+            return t != null && AbyssMap.hypot(t.x() - x - 0.5, t.z() - z - 0.5) < t.r() + 10;
+        }
 
-        /**
-         * Vine knitted from island to island, so that nobody dives through the whole floor. There are gaps in it, about one part in eight, and it
-         * can be cut. It stays clear of the ground over an island, so that everything built there still has its sky.
-         */
-        private void mats(List<Island> islands) {
-            BlockState mat = AbyssBlocks.VINE_MAT.get().defaultBlockState(), vine = AbyssBlocks.DEAD_VINE.get().defaultBlockState();
-            double apart = Slabs.floorDepth(slab) / (MATS + 1.0);
-            for (long x = vx; x < vx + 16; x++)
-                for (long z = vz; z < vz + 16; z++)
-                    for (int n = 1; n <= MATS; n++) {
-                        if (AbyssMap.noise(map.seed() + 700 + n, x / 34.0, z / 34.0) > 0.74) continue;
-                        int y = Slabs.LAND_MAX_Y - (int) (apart * n - 26 * AbyssMap.noise(map.seed() + 710 + n, x / 60.0, z / 60.0) - 5 * AbyssMap.noise(map.seed() + 720 + n, x / 11.0, z / 11.0));
-                        boolean over = false;
-                        for (Island i : islands) {
-                            if (Math.abs(i.y() - y) > 70 || AbyssMap.hypot(i.x() - x, i.z() - z) > i.r() * 1.3 + 3) continue;
-                            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
-                            over |= c != null && y > c[1] - 2 && y < c[0] + 34;
-                        }
-                        if (over) continue;
-                        for (int k = 0; k < MAT; k++) if (get(x, y - k, z).isAir() || get(x, y - k, z).is(AbyssBlocks.DEAD_VINE.get())) put(x, y - k, z, mat);
-                        if (hash(x, y, z, 9) < 0.12) for (int k = MAT, end = MAT + 2 + (int) (hash(x, 1, z, 10) * 14); k < end && get(x, y - k, z).isAir(); k++) put(x, y - k, z, vine);
-                    }
+        private void webs() {
+            BlockState web = AbyssBlocks.STRUNG_WEB.get().defaultBlockState();
+            for (Webs.Span w : Webs.over(map, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40))
+                for (long x = vx; x < vx + 16; x++) for (long z = vz; z < vz + 16; z++) {
+                    int y = w.at(x + 0.5, z + 0.5);
+                    // None close round a trunk: whoever keeps by the wood on the way down meets nothing.
+                    if (y != Webs.NONE && get(x, y, z).isAir() && !byTrunk(x, y, z)) put(x, y, z, web);
+                }
         }
 
         /** Somebody who is always in the same place: the Queen of a bower, or the girl in the wheat. */
@@ -671,6 +670,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         /** How deep ash lies here, in eighths of a block. */
         private int drift(Island i, long x, long z, double n) {
             double d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+            if (i.form().odd()) return Oddities.ash(i, x, z, n);
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
             double deep = CountryLand.ash(i.country(), n * n * 7 - 0.1), level = AbyssMap.flat(i);
@@ -687,14 +687,22 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (int k = 1; k <= full; k++) put(x, hi + k, z, full >= 3 && k <= full - 2 ? AbyssBlocks.PACKED_ASH.get().defaultBlockState() : ash);
             int y = hi + full;
             if (over > 0) put(x, ++y, z, ash = ash.setValue(PaleAshBlock.LAYERS, over));
-            if (y > hi && trail(i, x, z)) put(x, y, z, ash.setValue(PaleAshBlock.PRINT, PaleAshBlock.Print.OLD));
+            if (y > hi && trail(i, x, z)) {
+                double a = trailing(i);
+                put(x, y, z, PaleAshBlock.printed(ash, PaleAshBlock.Print.OLD, Math.cos(a), Math.sin(a)));
+            }
         }
 
-        /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. */
+        /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. This is which way it goes. */
+        private double trailing(Island i) {
+            return i.form().odd() ? OddShapes.turn(i.hash()) : i.kind() == Kind.ARRIVAL ? toCrown(i) : AbyssMap.unit(i.hash(), 41) * Math.PI * 2;
+        }
+
         private boolean trail(Island i, long x, long z) {
+            if (i.form().odd()) return Oddities.trod(i, x, z);
             boolean arrival = i.kind() == Kind.ARRIVAL;
             if (!arrival && AbyssMap.unit(i.hash(), 40) > 0.3) return false;
-            double a = arrival ? toCrown(i) : AbyssMap.unit(i.hash(), 41) * Math.PI * 2, dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
+            double a = trailing(i), dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
             double along = dx * Math.cos(a) + dz * Math.sin(a), side = -dx * Math.sin(a) + dz * Math.cos(a);
             if (arrival && along < 4) return false;
             double line = (AbyssMap.noise(i.hash() + 21, along / 9, 0) - 0.5) * 7;
@@ -731,7 +739,7 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** Ash that drifted out past the rim and has nothing under it. */
         private void cornices(Island i) {
-            if (i.kind() == Kind.ARRIVAL) return;
+            if (i.kind() == Kind.ARRIVAL || i.form().odd()) return;
             for (long x = vx; x < vx + 16; x++)
                 for (long z = vz; z < vz + 16; z++) {
                     double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = AbyssMap.hypot(dx, dz);
@@ -933,6 +941,16 @@ public final class AbyssGenerator extends ChunkGenerator {
             while (y < c[1] + 60 && y < Slabs.MAX_Y - 1 && !get(c[0], y, c[2]).isAir()) y++;
             while (y > c[1] - 48 && y > Slabs.MIN_Y + 1 && get(c[0], y - 1, c[2]).isAir()) y--;
             chest(c[0], y, c[2], Direction.from2DDataValue((int) (hash(c[0], 1, c[2], 40) * 4)), "keter_thorns");
+            // Whoever it was left a light burning by it.
+            for (int k = 0, first = (int) (hash(c[0], 2, c[2], 40) * 4); k < 4; k++) {
+                Direction d = Direction.from2DDataValue(first + k & 3);
+                long x = c[0] + d.getStepX(), z = c[2] + d.getStepZ();
+                if (!inside(x, z)) continue;
+                for (int by = y + 1; by >= y - 1; by--) if (get(x, by, z).isAir() && !get(x, by - 1, z).isAir() && get(x, by - 1, z).getBlock() instanceof RotatedPillarBlock) {
+                    put(x, by, z, Blocks.LANTERN.defaultBlockState());
+                    return;
+                }
+            }
         }
 
         /** How a bough ends here: broken off, a point of light, an ember, or in leaf. */
@@ -1003,6 +1021,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         // ---- What stands on the ground ----
 
         private void growths(Island i) {
+            if (!Oddities.grown(i.form())) return;
             double level = AbyssMap.flat(i);
             boolean seeded = slab == AbyssMap.CHOKMAH && AbyssMap.unit(i.hash(), 50) < 0.17;
             columns(i, (x, z, hi, lo, n) -> {

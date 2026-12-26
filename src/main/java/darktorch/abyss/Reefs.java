@@ -47,11 +47,23 @@ public final class Reefs {
         long n = YesodMap.LOWS;
         for (long ix = Math.floorDiv((long) (x - within), n); ix <= Math.floorDiv((long) (x + within), n); ix++) for (long iz = Math.floorDiv((long) (z - within - 20), n); iz <= Math.floorDiv((long) (z + within), n); iz++) {
             YesodMap.Find f = YesodMap.find(map, ix, iz);
-            if (f == null || f.kind() != YesodMap.Low.WRECK || AbyssMap.unit(f.hash(), 77) >= 0.5) continue;
+            if (f == null || f.kind() != YesodMap.Low.WRECK || AbyssMap.unit(f.hash(), 77) >= 0.23) continue;
             long hz = f.z() + 20;
             int g = YesodMap.low(map, f.x() + 0.5, hz + 0.5) + 1;
             if (Math.abs(g - HULK) > 4 || AbyssMap.hypot(f.x() - x, hz - z) > within || crowded(map, AbyssMap.YESOD, f.x(), hz + 22, 10, 26, HULK - 24, HULK + 8, 0) > 0) continue;
             all.add(new Reef(BlockPos.containing(f.x(), HULK, hz), f.hash()));
+        }
+        return all;
+    }
+
+    /** The rings of standing stones among them, for whatever's in the middle: a share of them, others each {@code time}. */
+    public static List<Reef> stones(AbyssMap map, double x, double z, double within, double share, int time) {
+        List<Reef> all = new ArrayList<>();
+        long n = YesodMap.LOWS;
+        for (long ix = Math.floorDiv((long) (x - within), n); ix <= Math.floorDiv((long) (x + within), n); ix++) for (long iz = Math.floorDiv((long) (z - within), n); iz <= Math.floorDiv((long) (z + within), n); iz++) {
+            YesodMap.Find f = YesodMap.find(map, ix, iz);
+            if (f == null || f.kind() != YesodMap.Low.STONES || AbyssMap.unit(f.hash(), 1000 + time) >= share || AbyssMap.hypot(f.x() - x, f.z() - z) > within) continue;
+            all.add(new Reef(BlockPos.containing(f.x(), YesodMap.low(map, f.x() + 0.5, f.z() + 0.5) + 1, f.z()), f.hash()));
         }
         return all;
     }

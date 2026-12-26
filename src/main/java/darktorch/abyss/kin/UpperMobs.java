@@ -264,6 +264,9 @@ public final class UpperMobs {
 
     /** It likes a high seat, and it never picks a statue that can't get up. Watch it: it knows before you do. */
     public static class CityCat extends Cat {
+        /** Wants its seat now, and not when the fancy takes it. For the test, which can't wait on a fancy. */
+        public boolean keen;
+
         public CityCat(EntityType<? extends Cat> type, Level level) {
             super(type, level);
         }
@@ -316,7 +319,7 @@ public final class UpperMobs {
 
         @Override
         public boolean canUse() {
-            if (cat.isTame() || cat.isBaby() || cat.getRandom().nextInt(reducedTickDelay(80)) != 0) return false;
+            if (cat.isTame() || cat.isBaby() || !cat.keen && cat.getRandom().nextInt(reducedTickDelay(80)) != 0) return false;
             on = null;
             for (Malach m : cat.level().getEntitiesOfClass(Malach.class, cat.getBoundingBox().inflate(16, 5, 16), Seat::asleep))
                 if ((on == null || m.distanceToSqr(cat) < on.distanceToSqr(cat)) && cat.level().getEntitiesOfClass(CityCat.class, new AABB(top(m), top(m)).inflate(1.5), c -> c != cat).isEmpty()) on = m;

@@ -11,5 +11,6 @@
   "waits": 60,
   "finds": 3,
   "forgets": 200,
-  "experience": 150
+  "experience": 150,
+  "days_away": 5
 }

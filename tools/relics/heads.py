@@ -82,6 +82,30 @@ for k in (1, -1):
         a = math.radians(t)
         x, y, z, t = x + .42 * k, y - math.cos(a) * 1.5 * (1 - i * .05), z + math.sin(a + .5) * 1.6 * (1 - i * .05), t + 40
 
+# The Crown of Sacrifice: the true crown, big enough to go on over a helmet. From in front it's only gold. Behind, two small hands hold it shut.
+w = Worn('crown_of_sacrifice', 46)
+UP = (0, -.6, 0)
+crown(w, 4, -5.6, lambda s: pick(GOLD, .8 if s.y == s.h - 1 else 4 if s.y == 0 else 2.5 + s.light * .6 + 1.1 * s.noise(s.X, 0, s.Z, 4)), 2.3, over=UP)
+# Eight points: the tallest over the brow, with a white tip, and each of them narrower as it goes up.
+for i in range(8):
+    a, high = math.radians(45 * i), (6, 2, 4, 2, 3, 2, 4, 2)[i]
+    far = 5.15 if i % 2 == 0 else 6.6
+    tip = lit(flat((255, 252, 236))) if i == 0 else metal(GOLD, base=3.6)
+    w.on('head', (-math.sin(a) * far, -7.5, -math.cos(a) * far), (-2, -2, -.5, 4, 2, 1, metal(GOLD, base=2.7)), (-1.5, -2 - high, -.5, 3, high, 1, metal(GOLD, base=3)),
+         (-.5, -4 - high - high // 2, -.5, 1, 2 + high // 2, 1, tip), rot=(0, math.degrees(a), 0), over=UP)
+# The stone, half light and half dark, in its claws.
+w.on('head', (0, -7.1, -5.6), (-1.5, -2, -.5, 3, 4, 1, lambda s: ((244, 246, 250), True) if s.face == 'front' and s.x + s.y < 3 else (150, 156, 170) if s.x + s.y < 5 else (92, 98, 114)),
+     *[(x, y, -1, 1, 1, 1, metal(GOLD, base=3.8)) for x in (-2, 1) for y in (-2.4, 1.4)], over=UP)
+for x in (-3.2, 3.2):
+    w.on('head', (x, -6.6, -5.35), (-.5, -.5, -.5, 1, 1, 1, lit(flat((226, 232, 242)))), over=UP)
+# The hands: a cuff and the back of a hand from either side, and the fingers of each laid between the other's, over a dark gap in the band.
+HANDS = hexes('8a5c1e d09a3c f4cc6c fff0b8')
+w.on('head', (0, -6.5, 5.25), (-4, -2.5, -.5, 8, 5, 1, flat((46, 28, 12), 5)), over=UP)
+for k in (1, -1):
+    side = lambda x, wide: x if k > 0 else -x - wide
+    w.on('head', (0, -6.5, 5.7), (side(6, 2), -1.5, -.5, 2, 3, 1, metal(GOLD, base=1.2)), (side(3, 3), -2, -.4, 3, 4, 1, skin(HANDS, base=2.5 if k > 0 else 1.1, rough=.3)), (side(2, 2), -3, -.3, 2, 1, 1, skin(HANDS, base=2.9 if k > 0 else 1.6, rough=.3)),
+         *[(side(-3, 6), y, -.3 if k > 0 else -.2, 6, 1, 1, lambda s, k=k: pick(HANDS, (3 if k > 0 else 1.5) - (.9 if s.x in ((0, 4) if k > 0 else (1, 5)) else 0))) for y in ((-2, 0) if k > 0 else (-1, 1))], over=UP)
+
 # The Helmet of Salvation: a circlet, two white cheek plates, no points.
 w = Worn('helmet_of_salvation', 41)
 crown(w, 4, -4.9, iron(STEEL, base=2.6), .7)

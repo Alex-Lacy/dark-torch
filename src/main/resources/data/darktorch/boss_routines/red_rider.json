@@ -11,5 +11,6 @@
   "ride": 0.7,
   "canter": 0.34,
   "forgets": 400,
-  "experience": 400
+  "experience": 400,
+  "days_away": 5
 }

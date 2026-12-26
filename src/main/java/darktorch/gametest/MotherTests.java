@@ -96,6 +96,7 @@ final class MotherTests {
             if (t == 5) m.does("BREAK_REST");
             if (m.act() == Act.SWEET) {
                 check(helper, m.given() && !m.sweet(), "seven home should be enough, and not make the water sweet");
+                check(helper, !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(m.position(), m.position()).inflate(20)).isEmpty(), "her Tear should have fallen, or what's there in its place");
                 done(helper, m, p);
             }
             check(helper, t < 300, "it never ended: " + m.act());

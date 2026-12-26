@@ -1,0 +1,47 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "darktorch:block/abyss/strung_web",
+  "web": {
+   "sprite": "darktorch:block/abyss/strung_web",
+   "force_translucent": true
+  }
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    8,
+    0
+   ],
+   "to": [
+    16,
+    8,
+    16
+   ],
+   "shade": false,
+   "light_emission": 4,
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#web"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#web"
+    }
+   }
+  }
+ ]
+}

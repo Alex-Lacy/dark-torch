@@ -83,7 +83,12 @@ public final class Shaders {
             return;
         }
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(texture), shape);
-        if (!on()) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(texture), shape);
+        if (on()) return;
+        // A hair larger, or the two would be in the same place and fight over every pixel.
+        pose.pushPose();
+        pose.scale(1.004f, 1.004f, 1.004f);
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(texture), shape);
+        pose.popPose();
     }
 
     /**

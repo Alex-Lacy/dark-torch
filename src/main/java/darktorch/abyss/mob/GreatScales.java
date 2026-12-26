@@ -954,7 +954,7 @@ public class GreatScales extends Entity {
     private void chest(ServerLevel level) {
         BlockPos at = BlockPos.containing(position().subtract(stair.scale(16.5)));
         if (!level.getBlockState(at).canBeReplaced()) return;
-        level.setBlock(at, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.getApproximateNearest(stair.x, 0, stair.z)), Block.UPDATE_ALL);
+        level.setBlock(at, AbyssBlocks.chest(darktorch.abyss.AbyssMap.TIFERET).setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.getApproximateNearest(stair.x, 0, stair.z)), Block.UPDATE_ALL);
         if (level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c)
             c.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, darktorch.DarkTorchMod.id("chests/tiferet_hall")), random.nextLong());
     }

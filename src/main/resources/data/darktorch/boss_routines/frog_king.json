@@ -14,5 +14,6 @@
   "trade_rest": 100,
   "leash": 36,
   "forgets": 400,
-  "experience": 300
+  "experience": 300,
+  "days_away": 3
 }

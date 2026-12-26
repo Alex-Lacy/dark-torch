@@ -69,6 +69,11 @@ public final class Keepers {
     /** Doors it has been shut out by, for as long as it takes to find the key. */
     private static final Map<BlockPos, Long> LOCKED = new HashMap<>();
 
+    /** Doors are locked by place, and the next world opened has the same places. */
+    static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        LOCKED.clear();
+    }
+
     private static String key(String what, Player p, Heart h) {
         return what + " " + p.getStringUUID() + " " + h.key();
     }
@@ -195,17 +200,17 @@ public final class Keepers {
         return k;
     }
 
-    /** "Knock, and it shall be opened." It's the Doorkeeper who opens. */
+    /** "Knock, and it shall be opened." It's the Doorkeeper who opens. Said in the chat, so that what the door itself says can be read above the hotbar at the same time. */
     static void knocked(ServerLevel level, Heart h, Player player) {
         if (!(player instanceof ServerPlayer p) || !AbyssRules.canHurt(p)) return;
         if (away(level, h)) {
-            p.sendOverlayMessage(Component.translatable("message.darktorch.tiferet.nobody"));
+            p.sendSystemMessage(Component.translatable("message.darktorch.tiferet.nobody"));
             return;
         }
         Doorkeeper k = keeper(level, h);
         if (k != null) k.find(p);
         else send(level, h, p, true);
-        p.sendOverlayMessage(Component.translatable("message.darktorch.tiferet.knocked"));
+        p.sendSystemMessage(Component.translatable("message.darktorch.tiferet.knocked"));
     }
 
     /** The key it carries opens one door, once. */

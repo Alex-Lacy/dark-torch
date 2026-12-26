@@ -129,11 +129,12 @@ public final class ChesedSky {
             AbyssSky.camps(pose, out, v, veil);
             for (AbyssMap.Storm s : storms) {
                 flicker(pose, out, s, v, time, veil);
-                curtain(pose, out, v, s.x(), s.y() - 6, s.z(), s.r() * 0.92, 74, 34, s.hash(), time, seen * 0.75f);
+                if (s.eye() > 0) shaft(pose, out, s, v, time, seen);
+                curtain(pose, out, v, s.x(), s.y() - 6, s.z(), s.eye(), s.r() * 0.92, 74, s.eye() > 0 ? 130 : 34, s.hash(), time, seen * 0.75f);
             }
             for (AbyssMap.Island i : weeping) {
                 if (AbyssWeather.oily(i)) oil(pose, out, i, storms, v, time, seen);
-                else curtain(pose, out, v, i.x(), i.y() - 5, i.z(), i.r() * 0.8, 60, 16, i.hash(), time, seen * 0.5f);
+                else curtain(pose, out, v, i.x(), i.y() - 5, i.z(), 0, i.r() * 0.8, 60, 16, i.hash(), time, seen * 0.5f);
             }
             drops(pose, out, v, time, seen);
         });
@@ -146,9 +147,12 @@ public final class ChesedSky {
         if (a <= 0) return;
         Random r = new Random(s.hash());
         int lit = (int) (60 * flash);
-        for (int k = 0; k < 46; k++) {
-            double t = r.nextDouble() * Math.PI * 2 + time * 0.0006, q = Math.sqrt(r.nextDouble()), out_ = q * s.r() * 0.95;
-            double x = dx + Math.cos(t) * out_, z = dz + Math.sin(t) * out_, y = dy + (1 - q * q) * r.nextDouble() * 17 + r.nextDouble() * 4 - 2 + Math.sin(time * 0.01 + k) * 0.6;
+        // One with an eye is a bank all round it, highest at its inner edge, and turns.
+        double hole = s.eye() / s.r();
+        for (int k = 0, n = hole > 0 ? 150 : 46; k < n; k++) {
+            double t = r.nextDouble() * Math.PI * 2 + time * (hole > 0 ? 0.0016 : 0.0006), q = Math.sqrt(hole * hole + (1 - hole * hole) * r.nextDouble()), out_ = q * s.r() * 0.95 + (hole > 0 ? (1 - q) * 14 : 0);
+            double up = hole > 0 ? (1 - q) / (1 - hole) * 1.6 : 1 - q * q;
+            double x = dx + Math.cos(t) * out_, z = dz + Math.sin(t) * out_, y = dy + up * r.nextDouble() * 17 + r.nextDouble() * 4 - 2 + Math.sin(time * 0.01 + k) * 0.6;
             double big = 13 + r.nextDouble() * 12 * (1.2 - q * 0.5), d = Math.sqrt(x * x + y * y + z * z);
             // Puffs you're inside of thin out, or the screen would be one flat colour.
             float own = (float) (a * (0.42 - 0.16 * q) * Math.clamp((d - 3) / 16, 0.15, 1));
@@ -163,20 +167,36 @@ public final class ChesedSky {
         Random r = new Random(beat * 0x9E3779B97F4A7C15L ^ s.hash());
         if (r.nextInt(4) != 0) return;
         double t = (time / 11) % 1, a = Math.sin(t * Math.PI) * (0.5 + 0.5 * Math.sin(t * 25));
-        double angle = r.nextDouble() * Math.PI * 2, far = Math.sqrt(r.nextDouble()) * s.r() * 0.7;
+        double angle = r.nextDouble() * Math.PI * 2, far = s.eye() > 0 ? s.eye() + (0.2 + 0.6 * r.nextDouble()) * (s.r() - s.eye()) : Math.sqrt(r.nextDouble()) * s.r() * 0.7;
         double x = s.x() + Math.cos(angle) * far - v.x, y = s.y() + 4 + r.nextDouble() * 8 - v.y, z = s.z() + Math.sin(angle) * far - v.z, d = Math.sqrt(x * x + y * y + z * z);
         a *= Math.clamp((STORMS + 40 - d) / 90, 0, 1) * veil;
         AbyssSky.halo(pose, out, x, y, z, 22, 110, 150, 255, (float) (a * 0.55));
         AbyssSky.halo(pose, out, x, y, z, 8, 220, 234, 255, (float) (a * 0.5));
     }
 
+    /** The light that comes down through a storm's eye, on what's in the middle of it. */
+    private static void shaft(PoseStack.Pose pose, VertexConsumer out, AbyssMap.Storm s, Vec3 v, double time, float seen) {
+        for (int k = 0; k < 7; k++) {
+            double t = k * 2.4 + time * 0.0007, q = k == 0 ? 0 : 3 + k * 1.1, x = s.x() + Math.cos(t) * q - v.x, z = s.z() + Math.sin(t) * q - v.z, d = Math.hypot(x, z);
+            float a = (float) (Math.clamp((d - 6) / 26, 0, 1) * Math.clamp((STORMS + 40 - d) / 90, 0, 1) * (0.17 + 0.05 * Math.sin(time * 0.013 + k * 1.9))) * seen;
+            if (a < 0.004) continue;
+            double wide = 4 + k % 3 * 2, sx = -z / d * wide, sz = x / d * wide, high = s.y() + 26 - v.y, low = s.y() - 45 - v.y;
+            for (int half = -1; half <= 1; half += 2) {
+                AbyssSky.vertex(pose, out, x, high, z, 255, 232, 184, 0);
+                AbyssSky.vertex(pose, out, x + sx * half * 0.6, high, z + sz * half * 0.6, 255, 232, 184, 0);
+                AbyssSky.vertex(pose, out, x + sx * half, low, z + sz * half, 255, 232, 184, 0);
+                AbyssSky.vertex(pose, out, x, low, z, 255, 232, 184, a);
+            }
+        }
+    }
+
     /** Rain seen from a way off: long faint streaks under whatever it's falling from. */
-    private static void curtain(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double cx, double cy, double cz, double r, double deep, int n, long hash, double time, float seen) {
+    private static void curtain(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double cx, double cy, double cz, double in, double r, double deep, int n, long hash, double time, float seen) {
         double flat = Math.hypot(cx - v.x, cz - v.z);
         if (flat > STORMS + r) return;
         Random random = new Random(hash);
         for (int k = 0; k < n; k++) {
-            double t = random.nextDouble() * Math.PI * 2, q = Math.sqrt(random.nextDouble()) * r;
+            double t = random.nextDouble() * Math.PI * 2, q = Math.sqrt(in * in + (r * r - in * in) * random.nextDouble());
             double x = cx + Math.cos(t) * q - v.x, z = cz + Math.sin(t) * q - v.z, d = Math.hypot(x, z);
             double run = (time * 0.03 + random.nextDouble() * 7) % 1, long_ = deep * (0.6 + random.nextDouble() * 0.4), wide = 1.2 + random.nextDouble() * 2.6;
             float a = (float) (Math.clamp((d - 9) / 22, 0, 1) * Math.clamp((STORMS - d) / 100, 0, 1) * (0.10 + 0.05 * Math.sin(run * Math.PI * 2))) * seen;

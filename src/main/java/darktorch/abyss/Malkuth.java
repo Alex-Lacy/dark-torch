@@ -38,12 +38,22 @@ public final class Malkuth {
         return slab >= AbyssMap.FALL && slab <= AbyssMap.MALKUTH;
     }
 
+    /** Whether someone is on their way up the last root. */
+    static boolean climbing(ServerPlayer p, int slab) {
+        return real(slab) && !p.isSpectator() && !p.onGround() && !p.isFallFlying() && !p.getAbilities().flying && p.getKnownMovement().y > 0.02 && AbyssRules.onVeilbark(p);
+    }
+
+    /** Whether a place is up where the last root's light ends. From there on there's only the fall, and nobody is made to climb that. */
+    static boolean inTheDark(int slab, double y) {
+        return slab < AbyssMap.MALKUTH || y > Kingdom.DARK;
+    }
+
     // ---- A light in the hand ----
 
     private static final Map<UUID, BlockPos> CARRIED = new HashMap<>();
 
     private static boolean carries(Player p) {
-        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && Tiferet.carriesLight(p);
+        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && (Tiferet.carriesLight(p) || darktorch.relic.PilgrimsBadge.shines(p)) && !darktorch.fight.Lilith.snuffed(p);
     }
 
     /** Whether whoever this light belongs to is still standing by it. */
@@ -65,10 +75,11 @@ public final class Malkuth {
                 break;
             }
         }
-        if (java.util.Objects.equals(was, now) && (now == null || level.getBlockState(now).is(AbyssBlocks.CARRIED_LIGHT.get()))) return;
+        BlockState light = AbyssBlocks.CARRIED_LIGHT.get().defaultBlockState().setValue(CarriedLightBlock.FAINT, !Tiferet.carriesLight(p));
+        if (java.util.Objects.equals(was, now) && (now == null || level.getBlockState(now) == light)) return;
         if (now != null) {
             CARRIED.put(p.getUUID(), now);
-            level.setBlock(now, AbyssBlocks.CARRIED_LIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.setBlock(now, light, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         } else CARRIED.remove(p.getUUID());
         // Put out after the new one is lit, so that there's never a moment without.
         if (was != null && !was.equals(now) && AbyssRules.ready(level, was) && level.getBlockState(was).is(AbyssBlocks.CARRIED_LIGHT.get()) && !carriedHere(level, was))
@@ -133,7 +144,9 @@ public final class Malkuth {
         if (level.dimension() != Abyss.LEVEL) return false;
         double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
         for (Kingdom.Site s : AbyssLight.map(level).kingdom.sites(x - KEPT, z - KEPT, x + KEPT, z + KEPT)) if (s.kind() == Kingdom.Kind.TEMPLE && Math.abs(pos.getY() - s.y()) < 14) return true;
-        return false;
+        AbyssMap map = AbyssLight.map(level);
+        int[] fire = map.kingdom.hearth(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
+        return Math.abs(fire[0] - x) < KEPT && Math.abs(fire[2] - z) < KEPT && Math.abs(fire[1] - pos.getY()) < 14;
     }
 
     private static void gutter(ServerLevel level) {
@@ -170,7 +183,7 @@ public final class Malkuth {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
         for (ServerPlayer p : List.copyOf(level.players())) if (CARRIED.containsKey(p.getUUID()) || real(AbyssRules.slab(p))) carry(level, p);
         if (level.getGameTime() % 20 == 0) gutter(level);
-        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) for (ServerPlayer p : List.copyOf(level.players())) if (here(p)) darktorch.abyss.kin.MalkuthMobs.tick(level, p);
+        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) for (ServerPlayer p : List.copyOf(level.players())) if (here(p) && darktorch.fight.Lilith.in(level) == null) darktorch.abyss.kin.MalkuthMobs.tick(level, p);
     }
 
     static void clear() {

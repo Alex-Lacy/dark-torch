@@ -25,19 +25,19 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** The lean kine, the fat ones they're after, and the doors in between. All of them were made at half their size. */
+/** The lean kine, the fat ones they're after, and the doors in between, which were made at half their size. */
 final class KineBody {
     private KineBody() {}
 
-    static final Played.Look<Kine> LEAN = new Played.Look<Kine>("yesod/lean_kine", LeanKineModel::createBodyLayer).sized(2, 1.6)
+    static final Played.Look<Kine> LEAN = new Played.Look<Kine>("yesod/lean_kine", LeanKineModel::createBodyLayer).sized(1, 1.6)
             .stands(LeanKineAnimations.IDLE, LeanKineAnimations.MOVE, 0.8).dies(LeanKineAnimations.DEATH, 50)
             .on(Act.FEEDS, s -> s.more[0] > 0, LeanKineAnimations.FEED).on(Act.LICKS, s -> s.more[0] > 0, LeanKineAnimations.FEED)
-            .on(Act.TONGUE, LeanKineAnimations.TONGUE, Kine.TONGUE, 1).on(Act.LICK, LeanKineAnimations.LICK, Kine.LICK, 1.3)
-            .on(Act.CROPS, LeanKineAnimations.CROP, Kine.CROP, 1.12).on(Act.AGAIN, LeanKineAnimations.CROP_BACK, Kine.AGAIN, 0.91)
+            .on(Act.TONGUE, LeanKineAnimations.TONGUE, Kine.TONGUE, 1.1).on(Act.LICK, LeanKineAnimations.LICK, Kine.LICK, 1.42)
+            .on(Act.CROPS, LeanKineAnimations.CROP, Kine.CROP, 1.17).on(Act.AGAIN, LeanKineAnimations.CROP_BACK, Kine.AGAIN, 0.91)
             .on(Act.LEANS, s -> s.form == 1, LeanKineAnimations.LEAN_LEFT, Kine.LEAN, 1.2).on(Act.LEANS, LeanKineAnimations.LEAN_RIGHT, Kine.LEAN, 1.2)
             .on(Act.PRESSES, s -> s.form == 1, LeanKineAnimations.PRESS_LEFT, Kine.PRESS, 1.5).on(Act.PRESSES, LeanKineAnimations.PRESS_RIGHT, Kine.PRESS, 1.5)
             .on(Act.HEAVES, s -> s.form == 1, LeanKineAnimations.HEAVE_LEFT, Kine.HEAVE, 2.5).on(Act.HEAVES, LeanKineAnimations.HEAVE_RIGHT, Kine.HEAVE, 2.5)
-            .on(Act.LOWS, LeanKineAnimations.LOW, Kine.LOW, 2).on(Act.STANDS, LeanKineAnimations.LIFT, Kine.SHOWN, 2.5).on(Act.GRAZES, LeanKineAnimations.GRAZE)
+            .on(Act.LOWS, LeanKineAnimations.LOW, Kine.LOW, 2).on(Act.STANDS, LeanKineAnimations.LIFT, Kine.SHOWN, 3).on(Act.GRAZES, LeanKineAnimations.GRAZE)
             .reads((e, s) -> s.more[0] = e.feeding() ? 1 : 0);
 
     // ---- The fat ones ----
@@ -68,10 +68,10 @@ final class KineBody {
         public void setupAnim(FatState s) {
             super.setupAnim(s);
             float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1);
-            idle.apply((long) (s.ageInTicks * 50) % 4000, 1 - going);
-            walk.apply((long) (s.walkAnimationPos * 90) % 1200, going);
+            idle.apply((long) (s.ageInTicks * 50) % 4800, 1 - going);
+            walk.apply((long) (s.walkAnimationPos * 165) % 1600, going);
             // It's in somebody's mouth, and struggling.
-            if (s.eaten) eaten.apply((long) (300 + 200 * Mth.sin(s.ageInTicks * 0.5f)), 1);
+            if (s.eaten) eaten.apply((long) (140 + 90 * Mth.sin(s.ageInTicks * 0.5f)), 1);
         }
     }
 
@@ -93,7 +93,7 @@ final class KineBody {
 
         @Override
         protected void scale(FatState s, PoseStack pose) {
-            float young = s.isBaby ? 1 : 2;
+            float young = s.isBaby ? 0.5f : 1;
             pose.scale(young, young, young);
         }
 

@@ -16,8 +16,9 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /**
- * The ring on top of the chopping block in the Executioner's block scene, with its four links. Only one link is taut at a time, and only a taut
- * link can be broken. Each has 15 health in the first scene and 20 in the second.
+ * The ring on top of the chopping block in the Executioner's block scene, with its four links. They're pulled taut one after another, and only
+ * a taut link can be broken: always the first that's still whole, so that one missed isn't the end of whoever's held. Each has 15 health in the
+ * first scene and 20 in the second.
  */
 public class Shackles extends Entity {
     public static final int LINKS = 4;
@@ -44,8 +45,13 @@ public class Shackles extends Entity {
         builder.define(DATA_BROKEN, 0);
     }
 
-    /** Which link is taut now: 0 to 3, or -1 for none. */
-    public int taut() { return entityData.get(DATA_TAUT); }
+    /** Which link can be broken now: 0 to 3, or -1 for none. */
+    public int taut() {
+        for (int k = 0; k <= entityData.get(DATA_TAUT); k++) if (!broken(k)) return k;
+        return -1;
+    }
+
+    /** From now on that one can be, and every one before it. */
     public void taut(int k) { entityData.set(DATA_TAUT, k); }
     public boolean broken(int k) { return (entityData.get(DATA_BROKEN) & 1 << k) != 0; }
     public boolean allBroken() { return entityData.get(DATA_BROKEN) == (1 << LINKS) - 1; }
@@ -57,7 +63,7 @@ public class Shackles extends Entity {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         int k = taut();
-        if (!(source.getEntity() instanceof Player) || k < 0 || broken(k)) {
+        if (!(source.getEntity() instanceof Player) || k < 0) {
             level.playSound(null, blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 0.8f, 0.6f);
             return false;
         }

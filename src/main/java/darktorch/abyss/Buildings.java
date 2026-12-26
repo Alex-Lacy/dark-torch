@@ -155,7 +155,9 @@ final class Buildings {
                 if (d > 13.4 && Math.abs(Math.abs(x) - Math.abs(z)) < 9) f.stairs(x, 1, z, "bethel_brick_stairs", Math.abs(x) > Math.abs(z) ? x > 0 ? E : W : z > 0 ? S : N, false);
             }
         for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) {
-            f.column(sx * 10, sz * 10, 1, 7);
+            f.column(sx * 10, sz * 10, 1, 6);
+            // Under each light, the lamp that hangs unlit by the crypt's door.
+            f.set(sx * 10, 7, sz * 10, AbyssBlocks.TRIAL_LAMP.get().defaultBlockState());
             f.set(sx * 10, 8, sz * 10, c.lamp());
         }
         int[] at = f.at(0, 0);
@@ -226,7 +228,7 @@ final class Buildings {
         f.fill(-1, 1, 9, 1, 3, 9, AIR);
         f.tree(0, 0);
         // In the moss of the garden, by the path to the door.
-        if (f.roll(0, 0, 13) < 0.25) {
+        if (f.roll(0, 0, 13) < 0.5) {
             f.set(1, 1, 3, AIR);
             f.lay(1, 1, 3, "golden_link_tiferet");
         }

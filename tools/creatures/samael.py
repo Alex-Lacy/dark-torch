@@ -66,12 +66,14 @@ def drawers(p):
 
 sheet = lambda p: pick(PAPER, 3.6 + .4 * p.noise(p.X, p.Y, p.Z, 2)) if p.face != 'top' or p.x in (0, p.w - 1) or p.y % 2 or p.noise(p.X * 1.6, 3, p.Z * 5, 1.4) < -.1 else pick(INK, 2.8)
 edges = lambda p: sheet(p) if p.face == 'top' else pick(PAPER, 2 + p.y % 2 * 1.2)
+# The lamp is for whoever comes. He has no use for it.
+flame = lambda p: pick(DARK, 1) if p.face in ('top', 'bottom') else (((255, 232, 164) if p.y > 0 and 0 < p.x < p.w - 1 else (240, 178, 88)), True)
 s.part('desk', None, (0, 24, 0),
        (-20, -18, -26, 40, 2, 16, plank), (-20.4, -18.4, -26.4, 1.6, 2.8, 16.8, iron(LEAD, base=2.6)), (18.8, -18.4, -26.4, 1.6, 2.8, 16.8, iron(LEAD, base=2.6)),
        (-19, -16, -25, 10, 16, 14, drawers), (9, -16, -25, 10, 16, 14, drawers), (-9, -16, -24, 18, 13, 1, leg_),
        (-8, -18.7, -20, 7.6, .8, 9, sheet), (.4, -18.7, -20, 7.6, .8, 9, sheet), (-8.6, -18.4, -20.6, 17.2, .5, 10.2, cloth(INK, base=2)),
        (11, -23, -24, 7, 5, 8, edges), (11.6, -25, -23, 6.4, 2, 7, edges), (-18, -21, -24, 6, 3, 8, edges),
-       (-13.4, -21, -15, 3, 3, 3, iron(LEAD, base=3)), (-12.6, -21.2, -14.2, 1.4, .4, 1.4, flat(INK[0])), (12, -28, -20.4, 3, 3, 3, iron(LEAD, base=4)), (-16.4, -22.6, -21, 2, 1.6, 4, iron(LEAD, base=4.2)))
+       (-13.4, -21, -15, 3, 3, 3, iron(LEAD, base=3)), (-12.6, -21.2, -14.2, 1.4, .4, 1.4, flat(INK[0])), (11.8, -26, -21.6, 5.4, 1, 5.4, iron(LEAD, base=3)), (12.8, -30, -20.6, 3.4, 4, 3.4, flame), (12.2, -31, -21.2, 4.6, 1, 4.6, iron(LEAD, base=4)), (13.4, -32.4, -20, 2.2, 1.4, 2.2, iron(LEAD, base=2.6)), (-16.4, -22.6, -21, 2, 1.6, 4, iron(LEAD, base=4.2)))
 s.part('stool', None, (0, 24, 0), (-6, -13.6, -4, 12, 2, 10, plank), (-5.4, -11.6, -3.4, 2, 11.6, 2, leg_), (3.4, -11.6, -3.4, 2, 11.6, 2, leg_), (-5.4, -11.6, 3.4, 2, 11.6, 2, leg_), (3.4, -11.6, 3.4, 2, 11.6, 2, leg_))
 twist = lambda p: pick(ROPE, 1.2 + ((p.x + p.y) % 3) * .9)
 # Someone has to hold the other end of it.
@@ -104,8 +106,8 @@ def face(p):
 hair = lambda p: pick(INK, 1.6 + 1.2 * (p.noise(p.X * 2, p.Y * .3, p.Z * 2, 1.4) > .1) + .6 * p.light)
 s.part('head', 'neck', (0, -3, 0), (-4, -9, -4, 8, 9, 8, face), (-4.4, -9.8, -3, 8.8, 4, 7.6, hair), (-4.3, -6, .4, 8.6, 6, 4, hair), (-4.4, -9.6, -4.4, 4, 2, 1.6, hair), (-.7, -4.6, -5, 1.4, 2.4, 1.2, skin(SKIN, base=3.6)))
 # His eyes are shut the way they are when you're smiling, and one corner of his mouth knows something.
-s.paint('head', 0, 'front', 0, 2, ['.bb..bb.', '.oo..oo.', 'lllo.lll'.replace('o', '.'), '.s....s.', '........', '.....m..', '..mmm...'],
-        {'b': INK[3], 'o': SKIN[4], 'l': INK[1], 's': SKIN[1], 'm': (128, 84, 66)})
+s.paint('head', 0, 'front', 0, 2, ['.....bb.', '.bb.....', '.l....l.', 'l.l..l.l', '........', '.....m..', '..mmm...'],
+        {'b': INK[3], 'l': (74, 56, 44), 'm': (128, 84, 66)})
 s.part('tail', 'head', (0, -2, 4), (-2, -1, -.6, 4, 13, 2.4, hair), (-2.3, 1, -.9, 4.6, 1.4, 3, iron(LEAD, base=4)), rot=(8, 0, 0))
 ARM = {}
 for q, k in SIDES:
@@ -113,8 +115,8 @@ for q, k in SIDES:
     s.part(f'fore_{q}', f'arm_{q}', (0, 11, 0), (-1.4, -1, -1.4, 2.8, 11.4, 2.8, cloth(INK, base=2.2)), (-2.6, -.8, -2.6, 5.2, 8.6, 5.2, cloth(PAPER, base=2.9, folds=1.4, torn=1)))
     s.part(f'hand_{q}', f'fore_{q}', (0, 10.4, 0), (-1.6, -.2, -1.1, 3.2, 3, 2.2, skin(SKIN, base=2.8)), *((x, 2.6, -.9, .9, 3.2 - .5 * abs(x + .4), 1, skin(SKIN, base=2.6)) for x in (-1.6, -.5, .6)))
     s.part(f'thumb_{q}', f'hand_{q}', (-1.4 * k, .8, -.6), (-.5, 0, -.5, 1, 2.6, 1, skin(SKIN, base=2.4)), rot=(-24, 0, 34 * k))
-    slip = lambda p: None if p.face not in ('front', 'back') and p.w > 1 and p.h > 1 else pick(PAPER, 4.4) if p.y % 2 or p.x in (0, p.w - 1) or p.y > 6 else pick(INK, 2.4)
-    s.part(f'slip_{q}', f'hand_{q}', (0, 3, -1.3), (-2.4, -4, -.5, 4.8, 8, .5, slip))
+    slip = lambda p: None if p.face not in ('front', 'back') and p.w > 1 and p.h > 1 else pick(PAPER, 5) if p.x in (0, p.w - 1) or p.y in (0, p.h - 1) else pick(LEAD, 5.4) if p.y in (2, 4) and p.x != p.w - 2 else pick(INK, 1.6)
+    s.part(f'slip_{q}', f'hand_{q}', (0, 3, 1.3), (-2.4, -4, 0, 4.8, 8, .5, slip))
     ARM[f'h{q[0]}'] = (f'arm_{q}', f'fore_{q}', f'hand_{q}', 11, 10.4, (.4 * k, .7, .2), True)
 s.part('quill', 'hand_right', (.6, 3.4, -1.6), (-.4, -.4, -9, .8, .8, 10, lambda p: pick(LEAD, 5.5)), (-.2, -2.2, -13, .5, 4, 9, lambda p: (None if (p.Z < -11 and abs(p.Y) > 1.4) or p.r.random() < .06 else pick(LEAD, 3.4 + 1.4 * ((p.x + p.y) % 3 == 0) - (1.6 if abs(p.Y) < .7 else 0)))))
 # Six on each side, from the top of his back to the bottom of it, every other one outside its neighbours.
@@ -139,7 +141,7 @@ def folded(i):
 
 
 def spread(i):
-    return (0, 5 - 2 * i, -76 + 22.5 * i), (0, 10, -4 + 2 * i)
+    return (0, 5 - 2 * i, -88 + 25.6 * i), (0, 10, -4 + 2 * i)
 
 
 def P(body=(0, 0, 0), by=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), open=0, lift=(0,) * N, hl=(9, 19.6, 13), hr=(-3, 20.4, 14), tl=DOWN, tr=DOWN, quill=(0, 0, 0), slips=0, tail=0):
@@ -153,7 +155,8 @@ def P(body=(0, 0, 0), by=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0,
             u = open[i] if isinstance(open, (tuple, list)) else open
             for w, a, b in zip(('wing', 'tip'), folded(i), spread(i)):
                 x, y, z = (m + (n - m) * u for m, n in zip(a, b))
-                p[f'{w}_{q}_{i}'] = {'r': (x, y * k, (z - (lift[i] if w == 'wing' else -lift[i] * .5)) * k)} | ({'p': (-2.6 * (1 - u) * k, 0, 0)} if w == 'tip' else {})
+                # Each is narrower when it's stretched, so that there's a gap on both sides of it and they can be counted.
+                p[f'{w}_{q}_{i}'] = {'r': (x, y * k, (z - (lift[i] if w == 'wing' else -lift[i] * .5)) * k)} | ({'s': (1, 1 - .3 * min(1, u), 1)} if w == 'wing' else {}) | ({'p': (-2.6 * (1 - u) * k, 0, 0)} if w == 'tip' else {})
     return p
 
 
@@ -187,7 +190,7 @@ go('SPEAK', 4.8, [(0, dict(TALK, head=(-4, 0, 6), lift=breath(0))), (.5, dict(TA
 
 def holds(t, tip):
     """One in each hand, and nothing to choose between them. He tips them like the pans of a scale."""
-    return dict(chest=(7, 0, 0), neck=(-4, 0, 0), head=(-3, 0, 7 * sin(t)), hl=(11, 27 + tip, 20), tl=(-172, 0, 4), hr=(-11, 27 - tip, 20), tr=(-172, 0, -4), quill=(0, 0, 0), slips=1, lift=(6 + tip, 3, 1, 0, 0, 0))
+    return dict(chest=(7, 0, 0), neck=(-4, 0, 0), head=(-3, 0, 7 * sin(t)), hl=(9, 29.4 + tip, 20), tl=(-160, 0, 8), hr=(-9, 29.4 - tip, 20), tr=(-160, 0, -8), quill=(0, 0, 0), slips=1, lift=(6 + tip, 3, 1, 0, 0, 0))
 
 
 go('OFFER', 3.4, [(0, R), (.3, dict(chest=(9, 0, 0), head=(6, 0, 0), hl=(5, 22, 11), hr=(-5, 22, 11), tl=(-120, 0, 0), tr=(-120, 0, 0), slips=.01)), (.55, dict(chest=(9, 0, 0), head=(4, 0, 0), hl=(5, 25, 13), hr=(-5, 25, 13), tl=(-160, 0, 0), tr=(-160, 0, 0), slips=.9)), (.95, holds(0, 0)), (1.2, holds(.6, 1.2)), (1.6, holds(1.4, 2.4)), (2.1, holds(4.2, -2.4)), (2.5, holds(5.6, .4)), (2.9, dict(chest=(8, 0, 0), head=(-4, 0, 4), hl=(6, 24, 12), hr=(-6, 24, 12), tl=(-150, 0, 0), tr=(-150, 0, 0), slips=.6)), (3.1, dict(chest=(7, 0, 0), hl=(8, 21, 12), hr=(-6, 21, 12), slips=.01)), (3.4, R)])

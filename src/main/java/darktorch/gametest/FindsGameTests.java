@@ -35,9 +35,31 @@ final class FindsGameTests {
         String only = "finds_relics_lie_there_only_once";
         event.registerTest(DarkTorchMod.id(only), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), only, FindsGameTests::only));
+        String cast = "finds_ash_casts_fall_at_a_touch";
+        event.registerTest(DarkTorchMod.id(cast), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), cast, FindsGameTests::cast));
         String saved = "finds_empty_land_is_saved_the_same";
         event.registerTest(DarkTorchMod.id(saved), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), saved, FindsGameTests::saved));
+    }
+
+    /** Someone caught in ash stands still until anything alive walks into them, and then both halves are gone. */
+    private static void cast(GameTestHelper helper) {
+        var cast = darktorch.abyss.AbyssBlocks.ASH_CAST.get();
+        var upper = cast.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+        helper.setBlock(1, 0, 1, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(1, 1, 1, cast);
+        helper.setBlock(1, 2, 1, upper);
+        helper.runAfterDelay(20, () -> {
+            helper.assertBlockPresent(cast, 1, 1, 1);
+            helper.assertBlockPresent(cast, 1, 2, 1);
+            helper.spawn(net.minecraft.world.entity.EntityTypes.COW, 1, 1, 1);
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertBlockNotPresent(cast, 1, 1, 1);
+            helper.assertBlockNotPresent(cast, 1, 2, 1);
+            helper.succeed();
+        });
     }
 
     /** A section that is all one block is written down the short way, and that has to be exactly what the game's own long way would write. */
@@ -80,25 +102,14 @@ final class FindsGameTests {
         helper.succeed();
     }
 
-    /** The Divider is in its heap and the Little Ark on its hill while there isn't one in the world, and not otherwise. */
+    /** The Little Ark is on its hill while there isn't one in the world, and not otherwise. */
     private static void only(GameTestHelper helper) {
         var level = helper.getLevel();
         var register = darktorch.relic.RelicRegister.of(level);
-        var glove = darktorch.relic.Relics.DIVIDER.get();
         var ark = darktorch.relic.Relics.LITTLE_ARK.get();
-        register.lost(glove);
         register.lost(ark);
         helper.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.STONE);
         var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
-        check(helper, darktorch.abyss.RelicSites.glove(level, at), "the glove isn't put in its heap");
-        var frames = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, new net.minecraft.world.phys.AABB(at));
-        check(helper, frames.size() == 1 && frames.getFirst().getItem().is(glove), "there's no glove there");
-        check(helper, !darktorch.abyss.RelicSites.glove(level, at), "there's a second glove");
-        frames.forEach(net.minecraft.world.entity.Entity::discard);
-        register.lost(glove);
-        check(helper, darktorch.abyss.RelicSites.glove(level, at), "a lost glove doesn't come back");
-        level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, new net.minecraft.world.phys.AABB(at)).forEach(net.minecraft.world.entity.Entity::discard);
-        register.lost(glove);
         // Nobody has the ark until they touch it, so more than one can be seen, and only the first is anyone's.
         var p = helper.makeMockServerPlayerInLevel();
         var arks = new java.util.ArrayList<net.minecraft.world.entity.Entity>();

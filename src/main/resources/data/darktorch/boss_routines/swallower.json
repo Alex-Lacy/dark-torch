@@ -17,5 +17,6 @@
   "bell_rest": 160,
   "leash": 40,
   "forgets": 200,
-  "experience": 1100
+  "experience": 1100,
+  "days_away": 2
 }

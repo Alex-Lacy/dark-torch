@@ -144,6 +144,88 @@ public final class HodMap {
         return best;
     }
 
+    /** A chute for returned books: a pipe down the corner where four cells meet, from a great hall's floor to the lowest storey. {@code alongX} is whether it stands on the hall's low-x wall, and not its low-z one. */
+    public record Chute(int cx, int cz, int from, boolean alongX) {
+        /** Just in front of its mouth, which is on the side of it that's in the hall. */
+        public long mouthX() {
+            return start(cx) + (alongX ? 4 : 0);
+        }
+
+        public long mouthZ() {
+            return start(cz) + (alongX ? 0 : 4);
+        }
+    }
+
+    /** Which halls have one: only those well down the building, or there'd be no going through the rest of it. */
+    private static final int FIRST = 5, LAST = 7;
+    /** The first storey that can have one. */
+    public static final int CHUTES_FROM = FIRST * BAND;
+    private final ConcurrentHashMap<Long, java.util.List<Chute>> chutes = new ConcurrentHashMap<>();
+
+    /** The chutes whose pipes stand in a region. */
+    public java.util.List<Chute> chutes(int rx, int rz) {
+        long key = (long) rx << 32 | rz & 0xffffffffL;
+        java.util.List<Chute> all = chutes.get(key);
+        if (all != null) return all;
+        all = new java.util.ArrayList<>();
+        for (int band = FIRST; band <= LAST; band++) {
+            Chute c = chute(rx, rz, band, all);
+            if (c != null) all.add(c);
+        }
+        if (chutes.size() > 2000) chutes.clear();
+        chutes.put(key, all);
+        return all;
+    }
+
+    private Chute chute(int rx, int rz, int band, java.util.List<Chute> others) {
+        Room r = hall(rx, rz, band);
+        if (r == null || section(rx, r.bottom, rz) == Section.BURNT || section(rx, r.bottom, rz) == Section.SEALED) return null;
+        Chute best = null;
+        int least = Integer.MAX_VALUE;
+        for (int k = 0; k < 2 * N; k++) {
+            boolean alongX = k < N;
+            int x = alongX ? r.x0 : k - N, z = alongX ? k : r.z0;
+            if (alongX ? z <= r.z0 || z > r.z1 : x <= r.x0 || x > r.x1) continue;
+            long cx = (long) rx * N + x, cz = (long) rz * N + z;
+            if (trunkCell(cx, cz) || trunkCell(cx - 1, cz) || trunkCell(cx, cz - 1) || trunkCell(cx - 1, cz - 1)) continue;
+            int bad = pick(r.hash, 90 + k, 4);
+            for (Chute o : others) if (o.cx == cx && o.cz == cz) bad = Integer.MAX_VALUE;
+            if (bad == Integer.MAX_VALUE) continue;
+            // Not through the middle of what stands in the rooms below, if it can be helped.
+            for (int s = r.bottom + 1; s < STOREYS; s++) {
+                Floor f = floor(rx, s, rz);
+                for (Room m : f.middles) if (s == m.bottom && m.x0 + 1 == x && m.z0 + 1 == z) bad += 10;
+                if (f.hall != null && s == f.hall.bottom && Math.abs((f.hall.x0 + f.hall.x1 + 1) * CELL / 2 - x * CELL) < 30 && Math.abs((f.hall.z0 + f.hall.z1 + 1) * CELL / 2 - z * CELL) < 30) bad += 60;
+            }
+            if (bad >= least) continue;
+            least = bad;
+            best = new Chute((int) cx, (int) cz, r.bottom, alongX);
+        }
+        return best;
+    }
+
+    /** The chute whose pipe a place is in, or under the end of, or null. */
+    public Chute chuteAt(long x, long z) {
+        for (Chute c : chutes(Math.floorDiv(cell(x + 3), N), Math.floorDiv(cell(z + 3), N))) if (Math.abs(x - start(c.cx)) <= 3 && Math.abs(z - start(c.cz)) <= 3) return c;
+        return null;
+    }
+
+    /** The chute whose mouth is the least trouble to get to from a storey, or null if there's none about. */
+    public Chute nearestChute(long x, int storey, long z) {
+        int rx = Math.floorDiv(cell(x), N), rz = Math.floorDiv(cell(z), N);
+        Chute best = null;
+        double least = Double.MAX_VALUE;
+        for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) for (Chute c : chutes(rx + i, rz + j)) {
+            int down = c.from - storey;
+            double far = Math.hypot(c.mouthX() - x, c.mouthZ() - z) + (down < 0 ? -40 : 20) * down;
+            if (far < least) {
+                least = far;
+                best = c;
+            }
+        }
+        return best;
+    }
+
     private boolean trunkIn(int rx, int rz, Room r) {
         for (int x = r.x0; x <= r.x1; x++) for (int z = r.z0; z <= r.z1; z++) if (trunkCell((long) rx * N + x, (long) rz * N + z)) return true;
         return false;

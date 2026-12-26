@@ -58,6 +58,14 @@ public final class YesodRelics {
     static final float COAT_KEEPS = 0.65f;
     private static final String COAT = "darktorch_coat_colour";
 
+    /** Its own look, which is no metal's; otherwise netherite's in everything. */
+    static final net.minecraft.world.item.equipment.ArmorMaterial COAT_CLOTH = cloth(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE);
+
+    private static net.minecraft.world.item.equipment.ArmorMaterial cloth(net.minecraft.world.item.equipment.ArmorMaterial like) {
+        return new net.minecraft.world.item.equipment.ArmorMaterial(like.durability(), like.defense(), like.enchantmentValue(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER, like.toughness(), like.knockbackResistance(),
+                like.repairIngredient(), net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID, DarkTorchMod.id("coat_of_many_colours")));
+    }
+
     /** What kind of harm a blow is, or null for one the coat doesn't know (a fall, the void, hunger). */
     public static Harm kind(DamageSource s) {
         if (s.is(DamageTypeTags.IS_LIGHTNING)) return Harm.LIGHTNING;
@@ -76,6 +84,7 @@ public final class YesodRelics {
         if (k == null) return;
         if (k.name().equals(p.getPersistentData().getStringOr(COAT, ""))) event.setAmount(event.getAmount() * COAT_KEEPS);
         p.getPersistentData().putString(COAT, k.name());
+        p.getItemBySlot(EquipmentSlot.CHEST).set(Relics.COAT_COLOUR.get(), k.name().toLowerCase(java.util.Locale.ROOT));
         // Envy: the kin of whatever struck you come for you first.
         if (event.getSource().getEntity() instanceof Mob by)
             for (Mob kin : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(16), m -> m != by && m.getType() == by.getType() && m.isAlive()))

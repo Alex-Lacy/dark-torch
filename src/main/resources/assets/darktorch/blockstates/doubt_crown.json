@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/eden_crown"
+   },
+   {
+    "model": "darktorch:block/abyss/eden_crown_1"
+   },
+   {
+    "model": "darktorch:block/abyss/eden_crown_2"
+   }
+  ]
+ }
+}

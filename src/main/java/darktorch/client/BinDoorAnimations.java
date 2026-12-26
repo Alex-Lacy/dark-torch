@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/horn_gate_and_kine.py. Change that, not this.
+// Written by tools/sculpt.py from tools/creatures/bin_door.py. Change that, not this.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
@@ -11,14 +11,12 @@ public final class BinDoorAnimations {
 
     public static final AnimationDefinition SHUT = AnimationDefinition.Builder.withLength(1F).looping()
             .addAnimation("dew", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition OPEN = AnimationDefinition.Builder.withLength(0.5F)
             .addAnimation("dew", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leaf", new AnimationChannel(AnimationChannel.Targets.POSITION,
                     new Keyframe(0F, KeyframeAnimations.posVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.5F, KeyframeAnimations.posVec(0F, 11.4F, 0F), AnimationChannel.Interpolations.CATMULLROM)))

@@ -594,6 +594,11 @@ public class Hydra extends Entity {
         bus.addListener(Hydra::usedItem);
         bus.addListener(Hydra::sore);
         bus.addListener(Hydra::spawns);
+        // Game times from one world mean nothing in the next one opened.
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            HOLDING.clear();
+            HURT.clear();
+        });
     }
 
     /** The game asks again every four ticks for as long as use is held. */

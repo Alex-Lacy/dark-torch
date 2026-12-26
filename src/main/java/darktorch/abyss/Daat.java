@@ -11,6 +11,8 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
  * Da'at, the floor that isn't counted, and the two ways out of it: the Ferryman's rock at the top, across from a landing
  * on Binah's sea, and the hollows at the trunks' feet, which open on Chesed. Nothing flies here.
@@ -114,8 +116,13 @@ public final class Daat {
         ticket(level, to.real(OFF, 2.05), 4);
     }
 
-    public static void putDown(ServerLevel level, Entity e, Landing to) {
-        go(level, e, to.real(OFF, 2.05), to.yaw() + 180);
+    /** Everyone who was in the boat, one behind another down the pier. */
+    public static void putDown(ServerLevel level, List<Entity> aboard, Landing to) {
+        for (int k = 0; k < aboard.size(); k++) putDown(level, aboard.get(k), to, OFF - k);
+    }
+
+    private static void putDown(ServerLevel level, Entity e, Landing to, double off) {
+        go(level, e, to.real(off, 2.05), to.yaw() + 180);
         if (to.slab == AbyssMap.DAAT && e instanceof ServerPlayer p) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.daat"), true);
     }
 

@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "all": "darktorch:block/abyss/eden_crown_2"
+ }
+}

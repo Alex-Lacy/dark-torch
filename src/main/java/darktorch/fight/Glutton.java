@@ -788,14 +788,14 @@ public class Glutton extends Fight<Glutton.Act> {
         }
         if (since < END) return;
         beaten(level);
-        Lairs.Ledger.of(level).gone(AWAY, level.getGameTime() + 24_000);
+        Lairs.Ledger.of(level).gone(AWAY, System.currentTimeMillis() + (long) (number("days_away", 1) * 24 * 60 * 60 * 1000));
         gone(level);
         discard();
     }
 
     // ---- What brings it ----
 
-    private static final String AWAY = "glutton_away";
+    private static final String AWAY = "glutton_away_until";
     private static final Set<Long> CAME = new HashSet<>();
 
     static void register(IEventBus bus) {
@@ -810,7 +810,7 @@ public class Glutton extends Fight<Glutton.Act> {
 
     /** Food left lying in a storm for half a minute, and there it is. */
     private static void comes(ServerLevel level, ServerPlayer p) {
-        if (!Blows.fair(p) || Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ())) != AbyssMap.CHESED || Lairs.Ledger.of(level).get(AWAY) > level.getGameTime()) return;
+        if (!Blows.fair(p) || Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ())) != AbyssMap.CHESED || Lairs.Ledger.of(level).get(AWAY) > System.currentTimeMillis()) return;
         List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, new AABB(p.position(), p.position()).inflate(40, 16, 40), i -> i.onGround() && i.getAge() >= 600 && !i.getPersistentData().getBooleanOr(KEPT, false) && (i.getItem().has(DataComponents.FOOD) || i.getPersistentData().getBooleanOr(MEAT, false)));
         if (lying.isEmpty()) return;
         for (Fight<?> f : Arena.ABOUT) if (f instanceof Glutton g && !g.isRemoved() && g.level() == level && g.distanceTo(p) < 200) return;

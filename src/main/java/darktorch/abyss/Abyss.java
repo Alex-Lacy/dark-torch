@@ -85,11 +85,13 @@ public final class Abyss {
         gameBus.addListener(AbyssNet::login);
         darktorch.abyss.mob.FloorDamage.register(gameBus);
         gameBus.addListener(AbyssNet::respawn);
+        gameBus.addListener(darktorch.abyss.mob.AbyssSpawner::helped);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
         gameBus.addListener(Hod::tick);
+        gameBus.addListener(Hod::lands);
         Echoes.register(gameBus);
         gameBus.addListener(Malkuth::tick);
         gameBus.addListener(Malkuth::placed);
@@ -105,11 +107,13 @@ public final class Abyss {
         Grove.register(gameBus);
         DisputersHall.register(gameBus);
         Eden.register(modBus, gameBus);
+        Faces.register(modBus);
         YourBook.register(modBus, gameBus);
         Paradise.register(modBus, gameBus);
         Unheard.register(gameBus);
         Mire.register(gameBus);
         gameBus.addListener(Keepers::died);
+        gameBus.addListener(Keepers::stopped);
         gameBus.addListener(Keepers::used);
         gameBus.addListener(Keepers::rocket);
         gameBus.addListener(Abyss::tick);
@@ -151,6 +155,7 @@ public final class Abyss {
                 ChesedStorms.clear(s);
                 Netzach.clear();
                 Yesod.clear();
+                SecondTrail.clear();
                 Malkuth.clear();
             }
         }
@@ -191,7 +196,7 @@ public final class Abyss {
         boolean preload = level.getGameTime() % 20 == 0;
         if (preload) capView(level);
         List<Entity> crossing = new ArrayList<>();
-        List<Entity> lost = new ArrayList<>(), dropping = new ArrayList<>();
+        List<Entity> lost = new ArrayList<>(), dropping = new ArrayList<>(), climbed = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             // Arrows and other projectiles vanish in the whiteout instead of hanging at the seam.
             if (e instanceof net.minecraft.world.entity.projectile.Projectile) {
@@ -209,6 +214,10 @@ public final class Abyss {
                 dropping.add(e);
                 continue;
             }
+            if (e instanceof ServerPlayer p && Malkuth.climbing(p, slab)) {
+                if (Malkuth.inTheDark(slab, y)) climbed.add(e);
+                else if (preload && Malkuth.inTheDark(slab, y + 90)) Wells.expect(level, p);
+            }
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there. Someone flying level near one isn't on the way through it, and
@@ -220,6 +229,10 @@ public final class Abyss {
         }
         for (Entity e : crossing) cross(level, e);
         for (Entity e : dropping) Wells.down(level, e);
+        for (Entity e : climbed) if (e.level() == level && Wells.up(level, e)) {
+            ((ServerPlayer) e).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 50, 0, false, false, false));
+            ascended(e, AbyssMap.FALL);
+        }
         for (Entity e : lost) {
             if (e instanceof ItemEntity item) darktorch.relic.RelicRegister.vanished(item);
             e.discard();
@@ -227,6 +240,7 @@ public final class Abyss {
     }
 
     private static boolean hasPlayerPassenger(Entity e) {
+        if (!e.isVehicle()) return false;
         for (Entity p : e.getIndirectPassengers()) if (p instanceof Player) return true;
         return false;
     }
@@ -271,7 +285,7 @@ public final class Abyss {
         if (slab == AbyssMap.DAAT || slab == AbyssMap.BINAH && to > slab) {
             Daat.Landing far = Daat.across(level, e.position());
             if (far == null) return;
-            Daat.putDown(level, e, far);
+            Daat.putDown(level, java.util.List.of(e), far);
             // Up out of Da'at through its veil (the Ferryman's crossing takes his fare instead of a heart, and leaves the same blank).
             if (slab == AbyssMap.DAAT) ascended(e, slab);
             return;
@@ -331,6 +345,7 @@ public final class Abyss {
                         .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
+                .then(Commands.literal("trail").executes(c -> SecondTrail.look(c.getSource().getLevel(), c.getSource().getPlayerOrException())))
                 .then(Commands.literal("mire").executes(c -> Mire.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
                 .then(Commands.literal("disputers").executes(c -> DisputersHall.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
                 .then(Commands.literal("overstay").then(Commands.argument("bells", IntegerArgumentType.integer(0, 3)).executes(c -> Keepers.overstay(c.getSource().getLevel(), c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "bells")) ? 1 : 0)))

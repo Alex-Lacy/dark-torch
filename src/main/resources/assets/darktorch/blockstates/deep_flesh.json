@@ -1,0 +1,17 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/deep_flesh"
+   },
+   {
+    "model": "darktorch:block/abyss/deep_flesh",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/deep_flesh",
+    "y": 180
+   }
+  ]
+ }
+}

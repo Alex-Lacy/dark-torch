@@ -469,6 +469,7 @@ public class Unkindness extends Fight<Unkindness.Act> {
                 Bodies.fell(level, m, p.getUUID());
                 out(level, m.position().add(0, 1, 0), inside);
                 host = left = null;
+                dropped = m.position();
                 act(Act.MOBS);
                 cry(level, m.position(), 2, 0.5f);
                 return;
@@ -824,10 +825,18 @@ public class Unkindness extends Fight<Unkindness.Act> {
         }
     }
 
-    /** Whether they stand on something that a body on foot couldn't climb. */
+    /** Where it last left a body that couldn't get to somebody. */
+    private @Nullable Vec3 dropped;
+
+    /** Whether they stand on something that a body on foot couldn't climb: one that's there now, or the one it left to come up here, from as far off as it gives up on one. */
     private boolean perched(ServerLevel level, ServerPlayer p) {
+        if (dropped != null && over(p, dropped, 24)) return true;
         Mob m = Netzach.host(level, p.position(), null);
-        return m != null && p.getY() - m.getY() > 2.4 && p.position().multiply(1, 0, 1).distanceTo(m.position().multiply(1, 0, 1)) < 10;
+        return m != null && over(p, m.position(), 10);
+    }
+
+    private static boolean over(ServerPlayer p, Vec3 foot, double near) {
+        return p.getY() - foot.y > 2.4 && p.position().subtract(foot).horizontalDistance() < near;
     }
 
     // ---- The end of it ----
@@ -845,7 +854,10 @@ public class Unkindness extends Fight<Unkindness.Act> {
         if (since % 5 == 0) level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 3, getZ(), 10, 0.8, 0.6, 0.8, 0.08);
         if (since > 14 && since % 6 == 0 && !all.isEmpty()) dies(level, all.getFirst());
         if (since < TEAR + DEAD) return;
-        spills(level, "netzach_unkindness", position().add(0, 0.6, 0), 1);
+        // It comes as often as bodies are left for it, but nobody has anything of it twice in a day.
+        List<ServerPlayer> owed = fighters(level).stream().filter(p -> Lairs.Ledger.of(level).get("unkindness/" + p.getUUID()) <= System.currentTimeMillis()).toList();
+        if (!owed.isEmpty()) spills(level, "netzach_unkindness", position().add(0, 0.6, 0), 1);
+        for (ServerPlayer p : owed) Lairs.Ledger.of(level).gone("unkindness/" + p.getUUID(), System.currentTimeMillis() + 24L * 60 * 60 * 1000);
         beaten(level);
         discard();
     }

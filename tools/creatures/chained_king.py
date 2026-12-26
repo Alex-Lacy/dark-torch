@@ -53,20 +53,24 @@ for side, k in (('left', 1), ('right', -1)):
     s.part(f'nail_{side}', 'chest', (12 * k, -26, -3), (-1.5, -11, -1.5, 3, 24, 3, old_iron), (-4, -14, -4, 8, 3, 8, iron(IRON, worn=1.5)), rot=(24, 0, 14 * k))
 
 
-def links(n, w=5):
+# Rubbed bright by all the years he's pulled at them.
+worn_iron = iron(hexes('24282d 3c4249 58606a 78828c 99a3ab bcc4ca'), rust=RUST)
+
+
+def links(n, w=6, t=2.5):
     """A chain of so many links hanging down, each across the last."""
     out = []
     for i in range(n):
-        a, b = (w, 2) if i % 2 == 0 else (2, w)
+        a, b = (w, t) if i % 2 == 0 else (t, w)
         y = i * (w - .5)
-        out += [(-a / 2, y, -b / 2, a, 2, b, old_iron), (-a / 2, y + w, -b / 2, a, 2, b, old_iron)]
-        out += [(-a / 2, y + 2, -b / 2, 2, w - 2, 2, old_iron), (a / 2 - 2, y + 2, -b / 2, 2, w - 2, 2, old_iron)] if a > b else [(-a / 2, y + 2, -b / 2, 2, w - 2, 2, old_iron), (-a / 2, y + 2, b / 2 - 2, 2, w - 2, 2, old_iron)]
+        out += [(-a / 2, y, -b / 2, a, t, b, worn_iron), (-a / 2, y + w, -b / 2, a, t, b, worn_iron)]
+        out += [(-a / 2, y + t, -b / 2, t, w - t, t, worn_iron), (a / 2 - t, y + t, -b / 2, t, w - t, t, worn_iron)] if a > b else [(-a / 2, y + t, -b / 2, t, w - t, t, worn_iron), (-a / 2, y + t, b / 2 - t, t, w - t, t, worn_iron)]
     return out
 
 
 # Crossed on his breast, from the nails to the hoop.
 for side, k in (('left', 1), ('right', -1)):
-    s.part(f'cross_{side}', 'chest', (19 * k, -21, -14.5), *links(9), rot=(-3, 0, 38 * k))
+    s.part(f'cross_{side}', 'chest', (19 * k, -21, -13.5), *links(8, 8, 3), rot=(4, 0, 32 * k))
 s.part('neck', 'chest', (0, -29, 0), (-6, -8, -5, 12, 11, 11, hide), (-7, -3, -6, 14, 3, 13, old_iron))
 face = skin(BLACK, base=4.1, rough=.8)
 s.part('head', 'neck', (0, -7, 0), (-9, -21, -10, 18, 21, 18, face), (-10, -24, -7, 20, 19, 18, curls), (-12, -11, -3, 24, 14, 15, curls), (-9, -25, -9, 18, 4, 16, curls),
@@ -79,7 +83,7 @@ for side, k in (('left', 1), ('right', -1)):
     s.part(f'arm_{side}', 'chest', (31 * k, -18, 0), (-9, -8, -8, 18, 16, 17, cracked), (-7, 5, -7, 14, 26, 14, cracked), (-6, 28, -6, 12, 8, 12, hide))
     s.part(f'fore_{side}', f'arm_{side}', (0, 38, 0), (-7, -6, -7, 14, 11, 14, cracked), (-6, 4, -6, 12, 24, 12, cracked), (-8, 15, -8, 16, 8, 16, old_iron), (-3, 17, 8, 6, 5, 3, old_iron))
     s.part(f'fist_{side}', f'fore_{side}', (0, 29, 0), (-7, -1, -8, 14, 13, 15, hide), (-8, 5, -9, 16, 7, 10, hide), ((-10 if k > 0 else 6), 0, -6, 4, 9, 7, hide), *((-7 + i * 3.7, 4, -10, 3, 7, 2, rib) for i in range(4)))
-    s.part(f'chain_{side}', f'fore_{side}', (0, 19, 10), *links(5))
+    s.part(f'chain_{side}', f'fore_{side}', (0, 19, 10), *links(4))
 
 
 # ---- Where he puts his hands ----

@@ -303,28 +303,12 @@ final class YesodSites {
     }
 
     private static void mill(Site s, int cx, int cz, int k) {
-        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = 0; y <= 16; y++) {
-            double d = AbyssMap.hypot(x, z), wide = y <= 10 ? 3.6 - y * 0.04 : 4.2 * (1 - (y - 11) / 6.0);
-            if (d > wide) continue;
-            boolean roof = y > 10, wall = d > wide - 1.1;
-            s.set(cx + x, y, cz + z, y == 0 ? block("polished_violet_rock") : roof ? block("violet_bricks") : wall ? y == 1 ? block("violet_bricks") : block("whitewash") : y == 6 ? block("laurelwood_planks") : AIR);
-        }
-        for (int y = 1; y <= 2; y++) s.set(cx, y, cz + 3, AIR);
-        for (int y = 1; y <= 9; y++) s.set(cx - 2, y, cz, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, s.face(E)));
-        s.set(cx + 2, 8, cz, AIR);
-        // Four sails, stopped where the wind left them.
-        double turn = s.roll(k, 0, 242) * Math.PI / 2;
-        s.set(cx, 11, cz + 4, log("horn", s.face(S).getAxis()));
-        s.set(cx, 11, cz + 5, log("horn", s.face(S).getAxis()));
-        for (int arm = 0; arm < 4; arm++) {
-            double a = turn + arm * Math.PI / 2, c = Math.cos(a), n = Math.sin(a);
-            for (double t = 1; t <= 9; t += 0.6) {
-                s.set((int) Math.round(cx + c * t), (int) Math.round(11 + n * t), cz + 5, block("laurelwood_fence"));
-                if (t > 2) for (int w = 1; w <= 2; w++) if (s.roll((int) (t * 10) + arm * 200, w + k * 7, 243) < 0.8) s.set((int) Math.round(cx + c * t - n * w), (int) Math.round(11 + n * t + c * w), cz + 5, Blocks.WOOL.white().defaultBlockState());
-            }
-        }
-        if (k == 0) s.chest(cx + 1, 7, cz - 1, S, "yesod_granary", 0);
-        else s.set(cx + 1, 1, cz - 1, Blocks.HAY_BLOCK.defaultBlockState());
+        // Its sails left square, as a miller leaves them, and not all of the cloth still on them.
+        Windmill.stands((x, y, z, b) -> {
+            if (!b.is(net.minecraft.tags.BlockTags.WOOL) || s.roll(x * 31 + y, z + k * 7, 243) < 0.8) s.set(cx + x, y, cz + z, b);
+        }, s::face, 0, 0, 0);
+        if (k == 0) s.chest(cx + 1, 5, cz - 1, S, "yesod_granary", 0);
+        else s.set(cx + 2, 1, cz - 1, Blocks.HAY_BLOCK.defaultBlockState());
     }
 
     // ---- The mount ----
@@ -397,6 +381,26 @@ final class YesodSites {
 
     // ---- Camps ----
 
+    /** A sign somebody has stood up, with the same thing written on both sides. */
+    private static void sign(Site s, int x, int y, int z, Direction front, String key, int lines) {
+        BlockState b = Blocks.PALE_OAK_SIGN.defaultBlockState().setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(front));
+        s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), b, "minecraft:sign", t -> {
+            for (String side : new String[] {"front_text", "back_text"}) {
+                net.minecraft.nbt.CompoundTag text = new net.minecraft.nbt.CompoundTag();
+                net.minecraft.nbt.ListTag all = new net.minecraft.nbt.ListTag();
+                for (int k = 1; k <= 4; k++) {
+                    net.minecraft.nbt.CompoundTag line = new net.minecraft.nbt.CompoundTag();
+                    if (k <= lines) line.putString("translate", "find.darktorch." + key + "." + k);
+                    else line.putString("text", "");
+                    all.add(line);
+                }
+                text.put("messages", all);
+                t.put(side, text);
+            }
+            t.putBoolean("is_waxed", true);
+        });
+    }
+
     private static void camp(Site s) {
         pave(s, 9);
         // A round white house with a dome on it.
@@ -417,6 +421,7 @@ final class YesodSites {
         s.b.put(s.wx(2, -2), s.y + 1, s.wz(2, -2), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel", t -> t.putString("LootTable", "darktorch:chests/yesod_camp_barrel"));
         s.set(0, 1, 0 - 3, block("vigil_lamp"));
         s.set(4, 1, 5, dial());
+        sign(s, 3, 1, 5, s.face(W), "camp_dial", 4);
         s.set(-3, 1, 5, Blocks.CAMPFIRE.defaultBlockState());
         s.set(-5, 1, 5, log("horn", s.face(S).getAxis()));
         s.set(-3, 1, 7, log("horn", s.face(E).getAxis()));

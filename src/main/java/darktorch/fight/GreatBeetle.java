@@ -274,6 +274,12 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
         return false;
     }
 
+    /** Its crust counts as much as it does. */
+    @Override
+    protected void hitsGround(ServerLevel level, ServerPlayer by, BlockPos p) {
+        touched(level, by, p);
+    }
+
     @Override
     protected float floor() {
         return form() == 0 ? 0.5f : act() == Act.ENDS ? 0 : 0.002f;

@@ -113,7 +113,7 @@ final class DragonBody {
                 stake(r, 1.5 - s.state * 0.45, 0);
             }
             case "stake" -> stake(r, 0.2 + s.state * 0.5, s.state * 7);
-            case "seal" -> stake(r, 0.3, 0);
+            case "seal" -> stake(r, 0.3 + s.state * 0.4, s.state * 7);
             case "collar" -> r.move(0, 0.4, 0).round(GOLD, 1.6, 0.8, 1.6).round(IRON, 1, 1.4, 1);
             case "gold" -> {
                 if (s.tied != null) chain(r, Vec3.ZERO, s.tied, 0.6, 0.22, "gold_block");

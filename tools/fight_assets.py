@@ -32,6 +32,7 @@ BOSSES = {
     'moon_man': ('The Man in the Moon', 'wandering_trader'),
     'eel_mother': ('The Eel-mother', 'elder_guardian'),
     'separator': ('The Separator', 'wither_skeleton'),
+    'lilith': ('Lilith, the Monarch of the Void', 'witch'),
     'white_knight': ('The Knight of the White Moon', 'skeleton_horse'),
     'red_rider': ('The Red Rider', 'zombie_horse'),
     'victors_general': ("The Victor's General", 'player'),

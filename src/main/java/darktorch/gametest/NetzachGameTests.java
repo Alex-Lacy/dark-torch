@@ -50,10 +50,14 @@ final class NetzachGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("netzach"));
         add(event, env, "dead_get_up_and_give_once", NetzachGameTests::rises);
+        add(event, env, "burning_arrow_opens_a_web", NetzachGameTests::web);
         add(event, env, "burning_ends_it", NetzachGameTests::burns);
         add(event, env, "ravens_end_it", NetzachGameTests::ravens);
-        add(event, env, "ravens_follow_their_token", NetzachGameTests::token);
-        add(event, env, "unkindness_moves_on", NetzachGameTests::moves);
+        // On its own: a flock let loose next door scares a raven off before it has seen who carries the token.
+        add(event, event.registerEnvironment(DarkTorchMod.id("netzach_help")), "netzach_help_needs_ground", NetzachGameTests::help);
+        add(event, event.registerEnvironment(DarkTorchMod.id("netzach_ravens_token")), "ravens_follow_their_token", NetzachGameTests::token);
+        // Nor should there be anybody dead next door for the flock to go to instead.
+        add(event, event.registerEnvironment(DarkTorchMod.id("netzach_unkindness")), "unkindness_moves_on", NetzachGameTests::moves);
         add(event, env, "risen_player_keeps_every_item", NetzachGameTests::keeps);
         add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
         add(event, env, "queen_gives_one_pomegranate", NetzachGameTests::gives);
@@ -114,6 +118,8 @@ final class NetzachGameTests {
         helper.runAfterDelay(70 + Bodies.LIES + Bodies.RISES, () -> {
             check(helper, bodies(helper).size() == 1 && Bodies.of(bodies(helper).getFirst()).does() == Bodies.Does.LIES, "it should be lying down again");
             check(helper, items(helper).isEmpty(), "it dropped something the second time: " + items(helper));
+            Bodies.Body again = Bodies.of(bodies(helper).getFirst());
+            check(helper, again.risen() == 1 && again.until() - level.getGameTime() > 2 * Bodies.LIES - 60, "it should lie twice as long the second time: " + (again.until() - level.getGameTime()) + ", " + again);
             p.discard();
             helper.succeed();
         });
@@ -153,6 +159,13 @@ final class NetzachGameTests {
     }
 
     /** The nearest it can be to who carries the token, it sits. The relic comes from another branch: without it there's nothing to test. */
+    private static void help(GameTestHelper helper) {
+        BlockPos on = new BlockPos(1, 1, 1);
+        helper.setBlock(on, net.minecraft.world.level.block.Blocks.STONE);
+        for (int up = 1; up <= 5; up += 4) check(helper, net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(darktorch.abyss.mob.NetzachMobs.HUSK.get(), helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.REINFORCEMENT, helper.absolutePos(on.above(up)), helper.getLevel().getRandom()) == (up == 1), "help should come only where there's ground: " + up);
+        helper.succeed();
+    }
+
     private static void token(GameTestHelper helper) {
         var token = net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(Raven.FOLLOW).iterator();
         if (!token.hasNext()) {
@@ -251,6 +264,28 @@ final class NetzachGameTests {
             if (at[0] < 0 && snake.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("Strike"))) at[0] = snake.tickCount;
             if (!pig.hasEffect(Netzach.BITTEN)) return;
             check(helper, at[0] >= 0 && snake.tickCount - at[0] >= 5, "it bit without a warning");
+            helper.succeed();
+        });
+    }
+
+    /** A burning arrow takes a piece out of a web and not the whole of it, and cutting one is quick only with your feet on something. */
+    private static void web(GameTestHelper helper) {
+        for (int x = 0; x <= 13; x++) helper.setBlock(new BlockPos(x, 4, 0), AbyssBlocks.STRUNG_WEB.get());
+        ServerPlayer p = player(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(0, 4, 0));
+        var s = helper.getLevel().getBlockState(at);
+        p.setOnGround(true);
+        float standing = s.getDestroyProgress(p, helper.getLevel(), at);
+        p.setOnGround(false);
+        float hanging = s.getDestroyProgress(p, helper.getLevel(), at);
+        check(helper, standing >= 0.1f && Math.abs(1 / hanging - 200) < 1, "standing " + standing + ", hanging " + hanging);
+        var arrow = helper.spawn(net.minecraft.world.entity.EntityTypes.ARROW, new BlockPos(0, 7, 0));
+        arrow.igniteForSeconds(10);
+        arrow.setDeltaMovement(0, -3, 0);
+        helper.runAfterDelay(9, () -> helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, new BlockPos(2, 4, 0)));
+        helper.runAfterDelay(60, () -> {
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, new BlockPos(7, 4, 0));
+            helper.assertBlockPresent(AbyssBlocks.STRUNG_WEB.get(), new BlockPos(12, 4, 0));
             helper.succeed();
         });
     }

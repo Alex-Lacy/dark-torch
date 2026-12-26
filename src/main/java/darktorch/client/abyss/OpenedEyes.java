@@ -63,20 +63,21 @@ public final class OpenedEyes {
                 || b instanceof TrappedChestBlock || b instanceof BasePressurePlateBlock || b instanceof TripWireBlock || b instanceof InfestedBlock;
     }
 
-    private static List<BlockPos> look(Level level, BlockPos from) {
+    /** Every block of one sort within so far of a place. */
+    static List<BlockPos> look(Level level, BlockPos from, int far, java.util.function.Predicate<BlockState> what) {
         List<BlockPos> found = new ArrayList<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        BlockPos a = from.offset(-MARKS, -MARKS, -MARKS), b = from.offset(MARKS, MARKS, MARKS);
+        BlockPos a = from.offset(-far, -far, -far), b = from.offset(far, far, far);
         for (int cx = a.getX() >> 4; cx <= b.getX() >> 4; cx++) for (int cz = a.getZ() >> 4; cz <= b.getZ() >> 4; cz++) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
             if (chunk == null) continue;
             for (int sy = Math.max(a.getY() >> 4, level.getMinSectionY()); sy <= Math.min(b.getY() >> 4, level.getMaxSectionY()); sy++) {
                 LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
-                if (section.hasOnlyAir() || !section.maybeHas(OpenedEyes::marks)) continue;
+                if (section.hasOnlyAir() || !section.maybeHas(what)) continue;
                 for (int k = 0; k < 4096; k++) {
-                    if (!marks(section.getBlockState(k & 15, k >> 8, k >> 4 & 15))) continue;
+                    if (!what.test(section.getBlockState(k & 15, k >> 8, k >> 4 & 15))) continue;
                     p.set((cx << 4) + (k & 15), (sy << 4) + (k >> 8), (cz << 4) + (k >> 4 & 15));
-                    if (p.closerThan(from, MARKS)) found.add(p.immutable());
+                    if (p.closerThan(from, far)) found.add(p.immutable());
                 }
             }
         }
@@ -87,7 +88,7 @@ public final class OpenedEyes {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         int now = Eden.ate(mc.player, Eden.Tree.KNOWLEDGE) ? 1 : Eden.ate(mc.player, Eden.Tree.LIFE) ? 2 : 0;
-        if (now == 1 && mc.level != null && mc.player.tickCount % LOOKS == 0) marked = look(mc.level, mc.player.blockPosition());
+        if (now == 1 && mc.level != null && mc.player.tickCount % LOOKS == 0) marked = look(mc.level, mc.player.blockPosition(), MARKS, OpenedEyes::marks);
         if (now == drawn) return;
         marked = List.of();
         drawn = now;
@@ -103,7 +104,8 @@ public final class OpenedEyes {
             String id = BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals(DarkTorchMod.MODID) ? BuiltInRegistries.BLOCK.getKey(b).getPath() : "";
             // The other tree is a Doubt to whoever ate of this one, and looks it to those who know.
             boolean life = b == AbyssBlocks.LIFE_WOOD.get() || b == AbyssBlocks.LIFE_LEAVES.get() || b == AbyssBlocks.LIFE_FRUIT.get();
-            return id.startsWith("doubt_") || life ? new Thin(model) : model;
+            BlockStateModel seen = id.startsWith("doubt_") || life ? new Thin(model) : model;
+            return HangingFruit.hangs(state) ? new HangingFruit.Hung(seen) : seen;
         });
     }
 

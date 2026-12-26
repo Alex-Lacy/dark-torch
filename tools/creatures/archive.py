@@ -2,7 +2,7 @@
 from sculpt import *
 
 sides = (('left', 1), ('right', -1))
-CLAY = hexes('57463b 6f5c4c 88735f a08a73 b7a288 ccbaa1')
+CLAY = hexes('6a4936 8c654a ad8462 c9a37d dfc09b f0dbba')
 PAPER = hexes('9c8b68 bcab84 d6c9a4 e8dec0 f4eeda')
 INK = (30, 26, 34)
 OAK = hexes('2e2219 453324 5e4631 785b40 937353')
@@ -48,7 +48,25 @@ def book(cover):
     return at
 
 
-thumbed, dark = clay(CLAY, fingers=1.3), clay(CLAY, base=1.6, fingers=1)
+def pressed(of, ramp, every=60, big=1.0):
+    """Clay with the thumbs that made it still in it: each a smooth hollow, with what it pushed up standing along its lower edge."""
+    where = {}
+
+    def at(s):
+        key = s.box['n'], s.face
+        if key not in where:
+            r = random.Random(f'{key}thumb')
+            where[key] = [(r.uniform(1.4, max(1.5, s.w - 2.4)), r.uniform(1.4, max(1.5, s.h - 2.4)), r.uniform(-.6, .6)) for _ in range(max(1, round(s.w * s.h / every)) if min(s.w, s.h) > 3 and s.face != 'bottom' else 0)]
+        for x, y, lean in where[key]:
+            u, v = s.x - x + lean * (s.y - y), s.y - y
+            d = math.hypot(u / (1.7 * big), v / (2.3 * big))
+            if d < 1: return pick(ramp, 2 + .9 * v / (2.3 * big) + s.light * .4)
+            if d < 1.5 and v > 0: return pick(ramp, 4.2 + s.light * .4)
+        return of(s)
+    return at
+
+
+thumbed, dark = pressed(clay(CLAY, fingers=.3), CLAY, 26, .62), clay(CLAY, base=1.6, fingers=.4)
 page = horn(PAPER, base=2.6, ring=9)
 
 # ==== The Filer ====
@@ -59,8 +77,9 @@ f.part('trunk', 'body', (0, -3, 0), (-3, -4, -2, 6, 5, 4, thumbed), (-2.5, -1.5,
 f.part('head', 'trunk', (0, -4, 0), (-3, -5, -2.5, 6, 5, 5, thumbed), (-2, -6, -2, 4, 1, 4, thumbed))
 # Its face, tied on.
 f.part('tag', 'head', (0, -5.6, -2.6), (-2.5, 0, -0.5, 5, 6, 1, page), rot=(-5, 0, 0))
-f.paint('tag', 0, 'front', 0, 0, ['..o..', '.....', '#...#', '#...#', '.....', '.-.-.'], {'o': (96, 60, 52), '#': INK, '-': (150, 132, 104)})
+f.paint('tag', 0, 'front', 0, 0, ['..o..', '.....', '.#.#.', '.....', '-----', '.....'], {'o': (70, 44, 38), '#': INK, '-': (164, 96, 84)})
 f.part('string', 'head', (0, -5, 0), (-3, -0.5, -2.8, 6, 1, 6, flat((126, 70, 62), 8), {'grow': 0.15}))
+f.part('knot', 'tag', (0, 0.5, -0.5), (-0.5, -1.6, -0.3, 1, 2, 1, flat((126, 70, 62), 8), {'grow': -0.15}))
 f.part('pencil', 'head', (3.2, -3.4, 0), (-0.5, -0.5, -3, 1, 1, 5, wood(hexes('8a6a2c b88f3d dcb45a'), along='z')), rot=(-14, 6, 0))
 for q, k in sides:
     f.part(f'arm_{q}', 'trunk', (3.4 * k, -3.4, 0), (-0.5 if k > 0 else -0.5, -0.5, -0.5, 1, 4, 1, dark), rot=(-10, 0, -14 * k))
@@ -86,7 +105,7 @@ f.move('DEATH', 1.0, [(0.12, {'tag': (-30, 0, 0), 'head': (-20, 0, 0)}), (0.4, {
 
 # ==== The Shelver ====
 v = Sculpt('Shelver', 'hod/shelver', seed=242, note='Clay over a frame of shelves, with the word for truth on its brow.')
-heavy, under = clay(CLAY, rough=0.75, fingers=0.8), clay(CLAY, base=1.6, rough=0.7, fingers=0.6)
+heavy, under = pressed(clay(CLAY, rough=0.75, fingers=0.2), CLAY, 170, 1.15), clay(CLAY, base=1.6, rough=0.7, fingers=0.3)
 timber = wood(OAK)
 v.part('body', None, (0, 24, 0))
 for q, k in sides: v.part(f'leg_{q}', 'body', (6.5 * k, -12, 1), (-4, 0, -4.5, 8, 12, 9, heavy), (-4.5, 9, -6.5, 9, 3, 12, under), (-3, -2, -3.5, 6, 3, 7, under))
@@ -94,25 +113,26 @@ v.part('trunk', 'body', (0, -12, 0),
        (-12, -7, -6, 24, 7, 13, heavy), (-9, -1, -5, 18, 2, 11, under),
        # Its bay, where a stack goes.
        (-12, -23, -6, 5, 16, 13, heavy), (7, -23, -6, 5, 16, 13, heavy), (-7, -23, 1, 14, 16, 5, spines()), (-7.4, -8, -6.4, 15, 1, 8, timber),
-       (-13, -31, -7, 26, 8, 14, heavy), (-10, -33, -6, 20, 2, 12, under),
+       (-15, -31, -7, 30, 8, 14, heavy), (-15.4, -32, -7.4, 31, 2, 15, under),
        # And its back, which is a bookcase.
-       (-10, -28, 6.4, 20, 21, 2, spines(4)), (-11, -29, 6, 1, 23, 3, timber), (10, -29, 6, 1, 23, 3, timber), (-10, -29.4, 6, 20, 1, 3, timber))
-v.part('head', 'trunk', (0, -29, -5), (-8.5, -11, -7, 17, 11, 12, heavy), (-9.5, -13, -7.6, 19, 4, 13, under), (-3, -4, -8.5, 6, 3, 2, under), (-7, -2, -7.5, 14, 3, 3, under))
-v.paint('head', 0, 'front', 0, 9, ['..##.........##..'], {'#': CLAY[0]})
+       (-10, -28, 6.4, 20, 21, 2, spines(4)), (-11, -29, 6, 1, 23, 3, timber), (10, -29, 6, 1, 23, 3, timber), (-10, -29.4, 6, 20, 1, 3, timber),
+       # Where a book should be, here and there, is one of the little ones, put up to dry with nothing on its tag yet.
+       *(b for x, y in ((-8, -26), (3, -19), (-3, -12)) for b in ((x, y, 7, 5, 4, 2, thumbed), (x + 1, y - 1, 7, 3, 1, 2, thumbed), (x + 1, y + .4, 8.6, 3, 3, 1, page))))
+v.part('head', 'trunk', (0, -32, -4), (-12, -9, -7, 24, 10, 12, heavy), (-13, -11, -7.6, 26, 3, 13, under), (-10, -1, -7.6, 20, 2, 3, under))
 WORD = hexes('6e3a12 b8701e f0b648 ffe9a8')
 ALEPH = ['.' + r for r in ('#...#', '.#..#', '.###.', '#.#..', '#..#.', '#...#')]
 MEM = ['#.##.', '.#..#', '#...#', '#...#', '#...#', '#.###']
 TAV = ['####.', '.#..#', '.#..#', '.#..#', '.#..#', '##..#']
-slab = clay(CLAY, base=0.6, fingers=0.4)
+slab = clay(hexes('33221b 453025 5a4030'), base=.8, rough=.6, fingers=0)
 # Read from the right: the first letter is on its own left.
 v.part('word', 'head', (0, -9, -7), (-8.5, 0, -1, 11, 8, 1, slab))
 v.paint('word', 0, 'front', 0, 1, [t + '.' + m for t, m in zip(TAV, MEM)], {'#': WORD[2]}, shines='#')
 v.part('letter', 'head', (5.5, -9, -7), (-3, 0, -1.4, 6, 8, 1, slab))
 v.paint('letter', 0, 'front', 0, 1, ALEPH, {'#': WORD[3]}, shines='#')
 for q, k in sides:
-    v.part(f'arm_{q}', 'trunk', (16 * k, -28, 0), (-4, -4, -4.5, 8, 16, 9, heavy), (-4.5, -5, -5, 9, 5, 10, under), rot=(0, 0, -4 * k))
-    v.part(f'fore_{q}', f'arm_{q}', (0, 11, 0), (-3.5, 0, -4, 7, 16, 8, under), (-4.5, 5, -5, 9, 10, 10, heavy), rot=(-12, 0, 2 * k))
-    v.part(f'fist_{q}', f'fore_{q}', (0, 15, 0), (-4.5, 0, -5, 9, 6, 9, heavy), *[(-4.5 + 3 * i, 5, -5.5, 3, 4, 4, under) for i in range(3)])
+    v.part(f'arm_{q}', 'trunk', (18.6 * k, -28, 0), (-3.6, -3, -4.5, 8, 14, 9, heavy), rot=(0, 0, -3 * k))
+    v.part(f'fore_{q}', f'arm_{q}', (0, 9.6, 0), (-3.5, 0, -4, 7, 12, 8, under), (-4.5, 3, -5, 9, 9, 10, heavy), rot=(-12, 0, 2 * k))
+    v.part(f'fist_{q}', f'fore_{q}', (0, 11.6, 0), (-4.5, 0, -5, 9, 6, 9, heavy), *[(-4.5 + 3 * i, 5, -5.5, 3, 4, 4, under) for i in range(3)])
 # The stack stands in the bay; when it's carried it's drawn up before the brow.
 v.part('stack', 'trunk', (0, -8, -3))
 for i, (w, x, c) in enumerate(((13, 0, 0), (12, -0.5, 3), (13, 0.4, 1), (11, 0.8, 4), (12, -0.6, 2))):
@@ -135,7 +155,7 @@ def stride(carry):
 v.move('WALK', 1.6, stride(True), loop=True)
 v.move('STRIDE', 1.6, stride(False), loop=True)
 v.move('HEARD', 1.2, [(0, up), (0.16, {**up, 'head': (-6, 0, 10), 'trunk': (-4, 0, 0)}), (0.4, {**up, 'head': (-6, 0, 12)}), (0.62, {'stack': {'p': (0, 5, -16)}, 'arm_left': (-44, 14, 0), 'arm_right': (-44, -14, 0), 'trunk': (6, 0, 0), 'head': (8, 0, 0)}), (0.78, {'stack': {'p': (0, 0, -10)}, 'arm_left': (-36, 10, 0), 'arm_right': (-36, -10, 0)}), (0.88, {'stack': {'p': (0, 0, 0)}, 'arm_left': (-20, 6, 0), 'arm_right': (-20, -6, 0), 'trunk': (-3, 0, 0)}), (1.2, {**none, 'trunk': (0, 0, 0), 'head': (0, 0, 0)})])
-v.move('SLAM', 2.0, [(0.45, {'arm_left': (-138, 0, -10), 'arm_right': (-138, 0, 10), 'fore_left': (-30, 0, 0), 'fore_right': (-30, 0, 0), 'trunk': (-12, 0, 0), 'head': (-4, 0, 0)}), (0.86, {'arm_left': (-158, 0, -12), 'arm_right': (-158, 0, 12), 'fore_left': (-40, 0, 0), 'fore_right': (-40, 0, 0), 'trunk': (-17, 0, 0), 'body': {'p': (0, 0, 1)}}), (1.0, {'arm_left': (-52, 8, 0), 'arm_right': (-52, -8, 0), 'fore_left': (0, 0, 0), 'fore_right': (0, 0, 0), 'fist_left': (12, 0, 0), 'fist_right': (12, 0, 0), 'trunk': (34, 0, 0), 'head': (-22, 0, 0), 'body': {'p': (0, 0, -2)}}), (1.1, {'trunk': (30, 0, 0), 'arm_left': (-56, 8, 0), 'arm_right': (-56, -8, 0)}), (1.35, {'trunk': (32, 0, 0)}), (2.0, {**{n: (0, 0, 0) for n in ('trunk', 'head', 'arm_left', 'arm_right', 'fore_left', 'fore_right', 'fist_left', 'fist_right')}, 'body': {'p': (0, 0, 0)}})], ends=True)
+v.move('SLAM', 2.0, [(0.45, {'arm_left': (-138, 0, -10), 'arm_right': (-138, 0, 10), 'fore_left': (-30, 0, 0), 'fore_right': (-30, 0, 0), 'trunk': (-12, 0, 0), 'head': (-4, 0, 0)}), (0.86, {'arm_left': (-158, 0, -12), 'arm_right': (-158, 0, 12), 'fore_left': (-40, 0, 0), 'fore_right': (-40, 0, 0), 'trunk': (-17, 0, 0), 'body': {'p': (0, 0, 1)}}), (1.0, {'arm_left': (-52, 8, 0), 'arm_right': (-52, -8, 0), 'fore_left': (0, 0, 0), 'fore_right': (0, 0, 0), 'fist_left': (12, 0, 0), 'fist_right': (12, 0, 0), 'trunk': (46, 0, 0), 'head': (-30, 0, 0), 'body': {'p': (0, 0, -2)}}), (1.1, {'trunk': (42, 0, 0), 'arm_left': (-56, 8, 0), 'arm_right': (-56, -8, 0)}), (1.35, {'trunk': (44, 0, 0)}), (2.0, {**{n: (0, 0, 0) for n in ('trunk', 'head', 'arm_left', 'arm_right', 'fore_left', 'fore_right', 'fist_left', 'fist_right')}, 'body': {'p': (0, 0, 0)}})], ends=True)
 v.move('SWAT', 1.4, [(0.25, {'arm_right': (-30, 40, 66), 'fore_right': (-20, 0, 0), 'trunk': (0, 26, 0), 'head': (0, -20, 0)}), (0.44, {'arm_right': (-34, 50, 76), 'fore_right': (-30, 0, 0), 'trunk': (0, 34, 0), 'head': (0, -28, 0)}), (0.58, {'arm_right': (-82, -20, 20), 'fore_right': (-4, 0, 0), 'trunk': (8, -22, 0), 'head': (0, 14, 0)}), (0.72, {'arm_right': (-76, -52, 0), 'trunk': (8, -36, 0), 'head': (0, 24, 0)}), (1.4, {n: (0, 0, 0) for n in ('arm_right', 'fore_right', 'trunk', 'head')})], ends=True)
 v.move('DEATH', 2.4, [(0.06, {'letter': {'s': (1.25, 1.25, 1.6)}}), (0.2, {'letter': {'s': (0.02, 0.02, 0.02)}, 'head': (-12, 0, 0)}), (0.7, {'letter': {'s': (0.02, 0.02, 0.02)}, 'head': (22, 0, 8), 'arm_left': (6, 0, 0), 'arm_right': (6, 0, 0), 'trunk': (-4, 0, 0)}), (1.0, {'stack': {'p': (0, -4, -9)}, 'trunk': (14, 0, 0)}), (1.3, {'stack': {'p': (0, -10, -14)}, 'book_4': {'r': (0, 40, 0), 'p': (8, -10, -5)}, 'book_3': {'r': (0, -30, 0), 'p': (-9, -7, -3)}, 'book_2': {'r': (0, 20, 0), 'p': (5, -4, -7)}, 'trunk': {'r': (30, 0, 5), 'p': (0, -4, 0)}, 'leg_left': (-24, 0, 0), 'leg_right': (-16, 0, 0), 'arm_left': (-34, 0, 0), 'arm_right': (-34, 0, 0)}), (1.75, {'trunk': {'r': (66, 0, 8), 'p': (0, -7, 0)}, 'head': {'r': (10, 20, 10)}, 'arm_left': (-90, 0, -24), 'arm_right': (-96, 0, 24), 'leg_left': (-60, 10, 0), 'leg_right': (-50, -10, 0)}), (2.0, {'trunk': {'r': (78, 0, 8), 'p': (0, -8, 0)}, 'fore_left': (0, 0, 0)}), (2.4, {'letter': {'s': (0.02, 0.02, 0.02)}, 'trunk': {'r': (76, 0, 8), 'p': (0, -8, 0)}})])
 

@@ -57,6 +57,8 @@ final class CountryLand {
             }
         });
         double level = AbyssMap.flat(i);
+        // Nothing stands between the throne and whoever is walking up to it.
+        boolean throne = i.kind() == Kind.REMNANT && AbyssPlaces.remnant(i) == 0;
         if (i.country() == Countries.NETZACH_VINTAGE) vines(b, i, level);
         List<Growth> all = GROWN.getOrDefault(i.country(), List.of());
         for (int n = 0; n < all.size(); n++) {
@@ -67,6 +69,7 @@ final class CountryLand {
                 long x = gx * g.apart + (long) (AbyssMap.unit(h, 1) * g.apart), z = gz * g.apart + (long) (AbyssMap.unit(h, 2) * g.apart);
                 if (x + g.reach < b.vx || x - g.reach > b.vx + 15 || z + g.reach < b.vz || z - g.reach > b.vz + 15) continue;
                 if (AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z()) < (level > 0 ? level + 1 + g.reach * 0.6 : 0)) continue;
+                if (throne && Math.abs(x - i.x()) < 5 + g.reach && z - i.z() > 0 && z - i.z() < 27 + g.reach) continue;
                 int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
                 // It stands on ground, not on a brink.
                 if (c == null || c[0] - c[1] < 3 || AbyssMap.column(i, x + 2.5, z + 0.5) == null || AbyssMap.column(i, x - 1.5, z + 0.5) == null || AbyssMap.column(i, x + 0.5, z + 2.5) == null || AbyssMap.column(i, x + 0.5, z - 1.5) == null) continue;
@@ -243,6 +246,20 @@ final class CountryLand {
             spike(k, "crownwood_log", "crownwood_log", high, 0.7 + high * 0.1, 0.22);
             for (int n = 0; n < 4; n++) k.set(n == 0 ? 1 : n == 1 ? -1 : 0, 1 + n % 2, n == 2 ? 1 : n == 3 ? -1 : 0, "crownwood_thorn[facing=" + new String[] {"east", "west", "south", "north"}[n] + "]");
         });
+        // The great ones, which stand over everything and now and then go through the island above: what the Brake is known by from a long way off.
+        grow(Countries.KETER_BRAKE, 30, 0.75, 14, k -> {
+            double high = rand(k, 3, 24, 46), wide = high * 0.09, a = rand(k, 4, 0, Math.PI * 2), hook = rand(k, 5, 5, 11);
+            for (double y = -3; y <= high; y += 0.5) {
+                double t = Math.max(0, y / high), out = hook * t * t, w = Math.max(0.55, wide * Math.pow(1 - t, 0.8));
+                k.disc(Math.cos(a) * out, Math.sin(a) * out, w, (int) Math.floor(y), "crownwood_log[axis=y]");
+            }
+            // Thorns as long as a man up its back, each pointing on up.
+            for (int n = 0; n < 6; n++) {
+                double t = 0.18 + n * 0.12, out = hook * t * t, turn = a + (n % 2 == 0 ? 2.2 : -2.2) + rand(k, 10 + n, -0.4, 0.4), long2 = 6.5 * (1.1 - t);
+                double x = Math.cos(a) * out, z = Math.sin(a) * out;
+                k.bar(x, t * high, z, x + Math.cos(turn) * long2, t * high + long2 * 0.9, z + Math.sin(turn) * long2, 0.6, "crownwood_log[axis=y]");
+            }
+        });
         grow(Countries.KETER_BRAKE, 6, 0.35, 2, k -> k.set(0, 1, 0, "splintered_crownwood[facing=up]"));
         ground(Countries.KETER_SHARDS, (i, x, z, deep, fine, broad) -> deep == 0 && line(i, 611, x, z, 13) < 0.03 ? "halo_stone" : deep == 0 && broad > 0.66 ? fine > 0.5 ? "polished_crownstone" : null : null);
         grow(Countries.KETER_SHARDS, 16, 0.75, 14, k -> {
@@ -267,8 +284,18 @@ final class CountryLand {
         grow(Countries.KETER_COURT, 9, 0.5, 3, k -> {
             // What's left of a colonnade: whole, broken, or a stump.
             int high = k.roll(730) < 0.4 ? 8 : 1 + (int) rand(k, 1, 0, 6);
-            k.box(-1, 1, -1, 1, 1, 1, "crownstone_brick_slab").col(0, 0, 0, high, "crownstone_pillar[axis=y]");
-            if (high == 8) k.box(-1, 9, -1, 1, 9, 1, "polished_crownstone");
+            KeterRemnants.column(k, 0, 0, 8, high);
+        });
+        // Gates with nothing on either side of them, high enough to see over the next islet but one.
+        grow(Countries.KETER_COURT, 34, 0.7, 8, k -> {
+            int high = 15 + (int) rand(k, 3, 0, 9), left = k.roll(733) < 0.3 ? high - 4 - (int) rand(k, 4, 0, 6) : high;
+            for (int s = -1; s <= 1; s += 2) {
+                int top = s < 0 ? left : high;
+                k.box(s * 5 - 2, -2, -2, s * 5 + 2, 1, 2, "crownstone_bricks").box(s * 5 - 1, 2, -1, s * 5 + 1, top, 1, "crownstone_pillar[axis=y]");
+                if (top == high) k.box(s * 5 - 2, high + 1, -2, s * 5 + 2, high + 1, 2, "polished_crownstone");
+            }
+            if (left == high) k.box(-7, high + 2, -1, 7, high + 3, 1, "crownstone_bricks").box(-8, high + 4, -2, 8, high + 4, 2, "polished_crownstone").box(-1, high + 2, -1, 1, high + 3, 1, "chiseled_crownstone");
+            else k.box(1, high + 2, -1, 7, high + 3, 1, "crownstone_bricks");
         });
         grow(Countries.KETER_COURT, 13, 0.45, 2, k -> k.set(0, 1, 0, "ash_cast[half=lower,facing=south]").set(0, 2, 0, "ash_cast[half=upper,facing=south]"));
         grow(Countries.KETER_COURT, 17, 0.5, 6, k -> {

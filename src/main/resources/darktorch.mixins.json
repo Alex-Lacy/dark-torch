@@ -44,9 +44,14 @@
     "client.LightmapMixin",
     "client.LevelRendererMixin",
     "client.SoundBufferLibraryMixin",
+    "client.SubtitleOverlayMixin",
     "client.ClickedOutsideMixin",
+    "client.HumanoidModelMixin",
+    "client.SubmitNodeCollectionMixin",
     "client.ModelBlockRendererMixin",
     "client.sodium.LevelSliceMixin",
-    "client.sodium.BlockRendererMixin"
+    "client.sodium.BlockRendererMixin",
+    "client.iris.IrisNightVisionMixin",
+    "client.iris.IrisDimensionMixin"
   ]
 }

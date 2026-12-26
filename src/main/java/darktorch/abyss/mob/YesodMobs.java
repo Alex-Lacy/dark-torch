@@ -104,7 +104,7 @@ public final class YesodMobs {
     /** Puts something on the ground there, going by the Moon, or in the country of the ivory gate by nothing of the kind. */
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
         int phase = Moon.phase(Yesod.time(level)), k = r.nextInt(100);
-        if (at.getY() < Moon.tide(Yesod.time(level)) + 1) return false;
+        if (at.getY() < Moon.tide(Yesod.time(level)) + 1 || Yesod.camp(level, at)) return false;
         if (Yesod.ivory(level, at)) {
             EntityType<? extends Mob> made = k < 52 ? IVORY_HARE.get() : k < 86 ? IVORY_SELENITE.get() : MARE.get();
             for (int i = 0, n = Math.min(room, k < 52 ? 1 + r.nextInt(3) : 1); i < n; i++) made.spawn(level, at, EntitySpawnReason.NATURAL);
@@ -176,7 +176,7 @@ public final class YesodMobs {
         }
 
         /** One in so many has Yesod's Link of the Golden Chain round it, while nobody has that. */
-        private static final int LINKED = 40;
+        private static final int LINKED = 20;
         private static final String LINK = "golden_link_yesod", WEARS = "darktorch.linked";
         /** How near somebody has to be for a crab with something to lose to stay a stone. */
         private static final double SHY = 9;
@@ -464,15 +464,18 @@ public final class YesodMobs {
             goalSelector.addGoal(2, new Strike(this, 1.6, 2.1, 8, 19, 8, Voices.MOON_HARE_STRIKE.get(), 0.6f).late(late()));
             goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.5f));
             goalSelector.addGoal(4, new Strike.Chase(this, 1.15, false));
-            goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
+            goalSelector.addGoal(5, new AtWell(this));
+            goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (e, l) -> wild()));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (e, l) -> wild() && !Yesod.camp(l, e.blockPosition())));
         }
 
         @Override
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
+            // Nor after anyone who has got to a camp, unless they hit it first.
+            if (tickCount % 20 == 0 && getTarget() != null && getTarget() != getLastHurtByMob() && Yesod.camp(level, getTarget().blockPosition())) setTarget(null);
             setAggressive(getTarget() != null);
             // It never simply walks.
             if (onGround() && !getNavigation().isDone() && tickCount % 9 == 0) {
@@ -499,6 +502,44 @@ public final class YesodMobs {
         @Override
         public float getVoicePitch() {
             return 0.75f;
+        }
+    }
+
+    /** Moon hares go to a well while it's open and sit round it, and are off as soon as it's about to go. */
+    private static final class AtWell extends net.minecraft.world.entity.ai.goal.Goal {
+        private static final double REACH = 56, RING = 6;
+        private final Hare hare;
+        private Vec3 to;
+        private boolean off;
+
+        AtWell(Hare hare) {
+            this.hare = hare;
+            setFlags(java.util.EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (hare.getTarget() != null || (hare.tickCount + hare.getId()) % 20 != 0 || !(hare.level() instanceof ServerLevel level)) return false;
+            darktorch.abyss.Wells.Near w = darktorch.abyss.Wells.near(level, hare, REACH);
+            if (w == null) return false;
+            Vec3 mid = Vec3.atBottomCenterOf(w.at().above()), out = hare.position().subtract(mid).multiply(1, 0, 1);
+            double far = out.horizontalDistance(), a = Math.atan2(out.z, out.x) + (hare.getRandom().nextDouble() - 0.5) * 0.8;
+            off = w.state() != Moon.State.SOLID;
+            // Already sitting there, or already gone: now and then it shifts round a little.
+            if (off ? w.state() != Moon.State.GOING || far > 24 : far < RING + 4 && hare.getRandom().nextInt(8) != 0) return false;
+            double r = off ? far + 18 : RING + hare.getRandom().nextDouble() * 2;
+            to = mid.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            return true;
+        }
+
+        @Override
+        public void start() {
+            hare.getNavigation().moveTo(to.x, to.y, to.z, off ? 1.5 : 0.95);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return hare.getTarget() == null && !hare.getNavigation().isDone();
         }
     }
 

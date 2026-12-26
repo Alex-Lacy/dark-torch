@@ -25,6 +25,17 @@ class AbyssMapTest {
         assertFalse(new HashSet<>(all(MAP, 1, 300)).equals(new HashSet<>(all(new AbyssMap(AbyssMap.abyssSeed(2)), 1, 300))));
     }
 
+    /** Islands and vents are remembered once worked out: what is remembered is what working them out afresh gives. */
+    @Test
+    void rememberedIslandsAreTheSameAsFreshOnes() {
+        for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
+            List<AbyssMap.Island> first = all(MAP, slab, 400), fresh = all(new AbyssMap(AbyssMap.abyssSeed(1)), slab, 400);
+            assertEquals(fresh, first, "floor " + slab);
+            assertEquals(first, all(MAP, slab, 400), "floor " + slab + ", asked again");
+            for (AbyssMap.Island i : first) assertEquals(AbyssMap.fumaroles(i), AbyssMap.fumaroles(i));
+        }
+    }
+
     /** Each chunk asks only for the islands near it: none may be missing there that a wider look finds. */
     @Test
     void everyChunkSeesEveryIslandThatReachesIt() {
@@ -276,5 +287,30 @@ class AbyssMapTest {
         assertTrue(groves > n * 0.03 && groves < n * 0.08, groves + " groves of " + n);
         assertTrue(real.size() == 2, "only " + real);
         assertTrue(depth[1] < depth[0] && depth[1] < depth[2], "the middle isn't the emptiest: " + java.util.Arrays.toString(depth));
+    }
+
+    /** Whatever drifts by, no storm is ever over the middle of a standing one, and there's always one all the way round it. */
+    @Test
+    void aStandingStormHasACalmEye() {
+        AbyssMap map = new AbyssMap(20251225);
+        int c = AbyssMap.CHESED, found = 0;
+        List<AbyssMap.Island> eyes = map.islands(c, -5000, -5000, 5000, 5000, Slabs.MIN_Y, Slabs.MAX_Y).stream().filter(i -> i.find() == Finds.STORMS_EYE).toList();
+        for (AbyssMap.Island i : eyes) {
+            // Two that stand side by side reach into each other.
+            if (Math.max(Math.abs(i.x()), Math.abs(i.z())) > 4700 || eyes.stream().anyMatch(o -> o != i && Math.hypot(o.x() - i.x(), o.z() - i.z()) < 300)) continue;
+            found++;
+            for (double t = 0; t < 400_000; t += 9_000) {
+                double time = t;
+                for (double q = 0; q <= i.r(); q += i.r() / 3) {
+                    double x = i.x() + q, y = i.y() + 2, z = i.z();
+                    assertTrue(map.storms(c, time, x, y, z, 1).stream().noneMatch(s -> s.over(x, y, z)), "a storm over the eye at " + time);
+                }
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI / 4, x = i.x() + Math.cos(a) * (i.r() + 40), y = i.y() + 2, z = i.z() + Math.sin(a) * (i.r() + 40);
+                    assertTrue(map.storms(c, time, x, y, z, 1).stream().anyMatch(s -> s.over(x, y, z)), "a gap in the storm at " + time);
+                }
+            }
+        }
+        assertTrue(found > 0, "no storm's eye in ten thousand blocks");
     }
 }

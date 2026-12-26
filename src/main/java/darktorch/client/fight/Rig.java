@@ -28,6 +28,9 @@ public final class Rig {
 
     private final PoseStack pose = new PoseStack();
     private final List<Face> solid = new ArrayList<>(), clear = new ArrayList<>();
+    /** The flat pictures, which have a face each way in one place. Only the one that's toward you may be drawn, or the two flicker through each other. */
+    private final List<Face> flatSolid = new ArrayList<>(), flatClear = new ArrayList<>();
+    private boolean picture;
     private int colour = -1;
     private boolean bright;
 
@@ -140,11 +143,19 @@ public final class Rig {
         return this;
     }
 
+    /** A picture lying face up, a block square, with its top away from where it faces. */
+    public Rig lie(String of) {
+        flat(sprite(of), -0.5, 0, 0.5, 1, -1, 1);
+        return this;
+    }
+
     /** Both faces of an upright picture, as wide and high as that. */
     public Rig sheet(String of, double w, double h) {
         TextureAtlasSprite s = sprite(of);
+        picture = true;
         add(s, new Vector3f((float) -w / 2, 0, 0), new Vector3f((float) w, 0, 0), new Vector3f(0, (float) h, 0), new Vector3f(0, 1, 0), 1, 1);
         add(s, new Vector3f((float) w / 2, 0, 0), new Vector3f((float) -w, 0, 0), new Vector3f(0, (float) h, 0), new Vector3f(0, 1, 0), 1, 1);
+        picture = false;
         return this;
     }
 
@@ -170,14 +181,17 @@ public final class Rig {
         Matrix4f m = pose.last().pose();
         Vector3f a = m.transformPosition(new Vector3f(at)), b = m.transformPosition(new Vector3f(at).add(along)), c = m.transformPosition(new Vector3f(at).add(along).add(up)), d = m.transformPosition(new Vector3f(at).add(up));
         Vector3f n = m.transformDirection(new Vector3f(normal)).normalize();
-        ((colour >>> 24) < 255 ? clear : solid).add(new Face(a, b, c, d, n, s, u, v, bright, colour));
+        boolean through = (colour >>> 24) < 255;
+        (picture ? through ? flatClear : flatSolid : through ? clear : solid).add(new Face(a, b, c, d, n, s, u, v, bright, colour));
     }
 
     /** Draws all of it at a place. */
     public void submit(PoseStack at, SubmitNodeCollector collector, int light, boolean hurt) {
         int overlay = OverlayTexture.pack(0, hurt);
         if (!solid.isEmpty()) collector.submitCustomGeometry(at, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (p, out) -> faces(p, out, solid, light, overlay));
+        if (!flatSolid.isEmpty()) collector.submitCustomGeometry(at, RenderTypes.entityCutoutCull(TextureAtlas.LOCATION_BLOCKS), (p, out) -> faces(p, out, flatSolid, light, overlay));
         if (!clear.isEmpty()) collector.order(1).submitCustomGeometry(at, RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS), (p, out) -> faces(p, out, clear, light, overlay));
+        if (!flatClear.isEmpty()) collector.order(1).submitCustomGeometry(at, RenderTypes.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS), (p, out) -> faces(p, out, flatClear, light, overlay));
     }
 
     private static void faces(PoseStack.Pose p, VertexConsumer out, List<Face> all, int light, int overlay) {

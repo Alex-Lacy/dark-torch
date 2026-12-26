@@ -57,6 +57,8 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private int dies = 40;
         private @Nullable BiConsumer<T, FightState> reads;
         private @Nullable Shape shape;
+        private @Nullable AnimationDefinition also;
+        private @Nullable Predicate<FightState> alsoOnly;
         private @Nullable BiConsumer<Rig, FightState> held;
         private String[] hand = {};
         private boolean glows = true;
@@ -64,6 +66,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private int overTint;
         private @Nullable Function<FightState, Float> thin;
         private @Nullable ToIntFunction<FightState> tint;
+        private @Nullable Function<FightState, AnimationDefinition> poses;
 
         Look(String skin, Supplier<LayerDefinition> made) {
             this.skin = skin;
@@ -93,6 +96,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             return this;
         }
 
+        /** For what's never seen to move: which one moment it's in, instead of anything else, and with nothing between that and the last. */
+        Look<T> poses(Function<FightState, AnimationDefinition> poses) {
+            this.poses = poses;
+            return this;
+        }
+
         Look<T> dies(AnimationDefinition death, int ticks) {
             this.death = death;
             dies = ticks;
@@ -112,6 +121,13 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         /** What it does in an act once it has changed, if it isn't the same. */
         Look<T> laterOn(Enum<?> act, AnimationDefinition what, double... marks) {
             acts.computeIfAbsent(act, a -> new ArrayList<>()).addFirst(new Move(what, marks, s -> s.form > 0));
+            return this;
+        }
+
+        /** Something else that goes on while that's so, in parts its movement says nothing of. */
+        Look<T> also(AnimationDefinition what, Predicate<FightState> only) {
+            also = what;
+            alsoOnly = only;
             return this;
         }
 
@@ -206,7 +222,8 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         @Override
         public void setupAnim(FightState s) {
             super.setupAnim(s);
-            if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
+            if (look.poses != null) play(look.poses.apply(s), 0, 1);
+            else if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
             else {
                 Move m = look.move(s);
                 float in = m == null ? 0 : Math.min(1, s.age / 3);
@@ -218,6 +235,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
                     if (going > 0) play(walk, s.walkAnimationPos * 0.1 * look.pace, going * (1 - in));
                 }
                 if (m != null) play(m.what, at(m.marks, s.age), in);
+                if (look.also != null && look.alsoOnly != null && look.alsoOnly.test(s)) play(look.also, s.ageInTicks / 20, in);
             }
             if (look.shape != null) look.shape.of(parts, s);
             if (over != null) over.of(parts, s);

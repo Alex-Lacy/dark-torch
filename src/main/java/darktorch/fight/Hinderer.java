@@ -71,6 +71,8 @@ public class Hinderer extends Fight<Hinderer.Act> {
     private final Map<UUID, Gaze> gazes = new HashMap<>();
     private final Map<UUID, Integer> fooled = new HashMap<>();
     private @Nullable Sight sits;
+    /** The way it was put here to sit in, or null for one that only wanders. */
+    private @Nullable BlockPos post;
     /** Who brought it there, and how long ago it settled. */
     private @Nullable UUID by;
     private int settled, stays, nobody, stuck;
@@ -90,6 +92,25 @@ public class Hinderer extends Fight<Hinderer.Act> {
     @Override
     protected boolean barred() {
         return false;
+    }
+
+    // ---- Its post ----
+
+    /** The one in the Astrologer's doorway. It can be drawn off like any other, by things people have brought as well, or there might be nothing to draw it with. */
+    @Override
+    public void lair(String key) {
+        super.lair(key);
+        if (key.startsWith("hinderer_door/")) guards();
+    }
+
+    /** Sits down where it stands, across the way. */
+    public void guards() {
+        snapTo(home.x, home.y, home.z, 0, 0);
+        yBodyRot = yHeadRot = 0;
+        post = BlockPos.containing(home);
+        sits = new Sight(post, null);
+        faces = new Vec3(0, 0, 1);
+        act(Act.SITS);
     }
 
     // ---- Looking ----
@@ -112,11 +133,11 @@ public class Hinderer extends Fight<Hinderer.Act> {
         if (e != null) return new Sight(null, e.getEntity().getUUID());
         if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || !opens(level, hit.getBlockPos())) return null;
         BlockPos at = foot(level, hit.getBlockPos());
-        return Lairs.Ledger.of(level).get(placed(at)) != 0 ? null : new Sight(at, null);
+        return post == null && Lairs.Ledger.of(level).get(placed(at)) != 0 ? null : new Sight(at, null);
     }
 
     private @Nullable Vec3 where(ServerLevel level, Sight s) {
-        if (s.at != null) return opens(level, s.at) ? Vec3.atBottomCenterOf(s.at) : null;
+        if (s.at != null) return s.at.equals(post) ? home : opens(level, s.at) ? Vec3.atBottomCenterOf(s.at) : null;
         return level.getEntity(s.who) instanceof LivingEntity e && e.isAlive() ? e.position() : null;
     }
 
@@ -170,6 +191,20 @@ public class Hinderer extends Fight<Hinderer.Act> {
         stays--;
         settled++;
         nobody = level.getNearestPlayer(this, 40) == null ? nobody + 1 : 0;
+        if (post != null) {
+            ServerPlayer p = (ServerPlayer) level.getNearestPlayer(this, 8);
+            if (act() == Act.SITS && p != null && done(p)) {
+                by = p.getUUID();
+                act(Act.SHUTS);
+            }
+            // It doesn't take it up again once it has given up.
+            if (act() == Act.SHUTS) post = null;
+            else if (nobody > 600) {
+                nobody = 0;
+                guards();
+                return;
+            }
+        }
         if (act() == Act.SITS && (sits == null || where(level, sits) == null || nobody > 600)) {
             sits = null;
             act(Act.ROCKS);

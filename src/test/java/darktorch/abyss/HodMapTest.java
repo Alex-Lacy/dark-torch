@@ -52,6 +52,42 @@ class HodMapTest {
         next.add(new int[] {x, s, z});
     }
 
+    /** The plates always have a chute to point to, not much more than a hall or two away. */
+    @Test
+    void aChuteIsNeverFar() {
+        for (long seed : SEEDS) for (int k = 0; k < 400; k++) {
+            HodMap m = map(seed);
+            long x = k * 7919L % 9000 - 4500, z = k * 104729L % 9000 - 4500;
+            int s = HodMap.CHUTES_FROM + k % (STOREYS - HodMap.CHUTES_FROM);
+            HodMap.Chute c = m.nearestChute(x, s, z);
+            double far = c == null ? 1e9 : Math.hypot(start(c.cx()) - x, start(c.cz()) - z);
+            org.junit.jupiter.api.Assertions.assertTrue(far < 420, "the nearest is " + far + " off, from storey " + s);
+        }
+    }
+
+    /** About every region has a chute for returned books, none into a trunk, none in the way of another, and every one from a hall's wall. */
+    @Test
+    void chutesFit() {
+        for (long seed : SEEDS) {
+            HodMap m = map(seed);
+            int some = 0;
+            for (int rx = -6; rx < 6; rx++) for (int rz = -6; rz < 6; rz++) {
+                var all = m.chutes(rx, rz);
+                if (!all.isEmpty()) some++;
+                for (HodMap.Chute c : all) {
+                    assertTrue(c.from() >= 60 && c.from() < STOREYS - 1);
+                    for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) assertFalse(m.trunkCell(c.cx() + a, c.cz() + b));
+                    assertEquals(c, m.chuteAt(start(c.cx()) - 2, start(c.cz()) - 2));
+                    assertEquals(c, m.chuteAt(start(c.cx()) + 2, start(c.cz()) + 2));
+                    Floor f = m.at(c.cx(), c.from(), c.cz());
+                    assertEquals(HALL, f.kind[index(c.cx(), c.cz())]);
+                    assertEquals(c.from(), f.hall.bottom());
+                }
+            }
+            assertTrue(some > 144 * 0.7, some + " of 144 regions have one, seed " + seed);
+        }
+    }
+
     /** Two stairs down from every storey but the last, in plain rooms, and never one over another. */
     @Test
     void stairsAlwaysFit() {

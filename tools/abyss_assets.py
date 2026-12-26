@@ -301,7 +301,7 @@ def plant(block, glow=None, extra=None, name=None):
 # ---- Keter ----
 
 ash = {}
-for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('faint', 'trodden_ash_faint'), ('old', 'trodden_ash_faint')):
+for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('bare', 'bare_ash'), ('faint', 'trodden_ash_faint'), ('old', 'trodden_ash_faint')):
     if look == 'old':
         for n in range(1, 9):
             ash[f'layers={n},print=old'] = ash[f'layers={n},print=faint']
@@ -311,8 +311,10 @@ for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('faint', 'tro
         e = {'from': [0, 0, 0], 'to': [16, h, 16], 'faces': {'down': {'uv': [0, 0, 16, 16], 'texture': '#ash', 'cullface': 'down'}, 'up': {'uv': [0, 0, 16, 16], 'texture': '#top', **({'cullface': 'up'} if n == 8 else {})},
              **{f: {'uv': [0, 16 - h, 16, 16], 'texture': '#ash', 'cullface': f} for f in ('north', 'south', 'west', 'east')}}}
         m = model(f'pale_ash_{look}_{n}', {'parent': MC + 'block', 'textures': {'particle': TEX + 'pale_ash', 'ash': TEX + 'pale_ash', 'top': TEX + top}, 'elements': [e]})
-        # Untrodden ash turns at random, so a drift shows no grid. Prints keep one heading.
+        # Untrodden ash turns at random, so a drift shows no grid.
         ash[f'layers={n},print={look}'] = [{'model': m, **({'y': y} if y else {})} for y in (0, 90, 180, 270)] if look == 'none' else {'model': m}
+# But for the way whoever left them was going.
+ash = {k: v for look, m in ash.items() for k, v in ([(look, m)] if 'none' in look else [(f'facing={way},{look}', {**m, **({'y': y} if y else {})}) for y, way in ((0, 'north'), (90, 'east'), (180, 'south'), (270, 'west'))])}
 state('pale_ash', {'variants': ash})
 item('pale_ash', MOD + 'pale_ash_none_8')
 named('pale_ash', shovel)
@@ -455,13 +457,14 @@ state('veilbark', {'variants': {k: [{'model': model(n, m), **v, 'weight': often}
 SIDES4 = ('north', 'south', 'west', 'east')
 
 
-def skin(block, end, kinds, own=True):
+def skin(block, end, kinds, own=True, turns=False):
     """A log whose bark has more than one face, each as often as its weight. kinds: (texture, weight), and True after it if it glows from its own picture."""
     out = []
     for i, (t, often, *lit) in enumerate(kinds):
         name = block if i == 0 else t
         out.append((column_model(name, t, end, lit), often))
-    state(block, {'variants': {k: [{'model': m, **v, 'weight': often} for m, often in out] for k, v in AXES.items()}})
+    # Turned a quarter at a time where its cut end is up, so that a plain of them shows no pattern.
+    state(block, {'variants': {k: [{'model': m, **v, **({'y': y} if y else {}), 'weight': often} for m, often in out for y in ((0, 90, 180, 270) if turns and k == 'axis=y' else (v.get('y', 0),))] for k, v in AXES.items()}})
     if own:
         item(block, out[0][0])
         named(block, axe)
@@ -477,7 +480,7 @@ def column_model(name, side, end, lit):
                         'elements': [box({f: '#side' if f in SIDES4 else '#end' for f in FACES}), box('#glow', True, SIDES4)]})
 
 
-skin('crownwood_log', 'crownwood_log_top', (('crownwood_log', 11), ('crownwood_log_gilt', 1)), False)
+skin('crownwood_log', 'crownwood_log_top', (('crownwood_log', 11), ('crownwood_log_gilt', 1)), False, True)
 skin('carved_heartwood', 'stripped_heartwood_log_top', (('carved_heartwood', 1),))
 skin('overgrown_laurelwood', 'laurelwood_log_top', (('overgrown_laurelwood', 6), ('overgrown_laurelwood_red', 1), ('overgrown_laurelwood_white', 1)))
 skin('hallwood_bark', 'hallwood_bark_top', (('hallwood_bark', 7), ('hallwood_bark_written', 1)))
@@ -672,9 +675,11 @@ def seems(block, of):
 
 
 # The false things wear the game's own textures. Da'at has no colour, so they needn't match anything else in it.
-FALSE = {'stone': 'stone', 'earth': 'coarse_dirt', 'planks': 'spruce_planks', 'leaves': 'azalea_leaves', 'glow': 'azalea_leaves', 'pale': 'calcite', 'dark': 'blackstone', 'bricks': 'stone_bricks'}
+FALSE = {'stone': 'stone', 'earth': 'coarse_dirt', 'planks': 'spruce_planks', 'leaves': 'azalea_leaves', 'pale': 'calcite', 'dark': 'blackstone', 'bricks': 'stone_bricks'}
 for of, tex in FALSE.items():
-    state('doubt_' + of, {'variants': {'': {'model': model('doubt_' + of, {'parent': MC + 'cube_all', 'textures': {'all': MC + tex}, **({'render_type': 'minecraft:cutout'} if of in ('leaves', 'glow') else {})})}}})
+    state('doubt_' + of, {'variants': {'': {'model': model('doubt_' + of, {'parent': MC + 'cube_all', 'textures': {'all': MC + tex}, **({'render_type': 'minecraft:cutout'} if of == 'leaves' else {})})}}})
+# The Trees, true and false, are drawn and built by tools/draw_eden_trees.py.
+EDEN = ('bark', 'crown', 'stalk')
 state('doubt_log', {'variants': {'': {'model': MC + 'spruce_log'}}})
 state('doubt_bush', {'variants': {'': {'model': MC + 'dead_bush'}}})
 state('doubt_lantern', {'variants': {'': {'model': MC + 'lantern_hanging'}}})
@@ -686,16 +691,9 @@ SEEMS = {'doubt_brick_stairs': 'stone_brick_stairs', 'doubt_brick_slab': 'stone_
 for of, as_ in SEEMS.items():
     seems(of, as_)
 for t in ('knowledge', 'life'):
-    state(t + '_wood', {'variants': {'': {'model': MC + 'spruce_log'}}})
-    state(t + '_leaves', {'variants': {'': {'model': MOD + 'doubt_leaves'}}})
-    names |= {f'block.darktorch.{t}_wood': f'Tree of {t.title()}', f'block.darktorch.{t}_leaves': f'Tree of {t.title()}', f'block.darktorch.{t}_fruit': f'Fruit of {t.title()}'}
-    m = model(f'{t}_fruit', {'parent': MC + 'block', 'render_type': MC + 'cutout', 'textures': {'particle': TEX + f'fruit_of_{t}', 'all': TEX + f'fruit_of_{t}'}, 'elements': [
-        {'from': [5, 5, 5], 'to': [11, 11, 11], 'faces': {**{f: {'uv': [4, 7, 12, 14], 'texture': '#all'} for f in ('north', 'south', 'east', 'west')}, 'up': {'uv': [3, 9, 7, 13], 'texture': '#all'}, 'down': {'uv': [3, 9, 7, 13], 'texture': '#all'}}},
-        {'from': [7.5, 11, 7.5], 'to': [8.5, 16, 8.5], 'faces': {f: {'uv': [8, 3, 8.9, 5], 'texture': '#all'} for f in ('north', 'south', 'east', 'west')}}]})
-    for b in (f'{t}_fruit', 'doubt_dark_fruit' if t == 'knowledge' else 'doubt_pale_fruit'):
-        state(b, {'variants': {'': {'model': m}}})
+    names |= {f'block.darktorch.{t}_stalk': f'Tree of {t.title()}', f'block.darktorch.{t}_wood': f'Tree of {t.title()}', f'block.darktorch.{t}_leaves': f'Tree of {t.title()}', f'block.darktorch.{t}_fruit': f'Fruit of {t.title()}'}
 names |= {'message.darktorch.fruit.eaten': 'You have eaten. There is no other for you.', 'message.darktorch.fruit.knowledge': 'Thou shalt surely die.', 'message.darktorch.fruit.life': 'Thou shalt live a peaceful life, free of sin.'}
-names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, *UNREAL, 'dark_fruit', 'pale_fruit')} | {f'block.darktorch.{of}': 'Doubt' for of in SEEMS}
+names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, *UNREAL, *EDEN, 'glow', 'dark_fruit', 'pale_fruit')} | {f'block.darktorch.{of}': 'Doubt' for of in SEEMS}
 names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferryman.fare': 'He holds out his hand. Two obols: one for each eye.'}
 
 # ---- Chesed ----
@@ -1095,12 +1093,12 @@ named('brazen_bowl')
 for b in ('sealed_heartwood', 'sealed_dead_heartwood', 'temple_veil', 'crypt_door', 'trial_lamp'): unmade(b)
 names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.trial_lamp': 'Lamp of the Door', 'biome.darktorch.tiferet': 'Tiferet, the Heart', 'relic.darktorch.floor.tiferet': 'Tiferet',
           'advancement.darktorch.heart': 'The Heart', 'advancement.darktorch.heart.description': 'Reach the middle of the Tree, where there is still a light on',
-          'message.darktorch.tiferet.bowl': 'A bowl of cold coals. It wants a real flame.', 'message.darktorch.tiferet.bowl_dead': "The coals won't catch.", 'message.darktorch.tiferet.bowl_done': 'You have wrestled here already.',
+          'message.darktorch.tiferet.bowl': 'Cold coals. Light them, beat the angels, and a lamp is lit under the Heart.', 'message.darktorch.tiferet.bowl_dead': "The coals won't catch.", 'message.darktorch.tiferet.bowl_done': 'You have wrestled here already.',
           'message.darktorch.tiferet.bowl_thief': "The bowl won't light for a thief.", 'message.darktorch.tiferet.begins': 'They will not let you go until it is finished.',
-          'message.darktorch.tiferet.won_1': 'They let you go, and bless you. Somewhere below, a lamp is lit. Two are dark.', 'message.darktorch.tiferet.won_2': 'They let you go, and bless you. A second lamp is lit. One is dark.',
-          'message.darktorch.tiferet.won_3': 'They let you go, and bless you. All three lamps are lit over the door.', 'message.darktorch.tiferet.door_0': 'Shut. Three lamps hang over it, all of them dark.', 'message.darktorch.tiferet.door_1': 'Shut. One of the three lamps is lit.',
+          'message.darktorch.tiferet.won_1': 'They bless you. A lamp is lit over the door under the Heart. Two are dark.', 'message.darktorch.tiferet.won_2': 'They bless you. A second lamp is lit under the Heart. One is dark.',
+          'message.darktorch.tiferet.won_3': 'They bless you. All three lamps are lit over the door under the Heart.', 'message.darktorch.tiferet.door_0': 'Shut. Its three lamps are dark. Each court in the city lights one.', 'message.darktorch.tiferet.door_1': 'Shut. One of the three lamps is lit.',
           'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': "It isn't locked. There is nobody left to lock it.", 'message.darktorch.tiferet.door_root': "Shut. It isn't yours to open.", 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
-          'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Wrestle them first.', 'entity.darktorch.malach': 'Malach', 'entity.darktorch.javelin': 'Javelin'}
+          'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Light the bowl and wrestle them first.', 'entity.darktorch.malach': 'Malach', 'entity.darktorch.javelin': 'Javelin'}
 for city in ('Bethel', 'Peniel', 'Mahanaim', 'Succoth', 'Shechem', 'Luz', 'Gilead', 'Mizpah', 'Beersheba', 'Haran'): names['city.darktorch.' + city.lower()] = city.upper()
 write(D / 'loot_table/entities/malach.json', {'type': 'minecraft:entity', 'pools': [], 'random_sequence': NS + 'entities/malach'})
 
@@ -1158,6 +1156,17 @@ named('hanging_pomegranate', name='Pomegranate')
 state('brief_green', {'variants': {f'kind={k}': {'model': model(f'brief_green_{k}', {'parent': MC + 'cross', 'render_type': MC + 'cutout', 'textures': {'cross': MC + t}})}
       for k, t in enumerate(('oak_sapling', 'lily_of_the_valley', 'wheat_stage3', 'azalea_plant'))}})
 named('brief_green', name='Brief Green')
+# The webs there: a sheet with nothing to it but its threads, seen from both sides. A little light of its own, or in Netzach's dark it can't be seen even close to.
+def sheet(name, light):
+    return model(name, {'parent': MC + 'block', 'ambientocclusion': False, 'textures': {'particle': TEX + name, 'web': {'sprite': TEX + name, 'force_translucent': True}},
+                        'elements': [{'from': [0, 8, 0], 'to': [16, 8, 16], 'shade': False, 'light_emission': light, 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#web'} for f in ('up', 'down')}}]})
+
+
+m = [[{'model': sheet(name + end, light), 'y': turn, 'weight': weight} for end, weight in (('', 3), ('_1', 1), ('_2', 3)) for turn in (0, 90, 180, 270)] for name, light in (('strung_web', 4), ('strung_web_burning', 15))]
+state('strung_web', {'variants': {f'fire={k}': m[k > 0] for k in range(10)}})
+write(A / 'models/item/abyss/strung_web.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': TEX + 'strung_web'}})
+item('strung_web', ITEM + 'strung_web')
+named('strung_web', name='Strung Web')
 m = model('vine_mat', {'parent': MC + 'cube_all', 'render_type': MC + 'cutout', 'textures': {'all': TEX + 'vine_mat'}})
 state('vine_mat', {'variants': {'': [{'model': m}, {'model': m, 'y': 90}, {'model': m, 'y': 180}, {'model': m, 'x': 90}]}})
 item('vine_mat', m)
@@ -1712,6 +1721,11 @@ for mob, base in (('grey_zombie', 'zombie'), ('grey_skeleton', 'skeleton'), ('gr
 names['entity.darktorch.greater_ophan'] = 'Greater Ophan'
 names['item.darktorch.greater_ophan_spawn_egg'] = 'Greater Ophan Spawn Egg'
 spawn_egg('greater_ophan', 'minecraft:item/blaze_spawn_egg')
+names['entity.darktorch.lift_ophan'] = 'Lift Ophan'
+names['item.darktorch.lift_ophan_spawn_egg'] = 'Lift Ophan Spawn Egg'
+spawn_egg('lift_ophan', 'minecraft:item/blaze_spawn_egg')
+write(D / 'loot_table/entities/lift_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/lift_ophan', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 3}}}]}]})
 # Its reward is in the chest it guards.
 write(D / 'loot_table/entities/greater_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/greater_ophan', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 4, 'max': 8}}}]}]})

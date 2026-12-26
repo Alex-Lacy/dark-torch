@@ -24,5 +24,6 @@
   "gather_both": 4,
   "leash": 60,
   "forgets": 300,
-  "experience": 1200
+  "experience": 1200,
+  "days_away": 3
 }

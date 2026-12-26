@@ -85,7 +85,7 @@ public class Seat extends Prop {
 
     @Override
     public boolean shouldRiderSit() {
-        return false;
+        return kind().equals("throne");
     }
 
     @Override

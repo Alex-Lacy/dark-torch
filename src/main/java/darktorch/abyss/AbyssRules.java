@@ -47,7 +47,10 @@ public final class AbyssRules {
             int slab = slab(p);
             if (level.getGameTime() % 20 == 0 && slab < FLOOR.length) reached(p, FLOOR[slab]);
             if (level.getGameTime() % 10 == 0) keepCurse(p);
-            if (slab == AbyssMap.KETER) ring(level, map, p);
+            if (slab == AbyssMap.KETER) {
+                ring(level, map, p);
+                SecondTrail.tick(level, map, p);
+            }
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
                 AbyssSpawner.tick(level, map, p);
@@ -78,7 +81,8 @@ public final class AbyssRules {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
-            else if (slab == AbyssMap.GEVURAH) hot.add(e);
+            // Decorations (displays, frames, paintings) never burn, steam or move, and they're most of what's there.
+            else if (slab == AbyssMap.GEVURAH && !(e instanceof net.minecraft.world.entity.Display) && !(e instanceof net.minecraft.world.entity.decoration.HangingEntity)) hot.add(e);
             if (slab > AbyssMap.KETER && slab < AbyssMap.FLOORS && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
@@ -361,5 +365,17 @@ public final class AbyssRules {
      */
     public static boolean ready(ServerLevel level, BlockPos pos) {
         return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+    }
+
+    private static final String[] WAYS = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
+
+    /** Which way that is, in words. */
+    public static net.minecraft.network.chat.Component way(double dx, double dz) {
+        return net.minecraft.network.chat.Component.translatable("direction.darktorch." + WAYS[Math.floorMod(Math.round(Math.atan2(-dx, dz) / (Math.PI / 4)), 8)]);
+    }
+
+    /** How far that is, near enough to say aloud. */
+    public static int about(double far) {
+        return far < 20 ? (int) Math.ceil(far) : (int) Math.round(far / 10) * 10;
     }
 }

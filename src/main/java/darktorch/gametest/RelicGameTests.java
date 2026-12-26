@@ -694,6 +694,24 @@ final class RelicGameTests {
         check(helper, darktorch.relic.Wings.closed(z), "the last note closes wings");
         darktorch.relic.Wings.forget(z);
         z.discard();
+        // A player's closed wings hold them in a glide: out of flight, not climbing, sinking slowly, never dropped.
+        var flier = helper.makeMockServerPlayerInLevel();
+        // (A mock player is always in creative; what counts here is what the abilities say.)
+        net.minecraft.world.level.GameType.SURVIVAL.updatePlayerAbilities(flier.getAbilities());
+        flier.snapTo(p.getX(), p.getY() + 30, p.getZ(), 0, 0);
+        flier.getAbilities().mayfly = true;
+        flier.getAbilities().flying = true;
+        flier.setDeltaMovement(0.3, 0.6, 0);
+        flier.fallDistance = 20;
+        flier.setOnGround(false);
+        darktorch.relic.Wings.forget(flier);
+        check(helper, darktorch.relic.Wings.close(flier, 80), "a player's wings close");
+        double up = flier.getDeltaMovement().y;
+        check(helper, !flier.getAbilities().flying, "out of flight");
+        check(helper, up <= -0.05 && up >= -0.25, "held in a slow sink, not dropped or climbing: " + up);
+        check(helper, flier.fallDistance == 0 && flier.getDeltaMovement().x == 0.3, "no fall is counted, and they keep going: " + flier.fallDistance);
+        darktorch.relic.Wings.forget(flier);
+        flier.discard();
     }
 
     static void ark(GameTestHelper helper, ServerPlayer p) {
@@ -738,12 +756,42 @@ final class RelicGameTests {
         check(helper, z.getHealth() == 8 && twin.getHealth() == 8, "each with half: " + z.getHealth() + ", " + twin.getHealth());
         check(helper, twin.getMainHandItem().isEmpty() && !z.getMainHandItem().isEmpty(), "the second has empty hands");
         check(helper, !darktorch.relic.Divider.divisible(z) && !darktorch.relic.Divider.divisible(twin), "neither divides again");
-        check(helper, darktorch.relic.Divider.resting(p), "then it rests a minute");
+        check(helper, darktorch.relic.Divider.resting(p), "then it rests");
+        check(helper, darktorch.relic.Divider.rests() == 400, "for 20 seconds: " + darktorch.relic.Divider.rests());
+        // A slime: its second is its size, and the pieces either one breaks into are marked too.
         var slime = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.SLIME, new BlockPos(1, 2, 1));
-        check(helper, !darktorch.relic.Divider.divisible(slime), "slimes (and every cube) are refused");
-        z.discard();
-        twin.discard();
-        slime.discard();
+        slime.setSize(4, true);
+        float whole = slime.getHealth();
+        check(helper, darktorch.relic.Divider.divisible(slime), "slimes can be divided");
+        var other = (net.minecraft.world.entity.monster.cubemob.AbstractCubeMob) darktorch.relic.Divider.divide(level, slime, null);
+        check(helper, other != null && other.getSize() == 4 && other.getHealth() == whole / 2, "the second slime is the same size, with half: " + (other == null ? "none" : other.getSize() + ", " + other.getHealth()));
+        var ate = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        var splitting = new net.neoforged.neoforge.event.entity.living.MobSplitEvent(other, ate);
+        var piece = net.minecraft.world.entity.EntityTypes.SLIME.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        ate.add(piece);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(splitting);
+        check(helper, darktorch.relic.Divider.divided(piece) && !darktorch.relic.Divider.divisible(piece), "a piece of a divided slime can't be divided");
+        // A villager: its second is a nitwit. The wandering trader is refused.
+        var villager = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(3, 2, 1));
+        var nitwit = (net.minecraft.world.entity.npc.villager.Villager) darktorch.relic.Divider.divide(level, villager, null);
+        check(helper, nitwit != null && nitwit.getVillagerData().profession().is(net.minecraft.world.entity.npc.villager.VillagerProfession.NITWIT), "a villager's second is a nitwit");
+        var trader = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WANDERING_TRADER, new BlockPos(3, 2, 3));
+        check(helper, !darktorch.relic.Divider.divisible(trader), "the wandering trader is refused");
+        check(helper, new ItemStack(net.minecraft.world.item.Items.SLIME_BALL).is(darktorch.relic.Divider.NEVER), "the second never drops slimeballs");
+        // A zombie's second drops what zombies always drop, and not what only a player's kill brings.
+        var drops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, twin.getX(), twin.getY(), twin.getZ(), new ItemStack(net.minecraft.world.item.Items.IRON_INGOT)));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(twin, level.damageSources().generic(), drops, true));
+        check(helper, drops.stream().noneMatch(d -> d.getItem().is(net.minecraft.world.item.Items.IRON_INGOT) || d.getItem().is(net.minecraft.world.item.Items.CARROT) || d.getItem().is(net.minecraft.world.item.Items.POTATO)),
+                "no rare drop from the second: " + drops.stream().map(d -> d.getItem().toString()).toList());
+        // The two halves are held fast, even in the air, and then step apart, the first to its right.
+        var kept = z.position();
+        z.setDeltaMovement(1, 1, 1);
+        var tick = new net.neoforged.neoforge.event.tick.EntityTickEvent.Pre(z);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(tick);
+        check(helper, tick.isCanceled() && z.position().equals(kept), "a mob coming apart should be held still");
+        check(helper, twin.position().equals(kept) && twin.yBodyRot == z.yBodyRot, "both halves should start as one mob");
+        for (var e : new net.minecraft.world.entity.Entity[] {z, twin, slime, other, piece, villager, nitwit, trader}) if (e != null) e.discard();
         darktorch.relic.Divider.rest(p, false);
         Relics.takeOff(p, Relics.DIVIDER.get());
     }
@@ -1031,9 +1079,11 @@ final class RelicGameTests {
         wear(helper, p, Relics.ARAPHEL.get());
         ticks(p, 1);
         check(helper, p.getAbilities().mayfly, "it flies");
-        int before = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        // A rider and its mount are one thing: now and then the spider or the zombie that comes is a jockey.
+        java.util.function.IntSupplier near = () -> helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6), m -> !m.isPassenger()).size();
+        int before = near.getAsInt();
         check(helper, darktorch.relic.YesodNight.breed(p), "the dark breeds");
-        int after = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        int after = near.getAsInt();
         check(helper, after == before + 1, "something is suddenly beside you: " + before + " -> " + after);
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).forEach(m -> m.discard());
     }
@@ -1060,6 +1110,7 @@ final class RelicGameTests {
         check(helper, incoming(p, p.damageSources().inFire(), 10) == 10, "the first fire is whole");
         check(helper, Math.abs(incoming(p, p.damageSources().inFire(), 10) - 6.5f) < 0.01, "the second takes 35% less");
         check(helper, incoming(p, p.damageSources().magic(), 10) == 10 && darktorch.relic.YesodRelics.colour(p).equals("POISON"), "a new kind changes the colour");
+        check(helper, "poison".equals(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(Relics.COAT_COLOUR.get())), "and the coat itself carries it, to be seen");
     }
 
     static void swarm(GameTestHelper helper, ServerPlayer p) {
@@ -1729,7 +1780,9 @@ final class RelicGameTests {
         var level = helper.getLevel();
         var reg = darktorch.relic.RelicRegister.of(level);
         java.util.Map<String, darktorch.relic.RelicLoot.Floor> tables = new java.util.LinkedHashMap<>();
+        tables.put("chests/keter_find", darktorch.relic.RelicLoot.Floor.KETER);
         tables.put("chests/chokmah_wheel", darktorch.relic.RelicLoot.Floor.CHOKMAH);
+        tables.put("chests/gevurah_small", darktorch.relic.RelicLoot.Floor.GEVURAH);
         tables.put("chests/binah_mausoleum", darktorch.relic.RelicLoot.Floor.BINAH);
         tables.put("chests/daat", darktorch.relic.RelicLoot.Floor.DAAT);
         tables.put("chests/chesed_hospice", darktorch.relic.RelicLoot.Floor.CHESED);
@@ -1763,7 +1816,7 @@ final class RelicGameTests {
             for (var r : darktorch.relic.RelicLoot.RELICS) {
                 int n = got.getOrDefault(r.item().get(), 0);
                 found += n;
-                check(helper, n == 0 || r.from().ordinal() <= floor.ordinal(), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
+                check(helper, n == 0 || darktorch.relic.RelicLoot.pool(floor, r.grade()).contains(r), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
                 check(helper, !r.once() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
                 if (r.once() && n > 0) reg.lost(r.item().get());
             }

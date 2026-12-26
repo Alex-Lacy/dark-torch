@@ -107,9 +107,14 @@ public final class Arena {
     /** Every boss that's anywhere, so that a broken block can ask. */
     static final java.util.Set<Fight<?>> ABOUT = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
+    /** One that hasn't settled anywhere yet, such as one whose land is loaded but not ticking, has no place to keep. */
+    private static boolean holds(Fight<?> f, net.minecraft.world.level.LevelAccessor level, BlockPos p) {
+        return !f.isRemoved() && f.level() == level && f.home() != null && f.keeps(p);
+    }
+
     private static boolean kept(Level level, BlockPos p, Entity by) {
         if (level.isClientSide() || by instanceof Player q && q.hasInfiniteMaterials()) return false;
-        for (Fight<?> f : new ArrayList<>(ABOUT)) if (!f.isRemoved() && f.level() == level && f.keeps(p)) return true;
+        for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, level, p)) return true;
         return false;
     }
 
@@ -123,16 +128,20 @@ public final class Arena {
         });
         bus.addListener((BreakBlockEvent e) -> stops(e, e.getLevel(), e.getPos(), e.getPlayer()));
         bus.addListener((BlockEvent.EntityPlaceEvent e) -> {
-            for (Fight<?> f : new ArrayList<>(ABOUT)) if (!f.isRemoved() && f.level() == e.getLevel() && f.keeps(e.getPos()) && f.lets(e.getPos())) return;
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, e.getLevel(), e.getPos()) && f.lets(e.getPos())) return;
             stops(e, e.getLevel(), e.getPos(), e.getEntity());
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
             if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
-            for (Fight<?> f : new ArrayList<>(ABOUT)) if (!f.isRemoved() && f.level() == p.level() && f.keeps(e.getPos()) && f.touched(p.level(), p, e.getPos())) {
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, p.level(), e.getPos()) && f.touched(p.level(), p, e.getPos())) {
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || e.getAction() != net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START) return;
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, p.level(), e.getPos())) f.hitsGround(p.level(), p, e.getPos());
         });
         bus.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> e.getAffectedBlocks().removeIf(p -> kept(e.getLevel(), p, null)));
     }

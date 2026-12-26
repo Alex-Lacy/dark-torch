@@ -55,6 +55,7 @@ public final class FightRenderers {
         AmanuensisBody.layers(event);
         ChashmalBody.layers(event);
         FlockBody.layers(event);
+        WatcherBody.layers(event);
     }
 
     @SubscribeEvent
@@ -119,6 +120,12 @@ public final class FightRenderers {
         PROPS.put(FightMobs.LAMP_EATER.get(), MothBody::prop);
         event.registerEntityRenderer(FightMobs.SEPARATOR.get(), SeparatorBody::new);
         PROPS.put(FightMobs.SEPARATOR.get(), SeparatorBody::prop);
+        event.registerEntityRenderer(FightMobs.LILITH.get(), LilithBody.Three::new);
+        PROPS.put(FightMobs.LILITH.get(), LilithBody::prop);
+        event.registerEntityRenderer(FightMobs.FACE_OF_THE_DEEP.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        PROPS.put(FightMobs.FACE_OF_THE_DEEP.get(), FaceBody::prop);
+        event.registerEntityRenderer(FightMobs.WATCHER.get(), c -> new Played<>(c, WatcherBody.LOOK));
+        PROPS.put(FightMobs.WATCHER.get(), WatcherBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
@@ -200,6 +207,8 @@ public final class FightRenderers {
         private final AmanuensisBody.@Nullable Things written;
         private final ChashmalBody.@Nullable Knots knots;
         private final FlockBody.@Nullable Birds flock;
+        private final LilithBody.@Nullable Owls owls;
+        private final WatcherBody.@Nullable Water water;
         private final @Nullable Statues statues;
         private final HermitBody.@Nullable Bits bits;
         private final Reads<T, S> reads;
@@ -224,6 +233,8 @@ public final class FightRenderers {
             written = statues == null ? null : new AmanuensisBody.Things(context);
             knots = statues == null ? null : new ChashmalBody.Knots(context);
             flock = statues == null ? null : new FlockBody.Birds(context);
+            owls = statues == null ? null : new LilithBody.Owls(context);
+            water = statues == null ? null : new WatcherBody.Water(context);
             this.make = make;
             this.reads = reads;
             this.body = body;
@@ -237,6 +248,8 @@ public final class FightRenderers {
         @Override
         protected AABB getBoundingBoxForCulling(T e, float partial) {
             // A thread goes up out of sight.
+            if (e instanceof Prop p && p.kind().equals("skin")) return e.getBoundingBox().inflate(40, 6, 50);
+            if (e instanceof Prop p && BROAD.contains(p.kind())) return e.getBoundingBox().inflate(16, 4, 16);
             return e instanceof Prop p && FAR.contains(p.kind()) ? e.getBoundingBox().inflate(40).expandTowards(0, 40, 0) : e.getBoundingBox().inflate(8);
         }
 
@@ -249,7 +262,11 @@ public final class FightRenderers {
         @Override
         public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(s, pose, collector, camera);
-            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector) || eel.draws(p, pose, collector) || dog.draws(p, pose, collector) || dancers.draws(p, pose, collector) || written.draws(p, pose, collector) || flock.draws(p, pose, collector) || knots.draws(p, pose, collector, camera))) return;
+            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || owls.draws(p, pose, collector) || water.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector) || eel.draws(p, pose, collector) || dog.draws(p, pose, collector) || dancers.draws(p, pose, collector) || written.draws(p, pose, collector) || flock.draws(p, pose, collector) || knots.draws(p, pose, collector, camera))) return;
+            if (s instanceof PropState p && p.kind.equals("skin")) {
+                FaceSkin.draw(p, pose, collector);
+                return;
+            }
             if (ghost != null && s instanceof PropState p && p.owner == FightMobs.HORN_GATE.get()) ghost.draws(p, pose, collector);
             if (s instanceof PropState p) FeltBody.lights(p, pose, collector, camera);
             Rig rig = new Rig();
@@ -268,7 +285,7 @@ public final class FightRenderers {
         /** What's written on it, or null. */
         net.minecraft.network.chat.@Nullable Component name;
         /** Where its owner is from it, and what it's tied to, or null. */
-        @Nullable Vec3 boss, tied;
+        @Nullable Vec3 boss, tied, at;
         float bossYaw;
         /** Which of two it is, and whether its owner lies where it fell. */
         int count;
@@ -289,7 +306,7 @@ public final class FightRenderers {
             s.flying = e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.01;
             var of = e.owner();
             s.owner = of == null ? null : of.getType();
-            Vec3 at = e.getPosition(partial);
+            Vec3 at = s.at = e.getPosition(partial);
             s.boss = of == null ? null : of.getPosition(partial).subtract(at);
             s.bossYaw = of == null ? 0 : Mth.rotLerp(partial, of.yBodyRotO, of.yBodyRot);
             s.count = of == null || s.boss == null ? 1 : e.side();
@@ -305,7 +322,9 @@ public final class FightRenderers {
         }
     }
 
-    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
+    /** What lies over more of the Face of the Deep than the rest do. */
+    private static final java.util.Set<String> BROAD = java.util.Set.of("lips");
+    private static final java.util.Set<String> FAR = java.util.Set.of("goal", "image", "column", "breath", "thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */
