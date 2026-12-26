@@ -109,6 +109,7 @@ final class FightGameTests {
         add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
         add(event, "face_far_from_trunks", FaceTests::places);
         add(event, "lilith_counts_only_carried_light", LilithTests::counted);
+        add(event, "lilith_minds_blows_and_meals", LilithTests::minds);
         add(event, "lilith_points_at_lights", LilithTests::points);
         add(event, "lilith_owl_steals", LilithTests::owl);
         add(event, "lilith_stands_at_88", LilithTests::stands);

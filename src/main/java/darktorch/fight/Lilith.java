@@ -592,6 +592,12 @@ public class Lilith extends Fight<Lilith.Act> {
         if (form() == 0 && act() != Act.UNVEILS) insult += now;
         if (form() == 1) labour += now;
         wounds += now;
+        // Struck hard, and her crown's over her eyes for a moment.
+        if (form() == 0 && now >= number("slips", 14) && tickCount >= slipped + 60) {
+            slipped = tickCount;
+            level.broadcastEntityEvent(this, SLIPS);
+            sound(SoundEvents.ARMOR_EQUIP_GOLD.value(), 1.4f, 1.3f);
+        }
         pinchRest--;
         humRest--;
         rest--;
@@ -706,6 +712,10 @@ public class Lilith extends Fight<Lilith.Act> {
             act(Act.DISMISSES);
             return;
         }
+        if (pinchRest <= 0 && eats(p)) {
+            act(Act.PINCHES);
+            return;
+        }
         if (rest > 0) return;
         if (dark >= ticks("vain", 200)) {
             act(Act.CLAPS);
@@ -786,15 +796,40 @@ public class Lilith extends Fight<Lilith.Act> {
         }
     }
 
+    private boolean eats(ServerPlayer p) {
+        return p.isUsingItem() && p.getUseItem().has(net.minecraft.core.component.DataComponents.FOOD) && p.position().subtract(position()).horizontalDistance() < number("pinch_near", 4) + 0.6;
+    }
+
+    /** When her crown last slipped, as whoever's drawing her counts it too. */
+    private int slipped = -99;
+    private static final byte SLIPS = 91;
+
+    /** How long ago that was. */
+    public int slipped() {
+        return tickCount - slipped;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == SLIPS) slipped = tickCount;
+        else super.handleEntityEvent(id);
+    }
+
     private void pinches(ServerLevel level, ServerPlayer p) {
         stand();
         Shine s = near(4.6);
-        if (s != null) face(s.at, 14);
+        // Whoever eats at her table loses the mouthful, and their light with it if they have one.
+        if (eats(p)) face(p.position(), 14);
+        else if (s != null) face(s.at, 14);
         if (lost > 0) {
             pinchRest = ticks("pinch_rests", 90);
             sound(SoundEvents.CANDLE_HIT, 1.4f, 0.6f);
             next(14);
             return;
+        }
+        if (since == PINCH && eats(p)) {
+            p.stopUsingItem();
+            level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.CANDLE_EXTINGUISH, SoundSource.HOSTILE, 1.2f, 0.7f);
         }
         if (since == PINCH && s != null) dims(level, s);
         if (since >= PINCH + 12) {

@@ -2,7 +2,9 @@ package darktorch.client.fight;
 
 import darktorch.fight.Watcher;
 import darktorch.fight.Watcher.Act;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** The Watcher, as still as a statue wherever it's seen: ash hung on something too thin for it, no face, and a ring behind its head with a piece gone. */
 final class WatcherBody {
@@ -11,11 +13,14 @@ final class WatcherBody {
     private static final String ASH = "darktorch:abyss/packed_ash", PALE = "darktorch:abyss/pale_ash", HALO = "darktorch:abyss/halo_stone", GOLD = "gold_block", LIGHT = "darktorch:fight/light", DARK = "darktorch:abyss/deep_pupil";
 
     static void read(Watcher e, FightState s) {
+        s.more[2] = e.isInvisible() ? 0 : 1;
         s.more[1] = (float) (e.getX() * 0.7 + e.getZ() * 0.9);
     }
 
     static void body(Rig r, FightState s) {
-        if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.CHANGES && act != Act.SITS && s.dying < 0) return;
+        if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.CHANGES && act != Act.SITS && (act != Act.SHOWS || s.more[2] == 0) && s.dying < 0) return;
+        // The shard's light is on it, and there's no other here.
+        r.bright(true).tint(act == Act.SITS ? 0xFF9C968A : 0xFFE2DACA);
         // One moment out of a walk, another each time. It doesn't move again until it isn't seen.
         float stride = Mth.sin(s.more[1] * 2.1f) > 0 ? 1 : -1, tilt = Mth.sin(s.more[1] * 5.3f);
         if (s.dying >= 0) {
@@ -89,9 +94,6 @@ final class WatcherBody {
     static void crawls(Rig r, float stride) {
         r.push().move(0, 0.86, -0.3).nod(72);
         chest(r);
-        r.push().nod(-62);
-        head(r, 14 * stride, 0);
-        r.pop();
         r.pop();
         for (int side = -1; side <= 1; side += 2) {
             float by = side * stride;
@@ -102,6 +104,10 @@ final class WatcherBody {
             r.push().move(side * 0.2, 0.88, -0.4).lean(side * 40).nod(30 + 14 * by).stand(ASH, 0.15, 0.5, 0.15).move(0, 0.48, 0).lean(side * -52).nod(16).hang(PALE, 0.12, 1.25, 0.12).pop();
         }
         for (int k = 0; k < 8; k++) r.push().move((k % 2 * 2 - 1) * (0.14 + 0.03 * k % 3), 1.0, 0.45 - k * 0.17).lean((k % 2 * 2 - 1) * -9).hang(k % 3 == 0 ? PALE : ASH, 0.05, 0.62 + 0.18 * Mth.sin(k * 2.3f), 0.2).pop();
+        // The head last: what lights its ring puts out the rest.
+        r.push().move(0, 0.86, -0.3).nod(72).move(0, 0.98, 0).nod(-62);
+        head(r, 14 * stride, 0);
+        r.pop();
     }
 
     static void sits(Rig r) {
@@ -110,9 +116,11 @@ final class WatcherBody {
         r.move(0, 0.3, 0);
         chest(r);
         for (int side = -1; side <= 1; side += 2) arm(r, side, 34, 16, 1);
+        r.push().move(0, -0.5, 0);
+        for (int k = 0; k < 7; k++) r.push().move(-0.3 + k * 0.1, 0.62, 0.78).hang(k % 2 == 0 ? PALE : ASH, 0.11, 0.9 + 0.2 * Mth.sin(k * 2f), 0.05).pop();
+        r.pop();
         head(r, 0, 0);
         r.pop();
-        for (int k = 0; k < 7; k++) r.push().move(-0.3 + k * 0.1, 0.62, 0.78).hang(k % 2 == 0 ? PALE : ASH, 0.11, 0.9 + 0.2 * Mth.sin(k * 2f), 0.05).pop();
     }
 
     // ---- What it leaves ----
@@ -122,12 +130,7 @@ final class WatcherBody {
             case "print" -> print(r, s);
             case "shard" -> shard(r, s);
             case "image" -> {
-                // It stands on its head in the water, and that is where it is.
-                r.push().move(0, 0.18, 0).size(1, -1, 1).tint(0xFF9A9DA6);
-                float stride = Mth.sin(s.age * 0.35f);
-                if (s.state == 1) crawls(r, stride);
-                else walks(r, stride, 0, 0);
-                r.plain().pop();
+                image(r, s);
             }
             case "hands" -> {
                 float down = Mth.clamp(s.age / 5, 0, 1);
@@ -141,6 +144,24 @@ final class WatcherBody {
         }
     }
 
+    /**
+     * How it stands in the water, from where you're looking: feet to its feet and head towards you. It's laid on the water and not hung under it,
+     * because brightwater hides all that's in it.
+     */
+    private static void image(Rig r, FightRenderers.PropState s) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Vec3 eye = mc.gameRenderer.mainCamera().position(), to = eye.subtract(s.at).multiply(1, 0, 1);
+        double far = Math.max(0.5, to.length()), high = Math.max(0.5, eye.y - s.at.y), all = Math.min(3.6, far * 3.6 / (high + 3.6)), room = 0;
+        Vec3 way = to.scale(1 / far);
+        while (room < all && mc.level != null && mc.level.getFluidState(BlockPos.containing(s.at.x + way.x * room, s.at.y - 0.3, s.at.z + way.z * room)).isSource()) room += 0.1;
+        if (room < 0.3) return;
+        r.push().move(0, 0.21, 0).turn(s.yaw + (float) Math.toDegrees(Math.atan2(way.x, way.z))).size(1, 0.03f, (float) (room / 3.6)).nod(90).bright(true).tint(0xFF1E1C1F);
+        float stride = Mth.sin(s.age * 0.35f);
+        if (s.state == 1) crawls(r, stride);
+        else walks(r, stride, 0, 0);
+        r.plain().pop();
+    }
+
     private static void print(Rig r, FightRenderers.PropState s) {
         int side = (s.state & 1) == 0 ? 1 : -1;
         if (s.state >= 8) {
@@ -150,7 +171,7 @@ final class WatcherBody {
             return;
         }
         if (s.state < 2) {
-            r.tint(0xFF8F8B86).box(ASH, -0.1, 0.012, -0.24, 0.1, 0.016, -0.08).box(ASH, -0.12, 0.012, -0.03, 0.12, 0.016, 0.24).plain();
+            r.bright(true).tint(0xFF5E5B57).box(ASH, -0.1, 0.012, -0.24, 0.1, 0.016, -0.08).box(ASH, -0.12, 0.012, -0.03, 0.12, 0.016, 0.24).plain();
             return;
         }
         float fades = 1 - Mth.clamp((s.since - 110) / 50, 0, 1), gold = 1 - Mth.clamp(s.since / 40, 0, 1);
@@ -160,8 +181,8 @@ final class WatcherBody {
             // A bare foot, too long, with its toes apart.
             fresh(r, gold);
             double y = 0.03;
-            r.box(of(gold), -0.085, y, -0.4, 0.085, y + 0.006, -0.08).box(of(gold), -0.072, y, -0.08, 0.1, y + 0.006, 0.02).box(of(gold), -0.125, y, 0.02, 0.125, y + 0.006, 0.17);
-            for (int k = 0; k < 5; k++) r.box(of(gold), -0.133 + k * 0.058, y, 0.19, -0.099 + k * 0.058, y + 0.006, 0.37 - Math.abs(k - (side > 0 ? 1 : 3)) * 0.035);
+            r.box(LIGHT, -0.085, y, -0.4, 0.085, y + 0.006, -0.08).box(LIGHT, -0.072, y, -0.08, 0.1, y + 0.006, 0.02).box(LIGHT, -0.125, y, 0.02, 0.125, y + 0.006, 0.17);
+            for (int k = 0; k < 5; k++) r.box(LIGHT, -0.133 + k * 0.058, y, 0.19, -0.099 + k * 0.058, y + 0.006, 0.37 - Math.abs(k - (side > 0 ? 1 : 3)) * 0.035);
             r.plain();
         } else palm(r, gold, side);
         r.pop();
@@ -174,22 +195,16 @@ final class WatcherBody {
 
     private static void palm(Rig r, float gold, int side) {
         double y = 0.03;
-        String of = of(gold);
         fresh(r, gold);
-        r.box(of, -0.13, y, -0.2, 0.13, y + 0.004, 0.08);
-        for (int k = 0; k < 4; k++) r.push().move(-0.1 + k * 0.066, 0, 0.1).turn((k - 1.5f) * -8).box(of, -0.02, y, 0, 0.02, y + 0.004, 0.46 - Math.abs(k - 1.4) * 0.07).pop();
-        r.push().move(side * 0.15, 0, -0.1).turn(side * -52).box(of, -0.026, y, 0, 0.026, y + 0.004, 0.27).pop();
+        r.box(LIGHT, -0.13, y, -0.2, 0.13, y + 0.004, 0.08);
+        for (int k = 0; k < 4; k++) r.push().move(-0.1 + k * 0.066, 0, 0.1).turn((k - 1.5f) * -8).box(LIGHT, -0.02, y, 0, 0.02, y + 0.004, 0.46 - Math.abs(k - 1.4) * 0.07).pop();
+        r.push().move(side * 0.15, 0, -0.1).turn(side * -52).box(LIGHT, -0.026, y, 0, 0.026, y + 0.004, 0.27).pop();
         r.plain();
     }
 
-    /** A new print is gold and goes dark as it cools. */
+    /** A new print is gold, and cools like iron. There's no light in the Court but what's in the prints and the pools. */
     private static void fresh(Rig r, float gold) {
-        if (gold > 0.02f) r.bright(true).tint(gold(gold));
-        else r.tint(0xFF2B2927);
-    }
-
-    private static String of(float gold) {
-        return gold > 0.02f ? LIGHT : DARK;
+        r.bright(true).tint(gold(0.24f + 0.76f * gold));
     }
 
     /** What's on a shard: nothing until it's rung, then a line of light down it and a round of it on the ash; and black while it's spent. */

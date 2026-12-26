@@ -313,7 +313,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         // The shard in the middle rings for nobody, once, and there it is.
         if (showing > 0) {
             if (--showing == 0) dust(level, position().add(0, 1.6, 0), 30, 0.5);
-        } else if (!shownOnce && walked > COMES_Z - SHARDS[6][1] - 1) {
+        } else if (!shownOnce && walked > COMES_Z - SHARDS[6][1] + 1) {
             shards.getLast().state(1).until = showing = 70;
             shards.getLast().count = 60;
             shownOnce = true;
@@ -336,7 +336,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     /** Straight up the middle, round the shard that stands there and through the pools. */
     private Vec3 first(double along) {
         double z = COMES_Z - along;
-        return home.add(1.9 * Math.exp(-Mth.square((z - SHARDS[6][1]) / 4)), 0, z);
+        return home.add(3.2 * Math.exp(-Mth.square((z - SHARDS[6][1]) / 5)), 0, z);
     }
 
     @Override
@@ -820,8 +820,8 @@ public final class Watcher extends Fight<Watcher.Act> {
     @Override
     public void tick() {
         super.tick();
-        setInvisible(!seen());
         if (level().isClientSide()) return;
+        setInvisible(!seen());
         for (Prop p : prints) if (p.until < 100000 && --p.until <= 0) p.discard();
     }
 
@@ -913,6 +913,12 @@ public final class Watcher extends Fight<Watcher.Act> {
                 returns(level);
             }
             case "CRAWLS" -> form(1);
+            case "SHOWS" -> {
+                alone(level);
+                act(Act.WAITS);
+                walked = 0;
+                level.players().stream().filter(p -> Blows.fair(p) && crowned(p) && p.position().distanceTo(home) < WIDE).findFirst().ifPresent(p -> sits(level, p));
+            }
             case "TAKES" -> {
                 ServerPlayer p = sitter(level);
                 if (p != null) takes(level, p);

@@ -57,6 +57,14 @@ final class LilithBody {
             .reads(LilithBody::read).shape((p, s) -> {
                 // She comes up over the edge of the last pit.
                 if (s.is(Act.COMES)) p.apply("body").yScale = Mth.clamp((s.age - s.more[2] + 60) / 60, 0.02f, 1);
+                // Down over her eyes at a hard blow, and up again by itself.
+                float slips = Mth.clamp(s.more[5] / 3, 0, 1) * (1 - Mth.clamp((s.more[5] - 26) / 8, 0, 1));
+                if (slips <= 0) return;
+                var crown = p.apply("crown");
+                crown.y += 3.2f * slips;
+                crown.z -= 0.8f * slips;
+                crown.xRot += 0.3f * slips;
+                crown.zRot += 0.16f * slips;
             });
 
     /** Which of the Mother's parts show with which of what's lit. The rest of her is only the outline of a woman. */
@@ -101,6 +109,7 @@ final class LilithBody {
         s.more[1] = e.variant();
         s.more[2] = e.takes();
         s.more[3] = e.stooped() ? 1 : 0;
+        s.more[5] = e.slipped();
         s.more[4] = e.looks(s.age - Lilith.PERCH);
         s.isInvisible |= s.is(Act.COMES) && s.age < e.takes() - 60 || s.dying >= 1;
         if (s.form == 1) s.hasRedOverlay = false;
