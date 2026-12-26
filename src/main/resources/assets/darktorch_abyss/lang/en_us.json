@@ -1584,7 +1584,7 @@
  "relic.darktorch.crown_of_tithes.took": "The crown takes its tenth: %s.",
  "relic.darktorch.crown_of_tithes.hearts": "You carry nothing it wants. It takes two hearts for an hour.",
  "item.darktorch.divider": "The Divider",
- "item.darktorch.divider.does": "Lay an empty hand on a mob and hold: it comes apart into two, each with half its health and all its strength. The second carries little. Once a minute.",
+ "item.darktorch.divider.does": "Lay an empty hand on a mob and hold: it comes apart into two, each with half its health and all its strength. The second carries little. It rests 20 seconds after.",
  "item.darktorch.divider.lore": "No man can serve two masters. (Matthew 6:24)",
  "item.darktorch.little_ark": "The Little Ark",
  "item.darktorch.little_ark.does": "Set it down and lead mobs in: four kinds, two of each. Pack it up and they come with you. Full, it is too heavy to fly with.",
