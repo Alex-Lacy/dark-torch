@@ -31,7 +31,7 @@ final class WatcherBody {
         }
         if (act == Act.SITS) sits(r);
         else if (act == Act.CHANGES) {
-            float down = s.form == 1 ? s.t(8, 40) : 0;
+            float down = s.form == 1 ? s.t(6, 26) : 0;
             if (down < 0.5f) walks(r, stride, tilt, 0);
             else crawls(r, stride);
         } else if (s.form == 1) crawls(r, stride);
@@ -132,6 +132,12 @@ final class WatcherBody {
             case "image" -> {
                 image(r, s);
             }
+            case "goal" -> {
+                // Where it can be ended.
+                r.bright(true).tint(gold(0.75f + 0.25f * Mth.sin(s.age * 0.25f)));
+                for (int k = 0; k < 28; k++) r.push().turn(k * 360f / 28 + s.age).move(0, 0.04, 3.4).box(LIGHT, -0.22, 0, -0.05, 0.22, 0.02, 0.05).pop();
+                r.plain();
+            }
             case "hands" -> {
                 float down = Mth.clamp(s.age / 5, 0, 1);
                 for (int side = -1; side <= 1; side += 2) {
@@ -157,8 +163,7 @@ final class WatcherBody {
         if (room < 0.3) return;
         r.push().move(0, 0.21, 0).turn(s.yaw + (float) Math.toDegrees(Math.atan2(way.x, way.z))).size(1, 0.03f, (float) (room / 3.6)).nod(90).bright(true).tint(0xFF1E1C1F);
         float stride = Mth.sin(s.age * 0.35f);
-        if (s.state == 1) crawls(r, stride);
-        else walks(r, stride, 0, 0);
+        walks(r, stride, 0, 0);
         r.plain().pop();
     }
 
@@ -212,6 +217,12 @@ final class WatcherBody {
         if (s.state == 0) return;
         if (s.state == 2) {
             for (int k = 0; k < 4; k++) r.push().turn(k * 90).tint(0xFF1C1B1A).box(DARK, -0.06, 0.3, 0.5, 0.06, 4.7, 0.51).plain().pop();
+            return;
+        }
+        if (s.state == 4) {
+            // Strike it now.
+            float beats = 0.72f + 0.28f * Mth.sin(s.age * 0.9f);
+            for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(beats)).box(LIGHT, -0.22, 0.1, 0.5, 0.22, 4.9, 0.515).plain().pop();
             return;
         }
         if (s.state == 3) {

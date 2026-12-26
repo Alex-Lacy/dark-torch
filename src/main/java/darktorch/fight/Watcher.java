@@ -56,7 +56,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     private static final int[][] POOLS = {{0, -8}, {-9, 3}, {9, 3}, {0, 13}}, SHARDS = {{-12, -6}, {11, -9}, {-17, 4}, {15, 2}, {-9, 13}, {7, 15}, {0, 2}};
     public static final double POOL = 2.6;
     /** How long it shows itself for, how long before its hands come down, and how long a change and a sitting take. */
-    public static final int SHOWS = 200, REACH = 26, CHANGE = 60, SITTING = 60;
+    public static final int SHOWS = 200, REACH = 26, CHANGE = 40, SITTING = 60;
     private static final double STEP = 0.8;
     private static final Identifier LESS = DarkTorchMod.id("watcher");
     private static @Nullable Arena court;
@@ -89,7 +89,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     private final List<Integer> tired = new ArrayList<>();
     private boolean returning, wore;
     private int struckIn = -1;
-    private @Nullable Prop image, hands;
+    private @Nullable Prop image, hands, goal;
     private @Nullable Vec3 reaches;
     private boolean through;
     /** Ash that has fallen in, and when it fills again; and what's to fall. */
@@ -173,7 +173,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     @Override
     protected boolean touched(ServerLevel level, ServerPlayer by, BlockPos p) {
         Vec3 off = Vec3.atBottomCenterOf(p).subtract(home);
-        if (Math.abs(off.x) > 1.1 || Math.round(off.z) != THRONE_Z - 1 || Math.round(off.y) != 3 || by.isSecondaryUseActive()) return false;
+        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 6.5 || by.isSecondaryUseActive()) return false;
         return sits(level, by);
     }
 
@@ -199,8 +199,9 @@ public final class Watcher extends Fight<Watcher.Act> {
         fills(level);
         for (int k = 0; k < shards.size(); k++) {
             Prop s = shards.get(k);
-            // A shard has a little light in it while it's by.
-            if (s.state() == 0 || s.state() == 3) s.state(act() != Act.WAITS && s.position().subtract(position()).horizontalDistance() < number("hums", 7) ? 3 : 0);
+            // A shard has a little light in it while it's by, and a good deal once it's where a blow would show it.
+            double off = s.position().subtract(position()).horizontalDistance();
+            if (whole(s)) s.state(act() == Act.WAITS || act() == Act.SHOWS || off > number("hums", 8) ? 0 : off > number("light", 5) - 0.4 ? 3 : 4);
             else if (s.state() == 1) {
                 if (--s.until <= 0) s.state(2).until = s.count;
             } else if (--s.until <= 0 && !tired.contains(k)) s.state(0);
@@ -270,6 +271,11 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
         shines(level);
         reflects(level);
+    }
+
+    /** Whether a shard has a ring in it. */
+    private static boolean whole(Prop s) {
+        return s.state() == 0 || s.state() > 2;
     }
 
     private @Nullable ServerPlayer sitter(ServerLevel level) {
@@ -370,7 +376,7 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     /** How much nearer it comes for having gone so long unseen. */
     private double impatient() {
-        return Math.max(0, hungry - ticks("patient", 300)) * number("nearer", 0.02);
+        return Math.max(0, hungry - ticks("patient", 220)) * number("nearer", 0.02);
     }
 
     /** From where it stands straight to where they are. */
@@ -454,6 +460,9 @@ public final class Watcher extends Fight<Watcher.Act> {
         double gap = head() - walked, means = behind();
         if (held > 0 && gap < means) return;
         double by = gap > means ? Math.max(pace * 1.25, 0.3) : pace > 0.04 ? pace * 0.8 : gap > Math.max(0, 8 - impatient()) ? 0.2 : 0;
+        // It doesn't stand about where it can be seen, and once it's on its hands it doesn't wait for anybody.
+        if (by == 0 && (in(position()) || in(along(walked + 0.6)))) by = 0.16;
+        if (by == 0 && form() > 0) by = number("creeps", 0.07);
         moves(level, by, true);
         if (spared <= 0 && p.position().subtract(position()).horizontalDistance() < 1.1 && Math.abs(p.getY() - home.y) < 1.6) {
             takes(level, p);
@@ -571,7 +580,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     protected boolean struck(ServerLevel level, Prop what, DamageSource source, float damage) {
         if (what.kind().equals("shard")) {
             if (!(source.getEntity() instanceof ServerPlayer p) || !Blows.fair(p)) return false;
-            if (what.state() != 0 && what.state() != 3 || act() == Act.WAITS || act() == Act.SHOWS) {
+            if (!whole(what) || act() == Act.WAITS || act() == Act.SHOWS) {
                 level.playSound(null, what.getX(), what.getY() + 1, what.getZ(), SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 0.6f);
                 return false;
             }
@@ -589,6 +598,13 @@ public final class Watcher extends Fight<Watcher.Act> {
             struckIn = pool(position());
             hungry = 0;
         }
+        // It has given all it will here.
+        if (took && !last() && left() <= floor() + 0.001f) {
+            tires(SHARDS.length + pool(position()));
+            struckIn = -1;
+            dust(level, position(), 40, 0.7);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.SAND_FALL, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.6f);
+        }
         return took;
     }
 
@@ -601,6 +617,10 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     /** Whether it's anywhere a shard's light falls. */
     private void shines(ServerLevel level) {
+        if (!returning && goal != null) {
+            goal.discard();
+            goal = null;
+        }
         if (act() != Act.FOLLOWS && act() != Act.REACHES && act() != Act.RETURNS) return;
         for (Prop s : shards) {
             if (s.state() != 1 || s.position().subtract(position()).horizontalDistance() > number("light", 5)) continue;
@@ -704,6 +724,7 @@ public final class Watcher extends Fight<Watcher.Act> {
             way.add(s);
         }
         setPos(first(0));
+        if (goal == null) goal = Prop.put(level, this, "goal", home.add(POOLS[0][0], 0, POOLS[0][1]), 0, Prop.NOTHING, Prop.NOTHING);
         act(Act.RETURNS);
         level.playSound(null, home.x, home.y, home.z, SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.4f);
     }
@@ -846,7 +867,8 @@ public final class Watcher extends Fight<Watcher.Act> {
         prints.clear();
         way.clear();
         if (image != null) image.discard();
-        image = null;
+        if (goal != null) goal.discard();
+        image = goal = null;
     }
 
     @Override

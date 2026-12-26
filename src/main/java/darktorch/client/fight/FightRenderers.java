@@ -321,7 +321,7 @@ public final class FightRenderers {
 
     /** What lies over more of the Face of the Deep than the rest do. */
     private static final java.util.Set<String> BROAD = java.util.Set.of("lips");
-    private static final java.util.Set<String> FAR = java.util.Set.of("column", "breath", "thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
+    private static final java.util.Set<String> FAR = java.util.Set.of("goal", "image", "column", "breath", "thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */
