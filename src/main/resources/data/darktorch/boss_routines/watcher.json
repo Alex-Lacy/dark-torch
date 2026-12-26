@@ -1,17 +1,20 @@
 {
-  "health": 800,
+  "health": 640,
   "health_each": 0.5,
   "burst": 0.08,
   "each": 0.08,
-  "first_rest": 80,
+  "rest": 200,
+  "lead": 14,
   "far": 25,
-  "patient": 300,
+  "patient": 220,
+  "creeps": 0.07,
   "nearer": 0.02,
   "near": 17,
   "stays": 160,
   "light": 5,
   "lit": 80,
-  "hums": 7,
+  "first_lit": 70,
+  "hums": 8,
   "wasted": 100,
   "rung": 160,
   "touches": 5,
@@ -28,5 +31,5 @@
   "experience": 1200,
   "obols": 6,
   "days_away": 7,
-  "lost_minutes": 20
+  "free": 3
 }

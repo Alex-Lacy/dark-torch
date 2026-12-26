@@ -129,6 +129,8 @@ pose('STAND', at(8.4, 14, 1), at(-8, 12.6, 1.6), (at(2.6, 3, .6), at(-2.6, 3, -.
 pose('STEP_LEFT', at(9, 15, -9), at(-9, 27, 17), (at(2.4, 5.2, 13, (-16, 0, 0)), at(-2.6, 3, -6)), up=29.6, ahead=0, body=(9, 6, 0), trunk=(7, 8, 0), shoulders=(8, 6, -3), neck=(14, -8, 0), head=(-26, -12, 5), curl=(8, 20))
 # Nearer: it was about to put out its hands.
 pose('STEP_RIGHT', at(8, 31, 30, (-58, -6, 0), (.5, -1, -.3)), at(-6.4, 42, 31, (-74, 10, 0), (-.7, -1, 0)), (at(2.6, 5.6, -13, (34, 0, 0)), at(-2.8, 3, 9)), up=27.4, ahead=3, body=(17, -8, 0), trunk=(12, -6, 0), shoulders=(12, -4, 5), neck=(16, 10, 0), head=(-34, 8, -20), curl=(16, 12), wide=2)
+# Both feet together, bent over somebody a block and a half off, with a hand to each side of their crown.
+pose('TAKE', at(6.4, 33, 19, (-62, 24, 0), (.45, -1, -.2)), at(-6.4, 33.6, 19.6, (-62, -24, 0), (-.45, -1, -.2)), (at(2.6, 3, 1), at(-2.6, 3, -1)), up=32, body=(5, 0, 0), trunk=(9, 0, 0), shoulders=(14, 0, 0), neck=(30, 0, 0), head=(-6, 0, 9), curl=(12, 12), wide=1.8)
 CR = dict(neck=(-20, 0, 0), falls=4, short=.55)
 pose('CRAWL', at(13, 4.6, 26, (-82, -8, 0), (.5, 1, -.2)), at(-14, 4.6, 14, (-82, 10, 0), (-.5, 1, -.2)), (at(9, 3, -15, (0, -20, 0), (1, .9, .4)), at(-11, 3, -5, (0, 28, 0), (-1, .9, .4))), up=13.5, ahead=-5, body=(76, 0, 4), trunk=(6, 4, 0), shoulders=(6, 4, 0), head=(-62, 6, 16), curl=(4, 4), wide=2.2, **CR)
 pose('REACH', at(6, 3.6, 47, (-84, -4, 0), (.7, 1, 0)), at(-7, 3.6, 49, (-84, 5, 0), (-.7, 1, 0)), (at(10, 3, -14, (0, -24, 0), (1, .9, .2)), at(-9, 3, -20, (0, 14, 0), (-1, .9, .2))), up=11.5, ahead=-2, body=(84, 0, 0), trunk=(4, 0, 0), shoulders=(6, 0, 0), head=(-66, 0, -9), curl=(2, 2), wide=2.6, **CR)

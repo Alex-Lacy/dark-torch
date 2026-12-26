@@ -33,10 +33,10 @@ final class WatcherBody {
 
     static final Played.Look<Watcher> LOOK = new Played.Look<Watcher>("keter/watcher", WatcherModel::createBodyLayer).sized(1, 0)
             .poses(WatcherBody::pose)
-            .tint(s -> s.is(Act.SITS) && s.dying < 0 ? 0xFFB4AEA4 : 0xFFF2EADA)
+            .tint(s -> s.is(Act.SITS) && s.dying < 0 ? 0xFFB4AEA4 : 0xFFB4AA9C)
             .thin(s -> Mth.clamp((s.dying - 0.7f) / 0.3f, 0, 0.95f))
             .reads((e, s) -> {
-                boolean shown = s.is(Act.CAUGHT) || s.is(Act.CHANGES) || s.is(Act.SITS) || s.is(Act.SHOWS) && !e.isInvisible() || s.dying >= 0;
+                boolean shown = s.is(Act.CAUGHT) || s.is(Act.TAKES) || s.is(Act.CHANGES) || s.is(Act.SITS) || s.is(Act.SHOWS) && !e.isInvisible() || s.dying >= 0;
                 s.isInvisible = s.isInvisibleToPlayer = !shown;
                 // Which moment it is hangs on where it was caught.
                 s.more[1] = Mth.sin((float) (e.getX() * 0.7 + e.getZ() * 0.9) * 2.1f);
@@ -58,7 +58,8 @@ final class WatcherBody {
         AnimationDefinition walks = s.more[1] > 0 ? WatcherAnimations.STEP_LEFT : WatcherAnimations.STEP_RIGHT, crawls = s.more[1] > 0 ? WatcherAnimations.CRAWL : WatcherAnimations.REACH;
         if (s.dying >= 0) return s.dying < 0.45f ? WatcherAnimations.STAND : WatcherAnimations.FALL;
         if (s.is(Act.SITS)) return WatcherAnimations.SIT;
-        if (s.is(Act.CHANGES)) return s.form == 1 && s.age > 24 ? crawls : walks;
+        if (s.is(Act.TAKES)) return WatcherAnimations.TAKE;
+        if (s.is(Act.CHANGES)) return s.form == 1 && s.age > 16 ? crawls : walks;
         return s.form == 1 ? crawls : walks;
     }
 
@@ -135,6 +136,12 @@ final class WatcherBody {
         switch (s.kind) {
             case "print" -> print(r, s);
             case "shard" -> shard(r, s);
+            case "goal" -> {
+                // Where it can be ended.
+                r.bright(true).tint(gold(0.75f + 0.25f * Mth.sin(s.age * 0.25f)));
+                for (int k = 0; k < 28; k++) r.push().turn(k * 360f / 28 + s.age).move(0, 0.04, 3.4).box(LIGHT, -0.22, 0, -0.05, 0.22, 0.02, 0.05).pop();
+                r.plain();
+            }
             case "hands" -> {
                 float down = Mth.clamp(s.age / 5, 0, 1);
                 for (int side = -1; side <= 1; side += 2) {
@@ -188,6 +195,12 @@ final class WatcherBody {
         if (s.state == 0) return;
         if (s.state == 2) {
             for (int k = 0; k < 4; k++) r.push().turn(k * 90).tint(0xFF1C1B1A).box(DARK, -0.06, 0.3, 0.5, 0.06, 4.7, 0.51).plain().pop();
+            return;
+        }
+        if (s.state == 4) {
+            // Strike it now.
+            float beats = 0.72f + 0.28f * Mth.sin(s.age * 0.9f);
+            for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(beats)).box(LIGHT, -0.22, 0.1, 0.5, 0.22, 4.9, 0.515).plain().pop();
             return;
         }
         if (s.state == 3) {
