@@ -351,7 +351,22 @@ public final class AbyssMap {
     private static final double[][] DAAT_KINDS = {{0.52, 0.9, 0.96, 0.98}, {0.32, 0.42, 0.66, 0.71}, {0.46, 0.66, 0.84, 0.95}};
 
     /** The island of one cell, or null. */
+    /** An island's cell, as a key: islands depend only on the seed, so each is worked out once (until there are too many to keep). */
+    private record Cell(int slab, long ix, int row, long iz) {}
+    private static final int KEEP_ISLANDS = 1 << 15;
+    private final ConcurrentHashMap<Cell, java.util.Optional<Island>> known = new ConcurrentHashMap<>();
+
     Island island(int slab, long ix, int row, long iz) {
+        Cell at = new Cell(slab, ix, row, iz);
+        var had = known.get(at);
+        if (had == null) {
+            if (known.size() > KEEP_ISLANDS) known.clear();
+            known.put(at, had = java.util.Optional.ofNullable(work(slab, ix, row, iz)));
+        }
+        return had.orElse(null);
+    }
+
+    private Island work(int slab, long ix, int row, long iz) {
         int c = cell(slab), v = cellHeight(slab);
         double off = shiftX(slab, row), offZ = shiftZ(slab, row);
         long h = mix(seed, ix * 31 + slab, row, iz);
@@ -1031,7 +1046,20 @@ public final class AbyssMap {
     }
 
     /** An island's fumaroles, in loose clusters. */
+    private static final int KEEP_VENTS = 1 << 13;
+    private static final ConcurrentHashMap<Island, List<Fumarole>> VENTS = new ConcurrentHashMap<>();
+
+    /** An island's vents, worked out once for each island (they follow from it alone). */
     public static List<Fumarole> fumaroles(Island i) {
+        var had = VENTS.get(i);
+        if (had == null) {
+            if (VENTS.size() > KEEP_VENTS) VENTS.clear();
+            VENTS.put(i, had = List.copyOf(vents(i)));
+        }
+        return had;
+    }
+
+    private static List<Fumarole> vents(Island i) {
         List<Fumarole> out = new ArrayList<>();
         if (i.kind != Kind.SCORCHED && i.kind != Kind.CINDER && i.kind != Kind.BLADES && i.kind != Kind.SLAG) return out;
         int clusters = i.kind == Kind.SCORCHED ? unit(i.hash, 71) < 0.45 ? 1 : 0 : i.kind == Kind.BLADES ? 2 : 1;
