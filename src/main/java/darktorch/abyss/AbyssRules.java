@@ -47,7 +47,10 @@ public final class AbyssRules {
             int slab = slab(p);
             if (level.getGameTime() % 20 == 0 && slab < FLOOR.length) reached(p, FLOOR[slab]);
             if (level.getGameTime() % 10 == 0) keepCurse(p);
-            if (slab == AbyssMap.KETER) ring(level, map, p);
+            if (slab == AbyssMap.KETER) {
+                ring(level, map, p);
+                SecondTrail.tick(level, map, p);
+            }
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
                 AbyssSpawner.tick(level, map, p);

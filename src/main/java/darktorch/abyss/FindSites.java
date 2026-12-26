@@ -13,6 +13,32 @@ final class FindSites {
     private static final java.util.Set<String> KEPT = java.util.Set.of("keter_toy", "keter_ash_nest", "keter_lone_door", "keter_down_bed", "keter_censer", "binah_folded_coat", "binah_left_lantern", "binah_driftwood", "binah_stone_child", "binah_spire_room",
             "chesed_ice_pilgrim", "chesed_worn_king", "chesed_iced_bell", "malkuth_machine", "malkuth_drowned_tree", "tiferet_mallet", "tiferet_drum_table", "tiferet_hung_bow", "tiferet_snare", "tiferet_ferry_rope", "tiferet_laid_ladder", "tiferet_stopped_well");
 
+    /**
+     * About a third of the kinds that had no chest, by AL's word of 26 December, a sixth in Keter (floor-changes.md, R1): the ones where somebody might have
+     * put something by. Those one meets often have it half the time. Their supplies are small.
+     */
+    static final java.util.Set<String> OFTEN = names("keter: rest quill", "chokmah: rest lit_desk telescope hourglass same_book orrery great_lens chalk waymark axle", "binah: rest well waymark name_wall masons_stone",
+            "chesed: rest wayside_shelter wishing_well waymark cloud_rope", "gevurah: rest waymark blade_rack judges_seat duel_ground quench_trough great_mould ajar_cage",
+            "tiferet: rest waymark staff_and_shell bell_tower quarry level_scales no_face", "netzach: rest vineyard triumphal_arch waymark", "yesod: rest waymark",
+            "hod: tea_for_two night_cot stopped_broom fallen_shelf last_reader key_on_nail"),
+            SELDOM = names("keter: gouged thorn_ladder sky_well", "chokmah: mended_wheel framing_stone rope_ladder star_bucket broken_ball", "binah: open_grave sunk_boats shroud_loom landing_bell shoes coin_net bottle",
+                    "chesed: tithe_cairn poor_box picnic sled open_tent fishing_hole filled_boots", "gevurah: great_bellows smiths_apron armoury great_forge", "tiferet: covered_well fish_trap buried_gods",
+                    "netzach: boot_row grown_barrow treaders_boots laid_tools broken_cart split_cask tent_pegs", "yesod: drying_net ballast inn_sign barbers_basin open_bed lone_anchor single_boot burned_library",
+                    "malkuth: packs cell bone_cart sweet_well lamp_post eel_traps set_table beacon"),
+            /** In Da'at every one of its own has a chest by it. By these it's half the time a real one, and not one time in twelve. */
+            REAL = names("daat: desks boat made_bed well");
+
+    private static java.util.Set<String> names(String... floors) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String f : floors) for (String n : f.substring(f.indexOf(' ') + 1).split(" ")) out.add(f.substring(0, f.indexOf(':')) + "_" + n);
+        return java.util.Set.copyOf(out);
+    }
+
+    /** How often the chest by one of Da'at's own is there. */
+    static double real(int find) {
+        return REAL.contains(Finds.ALL.get(find).name()) ? 0.5 : 1 / 12.0;
+    }
+
     private record Build(Consumer<Kit> build, boolean whole) {}
 
     private static final Map<String, Build> BUILD = new HashMap<>();
@@ -80,7 +106,9 @@ final class FindSites {
         Build b = BUILD.get(Finds.ALL.get(s.i.find()).name());
         Kit k = new Kit(s);
         b.build.accept(k);
-        if (KEPT.contains(Finds.ALL.get(s.i.find()).name())) k.tuck();
+        String name = Finds.ALL.get(s.i.find()).name(), floor = AbyssMap.floorKey(s.i.slab());
+        if (KEPT.contains(name)) k.tuck(floor + "_find");
+        else if (SELDOM.contains(name) || OFTEN.contains(name) && k.roll(560) < 0.5) k.tuck(floor.equals("keter") ? "keter_find" : floor + "_small");
         String[] since = SINCE.get(s.i.slab());
         k.done(b.whole, since[0], since[1]);
     }

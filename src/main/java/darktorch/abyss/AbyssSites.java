@@ -32,7 +32,7 @@ final class AbyssSites {
             Site s = new Site(b, i);
             b.doubting = i.slab() == AbyssMap.DAAT;
             FindSites.build(s);
-            if (b.doubting) coffer(s, 5, 1 / 12.0);
+            if (b.doubting) coffer(s, 5, FindSites.real(i.find()));
             b.doubting = false;
             return;
         }
@@ -412,18 +412,6 @@ final class AbyssSites {
                 if (d > 4.6) continue;
                 s.set(dx, 0, dz, d > 3.4 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : d > 2.4 ? block("inscribed_halo_stone") : block("polished_crownstone"));
                 for (int k = 1; k < 4; k++) s.set(dx, k, dz, Blocks.AIR.defaultBlockState());
-            }
-        // The heap of ash that has the Divider in it, when nobody has that. Everyone walks past it.
-        if (s.x != 0 || s.z != 0) return;
-        for (int dx = -3; dx <= 3; dx++)
-            for (int dz = -3; dz <= 3; dz++) {
-                double d = AbyssMap.hypot(dx, dz);
-                int deep = (int) Math.round(8 - d * 1.9 + (s.roll(dx, dz, 92) - 0.5) * 1.6);
-                if (d > 3.1 || deep < 1) continue;
-                long x = s.x + RelicSites.HEAP_X + dx, z = s.z + RelicSites.HEAP_Z + dz;
-                s.b.put(x, s.y, z, block("crownstone"));
-                s.b.put(x, s.y + 1, z, block("pale_ash").setValue(PaleAshBlock.LAYERS, d < 0.5 ? 8 : Math.min(deep, 7)));
-                for (int k = 2; k < 5; k++) s.b.put(x, s.y + k, z, Blocks.AIR.defaultBlockState());
             }
     }
 

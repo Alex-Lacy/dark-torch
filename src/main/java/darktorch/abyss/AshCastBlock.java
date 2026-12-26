@@ -2,8 +2,15 @@ package darktorch.abyss;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -14,10 +21,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Someone who came before, caught mid-step under hardened ash. Two blocks tall; break either half and it all falls to ash. */
+/** Someone who came before, caught mid-step under ash. Two blocks tall, and it never moves. Touch it, however lightly, and it all falls to ash. */
 public class AshCastBlock extends Block {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
@@ -36,6 +44,45 @@ public class AshCastBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
+    }
+
+    /** There's nothing to it: whoever walks into one walks through it. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return net.minecraft.world.phys.shapes.Shapes.empty();
+    }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
+        if (entity instanceof LivingEntity && !entity.isSpectator() && SHAPE.bounds().move(pos).intersects(entity.getBoundingBox())) puff(level, pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        puff(level, pos, state);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        puff(level, pos, state);
+    }
+
+    /** It stands a moment longer as dust in its own shape, and leaves a little heap. */
+    static void puff(Level level, BlockPos pos, BlockState state) {
+        if (!(level instanceof ServerLevel server) || !server.getBlockState(pos).is(state.getBlock())) return;
+        BlockPos foot = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+        BlockState ash = AbyssBlocks.PALE_ASH.get().defaultBlockState().setValue(PaleAshBlock.LAYERS, 2);
+        // What whoever it was had on them falls out of it, as it does when it's broken.
+        Block.dropResources(state.setValue(HALF, DoubleBlockHalf.LOWER), server, foot);
+        server.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        server.setBlock(foot, server.getBlockState(foot.below()).isFaceSturdy(server, foot.below(), Direction.UP) ? ash : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        double x = foot.getX() + 0.5, y = foot.getY(), z = foot.getZ() + 0.5;
+        server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, ash), x, y + 1, z, 90, 0.2, 0.5, 0.2, 0.01);
+        server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ash), x, y + 1, z, 50, 0.18, 0.45, 0.18, 0.02);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, x, y + 1.2, z, 40, 0.5, 0.7, 0.5, 0);
+        server.playSound(null, foot, net.minecraft.sounds.SoundEvents.POWDER_SNOW_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.9f, 0.55f);
+        server.playSound(null, foot, net.minecraft.sounds.SoundEvents.SAND_FALL, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 0.7f);
     }
 
     @Override

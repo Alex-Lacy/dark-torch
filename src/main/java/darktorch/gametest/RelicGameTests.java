@@ -1731,7 +1731,9 @@ final class RelicGameTests {
         var level = helper.getLevel();
         var reg = darktorch.relic.RelicRegister.of(level);
         java.util.Map<String, darktorch.relic.RelicLoot.Floor> tables = new java.util.LinkedHashMap<>();
+        tables.put("chests/keter_find", darktorch.relic.RelicLoot.Floor.KETER);
         tables.put("chests/chokmah_wheel", darktorch.relic.RelicLoot.Floor.CHOKMAH);
+        tables.put("chests/gevurah_small", darktorch.relic.RelicLoot.Floor.GEVURAH);
         tables.put("chests/binah_mausoleum", darktorch.relic.RelicLoot.Floor.BINAH);
         tables.put("chests/daat", darktorch.relic.RelicLoot.Floor.DAAT);
         tables.put("chests/chesed_hospice", darktorch.relic.RelicLoot.Floor.CHESED);
@@ -1765,7 +1767,7 @@ final class RelicGameTests {
             for (var r : darktorch.relic.RelicLoot.RELICS) {
                 int n = got.getOrDefault(r.item().get(), 0);
                 found += n;
-                check(helper, n == 0 || r.from().ordinal() <= floor.ordinal(), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
+                check(helper, n == 0 || darktorch.relic.RelicLoot.pool(floor, r.grade()).contains(r), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
                 check(helper, !r.once() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
                 if (r.once() && n > 0) reg.lost(r.item().get());
             }

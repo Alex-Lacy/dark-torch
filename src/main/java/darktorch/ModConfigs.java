@@ -102,6 +102,9 @@ public final class ModConfigs {
     public static final ModConfigSpec.IntValue BODY_RISES_MOST = BUILDER
             .comment("How often one body can get up again. Killed after that, it stays dead. 0 is no limit.")
             .defineInRange("netzachBodyRisesMost", 0, 0, 1000);
+    public static final ModConfigSpec.DoubleValue KETER_TRAIL_HOURS = BUILDER
+            .comment("About how many hours somebody spends in Keter between one second trail of footprints and the next. 0 is never.")
+            .defineInRange("keterTrailHours", 3.0, 0.0, 1000.0);
     public static final ModConfigSpec.IntValue BODIES_FOLLOW_MOST = BUILDER
             .comment("How many bodies can be up and after one player at once. It was 8 before 26 December 2026.")
             .defineInRange("netzachBodiesFollowMost", 12, 1, 100);
