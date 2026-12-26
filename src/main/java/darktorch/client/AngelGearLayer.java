@@ -44,8 +44,7 @@ public final class AngelGearLayer<S extends HumanoidRenderState, M extends Human
         // Core and glow colours, as Abaddon's halo: gold fire, or the Eclipse's violet.
         float[] c = abyssal ? new float[] {0.66f, 0.34f, 1.0f, 0.30f, 0.04f, 0.55f} : new float[] {1.0f, 0.80f, 0.32f, 1.0f, 0.42f, 0.06f};
         Shaders.light(collector, pose, (p, vc) -> {
-            AbaddonRenderer.band(p, vc, tilt, new Vector3f(), 0.29f, 0.028f, true, c[0], c[1], c[2], 0.95f * flicker);
-            AbaddonRenderer.band(p, vc, tilt, new Vector3f(), 0.29f, 0.085f, true, c[3], c[4], c[5], 0.40f * flicker);
+            AbaddonRenderer.lit(p, vc, tilt, new Vector3f(), 0.29f, 0.028f, 0.085f, true, c, 0.95f, 0.40f, flicker);
             AbaddonRenderer.band(p, vc, tilt, new Vector3f(), 0.29f, 0.035f, false, c[3], c[4], c[5], 0.35f * flicker);
         });
         pose.popPose();
@@ -103,7 +102,8 @@ public final class AngelGearLayer<S extends HumanoidRenderState, M extends Human
                 float[] base0 = {bu - dv * half, bv + du * half}, base1 = {bu + dv * half, bv - du * half};
                 float[] tip = {bu + du * length, bv + dv * length};
                 float[] tipSide = {tip[0] - dv * half * 0.3f, tip[1] + du * half * 0.3f};
-                float depth = covert ? -0.015f : 0f;
+                // Each lies a hair behind the last: in one plane they'd flicker where they cross.
+                float depth = (covert ? -0.015f : 0f) + k * 0.0008f;
                 Vector3f a = place(base0, side, sweep, depth), b = place(base1, side, sweep, depth);
                 Vector3f c = place(tip, side, sweep, depth), d = place(tipSide, side, sweep, depth);
                 int ar = 255, ag = covert ? 248 : 236, ab = covert ? 220 : 180, aa = covert ? 150 : 120;

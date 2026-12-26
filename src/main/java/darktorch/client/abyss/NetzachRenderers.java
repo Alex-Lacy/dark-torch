@@ -177,7 +177,7 @@ public final class NetzachRenderers {
             // Lying down, it creeps over from the edges.
             boolean fell = tall > 1.2f;
             float along = Math.max(tall, w.wide), reach = 0.35f + w.grown * 0.75f;
-            event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(BRAMBLE), (p, out) -> {
+            event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutoutCull(BRAMBLE), (p, out) -> {
                 for (int k = 0; k < 6; k++) {
                     // Across the body, which falls to one side of where it stood.
                     float x = along * (fell ? -0.1f - 0.15f * k : 0.4f - 0.16f * k), lean = (k * 37 % 10 - 5) * 0.03f, up = (0.28f + (k * 53 % 7) * 0.03f) * reach;
@@ -185,7 +185,7 @@ public final class NetzachRenderers {
                 }
             });
         } else {
-            event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(BRAMBLE), (p, out) -> {
+            event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutoutCull(BRAMBLE), (p, out) -> {
                 for (int k = 0; k < 3; k++) band(p, out, tall * (0.22f + 0.24f * k), r * (1 - 0.08f * k), 0.16f + 0.05f * k, k * 1.3f, light);
             });
         }
@@ -218,7 +218,7 @@ public final class NetzachRenderers {
         }
     }
 
-    /** Both sides of a quad whose first and last corners are along u. */
+    /** Both sides of a quad, for a type that draws only the one toward you, whose first and last corners are along u. */
     private static void face(PoseStack.Pose p, VertexConsumer out, int light, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz, float u0, float u1) {
         float[][] v = {{ax, ay, az, u0, 1}, {bx, by, bz, u0, 0}, {cx, cy, cz, u1, 0}, {dx, dy, dz, u1, 1}};
         for (int side = 0; side < 2; side++) for (int k = 0; k < 4; k++) {
