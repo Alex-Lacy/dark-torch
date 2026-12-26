@@ -195,8 +195,7 @@ public final class Keepers {
         return k;
     }
 
-    /** "Knock, and it shall be opened." It's the Doorkeeper who opens. */
-    /** Said in the chat, so that what the door itself says can be read above the hotbar at the same time. */
+    /** "Knock, and it shall be opened." It's the Doorkeeper who opens. Said in the chat, so that what the door itself says can be read above the hotbar at the same time. */
     static void knocked(ServerLevel level, Heart h, Player player) {
         if (!(player instanceof ServerPlayer p) || !AbyssRules.canHurt(p)) return;
         if (away(level, h)) {
