@@ -131,7 +131,7 @@ public class Ferryman extends Mob {
         List<Entity> aboard = List.copyOf(getPassengers());
         ejectPassengers();
         Daat.Landing here = level.dimension() == darktorch.abyss.Abyss.LEVEL ? Daat.here(level, position()) : null;
-        if (here != null) for (Entity e : aboard) Daat.putDown(level, e, here);
+        if (here != null) Daat.putDown(level, aboard, here);
         discard();
     }
 
@@ -142,9 +142,9 @@ public class Ferryman extends Mob {
         state(State.WAIT);
         ejectPassengers();
         setPos(pier);
+        Daat.Landing off = to == null ? Daat.here(level, pier) : to;
+        if (off != null) Daat.putDown(level, aboard, off);
         for (Entity e : aboard) {
-            if (to == null) Daat.putDown(level, e, Daat.here(level, pier));
-            else Daat.putDown(level, e, to);
             // Carried up out of Da'at: its blank follows you, as it does up the trunk.
             if (to != null && to.slab() == AbyssMap.BINAH && e instanceof net.minecraft.server.level.ServerPlayer p && !p.isCreative() && !p.isSpectator()) darktorch.abyss.AbyssRules.blank(p);
         }
