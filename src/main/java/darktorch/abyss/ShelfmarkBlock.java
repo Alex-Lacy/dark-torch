@@ -48,7 +48,7 @@ public class ShelfmarkBlock extends HorizontalDirectionalBlock {
         return side == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos) ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
     }
 
-    /** Anyone can make out which stacks these are and how far down, if not the rest. */
+    /** Anyone can make out which stacks these are, how far there is to go, and where returns are sent down. */
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (level.dimension() != Abyss.LEVEL || Slabs.slabAt(pos.getX(), pos.getZ()) != AbyssMap.HOD) return net.minecraft.world.InteractionResult.PASS;
@@ -57,9 +57,19 @@ public class ShelfmarkBlock extends HorizontalDirectionalBlock {
         if (map == null || storey < 0 || storey >= HodMap.STOREYS) return net.minecraft.world.InteractionResult.PASS;
         if (player instanceof net.minecraft.server.level.ServerPlayer p) {
             HodMap.Section section = map.hod.at(HodMap.cell(Slabs.virtualX(pos.getX())), storey, HodMap.cell(Slabs.virtualZ(pos.getZ()))).section;
-            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.abyss.shelfmark." + section.name().toLowerCase(java.util.Locale.ROOT), storey + 1, HodMap.STOREYS), true);
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.abyss.shelfmark." + section.name().toLowerCase(java.util.Locale.ROOT), HodMap.STOREYS - storey).append(returns(map.hod, Slabs.virtualX(pos.getX()), storey, Slabs.virtualZ(pos.getZ()))));
         }
         return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    private static net.minecraft.network.chat.Component returns(HodMap hod, long x, int storey, long z) {
+        String key = "message.darktorch.abyss.shelfmark.returns";
+        if (storey < HodMap.CHUTES_FROM) return net.minecraft.network.chat.Component.translatable(key + ".below", HodMap.STOREYS - HodMap.CHUTES_FROM);
+        HodMap.Chute c = hod.nearestChute(x, storey, z);
+        if (c == null) return net.minecraft.network.chat.Component.empty();
+        double dx = c.mouthX() - x, dz = c.mouthZ() - z;
+        int down = c.from() - storey;
+        return net.minecraft.network.chat.Component.translatable(key + (down > 0 ? ".down" : down < 0 ? ".up" : ""), AbyssRules.about(Math.hypot(dx, dz)), AbyssRules.way(dx, dz), Math.abs(down));
     }
 
     @Override

@@ -145,7 +145,9 @@ public final class TiferetSky {
         double t = (mc.level.getGameTime() + Math.floorMod(near.hash(), 60)) % BEAT;
         if (t == 7 || t == 22) {
             float loud = (float) Math.pow(Math.clamp(1 - d / HEARD, 0, 1), 1.4) * 0.55f;
-            if (loud > 0.01f) mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(), darktorch.abyss.mob.Voices.HEART_BEATS.get(), SoundSource.AMBIENT, loud * (t == 7 ? 1 : 0.7f), 0.55f, false);
+            // From a little way off toward the Heart, so that you can tell which way it is.
+            Vec3 way = new Vec3(near.x() - v.x, near.y() - v.y, near.z() - v.z), from = mc.player.getEyePosition().add(way.normalize().scale(Math.min(6, way.length())));
+            if (loud > 0.01f) mc.level.playLocalSound(from.x, from.y, from.z, darktorch.abyss.mob.Voices.HEART_BEATS.get(), SoundSource.AMBIENT, loud * (t == 7 ? 1 : 0.7f), 0.55f, false);
         }
     }
 }

@@ -102,6 +102,12 @@ public final class ModConfigs {
     public static final ModConfigSpec.IntValue BODY_RISES_MOST = BUILDER
             .comment("How often one body can get up again. Killed after that, it stays dead. 0 is no limit.")
             .defineInRange("netzachBodyRisesMost", 0, 0, 1000);
+    public static final ModConfigSpec.IntValue BODIES_FOLLOW_MOST = BUILDER
+            .comment("How many bodies can be up and after one player at once. It was 8 before 26 December 2026.")
+            .defineInRange("netzachBodiesFollowMost", 12, 1, 100);
+    public static final ModConfigSpec.IntValue BODIES_NEAR_MOST = BUILDER
+            .comment("How many bodies, lying or up, there can be within 48 blocks of each other. One more, and the oldest crumbles. It was 14 before 26 December 2026.")
+            .defineInRange("netzachBodiesNearMost", 20, 1, 200);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
