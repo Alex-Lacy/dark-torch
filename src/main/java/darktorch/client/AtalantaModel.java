@@ -49,10 +49,15 @@ public class AtalantaModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(32, 73).addBox(-0.5F, -5.4F, -3.8F, 1F, 2F, 1F)
                         .texOffs(48, 59).addBox(-3.2F, -7.2F, -3.3F, 6F, 1F, 6F),
                 PartPose.offset(0F, -10F, 0F));
+        head.addOrReplaceChild("mouth",
+                CubeListBuilder.create()
+                        .texOffs(36, 73).addBox(-1F, -0.7F, -0.2F, 2F, 2F, 1F)
+                        .texOffs(52, 73).addBox(-1F, -0.7F, -0.3F, 2F, 1F, 1F),
+                PartPose.offset(0F, -2.7F, -3F));
         PartDefinition knot = head.addOrReplaceChild("knot",
                 CubeListBuilder.create()
                         .texOffs(38, 67).addBox(-1.6F, -1.8F, -0.6F, 3F, 3F, 3F)
-                        .texOffs(36, 73).addBox(-1F, -1.2F, -0.8F, 2F, 2F, 1F),
+                        .texOffs(42, 73).addBox(-1F, -1.2F, -0.8F, 2F, 2F, 1F),
                 PartPose.offset(0F, -7.4F, 3F));
         knot.addOrReplaceChild("tail",
                 CubeListBuilder.create()
@@ -84,7 +89,7 @@ public class AtalantaModel extends EntityModel<LivingEntityRenderState> {
         shinLeft.addOrReplaceChild("foot_left",
                 CubeListBuilder.create()
                         .texOffs(84, 59).addBox(-1.4F, -0.2F, -3.8F, 3F, 2F, 5F)
-                        .texOffs(46, 73).addBox(-1.3F, 0.8F, -4.4F, 3F, 1F, 1F),
+                        .texOffs(58, 73).addBox(-1.3F, 0.8F, -4.4F, 3F, 1F, 1F),
                 PartPose.offset(0F, 8.4F, 0F));
         PartDefinition armRight = chest.addOrReplaceChild("arm_right",
                 CubeListBuilder.create()
@@ -112,22 +117,22 @@ public class AtalantaModel extends EntityModel<LivingEntityRenderState> {
         shinRight.addOrReplaceChild("foot_right",
                 CubeListBuilder.create()
                         .texOffs(112, 59).addBox(-1.4F, -0.2F, -3.8F, 3F, 2F, 5F)
-                        .texOffs(54, 73).addBox(-1.3F, 0.8F, -4.4F, 3F, 1F, 1F),
+                        .texOffs(66, 73).addBox(-1.3F, 0.8F, -4.4F, 3F, 1F, 1F),
                 PartPose.offset(0F, 8.4F, 0F));
         handRight.addOrReplaceChild("spear",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-0.5F, -28F, -0.5F, 1F, 47F, 1F)
                         .texOffs(98, 67).addBox(-0.9F, -30F, -0.9F, 2F, 3F, 2F)
-                        .texOffs(62, 73).addBox(-3F, -29F, -0.4F, 6F, 1F, 1F)
+                        .texOffs(74, 73).addBox(-3F, -29F, -0.4F, 6F, 1F, 1F)
                         .texOffs(120, 48).addBox(-1.4F, -37F, -0.4F, 3F, 7F, 1F)
                         .texOffs(122, 0).addBox(-0.7F, -40F, -0.4F, 1F, 3F, 1F)
-                        .texOffs(42, 73).addBox(-0.7F, 17.8F, -0.7F, 1F, 2F, 1F),
+                        .texOffs(48, 73).addBox(-0.7F, 17.8F, -0.7F, 1F, 2F, 1F),
                 PartPose.offset(0F, 1.2F, -0.2F));
         handLeft.addOrReplaceChild("apple",
                 CubeListBuilder.create()
                         .texOffs(70, 67).addBox(-1.5F, -1.5F, -1.5F, 3F, 3F, 3F)
-                        .texOffs(76, 73).addBox(-0.4F, -2.4F, -0.4F, 1F, 1F, 1F)
-                        .texOffs(80, 73).addBox(0.2F, -2.4F, -0.4F, 2F, 1F, 1F),
+                        .texOffs(88, 73).addBox(-0.4F, -2.4F, -0.4F, 1F, 1F, 1F)
+                        .texOffs(92, 73).addBox(0.2F, -2.4F, -0.4F, 2F, 1F, 1F),
                 PartPose.offset(0F, 3F, -0.4F));
         return LayerDefinition.create(mesh, 128, 128);
     }

@@ -47,13 +47,38 @@ public class ScreechOwlModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(116, 0).addBox(-1.3F, -1F, -1.3F, 3F, 5F, 3F),
                 PartPose.offset(2F, 4.4F, -0.4F));
-        legLeft.addOrReplaceChild("claw_left",
+        PartDefinition clawLeft = legLeft.addOrReplaceChild("claw_left",
                 CubeListBuilder.create()
-                        .texOffs(110, 31).addBox(-1.4F, 0F, -2.6F, 1F, 1F, 3F)
-                        .texOffs(118, 31).addBox(-0.4F, 0F, -2.6F, 1F, 1F, 3F)
-                        .texOffs(0, 43).addBox(0.7F, 0F, -2.6F, 1F, 1F, 3F)
-                        .texOffs(122, 19).addBox(-0.4F, 0F, 0.4F, 1F, 1F, 2F),
+                        .texOffs(110, 31).addBox(-1.5F, 0F, -1.6F, 3F, 1F, 3F),
                 PartPose.offset(0F, 4F, 0F));
+        PartDefinition toe0Left = clawLeft.addOrReplaceChild("toe0_left",
+                CubeListBuilder.create()
+                        .texOffs(0, 43).addBox(-0.5F, -0.2F, -2.6F, 1F, 1F, 3F),
+                PartPose.offsetAndRotation(-1.1F, 0.3F, -1.3F, 0F, 0.27925F, 0F));
+        toe0Left.addOrReplaceChild("nail0_left",
+                CubeListBuilder.create()
+                        .texOffs(122, 19).addBox(-0.4F, -0.1F, -2F, 1F, 1F, 2F),
+                PartPose.offset(0F, 0F, -2.5F));
+        PartDefinition toe1Left = clawLeft.addOrReplaceChild("toe1_left",
+                CubeListBuilder.create()
+                        .texOffs(8, 43).addBox(-0.5F, -0.2F, -3F, 1F, 1F, 3F),
+                PartPose.offset(0F, 0.3F, -1.3F));
+        toe1Left.addOrReplaceChild("nail1_left",
+                CubeListBuilder.create()
+                        .texOffs(122, 31).addBox(-0.4F, -0.1F, -2F, 1F, 1F, 2F),
+                PartPose.offset(0F, 0F, -2.9F));
+        PartDefinition toe2Left = clawLeft.addOrReplaceChild("toe2_left",
+                CubeListBuilder.create()
+                        .texOffs(16, 43).addBox(-0.5F, -0.2F, -2.6F, 1F, 1F, 3F),
+                PartPose.offsetAndRotation(1.1F, 0.3F, -1.3F, 0F, -0.27925F, 0F));
+        toe2Left.addOrReplaceChild("nail2_left",
+                CubeListBuilder.create()
+                        .texOffs(76, 43).addBox(-0.4F, -0.1F, -2F, 1F, 1F, 2F),
+                PartPose.offset(0F, 0F, -2.5F));
+        clawLeft.addOrReplaceChild("thumb_left",
+                CubeListBuilder.create()
+                        .texOffs(24, 43).addBox(-0.5F, -0.2F, -0.2F, 1F, 1F, 3F),
+                PartPose.offset(0F, 0.3F, 0.9F));
         PartDefinition wingRight = body.addOrReplaceChild("wing_right",
                 CubeListBuilder.create()
                         .texOffs(46, 19).addBox(-7F, -0.6F, -2F, 8F, 1F, 11F),
@@ -66,13 +91,38 @@ public class ScreechOwlModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(110, 19).addBox(-1.3F, -1F, -1.3F, 3F, 5F, 3F),
                 PartPose.offset(-2F, 4.4F, -0.4F));
-        legRight.addOrReplaceChild("claw_right",
+        PartDefinition clawRight = legRight.addOrReplaceChild("claw_right",
                 CubeListBuilder.create()
-                        .texOffs(8, 43).addBox(-1.4F, 0F, -2.6F, 1F, 1F, 3F)
-                        .texOffs(16, 43).addBox(-0.4F, 0F, -2.6F, 1F, 1F, 3F)
-                        .texOffs(24, 43).addBox(0.7F, 0F, -2.6F, 1F, 1F, 3F)
-                        .texOffs(32, 43).addBox(-0.4F, 0F, 0.4F, 1F, 1F, 2F),
+                        .texOffs(32, 43).addBox(-1.5F, 0F, -1.6F, 3F, 1F, 3F),
                 PartPose.offset(0F, 4F, 0F));
+        PartDefinition toe0Right = clawRight.addOrReplaceChild("toe0_right",
+                CubeListBuilder.create()
+                        .texOffs(44, 43).addBox(-0.5F, -0.2F, -2.6F, 1F, 1F, 3F),
+                PartPose.offsetAndRotation(-1.1F, 0.3F, -1.3F, 0F, 0.27925F, 0F));
+        toe0Right.addOrReplaceChild("nail0_right",
+                CubeListBuilder.create()
+                        .texOffs(82, 43).addBox(-0.4F, -0.1F, -2F, 1F, 1F, 2F),
+                PartPose.offset(0F, 0F, -2.5F));
+        PartDefinition toe1Right = clawRight.addOrReplaceChild("toe1_right",
+                CubeListBuilder.create()
+                        .texOffs(52, 43).addBox(-0.5F, -0.2F, -3F, 1F, 1F, 3F),
+                PartPose.offset(0F, 0.3F, -1.3F));
+        toe1Right.addOrReplaceChild("nail1_right",
+                CubeListBuilder.create()
+                        .texOffs(88, 43).addBox(-0.4F, -0.1F, -2F, 1F, 1F, 2F),
+                PartPose.offset(0F, 0F, -2.9F));
+        PartDefinition toe2Right = clawRight.addOrReplaceChild("toe2_right",
+                CubeListBuilder.create()
+                        .texOffs(60, 43).addBox(-0.5F, -0.2F, -2.6F, 1F, 1F, 3F),
+                PartPose.offsetAndRotation(1.1F, 0.3F, -1.3F, 0F, -0.27925F, 0F));
+        toe2Right.addOrReplaceChild("nail2_right",
+                CubeListBuilder.create()
+                        .texOffs(94, 43).addBox(-0.4F, -0.1F, -2F, 1F, 1F, 2F),
+                PartPose.offset(0F, 0F, -2.5F));
+        clawRight.addOrReplaceChild("thumb_right",
+                CubeListBuilder.create()
+                        .texOffs(68, 43).addBox(-0.5F, -0.2F, -0.2F, 1F, 1F, 3F),
+                PartPose.offset(0F, 0.3F, 0.9F));
         return LayerDefinition.create(mesh, 128, 64);
     }
 }

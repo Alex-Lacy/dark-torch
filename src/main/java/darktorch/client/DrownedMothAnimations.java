@@ -60,13 +60,13 @@ public final class DrownedMothAnimations {
                     new Keyframe(0.12F, KeyframeAnimations.degreeVec(0F, 0F, 30F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.24F, KeyframeAnimations.degreeVec(0F, 0F, -44F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.36F, KeyframeAnimations.degreeVec(0F, 0F, 10F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, -34F, 26F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, -14F, 20F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 52F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.12F, KeyframeAnimations.degreeVec(0F, 0F, -30F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.24F, KeyframeAnimations.degreeVec(0F, 0F, 44F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.36F, KeyframeAnimations.degreeVec(0F, 0F, -10F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 34F, -26F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 14F, -20F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition CLING = AnimationDefinition.Builder.withLength(2.4F).looping()
@@ -88,15 +88,15 @@ public final class DrownedMothAnimations {
                     new Keyframe(2F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -34F, 26F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, -34F, 14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7F, KeyframeAnimations.degreeVec(0F, -34F, 26F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, -34F, 26F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -14F, 20F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, -14F, 9F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.7F, KeyframeAnimations.degreeVec(0F, -14F, 20F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, -14F, 20F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 34F, -26F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 34F, -14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7F, KeyframeAnimations.degreeVec(0F, 34F, -26F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, 34F, -26F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 14F, -20F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 14F, -9F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.7F, KeyframeAnimations.degreeVec(0F, 14F, -20F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, 14F, -20F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition DEATH = AnimationDefinition.Builder.withLength(0.8F)

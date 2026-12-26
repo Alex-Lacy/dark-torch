@@ -653,7 +653,9 @@ final class CompanionMindGameTests {
         say(pet, p, "I need logs, but only ever the one kind, you know?");
         claude.when(h, 1500, () -> writes[0] > 0, () -> claude.when(h, 6000, () -> pet.mind().study == null, () -> {
             Study.seconds = Study.SECONDS;
-            check(h, writes[0] == 1 && pet.mind().study == null && System.nanoTime() - began[0] < 14e9, "it should have given up in time: asked " + writes[0] + " times, " + (System.nanoTime() - began[0]) / 1_000_000_000L + " s, " + (pet.mind().study == null ? "no study" : pet.mind().study.stage()) + ", " + pet.doingNow() + (pet.isRemoved() ? ", gone in: " + pet.getRemovalReason() : "") + ", health " + pet.getHealth() + (p.isAlive() ? "" : ", its owner is dead") + ", knocked out " + pet.mind().knockouts);
+            check(h, writes[0] == 1 && pet.mind().study == null && System.nanoTime() - began[0] < 14e9, "it should have given up in time: asked " + writes[0] + " times, " + (System.nanoTime() - began[0]) / 1_000_000_000L + " s, " + (pet.mind().study == null ? "no study" : pet.mind().study.stage()) + ", " + pet.doingNow() + (pet.isRemoved() ? ", gone in: " + pet.getRemovalReason() : "") + ", health " + pet.getHealth() + (p.isAlive() ? "" : ", its owner is dead") + ", knocked out " + pet.mind().knockouts
+                    + ", last ticked " + (h.getLevel().getServer().getTickCount() - pet.livedAt()) + " ticks ago at " + pet.blockPosition().toShortString()
+                    + (h.getLevel().isPositionEntityTicking(pet.blockPosition()) ? "" : " (where nothing ticks)") + ", players in the level " + h.getLevel().players().size());
             check(h, pet.mind().skill("bring_logs") == null && pet.mind().stumped.size() == 1, "and be stumped, or it would only ask again");
             check(h, Claude.spent() > 0.001, "and count the most it may have cost, since nobody can tell: " + Claude.spent());
             claude.stop();

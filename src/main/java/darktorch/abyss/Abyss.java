@@ -332,7 +332,7 @@ public final class Abyss {
                 .then(Commands.literal("veil").executes(c -> veil(c.getSource(), 0))
                         .then(Commands.argument("slab", IntegerArgumentType.integer(0, Slabs.COUNT - 2)).executes(c -> veil(c.getSource(), IntegerArgumentType.getInteger(c, "slab")))))
                 .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
-                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.names(), b))
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(AbyssPlaces.names().stream(), darktorch.fight.Lairs.all().stream().map(darktorch.fight.Lairs.Lair::name)).distinct(), b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
                 .then(Commands.literal("paradise").executes(c -> {
                     Paradise.visit(c.getSource().getPlayerOrException());
@@ -397,13 +397,39 @@ public final class Abyss {
         if (place.startsWith("paradise_")) return Paradise.go(source, player, place);
         ServerLevel abyss = source.getServer().getLevel(LEVEL);
         AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), abyss.getGameTime(), place, player.level() == abyss ? player.position() : Vec3.ZERO);
+        if (at == null && abyss != null) at = lair(abyss, place, player.level() == abyss ? player.position() : Vec3.ZERO);
         if (at == null) {
             source.sendFailure(Component.literal("Nothing called " + place + ". Try one of: " + String.join(", ", AbyssPlaces.names())));
             return 0;
         }
         player.teleport(new TeleportTransition(abyss, at.stand(), Vec3.ZERO, at.yaw(), at.pitch(), TeleportTransition.DO_NOTHING));
-        source.sendSuccess(() -> Component.literal(String.format("The nearest %s: %.0f %.0f %.0f.", place, at.middle().x, at.middle().y, at.middle().z)), false);
+        // Whoever can fly is flying, or they'd have dropped out of sight of it before the land had loaded. Da'at's isn't even solid.
+        if (player.isCreative()) {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
+        Vec3 middle = at.middle();
+        source.sendSuccess(() -> Component.literal(String.format("The nearest %s: %.0f %.0f %.0f.", place, middle.x, middle.y, middle.z)), false);
         return 1;
+    }
+
+    /** Where to stand for the nearest lair of a boss that has islands or buildings of its own, or null. */
+    private static AbyssPlaces.@org.jspecify.annotations.Nullable Place lair(ServerLevel abyss, String boss, Vec3 from) {
+        for (darktorch.fight.Lairs.Lair l : darktorch.fight.Lairs.all()) {
+            if (!l.name().equals(boss)) continue;
+            boolean here = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z)) == l.slab();
+            Vec3 v = here ? from : Vec3.ZERO.add(Slabs.realX(l.slab(), 0), 0, Slabs.realZ(l.slab(), 0));
+            for (double within = 300; within <= 4800; within *= 2) {
+                List<AbyssMap.Island> its = new java.util.ArrayList<>(darktorch.fight.Lairs.about(AbyssLight.map(abyss), l.slab(), v, within, Slabs.HEIGHT));
+                its.removeIf(i -> !l.has(i));
+                its.sort(java.util.Comparator.comparingDouble(i -> v.distanceToSqr(i.x(), i.y(), i.z())));
+                for (AbyssMap.Island i : its) {
+                    Vec3 at = l.place().at(abyss, i);
+                    if (at != null) return new AbyssPlaces.Place(at, at.add(0, 2, 12), 180, 5);
+                }
+            }
+        }
+        return null;
     }
 
     private static int where(CommandSourceStack source) {

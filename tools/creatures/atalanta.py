@@ -13,13 +13,15 @@ IRON = hexes('33352f 555850 7e8176 a9ac9e d2d4c6')
 GOLD = hexes('8a5a14 c48a22 ecb83a ffe07a fff6c4')
 flesh = skin(SKIN, base=3, rough=.35)
 s = Sculpt('Atalanta', 'netzach/atalanta', seed=94, note="It's a race.")
-s.part('body', None, (0, 4, 0), (-3.5, -3, -2.2, 7, 5, 4.4, cloth(TUNIC, base=2.4, folds=.7)), (-3.8, -3.6, -2.5, 7.6, 1.6, 5, cloth(HIDE, base=2.6, folds=.4)), (-.8, -3.8, -3, 1.6, 2, 1, metal(GOLD[:3], base=1)))
+s.part('body', None, (0, 4, 0), (-3.5, -3, -2.2, 7, 5, 4.4, cloth(TUNIC, base=2.4, folds=.7)), (-3.8, -3.6, -2.5, 7.6, 1.6, 5, cloth(HIDE, base=2.6, folds=.4)), (-.8, -3.8, -3, 1.6, 2, 1, metal(hexes('3a2f1e 5c4b30 7d6a47'), base=1.2)))
 s.part('skirt', 'body', (0, 0, 0), (-4, -1.4, -2.6, 8, 6, 5.2, cloth(TUNIC, base=2.8, folds=1, fold=.9, torn=2)))
 s.part('chest', 'body', (0, -3, 0), (-3.4, -4, -2, 6.8, 4, 4, cloth(TUNIC, base=2.5, folds=.6)), (-4, -9.5, -2.3, 8, 6, 4.6, cloth(TUNIC, base=2.7, folds=.7)), (-4.4, -10, -1.8, 8.8, 2, 3.6, flesh), (-1.4, -10.2, -2.4, 2.8, 2, 1, flesh))
 # A strip of the boar she drew first blood from, over the one shoulder and under the belt.
 s.part('hide', 'chest', (.4, -5, 0), (-1.6, -6.4, -2.8, 3.2, 12, 5.6, fur(HIDE, base=2.6, shag=1.2)), rot=(0, 0, 33))
 s.part('head', 'chest', (0, -10, 0), (-1.3, -2, -1.3, 2.6, 3, 2.6, flesh), (-2.8, -8.4, -3, 5.6, 6.6, 5.6, flesh), (-3.1, -8.8, -2, 6.2, 5, 5, fur(HAIR, base=1.8, shag=.8)), (-3, -8.9, -3.2, 6, 1.6, 2, fur(HAIR, base=1.8, shag=.8)), (-.5, -5.4, -3.8, 1, 1.9, 1, flesh), (-3.2, -7.2, -3.3, 6.4, 1, 6.4, cloth(TUNIC, base=3.6, folds=.2)))
-s.paint('head', 1, 'front', 0, 2, ['.d..d.', 'ek..ke', '......', '......', '..kk..'], {'k': (22, 20, 18), 'e': (206, 204, 184), 'd': SKIN[2], 'b': HAIR[0]})
+s.paint('head', 1, 'front', 0, 2, ['.d..d.', 'ek..ke', '......', '......', '.mmmm.'], {'m': SKIN[1], 'k': (22, 20, 18), 'e': (206, 204, 184), 'd': SKIN[2], 'b': HAIR[0]})
+# Shut, until she laughs.
+s.part('mouth', 'head', (0, -2.7, -3), (-1, -.7, -.2, 2, 1.7, .6, flat((22, 18, 16))), (-1, -.7, -.3, 2, .5, .6, flat((206, 200, 178))))
 s.part('knot', 'head', (0, -7.4, 3), (-1.6, -1.8, -.6, 3.2, 3.2, 3, fur(HAIR, base=2, shag=.8)), (-1, -1.2, -.8, 2, 2, 1, cloth(TUNIC, base=3.4, folds=.2)))
 s.part('tail', 'knot', (0, 0, 2), (-1, -.4, -.6, 2, 7, 1.6, fur(HAIR, base=2, shag=1, ragged=2)), rot=(16, 0, 0))
 for q, k in (('left', 1), ('right', -1)):
@@ -29,7 +31,7 @@ for q, k in (('left', 1), ('right', -1)):
     s.part(f'thigh_{q}', 'body', (1.9 * k, .4, 0), (-1.7, 0, -1.9, 3.4, 10, 3.8, flesh))
     s.part(f'shin_{q}', f'thigh_{q}', (0, 9.6, 0), (-1.4, -1, -1.6, 2.8, 9.6, 3, flesh), (-1.3, 1, .6, 2.6, 4, 1.4, flesh), (-1.5, 6.4, -1.7, 3, 1.4, 3.2, cloth(HIDE, base=2.6, folds=.3)))
     s.part(f'foot_{q}', f'shin_{q}', (0, 8.4, 0), (-1.4, -.2, -3.8, 2.8, 1.8, 5.4, flesh), (-1.3, .8, -4.4, 2.6, .8, 1, skin(SKIN, base=2.2)))
-s.part('spear', 'hand_right', (0, 1.2, -.2), (-.5, -28, -.5, 1, 47, 1, wood(WOOD, base=2.2)), (-.9, -30, -.9, 1.8, 3, 1.8, metal(HIDE, base=2)), (-3, -29, -.4, 6, 1, .8, iron(IRON, worn=1)), (-1.4, -37, -.4, 2.8, 7, .8, iron(IRON, worn=1.4)), (-.7, -40, -.4, 1.4, 3, .8, iron(IRON, worn=1.6, base=3)), (-.7, 17.8, -.7, 1.4, 2.4, 1.4, iron(IRON, base=1.4)))
+s.part('spear', 'hand_right', (0, 1.2, -.2), (-.5, -28, -.5, 1, 47, 1, wood(WOOD, base=2.2)), (-.9, -30, -.9, 1.8, 3, 1.8, metal(HIDE, base=2)), (-3, -29, -.4, 6, 1, .8, iron(IRON, worn=1)), (-1.4, -37, -.4, 2.8, 7, .8, iron(IRON, worn=1.4, base=3)), (-.7, -40, -.4, 1.4, 3, .8, iron(IRON, worn=1.6, base=3.8)), (-.7, 17.8, -.7, 1.4, 2.4, 1.4, iron(IRON, base=1.4)))
 s.part('apple', 'hand_left', (0, 3, -.4), (-1.5, -1.5, -1.5, 3, 3, 3, lit(metal(GOLD, base=2, shine=1.3))), (-.4, -2.4, -.4, .8, 1.2, .8, flat(WOOD[1])), (.2, -2.4, -.4, 2, .6, 1, flat((96, 112, 58))))
 
 R = Limbs(s, {
@@ -39,11 +41,12 @@ R = Limbs(s, {
 foot = lambda x, y, z, tip=0, out=0: {'to': (x, y, z), 'turn': (tip, out, 0)}
 
 
-def P(left=(6.6, 17, 1), right=(-7, 21.5, 5), spear=(0, 0, 0), body=(0, 0, 0), by=(0, 0, 0), chest=(2, 0, 0), head=(0, 0, 0), tail=0, skirt=0, wrist=None, **k):
+def P(left=(6.6, 17, 1), right=(-7, 21.5, 5), spear=(0, 0, 0), body=(0, 0, 0), by=(0, 0, 0), chest=(2, 0, 0), head=(0, 0, 0), tail=0, skirt=0, wrist=None, mouth=0, **k):
     """spear: how it leans in the world, forward first. Its hand keeps hold of it and turns with it only as far as a wrist does."""
     w = wrist or (max(-40, min(40, spear[0] * .5)), spear[1], 0)
     p = R.pose(left={'to': left} if len(left) == 3 else {'to': left[:3], 'pole': left[3]}, right={'to': right[:3], 'turn': spear, **({'pole': right[3]} if len(right) > 3 else {})}, body={'r': body, 'p': by}, chest=chest, **k)
     p['head'] = head
+    p['mouth'] = {'s': (max(.01, min(1, mouth * 3)), max(.01, mouth), max(.01, min(1, mouth * 3)))}
     p['tail'] = (tail, 0, 0)
     p['knot'] = (tail * .1, 0, 0)
     p['skirt'] = (skirt, 0, 0)
@@ -61,7 +64,7 @@ go('IDLE', 5, [(0, LOOSE), (.9, dict(LOOSE, chest=(3, 5, 6.4), head=(2, -10, -3)
 go('KNOCK', 1.2, [(0, LOOSE), (.26, dict(right=(-7.4, 30, 5), chest=(0, 2, 2), head=(14, 0, 0), leg_left=foot(3, 1.6, 2))), (.36, dict(right=(-7.4, 31, 5), chest=(-1, 2, 2), head=(16, 0, 0), leg_left=foot(3, 1.6, 2))), (.44, dict(right=(-7.4, 21.4, 5), chest=(7, 2, 0), by=(0, -.8, 0), head=(20, 0, 0), leg_left=foot(3, 1.6, 2), tail=-14)), (.56, dict(right=(-7.4, 22.6, 5), chest=(5, 2, 1), by=(0, -.4, 0), head=(19, 0, 0), leg_left=foot(3, 1.6, 2), tail=8)), (.85, dict(right=(-7.4, 21.5, 5), chest=(4, 2, 2), head=(17, -3, 0), leg_left=foot(3, 1.6, 2))), (1.2, LOOSE)])
 
 # Where a foot goes, from when it comes down: (how far through, up, forward, heel up).
-PATH = [(0, 2.2, 8, -6), (.1, 1.6, 2, 0), (.22, 1.8, -7, 8), (.31, 4, -13, 46), (.42, 11, -16, 84), (.54, 17, -8.5, 92), (.66, 15.5, 3, 58), (.78, 11.5, 11.5, 20), (.89, 6.4, 13.4, -8), (1, 2.2, 8, -6)]
+PATH = [(0, 2.2, 8, -6), (.1, 1.6, 2, 0), (.22, 1.8, -7, 8), (.31, 4, -13, 46), (.42, 13, -16, 92), (.54, 19.5, -9, 102), (.66, 15.5, 3, 58), (.78, 11.5, 11.5, 20), (.89, 6.4, 13.4, -8), (1, 2.2, 8, -6)]
 
 
 def stride(f):
@@ -97,11 +100,11 @@ go('CATCH', .7, [(0, run(0)), (.12, dict(run(.24), left=(7, 36, 8, (1, 0, -.6)),
 PLANT = dict(leg_left=foot(3, 1.6, 9), leg_right=foot(-3, 1.6, -8, 0, 40))
 BACK = (-9, 31, -8, (-1, .3, -.4))
 go('THROW', 1.5, [(0, {}), (.3, dict(PLANT, body=(-4, 22, 0), by=(0, -2, -2), chest=(-4, 26, 0), head=(4, -40, 0), left=(5, 31, 13), right=(-9, 30, -3, (-1, .3, -.4)), spear=(74, 0, 0))), (.62, dict(PLANT, body=(-9, 28, 0), by=(0, -2.6, -4), chest=(-12, 34, -4), head=(8, -50, 0), left=(3, 34, 14), right=BACK, spear=(72, 0, 0), leg_right=foot(-3, 1.6, -8, 0, 40))), (.72, dict(PLANT, body=(-10, 29, 0), by=(0, -2.8, -4.4), chest=(-14, 36, -5), head=(9, -52, 0), left=(3, 35, 14), right=(-9, 31, -9, (-1, .3, -.4)), spear=(71, 0, 0))), (.8, dict(PLANT, body=(6, 0, 0), by=(0, -2, 3), chest=(4, -4, 0), head=(-4, 0, 0), left=(9, 27, 3), right=(-6.4, 37, 7, (-1, .2, 0)), spear=(82, 0, 0), leg_right=foot(-3, 3, -8, 36))), (.88, dict(PLANT, body=(20, -22, 0), by=(0, -4, 6), chest=(16, -26, 4), head=(-22, 34, 0), left=(9, 21, -5), right=(-1, 26, 17), spear=(100, 0, 0), leg_right=foot(-3, 5, -7, 58))), (1.05, dict(PLANT, body=(24, -26, 0), by=(0, -4.6, 6), chest=(18, -28, 5), head=(-24, 38, 0), left=(9, 22, -6), right=(3, 19, 15), spear=(112, 0, 0), leg_right=foot(-2.4, 4.4, -2, 40))), (1.5, {})])
-go('STOP', 1.6, [(0, run(0)), (.18, dict(body=(-10, 0, 0), by=(0, -2.6, -2), head=(6, 0, 0), leg_left=foot(2.6, 2, 9, -16), leg_right=foot(-2.4, 1.8, -1), left=(8.6, 23, 3), right=(-9, 24, 4), spear=(36, 0, 0), tail=60)), (.45, dict(chest=(4, 0, 0), leg_left=foot(2.6, 1.6, 4), head=(6, 0, 0), tail=-8)), (.68, dict(LOOSE, head=(10, 24, 0))), (.88, dict(LOOSE, head=(10, -26, 0), tail=4)), (1.08, dict(LOOSE, head=(10, 20, 0))), (1.26, dict(LOOSE, head=(8, -10, 0))), (1.6, {})])
+go('STOP', 1.6, [(0, run(0)), (.18, dict(body=(-10, 0, 0), by=(0, -2.6, -2), head=(6, 0, 0), leg_left=foot(2.6, 2, 9, -16), leg_right=foot(-2.4, 1.8, -1), left=(8.6, 23, 3), right=(-9, 24, 4), spear=(36, 0, 0), tail=60)), (.45, dict(chest=(4, 0, 0), leg_left=foot(2.6, 1.6, 4), head=(6, 0, 0), tail=-8)), (.62, dict(LOOSE, head=(10, 46, 0), tail=6)), (.8, dict(LOOSE, head=(12, -48, 0), tail=-4)), (.98, dict(LOOSE, head=(12, 44, 0), tail=5)), (1.16, dict(LOOSE, head=(10, -38, 0), tail=-3)), (1.34, dict(LOOSE, head=(6, 6, 0))), (1.6, {})])
 DOUBLED = dict(body=(20, 0, 0), by=(0, -3.4, -2.6), leg_left=foot(3, 1.6, 2), leg_right=foot(-3, 1.6, -1), left=(3.8, 13.4, 5.6, (1, .2, -.3)), right=(-7.4, 21, 9), chest=(26, 0, 0), spear=(0, 0, 0))
 laugh = []
 for i in range(7):
-    laugh.append((1.35 + .13 * i, dict(chest=(-9 + (4 if i % 2 else 0), 0, 0), body=(-3, 0, 0), by=(0, .3 if i % 2 else 0, 0), head=(-26 + (3 if i % 2 else 0), 5, 3), left=(3.4, 24, 5.6, (1, -.4, -.4)), leg_left=foot(3, 1.6, 2), tail=4 * (-1) ** i)))
-go('LOST', 3, [(0, run(0)), (.22, dict(body=(-8, 0, 0), by=(0, -2.4, -2), leg_left=foot(2.6, 2, 9, -14), leg_right=foot(-2.4, 1.8, -1), left=(8.6, 23, 3), right=(-9, 24, 4), spear=(30, 0, 0), tail=56)), (.5, dict(DOUBLED, head=(4, 0, 0))), (.72, dict(DOUBLED, chest=(22, 0, 0), head=(0, 0, 0))), (.94, dict(DOUBLED, chest=(27, 0, 0), head=(6, 0, 0))), (1.12, dict(DOUBLED, chest=(20, 0, 0), head=(-30, 0, 0))), *laugh, (2.4, dict(chest=(4, 0, 0), head=(8, 10, 6), left=(3.4, 24, 5.6, (1, -.4, -.4)), leg_left=foot(3, 1.6, 2))), (2.65, dict(chest=(2, 0, 0), head=(-2, 0, 0))), (3, {})])
+    laugh.append((1.35 + .13 * i, dict(chest=(-9 + (4 if i % 2 else 0), 0, 0), body=(-3, 0, 0), by=(0, .3 if i % 2 else 0, 0), head=(-26 + (3 if i % 2 else 0), 5, 3), left=(3.4, 24, 5.6, (1, -.4, -.4)), leg_left=foot(3, 1.6, 2), tail=4 * (-1) ** i, mouth=.65 if i % 2 else 1.1)))
+go('LOST', 3, [(0, run(0)), (.22, dict(body=(-8, 0, 0), by=(0, -2.4, -2), leg_left=foot(2.6, 2, 9, -14), leg_right=foot(-2.4, 1.8, -1), left=(8.6, 23, 3), right=(-9, 24, 4), spear=(30, 0, 0), tail=56)), (.5, dict(DOUBLED, head=(4, 0, 0))), (.72, dict(DOUBLED, chest=(22, 0, 0), head=(0, 0, 0))), (.94, dict(DOUBLED, chest=(27, 0, 0), head=(6, 0, 0))), (1.12, dict(DOUBLED, chest=(20, 0, 0), head=(-30, 0, 0), mouth=.7)), *laugh, (2.4, dict(chest=(4, 0, 0), head=(8, 10, 6), mouth=.3, left=(3.4, 24, 5.6, (1, -.4, -.4)), leg_left=foot(3, 1.6, 2))), (2.65, dict(chest=(2, 0, 0), head=(-2, 0, 0))), (3, {})])
 s.settle(leave=('spear', 'tail'))
 MADE = [s]
