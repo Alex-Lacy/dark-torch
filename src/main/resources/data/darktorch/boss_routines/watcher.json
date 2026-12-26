@@ -12,8 +12,8 @@
   "near": 17,
   "stays": 160,
   "light": 5,
-  "lit": 80,
-  "first_lit": 70,
+  "lit": 120,
+  "first_lit": 40,
   "hums": 8,
   "wasted": 100,
   "rung": 160,
@@ -25,11 +25,12 @@
   "fills": 600,
   "returns": 500,
   "returning": 0.1,
-  "sits": 0.08,
   "leash": 32,
   "forgets": 100,
   "experience": 1200,
   "obols": 6,
   "days_away": 7,
-  "free": 3
+  "free": 1,
+  "stands": 120,
+  "touched": 0.04
 }

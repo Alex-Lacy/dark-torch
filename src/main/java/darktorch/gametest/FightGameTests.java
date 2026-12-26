@@ -104,6 +104,7 @@ final class FightGameTests {
         add(event, "watcher_takes_five_times", WatcherTests::takes);
         add(event, "watcher_leaves_holes", WatcherTests::crumbles);
         add(event, "watcher_ends_in_the_pool", WatcherTests::last);
+        add(event, "watcher_climbs_after_them", WatcherTests::climbs);
         add(event, "face_changes_at_half", FaceTests::changes);
         add(event, "face_calls_a_lamp", FaceTests::calls);
         add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
