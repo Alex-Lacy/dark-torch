@@ -34,13 +34,14 @@ class Worn(sculpt.Sculpt):
         else:
             sculpt.Sculpt.dot(body, glow, x, y, c)
 
-    def on(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), sway=0, spin=0, beat=0, hem=0, wide=False):
+    def on(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), sway=0, spin=0, beat=0, hem=0, wide=False, gun=0, flash=False):
         """over: how far it moves when there is armour on that part. sway: degrees it swings as its wearer walks.
         spin: degrees it turns in a tick, round its own z. beat: how much it swells, slowly. hem: degrees it lifts behind a runner.
-        wide: on an arm, it keeps its width on a wearer whose arms are thin, as armour does."""
+        wide: on an arm, it keeps its width on a wearer whose arms are thin, as armour does.
+        gun: its number, from 1, if it follows what the relic fires at and kicks back. flash: it's only there while that gun fires."""
         n = f'p{len(self.pieces)}'
         self.part(n, None, at, *boxes, rot=rot)
-        self.pieces.append({'on': body, 'at': at, **{k: v for k, v in (('rot', rot), ('over', over)) if any(v)}, **{k: v for k, v in (('sway', sway), ('spin', spin), ('beat', beat), ('hem', hem), ('wide', wide)) if v}})
+        self.pieces.append({'on': body, 'at': at, **{k: v for k, v in (('rot', rot), ('over', over)) if any(v)}, **{k: v for k, v in (('sway', sway), ('spin', spin), ('beat', beat), ('hem', hem), ('wide', wide), ('gun', gun), ('flash', flash)) if v}})
         return n
 
     def pair(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), **more):
