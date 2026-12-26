@@ -196,7 +196,11 @@ public final class Watcher extends Fight<Watcher.Act> {
     @Override
     protected boolean touched(ServerLevel level, ServerPlayer by, BlockPos p) {
         Vec3 off = Vec3.atBottomCenterOf(p).subtract(home);
-        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 7.5 || by.isSecondaryUseActive() || act() != Act.WAITS || !Blows.fair(by)) return false;
+        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 7.5 || by.isSecondaryUseActive() || !Blows.fair(by)) return false;
+        if (act() != Act.WAITS) {
+            if (act() != Act.SHOWS) says(by, "come");
+            return false;
+        }
         // In a moment: put there now, they'd be somewhere else when their other hand's click is heard, and be told off for it.
         sitting = by.getUUID();
         return true;
@@ -420,6 +424,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         spared = 120;
         returning = false;
         afresh(level, p);
+        says(p, "walks");
         act(Act.FOLLOWS);
     }
 
@@ -540,7 +545,8 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
         double gap = head() - walked, means = least(behind());
         if (!rang && free <= 0 && ready()) {
-            if (++stands < ticks("stands", 120)) return;
+            if (++stands == 1) says(p, "stone");
+            if (stands < ticks("stands", 120)) return;
         } else stands = 0;
         if (held > 0 && gap < number("lead", 14)) return;
         held = 0;
@@ -628,11 +634,16 @@ public final class Watcher extends Fight<Watcher.Act> {
         reaches = null;
     }
 
+    /** A few plain words, where there's nothing else that would say it. */
+    private static void says(ServerPlayer p, String what) {
+        p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.watcher." + what));
+    }
+
     /** It has a hand on the crown. */
     private void takes(ServerLevel level, ServerPlayer p) {
         lets();
         act(Act.TAKES);
-        touches++;
+        if (++touches == 1) says(p, "shown");
         hungry = 0;
         Vec3 at = p.position(), out = at.subtract(position()).multiply(1, 0, 1);
         casts(level, at);

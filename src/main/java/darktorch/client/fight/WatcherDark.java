@@ -4,6 +4,9 @@ import darktorch.DarkTorchMod;
 import darktorch.fight.Watcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
@@ -18,6 +21,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 final class WatcherDark {
     private WatcherDark() {}
 
+    private static final Identifier VIGNETTE = Identifier.withDefaultNamespace("textures/misc/vignette.png");
     private static float near, was;
 
     @SubscribeEvent
@@ -38,16 +42,9 @@ final class WatcherDark {
         });
     }
 
+    /** The game's own dark at the edges, laid on it again and again: round, and with no edge to it. */
     private static void draw(GuiGraphicsExtractor graphics, float n) {
-        int w = graphics.guiWidth(), h = graphics.guiHeight(), all = 48;
-        float deep = 0.08f + 0.16f * n;
-        for (int k = 0; k < all; k++) {
-            // Each is over all of the ones inside it, so they add up toward the edge.
-            int x = (int) (w * deep * (k + 1) / all), y = (int) (h * deep * (k + 1) / all), c = (int) (255 * 0.05f * n + 0.5f) << 24;
-            graphics.fill(0, 0, x, h, c);
-            graphics.fill(w - x, 0, w, h, c);
-            graphics.fill(x, 0, w - x, y, c);
-            graphics.fill(x, h - y, w - x, h, c);
-        }
+        int w = graphics.guiWidth(), h = graphics.guiHeight();
+        for (int k = 0; k < 4; k++) graphics.blit(RenderPipelines.VIGNETTE, VIGNETTE, 0, 0, 0, 0, w, h, w, h, ARGB.colorFromFloat(1, n, n, n));
     }
 }
