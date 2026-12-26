@@ -343,7 +343,7 @@ public final class Eden {
         final Tree tree;
 
         public FruitItem(Properties properties, Tree tree) {
-            super(properties, Grade.BRIAH, true);
+            super(properties, Grade.ATZILUTH, true);
             this.tree = tree;
         }
 
