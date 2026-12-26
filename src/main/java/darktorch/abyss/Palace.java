@@ -88,7 +88,7 @@ final class Palace {
                     BlockState t = p.at(x, y, z);
                     if (t == null) continue;
                     t = t.rotate(p.turn);
-                    if (t.getBlock() instanceof net.minecraft.world.level.block.EntityBlock e && !t.is(Blocks.CHEST)) {
+                    if (t.getBlock() instanceof net.minecraft.world.level.block.EntityBlock e && !FloorChestBlock.is(t)) {
                         BlockEntity be = e.newBlockEntity(at.set(0, 0, 0), t);
                         if (be != null) {
                             b.put(wx, s.y + y, wz, t, net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType()).toString(), tag -> {});

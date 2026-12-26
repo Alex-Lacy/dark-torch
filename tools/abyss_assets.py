@@ -455,13 +455,14 @@ state('veilbark', {'variants': {k: [{'model': model(n, m), **v, 'weight': often}
 SIDES4 = ('north', 'south', 'west', 'east')
 
 
-def skin(block, end, kinds, own=True):
+def skin(block, end, kinds, own=True, turns=False):
     """A log whose bark has more than one face, each as often as its weight. kinds: (texture, weight), and True after it if it glows from its own picture."""
     out = []
     for i, (t, often, *lit) in enumerate(kinds):
         name = block if i == 0 else t
         out.append((column_model(name, t, end, lit), often))
-    state(block, {'variants': {k: [{'model': m, **v, 'weight': often} for m, often in out] for k, v in AXES.items()}})
+    # Turned a quarter at a time where its cut end is up, so that a plain of them shows no pattern.
+    state(block, {'variants': {k: [{'model': m, **v, **({'y': y} if y else {}), 'weight': often} for m, often in out for y in ((0, 90, 180, 270) if turns and k == 'axis=y' else (v.get('y', 0),))] for k, v in AXES.items()}})
     if own:
         item(block, out[0][0])
         named(block, axe)
@@ -477,7 +478,7 @@ def column_model(name, side, end, lit):
                         'elements': [box({f: '#side' if f in SIDES4 else '#end' for f in FACES}), box('#glow', True, SIDES4)]})
 
 
-skin('crownwood_log', 'crownwood_log_top', (('crownwood_log', 11), ('crownwood_log_gilt', 1)), False)
+skin('crownwood_log', 'crownwood_log_top', (('crownwood_log', 11), ('crownwood_log_gilt', 1)), False, True)
 skin('carved_heartwood', 'stripped_heartwood_log_top', (('carved_heartwood', 1),))
 skin('overgrown_laurelwood', 'laurelwood_log_top', (('overgrown_laurelwood', 6), ('overgrown_laurelwood_red', 1), ('overgrown_laurelwood_white', 1)))
 skin('hallwood_bark', 'hallwood_bark_top', (('hallwood_bark', 7), ('hallwood_bark_written', 1)))

@@ -35,10 +35,15 @@ public class DoubtBlock extends Block {
         return beside.is(this) || super.skipRendering(state, beside, side);
     }
 
-    /** A chest that isn't there. It has the game's own chest's look, so nothing gives it away. */
+    /** A chest that isn't there. It has the look of the ones on its floor that are, so nothing gives it away. */
     public static class Chest extends ChestBlock {
         public Chest(Properties properties) {
-            super(() -> net.minecraft.world.level.block.entity.BlockEntityTypes.CHEST, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundEvents.CHEST_CLOSE, properties);
+            super(AbyssBlocks.FLOOR_CHEST_ENTITY::get, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundEvents.CHEST_CLOSE, properties);
+        }
+
+        @Override
+        public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new FloorChestBlock.Entity(pos, state);
         }
 
         @Override
