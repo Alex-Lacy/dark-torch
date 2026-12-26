@@ -38,7 +38,7 @@ final class MillTests {
             if (t == 70) g.does("CLOTH");
             if (p.getVehicle() instanceof Seat s && s.kind().equals("sail")) {
                 p.setShiftKeyDown(true);
-                jumps(p, p.getY() > g.getY() + 19.4);
+                jumps(p, p.getY() > g.getY() + 18.4);
             }
             if (p.getVehicle() instanceof Seat s && s.kind().equals("cap") && on[0] == 0) {
                 on[0] = t;
@@ -113,7 +113,7 @@ final class MillTests {
             Vec3 by = g.home().add(0, -MillGiant.MOUND, 18);
             goes(p, by);
             if (g.act() != Act.STOPS && g.act() != Act.FALLS && t % 5 == 0) wound(g, p, 900);
-            Vec3 to = g.position().add(0, 22, 0).subtract(p.getEyePosition());
+            Vec3 to = g.position().add(0, 20.5, 0).subtract(p.getEyePosition());
             p.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)) + (seen ? 0 : 180));
             p.setXRot(seen ? (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())) : 0);
             if (g.act() == Act.FALLS) {
@@ -121,7 +121,7 @@ final class MillTests {
                 done(helper, g, p);
             } else if (g.isRemoved()) {
                 check(helper, !seen, "somebody saw him");
-                check(helper, !helper.getLevel().getBlockState(BlockPos.containing(g.getX() + 3, g.getY(), g.getZ())).isAir(), "there should be a mill there");
+                check(helper, !helper.getLevel().getBlockState(BlockPos.containing(g.getX() + 4, g.getY(), g.getZ())).isAir(), "there should be a mill there");
                 done(helper, g, p);
             }
             check(helper, t < 700, "it's still at it: " + g.act() + " " + g.left());
