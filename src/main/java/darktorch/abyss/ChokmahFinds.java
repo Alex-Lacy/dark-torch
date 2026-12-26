@@ -68,23 +68,8 @@ final class ChokmahFinds {
         });
 
         // ---- Wherever people read ----
-        whole("chokmah_orrery", k -> {
-            // Seven arms, and six planets.
-            k.disc(0, 0, 9.4, 0, POLISHED).col(0, 0, 1, 7, "sagestone_pillar[axis=y]").ball(0, 8, 0, 1.6, 1.6, 1.6, "gold_block");
-            for (double r = 3; r < 9.5; r += 2) k.ring(0, 0, r - 0.4, r + 0.4, 0, STAR);
-            String[] of = {"iron_block", "waxed_copper_block", "lapis_block", "redstone_block", "", "waxed_oxidized_copper", "amethyst_block"};
-            for (int j = 0; j < 7; j++) {
-                double a = j * 2.3 + 0.4, r = 3 + j;
-                int y = 2 + j % 5;
-                k.bar(0, y, 0, Math.cos(a) * r, y, Math.sin(a) * r, 0, "starwood_fence");
-                if (!of[j].isEmpty()) k.ball(Math.cos(a) * r, y, Math.sin(a) * r, j == 5 ? 1.5 : 0.9, j == 5 ? 1.5 : 0.9, j == 5 ? 1.5 : 0.9, of[j]);
-            }
-        });
-        whole("chokmah_great_lens", k -> {
-            hoop(k, 0, 6, 0, 4, 0, 0, 0, ROUND, "gilded_tiles");
-            for (int x = -3; x <= 3; x++) for (int y = 3; y <= 9; y++) if (Math.hypot(x, y - 6) < 3.5) k.set(x, y, 0, "light_blue_stained_glass|glass|glass");
-            k.box(-1, 0, -1, 1, 1, 1, BRICK).set(-4, 1, 0, BRICK).set(4, 1, 0, BRICK).bar(-4, 1, 0, -4, 5, 0, 0, "sagestone_brick_wall").bar(4, 1, 0, 4, 5, 0, 0, "sagestone_brick_wall").set(0, 1, 4, "starwood_stairs[facing=south]");
-        });
+        whole("chokmah_orrery", Instruments::orrery);
+        whole("chokmah_great_lens", Instruments::lens);
         add("chokmah_floor_chart", k -> {
             k.disc(0, 0, 8.4, 0, POLISHED).ring(0, 0, 7.5, 8.4, 0, BRICK);
             int[][] at = {{-5, -3}, {-2, -5}, {1, -2}, {4, -4}, {3, 2}, {-1, 4}, {-5, 3}};
@@ -100,7 +85,7 @@ final class ChokmahFinds {
         });
         whole("chokmah_telescope", k -> k.disc(0, 0, 3, 0, POLISHED).loose(0, 3.4, 0, "waxed_copper_block", 0, 0, 0, 0.7, 2.2, 0.7).loose(0, 2.1, 0, "waxed_cut_copper", 0, 0, 0, 0.5, 0.9, 0.5).loose(0, 1.55, 0, "glass", 0, 0, 0, 0.4, 0.2, 0.4).bar(-2, 1, -1, 0, 5, 0, 0, "starwood_fence").bar(2, 1, -1, 0, 5, 0, 0, "starwood_fence")
                 .set(1, 1, 1, "skeleton_skull[rotation=6]").show(1.6, 1.06, 1.6, "bone", 20, 90, 0, 0.8).show(0.8, 1.06, 2, "bone", 80, 90, 0, 0.8).show(1.4, 1.06, 0.8, "writable_book", 120, 90, 0, 0.6));
-        whole("chokmah_feather_scale", k -> k.disc(0, 0, 2.6, 0, POLISHED).box(0, 1, 0, 0, 4, 0, "sagestone_brick_wall").loose(0, 5.1, 0, "gold_block", 0, 0, 9, 4.2, 0.14, 0.14).loose(-2, 3.9, 0, "iron_chain", 0, 0, 0, 0.6, 1.5, 0.6).loose(2, 4.5, 0, "iron_chain", 0, 0, 0, 0.6, 1.5, 0.6).loose(-2, 3.1, 0, "gold_block", 0, 0, 0, 1.2, 0.1, 1.2).loose(2, 3.7, 0, "gold_block", 0, 0, 0, 1.2, 0.1, 1.2).show(-2, 3.2, 0, "feather", 30, 90, 0, 0.8));
+        whole("chokmah_feather_scale", Instruments::scale);
         whole("chokmah_hourglass", k -> {
             // The sand is in the top half, and more is going up.
             k.disc(0, 0, 3, 0, BRICK).disc(0, 0, 2.3, 1, "starwood_planks").disc(0, 0, 2.3, 10, "starwood_planks");

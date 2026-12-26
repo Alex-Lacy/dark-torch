@@ -68,7 +68,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<ThornBlock> CROWNWOOD_THORN = block("crownwood_thorn", ThornBlock::new, p -> p.mapColor(MapColor.SAND).strength(0.4f).noOcclusion().noCollision().sound(SoundType.BONE_BLOCK).pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<Block> HALO_STONE = stone("halo_stone", MapColor.GOLD, 2.5f, SoundType.COPPER), INSCRIBED_HALO_STONE = stone("inscribed_halo_stone", MapColor.GOLD, 2.5f, SoundType.COPPER);
     static { family("halo_stone", HALO_STONE, false); }
-    /** What the bell and the trumpet were cast from. Worth nothing, and good for nothing but the look of it. */
+    /** What the trumpet is made of, and Chokmah's instruments. As good as gold to look at, and worth nothing. */
+    public static final DeferredBlock<Block> HERALDS_BRASS = stone("heralds_brass", MapColor.GOLD, 2.5f, SoundType.COPPER), CHASED_HERALDS_BRASS = stone("chased_heralds_brass", MapColor.GOLD, 2.5f, SoundType.COPPER);
+    /** What the bell was cast from. Worth nothing, and good for nothing but the look of it. */
     public static final DeferredBlock<Block> BELLMETAL = stone("bellmetal", MapColor.TERRACOTTA_GRAY, 2.5f, SoundType.HEAVY_CORE), BANDED_BELLMETAL = stone("banded_bellmetal", MapColor.TERRACOTTA_GRAY, 2.5f, SoundType.HEAVY_CORE);
     static { family("bellmetal", BELLMETAL, false); }
     public static final DeferredBlock<PinionBlock> PINION = block("pinion", PinionBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.WOOL).offsetType(BlockBehaviour.OffsetType.XZ));
