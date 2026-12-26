@@ -660,12 +660,15 @@ public final class MalkuthBeasts {
                         act(FLY);
                         return;
                     }
-                    Player p = level.getNearestPlayer(this, SEES);
-                    if (p != null) getLookControl().setLookAt(p, 14, 40);
-                    if (at > 60 && p != null && fair(p) && getSensing().hasLineOfSight(p)) {
+                    Player p = null;
+                    // Not whoever is nearest: the nearest of those with something it wants.
+                    for (Player one : level.players()) if (one.distanceToSqr(this) < SEES * SEES && fair(one) && (p == null || one.distanceToSqr(this) < p.distanceToSqr(this))) p = one;
+                    Player watched = p != null ? p : level.getNearestPlayer(this, SEES);
+                    if (watched != null) getLookControl().setLookAt(watched, 14, 40);
+                    if (at > 60 && p != null && getSensing().hasLineOfSight(p)) {
                         mark = p;
                         act(SCREECH);
-                    } else if (at > 60 && p != null && fair(p) && random.nextInt(60) == 0) {
+                    } else if (at > 60 && p != null && random.nextInt(60) == 0) {
                         // It can hear there's somebody, and goes where it can see them.
                         perch = somewhere(level, p.position(), 7, 15, 12);
                         act(FLY);
