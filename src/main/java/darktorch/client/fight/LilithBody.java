@@ -210,13 +210,26 @@ final class LilithBody {
             case "coal" -> {
                 // It dims as her time runs out.
                 float left = s.state / 100f, beat = 0.85f + 0.15f * Mth.sin(s.age * (0.12f + 0.3f * (1 - left)));
-                int red = (int) (40 + 215 * left * beat), green = (int) (12 + 90 * left * left * beat);
-                // The jar that called her, squat and stopped with lead.
-                r.push().move(0, -0.02, 0).tint(0xFFB98A3C).stand("white_concrete", 0.5, 0.1, 0.5).stand("white_concrete", 0.62, 0.08, 0.62).move(0, 0.1, 0).stand("white_concrete", 0.7, 0.42, 0.7)
-                        .tint(0xFFE0B860).move(0, 0.42, 0).stand("white_concrete", 0.5, 0.1, 0.5).tint(0xFF6A6E78).move(0, 0.1, 0).stand("white_concrete", 0.36, 0.08, 0.36).pop().plain();
-                r.push().move(0, 0.62, 0);
-                r.bright(left > 0.02f).tint(0xFF000000 | red << 16 | green << 8 | 10).push().turn(18).stand("white_concrete", 0.5, 0.28, 0.44).move(0.12, 0.05, 0.1).turn(40).stand("white_concrete", 0.34, 0.34, 0.3).pop().plain();
-                r.pop();
+                // The jar that called her, let into the altar up to its belly, its neck broken out and its lead run down over it.
+                String brass = "gold_block", lead = "iron_block";
+                r.push().move(0, -0.02, 0).tint(0xFF8C6A3A).stand(brass, 0.42, 0.07, 0.42).move(0, 0.06, 0).tint(0xFFA07A42).stand(brass, 0.56, 0.1, 0.56).plain().move(0, 0.09, 0).stand("darktorch:sealed_jar_letters", 0.69, 0.42, 0.69)
+                        .tint(0xFFC49A5C).move(0, 0.41, 0).stand(brass, 0.58, 0.07, 0.58);
+                // What's left of its neck: eight pieces, some of them gone nearly to the shoulder.
+                for (int k = 0; k < 8; k++) r.push().turn(k * 45).move(0, 0.06, 0.21).nod(-9 - k * 5 % 11).tint(k % 3 == 0 ? 0xFFA07A42 : 0xFFCCA468).stand(brass, 0.15, 0.04 + 0.035 * (k * 3 % 4), 0.05).pop();
+                r.tint(0xFF7C828C);
+                for (int k = 0; k < 5; k++) r.push().turn(k * 72 + 20).move(0, 0.075, 0.27).hang(lead, 0.07 + 0.03 * (k % 2), 0.1 + 0.07 * (k * 2 % 5), 0.06).pop();
+                r.pop().plain();
+                // The coal: a heap of lumps in its mouth, which go out from the outside in.
+                for (int k = 0; k < 9; k++) {
+                    float hot = Mth.clamp((left * 9 - (8 - k)) * 0.5f + 0.5f, 0, 1) * beat * (0.45f + 0.55f * left);
+                    double out = k == 8 ? 0 : k < 5 ? 0.17 : 0.09, size = k == 8 ? 0.2 : 0.13 + 0.02 * (k * 5 % 4);
+                    r.push().turn(k * 76 + 10).move(0, k == 8 ? 0.72 : k < 5 ? 0.6 : 0.67, out).nod(k * 47 % 60).lean(k * 31 % 50);
+                    // Every other lump has burned through, and those are what tell how long she has.
+                    if (hot > 0.04f && k % 2 == 0) r.bright(true).tint(0xFF000000 | (int) (70 + 185 * hot) << 16 | (int) (14 + 150 * hot * hot) << 8 | (int) (8 + 50 * hot * hot)).round("white_concrete", size, size * 0.85, size);
+                    else if (hot > 0.04f) r.bright(true).tint(0xFF000000 | (int) (90 + 165 * hot) << 16 | (int) (60 + 195 * hot) << 8 | (int) (50 + 205 * hot)).round("magma", size, size * 0.85, size);
+                    else r.tint(0xFF8A8078).round("coal_block", size, size * 0.85, size);
+                    r.plain().pop();
+                }
             }
             default -> {}
         }
