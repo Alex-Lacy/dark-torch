@@ -57,13 +57,13 @@ final class WatcherTests {
                 Relics.putOn(p, new ItemStack(Relics.CROWN_OF_SACRIFICE.get()));
             }
             if (t == 50) check(helper, b.act() == Act.SHOWS, "with the crown on it should come: " + b.act());
-            if (t == 280) {
+            if (t == 380) {
                 check(helper, b.act() == Act.SHOWS, "it should wait until they get up: " + b.act());
-                check(helper, b.position().subtract(b.home()).z < -12, "at the foot of the throne: " + b.position().subtract(b.home()));
+                check(helper, b.position().subtract(b.home()).z < -7 && b.image() != null, "standing in the pool before the throne: " + b.position().subtract(b.home()));
                 ((Seat) p.getVehicle()).discard();
                 p.stopRiding();
             }
-            if (t < 290) return;
+            if (t < 390) return;
             check(helper, b.act() == Act.FOLLOWS, "and then it should follow: " + b.act());
             done(helper, b, p);
         });
@@ -78,7 +78,7 @@ final class WatcherTests {
             round(b, p, 0, 2, 4.6, t);
             if (t == 1) b.begins(helper.getLevel());
             if (t < 2) return;
-            check(helper, b.touches() == 0, "it caught somebody who never crossed its way, at " + t);
+            if (t < 500) check(helper, b.touches() == 0, "it caught somebody who never crossed its way, at " + t);
             if (rung[0] == 0) {
                 wound(b, p, 20);
                 check(helper, b.left() == 1, "it can't be hurt where it can't be seen");
@@ -99,8 +99,9 @@ final class WatcherTests {
                 return;
             }
             if (rung[0] < 0) {
-                check(helper, b.shards().getLast().state() == 2, "a shard that has been rung is spent");
-                done(helper, b, p);
+                // It stays dark however long they go round it: two others have to show it first.
+                check(helper, b.shards().getLast().state() == 1 || b.shards().getLast().state() == 2, "a shard that has shown it is spent");
+                if (t > 560) done(helper, b, p);
             } else check(helper, t - rung[0] < 80, "nothing came of the light");
         });
     }
@@ -176,7 +177,7 @@ final class WatcherTests {
             at(b, p, 14, 9 + t % 20 * 0.1);
             if (t == 1) {
                 b.begins(helper.getLevel());
-                b.setHealth(b.getMaxHealth() * 0.03f);
+                b.setHealth(b.getMaxHealth() * 0.19f);
                 b.does("RETURNS");
             }
             if (t < 3) return;

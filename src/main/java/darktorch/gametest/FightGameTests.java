@@ -90,6 +90,7 @@ final class FightGameTests {
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
         VesselTests.register(event);
         add(event, "face_woken_only_by_a_long_dive", FaceTests::woken);
+        add(event, "face_woken_by_the_hollow_crown", FaceTests::knocked);
         add(event, "face_counts_eyes_pupils_and_skin", FaceTests::counted);
         add(event, "face_blinks_on_who_stays", FaceTests::blinks);
         add(event, "face_shakes_off_a_pillar", FaceTests::pillar);

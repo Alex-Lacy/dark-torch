@@ -150,23 +150,19 @@ final class WatcherBody {
             return;
         }
         if (s.state < 2) {
-            r.tint(0xFF8F8B86).box(ASH, -0.12, 0.012, -0.18, 0.12, 0.016, 0.22).plain();
+            r.tint(0xFF8F8B86).box(ASH, -0.1, 0.012, -0.24, 0.1, 0.016, -0.08).box(ASH, -0.12, 0.012, -0.03, 0.12, 0.016, 0.24).plain();
             return;
         }
         float fades = 1 - Mth.clamp((s.since - 110) / 50, 0, 1), gold = 1 - Mth.clamp(s.since / 40, 0, 1);
         if (fades <= 0) return;
         r.push().size(0.4f + 0.6f * fades, 1, 0.4f + 0.6f * fades);
         if (s.state < 4) {
-            // A bare foot, too long, with its toes apart, and a thread of gold round it while it's new.
-            for (int pass = gold > 0.02f ? 0 : 1; pass < 2; pass++) {
-                double e = pass == 0 ? 0.022 : 0, y = pass == 0 ? 0.01 : 0.03;
-                String of = pass == 0 ? LIGHT : DARK;
-                if (pass == 0) r.bright(true).tint(gold(gold));
-                else r.tint(0xFF2B2927);
-                r.box(of, -0.085 - e, y, -0.4 - e, 0.085 + e, y + 0.006, -0.08).box(of, -0.06 * 1.2 - e, y, -0.12, 0.1 + e, y + 0.006, 0.04).box(of, -0.125 - e, y, 0, 0.125 + e, y + 0.006, 0.17 + e);
-                for (int k = 0; k < 5; k++) r.box(of, -0.133 + k * 0.058 - e, y, 0.2 - e, -0.099 + k * 0.058 + e, y + 0.006, 0.37 - Math.abs(k - (side > 0 ? 1 : 3)) * 0.035 + e);
-                r.plain();
-            }
+            // A bare foot, too long, with its toes apart.
+            fresh(r, gold);
+            double y = 0.03;
+            r.box(of(gold), -0.085, y, -0.4, 0.085, y + 0.006, -0.08).box(of(gold), -0.072, y, -0.08, 0.1, y + 0.006, 0.02).box(of(gold), -0.125, y, 0.02, 0.125, y + 0.006, 0.17);
+            for (int k = 0; k < 5; k++) r.box(of(gold), -0.133 + k * 0.058, y, 0.19, -0.099 + k * 0.058, y + 0.006, 0.37 - Math.abs(k - (side > 0 ? 1 : 3)) * 0.035);
+            r.plain();
         } else palm(r, gold, side);
         r.pop();
     }
@@ -177,16 +173,23 @@ final class WatcherBody {
     }
 
     private static void palm(Rig r, float gold, int side) {
-        for (int pass = gold > 0.02f ? 0 : 1; pass < 2; pass++) {
-            double e = pass == 0 ? 0.022 : 0, y = pass == 0 ? 0.01 : 0.03;
-            String of = pass == 0 ? LIGHT : DARK;
-            if (pass == 0) r.bright(true).tint(gold(gold));
-            else r.tint(0xFF2B2927);
-            r.box(of, -0.13 - e, y, -0.2 - e, 0.13 + e, y + 0.004, 0.08 + e);
-            for (int k = 0; k < 4; k++) r.push().move(-0.1 + k * 0.066, 0, 0.06).turn((k - 1.5f) * -6).box(of, -0.022 - e, y, 0, 0.022 + e, y + 0.004, 0.5 - Math.abs(k - 1.4) * 0.07 + e).pop();
-            r.push().move(side * 0.13, 0, -0.1).turn(side * -52).box(of, -0.026 - e, y, 0, 0.026 + e, y + 0.004, 0.27 + e).pop();
-            r.plain();
-        }
+        double y = 0.03;
+        String of = of(gold);
+        fresh(r, gold);
+        r.box(of, -0.13, y, -0.2, 0.13, y + 0.004, 0.08);
+        for (int k = 0; k < 4; k++) r.push().move(-0.1 + k * 0.066, 0, 0.1).turn((k - 1.5f) * -8).box(of, -0.02, y, 0, 0.02, y + 0.004, 0.46 - Math.abs(k - 1.4) * 0.07).pop();
+        r.push().move(side * 0.15, 0, -0.1).turn(side * -52).box(of, -0.026, y, 0, 0.026, y + 0.004, 0.27).pop();
+        r.plain();
+    }
+
+    /** A new print is gold and goes dark as it cools. */
+    private static void fresh(Rig r, float gold) {
+        if (gold > 0.02f) r.bright(true).tint(gold(gold));
+        else r.tint(0xFF2B2927);
+    }
+
+    private static String of(float gold) {
+        return gold > 0.02f ? LIGHT : DARK;
     }
 
     /** What's on a shard: nothing until it's rung, then a line of light down it and a round of it on the ash; and black while it's spent. */
@@ -196,7 +199,13 @@ final class WatcherBody {
             for (int k = 0; k < 4; k++) r.push().turn(k * 90).tint(0xFF1C1B1A).box(DARK, -0.06, 0.3, 0.5, 0.06, 4.7, 0.51).plain().pop();
             return;
         }
-        float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 44) / 16, 0, 1);
+        if (s.state == 3) {
+            // It's somewhere near.
+            float hums = 0.55f + 0.25f * Mth.sin(s.age * 0.3f);
+            for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(hums)).box(LIGHT, -0.05, 0.3, 0.5, 0.05, 4.7, 0.51).plain().pop();
+            return;
+        }
+        float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 64) / 16, 0, 1);
         for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(0xFFFFEDC4).box(LIGHT, -0.16, 0.1, 0.5, 0.16, 4.9, 0.52).plain().pop();
         // As far as its light goes.
         for (int k = 0; k < 40; k++) r.push().turn(k * 9 + s.age * 0.6f).move(0, 0, 5 * t).bright(true).tint(gold(0.35f + 0.65f * left)).box(LIGHT, -0.22, 0.02, -0.05, 0.22, 0.028, 0.05).plain().pop();
