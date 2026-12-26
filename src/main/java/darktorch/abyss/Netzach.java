@@ -284,7 +284,7 @@ public final class Netzach {
             out.add(line("walking", r.name, Component.translatable("message.darktorch.queen.way." + compass(r.at.getX() - p.getX(), r.at.getZ() - p.getZ()))));
             if (r.only) out.add(line("only"));
         }
-        out.add(line(new String[] {"dies", "half", "planted", "never_burn"}[level.getRandom().nextInt(4)]));
+        out.add(line(new String[] {"dies", "half", "planted", "never_burn", "down"}[level.getRandom().nextInt(5)]));
         LINES.put(p.getUUID(), out);
     }
 

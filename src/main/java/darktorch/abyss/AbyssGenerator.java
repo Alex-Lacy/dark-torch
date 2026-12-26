@@ -600,12 +600,18 @@ public final class AbyssGenerator extends ChunkGenerator {
         }
 
         /** Webs from island to island, so that nobody dives through the whole floor. */
+        private boolean byTrunk(long x, int y, long z) {
+            AbyssMap.Trunk t = map.trunk(slab, y, x + 0.5, z + 0.5, 40);
+            return t != null && AbyssMap.hypot(t.x() - x - 0.5, t.z() - z - 0.5) < t.r() + 10;
+        }
+
         private void webs() {
             BlockState web = AbyssBlocks.STRUNG_WEB.get().defaultBlockState();
             for (Webs.Span w : Webs.over(map, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40))
                 for (long x = vx; x < vx + 16; x++) for (long z = vz; z < vz + 16; z++) {
                     int y = w.at(x + 0.5, z + 0.5);
-                    if (y != Webs.NONE && get(x, y, z).isAir()) put(x, y, z, web);
+                    // None close round a trunk: whoever keeps by the wood on the way down meets nothing.
+                    if (y != Webs.NONE && get(x, y, z).isAir() && !byTrunk(x, y, z)) put(x, y, z, web);
                 }
         }
 

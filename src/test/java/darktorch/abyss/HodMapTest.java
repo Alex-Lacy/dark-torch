@@ -52,6 +52,29 @@ class HodMapTest {
         next.add(new int[] {x, s, z});
     }
 
+    /** About every region has a chute for returned books, none into a trunk, none in the way of another, and every one from a hall's wall. */
+    @Test
+    void chutesFit() {
+        for (long seed : SEEDS) {
+            HodMap m = map(seed);
+            int some = 0;
+            for (int rx = -6; rx < 6; rx++) for (int rz = -6; rz < 6; rz++) {
+                var all = m.chutes(rx, rz);
+                if (!all.isEmpty()) some++;
+                for (HodMap.Chute c : all) {
+                    assertTrue(c.from() >= 60 && c.from() < STOREYS - 1);
+                    for (int a = -1; a <= 0; a++) for (int b = -1; b <= 0; b++) assertFalse(m.trunkCell(c.cx() + a, c.cz() + b));
+                    assertEquals(c, m.chuteAt(start(c.cx()) - 2, start(c.cz()) - 2));
+                    assertEquals(c, m.chuteAt(start(c.cx()) + 2, start(c.cz()) + 2));
+                    Floor f = m.at(c.cx(), c.from(), c.cz());
+                    assertEquals(HALL, f.kind[index(c.cx(), c.cz())]);
+                    assertEquals(c.from(), f.hall.bottom());
+                }
+            }
+            assertTrue(some > 144 * 0.7, some + " of 144 regions have one, seed " + seed);
+        }
+    }
+
     /** Two stairs down from every storey but the last, in plain rooms, and never one over another. */
     @Test
     void stairsAlwaysFit() {

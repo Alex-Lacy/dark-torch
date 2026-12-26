@@ -90,6 +90,7 @@ public final class Abyss {
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
         gameBus.addListener(Hod::tick);
+        gameBus.addListener(Hod::lands);
         Echoes.register(gameBus);
         gameBus.addListener(Malkuth::tick);
         gameBus.addListener(Malkuth::placed);

@@ -321,6 +321,11 @@ final class KingdomLand {
             if (way) p.set(u, up, 15, leaf.setValue(ShutDoorBlock.FACING, Direction.NORTH).setValue(ShutDoorBlock.PART, (7 - up) * ShutDoorBlock.WIDE + 1 - u));
             else if (stands) for (int v = 14; v <= 16; v++) if (v == 15 || side >= 3 && up < 10 || up == 9 || up == 10 && side < 3) p.set(u, up, v, frame);
         }
+        // Cut over it, on the side of the altar, a crown, with an empty setting where its stone would be.
+        for (int u = -2; u <= 2; u++) {
+            p.set(u, 9, 14, u == 0 ? AIR : marble);
+            if (u % 2 == 0) p.set(u, 10, 14, trim);
+        }
     }
 
     // ---- A fire temple ----

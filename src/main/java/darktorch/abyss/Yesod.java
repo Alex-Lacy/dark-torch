@@ -443,6 +443,16 @@ public final class Yesod {
         return new Place(i.kind().name().toLowerCase(java.util.Locale.ROOT), new Vec3(i.x() + Slabs.realX(AbyssMap.YESOD, 0), i.y() + 2, i.z() + Slabs.realZ(AbyssMap.YESOD, 0)));
     }
 
+    private static final String FIRST_DREAM = "darktorch_dreamt_of_a_well";
+
+    /** The nearest well that's open now, and will be when somebody has walked to it if there's one like that. */
+    private static @org.jspecify.annotations.Nullable Place openWell(ServerLevel level, AbyssMap map, double x, double z) {
+        long now = time(level);
+        return YesodMap.wells(map, x, z, DREAMS_REACH * 1.5).stream().filter(w -> w.state(now).solid() && AbyssMap.hypot(w.x() - x, w.z() - z) > 24)
+                .min(java.util.Comparator.comparing((YesodMap.Well w) -> w.on() != YesodMap.On.ROCK && !w.state(now + LASTS / 2).solid()).thenComparingDouble(w -> AbyssMap.hypot(w.x() - x, w.z() - z)))
+                .map(w -> new Place("well", new Vec3(w.x() + 0.5 + Slabs.realX(AbyssMap.YESOD, 0), w.y() + 3, w.z() + 0.5 + Slabs.realZ(AbyssMap.YESOD, 0)))).orElse(null);
+    }
+
     /** You can only sleep in a camp, or in the temples that were built for it. */
     private static boolean bed(AbyssMap map, BlockPos cot) {
         double x = Slabs.virtualX(cot.getX()) + 0.5, z = Slabs.virtualZ(cot.getZ()) + 0.5;
@@ -472,10 +482,17 @@ public final class Yesod {
         }
         double x = Slabs.virtualX(cot.getX()), z = Slabs.virtualZ(cot.getZ());
         boolean ivory = ivory(level, cot);
-        Place at = place(map, x, cot.getY(), z, turn);
+        // The first anyone has on this floor is always of a well that's open.
+        Place well = ivory || p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBooleanOr(FIRST_DREAM, false) ? null : openWell(level, map, x, z);
+        Place at = well != null ? well : place(map, x, cot.getY(), z, turn);
         if (at == null) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.nothing"));
             return;
+        }
+        if (well != null) {
+            net.minecraft.nbt.CompoundTag kept = p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+            kept.putBoolean(FIRST_DREAM, true);
+            p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, kept);
         }
         DREAMT.put(p.getUUID(), turn);
         Vec3 to = at.at;
