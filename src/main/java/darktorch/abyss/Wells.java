@@ -107,6 +107,8 @@ public final class Wells {
         plan().forEach((p, s) -> b.put(x + p.getX(), y + p.getY(), z + p.getZ(), s));
     }
 
+    private static final net.minecraft.core.particles.ParticleOptions GLINT = ParticleTypes.END_ROD;
+
     /** Those on the Moon's stone come and go with it. Looked at once a second round each player. */
     static void tend(ServerLevel level, ServerPlayer p, long now) {
         AbyssMap map = AbyssLight.map(level);
@@ -116,14 +118,27 @@ public final class Wells {
             if (!AbyssRules.ready(level, at)) continue;
             // The far side has to be there by the time anyone gets to it.
             if (p.blockPosition().closerThan(at, 14)) Abyss.ticket(level, p, AbyssMap.below(AbyssMap.YESOD));
-            if (w.on() != YesodMap.On.MOON) continue;
             Moon.State s = w.state(now);
+            // The rope's wet, and catches the Moon where it goes over the beam. Only an open one has a rope.
+            if (s.solid()) for (int n = 0; n < 3; n++) level.sendParticles(p, GLINT, true, true, at.getX() - 0.5, at.getY() + 7.2 + n * 0.5, at.getZ() + 0.5, 2, 0.12, 0.25, 0.12, 0.002);
+            if (w.on() != YesodMap.On.MOON) continue;
             put(level, map, w, s.solid());
             if (s == Moon.State.GOING) {
                 level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.4f, 0.5f);
                 level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, the("deepslate_bricks")), at.getX() + 0.5, at.getY() + 4.5, at.getZ() + 0.5, 24, 1.8, 0.4, 1.2, 0);
             }
         }
+    }
+
+    /** The well nearest to something, whichever is within reach: where its middle is, and whether it's there. */
+    public record Near(BlockPos at, Moon.State state) {}
+
+    public static @org.jspecify.annotations.Nullable Near near(ServerLevel level, Entity e, double reach) {
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null || AbyssRules.slab(e) != AbyssMap.YESOD) return null;
+        double x = Slabs.virtualX(e.getBlockX()) + 0.5, z = Slabs.virtualZ(e.getBlockZ()) + 0.5;
+        return YesodMap.wells(map, x, z, reach).stream().filter(w -> Math.abs(w.y() - e.getY()) < 24).min(Comparator.comparingDouble(w -> AbyssMap.hypot(w.x() - x, w.z() - z)))
+                .map(w -> new Near(real(w, 0), w.state(Yesod.time(level)))).orElse(null);
     }
 
     private static void put(ServerLevel level, AbyssMap map, YesodMap.Well w, boolean open) {

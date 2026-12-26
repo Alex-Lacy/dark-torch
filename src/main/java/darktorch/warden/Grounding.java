@@ -26,8 +26,13 @@ public final class Grounding {
     }
 
     public static void ground(ServerPlayer p, int ticks) {
-        UNTIL.put(p.getUUID(), p.level().getServer().getTickCount() + ticks);
+        shut(p, ticks);
         p.sendOverlayMessage(Component.translatable("message.darktorch.grounded"));
+    }
+
+    /** The same, without a word about scythes. */
+    public static void shut(ServerPlayer p, int ticks) {
+        UNTIL.merge(p.getUUID(), p.level().getServer().getTickCount() + ticks, Math::max);
         clip(p);
     }
 

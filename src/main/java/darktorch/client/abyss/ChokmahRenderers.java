@@ -86,6 +86,7 @@ public final class ChokmahRenderers {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LIDLESS, darktorch.client.LidlessModel::createBodyLayer);
         event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
+        event.registerLayerDefinition(LiftOphanRenderer.LAYER, darktorch.client.LiftOphanModel::createBodyLayer);
         event.registerLayerDefinition(GREATER, GreaterOphanModel::createBodyLayer);
     }
 
@@ -97,6 +98,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(ChokmahMobs.SPIDER.get(), GreySpider::new);
         event.registerEntityRenderer(ChokmahMobs.CREEPER.get(), GreyCreeper::new);
         event.registerEntityRenderer(ChokmahMobs.LESSER_OPHAN.get(), Ophan::new);
+        event.registerEntityRenderer(ChokmahMobs.LIFT_OPHAN.get(), LiftOphanRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.GREATER_OPHAN.get(), Greater::new);
         event.registerBlockEntityRenderer(AbyssBlocks.GATE_ENTITY.get(), c -> new GateRenderer());
         event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());

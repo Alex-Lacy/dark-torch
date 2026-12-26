@@ -31,6 +31,16 @@ final class Hod {
         e.getIndirectPassengers().forEach(Hod::falling);
     }
 
+    /** Whoever comes down a chute lands on what came down it before them. */
+    static void lands(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
+        var e = event.getEntity();
+        if (!(e.level() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || HodMap.storey(e.getBlockY()) != HodMap.STOREYS - 1 || Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ())) != AbyssMap.HOD) return;
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null || map.hod.chuteAt(Slabs.virtualX(e.getBlockX()), Slabs.virtualZ(e.getBlockZ())) == null) return;
+        if (event.getDistance() > 6) level.playSound(null, e.blockPosition(), net.minecraft.sounds.SoundEvents.CHISELED_BOOKSHELF_INSERT, net.minecraft.sounds.SoundSource.BLOCKS, 1.5f, 0.6f);
+        event.setDistance(0);
+    }
+
     static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || level.getGameTime() % EVERY != 0) return;
         if (FALLING.isEmpty()) return;

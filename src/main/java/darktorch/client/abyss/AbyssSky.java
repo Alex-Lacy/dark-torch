@@ -337,7 +337,7 @@ public final class AbyssSky {
             sprite(pose, out, x * far, y * far, z * far, big, 190 + r.nextInt(60), 208 + r.nextInt(40), 255, (float) (0.25 + 0.6 * r.nextDouble()) * veil);
             if (river && k % 6 == 0) halo(pose, out, x * far, y * far, z * far, 34 + r.nextInt(30), 70, 96, 190, 0.075f * veil);
         }
-        // Constellations: long straight lines that turn at sharp corners, as the Tree does here.
+        // Constellations: long straight lines that turn at sharp corners, as the Tree does here. OddShapes.STARS copies three of them.
         for (int k = 0; k < 9; k++) {
             double a = k * 2.4 + r.nextDouble(), up = 0.15 + r.nextDouble() * 0.9, turn = r.nextDouble() * 6.28;
             double[] was = null;

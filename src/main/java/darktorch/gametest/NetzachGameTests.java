@@ -117,6 +117,8 @@ final class NetzachGameTests {
         helper.runAfterDelay(70 + Bodies.LIES + Bodies.RISES, () -> {
             check(helper, bodies(helper).size() == 1 && Bodies.of(bodies(helper).getFirst()).does() == Bodies.Does.LIES, "it should be lying down again");
             check(helper, items(helper).isEmpty(), "it dropped something the second time: " + items(helper));
+            Bodies.Body again = Bodies.of(bodies(helper).getFirst());
+            check(helper, again.risen() == 1 && again.until() - level.getGameTime() > 2 * Bodies.LIES - 60, "it should lie twice as long the second time: " + (again.until() - level.getGameTime()) + ", " + again);
             p.discard();
             helper.succeed();
         });
