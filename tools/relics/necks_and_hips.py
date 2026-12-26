@@ -1,4 +1,6 @@
 """Worn at the throat, on the chest and at the hip."""
+import math
+
 from sculpt import *
 from worn import Worn, band, cord, necklace, open_ended
 
@@ -26,13 +28,20 @@ w.on('body', (0, 3, -2.7), (-1.5, -1, -.5, 3, 2, 1, flat((217, 146, 44), 14)), (
      (-.5, 13, -1.6, 1, 3, 1, flat((242, 193, 78), 6)), (-3.5, 2, -1, 1, 9, 3, feathers(hexes('2b3240 3f4a5a 5d6a7b 93a0ae'), w=2, h=3)), (2.5, 2, -1, 1, 9, 3, feathers(hexes('2b3240 3f4a5a 5d6a7b 93a0ae'), w=2, h=3)), over=OVER, sway=6, rot=(3, 0, 5))
 w.paint('p1', 3, 'left', 0, 1, ['.#.'], {'#': (24, 24, 30)}); w.paint('p1', 3, 'right', 0, 1, ['.#.'], {'#': (24, 24, 30)})
 
-# The Pilgrim's Badge, with a punched row for the camps it has seen.
-for camps in (0, 5, 15, 30):
-    w, ramp = Worn(f'pilgrims_badge/{camps}' if camps else 'pilgrims_badge', 2), STEEL
+# The Pilgrim's Badge: its lantern comes alight as it sees camps. Dull, a coal, a small flame, and full, with a little light round it from the flame on.
+for step in range(4):
+    w, ramp = Worn(f'pilgrims_badge/{step}' if step else 'pilgrims_badge', 2), hexes('20252b 383f47 545e67 727c84 939ca1') if step == 0 else STEEL
     w.on('body', (2.4, 2.4, -2.2), (-1, -2.6, -.6, 2, 1, 1, iron(ramp, base=2)), (-1.5, -2, -1, 3, 1, 1, iron(ramp, base=3)), (-1.5, -1, -1, 3, 3, 1, iron(ramp, base=2.2)), (-2, 2, -1, 4, 1, 1, iron(ramp, base=2)),
          (1.5, 0, -.5, 2, 1, .5, iron(ramp, base=4)), over=OVER, rot=(0, 0, 9))
-    w.paint('p0', 2, 'front', 0, 0, ['.c.', 'cdc', '.b.'], {'b': (201, 138, 36), 'c': (245, 192, 78), 'd': (255, 240, 176)})
-    if camps: w.paint('p0', 3, 'front', 0, 0, [{5: '.#..', 15: '#..#', 30: '##.#'}[camps]], {'#': (12, 14, 20)})
+    if step == 0: w.paint('p0', 2, 'front', 0, 0, ['ggh', 'gwg', 'wgg'], {'g': (34, 40, 47), 'h': (66, 77, 86), 'w': (14, 16, 19)})
+    if step == 1: w.paint('p0', 2, 'front', 0, 0, ['ggg', 'gcg', 'cdc'], {'g': (38, 26, 23), 'c': (126, 48, 24), 'd': (240, 128, 48)}, 'd')
+    if step == 2: w.paint('p0', 2, 'front', 0, 0, ['.b.', 'bcb', 'bdb'], {'b': (150, 88, 28), 'c': (240, 176, 76), 'd': (255, 226, 150)}, 'cd')
+    if step == 3: w.paint('p0', 2, 'front', 0, 0, ['bcb', 'cdc', 'bcb'], {'b': (236, 170, 62), 'c': (252, 208, 104), 'd': (255, 244, 196)}, 'bcd')
+    if step > 1:        # The light round it, on a pane of its own just before it.
+        def halo(s, most=(0, 0, 46, 84)[step], wide=(0, 0, 3.4, 4.6)[step]):
+            away = math.hypot(s.x - s.w / 2 + .5, s.y - s.h / 2 + .5) / wide
+            return ((255, 178, 78), round(most * (1 - away) ** 1.4) + 2) if s.face == 'front' and away < .95 else None
+        w.on('body', (2.4, 2.4, -2.2), (-5, -4.5, -1.3, 10, 10, 0, halo), over=OVER, rot=(0, 0, 9))
 
 # The Lot, on its cord.
 w = Worn('the_lot', 3)
