@@ -87,19 +87,11 @@ bailiff | 1b1f26 2b313b 414a57 5d6877 7f8b9b | bbbbbbbb ........ .#Y..Y#. ......
 smith | 2a120c 4a1f12 743019 a04a22 c96b33 | .kkkkkk. kkkkkkkk .Yk..kY. ........ .bbbbbb. bBbbbbBb .bbbbbb. | k=1c1310 Y=ffd76a b=2d211c B=f08a30
 hinderer | 1a1516 2e2425 473738 645050 846b6a | cccccccc ..k..k.. .#Y..Y#. ........ c.cc.cc. .cc.cc.c cccccccc | c=8b939c k=0c090a #=0a0708 Y=f2b04c
 obelus | 23262b 393e45 555c65 757e88 98a2ac | ...kk... ........ ........ kkkkkkkk ........ ........ ...kk... | k=e06a34
-ash_ram | 2a2727 443f3e 625b58 847b76 a89e97 | hH....Hh H.h..h.H Hh....hH .hY..Yh. ........ ...nn... ...rr... | h=4a3d36 H=8d7766 Y=ff9a3c n=17120f r=d8481c
-salamander | 3a0f0a 681a0e a02c12 d24a1a f27a2c | y......y .y....y. .#y..y#. ........ .####### ........ y.y..y.y | y=ffd76a #=2a0906
 red_rider | 2b0a0b 4c1113 761c1b a32c26 c9483a | .iiiiii. iiiiiiii i#YiiY#i iiiiiiii ...ww... ...ww... ..bwwb.. | i=3a3f47 #=0b0708 Y=ffc060 w=dfe6ea b=b98d44
 great_boar | 1c1510 32261b 4c3a28 6b5238 8d6f4d | h.h.hh.h .hhhhhh. .aa..aa. ........ T.####.T TT#nn#TT .T####T. | h=120d0a a=ff9a3c #=3a2a1e n=0c0806 T=efe5cb
 horn_gate | 3a240f 5e3d1a 86602c ae8745 d3b06b | ...HH... ..H..H.. .H....H. .H.YY.H. .H....H. .Hk..kH. .H....H. | H=f6df9c Y=fff6cf k=2a180a
 lean_kine | 2b2320 473b35 67574e 887668 a99887 | s......s .k....k. .k#..#k. ..k..k.. .k.kk.k. ..nnnn.. ..#..#.. | s=5a4a3c k=3a2f29 #=120d0c n=b58a86
 kine | 8f8a80 b7b2a6 d6d1c5 ebe7dd f8f5ee | h......h bb....bb b.k..k.b ........ ..bb.... ..pppp.. ..k..k.. | h=c0a468 b=6b4a34 k=241a16 p=e0a8a0
-moon_hare | 7c8798 a3aebd c6cfda e1e7ee f5f8fb | .e....e. .p....p. .p....p. .e....e. .k....k. ...nn... ...##... | e=8f9bab p=e7b9c0 k=2b3a5e n=d98f98 #=8f9bab
-selenite | 6e7a92 97a3ba bcc7da dce5f1 f4f8fd | ..ssss.. .s....s. s.k..k.s ........ ..cccc.. c.cccc.c .c.cc.c. | s=3b4a78 k=16204a c=5b6ea8
-tide_eel | 0f1d33 1a3150 284b74 3b6b9c 5b94c4 | ........ ..lll... .l...l.. .l.l..l. .l.ll.l. .kl...l. ..lllll. | l=bfe6ff k=08101e
-mare | 0a090d 141219 201d28 2e2a3a 41394f | m.mm.mm. mmm.mm.. .W....W. .Wr..rW. ........ .wwwwww. .w.ww.w. | m=5a4b78 W=e8e4ee r=e02c3c w=d9cfc0
-pale_enderman | a9a6b4 c4c1cd dad8e0 ecebf0 f9f9fb | ........ ........ ........ PppPPppP ........ ........ ........ | P=7a4ad0 p=c9a2ff
-hermit_crab | 5a2a1c 8a4029 b85a38 da7c4e f2a474 | ..ssss.. .sSssSs. sSssssSs ssssssss .k....k. Cc....cC CC....CC | s=8d8168 S=d2c6a4 k=1a0f0c C=e24a2c c=a83420
 great_hermit | 5d5246 84765f a89a7d c8bb9d e4dac0 | ..rrrr.. .rwwwwr. rwwiiwwr rwiWWiwr rwwiiwwr .rwwwwr. ..rrrr.. | r=7a3c2c w=6a7a86 i=4a90b0 W=e8f6fa
 mill_giant | 5b4632 7a6146 9b7d5c bb9b76 d8bb95 | S......S .S....S. ..SkkS.. ...YY... ..SkkS.. .S....S. S......S | S=f4ecd8 k=2c2018 Y=ffc861
 frog_king | 12301a 1f4c28 2f6e38 47944a 6fba63 | y.yYYy.y yyyyyyyy Yk....kY kk....kk ........ .mmmmmm. ..pppp.. | y=d8a93e Y=ffe69a k=0c160c m=173a1e p=c9e6a0
@@ -119,26 +111,8 @@ victors_general | 5d4630 7d6246 a08060 c2a27e dfc4a2 | .llLLll. lL....Ll .k#..#k
 lord_of_the_vintage | 5a3044 7c4660 a0647e c0869c dba9ba | lglllgll glPglPlg .k....k. ........ .bbbbbb. bPbPbPbb .bbPbbb. | l=4e7a2a g=7fae44 P=8a3fb4 k=1c0c16 b=3a1826
 reveller | 6a4a30 8a6644 ad865e cda77c e6c8a0 | .lPllPl. l.l..l.l .k....k. ..rrrr.. .rrrrrr. ........ ..PPPP.. | l=5b8a34 P=8a3fb4 k=1c120c r=c03a4a
 white_knight | 8b929c adb5be ccd3da e6ebef fafcfd | ..iiii.. .iiiiii. iiiiiiii ikkkkkki iiiiiiii ...oo... ..oooo.. | i=b9c4cf k=14181f o=3f6ad0
-bramble_husk | 2e2818 4a4128 6a5e3c 8b7e55 aba077 | b..b..b. .b.bb.bt t.bb.b.. .k#..#k. b..bb..b .bb..bb. b..bb..b | b=4a2f1e t=c85a4a k=17130a #=e8b84a
-hollow | 3a3326 584e3a 7a6d53 9b8d70 bcae90 | ........ .kk..kk. .kk..kk. ........ ..kkkk.. .kkgkkk. ..kgkk.. | k=0e0b08 g=6fae4a
-blossom_skull | 8a8468 aca688 cbc6aa e4e0c8 f6f3e2 | .P.pp.P. PyP..PyP .P....P. .kk..kk. .kk..kk. ...kk... .k.kk.k. | P=f2a0c0 p=d86a98 y=ffe070 k=2a261c
-fiery_serpent | 4a0e08 7e1a0c b53012 e25a1c fb8e34 | ........ ..ssss.. .s....s. .s.sss.. ..s...s. .k.....s .ssssss. | s=ffe07a k=2a0604
-raven | 0b0c12 141620 20232f 30344a 474d6a | ........ .Yk..kY. ........ ...bb... ..bbbb.. ...bb... .f.ff.f. | Y=e8ecf4 k=000000 b=6a6a72 f=080910
-canopy_weaver | 1e2a14 304220 466030 618046 82a162 | w......w .w#..#w. ..#rr#.. .######. ..#rr#.. .w#..#w. w......w | w=e6eedd #=0f150a r=d8483c
-hedge_mimic | 173015 25491f 37682c 4d883c 6caa52 | f.g..g.f .g....g. .kY..Yk. g......g .kkkkkk. .ktkktk. g......g | f=f2a0c0 g=1c3a18 k=0b1408 Y=f4e070 t=e8ddb8
-dioscurus | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | .hhhhhh. hhghhghh ..k..k.. ...gg... ....g... ..gg.... .g...... | h=d8d2c6 g=d8a440 k=38322a
-hunter | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | hhhhhh.. hh..hhhb .kk...b. .kk..b.g ....g..b ..g...b. .g.....b | h=6b5a48 k=241c16 b=b07a30 g=d8a440
-hound | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | e......e ee....ee .k....k. ..gggg.. ...nn... ..g..... .g....g. | e=c0b8aa k=38322a n=241c16 g=d8a440
-shield_bearer | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | .k....k. ..bbbb.. .bBggBb. bBgWWgBb bBgWWgBb .bBggBb. ..bbbb.. | k=38322a b=8a5e24 B=d8a440 g=f6d984 W=ffffff
-spear_bearer | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | .......G .k..k.GG ......B. ..g..B.. ....B... ..gB.... ..B..... | G=f6d984 B=a87a30 k=38322a g=d8a440
-putto | b08a78 d0a996 ebc7b4 f8dfd0 fff1e8 | .yyyyyy. yYyyyYyy ..k..k.. .p....p. ...mm... W......W WW....WW | y=c89030 Y=f6d070 k=3a2c4a p=f0a090 m=c05850 W=ffffff
-hierophant | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | ..gGGg.. .gGrrGg. .gggggg. ..k..k.. ..wwww.. .rwwwwr. rr.ww.rr | g=b88428 G=f6d984 r=a83240 k=38322a w=ffffff
-acolyte | 9c958a bdb7ac d9d4ca eeebe4 fdfcf9 | .hhhhhh. hh....hh h.k..k.h h......h hh.ff.hh .h.FF.h. .hhwwhh. | h=7a5a8a k=241c2a f=ffb040 F=ffe9a0 w=ffffff
 greater_ophan | 6a4a14 94691e c08f30 e2b752 f8dc88 | ..bbbb.. .bYkkYb. bYb..bYb bk.WW.kb bYb..bYb .bYkkYb. ..bbbb.. | b=7a5214 Y=fff6d0 k=1b3f8a W=ffffff
 seraph | b84a18 dc7426 f4a03c fdc868 fff0b8 | w......w Ww....wW .Ww..wW. ..kWWk.. .Ww..wW. Ww....wW w......w | w=e84a20 W=fff8dc k=4a1408
-heron | 5b6d7c 7b8f9e 9db0bd bfcfd8 dfe9ee | cc...... .ccc.... ..k..... ooo..... OOOOoo.. ........ ..w.w.w. | c=1f2c3a k=0e141a o=c88a30 O=f0bc58 w=f4f8fa
-dew_frog | 1c4a48 2c6a64 429086 62b4a6 90d6c6 | WW....WW Wk....kW ........ .mmmmmm. ..d....d .dD..dD. ..d...d. | W=dff6ee k=0e2422 m=174440 d=a8ecf6 D=ffffff
-rain_jelly | 24507c 3a74a6 5a9ccc 86c2e6 b8e2f6 | ..WW.... .W...... ........ pppppppp .p.pp.p. .p..p.p. p..p..p. | W=ffffff p=d8f4ff
 unicorn_at_bay | 9fa9a8 bcc6c4 d6dedb ebf0ed fbfdfb | ......pq .....pq. ....pP.. r..qp... .r.##... mMr..... mm.r.... | p=fff4d6 P=ceac62 q=a88a48 r=b02a34 #=28202c m=a4b4c2 M=d2dde6
 amanuensis | 5a4436 80624c a8836a c9a58a e4c8ad | .f.f.f.. .f.f.f.f .f.f.f.f ffffff.f ffffffff .kkkkkk. ..QQQQ.. | f=6e503e k=231d33 Q=e9e0c2
 chashmalim | 3c1e08 71400e b0701a e6a634 ffe08a | W......W .W.oo.W. .WoOOoW. .oOwwOo. .WoOOoW. .W.oo.W. W......W | W=fff6cc o=c8641a O=ffb83c w=ffffff
