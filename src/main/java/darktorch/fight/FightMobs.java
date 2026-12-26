@@ -58,6 +58,21 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Argus>> ARGUS = boss("argus", Argus::new, 1.9f, 4.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<RedRider>> RED_RIDER = boss("red_rider", RedRider::new, 1.6f, 3.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<Lilith>> LILITH = boss("lilith", Lilith::new, 0.8f, 1.9f);
+    /** This is only the middle of its face, where nobody can touch it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FaceOfTheDeep>> FACE_OF_THE_DEEP = boss("face_of_the_deep", FaceOfTheDeep::new, 0.5f, 0.5f);
+    /** Its lids and lips, which are the Deep to look at but give back no light; its eyes, and the inside of its mouth. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> DEEP_LID = AbyssBlocks.block("deep_lid", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().sound(net.minecraft.world.level.block.SoundType.GLASS));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<DeepEyeBlock> DEEP_EYE = AbyssBlocks.block("deep_eye", DeepEyeBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_GRAY).strength(-1, 3600000).noLootTable().sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK).lightLevel(s -> s.getValue(DeepEyeBlock.LIT) ? 15 : 0));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> DEEP_FLESH = AbyssBlocks.block("deep_flesh", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY).strength(-1, 3600000).noLootTable().sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK));
+    /** Whatever of its skin has come up off the flat: brows, nose, lips, and lids over the ball of an eye. It's wet, and pale along its edges. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> DEEP_FOLD = AbyssBlocks.block("deep_fold", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().sound(net.minecraft.world.level.block.SoundType.GLASS));
+    /** The ditch round an open eye, which its lashes make a ladder of. The lashes themselves are drawn with the lids. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> DEEP_LASH = AbyssBlocks.block("deep_lash", p -> new net.minecraft.world.level.block.Block(p) {
+        @Override
+        protected net.minecraft.world.level.block.RenderShape getRenderShape(net.minecraft.world.level.block.state.BlockState state) {
+            return net.minecraft.world.level.block.RenderShape.INVISIBLE;
+        }
+    }, p -> p.mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(-1, 3600000).noLootTable().noCollision().noOcclusion().sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK));
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);

@@ -671,6 +671,7 @@ public class Executioner extends Monster {
         }
         shackles.links(scenes == 1 ? LINKS_ONE : LINKS_TWO);
         level.playSound(null, BlockPos.containing(mid), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.4f, 0.5f);
+        p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.executioner.block"));
         act(PINNING);
     }
 
@@ -710,6 +711,9 @@ public class Executioner extends Monster {
                     if (step >= STEPS) {
                         act(RAISING);
                         if (shackles != null) taut(level, 3);
+                        // The last there is to be told: it's over them, and they're still held.
+                        level.playSound(null, blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 3f, 0.5f);
+                        p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.executioner.raises"));
                     }
                 }
             }

@@ -86,6 +86,10 @@ public final class Marks {
     private static final List<Laid> LAID = new ArrayList<>();
 
     static {
+        darktorch.fight.Prop.dives = () -> {
+            var p = Minecraft.getInstance().player;
+            return p != null && !p.onGround() && p.getDeltaMovement().y < -0.62;
+        };
         FightNet.mark = m -> {
             ClientLevel level = Minecraft.getInstance().level;
             if (level != null && LAID.size() < 40) LAID.add(new Laid(level, m));

@@ -16,5 +16,6 @@
   "wipes": 60,
   "leash": 24,
   "forgets": 200,
-  "experience": 250
+  "experience": 250,
+  "days_away": 5
 }

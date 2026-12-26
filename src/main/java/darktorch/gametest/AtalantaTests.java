@@ -7,6 +7,7 @@ import static darktorch.gametest.FightGameTests.ring;
 import darktorch.fight.Atalanta;
 import darktorch.fight.Atalanta.Act;
 import darktorch.fight.FightMobs;
+import darktorch.fight.Lame;
 import java.util.function.BiConsumer;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,6 +82,34 @@ final class AtalantaTests {
             var all = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(b.course(Atalanta.LENGTH), b.course(Atalanta.LENGTH)).inflate(8));
             check(helper, !all.isEmpty(), "with something for it");
             all.forEach(ItemEntity::discard);
+            done(helper, b, p);
+        });
+    }
+
+    /** Whoever she catches is hurt a little and has a leg fewer: no running, no racing, until they have rested. */
+    static void lames(GameTestHelper helper) {
+        int[] since = {0};
+        race(helper, 3, 0.355, new double[0], (b, p) -> {
+            int n = since[0]++;
+            // Nobody plays a player made up for a test, so nothing ticks them either.
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            if (n < Atalanta.SPEAR + 2) return;
+            if (n == Atalanta.SPEAR + 2) check(helper, p.isAlive() && Lame.is(p), "her spear should have had their leg");
+            if (n == Atalanta.SPEAR + 3) {
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.setSprinting(true);
+            }
+            if (n == Atalanta.SPEAR + 6) check(helper, !p.isSprinting(), "there's no running on one leg");
+            if (n < Atalanta.SPEAR + 40) return;
+            // Standing about isn't resting, when there's no camp.
+            if (n < Atalanta.SPEAR + 40 + Lame.RESTS + 10) {
+                check(helper, Lame.is(p), "it mended with no camp near");
+                return;
+            }
+            p.interactOn(b.ribbon(), InteractionHand.MAIN_HAND, Vec3.ZERO);
+            check(helper, b.act() == Act.WAITS, "she'd race somebody lame: " + b.act());
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent(p, false, false));
+            check(helper, !Lame.is(p), "a night's sleep should mend it");
             done(helper, b, p);
         });
     }

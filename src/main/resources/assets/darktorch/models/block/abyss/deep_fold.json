@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "darktorch:block/abyss/deep_fold",
+  "side": "darktorch:block/abyss/deep_fold_side"
+ }
+}

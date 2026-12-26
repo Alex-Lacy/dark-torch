@@ -22,5 +22,6 @@
   "scale": 1,
   "steam": 2,
   "draught_high": 12,
-  "draught_rest": 400
+  "draught_rest": 400,
+  "days_away": 3
 }

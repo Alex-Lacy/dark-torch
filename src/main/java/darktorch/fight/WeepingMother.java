@@ -864,7 +864,10 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             return;
         }
         given = true;
-        // One last drop, small and pale.
+        // One last drop, small and pale: the Tear itself, if it's still to be found in this world, and what others have left her if it isn't.
+        Vec3 falls = home.add(0, 1, 5);
+        if (darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.MOTHERS_TEAR.get())) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, falls.x, falls.y, falls.z, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.MOTHERS_TEAR.get()), 0, 0, 0));
+        else spills(level, "binah_mausoleum", falls, 2);
         cry(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 4, 0.7f);
         level.sendParticles(ParticleTypes.END_ROD, home.x, home.y + 6, home.z + 5, 40, 0.1, 3, 0.1, 0.01);
         if (homes() == 14 && children.stream().noneMatch(c -> c.mended)) {

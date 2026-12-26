@@ -30,8 +30,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 public final class Tithes {
     private Tithes() {}
 
-    /** One offering per player, per palace, every 3 real days. */
-    static final long WAIT = 3L * 24 * 60 * 60 * 1000;
+    /** One offering per player, per palace, every 5 real days. */
+    static final long WAIT = 5L * 24 * 60 * 60 * 1000;
     public static final ResourceKey<LootTable> HOARD = ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/king_hoard"));
 
     /** Presses Offer: everything in the Coffer's screen goes, and the King answers by its worth. */

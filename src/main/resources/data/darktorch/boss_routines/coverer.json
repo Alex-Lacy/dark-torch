@@ -15,5 +15,6 @@
   "caught": 900,
   "leash": 26,
   "forgets": 300,
-  "experience": 300
+  "experience": 300,
+  "days_away": 1
 }

@@ -11,5 +11,6 @@
   "pen": 3,
   "ink": 80,
   "forgets": 200,
-  "experience": 400
+  "experience": 400,
+  "days_away": 3
 }

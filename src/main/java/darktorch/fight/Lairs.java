@@ -33,12 +33,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Where the later bosses wait. Each has some of one kind of island for its own, always the same ones in a world, and stands there whenever
- * somebody comes near. Beaten, it's away for three real days.
+ * somebody comes near. Beaten, it's away for some real days: its numbers say how many, by how rare it is and what it gives.
  */
 public final class Lairs {
     private Lairs() {}
 
-    private static final long AWAY = 3 * 24 * 60 * 60 * 1000L;
     private static final double COMES = 72;
 
     /** Where on an island it stands, or null if it can't. */
@@ -135,8 +134,13 @@ public final class Lairs {
     }
 
     /** It has been beaten, and won't be back for a while. */
-    static void beaten(ServerLevel level, String key) {
-        Ledger.of(level).gone(key, System.currentTimeMillis() + AWAY);
+    static void beaten(ServerLevel level, String key, double days) {
+        Ledger.of(level).gone(key, System.currentTimeMillis() + (long) (days * 24 * 60 * 60 * 1000));
+    }
+
+    /** How many real days it is until one comes back, for the tests. */
+    public static double away(ServerLevel level, String key) {
+        return Math.max(0, Ledger.of(level).get(key) - System.currentTimeMillis()) / (24 * 60 * 60 * 1000.0);
     }
 
     /** The islands round a place in the world, each where it stands in the world: the map itself gives them in the shared coordinates. */
@@ -166,6 +170,9 @@ public final class Lairs {
             // He's in a living city's crypt, once its three lamps are lit.
             if (slab == AbyssMap.TIFERET && !p.isSpectator() && Nights.crypt(level, p.position()) instanceof darktorch.abyss.Hearts.Heart h) wakes(level, "wrestler/" + Long.toHexString(h.key()), FightMobs.WRESTLER, Nights.pillow(h), Nights.yaw(h));
             if (slab == AbyssMap.MALKUTH && !p.isSpectator()) pits(level, p);
+            // The Deep's own face, if there's one here. It has to be there before anybody has come down to it.
+            if (slab == AbyssMap.DAAT && !p.isSpectator() && p.getY() < darktorch.abyss.Daat.DEEP_Y + 160) for (darktorch.abyss.Faces.Face f : darktorch.abyss.Faces.near(AbyssLight.map(level), v.x, v.z, COMES + 40))
+                wakes(level, "face_of_the_deep/" + Long.toHexString(f.hash()), FightMobs.FACE_OF_THE_DEEP, new Vec3(Slabs.realX(AbyssMap.DAAT, f.x()) + 0.5, darktorch.abyss.Daat.DEEP_Y + 1, Slabs.realZ(AbyssMap.DAAT, f.z()) + 0.5), 0);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : about(AbyssLight.map(level), slab, p.position(), COMES, 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);

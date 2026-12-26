@@ -15,5 +15,6 @@
   "blown": 60,
   "belly": 40,
   "pace": 0.7,
-  "wide": 5
+  "wide": 5,
+  "days_away": 3
 }

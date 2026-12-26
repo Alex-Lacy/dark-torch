@@ -45,6 +45,7 @@
     "client.LevelRendererMixin",
     "client.SoundBufferLibraryMixin",
     "client.ClickedOutsideMixin",
+    "client.HumanoidModelMixin",
     "client.ModelBlockRendererMixin",
     "client.sodium.LevelSliceMixin",
     "client.sodium.BlockRendererMixin"

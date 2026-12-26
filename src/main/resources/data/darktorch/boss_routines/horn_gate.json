@@ -12,5 +12,6 @@
   "shuts_rest": 900,
   "leash": 44,
   "forgets": 200,
-  "experience": 400
+  "experience": 400,
+  "days_away": 3
 }
