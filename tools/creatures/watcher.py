@@ -11,20 +11,31 @@ DARK = hexes('171513 231f1c 322d29 443e38')
 GOLD = hexes('b98a3a e6bb62 ffdf96')
 
 
+ALL_OF_IT = DARK + ASH
+
+
 def ash(base=4.6, bed=1.0, rough=1.0):
-    """Ash as it settled: thin beds one on another, none quite level, with a crumbled edge here and there."""
+    """Ash as it settled: pale where it lay down, on whatever faces up and a little way over each edge, and all but black underneath."""
     def at(p):
+        n = p.noise(p.X, p.Y, p.Z, 3)
+        if p.face == 'top': return pick(ASH, base + 1.4 + rough * (.6 * n + p.r.uniform(-.35, .35)))
+        if p.face == 'bottom': return pick(DARK, .6 + n)
+        # It has crept down over the edge, further in one place than in the next.
+        over = 1.2 + 1.1 * p.noise(p.X * 1.7, 0, p.Z * 1.7, 2)
+        if p.y < over and p.h > 1 or p.h == 1: return pick(ASH, base - .3 + .4 * n - .9 * (p.y > 0))
         lies = p.Y + 1.3 * p.noise(p.X, 5, p.Z, 7)
-        t = base + p.light * (1.3 if p.face == 'top' else .9) + bed * (.9 * math.sin(lies * 1.9) + .5 * math.sin(lies * .83 + 1)) * (p.face not in ('top', 'bottom')) + rough * (.6 * p.noise(p.X, p.Y, p.Z, 3) + p.r.uniform(-.35, .35))
-        if p.noise(p.X * 1.4, p.Y * 2.2, p.Z * 1.4 + 30, 2) > .6: t -= 1.8 * rough
-        return pick(ASH, t)
+        t = 1.3 + .8 * p.light + bed * (.8 * math.sin(lies * 1.9) + .4 * math.sin(lies * .83 + 1)) + .35 * (base - 4) + rough * (.7 * n + p.r.uniform(-.35, .35))
+        if p.noise(p.X * 1.4, p.Y * 2.2, p.Z * 1.4 + 30, 2) > .72: t += 2.6
+        return pick(ALL_OF_IT, t)
     return at
 
 
 def smooth_ash(p):
-    """Where nothing has ever disturbed it."""
+    """Where nothing has ever disturbed it. It thins toward the chin, and there's nothing under it."""
+    if p.face == 'bottom': return pick(DARK, .8)
+    down = max(0, p.Y + 6) / 9 if p.face != 'top' else 0
     d = math.hypot((p.x + .5) / p.w - .42, (p.y + .5) / p.h - .3)
-    return pick(ASH, 7 + .7 * p.light - 1.7 * d + .35 * p.noise(p.X, p.Y, p.Z, 4))
+    return pick(ALL_OF_IT, 10.8 + .7 * p.light - 1.5 * d - 7.5 * min(1, down) ** 2.2 + .35 * p.noise(p.X, p.Y, p.Z, 4))
 
 
 def hollow(p):
@@ -40,7 +51,7 @@ def runs(base=4.4, off=.45):
         long = 1 - off * (.5 + .5 * p.noise(i * 1.7, 0, p.box['n'], 1))
         down = p.y / max(1, p.h - 1)
         if down > long or down > .5 * long and p.r.random() < .42 * (down / long - .5) * 2: return None
-        return pick(ASH, base + 1.1 * p.noise(i * 1.3, p.Y * .12, p.box['n'], 1) + .5 * math.sin(p.Y * .8 + i) - 1.9 * down ** 1.4 + p.r.uniform(-.3, .3))
+        return pick(ALL_OF_IT, base + 3.6 + 1.2 * p.noise(i * 1.3, p.Y * .12, p.box['n'], 1) + .5 * math.sin(p.Y * .8 + i) - 6.6 * down ** .6 + p.r.uniform(-.3, .3))
     return at
 
 
@@ -66,8 +77,9 @@ s.part('neck', 'shoulders', (0, -3, -.4), (-1, -5, -1, 2, 6, 2, ash(3.4)), rot=(
 s.part('head', 'neck', (0, -4.6, -.4), (-2.5, -8, -2.6, 5, 7, 6, smooth_ash), (-2, -9.2, -3.1, 4, 11, 6, smooth_ash), (-1.5, -7.4, -3.5, 3, 7, 1, smooth_ash), (-1.5, 1, -2.7, 3, 2, 4, smooth_ash), (-1.5, -10, -1.8, 3, 1, 4, ash(6.6, bed=0)), rot=(-14, 0, 0))
 s.part('ring', 'head', (.6, -5.4, 4.6), rot=(-14, 0, 13))
 ALL, GONE = 20, 6
+BENT = {ALL - GONE - 1: (1.1, -.5, 14), ALL - GONE - 2: (.3, 0, 5)}
 for k in range(ALL):
-    s.part(f'gap{k - ALL + GONE}' if k >= ALL - GONE else f'ring{k}', 'ring', (0, 0, 0), (-1.5, -8.6, -.5, 3, 2, 1, ringed), rot=(0, 0, 58 + 360 * k / ALL))
+    s.part(f'gap{k - ALL + GONE}' if k >= ALL - GONE else f'ring{k}', 'ring', (*BENT.get(k, (0, 0))[:2], 0), (-1.5, -8.6, -.5, 3 if k else 2, 2 if k else 1, 1, ringed), rot=(0, 0, 122 + 360 * k / ALL + BENT.get(k, (0, 0, 0))[2]))
 
 UP, LOW, THIGH, SHIN = 17, 18, 15, 15
 # Whose they were: how wide, how long, how far round it's turned, how far forward it lies.
@@ -133,7 +145,7 @@ pose('STEP_RIGHT', at(8, 31, 30, (-58, -6, 0), (.5, -1, -.3)), at(-6.4, 42, 31, 
 pose('TAKE', at(6.4, 33, 19, (-62, 24, 0), (.45, -1, -.2)), at(-6.4, 33.6, 19.6, (-62, -24, 0), (-.45, -1, -.2)), (at(2.6, 3, 1), at(-2.6, 3, -1)), up=32, body=(5, 0, 0), trunk=(9, 0, 0), shoulders=(14, 0, 0), neck=(30, 0, 0), head=(-6, 0, 9), curl=(12, 12), wide=1.8)
 CR = dict(neck=(-20, 0, 0), falls=4, short=.55)
 pose('CRAWL', at(13, 4.6, 26, (-82, -8, 0), (.5, 1, -.2)), at(-14, 4.6, 14, (-82, 10, 0), (-.5, 1, -.2)), (at(9, 3, -15, (0, -20, 0), (1, .9, .4)), at(-11, 3, -5, (0, 28, 0), (-1, .9, .4))), up=13.5, ahead=-5, body=(76, 0, 4), trunk=(6, 4, 0), shoulders=(6, 4, 0), head=(-62, 6, 16), curl=(4, 4), wide=2.2, **CR)
-pose('REACH', at(6, 3.6, 47, (-84, -4, 0), (.7, 1, 0)), at(-7, 3.6, 49, (-84, 5, 0), (-.7, 1, 0)), (at(10, 3, -14, (0, -24, 0), (1, .9, .2)), at(-9, 3, -20, (0, 14, 0), (-1, .9, .2))), up=11.5, ahead=-2, body=(84, 0, 0), trunk=(4, 0, 0), shoulders=(6, 0, 0), head=(-66, 0, -9), curl=(2, 2), wide=2.6, **CR)
+pose('REACH', at(10, 3.6, 49, (-84, -10, 0), (.9, .35, 0)), at(-15, 3.6, 44, (-84, 16, 0), (-.9, .35, 0)), (at(17, 3, -17, (0, -40, 0), (1, .35, .5)), at(-13, 3, -25, (0, 24, 0), (-1, .3, .3))), up=8.6, ahead=-2, body=(87, 0, 0), trunk=(2, 0, 0), shoulders=(2, 0, 0), head=(-60, 0, -9), curl=(2, 2), wide=2.6, **(CR | {'short': .35}))
 pose('SIT', at(4.6, 20.4, 12, (-64, 0, 8), (.7, -.2, -1)), at(-10.6, 10.6, 6, (-4, 0, -4), (-.3, 0, -1)), (at(3.4, 3, 13), at(-3.8, 3, 11.5)), up=19.2, ahead=-3, body=(3, 0, 0), trunk=(5, 0, 0), shoulders=(7, 0, 0), neck=(18, 0, 0), head=(2, 0, 6), curl=(22, 8), falls=0)
 pose('FALL', at(10, 5, 24, (-78, -10, 0), (.8, .5, 0)), at(-15, 5.4, 8, (-70, 40, 0), (-1, .1, .3)), (at(6, 5, -14, (70, 0, 0), (.6, 0, 1)), at(-7, 5, -12, (70, 0, 0), (-.6, 0, 1))), up=10, ahead=-7, body=(34, 0, 7), trunk=(20, 0, 5), shoulders=(14, 0, 6), neck=(34, 0, 0), head=(16, 0, 16), curl=(4, 4), heap=1, short=.4)
 MADE = [s]

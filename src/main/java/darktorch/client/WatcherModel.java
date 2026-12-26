@@ -91,84 +91,84 @@ public class WatcherModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0.6F, -5.4F, 4.6F, -0.24435F, 0F, 0.22689F));
         ring.addOrReplaceChild("ring0",
                 CubeListBuilder.create()
-                        .texOffs(84, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 1.0123F));
+                        .texOffs(112, 125).addBox(-1.5F, -8.6F, -0.5F, 2F, 1F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 2.1293F));
         ring.addOrReplaceChild("ring1",
                 CubeListBuilder.create()
-                        .texOffs(92, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 1.3265F));
+                        .texOffs(84, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 2.4435F));
         ring.addOrReplaceChild("ring2",
                 CubeListBuilder.create()
-                        .texOffs(100, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 1.6406F));
+                        .texOffs(92, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 2.7576F));
         ring.addOrReplaceChild("ring3",
                 CubeListBuilder.create()
-                        .texOffs(108, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 1.9548F));
+                        .texOffs(100, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 3.0718F));
         ring.addOrReplaceChild("ring4",
                 CubeListBuilder.create()
-                        .texOffs(116, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 2.2689F));
+                        .texOffs(108, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 3.3859F));
         ring.addOrReplaceChild("ring5",
                 CubeListBuilder.create()
-                        .texOffs(0, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 2.5831F));
+                        .texOffs(116, 120).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 3.7001F));
         ring.addOrReplaceChild("ring6",
                 CubeListBuilder.create()
-                        .texOffs(8, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 2.8972F));
+                        .texOffs(0, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.0143F));
         ring.addOrReplaceChild("ring7",
                 CubeListBuilder.create()
-                        .texOffs(16, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 3.2114F));
+                        .texOffs(8, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.3284F));
         ring.addOrReplaceChild("ring8",
                 CubeListBuilder.create()
-                        .texOffs(24, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 3.5256F));
+                        .texOffs(16, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.6426F));
         ring.addOrReplaceChild("ring9",
                 CubeListBuilder.create()
-                        .texOffs(32, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 3.8397F));
+                        .texOffs(24, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.9567F));
         ring.addOrReplaceChild("ring10",
                 CubeListBuilder.create()
-                        .texOffs(40, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.1539F));
+                        .texOffs(32, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 5.2709F));
         ring.addOrReplaceChild("ring11",
                 CubeListBuilder.create()
-                        .texOffs(48, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.468F));
+                        .texOffs(40, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 5.5851F));
         ring.addOrReplaceChild("ring12",
                 CubeListBuilder.create()
-                        .texOffs(56, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 4.7822F));
+                        .texOffs(48, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0.3F, 0F, 0F, 0F, 0F, 5.9865F));
         ring.addOrReplaceChild("ring13",
                 CubeListBuilder.create()
-                        .texOffs(64, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 5.0964F));
+                        .texOffs(56, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(1.1F, -0.5F, 0F, 0F, 0F, 6.4577F));
         ring.addOrReplaceChild("gap0",
                 CubeListBuilder.create()
-                        .texOffs(72, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 5.4105F));
+                        .texOffs(64, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 6.5275F));
         ring.addOrReplaceChild("gap1",
                 CubeListBuilder.create()
-                        .texOffs(80, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 5.7247F));
+                        .texOffs(72, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 6.8417F));
         ring.addOrReplaceChild("gap2",
                 CubeListBuilder.create()
-                        .texOffs(88, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 6.0388F));
+                        .texOffs(80, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 7.1558F));
         ring.addOrReplaceChild("gap3",
                 CubeListBuilder.create()
-                        .texOffs(96, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 6.353F));
+                        .texOffs(88, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 7.47F));
         ring.addOrReplaceChild("gap4",
                 CubeListBuilder.create()
-                        .texOffs(104, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 6.6672F));
+                        .texOffs(96, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 7.7842F));
         ring.addOrReplaceChild("gap5",
                 CubeListBuilder.create()
-                        .texOffs(112, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 6.9813F));
+                        .texOffs(104, 125).addBox(-1.5F, -8.6F, -0.5F, 3F, 2F, 1F),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 8.0983F));
         PartDefinition leftArm = shoulders.addOrReplaceChild("left_arm",
                 CubeListBuilder.create()
                         .texOffs(80, 82).addBox(-1.5F, -1F, -1.5F, 3F, 7F, 3F)
