@@ -19,6 +19,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -209,7 +212,11 @@ public final class Watcher extends Fight<Watcher.Act> {
             Prop s = shards.get(k);
             // A shard has a little light in it while it's by, and a good deal once it's where a blow would show it.
             double off = s.position().subtract(position()).horizontalDistance();
-            if (whole(s)) s.state(act() == Act.WAITS || act() == Act.SHOWS || off > number("hums", 8) ? 0 : off > number("light", 5) - 0.4 ? 3 : 4);
+            if (whole(s) && free > 0 && act() == Act.FOLLOWS && held <= 0 && off < number("light", 5) - 0.6) {
+                // The first few ring for them, as one did when it came.
+                free--;
+                rings(level, s);
+            } else if (whole(s)) s.state(act() == Act.WAITS || act() == Act.SHOWS || off > number("hums", 8) ? 0 : off > number("light", 5) - 0.4 ? 3 : 4);
             else if (s.state() == 1) {
                 if (--s.until <= 0) s.state(2).until = s.count;
             } else if (--s.until <= 0 && !tired.contains(k)) s.state(0);
@@ -287,6 +294,13 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
         shines(level);
         reflects(level);
+        nears(level, p);
+    }
+
+    private void rings(ServerLevel level, Prop shard) {
+        shard.state(1).until = ticks("lit", 80);
+        shard.count = ticks("wasted", 100);
+        level.playSound(null, shard.getX(), shard.getY() + 2, shard.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6f);
     }
 
     /** Whether a shard has a ring in it. */
@@ -331,6 +345,8 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     private int showing, went;
     private boolean shownOnce, learned;
+    /** How many shards will still ring without being struck. */
+    private int free;
 
     /** It comes up to the throne, is shown by one shard on its way, and stands in the last pool until they get up. */
     private void shows(ServerLevel level) {
@@ -376,6 +392,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         join(p);
         if (act() == Act.WAITS) setPos(first(COMES_Z - FOOT_Z));
         touches = 0;
+        free = ticks("free", 3);
         reachCd = 100;
         hungry = showing = 0;
         spared = 120;
@@ -486,7 +503,6 @@ public final class Watcher extends Fight<Watcher.Act> {
         double gap = head() - walked, means = least(behind());
         if (held > 0 && gap < number("lead", 14)) return;
         held = 0;
-        if (gap < 7) nears(level, p, gap);
         double by = gap > means ? Math.max(pace * 1.25, 0.3) : pace > 0.04 ? pace * 0.8 : gap > least(8 - impatient()) ? 0.2 : 0;
         // It doesn't stand about where it can be seen, and once it's on its hands it doesn't wait for anybody.
         if (by == 0 && (in(position()) || in(along(walked + 0.6)))) by = 0.16;
@@ -504,13 +520,25 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
     }
 
-    /** It's nearly on them. There's ash coming down before their eyes, more the nearer it is, and its breath behind them. */
-    private void nears(ServerLevel level, ServerPlayer p, double gap) {
-        if (tickCount % 3 == 0) {
-            Vec3 at = p.getEyePosition().add(p.getKnownMovement().scale(4)).add(p.getLookAngle().scale(1.6));
-            level.sendParticles(p, new BlockParticleOption(ParticleTypes.FALLING_DUST, AbyssBlocks.PACKED_ASH.get().defaultBlockState()), false, true, at.x, at.y + 0.5, at.z, 1 + (int) (7 - gap), 0.9, 0.3, 0.9, 0);
-        }
-        if (tickCount % 24 == 0) level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.SCULK_CATALYST_BLOOM, net.minecraft.sounds.SoundSource.HOSTILE, 1.2f, 0.5f);
+    /** Who it follows, and how near it is to them, out of a hundred. */
+    private static final EntityDataAccessor<Integer> WHOM = SynchedEntityData.defineId(Watcher.class, EntityDataSerializers.INT), NEAR = SynchedEntityData.defineId(Watcher.class, EntityDataSerializers.INT);
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(WHOM, 0).define(NEAR, 0);
+    }
+
+    public float near(Player p) {
+        return entityData.get(WHOM) == p.getId() ? entityData.get(NEAR) / 100f : 0;
+    }
+
+    /** It's nearly on them. The light goes at the edges of what they see, and its breath is behind them. */
+    private void nears(ServerLevel level, ServerPlayer p) {
+        double gap = head() - walked, near = act() == Act.TAKES ? 1 : act() != Act.FOLLOWS || held > 0 ? 0 : Mth.clamp((10 - gap) / 7, 0, 1);
+        entityData.set(WHOM, p.getId());
+        entityData.set(NEAR, (int) (near * 100));
+        if (near > 0.3 && act() == Act.FOLLOWS && tickCount % 24 == 0) level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.SCULK_CATALYST_BLOOM, net.minecraft.sounds.SoundSource.HOSTILE, 1.2f, 0.5f);
     }
 
     /** So much further along, treading in every step of theirs that it comes to. */
@@ -604,9 +632,10 @@ public final class Watcher extends Fight<Watcher.Act> {
         p.teleportTo(home.x, home.y + 0.1, home.z + COMES_Z);
         p.setHealth(p.getMaxHealth());
         p.fallDistance = 0;
-        away(level, number("lost_minutes", 1) / 1440);
+        p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.watcher.lost"));
         for (ServerPlayer q : fighters(level)) leave(q);
-        discard();
+        // It goes back to where it waits, and they may sit again when they like.
+        alone(level);
     }
 
     // ---- What shows it ----
@@ -620,9 +649,8 @@ public final class Watcher extends Fight<Watcher.Act> {
                 return false;
             }
             join(p);
-            what.state(1).until = ticks("lit", 60);
-            what.count = ticks("wasted", 100);
-            level.playSound(null, what.getX(), what.getY() + 2, what.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6f);
+            free = 0;
+            rings(level, what);
             return true;
         }
         if (what != image || image == null) return false;
@@ -700,7 +728,7 @@ public final class Watcher extends Fight<Watcher.Act> {
             image = null;
             return;
         }
-        if (image == null) image = Prop.put(level, this, "image", position().add(0, -0.3, 0), getYRot(), 2.2, 0.5);
+        if (image == null) image = Prop.put(level, this, "image", position().add(0, -0.3, 0), getYRot(), 4.4, 0.5);
         image.setPos(position().add(0, -0.3, 0));
         image.setYRot(getYRot());
         image.state(form() == 1 ? 1 : 0);
@@ -943,6 +971,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     protected void alone(ServerLevel level) {
         clears(level);
         sitter = sitting = null;
+        entityData.set(NEAR, 0);
         walked = touches = held = spared = hungry = showing = went = 0;
         shownOnce = learned = wore = returning = false;
         struckIn = -1;
@@ -1017,6 +1046,7 @@ public final class Watcher extends Fight<Watcher.Act> {
                 if (p != null) takes(level, p);
             }
             case "REACHES" -> reachCd = 0;
+            case "TAUGHT" -> free = 0;
             case "CAUGHT" -> {
                 shown = 60;
                 act(Act.CAUGHT);

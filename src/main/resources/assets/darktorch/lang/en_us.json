@@ -105,6 +105,7 @@
   "block.darktorch.essence_condenser": "Essence Condenser",
   "block.darktorch.blasphemous_soil": "Blasphemous Soil",
   "entity.darktorch.abaddon": "Abaddon, the Fallen Ophanim",
+  "message.darktorch.watcher.lost": "It has taken what it came for. The throne is empty again.",
   "message.darktorch.condenser_needs": "The condenser takes %s %s at once",
   "message.darktorch.abaddon_grounds": "Nothing flies before Abaddon",
   "tooltip.darktorch.universal_essence": "The world, condensed.",

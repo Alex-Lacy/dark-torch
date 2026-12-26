@@ -76,7 +76,10 @@ final class WatcherTests {
             if (t < 1) return;
             // Round the middle shard, wide enough that they never meet it.
             round(b, p, 0, 2, 4.6, t);
-            if (t == 1) b.begins(helper.getLevel());
+            if (t == 1) {
+                b.begins(helper.getLevel());
+                b.does("TAUGHT");
+            }
             if (t < 2) return;
             if (t < 500) check(helper, b.touches() == 0, "it caught somebody who never crossed its way, at " + t);
             if (rung[0] == 0) {
@@ -113,7 +116,10 @@ final class WatcherTests {
             if (t < 1) return;
             if (t < 130) at(b, p, -14 + t * 0.2, 7);
             else round(b, p, 11.8 - 2, 7, 2, t - 130);
-            if (t == 1) b.begins(helper.getLevel());
+            if (t == 1) {
+                b.begins(helper.getLevel());
+                b.does("TAUGHT");
+            }
             if (t == 129) gap[0] = b.gap();
             if (t < 180) return;
             check(helper, gap[0] > 12, "it should have been a good way behind: " + gap[0]);
@@ -138,7 +144,7 @@ final class WatcherTests {
                 if (t < 350) check(helper, b.act() == Act.TAKES && b.seen() && b.touches() == t / 70 && Math.abs(p.getMaxHealth() - (had[0] - 4 * b.touches())) < 0.01, "each costs two hearts: " + b.touches() + " " + p.getMaxHealth());
             }
             if (t < 350 + Watcher.HOLDS + 14) return;
-            check(helper, b.isRemoved(), "five is all there is");
+            check(helper, b.act() == Act.WAITS && b.left() == 1, "five is all there is: " + b.act());
             check(helper, p.getMaxHealth() == had[0], "they have it all back: " + p.getMaxHealth());
             done(helper, b, p);
         });
