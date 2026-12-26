@@ -39,20 +39,32 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(88, 50).addBox(-2.8F, -4.4F, -3.6F, 6F, 5F, 6F)
                         .texOffs(0, 63).addBox(-2F, -3F, -8F, 4F, 4F, 5F)
-                        .texOffs(0, 72).addBox(-1.6F, -2.6F, -9.4F, 3F, 3F, 2F),
+                        .texOffs(118, 63).addBox(-1.6F, -2.6F, -9.4F, 3F, 3F, 2F),
                 PartPose.offsetAndRotation(0F, -4.4F, -0.6F, -0.59341F, 0F, 0F));
+        head.addOrReplaceChild("eye_left",
+                CubeListBuilder.create()
+                        .texOffs(58, 72).addBox(-0.6F, -0.7F, -1F, 1F, 1F, 2F),
+                PartPose.offset(2.5F, -2.8F, -3F));
+        head.addOrReplaceChild("eye_right",
+                CubeListBuilder.create()
+                        .texOffs(64, 72).addBox(-0.6F, -0.7F, -1F, 1F, 1F, 2F),
+                PartPose.offset(-2.5F, -2.8F, -3F));
+        neck.addOrReplaceChild("maw",
+                CubeListBuilder.create()
+                        .texOffs(112, 50).addBox(-2.3F, -3.6F, -0.4F, 5F, 7F, 1F),
+                PartPose.offset(0F, -0.6F, -2.9F));
         head.addOrReplaceChild("jaw",
                 CubeListBuilder.create()
                         .texOffs(18, 63).addBox(-1.6F, 0F, -6F, 3F, 2F, 6F)
-                        .texOffs(36, 63).addBox(-1.2F, 1.4F, -5.6F, 2F, 5F, 2F),
+                        .texOffs(52, 63).addBox(-1.2F, 1.4F, -5.6F, 2F, 5F, 2F),
                 PartPose.offset(0F, 1F, -2.4F));
         PartDefinition hornLeft = head.addOrReplaceChild("horn_left",
                 CubeListBuilder.create()
-                        .texOffs(44, 63).addBox(-0.9F, -3.4F, -1F, 2F, 4F, 2F),
+                        .texOffs(60, 63).addBox(-0.9F, -3.4F, -1F, 2F, 4F, 2F),
                 PartPose.offsetAndRotation(1.6F, -4F, -1F, -0.45379F, 0F, 0.38397F));
         PartDefinition hornBLeft = hornLeft.addOrReplaceChild("horn_b_left",
                 CubeListBuilder.create()
-                        .texOffs(52, 63).addBox(-0.8F, -4F, -0.9F, 2F, 4F, 2F),
+                        .texOffs(68, 63).addBox(-0.8F, -4F, -0.9F, 2F, 4F, 2F),
                 PartPose.offsetAndRotation(0F, -3F, 0.4F, -0.69813F, 0F, 0.20944F));
         hornBLeft.addOrReplaceChild("horn_c_left",
                 CubeListBuilder.create()
@@ -60,7 +72,7 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.62832F, 0F, 0.34907F));
         head.addOrReplaceChild("ear_left",
                 CubeListBuilder.create()
-                        .texOffs(42, 72).addBox(-0.4F, -0.8F, -0.8F, 4F, 2F, 1F),
+                        .texOffs(70, 72).addBox(-0.4F, -0.8F, -0.8F, 4F, 2F, 1F),
                 PartPose.offsetAndRotation(2.6F, -2.6F, 1F, 0F, -0.27925F, 0.38397F));
         PartDefinition armLeft = chest.addOrReplaceChild("arm_left",
                 CubeListBuilder.create()
@@ -74,9 +86,9 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 9.6F, 0F));
         foreLeft.addOrReplaceChild("hand_left",
                 CubeListBuilder.create()
-                        .texOffs(60, 63).addBox(-1.4F, -0.4F, -1.8F, 3F, 3F, 3F)
-                        .texOffs(10, 72).addBox(-1.5F, 1.4F, -4F, 1F, 2F, 3F)
-                        .texOffs(18, 72).addBox(0.3F, 1.4F, -4F, 1F, 2F, 3F),
+                        .texOffs(76, 63).addBox(-1.4F, -0.4F, -1.8F, 3F, 3F, 3F)
+                        .texOffs(26, 72).addBox(-1.5F, 1.4F, -4F, 1F, 2F, 3F)
+                        .texOffs(34, 72).addBox(0.3F, 1.4F, -4F, 1F, 2F, 3F),
                 PartPose.offset(0F, 9.8F, 0F));
         PartDefinition thighLeft = body.addOrReplaceChild("thigh_left",
                 CubeListBuilder.create()
@@ -90,15 +102,15 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
         shinLeft.addOrReplaceChild("cannon_left",
                 CubeListBuilder.create()
                         .texOffs(118, 20).addBox(-1.1F, -0.8F, -1.1F, 2F, 6F, 2F)
-                        .texOffs(72, 63).addBox(-1.4F, 4.8F, -2F, 3F, 2F, 4F),
+                        .texOffs(88, 63).addBox(-1.4F, 4.8F, -2F, 3F, 2F, 4F),
                 PartPose.offset(0F, 7F, 0F));
         PartDefinition hornRight = head.addOrReplaceChild("horn_right",
                 CubeListBuilder.create()
-                        .texOffs(86, 63).addBox(-0.9F, -3.4F, -1F, 2F, 4F, 2F),
+                        .texOffs(102, 63).addBox(-0.9F, -3.4F, -1F, 2F, 4F, 2F),
                 PartPose.offsetAndRotation(-1.6F, -4F, -1F, -0.45379F, 0F, -0.38397F));
         PartDefinition hornBRight = hornRight.addOrReplaceChild("horn_b_right",
                 CubeListBuilder.create()
-                        .texOffs(94, 63).addBox(-0.8F, -4F, -0.9F, 2F, 4F, 2F),
+                        .texOffs(110, 63).addBox(-0.8F, -4F, -0.9F, 2F, 4F, 2F),
                 PartPose.offsetAndRotation(0F, -3F, 0.4F, -0.69813F, 0F, -0.20944F));
         hornBRight.addOrReplaceChild("horn_c_right",
                 CubeListBuilder.create()
@@ -106,7 +118,7 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.62832F, 0F, -0.34907F));
         head.addOrReplaceChild("ear_right",
                 CubeListBuilder.create()
-                        .texOffs(52, 72).addBox(-4F, -0.8F, -0.8F, 4F, 2F, 1F),
+                        .texOffs(80, 72).addBox(-4F, -0.8F, -0.8F, 4F, 2F, 1F),
                 PartPose.offsetAndRotation(-2.6F, -2.6F, 1F, 0F, 0.27925F, -0.38397F));
         PartDefinition armRight = chest.addOrReplaceChild("arm_right",
                 CubeListBuilder.create()
@@ -120,9 +132,9 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 9.6F, 0F));
         foreRight.addOrReplaceChild("hand_right",
                 CubeListBuilder.create()
-                        .texOffs(102, 63).addBox(-1.4F, -0.4F, -1.8F, 3F, 3F, 3F)
-                        .texOffs(26, 72).addBox(-1.5F, 1.4F, -4F, 1F, 2F, 3F)
-                        .texOffs(34, 72).addBox(0.3F, 1.4F, -4F, 1F, 2F, 3F),
+                        .texOffs(0, 72).addBox(-1.4F, -0.4F, -1.8F, 3F, 3F, 3F)
+                        .texOffs(42, 72).addBox(-1.5F, 1.4F, -4F, 1F, 2F, 3F)
+                        .texOffs(50, 72).addBox(0.3F, 1.4F, -4F, 1F, 2F, 3F),
                 PartPose.offset(0F, 9.8F, 0F));
         PartDefinition thighRight = body.addOrReplaceChild("thigh_right",
                 CubeListBuilder.create()
@@ -135,12 +147,12 @@ public class HairyOneModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 7.6F, 0F));
         shinRight.addOrReplaceChild("cannon_right",
                 CubeListBuilder.create()
-                        .texOffs(112, 50).addBox(-1.1F, -0.8F, -1.1F, 2F, 6F, 2F)
-                        .texOffs(114, 63).addBox(-1.4F, 4.8F, -2F, 3F, 2F, 4F),
+                        .texOffs(36, 63).addBox(-1.1F, -0.8F, -1.1F, 2F, 6F, 2F)
+                        .texOffs(12, 72).addBox(-1.4F, 4.8F, -2F, 3F, 2F, 4F),
                 PartPose.offset(0F, 7F, 0F));
         body.addOrReplaceChild("tail",
                 CubeListBuilder.create()
-                        .texOffs(120, 50).addBox(-1F, 0F, -0.4F, 2F, 6F, 2F),
+                        .texOffs(44, 63).addBox(-1F, 0F, -0.4F, 2F, 6F, 2F),
                 PartPose.offsetAndRotation(0F, -2F, 3F, 0.62832F, 0F, 0F));
         return LayerDefinition.create(mesh, 128, 128);
     }
