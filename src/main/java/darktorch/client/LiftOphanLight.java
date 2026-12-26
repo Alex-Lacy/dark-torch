@@ -65,7 +65,7 @@ public final class LiftOphanLight {
             }
             for (int i = 0; i < 8; i++) {
                 double a = Math.TAU * i / 8, b = a + Math.TAU / 8;
-                quad(p, out, 0, 0, Math.sin(a) * 0.62, Math.cos(a) * 0.62, Math.sin((a + b) / 2) * 0.62, Math.cos((a + b) / 2) * 0.62, Math.sin(b) * 0.62, Math.cos(b) * 0.62, 90, 225, 170, 0.75f * k);
+                quad(p, out, 0, 0, Math.sin(a) * 0.62, Math.cos(a) * 0.62, Math.sin((a + b) / 2) * 0.62, Math.cos((a + b) / 2) * 0.62, Math.sin(b) * 0.62, Math.cos(b) * 0.62, 150, 196, 240, 0.75f * k);
             }
         });
         pose.popPose();
@@ -74,7 +74,7 @@ public final class LiftOphanLight {
     /** A line of light lying flat. */
     private static void bar(PoseStack.Pose pose, VertexConsumer out, double x0, double z0, double x1, double z1, float wide, float strong) {
         double dx = x1 - x0, dz = z1 - z0, l = Math.sqrt(dx * dx + dz * dz), nx = -dz / l * wide, nz = dx / l * wide;
-        quad(pose, out, x0 - nx, z0 - nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, x0 + nx, z0 + nz, 214, 246, 232, strong);
+        quad(pose, out, x0 - nx, z0 - nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, x0 + nx, z0 + nz, 226, 236, 250, strong);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer out, double x0, double z0, double x1, double z1, double x2, double z2, double x3, double z3, int r, int g, int b, float a) {
