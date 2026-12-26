@@ -341,6 +341,8 @@ public class Hunter extends Fight<Hunter.Act> {
         });
         AABB all = new AABB(home.x - 62, home.y, home.z - 34, home.x + 62, home.y + 60, home.z + 34);
         for (Entity e : level.getEntities(this, all, e -> e instanceof Projectile || e instanceof ItemEntity)) {
+            // What a block or a creature let fall says nothing about where anybody is.
+            if (e instanceof ItemEntity i && i.getOwner() == null) continue;
             if (e.getY() > tide + 0.3) wet.remove(e.getId());
             else if (e.tickCount > 1 && wet.add(e.getId()) && e.yo > tide - 3 && e.getY() > tide - 6) ring(level, new Vec3(e.getX(), tide, e.getZ()), SMALL, e instanceof Projectile q ? q.getOwner() : ((ItemEntity) e).getOwner());
         }

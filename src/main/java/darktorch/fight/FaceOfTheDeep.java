@@ -949,6 +949,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (left() <= 0.0015f) ends(level);
         else if (left() <= number("second", 0.4) && !second()) changes();
         if (left() < 0.85 && !second()) for (ServerPlayer p : about(level)) says(p, "clouds");
+        if (left() < 0.2) for (ServerPlayer p : about(level)) says(p, "nearly");
         return took;
     }
 
@@ -1160,6 +1161,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             if (lips != null) lips.state(0x204);
             pulled.clear();
             breathes(level, 3, 0, 36);
+            for (ServerPlayer p : about(level)) says(p, "gale");
             noise(mouth(), SoundEvents.BREEZE_INHALE, 0.5f);
         }
         if (since < BREATH) return;
@@ -1328,6 +1330,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             lids(level, e, 3);
             e.lid(Lid.FROZEN);
         }
+        for (ServerPlayer p : about(level)) says(p, "frozen");
         noise(home, SoundEvents.GLASS_PLACE, 0.5f);
     }
 
@@ -1557,6 +1560,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         remember(level, "left", 0);
         lights(level);
         for (ServerPlayer p : all) {
+            says(p, "over");
             Faces.know(p);
             Vec3 at = p.position();
             net.minecraft.world.entity.ExperienceOrb.award(level, at, ticks("experience", 1200) / all.size());
