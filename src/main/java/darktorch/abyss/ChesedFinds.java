@@ -30,7 +30,7 @@ final class ChesedFinds {
                 int m = (int) Math.round(x);
                 k.set(m, 0, z, "mud|dark_loam").set(m, 1, z, "air").set(m - 2, 1, z, z % 4 == 0 ? "" : "dark_loam|dew_moss|").set(m + 2, 1, z, z % 5 == 0 ? "" : "dark_loam||dew_moss").set(m - 1, 0, z, "dark_loam|mud|dew_moss").set(m + 1, 0, z, "dark_loam|mud|dew_moss");
             }
-            k.box(-1, 1, 3, 1, 3, 5, "air").loose(2.6, 1.1, -3, WOOD, 24, 0, 4, 0.3, 0.1, 2.2).loose(-2.7, 1.1, 1.4, WOOD, -38, 0, 0, 0.26, 0.1, 1.5).loose(-2.2, 1.3, -6, "brown_wool", 50, 0, 0, 1.1, 0.14, 0.14).ark(0, 1.05, 4, 180, 16);
+            k.box(-1, 1, 3, 1, 3, 5, "air").loose(2.6, 1.1, -3, WOOD, 24, 0, 4, 0.3, 0.1, 2.2).loose(-2.7, 1.1, 1.4, WOOD, -38, 0, 0, 0.26, 0.1, 1.5).loose(-2.2, 1.3, -6, "brown_wool", 50, 0, 0, 1.1, 0.14, 0.14).ark(0, 1.05, 4, 180, 11);
         });
         whole("chesed_umbrella", k -> {
             k.box(-1, 1, 0, 1, 1, 0, "mercywood_stairs[facing=south]").box(-2, 0, 0, 2, 0, 2, BRICK).loose(1, 2.6, 0, LOG, 0, 0, 10, 0.08, 2, 0.08);

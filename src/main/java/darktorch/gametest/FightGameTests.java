@@ -88,6 +88,18 @@ final class FightGameTests {
         add(event, "dragon_seal_wants_the_golden_chain", DragonTests::sealed);
         add(event, "beetle_starts_when_its_crust_is_struck", BeetleTests::struck);
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
+        add(event, "lilith_counts_only_carried_light", LilithTests::counted);
+        add(event, "lilith_points_at_lights", LilithTests::points);
+        add(event, "lilith_owl_steals", LilithTests::owl);
+        add(event, "lilith_stands_at_88", LilithTests::stands);
+        add(event, "lilith_mother_is_what_is_lit", LilithTests::parts);
+        add(event, "lilith_sweep_has_two_ways_out", LilithTests::sweep);
+        add(event, "lilith_stoops_on_the_strip", LilithTests::stoop);
+        add(event, "lilith_turns_and_spits", LilithTests::turn);
+        add(event, "lilith_boards_heal_four_times", LilithTests::boards);
+        add(event, "lilith_kills_who_runs", LilithTests::runs);
+        add(event, "lilith_friend_is_a_candle", LilithTests::friend);
+        add(event, "lilith_all_of_it", LilithTests::whole);
         add(event, "hunter_sinks_with_no_ring", HunterTests::sinks);
         add(event, "chashmal_rain_washes_oil_off", ChashmalimTests::washed);
         add(event, "lairs_are_where_their_islands_are", FightGameTests::lairs);

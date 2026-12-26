@@ -1016,7 +1016,7 @@ public final class AbyssMap {
     }
 
     /** How many slag lakes have the Smith's floor over them, which no air comes up through (see {@link darktorch.fight.Lairs}). */
-    public static final double SMITHIES = 0.5;
+    public static final double SMITHIES = 0.135;
 
     /** The thermals whose columns come within a distance of a point. */
     public List<Thermal> thermals(int slab, double x, double y, double z, double within) {

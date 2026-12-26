@@ -176,7 +176,7 @@ public final class YesodMobs {
         }
 
         /** One in so many has Yesod's Link of the Golden Chain round it, while nobody has that. */
-        private static final int LINKED = 40;
+        private static final int LINKED = 20;
         private static final String LINK = "golden_link_yesod", WEARS = "darktorch.linked";
         /** How near somebody has to be for a crab with something to lose to stay a stone. */
         private static final double SHY = 9;

@@ -114,6 +114,7 @@ final class RazielGameTests {
             add(event, env, "machine_takes_the_book", RazielGameTests::seats);
             add(event, env, "seating_asks_leave", RazielGameTests::seatingAsks);
             add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
+            add(event, env, "knows_which_floors_you_have_stood_on", RazielGameTests::floors);
         });
     }
 
@@ -221,6 +222,19 @@ final class RazielGameTests {
     private static void abaddon(GameTestHelper h, ServerPlayer p, String deed, int times, String why) {
         int n = Deeds.life(p).times(deed, "darktorch:abaddon");
         check(h, n == times, why + ": " + deed + " should be " + times + ", was " + n);
+    }
+
+    /** A floor opens to the Book once you have stood on it (AL, 26 December: little about a floor the player hasn't been to). */
+    private static void floors(GameTestHelper h) {
+        ServerPlayer p = mortal(h, h.absolutePos(FOOT));
+        check(h, Deeds.life(p).times("reached", "darktorch:hod") == 0, "nobody has stood on Hod yet");
+        darktorch.abyss.YourBook.been(p, 8);
+        check(h, Deeds.life(p).times("reached", "darktorch:hod") == 1, "having stood on Hod, it should be reached");
+        check(h, Deeds.life(p).times("reached", "darktorch:yesod") == 0, "but not Yesod");
+        check(h, Deeds.life(p).times("reached", "darktorch:paradise") == 0, "nor Paradise");
+        check(h, Deeds.life(p).times("carries", "darktorch:keraunos") == 0, "nor do they hold the Keraunos");
+        p.level().getServer().getPlayerList().remove(p);
+        h.succeed();
     }
 
     /** Every count in his record, driven by the real thing happening. */
