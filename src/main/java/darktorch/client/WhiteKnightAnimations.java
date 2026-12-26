@@ -151,6 +151,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-23.3F, 180F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-106.194F, 142.002F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.9F, KeyframeAnimations.degreeVec(-107.01F, 141.877F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -320,6 +322,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-23.3F, 180F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-106.194F, 142.002F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.4F, KeyframeAnimations.degreeVec(-113.491F, 130.715F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -703,6 +707,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(1.25F, KeyframeAnimations.degreeVec(-0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-105.58F, 142.105F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.104F, KeyframeAnimations.degreeVec(-106.664F, 141.917F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -1178,6 +1184,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0.467F, KeyframeAnimations.degreeVec(6.536F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.513F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.56F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-126.599F, 137.441F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.047F, KeyframeAnimations.degreeVec(-127.714F, 136.504F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -1655,6 +1663,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0.467F, KeyframeAnimations.degreeVec(6.536F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.513F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.56F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-137.832F, 136.037F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.047F, KeyframeAnimations.degreeVec(-138.7F, 133.908F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -2132,6 +2142,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0.467F, KeyframeAnimations.degreeVec(6.536F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.513F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.56F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-126.126F, 125.552F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.047F, KeyframeAnimations.degreeVec(-126.838F, 124.14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -2440,6 +2452,13 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0.62F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.78F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.2F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.32F, KeyframeAnimations.scaleVec(0.3F, 0.3F, 0.3F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.62F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.78F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.95F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-106.194F, 142.002F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.degreeVec(-130.124F, 116.147F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -2706,6 +2725,13 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0.62F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.78F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.2F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.32F, KeyframeAnimations.scaleVec(0.3F, 0.3F, 0.3F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.62F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.78F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.95F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-106.194F, 142.002F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.degreeVec(-130.124F, 116.147F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -2989,6 +3015,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(0.8F, KeyframeAnimations.degreeVec(11.703F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.05F, KeyframeAnimations.degreeVec(7.262F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-126.126F, 125.552F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.12F, KeyframeAnimations.degreeVec(-96.235F, 96.984F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -3405,6 +3433,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(2.6F, KeyframeAnimations.posVec(-1F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-106.194F, 142.002F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.18F, KeyframeAnimations.degreeVec(-125.831F, 83.051F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -3793,6 +3823,8 @@ public final class WhiteKnightAnimations {
                     new Keyframe(2.6F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("light", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("low_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-106.194F, 142.002F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.35F, KeyframeAnimations.degreeVec(-116.613F, 127.109F, 0F), AnimationChannel.Interpolations.CATMULLROM),
