@@ -42,7 +42,7 @@ public final class AbyssBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DarkTorchMod.MODID);
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
 
     /** Everything in the Abyss creative tab, in order. */
     private static final List<DeferredItem<? extends Item>> TAB_ORDER = new ArrayList<>();
@@ -590,7 +590,7 @@ public final class AbyssBlocks {
         return BLOCKS.register("heavy_water", key -> make.apply(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0).mapColor(MapColor.COLOR_BLACK)));
     }
 
-    private static <B extends Block> DeferredBlock<B> bare(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
+    public static <B extends Block> DeferredBlock<B> bare(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
         return BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));
     }
 

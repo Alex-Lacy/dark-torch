@@ -527,6 +527,8 @@
  "city.darktorch.succoth": "SUCCOTH",
  "container.darktorch.tithe_coffer": "Tithe Coffer",
  "container.darktorch.trial_rewards": "Your Winnings",
+ "death.attack.darktorch.watcher": "%1$s was followed to the end",
+ "death.attack.darktorch.watcher.player": "%1$s was followed to the end",
  "death.attack.darktorch.blades": "%1$s was cut to ribbons",
  "death.attack.darktorch.blades.player": "%1$s was cut to ribbons while running from %2$s",
  "death.attack.darktorch.echo": "%1$s was hit twice",

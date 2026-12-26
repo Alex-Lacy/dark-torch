@@ -39,6 +39,7 @@ public final class Fights {
         FirstCup.register(gameBus);
         Ziz.register(gameBus);
         Swallower.register(gameBus);
+        Watcher.register(gameBus);
         FaceOfTheDeep.register(gameBus);
         FeltDark.register(gameBus);
         FrogKing.register(gameBus);
