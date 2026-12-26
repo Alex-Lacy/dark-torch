@@ -639,9 +639,15 @@ final class RelicGameTests {
     static void bridle(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         ItemStack b = new ItemStack(Relics.UNICORNS_BRIDLE.get());
+        // It comes 2.2 blocks ahead. Face ground that ticks: a plot's edge can fall in a chunk that never wakes, and nothing finds a creature there.
+        for (float yaw : new float[] {p.getYRot(), 0, 90, 180, 270})
+            if (level.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(p.position().add(Vec3.directionFromRotation(0, yaw).scale(2.2))))) {
+                p.setYRot(yaw);
+                break;
+            }
         check(helper, darktorch.relic.UnicornsBridle.call(level, p, b, false), "it comes");
         var u = darktorch.relic.UnicornsBridle.out(level, darktorch.relic.UnicornsBridle.bond(b));
-        check(helper, u != null && u.tame(), "a tame Unicorn, bound to the bridle");
+        check(helper, u != null && u.tame(), "a tame Unicorn, bound to the bridle" + (level.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(2.2)))) ? "" : " (it came on ground that doesn't tick)"));
         p.startRiding(u, true, false);
         check(helper, u.getControllingPassenger() == p, "it lets its caller ride");
         u.setOnGround(false);
@@ -705,12 +711,13 @@ final class RelicGameTests {
             return z;
         };
         Vec3 going = new Vec3(0.2, 0, 0);
-        // Above, the plot is roofed with barrier two blocks up and rock seven up: the mobs hang between. The plot's barrier roof stands between the wearer and the sky: open it over them for the while.
-        java.util.List<BlockPos> roof = new java.util.ArrayList<>();
-        for (BlockPos r : BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, -1), p.blockPosition().offset(1, 12, 1)))
-            if (level.getBlockState(r).is(net.minecraft.world.level.block.Blocks.BARRIER)) {
-                roof.add(r.immutable());
-                level.setBlockAndUpdate(r, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        // Above the plot is a barrier roof, and above that whatever ground the plot was put in, which differs from plot to plot.
+        // Open a shaft over the wearer for the while, keeping what was there to put back.
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> roof = new java.util.LinkedHashMap<>();
+        for (BlockPos r : BlockPos.betweenClosed(p.blockPosition().offset(-1, 2, -1), p.blockPosition().offset(2, 8, 1)))
+            if (!level.getBlockState(r).isAir()) {
+                roof.put(r.immutable(), level.getBlockState(r));
+                level.setBlock(r, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             }
         // What stands still is left alone, and so is what moves at your level.
         var still = zombie.apply(5.0, 0.0);
@@ -762,7 +769,7 @@ final class RelicGameTests {
         check(helper, darktorch.relic.Battery.reloaded(half, false).equals(half) && darktorch.relic.Battery.reloaded(half, true).shots() == 31, "a drum in use fills only once the sky is clear");
         for (var e : new net.minecraft.world.entity.LivingEntity[] {still, low, z}) e.discard();
         other.discard();
-        for (BlockPos r : roof) level.setBlockAndUpdate(r, net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState());
+        roof.forEach((r, stood) -> level.setBlock(r, stood, 2 | 16));
         Relics.takeOff(p, Relics.BATTERY.get());
     }
 
