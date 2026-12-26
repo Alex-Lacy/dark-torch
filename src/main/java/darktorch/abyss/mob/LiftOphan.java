@@ -127,8 +127,8 @@ public class LiftOphan extends Monster {
         p.setDeltaMovement(0, 0.05, 0);
         p.syncVelocity = true;
         p.resetFallDistance();
-        // Nobody can glide while they float (LivingEntity.canGlide), so their wings stay shut as long as it lasts.
-        p.stopFallFlying();
+        // Nobody can glide while they float (LivingEntity.canGlide), but the Divine Wings don't glide, they fly.
+        darktorch.warden.Grounding.shut(p, HOLDS);
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, HOLDS, 0, false, false, true), this);
         holding = HOLDS;
         entityData.set(HOLDING, true);

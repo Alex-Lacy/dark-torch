@@ -411,6 +411,7 @@ final class GreaterOphanGameTests {
             check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION), "the wheel should have taken hold of them; they're at " + p.getY() + " and it's at " + set.getFirst().getY());
             check(helper, p.getY() > set.getFirst().getY() && p.fallDistance < 3, "held over it, and not still falling: " + p.getY() + ", " + p.fallDistance);
             check(helper, set.getFirst().holding(), "and it should show");
+            check(helper, darktorch.warden.Grounding.grounded(p), "and no wings should carry them");
             set.forEach(net.minecraft.world.entity.Entity::discard);
             pulls.forEach(net.minecraft.world.entity.Entity::discard);
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced((high.getX() >> 4) + x, (high.getZ() >> 4) + z, false);
