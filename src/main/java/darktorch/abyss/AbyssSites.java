@@ -288,7 +288,7 @@ final class AbyssSites {
             boolean buckle = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && Math.abs(dx) <= 2, strap = dz == 0 && Math.abs(dx) > 2;
             if (buckle || strap) s.set(dx, 0, dz, mark);
         }
-        if (s.roll(0, 2, 82) * 28 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
+        if (s.roll(0, 2, 82) * 18 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
     }
 
     /** Da'at's chests: so much of the time there, and otherwise not. */
@@ -999,7 +999,7 @@ final class AbyssSites {
         s.b.put(x - 2, s.y + 2, z - 3, Blocks.CAULDRON.defaultBlockState());
         s.b.put(x + 1, s.y + 1, z - 1, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, Direction.EAST));
         // Pinned out on the bench beside the hearth.
-        if (s.roll(3, 0, 72) * 270 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
+        if (s.roll(3, 0, 72) * 180 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
         if (!forgeChest(s.i)) s.b.put(x - 3, s.y + 1, z + 1, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
         else s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
             t.putString("LootTable", "darktorch:chests/gevurah_forge");
@@ -1080,7 +1080,7 @@ final class AbyssSites {
             net.minecraft.nbt.CompoundTag worn = new net.minecraft.nbt.CompoundTag();
             worn.store("head", net.minecraft.world.item.ItemStack.CODEC, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
             t.put("equipment", worn);
-            if (s.roll(2, 2, 81) * 1000 * HELMETS < 1) t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.tag("weather_eye")));
+            if (s.roll(2, 2, 81) * 700 * HELMETS < 1) t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.tag("weather_eye")));
         });
     }
 
@@ -1253,7 +1253,7 @@ final class AbyssSites {
         s.set(0, 1, 0, block("chiseled_palace_marble"));
         s.set(0, 2, 0, Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
         // At the foot of the rod, in the middle of the circle.
-        if (s.roll(0, 9, 70) * 12 < 1) RelicSites.lay(s.b, s.wx(0, 1), s.y + 1, s.wz(0, 1), "golden_link_chesed");
+        if (s.roll(0, 9, 70) * 6 < 1) RelicSites.lay(s.b, s.wx(0, 1), s.y + 1, s.wz(0, 1), "golden_link_chesed");
     }
 
     /** A long ruined hall of empty cots. Whoever ran it left the medicine. */

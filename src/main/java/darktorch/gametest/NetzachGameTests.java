@@ -50,6 +50,7 @@ final class NetzachGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("netzach"));
         add(event, env, "dead_get_up_and_give_once", NetzachGameTests::rises);
+        add(event, env, "burning_arrow_opens_a_web", NetzachGameTests::web);
         add(event, env, "burning_ends_it", NetzachGameTests::burns);
         add(event, env, "ravens_end_it", NetzachGameTests::ravens);
         // On its own: a flock let loose next door scares a raven off before it has seen who carries the token.
@@ -252,6 +253,28 @@ final class NetzachGameTests {
             if (at[0] < 0 && snake.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("Strike"))) at[0] = snake.tickCount;
             if (!pig.hasEffect(Netzach.BITTEN)) return;
             check(helper, at[0] >= 0 && snake.tickCount - at[0] >= 5, "it bit without a warning");
+            helper.succeed();
+        });
+    }
+
+    /** A burning arrow takes a piece out of a web and not the whole of it, and cutting one is quick only with your feet on something. */
+    private static void web(GameTestHelper helper) {
+        for (int x = 0; x <= 13; x++) helper.setBlock(new BlockPos(x, 4, 0), AbyssBlocks.STRUNG_WEB.get());
+        ServerPlayer p = player(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(0, 4, 0));
+        var s = helper.getLevel().getBlockState(at);
+        p.setOnGround(true);
+        float standing = s.getDestroyProgress(p, helper.getLevel(), at);
+        p.setOnGround(false);
+        float hanging = s.getDestroyProgress(p, helper.getLevel(), at);
+        check(helper, standing >= 0.1f && Math.abs(1 / hanging - 200) < 1, "standing " + standing + ", hanging " + hanging);
+        var arrow = helper.spawn(net.minecraft.world.entity.EntityTypes.ARROW, new BlockPos(0, 7, 0));
+        arrow.igniteForSeconds(10);
+        arrow.setDeltaMovement(0, -3, 0);
+        helper.runAfterDelay(9, () -> helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, new BlockPos(2, 4, 0)));
+        helper.runAfterDelay(60, () -> {
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, new BlockPos(7, 4, 0));
+            helper.assertBlockPresent(AbyssBlocks.STRUNG_WEB.get(), new BlockPos(12, 4, 0));
             helper.succeed();
         });
     }

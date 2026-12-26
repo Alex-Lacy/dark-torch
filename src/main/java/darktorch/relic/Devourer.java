@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * The Devourer (relics/build-entries/05-chesed.md): a second mouth at your waist. Its key at a mob within 4 blocks, no bigger than
  * you and under a third of its health, swallows it. Kept down 20 seconds it gives 5 hearts of absorption for 2 minutes, never more;
  * or press again first to spit it out, alive and angry, up to 24 blocks. The mouth rests 40 seconds after either. It works only
- * while fed: a relic put into it, as into a bundle, gives swallows by grade (10, 30, 65, 165). It refuses Husks and anything
+ * while fed: a relic put into it, as into a bundle, gives swallows by grade (10, 30, 50, 120). It refuses Husks and anything
  * bound to its owner. A unique counts as held until its last swallow, then goes back to its pool.
  */
 public final class Devourer extends RelicItem implements RelicItem.Power {
@@ -51,8 +51,8 @@ public final class Devourer extends RelicItem implements RelicItem.Power {
             case HUSK -> 0;
             case ASSIAH -> 10;
             case YETZIRAH -> 30;
-            case BRIAH -> 65;
-            case ATZILUTH -> 165;
+            case BRIAH -> 50;
+            case ATZILUTH -> 120;
         };
     }
 

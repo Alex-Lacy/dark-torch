@@ -359,6 +359,8 @@ public final class AbyssBlocks {
     static { TAB_ORDER.add(POMEGRANATE); }
     /** Comes up where a body was finished, and doesn't last. */
     public static final DeferredBlock<Vintage.Green> BRIEF_GREEN = bare("brief_green", Vintage.Green::new, p -> p.mapColor(MapColor.PLANT).replaceable().noCollision().instabreak().noLootTable().sound(SoundType.GRASS));
+    /** Between the islands of Netzach. */
+    public static final DeferredBlock<StrungWebBlock> STRUNG_WEB = block("strung_web", StrungWebBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.4f).noCollision().noOcclusion().noLootTable().sound(SoundType.COBWEB).lightLevel(s -> s.getValue(StrungWebBlock.FIRE) > 0 ? 10 : 0).isSuffocating((s, l, q) -> false));
     public static final DeferredBlock<Vintage.Mat> VINE_MAT = block("vine_mat", Vintage.Mat::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(0.5f).sound(SoundType.VINE).noOcclusion().isSuffocating((s, l, q) -> false));
     public static final DeferredBlock<Vintage.Press> WINE_PRESS = block("wine_press", Vintage.Press::new, p -> p.mapColor(MapColor.GLOW_LICHEN).strength(2f, 3f).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredBlock<Vintage.Vat> WINE_VAT = block("wine_vat", Vintage.Vat::new, p -> p.mapColor(MapColor.GLOW_LICHEN).strength(2f, 3f).sound(SoundType.WOOD).noOcclusion());

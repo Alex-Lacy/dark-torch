@@ -10,6 +10,7 @@ import darktorch.fight.Fights;
 import darktorch.fight.FirstCup;
 import darktorch.fight.GreatBoar;
 import darktorch.fight.Lairs;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -163,6 +164,7 @@ final class FightGameTests {
         add(event, "ladon_seven_can_be_carried_out", LadonTests::seven);
         add(event, "ladon_shuts_only_whoever_woke_the_last", LadonTests::eighth);
         add(event, "ladon_sees_whoever_stands_in_front", LadonTests::sees);
+        add(event, "bosses_that_have_not_settled_stop_nobody_digging", FightGameTests::unsettled);
         add(event, "atalanta_catches_whoever_throws_nothing", AtalantaTests::nothing);
         add(event, "atalanta_is_beaten_with_three_apples", AtalantaTests::three);
         add(event, "atalanta_is_no_slower_for_the_quick", AtalantaTests::quick);
@@ -495,5 +497,30 @@ final class FightGameTests {
             check(helper, all[4].isRemoved() || all[4].burning(), "the fire never got across");
             done(helper, b, p);
         });
+    }
+
+    /** One of each boss that has no place yet, as in land that's loaded but not ticking, while somebody digs beside them. */
+    private static void unsettled(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        List<net.minecraft.world.entity.Entity> all = new ArrayList<>();
+        for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            if (!net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(darktorch.DarkTorchMod.MODID)) continue;
+            var e = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            if (!(e instanceof darktorch.fight.Fight<?>)) continue;
+            e.snapTo(net.minecraft.world.phys.Vec3.atCenterOf(at));
+            all.add(e);
+        }
+        check(helper, all.size() > 10, "bosses: " + all.size());
+        var dir = net.minecraft.core.Direction.UP;
+        net.neoforged.neoforge.common.CommonHooks.onLeftClickBlock(p, at, dir, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+        boolean dug = p.gameMode.destroyBlock(at);
+        all.forEach(net.minecraft.world.entity.Entity::discard);
+        p.discard();
+        check(helper, dug && level.getBlockState(at).isAir(), "the block should be dug");
+        helper.succeed();
     }
 }

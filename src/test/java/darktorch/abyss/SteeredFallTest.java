@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * hop, 2.4 is slow falling while walking, 10 is wings. At each step it goes where the open drop below is longest; when
  * every reachable column has land within the step, it lands, walks to the best edge and goes on. Combat's bar: a winged
  * faller forced down at least three times in Chokmah and five in Netzach. This prints the counts; the build decision
- * (vine mats in Netzach) rests on them. Netzach's mats are modelled from AbyssGenerator.mats; a faller on one walks to the nearest gap.
+ * rests on them. In Netzach it also counts the webs flown into on the way (AL, 26 December: webs in place of the vine mats).
  */
 class SteeredFallTest {
     private static final AbyssMap MAP = new AbyssMap(AbyssMap.abyssSeed(1));
@@ -27,10 +27,10 @@ class SteeredFallTest {
             StringBuilder out = new StringBuilder("Steered falls, floor " + slab + " (" + Math.min(30, tops.size()) + " starts):");
             for (double glide : new double[] {0, 1, 2.4, 10}) {
                 List<Integer> landings = new ArrayList<>();
-                onMats = 0;
+                caught = 0;
                 for (int t = 0; t < Math.min(30, tops.size()); t++) landings.add(fall(slab, tops.get(t * tops.size() / Math.min(30, tops.size())), glide));
                 landings.sort(null);
-                out.append(String.format(" glide %.1f: least %d, median %d, most %d;", glide, landings.getFirst(), landings.get(landings.size() / 2), landings.getLast()) + (slab == AbyssMap.NETZACH ? String.format(" (%.1f a fall on mats)", onMats / (double) landings.size()) : ""));
+                out.append(String.format(" glide %.1f: least %d, median %d, most %d;", glide, landings.getFirst(), landings.get(landings.size() / 2), landings.getLast()) + (slab == AbyssMap.NETZACH ? String.format(" (caught in %.1f webs a fall)", caught / (double) landings.size()) : ""));
             }
             System.out.println(out);
         }
@@ -58,6 +58,9 @@ class SteeredFallTest {
             }
             x = bx;
             z = bz;
+            // Nobody sees a web in time to steer round it. It's cut, and the fall goes on.
+            if (netzach) webs = Webs.over(MAP, x, z, x, z, y - STEP, y);
+            if (web(x, z, y, y - STEP) != Webs.NONE) caught++;
             if (best >= STEP) {
                 y -= STEP;
                 continue;
@@ -71,18 +74,6 @@ class SteeredFallTest {
                     top = c[0];
                     on = i;
                 }
-            }
-            int mat = slab == AbyssMap.NETZACH ? matUnder(near, x, z, y) : Integer.MIN_VALUE;
-            if (mat > top) {
-                // Down on a mat of vine: walk to the nearest gap in it and drop through.
-                landed++;
-                onMats++;
-                y = mat;
-                double[] gap = gap(near, x, z, y);
-                x = gap[0];
-                z = gap[1];
-                y -= MAT + 1;
-                continue;
             }
             if (on == null) {
                 y -= STEP;
@@ -106,52 +97,49 @@ class SteeredFallTest {
             if (c[1] <= y && c[0] >= y - 1) return 0;
             if (c[0] < y) drop = Math.min(drop, y - c[0]);
         }
-        if (netzach) for (int n = 1; n <= MATS; n++) {
-            int m = matY(near, n, x, z);
-            if (m == Integer.MIN_VALUE) continue;
-            if (m <= y && m >= y - MAT) return 0;
-            if (m < y) drop = Math.min(drop, y - m);
-        }
         return drop;
     }
 
-    // A copy of AbyssGenerator.mats: six mats of vine through Netzach, four thick, with gaps where the noise is high, and none just over an island.
-    private static final int MATS = 6, MAT = 4;
     private static boolean netzach;
-    private static int onMats;
+    private static int caught;
+    private static List<Webs.Span> webs = List.of();
 
-    /** The top of mat n over this column, or MIN_VALUE where it has a gap. */
-    private static int matY(List<AbyssMap.Island> near, int n, double fx, double fz) {
-        long x = (long) Math.floor(fx), z = (long) Math.floor(fz);
-        if (AbyssMap.noise(MAP.seed() + 700 + n, x / 34.0, z / 34.0) > 0.74) return Integer.MIN_VALUE;
-        double apart = Slabs.floorDepth(AbyssMap.NETZACH) / (MATS + 1.0);
-        int y = Slabs.LAND_MAX_Y - (int) (apart * n - 26 * AbyssMap.noise(MAP.seed() + 710 + n, x / 60.0, z / 60.0) - 5 * AbyssMap.noise(MAP.seed() + 720 + n, x / 11.0, z / 11.0));
-        for (AbyssMap.Island i : near) {
-            if (Math.abs(i.y() - y) > 70) continue;
-            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
-            if (c != null && y > c[1] - 2 && y < c[0] + 34) return Integer.MIN_VALUE;
-        }
-        return y;
-    }
-
-    /** The highest mat top at or just under the faller, or MIN_VALUE. */
-    private static int matUnder(List<AbyssMap.Island> near, double x, double z, double y) {
-        int best = Integer.MIN_VALUE;
-        for (int n = 1; n <= MATS; n++) {
-            int m = matY(near, n, x, z);
-            if (m != Integer.MIN_VALUE && m <= y + 1 && m > y - STEP - MAT) best = Math.max(best, m);
+    /** The highest web over a column between two heights, or NONE. */
+    private static int web(double x, double z, double from, double to) {
+        int best = Webs.NONE;
+        if (netzach) for (Webs.Span w : webs) {
+            int at = w.at(Math.floor(x) + 0.5, Math.floor(z) + 0.5);
+            if (at != Webs.NONE && at <= from && at > to) best = Math.max(best, at);
         }
         return best;
     }
 
-    /** The nearest column, walking outwards, where nothing of the mat at height y lies under the faller. */
-    private static double[] gap(List<AbyssMap.Island> near, double x, double z, double y) {
-        for (int r = 1; r < 400; r++)
-            for (int k = 0; k < 8 * r; k++) {
-                double a = k * Math.PI / (4 * r), cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
-                if (matUnder(MAP.islands(AbyssMap.NETZACH, cx - 2, cz - 2, cx + 2, cz + 2, y - 80, y + 80), cx, cz, y) == Integer.MIN_VALUE) return new double[] {cx, cz};
+    /** A few falls straight down past the edge of an island, with nobody steering: how many webs catch each, and how long is spent hanging. */
+    @Test
+    void websCatchAFewTimesAFall() {
+        List<Integer> times = new ArrayList<>();
+        int bottom = Slabs.landMinY(AbyssMap.NETZACH), top = Slabs.LAND_MAX_Y;
+        for (int n = 0; n < 240; n++) {
+            double x = 211 * (n % 16) + 0.5, z = 223 * (n / 16) + 0.5;
+            List<AbyssMap.Island> near = MAP.islands(AbyssMap.NETZACH, x, z, x, z, bottom - 40, top);
+            List<Webs.Span> over = Webs.over(MAP, x, z, x, z, bottom - 40, top);
+            int times1 = 0;
+            for (Webs.Span w : over) {
+                int y = w.at(x, z);
+                if (y == Webs.NONE) continue;
+                boolean land = false;
+                for (AbyssMap.Island i : near) {
+                    int[] c = AbyssMap.column(i, x, z);
+                    land |= c != null && y >= c[1] && y <= c[0];
+                }
+                if (!land) times1++;
             }
-        return new double[] {x, z};
+            times.add(times1);
+        }
+        times.sort(null);
+        double mean = times.stream().mapToInt(k -> k).average().orElse(0);
+        System.out.printf("Webs over one column of Netzach: least %d, median %d, most %d, mean %.1f%n", times.getFirst(), times.get(times.size() / 2), times.getLast(), mean);
+        assertTrue(mean > 1.5 && mean < 7, "webs over a column: " + mean);
     }
 
     /** Walks from an island's middle to the point just past its rim with the longest open drop. */
