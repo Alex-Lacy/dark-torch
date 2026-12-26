@@ -12,7 +12,7 @@ SILVER = hexes('2c3a44 556a76 8ba2ab bfd0d3 eaf3f1')
 BELLY = hexes('3a4448 5f6d6e 8b9894 b4bdb2 d6dacb')
 IVORY = hexes('3e3a34 6f6a5e a19b88 cdc7b0 eeead8')
 DAWN = [(196, 74, 88), (236, 128, 104), (252, 190, 140), (255, 234, 204)]
-RUST = hexes('24140e 4a2616 7a4222 a8663a')
+RUST = hexes('1c1411 33231b 4c3527 66493a')
 s = Sculpt('Leviathan', 'yesod/leviathan', seed=901, note='His eyes are like the eyelids of the morning.')
 N, GAP = 21, 15.5
 LONG = GAP * (N + 1)
@@ -130,11 +130,11 @@ s.thin = .12
 
 
 def swims(t):
-    """One long bend that goes down it from the head and gets bigger on the way, from side to side, and up and down at half of that."""
+    """One long bend that goes down it from the head and gets bigger on the way, from side to side, and hardly up and down at all, so that one long back of it stays out of the tide."""
     a = tau * t
     def way(d):
         u = max(0, d) / LONG
-        return 17 * (.2 + .8 * u) * sin(a * 2 - d * .042), UP + (2 + 9 * min(1, u * 2.5)) * sin(a - d * .05 + .5) - 4 * u, 40 - d
+        return 17 * (.2 + .8 * u) * sin(a * 2 - d * .042), UP + 3 * min(1, u * 5) * sin(a - d * .034 + .5) + 9 * sin(pi * min(1, u * 1.15)) ** .7 - 5 * u, 40 - d
     return lay(way, head=(3 * sin(a), 5 * sin(a * 2 + .7), 0), jaw=3 + 2 * sin(a), lid=.45 - .4 * max(0, sin(a)) ** 8, fins=a * 2, tail=22 * sin(a * 2 - 2.6))
 
 
