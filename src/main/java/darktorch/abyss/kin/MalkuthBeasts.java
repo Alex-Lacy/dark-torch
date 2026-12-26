@@ -115,6 +115,8 @@ public final class MalkuthBeasts {
     static void tick(ServerLevel level, ServerPlayer p) {
         if ((level.getGameTime() + p.getId() * 7L) % EVERY != 0) return;
         RandomSource r = level.getRandom();
+        // Only the Abyss has a kingdom (a game test's level doesn't).
+        if (AbyssLight.map(level) == null) return;
         Kingdom land = AbyssLight.map(level).kingdom;
         Vec3 v = Slabs.virtual(p.position());
         double dx = p.getX() - v.x, dz = p.getZ() - v.z;
@@ -160,6 +162,7 @@ public final class MalkuthBeasts {
 
     /** Puts one lot of them at a place that has been found fit, unless there's a lot of them there already. */
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
+        if (AbyssLight.map(level) == null) return false;
         Kingdom land = AbyssLight.map(level).kingdom;
         double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
         boolean town = land.sites(x - 48, z - 48, x + 48, z + 48).stream().anyMatch(s -> s.kind() == Kingdom.Kind.TOWN || s.kind() == Kingdom.Kind.CITY);
