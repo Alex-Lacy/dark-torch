@@ -5,6 +5,7 @@ import darktorch.DarkTorchMod;
 import darktorch.relic.VesselNet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -14,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
@@ -40,7 +42,8 @@ public final class VesselSight {
                 board = null;
                 if (mc.gui.screen() instanceof VesselScreen) mc.gui.setScreen(null);
             } else if (first) {
-                board = null;
+                // Its board may have come before it.
+                if (board != null && board.state() != s.state()) board = null;
                 colours(mc);
                 if (mc.gui.screen() == null) mc.gui.setScreen(new VesselScreen());
             }
@@ -116,6 +119,12 @@ public final class VesselSight {
         mc.player.zo = mc.player.zOld = from.z;
         mc.player.setDeltaMovement(Vec3.ZERO);
         was = at;
+    }
+
+    /** Whoever carries it isn't drawn for them, or their armour would be all there is to see. */
+    @SubscribeEvent
+    public static void carrier(RenderLivingEvent.Pre<?, ?, ?> event) {
+        if (seat != null && event.getRenderState() instanceof AvatarRenderState s && s.id == seat.carrier() && Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player) event.setCanceled(true);
     }
 
     /** From in there they can touch nothing. */

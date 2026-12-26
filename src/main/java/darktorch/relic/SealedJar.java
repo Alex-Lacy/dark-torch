@@ -3,8 +3,10 @@ package darktorch.relic;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Moon;
 import darktorch.abyss.Reefs;
 import darktorch.abyss.Slabs;
+import darktorch.abyss.Yesod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -106,6 +108,12 @@ public final class SealedJar extends Block {
         BlockState is = level.getBlockState(at);
         boolean out = RelicRegister.of(level).isOut(Relics.BRAZEN_VESSEL.get());
         if (is.isAir() && !level.getBlockState(at.below()).isAir() || is.is(Relics.SEALED_JAR.get()) && is.getValue(OPEN) != out) level.setBlock(at, Relics.SEALED_JAR.get().defaultBlockState().setValue(OPEN, out), 3);
-        if (!out && level.getBlockState(at).is(Relics.SEALED_JAR.get())) for (ServerPlayer p : level.players()) if (p.distanceToSqr(Vec3.atCenterOf(at)) < REACH * REACH) level.sendParticles(p, ParticleTypes.END_ROD, true, true, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 1, 0.15, 0.1, 0.15, 0.005);
+        if (out || !level.getBlockState(at).is(Relics.SEALED_JAR.get())) return;
+        // Under the mist nobody would see it, so it glints on the top of the mist as well.
+        double over = Moon.tide(Yesod.time(level)) + 1;
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at.getX() + 0.5, p.getY(), at.getZ() + 0.5) < REACH * REACH) {
+            level.sendParticles(p, ParticleTypes.END_ROD, true, true, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 1, 0.15, 0.1, 0.15, 0.005);
+            if (over > at.getY() + 1) level.sendParticles(p, ParticleTypes.END_ROD, true, true, at.getX() + 0.5, over, at.getZ() + 0.5, 3, 0.4, 0.5, 0.4, 0.01);
+        }
     }
 }

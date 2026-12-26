@@ -81,7 +81,7 @@ public final class Captives extends SavedData {
         Optional<BlockPos> altar;
         int light, dark;
 
-        int seen, lay, wait, done;
+        int seen, lay, wait, done, told;
         @Nullable Entity carrier;
         @Nullable Mines mines;
         @Nullable Wicks wicks;
@@ -300,7 +300,7 @@ public final class Captives extends SavedData {
                 ServerLevel level = server.getLevel(c.dimension);
                 // The world was shut in the middle of it, so there's no telling who'd have won.
                 if (level == null || Lilith.in(level) == null) ends(server, c, Lilith.End.FLED, null);
-                else if (who != null) sees(server, who, c, level, Vec3.atBottomCenterOf(c.altar.get()).add(0, 2, 0), -1);
+                else if (who != null) sees(server, who, c, level, Vec3.atBottomCenterOf(c.altar.get()).add(0, 2.9, 0), -1);
             } else if (now - c.seen > UNSEEN || c.lay > LIES || c.carrier instanceof ServerPlayer p && (p.hasDisconnected() || !p.isAlive())) frees(server, c, false);
             else if (c.who.isEmpty()) {
                 if (c.carrier != null && c.carrier.level().getGameTime() >= c.breaks) breaks(server, c);
@@ -313,7 +313,9 @@ public final class Captives extends SavedData {
         if (p.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) enters(p);
         if (p.getCamera() != p) p.setCamera(p);
         if (p.level() != level || p.position().distanceToSqr(at) > 64) p.teleportTo(level, at.x, at.y, at.z, Set.of(), p.getYRot(), p.getXRot(), true);
-        if (server.getTickCount() % 10 == 0) RelicNet.send(p, new VesselNet.Seat(carrier < 0 ? VesselNet.SET : VesselNet.CARRIED, carrier, at));
+        int seat = carrier < 0 ? VesselNet.SET : VesselNet.CARRIED;
+        if (c.told != seat || server.getTickCount() % 10 == 0) RelicNet.send(p, new VesselNet.Seat(seat, carrier, at));
+        c.told = seat;
         if (c.wait > 0) c.wait--;
         else if (carrier >= 0 && c.mines == null) {
             c.mines = new Mines();
