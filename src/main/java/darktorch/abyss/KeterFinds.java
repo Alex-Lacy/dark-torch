@@ -172,23 +172,7 @@ final class KeterFinds {
             k.bar(-3, 1, -1, 0, 1, 1, 0, "bellmetal").ball(1, 1.5, 1.8, 1.2, 1.2, 1.2, "banded_bellmetal").set(8, 1, 3, "bellmetal_slab").set(7, 1, -4, "bellmetal").set(8, 1, -4, "bellmetal_slab");
             k.patch(-5, 4, 4, 1, "|pale_ash[layers=5]|pale_ash[layers=3]").chest(-3, 1, 1, Direction.EAST);
         });
-        whole("keter_trumpet", k -> {
-            // As long as a ship's mast, and still on the rests somebody laid it on. A herald's, so it has a cloth on it.
-            for (int x = -11; x <= 10; x++) {
-                boolean band = x == -8 || x == -2 || x == 4;
-                double wide = x == -11 ? 1.9 : x == -10 ? 1.5 : x > 4 ? 1.1 + Math.pow((x - 4) / 6.0, 2) * 3.4 : band ? 1.5 : 1.1;
-                for (int y = 0; y <= 11; y++) for (int z = -5; z <= 5; z++) {
-                    double r = AbyssMap.hypot(y - 5, z) + (wide > 2 && (y == 5 || z == 0) ? 0.15 : 0);
-                    if (r > wide || x > 6 && r < wide - 1.2 || x == -11 && r < 1) continue;
-                    k.set(x, y, z, band ? HALO : x == 10 ? "banded_bellmetal" : "bellmetal");
-                }
-            }
-            for (int x : new int[] {-7, 5}) k.box(x - 1, 1, -1, x + 1, 1, 1, BRICK).box(x, 2, -1, x, 3, 1, BRICK).set(x, 4, -1, "crownstone_brick_slab").set(x, 4, 1, "crownstone_brick_slab").set(x - 1, 2, 0, "crownstone_brick_stairs[facing=east]").set(x + 1, 2, 0, "crownstone_brick_stairs[facing=west]");
-            // The cloth hangs from it, and has torn off at different lengths.
-            for (int j = 0; j < 5; j++) k.box(-1 + j, 3 - (j == 1 || j == 2 ? 2 : j == 4 ? 0 : 1), 0, -1 + j, 3, 0, j == 0 || j == 4 ? "light_gray_wool" : "white_wool");
-            // What came out of it last has set hard.
-            k.box(8, 4, -1, 9, 5, 1, "packed_ash").bar(9, 5, 0, 12, 4, 0, 1.3, "packed_ash").bar(12, 4, 0, 14, 1, 1, 1.1, "packed_ash").patch(14, 1, 3, 1, "pale_ash[layers=5]|packed_ash|pale_ash[layers=3]").patch(-6, 3, 3, 1, "pale_ash[layers=3]|");
-        });
+        whole("keter_trumpet", Instruments::trumpet);
         whole("keter_sky_well", k -> {
             // It goes down through the island to open sky.
             k.ring(0, 0, 2.3, 3.4, 1, BRICK).ring(0, 0, 2.3, 3.4, 0, BRICK).ring(0, 0, 2.3, 3.4, 2, "crownstone_brick_slab");

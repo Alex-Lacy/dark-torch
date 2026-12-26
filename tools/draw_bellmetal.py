@@ -1,5 +1,5 @@
 """
-Draws Bellmetal, plain and banded: what Keter's fallen bell and trumpet are cast from. It is dull and dark, so that both stand out against the ash, and
+Draws Bellmetal, plain and banded: what Keter's fallen bell is cast from. It is dull and dark, so that it stands out against the ash, and
 nobody takes it for copper or gold. Run from the repository: python3 tools/draw_bellmetal.py
 Also writes its block states, models, loot and names, from Halo Stone's.
 """
