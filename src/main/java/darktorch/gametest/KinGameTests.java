@@ -632,6 +632,7 @@ final class KinGameTests {
         m.set(darktorch.abyss.CityPlan.Arms.values()[0], 0, false, -1, 0);
         var cat = helper.spawn(UpperMobs.CAT.get(), new BlockPos(4, 1, 0));
         cat.setPersistenceRequired();
+        cat.keen = true;
         boolean[] sat = new boolean[1];
         helper.succeedWhen(() -> {
             boolean up = cat.getY() > m.getY() + 4;

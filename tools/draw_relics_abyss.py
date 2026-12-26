@@ -201,24 +201,33 @@ def widows_cruse():
 
 
 def pilgrims_badge():
-    tin = '3d4751 626e78 8b98a0 b5bfc3 dde3e2'
-    cells = rows(tin, '''
-        ...33...
-        ..3..2..
-        ..3..1..
-        .443321.
-        44333211
-        .1....0.
-        .3....1.
-        .3....1.
-        .3....1.
-        .2....0.
-        44333211
-        43322110''', 3, 2)
-    cells |= rows('8a5a1a c98a24 f5c04e fff0b0', '1221 1332 2332 1221 0110', 5, 7)
-    cells |= {(x, 13): '3d4751' for x in (4, 6, 8)}
-    cells |= {(11, 9): 'dde3e2', (12, 8): 'b5bfc3', (13, 7): 'b5bfc3', (14, 6): '8b98a0', (14, 5): 'dde3e2', (13, 4): '8b98a0'}
-    outlined('pilgrims_badge', cells, lambda c: '1d232a')
+    """Its lantern comes alight as it sees camps: dull glass over a cold wick, a coal, a small flame, and full."""
+    tins = ('343b43 4d565e 6a747c 8a949a a9b1b4', '38414a 565f69 77838c 9ba6ac c0c8ca', '3d4751 626e78 8b98a0 b5bfc3 dde3e2', '3d4751 626e78 8b98a0 b5bfc3 dde3e2')
+    panes = (('1c2127 262d34 333c44 47525b 0d0f12', '2221 2332 1241 1441 0110'),
+             ('241a18 3a221a 5c2c18 a8431c f08a34', '0110 1221 1331 2442 1331'),
+             ('5a3212 9a5c1c d8942f f7c65c fff0b0', '0110 1331 1431 2442 1331'),
+             ('8a5a1a c98a24 f5c04e fff0b0', '1221 1332 2332 1221 0110'))
+    for step, (tin, (glass, window)) in enumerate(zip(tins, panes)):
+        cells = rows(tin, '''
+            ...33...
+            ..3..2..
+            ..3..1..
+            .443321.
+            44333211
+            .1....0.
+            .3....1.
+            .3....1.
+            .3....1.
+            .2....0.
+            44333211
+            43322110''', 3, 2)
+        cells |= rows(glass, window, 5, 7)
+        dark, _, low, mid, high = tin.split()
+        cells |= {(x, 13): dark for x in (4, 6, 8)}
+        cells |= {(11, 9): high, (12, 8): mid, (13, 7): mid, (14, 6): low, (14, 5): high, (13, 4): low}
+        if step == 3:       # Full, its light runs down the posts.
+            cells |= {(4, 8): 'f3d9a0', (4, 9): 'f3d9a0', (4, 10): 'd9b878', (9, 8): 'b98d4c', (9, 9): 'b98d4c', (5, 12): 'f3d9a0', (6, 12): 'e8c98c', (7, 12): 'c9a566'}
+        outlined('pilgrims_badge' + (f'_{step}' if step else ''), cells, lambda c: '1d232a')
 
 
 def bridle():

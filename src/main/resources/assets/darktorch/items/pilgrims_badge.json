@@ -1,6 +1,33 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "darktorch:item/relic/pilgrims_badge"
+  "type": "minecraft:range_dispatch",
+  "property": "darktorch:badge_lit",
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "darktorch:item/relic/pilgrims_badge"
+  },
+  "entries": [
+   {
+    "threshold": 1,
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/pilgrims_badge_1"
+    }
+   },
+   {
+    "threshold": 2,
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/pilgrims_badge_2"
+    }
+   },
+   {
+    "threshold": 3,
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/pilgrims_badge_3"
+    }
+   }
+  ]
  }
 }

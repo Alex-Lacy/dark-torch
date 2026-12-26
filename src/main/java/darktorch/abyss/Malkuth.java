@@ -53,7 +53,7 @@ public final class Malkuth {
     private static final Map<UUID, BlockPos> CARRIED = new HashMap<>();
 
     private static boolean carries(Player p) {
-        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && Tiferet.carriesLight(p) && !darktorch.fight.Lilith.snuffed(p);
+        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && (Tiferet.carriesLight(p) || darktorch.relic.PilgrimsBadge.shines(p)) && !darktorch.fight.Lilith.snuffed(p);
     }
 
     /** Whether whoever this light belongs to is still standing by it. */
@@ -75,10 +75,11 @@ public final class Malkuth {
                 break;
             }
         }
-        if (java.util.Objects.equals(was, now) && (now == null || level.getBlockState(now).is(AbyssBlocks.CARRIED_LIGHT.get()))) return;
+        BlockState light = AbyssBlocks.CARRIED_LIGHT.get().defaultBlockState().setValue(CarriedLightBlock.FAINT, !Tiferet.carriesLight(p));
+        if (java.util.Objects.equals(was, now) && (now == null || level.getBlockState(now) == light)) return;
         if (now != null) {
             CARRIED.put(p.getUUID(), now);
-            level.setBlock(now, AbyssBlocks.CARRIED_LIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.setBlock(now, light, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         } else CARRIED.remove(p.getUUID());
         // Put out after the new one is lit, so that there's never a moment without.
         if (was != null && !was.equals(now) && AbyssRules.ready(level, was) && level.getBlockState(was).is(AbyssBlocks.CARRIED_LIGHT.get()) && !carriedHere(level, was))

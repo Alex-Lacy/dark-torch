@@ -484,7 +484,7 @@ public final class AbyssBlocks {
     public static final DeferredBlock<ShutDoorBlock> SHUT_DOOR_LEAF = block("shut_door_leaf", ShutDoorBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().dynamicShape().sound(SoundType.DEEPSLATE));
     /** What a torch is when the dark has put it out. */
     public static final DeferredBlock<AbyssPlantBlock> SPENT_TORCH = bare("spent_torch", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WOOD));
-    public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 14));
+    public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> s.getValue(CarriedLightBlock.FAINT) ? 3 : 14));
 
     /** A light that won't be there long, and what a Pitch creeper leaves on the ground. */
     public static final DeferredBlock<darktorch.abyss.kin.PassingLightBlock> PASSING_LIGHT = bare("passing_light", darktorch.abyss.kin.PassingLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 11));

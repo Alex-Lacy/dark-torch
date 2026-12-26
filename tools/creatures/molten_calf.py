@@ -10,18 +10,20 @@ HOT = hexes('9a4a0c c8701a ec9c34 fcc862 ffe9a8 fffbe6')
 
 
 def cast(base=2.9, rough=.75, hot=1.5):
-    """Gold that was poured, and ran, and set as it was: folds where one flow met the next, pits, and light only along its edges."""
+    """Gold that was poured, and ran, and set as it was: folds where one flow met the next, pits, and dark wherever it hangs under itself or goes in."""
     def at(s):
         n = s.noise(s.X, s.Y, s.Z, 9)
         t, h = base + .8 * s.light + rough * (.8 * n + .5 * s.noise(s.X + 50, s.Y, s.Z, 3.5)), hot + .9 * n
         fold = (s.Y * .11 + s.Z * .03 + 1.1 * s.noise(s.X, s.Y + 20, s.Z, 12)) % 1
         if fold < .1: t, h = t - 1.5, h + 1.4
         elif fold < .2: t += 1.1
-        if s.noise(s.X * 1.7, s.Y * 1.7 + 33, s.Z * 1.7, 2.2) > .66: t, h = t - 1.4, h - .9
-        if s.edge and s.face != 'bottom':
-            h += 2
-            if s.r.random() < .75: t += 1.3
-        return pick(COLD, t + s.r.uniform(-.12, .12)), pick(HOT, h + s.r.uniform(-.2, .2))
+        if s.noise(s.X * 1.7, s.Y * 1.7 + 33, s.Z * 1.7, 2.2) > .74: t, h = t - 1.2, h - .8
+        if s.face == 'bottom': t, h = t - 1.3, h - 1.3
+        elif s.face != 'top':
+            low = (s.y + .5) / s.h
+            t, h = t + .5 - 2.1 * low ** 2.4, h + .6 - 1.9 * low ** 2.4
+        if s.edge and s.face == 'top' and s.r.random() < .5: t, h = t + .9, h + .9
+        return pick(COLD, t + s.r.uniform(-.06, .06)), pick(HOT, h + s.r.uniform(-.1, .1))
     return at
 
 
@@ -31,31 +33,38 @@ def seam(s):
     return pick(COLD, t), pick(HOT, 4 + s.r.uniform(-.6, 1.4))
 
 
+def ringed(s):
+    t = 5 + s.light + s.r.uniform(-.4, .4)
+    return pick(COLD, t), pick(HOT, 4.4)
+
+
 gold, thin, dark = cast(), cast(2.8, .8, 1.9), cast(2.0, .7, .9)
 s = Sculpt('MoltenCalf', 'hod/molten_calf', seed=89, note='It has no life of its own.')
-s.part('body', None, (0, -38, 0), (-12, -17, -34, 24, 31, 24, gold), (-10.5, -14, -12, 21, 26, 26, gold), (-12, -16, 10, 24, 28, 23, gold), (-8, -19, -28, 16, 4, 16, gold), (-7, -17.5, 14, 14, 3, 20, gold),
-       (-.5, -20.4, -31, 1, 3, 26, seam), (-.5, -15.6, -6, 1, 3, 18, seam), (-.5, -18.8, 13, 1, 3, 21, seam), (-6, -12, -36.6, 12, 20, 4, gold))
+s.part('body', None, (0, -38, 0), (-14, -17, -34, 28, 31, 24, gold), (-10.5, -14, -12, 21, 26, 26, gold), (-12, -16, 10, 24, 28, 23, gold), (-8, -19, -28, 16, 4, 16, gold), (-7, -17.5, 14, 14, 3, 20, gold),
+       (-.5, -20.4, -31, 1, 3, 26, seam), (-.5, -15.6, -6, 1, 3, 18, seam), (-.5, -18.8, 13, 1, 3, 21, seam), (-8, -12, -36.6, 16, 22, 4, gold))
 # What it was poured through, and what the air came out by.
 s.part('sprue', 'body', (3, -16, 2), (-2.5, -17, -2.5, 5, 20, 5, thin), (-4, -21, -4, 8, 5, 8, thin), (-2.5, -8, -14, 4, 4, 12, thin), (-2.5, -8, -15, 4, 13, 4, thin), rot=(-9, 0, 12))
 s.part('vent', 'body', (-6, -15, 25), (-1.5, -13, -1.5, 3, 15, 3, thin), (-2.2, -15, -2.2, 4.4, 3, 4.4, thin), rot=(16, 0, -14))
+# Somebody's ring, that never quite went.
+s.part('ring', 'body', (12.4, -4, -2), *[(x, y, z, *b, ringed) for x, y, z, *b in ((0, -5, -3, 2, 2, 6), (0, 3, -3, 2, 2, 6), (0, -3, -5, 2, 6, 2), (0, -3, 3, 2, 6, 2))], (0, -7.4, -1.5, 2.6, 3, 3, flat((206, 60, 44), 14)), rot=(24, 0, -16))
 s.part('belly', 'body', (0, 8, 0), (-10, -5, -11, 20, 10, 24, dark), (-.5, 4, -10, 1, 3, 22, seam), (3, 4, 5, 3, 7, 3, thin), (-6, 4, -7, 2, 4, 2, thin))
 s.part('neck', 'body', (0, -8, -31), (-7.5, -19, -9, 15, 27, 17, gold), (-6, -14, -12, 12, 20, 5, gold), (-.5, -20, 7, 1, 24, 3, seam), rot=(36, 0, 0))
 s.part('head', 'neck', (0, -17, -3), (-8, -10, -10, 16, 15, 15, gold), (-6, -6, -19, 12, 11, 10, gold), (-7, -3, -25, 14, 8, 8, gold), (-6.6, -11.6, -9, 13, 4, 9, gold), (-.5, -8, -20, 1, 3, 12, seam), (-8.6, -5, -9, 2, 3, 5, dark), (6.6, -5, -9, 2, 3, 5, dark), rot=(-24, 0, 0))
 for q, x in (('front', 2), ('front', 9)): s.paint('head', 2, q, x, 2, ['kk', 'kh', '.h'], {'k': (22, 14, 6), 'h': (56, 38, 16)})
 s.part('jaw', 'head', (0, 5, -5), (-5.5, 0, -18, 11, 4, 20, dark), (-2, 3, -15, 2, 5, 2, thin), (2, 3, -11, 1, 3, 1, thin))
 s.both('horn', 'head', (6, -9, -3), (-2, -5, -2.5, 5, 6, 5, thin), (-.5, -9, -1.6, 3, 5, 3, thin), rot=(8, 0, 30))
-s.both('ear', 'head', (8, -6, 1), (-1, -2, -1.5, 11, 6, 3, gold), rot=(0, -14, 14))
+s.both('ear', 'head', (8, -6, 1), (-1, -2, -1.5, 11, 6, 3, gold), rot=(12, -18, 44))
 s.part('tail', 'body', (0, -13, 32), (-2, 0, -1, 4, 17, 4, thin), rot=(16, 0, 0))
 s.part('tail_tip', 'tail', (0, 16, 1), (-1.5, 0, -1.5, 3, 11, 3, thin), (-3, 9, -3, 6, 9, 6, gold), rot=(-10, 0, 0))
 for q, k in (('left', 1), ('right', -1)):
-    s.part(f'fore_{q}', 'body', (8.5 * k, 13, -23), (-5.5, -14, -8, 11, 24, 15, gold), (-4, 8, -5, 8, 13, 9, gold), (4 * k - .5, -10, 6, 1, 24, 3, seam))
+    s.part(f'fore_{q}', 'body', (9.5 * k, 13, -23), (-5.5, -14, -8, 11, 24, 15, gold), (-4, 8, -5, 8, 13, 9, gold), (4 * k - .5, -10, 6, 1, 24, 3, seam))
     s.part(f'fore_shin_{q}', f'fore_{q}', (0, 22.5, 0), (-5, -5, -6, 10, 11, 11, gold), (-3.5, 4, -3.8, 7, 17, 7.6, gold), (-.5, 5, -5.4, 1, 14, 2, seam))
-    s.part(f'fore_hoof_{q}', f'fore_shin_{q}', (0, 21, 0), (-4.5, -4, -4, 9, 7, 9, gold), (-5.5, 1, -7.5, 5, 5, 13, dark), (.5, 1, -7.5, 5, 5, 13, dark), (-1, 1, -5, 2, 4, 9, dark))
+    s.part(f'fore_hoof_{q}', f'fore_shin_{q}', (0, 21, 0), (-4.5, -4, -4, 9, 7, 9, gold), (-6.5, 1, -8.5, 6, 5, 14.5, dark), (.5, 1, -8.5, 6, 5, 14.5, dark), (-1, 1, -5, 2, 4, 9, dark))
     # The left one behind never filled: it's thin, there's a hole in it, and a runner along it that holds it up.
     bad = k > 0
     s.part(f'hind_{q}', 'body', (9 * k, 11, 21), (-6.5, -15, -9, 12, 27, 20, gold), (-4.5, 8, -5, 9, 13, 11, gold), (4.5 * k - .5, -8, 10, 1, 22, 3, seam))
     s.part(f'hind_shin_{q}', f'hind_{q}', (0, 22, 0), (-4.5, -5, -5, 9, 10, 11, gold), *([(-3, 4, -3, 2, 19, 6, thin), (-1.5, 3, -3, 3, 6, 6, thin), (-1.5, 16, -3, 4, 8, 6, thin), (3, -2, -1.5, 3, 27, 3, thin), (1, 10, -1, 3, 2, 2, thin)] if bad else [(-3.5, 4, -3.8, 7, 20, 7.6, gold), (-.5, 5, 3.4, 1, 16, 2, seam)]))
-    s.part(f'hind_hoof_{q}', f'hind_shin_{q}', (0, 24, 0), (-4.5, -4, -4, 9, 7, 9, gold), (-5.5, 1, -7.5, 5, 5, 13, dark), (.5, 1, -7.5, 5, 5, 13, dark), (-1, 1, -5, 2, 4, 9, dark))
+    s.part(f'hind_hoof_{q}', f'hind_shin_{q}', (0, 24, 0), (-4.5, -4, -4, 9, 7, 9, gold), (-6.5, 1, -8.5, 6, 5, 14.5, dark), (.5, 1, -8.5, 6, 5, 14.5, dark), (-1, 1, -5, 2, 4, 9, dark))
 s.part('spill', 'fore_hoof_right', (0, 0, 0), (-9, 4.4, -6, 6, 1.6, 9, gold), (-3, 4.8, 4, 9, 1.2, 6, gold))
 s.part('melt', None, (0, 24, 0), (-26, -2, -34, 52, 2, 62, cast(3, 1.2, 2.2)), (-17, -3.4, -42, 30, 3, 74, cast(3, 1.2, 2.4)))
 

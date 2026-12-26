@@ -132,8 +132,14 @@ final class Mirror {
     private static void deep(PoseStack.Pose pose, VertexConsumer out, boolean halo, double high, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
         double k = (high - 0.04) / -y;
         if (k <= 0 || k > 1) return;
-        if (halo) AbyssSky.halo(pose, out, x * k, y * k, z * k, r * k, cr, cg, cb, a);
-        else AbyssSky.sprite(pose, out, x * k, y * k, z * k, r * k, cr, cg, cb, a);
+        if (halo) {
+            // Laid flat on the face of the Deep: stood up, a glow sinks into the floor and ends in a straight line.
+            for (int i = 0; i < 24; i += 2) {
+                double[] t = {i * Math.PI / 12, (i + 1) * Math.PI / 12, (i + 2) * Math.PI / 12};
+                AbyssSky.vertex(pose, out, x * k, y * k, z * k, cr, cg, cb, a);
+                for (int n = 2; n >= 0; n--) AbyssSky.vertex(pose, out, x * k + Math.cos(t[n]) * r * k, y * k, z * k + Math.sin(t[n]) * r * k, cr, cg, cb, 0);
+            }
+        } else AbyssSky.sprite(pose, out, x * k, y * k, z * k, r * k, cr, cg, cb, a);
     }
 
     /** How far apart the two halves of a lamp are, over a seam. */

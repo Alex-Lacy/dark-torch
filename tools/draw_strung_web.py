@@ -89,9 +89,9 @@ def draw(name, seed, kind):
         for i, q in enumerate(pixels):
             thin = (i + beat) % 7 == 3
             if holds:
-                silk.putpixel(q, (*(PALE if (i + beat) % 5 else DEW), 46 if thin else 66))
+                silk.putpixel(q, (*(PALE if (i + beat) % 5 else DEW), 92 if thin else 132))
             else:
-                silk.putpixel(q, (*SILK, 26 if thin else 40))
+                silk.putpixel(q, (*SILK, 54 if thin else 80))
         # Burning, it parts in the middle and draws back to both ends, hottest where it parted, with a bead there.
         middle, wide = r.uniform(0.35, 0.65) * len(pixels), r.uniform(0.12, 0.22) * len(pixels)
         for i, (x, y) in enumerate(pixels):
@@ -104,7 +104,7 @@ def draw(name, seed, kind):
                 fire.putpixel((min(N - 1, x + 1), y), (*EMBER[1], 220))
     # Dew, on a few knots only: the one thing that gives it away from above.
     for x, y in r.sample(knots, min(2, len(knots))):
-        silk.putpixel((x, y), (*DEW, 150))
+        silk.putpixel((x, y), (*DEW, 225))
     for x, y in knots:
         fire.putpixel((x, y), (*EMBER[2], 235))
     silk.save(OUT / f'strung_web{name}.png')

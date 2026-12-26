@@ -27,10 +27,25 @@ public class PilgrimsBadge extends RelicItem {
     /** Hearts healed, as health; how near a camp's middle counts as in it, across and up or down. */
     static final float HEAL = 8;
     static final double ACROSS = 14, UPDOWN = 10;
+    /** How many camps light its lantern a step further: a coal, a small flame, and full. Until the first it's dull. */
+    private static final int[] LIT = {5, 15, 30};
     private static final String SEEN = "darktorch_pilgrim_camps";
 
     public PilgrimsBadge(Properties properties) {
         super(properties, Grade.ASSIAH, false);
+    }
+
+    /** How far its lantern has come alight: 0 dull, 1 a coal, 2 a small flame, 3 full. */
+    public static int lit(ItemStack stack) {
+        int camps = stack.getOrDefault(Relics.CAMPS.get(), 0), step = 0;
+        while (step < LIT.length && camps >= LIT[step]) step++;
+        return step;
+    }
+
+    /** Whether someone wears one with at least a flame in its lantern, which is a light by itself, if hardly one. */
+    public static boolean shines(net.minecraft.world.entity.player.Player p) {
+        for (ItemStack s : Relics.places(p)) if (s.is(Relics.PILGRIMS_BADGE.get()) && lit(s) >= 2) return true;
+        return false;
     }
 
     @Override
