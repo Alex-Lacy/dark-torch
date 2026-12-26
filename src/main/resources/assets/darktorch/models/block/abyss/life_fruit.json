@@ -74,7 +74,8 @@
      "texture": "#all"
     }
    },
-   "light_emission": 11
+   "light_emission": 15,
+   "shade": false
   },
   {
    "from": [
@@ -143,7 +144,8 @@
      "texture": "#all"
     }
    },
-   "light_emission": 11
+   "light_emission": 15,
+   "shade": false
   },
   {
    "from": [
@@ -212,7 +214,8 @@
      "texture": "#all"
     }
    },
-   "light_emission": 11
+   "light_emission": 15,
+   "shade": false
   },
   {
    "from": [
@@ -236,7 +239,8 @@
      "texture": "#all"
     }
    },
-   "light_emission": 11
+   "light_emission": 15,
+   "shade": false
   },
   {
    "from": [
