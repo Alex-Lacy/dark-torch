@@ -551,6 +551,7 @@ public class Executioner extends Monster {
             hearts /= 2;
         }
         p.setInvulnerableTime(0);
+        p.damageCooldownTime = 0;
         lands(level, damageSources().mobAttack(this), p, hearts);
     }
 
@@ -613,6 +614,7 @@ public class Executioner extends Monster {
             for (ServerPlayer hit : level.getEntitiesOfClass(ServerPlayer.class, new net.minecraft.world.phys.AABB(l.from, l.to).inflate(1.5, 4, 1.5), e -> !l.hit.contains(e.getUUID()) && near(e.position(), l.from, l.to) <= 0.75 + e.getBbWidth() / 2)) {
                 l.hit.add(hit.getUUID());
                 hit.setInvulnerableTime(0);
+                hit.damageCooldownTime = 0;
                 lands(level, Judgment.by(level, this, this), hit, JUDGMENT_HEARTS);
             }
             if (now >= l.end) it.remove();
@@ -746,6 +748,7 @@ public class Executioner extends Monster {
             act(BITTEN);
         } else {
             p.setInvulnerableTime(0);
+            p.damageCooldownTime = 0;
             p.hurtServer(level, Judgment.by(level, this, this), Judgment.raw(BLOCK_HEARTS));
             act(SWUNG);
         }
