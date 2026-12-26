@@ -639,9 +639,15 @@ final class RelicGameTests {
     static void bridle(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         ItemStack b = new ItemStack(Relics.UNICORNS_BRIDLE.get());
+        // It comes 2.2 blocks ahead. Face ground that ticks: a plot's edge can fall in a chunk that never wakes, and nothing finds a creature there.
+        for (float yaw : new float[] {p.getYRot(), 0, 90, 180, 270})
+            if (level.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(p.position().add(Vec3.directionFromRotation(0, yaw).scale(2.2))))) {
+                p.setYRot(yaw);
+                break;
+            }
         check(helper, darktorch.relic.UnicornsBridle.call(level, p, b, false), "it comes");
         var u = darktorch.relic.UnicornsBridle.out(level, darktorch.relic.UnicornsBridle.bond(b));
-        check(helper, u != null && u.tame(), "a tame Unicorn, bound to the bridle");
+        check(helper, u != null && u.tame(), "a tame Unicorn, bound to the bridle" + (level.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(2.2)))) ? "" : " (it came on ground that doesn't tick)"));
         p.startRiding(u, true, false);
         check(helper, u.getControllingPassenger() == p, "it lets its caller ride");
         u.setOnGround(false);
