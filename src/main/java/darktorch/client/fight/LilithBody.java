@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -103,6 +104,8 @@ final class LilithBody {
         s.more[4] = e.looks(s.age - Lilith.PERCH);
         s.isInvisible |= s.is(Act.COMES) && s.age < e.takes() - 60 || s.dying >= 1;
         if (s.form == 1) s.hasRedOverlay = false;
+        // What she's about to do can just be made out, whatever's lit.
+        s.lightCoords = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), s.form == 0 ? 9 : s.form == 1 ? 10 : 13), LightCoordsUtil.sky(s.lightCoords));
     }
 
     static final class Three extends EntityRenderer<Lilith, FightState> {

@@ -3,6 +3,7 @@ package darktorch.client.fight;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.PitchBlock;
+import darktorch.abyss.Tiferet;
 import darktorch.fight.Lilith;
 import darktorch.fight.Prop;
 import darktorch.fight.Watch;
@@ -15,6 +16,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
@@ -128,14 +130,18 @@ public final class LilithDark {
         for (Prop p : level.getEntitiesOfClass(Prop.class, l.getBoundingBox().inflate(80), p -> p.owner() == l)) switch (p.kind()) {
             case "candle" -> {
                 int how = p.state() & 3;
-                if (how == Lilith.BURNS || how == Lilith.FLARES) now.put(BlockPos.containing(p.position().add(0, 1.6, 0)), how == Lilith.FLARES ? 15 : 11);
+                if (how == Lilith.BURNS || how == Lilith.FLARES) now.put(BlockPos.containing(p.position().add(0, 1.6, 0)), how == Lilith.FLARES ? 15 : 13);
             }
             case "stub" -> now.put(BlockPos.containing(p.position().add(0, 0.6, 0)), 9);
             case "pitch" -> {
-                for (BlockPos at : WAS.keySet()) if (at.distToCenterSqr(p.position()) < 3.6 * 3.6) burning.add(at);
+                if (level.getGameTime() % 4 == 0) for (BlockPos at : WAS.keySet()) if (at.distToCenterSqr(p.position()) < 3.6 * 3.6) burning.add(at);
             }
             default -> {}
         }
+        // What anybody carries lights the ground round them, as far as it counts for.
+        if (l.form() < 2 && !l.quenched()) for (var q : level.players()) if (!q.isSpectator() && Tiferet.carriesLight(q)) now.put(BlockPos.containing(q.position().add(0, 1.2, 0)), 13);
+        // Eyes get used to the dark, a little.
+        if (Minecraft.getInstance().player instanceof Player me) now.putIfAbsent(BlockPos.containing(me.position().add(0, 1.2, 0)), 9);
         // The gem's own light, wherever her head is.
         if (l.form() == 2 && l.deathTime == 0) {
             Vec3 f = Vec3.directionFromRotation(0, l.getYRot());
@@ -150,7 +156,7 @@ public final class LilithDark {
             LIT.put(at, bright);
             put(level, at, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, bright));
         });
-        WAS.forEach((at, was) -> {
+        if (level.getGameTime() % 4 == 0) WAS.forEach((at, was) -> {
             if (!was.is(AbyssBlocks.BURNING_PITCH.get())) return;
             boolean lit = level.getBlockState(at).is(AbyssBlocks.BURNING_PITCH.get());
             if (lit != burning.contains(at)) put(level, at, lit ? dark(was) : was);

@@ -70,6 +70,13 @@ public final class ModConfigs {
             .comment("Balance's damage pass of 25 December (balance/floor-changes.md, Part B): Abyss mobs, the Grave Warden and the Greater Ophan hit harder,",
                     "and the Warden has 600 health. Not yet seen by AL. Off puts back the numbers from before.")
             .define("floorDamagePass", true);
+    public static final ModConfigSpec.IntValue EXECUTIONER_HEALTH = BUILDER
+            .comment("The Executioner's health (balance/floor-changes.md, Part N3), in line with the other bosses since 26 December. It was 1024 before that, and 1500 in his spec.")
+            .defineInRange("executionerHealth", 2000, 100, 10000);
+    public static final ModConfigSpec.BooleanValue EXECUTIONER_IN_LINE = BUILDER
+            .comment("The Executioner's blows keep the other bosses' rules: light armour takes at most half again, nobody dies of one blow from full health, and he takes",
+                    "no more than 8 hearts in any 3 seconds. The block is outside all of it. Off puts back his blows from before.")
+            .define("executionerInLine", true);
 
     public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")

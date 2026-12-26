@@ -64,7 +64,15 @@ public final class Marks {
 
         private static double height(ClientLevel level, double x, double y, double z) {
             BlockPos.MutableBlockPos p = BlockPos.containing(x, y + 1.2, z).mutable();
-            for (int k = 0; k < 5; k++, p.move(0, -1, 0)) {
+            // Where the ground's higher than that, it lies on top, if the top is near.
+            int up = 0;
+            while (up < 4 && !level.getBlockState(p).getCollisionShape(level, p).isEmpty()) {
+                p.move(0, 1, 0);
+                up++;
+            }
+            if (up == 4) p.move(0, -4, 0);
+            for (int k = 0; k < 9; k++, p.move(0, -1, 0)) {
+                if (up == 0 && k == 5) break;
                 var shape = level.getBlockState(p).getCollisionShape(level, p);
                 if (!shape.isEmpty()) return p.getY() + shape.max(Direction.Axis.Y) + 0.05;
                 // It lies on a pool, not at the bottom of it.
@@ -117,9 +125,10 @@ public final class Marks {
 
     private static void quad(PoseStack.Pose p, VertexConsumer out, int colour, Vec3 eye, Corner a, Corner b, Corner c, Corner d, float near, float far) {
         int r = colour >> 16 & 255, g = colour >> 8 & 255, bl = colour & 255;
-        // Up a step it goes with the ground. Up a wall it doesn't: it stays at the foot of it.
+        // Up a step it goes with the ground. Over a whole block it's laid from the top of it, and up a wall it stays at the foot.
         double low = Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y)), high = Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y));
         boolean flat = high - low > 0.9;
+        if (high - low < 1.1) low = high;
         AbyssSky.vertex(p, out, a.x - eye.x, (flat ? low : a.y) - eye.y, a.z - eye.z, r, g, bl, near);
         AbyssSky.vertex(p, out, b.x - eye.x, (flat ? low : b.y) - eye.y, b.z - eye.z, r, g, bl, far);
         AbyssSky.vertex(p, out, c.x - eye.x, (flat ? low : c.y) - eye.y, c.z - eye.z, r, g, bl, far);

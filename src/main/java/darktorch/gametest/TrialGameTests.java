@@ -87,14 +87,14 @@ final class TrialGameTests {
         helper.succeed();
     }
 
-    /** Past the game's cap of 1,024 a blow takes a share: worth 1,500, a blow of 15 takes 10.24; at his 1,024 now, all of it. */
+    /** Past the game's cap of 1,024 a blow takes a share: worth 1,500, a blow of 15 takes 10.24; at his 2,000 now, 7.68. */
     private static void worth(GameTestHelper helper) {
         var e = helper.spawn(darktorch.court.Court.EXECUTIONER.get(), new BlockPos(1, 1, 1));
         check(helper, e.getMaxHealth() == 1024, "his max health is " + e.getMaxHealth());
         float took = darktorch.boss.BossHealth.take(e, 1500, 15);
         check(helper, Math.abs(took - 10.24f) < 0.01f, "a blow of 15 took " + took);
         float now = darktorch.boss.BossHealth.take(e, Executioner.worth(), 15);
-        check(helper, darktorch.abyss.mob.FloorDamage.on() ? now == 15 : Math.abs(now - 10.24f) < 0.01f, "at his worth now a blow of 15 took " + now);
+        check(helper, Math.abs(now - 15 * 1024 / Executioner.worth()) < 0.01, "at his worth now a blow of 15 took " + now);
         // A boss grown past the cap for more fighters: half its health lost stays half, and a blow takes half as much.
         var pig = helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(1, 1, 1));
         pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(800);
@@ -645,6 +645,9 @@ final class TrialGameTests {
             try {
                 check(helper, e.action() == Executioner.STUCK, "the second blow should stick, action " + e.action());
                 check(helper, p.getHealth() < before[1] - 1, "and hit again: " + before[1] + " -> " + p.getHealth());
+                // Eight hearts of him in three seconds, and half again for somebody who wears nothing.
+                float most = Executioner.MOST_HEARTS * 2 * 1.5f;
+                check(helper, before[0] - p.getHealth() <= most + 0.5f, "the two took " + (before[0] - p.getHealth()) + ", more than " + most);
             } finally {
                 over(level, p, ring[0]);
             }

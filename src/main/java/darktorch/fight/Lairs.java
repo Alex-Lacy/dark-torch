@@ -160,7 +160,7 @@ public final class Lairs {
             // The map of a floor goes by the shared coordinates; whatever stands on it goes by the world's own.
             Vec3 v = Slabs.virtual(p.position());
             // The Great Hermit's bathhouse is a little north of the middle of its reef.
-            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), v.x, v.z, COMES + 20, 0.6)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, real(r).add(0, 0, -HermitPlace.MIDDLE), 0);
+            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), v.x, v.z, COMES + 20, 0.2)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, real(r).add(0, 0, -HermitPlace.MIDDLE), 0);
             if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.ribs(AbyssLight.map(level), v.x, v.z, COMES + 30)) wakes(level, "tide_hunter/" + Long.toHexString(r.hash()), FightMobs.TIDE_HUNTER, real(r), 0);
             if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.hulks(AbyssLight.map(level), v.x, v.z, COMES)) wakes(level, "eel_mother/" + Long.toHexString(r.hash()), FightMobs.EEL_MOTHER, real(r), 0);
             // He's in a living city's crypt, once its three lamps are lit.

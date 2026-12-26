@@ -50,13 +50,13 @@ import net.minecraft.world.phys.Vec3;
  * once the axe is free he takes a full second to face you again. Struck from behind he stops and turns his head first. He lets you finish eating.
  */
 public class Executioner extends Monster {
-    public static final float HEALTH = 1500, CHOP_HEARTS = 7, REAP_HEARTS = 4, HEEL_HEARTS = 2, JUDGMENT_HEARTS = 5, SUMMON_HEARTS = 1, RISING_HEARTS = 4,
+    public static final float MOST_HEARTS = 8, CHOP_HEARTS = 7, REAP_HEARTS = 4, HEEL_HEARTS = 2, JUDGMENT_HEARTS = 5, SUMMON_HEARTS = 1, RISING_HEARTS = 4,
             BLOCK_HEARTS = 12, GROOVE_HEARTS = 0.5f, LINKS_ONE = 15, LINKS_TWO = 20, BITTEN_TAKES = 1.5f;
     public static final int ENTERING = 0, WALK = 1, CHOP = 2, STUCK = 3, REAP = 4, HEEL = 5, SUMMONING = 6, BLOODING = 7, RISING = 8,
             PINNING = 9, AWAY = 10, STEPPING = 11, RAISING = 12, BITTEN = 13, KNEELING = 14, SENTENCED = 15, SWUNG = 16, DOUBLE = 17, REDOUBLE = 18, TURNING = 19;
     public static final int ENTER = 40, CHOP_WARN = 30, STUCK_FOR = 40, REAP_WARN = 24, HEEL_WARN = 16, HEEL_AFTER = 60, SUMMON_AT = 80, SUMMON_WARN = 26,
             BLOOD = 20, RISING_WARN = 24, GAP = 50, SWING = 6, LINE_RISE = 20, LINE_STANDS = 20, GROOVE = 60, PIN = 10, AWAY_FOR = 40, STEP = 20,
-            STEPS = 4, RAISE = 30, BITE = 80, KNEEL = 30, STILL = 40, CRUMBLE = 40, BURST_WINDOW = 40, SHIELD_TORN = 100,
+            STEPS = 4, RAISE = 30, BITE = 80, KNEEL = 30, STILL = 40, CRUMBLE = 40, BURST_WINDOW = 40, SHIELD_TORN = 100, MOST_OVER = 60,
             AGAIN = 18, FREE = 20, WAIT_AFTER = 40, LOOK_BACK = 12;
     public static final double CHOP_REACH = 7, REAP_REACH = 6, REAP_INSIDE = 2, HEEL_REACH = 2.5, SHOTS_FROM = 8, RISING_REACH = 6, TURN = 4.5, SPEED = 0.15, DOUBLE_REACH = 5;
     public static final float BOUNCE_HEARTS = 4;
@@ -105,6 +105,8 @@ public class Executioner extends Monster {
     private Vec3 cutFrom = Vec3.ZERO;
     private long dragged = -99;
     private final java.util.ArrayDeque<float[]> recent = new java.util.ArrayDeque<>();
+    /** What each challenger has had of him lately: when, and how many hearts. */
+    private final java.util.Map<UUID, java.util.ArrayDeque<double[]>> dealt = new java.util.HashMap<>();
     private boolean testHold, spoken;
     /** Chops in a row; whether the next chop is to be a double; whether the next swing follows a throw. */
     private int chopsRunning;
@@ -114,11 +116,11 @@ public class Executioner extends Monster {
 
     public Executioner(EntityType<? extends Executioner> type, Level level) {
         super(type, level);
-        xpReward = 100;
+        xpReward = 800;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, darktorch.boss.BossHealth.attribute(HEALTH)).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, darktorch.boss.BossHealth.attribute(darktorch.boss.BossHealth.CAP)).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 0).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
@@ -533,7 +535,7 @@ public class Executioner extends Monster {
         if (near(p.position(), from, end) <= 1.0 + p.getBbWidth() / 2 && p.position().y < from.y + 4) {
             Vec3 at = position().add(facing().scale(4));
             p.teleportTo(level, at.x, middle().y, at.z, Set.of(), p.getYRot(), p.getXRot(), true);
-            p.hurtServer(level, damageSources().mobAttack(this), Judgment.raw(SUMMON_HEARTS));
+            lands(level, damageSources().mobAttack(this), p, SUMMON_HEARTS);
             level.playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.6f, 0.5f);
         }
         act(SWUNG);
@@ -541,16 +543,30 @@ public class Executioner extends Monster {
 
     /** An axe blow: through a shield, the shield is knocked aside for 5 s and half comes through. */
     private void blow(ServerLevel level, ServerPlayer p, float hearts) {
-        float amount = Judgment.raw(hearts);
         if (p.isBlocking()) {
             ItemStack shield = p.getUseItem();
             p.stopUsingItem();
             p.getCooldowns().addCooldown(shield, SHIELD_TORN);
             level.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK.value(), SoundSource.PLAYERS, 1.4f, 0.7f);
-            amount /= 2;
+            hearts /= 2;
         }
         p.setInvulnerableTime(0);
-        p.hurtServer(level, damageSources().mobAttack(this), amount);
+        lands(level, damageSources().mobAttack(this), p, hearts);
+    }
+
+    /** So many hearts, by the rules every boss keeps, and never more than so many in any three seconds. Only the block is outside this. */
+    private void lands(ServerLevel level, DamageSource source, ServerPlayer p, float hearts) {
+        if (!darktorch.ModConfigs.EXECUTIONER_IN_LINE.get()) {
+            p.hurtServer(level, source, Judgment.raw(hearts));
+            return;
+        }
+        long now = level.getGameTime();
+        java.util.ArrayDeque<double[]> had = dealt.computeIfAbsent(p.getUUID(), k -> new java.util.ArrayDeque<>());
+        while (!had.isEmpty() && had.peekFirst()[0] <= now - MOST_OVER) had.removeFirst();
+        double left = MOST_HEARTS;
+        for (double[] d : had) left -= d[1];
+        double takes = Math.min(hearts, left);
+        if (takes > 0.01 && darktorch.abyss.mob.Blows.hit(level, source, p, takes)) had.addLast(new double[] {now, takes});
     }
 
     /** Throws are set distances, whatever armour says. */
@@ -597,7 +613,7 @@ public class Executioner extends Monster {
             for (ServerPlayer hit : level.getEntitiesOfClass(ServerPlayer.class, new net.minecraft.world.phys.AABB(l.from, l.to).inflate(1.5, 4, 1.5), e -> !l.hit.contains(e.getUUID()) && near(e.position(), l.from, l.to) <= 0.75 + e.getBbWidth() / 2)) {
                 l.hit.add(hit.getUUID());
                 hit.setInvulnerableTime(0);
-                hit.hurtServer(level, Judgment.by(level, this, this), Judgment.raw(JUDGMENT_HEARTS));
+                lands(level, Judgment.by(level, this, this), hit, JUDGMENT_HEARTS);
             }
             if (now >= l.end) it.remove();
         }
@@ -623,7 +639,7 @@ public class Executioner extends Monster {
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(2 * floor()), e -> true))
             for (double[] g : groove)
                 if (Math.abs(p.getX() - g[0]) < 0.7 && Math.abs(p.getZ() - g[2]) < 0.7 && Math.abs(p.getY() - g[1]) < 1.5) {
-                    p.hurtServer(level, damageSources().inFire(), Judgment.raw(GROOVE_HEARTS));
+                    lands(level, damageSources().inFire(), p, GROOVE_HEARTS);
                     break;
                 }
     }
@@ -740,9 +756,9 @@ public class Executioner extends Monster {
         return a == PINNING || a == AWAY || a == STEPPING || a == RAISING;
     }
 
-    /** His health as the fight counts it: 1,024 with Balance's pass on, the spec's placeholder 1,500 with it off. */
+    /** His health as the fight counts it: about five minutes of a sword, with the two scenes at the block. */
     public static double worth() {
-        return darktorch.abyss.mob.FloorDamage.pick(HEALTH, 1024.0);
+        return darktorch.ModConfigs.EXECUTIONER_HEALTH.get();
     }
 
     @Override
@@ -772,7 +788,7 @@ public class Executioner extends Monster {
             level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
             return false;
         }
-        // What he is worth (Balance: 1,024 now, as every fight so far really was; the spec's 1,500 kept behind the switch).
+        // What he is worth (Balance, Part N3).
         amount = darktorch.boss.BossHealth.take(this, worth(), amount);
         if (action() == BITTEN) amount *= BITTEN_TAKES;
         long now = level.getGameTime();
