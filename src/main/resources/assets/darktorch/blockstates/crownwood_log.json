@@ -6,7 +6,37 @@
     "weight": 11
    },
    {
+    "model": "darktorch:block/abyss/crownwood_log",
+    "y": 90,
+    "weight": 11
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log",
+    "y": 180,
+    "weight": 11
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log",
+    "y": 270,
+    "weight": 11
+   },
+   {
     "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "y": 180,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "y": 270,
     "weight": 1
    }
   ],

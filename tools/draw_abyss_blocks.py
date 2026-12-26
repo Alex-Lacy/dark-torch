@@ -409,6 +409,21 @@ def ringed(wood, rings, rim, squash=(0, 0), marks=()):
     return im
 
 
+def cut_end(wood, seed, heart=(6.2, 8.8)):
+    """The cut end of a tree with no bark, many of which side by side have to pass for one great trunk: the rings wander, the heart is off the middle, and there's
+    no rim but a worn edge. Meant to be turned any of four ways."""
+    im, wobble = canvas(), field(seed, ((3, 3, 1.0),))
+    for y in range(S):
+        for x in range(S):
+            dx, dy = x - heart[0], (y - heart[1]) * 1.12
+            r = math.hypot(dx, dy) + 1.5 * (wobble[y][x] - 0.5) + 0.35 * math.sin(3 * math.atan2(dy, dx))
+            put(im, x, y, wood[(3, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4, 4)[max(0, min(15, int(r)))]])
+    # The heart, and the cracks that dry out from it, each to the edge or nearly.
+    for x, y, t in ((6, 9, 2), (7, 8, 3), (8, 7, 3), (9, 7, 3), (5, 10, 3), (4, 11, 3), (7, 10, 3)): put(im, x, y, wood[t])
+    for x, y in ((6, 0), (11, 15), (0, 8), (15, 9), (13, 2), (2, 3), (13, 12)): put(im, x, y, wood[3])
+    return im
+
+
 def boards(colours, seed, rows, joints, tones):
     """Boards of their own widths. colours: seam, then four face tones. rows: (first row, seam row) of each."""
     rnd = random.Random(seed)
@@ -534,8 +549,7 @@ def keter():
     for x, y, t in ((1, 10, 1), (2, 10, 1), (0, 11, 2), (1, 11, 0), (2, 11, 0), (3, 11, 2), (1, 12, 1), (2, 12, 1), (1, 13, 5)):  # the eye
         put(trunk, x, y, BONEW[t])
     save('crownwood_log', trunk)
-    cracks = [(8, 7, 0), (7, 8, 0), (9, 6, 0), (10, 5, 0), (11, 5, 1), (12, 4, 1), (6, 8, 0), (5, 8, 0), (4, 9, 1), (3, 9, 1), (8, 9, 0), (8, 10, 0), (9, 11, 1), (9, 12, 1), (9, 13, 1)]
-    save('crownwood_log_top', ringed(BONEW, (1, 3, 4, 3, 4, 2, 4), (BONEW[2], BONEW[2], BONEW[1], BONEW[3]), marks=[(x, y, BONEW[t]) for x, y, t in cracks]))
+    save('crownwood_log_top', cut_end(BONEW, 34))
     board = planks([BONEW[0]] + BONEW[2:6], 33)
     for x, y, t in ((3, 1, 0), (4, 1, 0), (5, 1, 1), (8, 9, 0), (9, 9, 0), (10, 9, 0), (11, 9, 1), (1, 13, 0), (2, 13, 1)): put(board, x, y, BONEW[t])
     save('crownwood_planks', board)

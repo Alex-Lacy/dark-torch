@@ -265,8 +265,8 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** A chest, wet through if it holds a storm (Chesed's trap: the water is its tell). */
         void chest(long x, int y, long z, Direction facing, String table, boolean wet) {
-            put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
-                    .setValue(net.minecraft.world.level.block.ChestBlock.WATERLOGGED, wet), "minecraft:chest",
+            put(x, y, z, AbyssBlocks.chest(slab).setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
+                    .setValue(net.minecraft.world.level.block.ChestBlock.WATERLOGGED, wet), "darktorch:floor_chest",
                     t -> {
                         t.putString("LootTable", DarkTorchMod.MODID + ":chests/" + table);
                         t.putLong("LootTableSeed", AbyssMap.mix(map.seed(), x, y, z));
@@ -934,6 +934,16 @@ public final class AbyssGenerator extends ChunkGenerator {
             while (y < c[1] + 60 && y < Slabs.MAX_Y - 1 && !get(c[0], y, c[2]).isAir()) y++;
             while (y > c[1] - 48 && y > Slabs.MIN_Y + 1 && get(c[0], y - 1, c[2]).isAir()) y--;
             chest(c[0], y, c[2], Direction.from2DDataValue((int) (hash(c[0], 1, c[2], 40) * 4)), "keter_thorns");
+            // Whoever it was left a light burning by it.
+            for (int k = 0, first = (int) (hash(c[0], 2, c[2], 40) * 4); k < 4; k++) {
+                Direction d = Direction.from2DDataValue(first + k & 3);
+                long x = c[0] + d.getStepX(), z = c[2] + d.getStepZ();
+                if (!inside(x, z)) continue;
+                for (int by = y + 1; by >= y - 1; by--) if (get(x, by, z).isAir() && !get(x, by - 1, z).isAir() && get(x, by - 1, z).getBlock() instanceof RotatedPillarBlock) {
+                    put(x, by, z, Blocks.LANTERN.defaultBlockState());
+                    return;
+                }
+            }
         }
 
         /** How a bough ends here: broken off, a point of light, an ember, or in leaf. */

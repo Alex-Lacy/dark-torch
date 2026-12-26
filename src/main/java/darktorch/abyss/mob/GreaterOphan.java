@@ -809,7 +809,7 @@ public class GreaterOphan extends Monster {
                 return false;
             }
             BlockState s = level.getBlockState(e.getKey());
-            if (!s.isAir() && !s.is(AbyssBlocks.WHEELWORK.get()) && !s.is(AbyssBlocks.WHEEL_EYE.get()) && !s.is(Blocks.CHEST)) {
+            if (!s.isAir() && !s.is(AbyssBlocks.WHEELWORK.get()) && !s.is(AbyssBlocks.WHEEL_EYE.get()) && !darktorch.abyss.FloorChestBlock.is(s)) {
                 level.destroyBlock(e.getKey(), false);
                 level.sendParticles(ParticleTypes.FLAME, e.getKey().getX() + 0.5, e.getKey().getY() + 0.5, e.getKey().getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.02);
             }

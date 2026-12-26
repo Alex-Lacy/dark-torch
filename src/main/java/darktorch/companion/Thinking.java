@@ -318,7 +318,7 @@ final class Thinking {
             if (!level.isLoaded(b)) continue;
             BlockState s = level.getBlockState(b);
             if (s.isAir()) continue;
-            String what = s.is(BlockTags.LOGS) || s.is(BlockTags.FLOWERS) || Work.ore(s) && Work.open(level, b) || s.is(Blocks.CHEST) || s.is(Blocks.BARREL) || s.is(Blocks.CRAFTING_TABLE) || s.is(Blocks.FURNACE) || s.is(Blocks.CAMPFIRE) || s.is(Blocks.TORCH) || s.is(Blocks.WATER) ? Abilities.name(s.getBlock())
+            String what = s.is(BlockTags.LOGS) || s.is(BlockTags.FLOWERS) || Work.ore(s) && Work.open(level, b) || darktorch.abyss.FloorChestBlock.is(s) || s.is(Blocks.BARREL) || s.is(Blocks.CRAFTING_TABLE) || s.is(Blocks.FURNACE) || s.is(Blocks.CAMPFIRE) || s.is(Blocks.TORCH) || s.is(Blocks.WATER) ? Abilities.name(s.getBlock())
                     : s.getBlock() instanceof CropBlock ? (Work.ripe(s) ? "ripe " : "young ") + Abilities.name(s.getBlock()) : null;
             if (what != null) seen.merge(what, 1, Integer::sum);
         }

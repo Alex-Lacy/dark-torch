@@ -30,7 +30,7 @@ public final class Finds {
             {"keter_thorn_brake", "harp white_cloth ash_nest 7 gold_drop thorn_ladder small_crown"},
             {"keter_shard_field", "lone_door sundial gouged shard_table crossed_shards 7 dark_glyph"},
             {"keter_feather_fall", "wings 9 quill down_bed bowl_feather wing_bone 8 feather_heap"},
-            {"keter_court", "outward_thrones 9 censer fallen_bell 7 trumpet 9 sky_well half_stair 7"},
+            {"keter_court", "outward_thrones 9 censer fallen_bell 9 trumpet 11 sky_well half_stair 7"},
             {"keter", "arch waymark rest fallen_pillar 10"},
             {"malkuth_black_plains", "plough scarecrow door 7 mound 7 stones 7 charcoal bone_cart dead_orchard 8"},
             {"malkuth_russet_desert", "milestone machine 7 dry_well egg packs 7 wind_arch 7 dry_boat signpost"},

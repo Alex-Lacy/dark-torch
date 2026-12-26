@@ -501,7 +501,7 @@ public final class ChokmahRenderers {
             g.moves = GreaterOphan.colour(e.moves());
             if (g.show == GreaterOphan.Show.DEATH) {
                 state.hasRedOverlay = false;
-                g.chest = e.level().getBlockState(e.blockPosition()).is(Blocks.CHEST);
+                g.chest = darktorch.abyss.FloorChestBlock.is(e.level().getBlockState(e.blockPosition()));
             }
             g.threads = OphanGaze.lines(e, partial);
             g.high = e.getBbHeight() / 2;

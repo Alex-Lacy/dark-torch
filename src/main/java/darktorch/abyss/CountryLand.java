@@ -281,8 +281,7 @@ final class CountryLand {
         grow(Countries.KETER_COURT, 9, 0.5, 3, k -> {
             // What's left of a colonnade: whole, broken, or a stump.
             int high = k.roll(730) < 0.4 ? 8 : 1 + (int) rand(k, 1, 0, 6);
-            k.box(-1, 1, -1, 1, 1, 1, "crownstone_brick_slab").col(0, 0, 0, high, "crownstone_pillar[axis=y]");
-            if (high == 8) k.box(-1, 9, -1, 1, 9, 1, "polished_crownstone");
+            KeterRemnants.column(k, 0, 0, 8, high);
         });
         // Gates with nothing on either side of them, high enough to see over the next islet but one.
         grow(Countries.KETER_COURT, 34, 0.7, 8, k -> {

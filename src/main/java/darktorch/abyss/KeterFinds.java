@@ -22,6 +22,12 @@ final class KeterFinds {
         }
     }
 
+    /** How wide a bell is so far down from its crown, ten and a half blocks to its lip. */
+    private static double bell(double t) {
+        double shoulder = t < 2.4 ? 1.7 + 2 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.max(t, 0) / 2.4, 2))) : 3.7;
+        return shoulder + (t > 2.4 ? (t - 2.4) * 0.08 : 0) + (t > 6.5 ? Math.pow((t - 6.5) / 4, 1.7) * 2.4 : 0);
+    }
+
     static void all() {
         // ---- The Drifts ----
         whole("keter_kneeling", k -> k.disc(0, 0, 4, 1, "pale_ash[layers=2]|pale_ash[layers=3]").set(0, 0, 0, "packed_ash").set(0, 1, 0, "ash_cast[half=lower,facing=south]").set(0, 2, 0, "air")
@@ -141,23 +147,47 @@ final class KeterFinds {
             }
         });
         whole("keter_censer", k -> k.disc(0, 0, 2.4, 0, POLISHED).box(-2, 1, 0, -2, 5, 0, "crownstone_wall").box(-2, 6, 0, 0, 6, 0, "crownstone_brick_slab[type=bottom]").col(0, 0, 4, 5, "iron_chain[axis=y]").set(0, 3, 0, "gilded_tiles").set(0, 2, 0, "iron_bars").set(0, 1, 0, "campfire[lit=true,signal_fire=true]"));
-        add("keter_fallen_bell", k -> {
-            // As big as a house, on its side, half under the ash.
-            for (int x = -5; x <= 4; x++) {
-                double r = x < -3 ? 5.2 : x < 3 ? 4.4 - (x + 3) * 0.3 : 2;
-                for (int y = -1; y < 11; y++) for (int z = -6; z <= 6; z++) {
-                    double d = Math.hypot(y - 3, z);
-                    if (d <= r && d > r - 1.3 && !(z > 1 && z < 3 && y > 4)) k.set(x, y, z, x == -5 || x == 0 ? "waxed_cut_copper" : "waxed_copper_block|waxed_copper_block|waxed_cut_copper");
+        whole("keter_fallen_bell", k -> {
+            // As big as a house. It came straight down out of its frame and sank to the lip, and split from the lip up, wide enough to walk in by.
+            k.ring(0, 0, 0, 8.6, 0, "polished_crownstone|crownstone_bricks||crownstone").disc(0, 0, 5, 0, "packed_ash");
+            for (int y = 1; y <= 11; y++) for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
+                double r = AbyssMap.hypot(x, z) + (x == 0 || z == 0 ? 0.15 : 0), wide = bell(11.5 - y);
+                if (r > wide) continue;
+                if (y < 11 && r <= wide - (y < 3 ? 1.6 : 1.1) && r <= bell(10.5 - y) - 0.35) {
+                    k.set(x, y, z, "air");
+                    continue;
+                }
+                // The way in: ragged, narrowing as it goes up, and running on past where you could follow it.
+                double off = z - 0.7 * Math.sin(y * 1.3);
+                if (x > 0 && y < 9 && Math.abs(off) < 1.7 - y * 0.17) {
+                    k.set(x, y, z, "air");
+                    continue;
+                }
+                k.set(x, y, z, y == 2 || y == 5 || y == 9 ? "banded_bellmetal" : "bellmetal");
+            }
+            // The loops on its head, one of them gone, and what's left of the beam it hung from.
+            k.box(-1, 12, 0, 1, 12, 0, "bellmetal").set(-1, 13, 0, "bellmetal").set(0, 13, 0, "banded_bellmetal").set(0, 12, 1, "bellmetal").set(0, 12, -1, "bellmetal_slab");
+            k.bar(-3, 13, -8, -6, 1, -8, 0.6, "crownwood_log[axis=y]").bar(-7, 1, -7, 3, 1, -10, 0.6, "crownwood_log[axis=x]").bar(3, 1, -10, 3, 7, -9, 0.6, "crownwood_log[axis=y]").set(3, 8, -9, "splintered_crownwood[facing=up]").box(-3, 14, -8, -3, 14, -8, "splintered_crownwood[facing=up]");
+            // Its tongue has dropped, and lies inside.
+            k.bar(-3, 1, -1, 0, 1, 1, 0, "bellmetal").ball(1, 1.5, 1.8, 1.2, 1.2, 1.2, "banded_bellmetal").set(8, 1, 3, "bellmetal_slab").set(7, 1, -4, "bellmetal").set(8, 1, -4, "bellmetal_slab");
+            k.patch(-5, 4, 4, 1, "|pale_ash[layers=5]|pale_ash[layers=3]").chest(-3, 1, 1, Direction.EAST);
+        });
+        whole("keter_trumpet", k -> {
+            // As long as a ship's mast, and still on the rests somebody laid it on. A herald's, so it has a cloth on it.
+            for (int x = -11; x <= 10; x++) {
+                boolean band = x == -8 || x == -2 || x == 4;
+                double wide = x == -11 ? 1.9 : x == -10 ? 1.5 : x > 4 ? 1.1 + Math.pow((x - 4) / 6.0, 2) * 3.4 : band ? 1.5 : 1.1;
+                for (int y = 0; y <= 11; y++) for (int z = -5; z <= 5; z++) {
+                    double r = AbyssMap.hypot(y - 5, z) + (wide > 2 && (y == 5 || z == 0) ? 0.15 : 0);
+                    if (r > wide || x > 6 && r < wide - 1.2 || x == -11 && r < 1) continue;
+                    k.set(x, y, z, band ? HALO : x == 10 ? "banded_bellmetal" : "bellmetal");
                 }
             }
-            k.box(4, 2, -1, 4, 4, 1, "waxed_copper_block").bar(-5, 1, 0, 2, 3, 0, 0, "iron_block").patch(-1, 0, 7, 1, "pale_ash[layers=6]|packed_ash||").set(-3, 1, 5, "waxed_cut_copper_slab");
-        });
-        add("keter_trumpet", k -> {
-            for (double t = 0; t <= 18; t += 0.5) {
-                double x = -9 + t, r = t < 12 ? 0.4 : 0.4 + Math.pow((t - 12) / 6, 2) * 3.4, y = 1 + r * 0.8;
-                if (t > 7 && t < 8.6) continue;
-                for (double a = 0; a < Math.PI * 2; a += 0.25) k.set((int) Math.round(x), (int) Math.round(y + Math.sin(a) * r), (int) Math.round((t > 8 ? 1.4 : 0) + Math.cos(a) * r), "gold_block|gold_block|gilded_tiles");
-            }
+            for (int x : new int[] {-7, 5}) k.box(x - 1, 1, -1, x + 1, 1, 1, BRICK).box(x, 2, -1, x, 3, 1, BRICK).set(x, 4, -1, "crownstone_brick_slab").set(x, 4, 1, "crownstone_brick_slab").set(x - 1, 2, 0, "crownstone_brick_stairs[facing=east]").set(x + 1, 2, 0, "crownstone_brick_stairs[facing=west]");
+            // The cloth hangs from it, and has torn off at different lengths.
+            for (int j = 0; j < 5; j++) k.box(-1 + j, 3 - (j == 1 || j == 2 ? 2 : j == 4 ? 0 : 1), 0, -1 + j, 3, 0, j == 0 || j == 4 ? "light_gray_wool" : "white_wool");
+            // What came out of it last has set hard.
+            k.box(8, 4, -1, 9, 5, 1, "packed_ash").bar(9, 5, 0, 12, 4, 0, 1.3, "packed_ash").bar(12, 4, 0, 14, 1, 1, 1.1, "packed_ash").patch(14, 1, 3, 1, "pale_ash[layers=5]|packed_ash|pale_ash[layers=3]").patch(-6, 3, 3, 1, "pale_ash[layers=3]|");
         });
         whole("keter_sky_well", k -> {
             // It goes down through the island to open sky.
