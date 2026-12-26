@@ -62,8 +62,12 @@ public final class FallCatch {
         Fall f = FALLS.computeIfAbsent(p.getUUID(), u -> new Fall());
         Vec3 now = p.position(), step = f.was == null ? Vec3.ZERO : now.subtract(f.was);
         f.was = now;
-        // Further than anything falls is being put somewhere else.
-        f.going = step.length() > 20 ? Vec3.ZERO : f.going.lerp(step, 0.2);
+        if (step.length() > 20) {
+            // Further than anything falls is being put somewhere else: a new fall, if it is one.
+            f.going = Vec3.ZERO;
+            f.catches = 0;
+            f.next = Long.MIN_VALUE;
+        } else f.going = f.going.lerp(step, 0.2);
         Vec3 going = f.going;
         if (p.onGround() || p.isInWater()) f.catches = 0;
         if (-going.y < FAST || p.onGround() || p.isPassenger() || p.getAbilities().flying || !AbyssRules.canHurt(p)) {

@@ -20,6 +20,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -125,10 +127,10 @@ public class LiftOphan extends Monster {
 
     private void hold(ServerLevel level, ServerPlayer p) {
         caught.add(p.getUUID());
-        // They're out below it by now, as fast as they were going.
-        p.teleportTo(p.getX(), getY() + 0.6, p.getZ());
-        p.setDeltaMovement(0, 0.05, 0);
-        p.syncVelocity = true;
+        // They're out below it by now, as fast as they were going. Told to stop in the same breath as where they are, or they'd be five blocks under it before they heard.
+        Vec3 rises = new Vec3(0, 0.05, 0);
+        p.connection.teleport(new PositionMoveRotation(new Vec3(p.getX(), getY() + 1, p.getZ()), rises, 0, 0), Set.of(Relative.X_ROT, Relative.Y_ROT));
+        p.setDeltaMovement(rises);
         p.resetFallDistance();
         // Nobody can glide while they float (LivingEntity.canGlide), but the Divine Wings don't glide, they fly.
         darktorch.warden.Grounding.shut(p, HOLDS);
