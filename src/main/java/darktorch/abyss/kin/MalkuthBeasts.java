@@ -581,7 +581,8 @@ public final class MalkuthBeasts {
     public static class ScreechOwl extends Winged {
         public static final int FLY = 1, SNATCH = 2, SCREECH = 3;
         private static final int SCREAMS = 32, SHUTS = 10, SNATCHES = 22, PUTS_DOWN = 240;
-        private static final double SEES = 26;
+        /** A light carries a long way down here. */
+        private static final double SEES = 44;
         private @Nullable Player mark;
         private @Nullable BlockPos glow;
         /** Where it goes with what it took: out in front of whoever it was, so that they watch it go. */
@@ -642,7 +643,7 @@ public final class MalkuthBeasts {
                 }
                 case FLY -> {
                     if (mark != null) {
-                        if (!mark.isAlive() || mark.level() != level || !fair(mark) || ++chase > 160 || distanceToSqr(mark) > 48 * 48) mark = null;
+                        if (!mark.isAlive() || mark.level() != level || !fair(mark) || ++chase > 200 || distanceToSqr(mark) > 60 * 60) mark = null;
                         else if (to(mark.getEyePosition(), 0.55) < 3) act(SNATCH);
                         return;
                     }
@@ -664,6 +665,10 @@ public final class MalkuthBeasts {
                     if (at > 60 && p != null && fair(p) && getSensing().hasLineOfSight(p)) {
                         mark = p;
                         act(SCREECH);
+                    } else if (at > 60 && p != null && fair(p) && random.nextInt(60) == 0) {
+                        // It can hear there's somebody, and goes where it can see them.
+                        perch = somewhere(level, p.position(), 7, 15, 12);
+                        act(FLY);
                     } else if (random.nextInt(500) == 0) {
                         mark = null;
                         act(SCREECH);

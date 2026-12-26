@@ -92,6 +92,7 @@ final class KinGameTests {
         add(event, env, "hairy_one_calls_another", KinGameTests::hairy);
         add(event, env, "hairy_one_struck_calls_nobody", KinGameTests::hushed);
         add(event, env, "screech_owl_takes_the_torch_and_puts_it_down", 900, KinGameTests::thief);
+        add(event, env, "screech_owl_moves_to_see_you", 900, KinGameTests::peeks);
         add(event, env, "vultures_go_round_the_hurt", KinGameTests::vultures);
         add(event, env, "ostrich_kicks_the_torch_out", KinGameTests::ostrich);
     }
@@ -186,6 +187,21 @@ final class KinGameTests {
         helper.succeedWhen(() -> {
             check(helper, had[0], "it should have the torches: " + it.act() + ", " + it.way());
             check(helper, it.getMainHandItem().isEmpty() && helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, it.getBoundingBox().inflate(48), e -> e.getItem().is(Items.TORCH) && e.getItem().getCount() == 12).size() == 1, "it should have put them down: " + it.way());
+            p.discard();
+        });
+    }
+
+    /** Behind a wall it can't get at anybody, so it doesn't stay there. */
+    private static void peeks(GameTestHelper helper) {
+        floor(helper, 14);
+        for (int z = -6; z <= 6; z++) for (int y = 1; y < 7; y++) helper.setBlock(new BlockPos(-4, y, z), Blocks.STONE);
+        var it = put(helper, MalkuthBeasts.SCREECH_OWL.get(), -8, 0);
+        ServerPlayer p = player(helper, 4, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 12));
+        boolean[] had = {false};
+        helper.onEachTick(() -> had[0] |= it.getMainHandItem().is(Items.TORCH));
+        helper.succeedWhen(() -> {
+            check(helper, had[0], "it should have the torches: " + it.act() + ", " + it.way());
             p.discard();
         });
     }
