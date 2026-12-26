@@ -778,6 +778,12 @@ final class RelicGameTests {
         var trader = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WANDERING_TRADER, new BlockPos(3, 2, 3));
         check(helper, !darktorch.relic.Divider.divisible(trader), "the wandering trader is refused");
         check(helper, new ItemStack(net.minecraft.world.item.Items.SLIME_BALL).is(darktorch.relic.Divider.NEVER), "the second never drops slimeballs");
+        // A zombie's second drops what zombies always drop, and not what only a player's kill brings.
+        var drops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, twin.getX(), twin.getY(), twin.getZ(), new ItemStack(net.minecraft.world.item.Items.IRON_INGOT)));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(twin, level.damageSources().generic(), drops, true));
+        check(helper, drops.stream().noneMatch(d -> d.getItem().is(net.minecraft.world.item.Items.IRON_INGOT) || d.getItem().is(net.minecraft.world.item.Items.CARROT) || d.getItem().is(net.minecraft.world.item.Items.POTATO)),
+                "no rare drop from the second: " + drops.stream().map(d -> d.getItem().toString()).toList());
         for (var e : new net.minecraft.world.entity.Entity[] {z, twin, slime, other, piece, villager, nitwit, trader}) if (e != null) e.discard();
         darktorch.relic.Divider.rest(p, false);
         Relics.takeOff(p, Relics.DIVIDER.get());
