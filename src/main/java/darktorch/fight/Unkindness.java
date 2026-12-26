@@ -854,7 +854,10 @@ public class Unkindness extends Fight<Unkindness.Act> {
         if (since % 5 == 0) level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 3, getZ(), 10, 0.8, 0.6, 0.8, 0.08);
         if (since > 14 && since % 6 == 0 && !all.isEmpty()) dies(level, all.getFirst());
         if (since < TEAR + DEAD) return;
-        spills(level, "netzach_unkindness", position().add(0, 0.6, 0), 1);
+        // It comes as often as bodies are left for it, but nobody has anything of it twice in a day.
+        List<ServerPlayer> owed = fighters(level).stream().filter(p -> Lairs.Ledger.of(level).get("unkindness/" + p.getUUID()) <= System.currentTimeMillis()).toList();
+        if (!owed.isEmpty()) spills(level, "netzach_unkindness", position().add(0, 0.6, 0), 1);
+        for (ServerPlayer p : owed) Lairs.Ledger.of(level).gone("unkindness/" + p.getUUID(), System.currentTimeMillis() + 24L * 60 * 60 * 1000);
         beaten(level);
         discard();
     }

@@ -98,7 +98,7 @@ public class Hinderer extends Fight<Hinderer.Act> {
 
     /** The one in the Astrologer's doorway. It can be drawn off like any other, by things people have brought as well, or there might be nothing to draw it with. */
     @Override
-    void lair(String key) {
+    public void lair(String key) {
         super.lair(key);
         if (key.startsWith("hinderer_door/")) guards();
     }

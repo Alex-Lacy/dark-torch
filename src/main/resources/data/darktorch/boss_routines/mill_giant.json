@@ -18,5 +18,6 @@
   "seen": 0.96,
   "leash": 56,
   "forgets": 300,
-  "experience": 400
+  "experience": 400,
+  "days_away": 3
 }

@@ -24,6 +24,7 @@ public final class Fights {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         FightMobs.register(modBus);
         gameBus.addListener(Fights::commands);
+        Lame.register(modBus, gameBus);
         Lairs.register(gameBus);
         Arena.register(gameBus);
         Watch.register(gameBus);
@@ -38,6 +39,7 @@ public final class Fights {
         FirstCup.register(gameBus);
         Ziz.register(gameBus);
         Swallower.register(gameBus);
+        FaceOfTheDeep.register(gameBus);
         FeltDark.register(gameBus);
         FrogKing.register(gameBus);
         Glutton.register(gameBus);

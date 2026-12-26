@@ -1012,6 +1012,7 @@ public class Hermit extends Fight<Hermit.Act> {
         level.setBlock(BlockPos.containing(shell(0)), Blocks.AIR.defaultBlockState(), 2);
         sound(SoundEvents.SLIME_SQUISH, 2, 0.6f);
         remember(level, "kept", 1);
+        spills(level, "yesod_find", home.add(0, 0.6, 4), 2);
         beaten(level);
         for (ServerPlayer p : new ArrayList<>(fighters(level))) leave(p);
         begun = false;

@@ -24,5 +24,6 @@
   "foul_rests": 200,
   "bell_rests": 400,
   "forgets": 400,
-  "experience": 900
+  "experience": 900,
+  "days_away": 7
 }

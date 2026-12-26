@@ -58,6 +58,11 @@ final class Unheard extends SavedData {
         if (!under(p)) return;
         event.setCanceled(true);
         p.sendSystemMessage(Component.literal(event.getRawText()));
+        if (darktorch.fight.FaceOfTheDeep.hears(p, event.getRawText()) || Faces.known(p) && p.getY() < Daat.DEEP_Y + 6) p.sendSystemMessage(echo(event.getRawText()));
+    }
+
+    private static Component echo(String line) {
+        return Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC);
     }
 
     /** Whispers don't arrive either. Nothing says so. They aren't kept. */
@@ -71,11 +76,11 @@ final class Unheard extends SavedData {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 20 != 0 || !under(p)) return;
         long now = p.level().getGameTime(), at = p.getPersistentData().getLongOr(NEXT, 0);
         int depth = (int) ((Slabs.LAND_MAX_Y - p.getY()) / 200), half = depth == 1 ? 2 : 1;
-        if (at > now) return;
+        if (at > now || darktorch.fight.FaceOfTheDeep.hushes(p)) return;
         p.getPersistentData().putLong(NEXT, now + (LEAST + p.getRandom().nextInt(MORE)) / half);
         // Not as you come in.
         List<String> all = of(p).lines;
         if (at == 0 || now - at > 100 || all.isEmpty()) return;
-        p.sendSystemMessage(Component.literal(all.get(p.getRandom().nextInt(all.size()))).withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC));
+        p.sendSystemMessage(echo(all.get(p.getRandom().nextInt(all.size()))));
     }
 }

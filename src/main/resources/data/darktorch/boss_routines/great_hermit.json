@@ -26,5 +26,6 @@
   "run": 0.34,
   "leash": 60,
   "forgets": 300,
-  "experience": 400
+  "experience": 400,
+  "days_away": 3
 }

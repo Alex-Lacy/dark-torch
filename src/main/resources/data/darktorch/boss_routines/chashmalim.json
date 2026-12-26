@@ -12,5 +12,6 @@
   "back": 0.5,
   "burst_out": 3,
   "forgets": 200,
-  "experience": 400
+  "experience": 400,
+  "days_away": 2
 }

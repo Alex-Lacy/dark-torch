@@ -71,8 +71,8 @@ public final class Trial {
     public static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION, DarkTorchMod.id("trial"));
     /** Ticks to get your bearings; ticks between round 3's arrivals; the last round there is yet. */
     public static final int LOAD = 100, TRICKLE = 60, LAST = 5, CELL = 256, ARENA_Y = 100;
-    /** How long until the same player may try the same ring again: 3 real days. */
-    public static final long AGAIN = 3L * 24 * 60 * 60 * 1000;
+    /** How long until the same player may try the same ring again: 7 real days. */
+    public static final long AGAIN = 7L * 24 * 60 * 60 * 1000;
     public static final String TAG = "darktorch_trial", FROM = "darktorch_trial_from";
 
     public static final int LOADING = 0, FALLING = 1, FIGHTING = 2, BETWEEN = 3;
@@ -248,7 +248,7 @@ public final class Trial {
         end(p.level().getServer(), f, true);
     }
 
-    /** Ends a trial. Won (walked out between rounds): the winnings go in the ring's chest, and the ring waits 3 days for them. */
+    /** Ends a trial. Won (walked out between rounds): the winnings go in the ring's chest, and the ring waits 7 days for them. */
     public static void end(MinecraftServer server, Fight f, boolean won) {
         FIGHTS.remove(f.who);
         ServerPlayer p = server.getPlayerList().getPlayer(f.who);

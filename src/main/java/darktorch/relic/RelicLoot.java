@@ -86,8 +86,6 @@ public final class RelicLoot {
             new Relic(Relics.CUPPED_HAND, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.HEART_SCARAB, Grade.ASSIAH, Floor.BINAH, false),
             new Relic(Relics.RING_OF_SATURN, Grade.ASSIAH, Floor.BINAH, false),
-            // To move to the Weeping Mother once she exists (section 33).
-            new Relic(Relics.MOTHERS_TEAR, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.THE_LOT, Grade.ASSIAH, Floor.DAAT, false),
             new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
             new Relic(Relics.BELT_OF_TRUTH, Grade.YETZIRAH, Floor.DAAT, true),

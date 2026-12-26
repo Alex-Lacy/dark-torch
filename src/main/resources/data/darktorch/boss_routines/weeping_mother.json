@@ -12,5 +12,6 @@
   "bitter": 2,
   "heavy_after": 400,
   "leash": 32,
-  "forgets": 400
+  "forgets": 400,
+  "days_away": 2
 }

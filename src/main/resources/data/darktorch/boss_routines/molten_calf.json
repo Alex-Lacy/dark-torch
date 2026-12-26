@@ -28,5 +28,6 @@
   "beam": 0.05,
   "dances_back": 1200,
   "forgets": 200,
-  "experience": 500
+  "experience": 500,
+  "days_away": 7
 }

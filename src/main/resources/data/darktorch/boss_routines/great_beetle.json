@@ -16,5 +16,6 @@
   "guards": 240,
   "leash": 44,
   "forgets": 400,
-  "experience": 500
+  "experience": 500,
+  "days_away": 3
 }

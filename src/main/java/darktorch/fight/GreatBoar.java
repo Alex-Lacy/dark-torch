@@ -573,6 +573,7 @@ public class GreatBoar extends Fight<GreatBoar.Act> {
 
     @Override
     protected void gone(ServerLevel level) {
+        spills(level, "netzach_find", position().add(0, 0.6, 0), 2);
         // Green comes up round it, as wherever a body is ended.
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4, getZ(), 60, 2.4, 0.4, 2.4, 0);
         for (int k = 0; k < 30; k++) {

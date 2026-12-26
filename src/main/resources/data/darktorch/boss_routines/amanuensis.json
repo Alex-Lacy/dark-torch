@@ -10,5 +10,6 @@
   "palm": 6,
   "ink": 200,
   "forgets": 200,
-  "experience": 600
+  "experience": 600,
+  "days_away": 7
 }

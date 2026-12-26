@@ -1,4 +1,5 @@
 {
   "health": 1000,
-  "leash": 40
+  "leash": 40,
+  "days_away": 3
 }

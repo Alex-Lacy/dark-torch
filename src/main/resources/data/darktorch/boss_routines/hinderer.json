@@ -1,5 +1,6 @@
 {
   "health": 40,
   "pace": 0.42,
-  "experience": 30
+  "experience": 30,
+  "days_away": 1
 }
