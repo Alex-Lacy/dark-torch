@@ -191,7 +191,7 @@ public final class Abyss {
         boolean preload = level.getGameTime() % 20 == 0;
         if (preload) capView(level);
         List<Entity> crossing = new ArrayList<>();
-        List<Entity> lost = new ArrayList<>(), dropping = new ArrayList<>();
+        List<Entity> lost = new ArrayList<>(), dropping = new ArrayList<>(), climbed = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             // Arrows and other projectiles vanish in the whiteout instead of hanging at the seam.
             if (e instanceof net.minecraft.world.entity.projectile.Projectile) {
@@ -209,6 +209,10 @@ public final class Abyss {
                 dropping.add(e);
                 continue;
             }
+            if (e instanceof ServerPlayer p && Malkuth.climbing(p, slab)) {
+                if (Malkuth.inTheDark(slab, y)) climbed.add(e);
+                else if (preload && Malkuth.inTheDark(slab, y + 90)) Wells.expect(level, p);
+            }
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there. Someone flying level near one isn't on the way through it, and
@@ -220,6 +224,10 @@ public final class Abyss {
         }
         for (Entity e : crossing) cross(level, e);
         for (Entity e : dropping) Wells.down(level, e);
+        for (Entity e : climbed) if (e.level() == level && Wells.up(level, e)) {
+            ((ServerPlayer) e).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 50, 0, false, false, false));
+            ascended(e, AbyssMap.FALL);
+        }
         for (Entity e : lost) {
             if (e instanceof ItemEntity item) darktorch.relic.RelicRegister.vanished(item);
             e.discard();

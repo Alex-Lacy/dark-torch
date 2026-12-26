@@ -326,7 +326,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (Island i : islands) if (near(i, i.kind() == Kind.BLADES || i.kind() == Kind.MOUNT ? 40 : 16)) AbyssSites.build(this, i);
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
-            if (slab == AbyssMap.NETZACH) mats(islands);
+            if (slab == AbyssMap.NETZACH) webs();
             if (slab == AbyssMap.YESOD) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) YesodLand.trunk(this, h);
             for (Island i : islands) lookout(i);
             heights();
@@ -599,31 +599,14 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
         }
 
-        /** How many mats of vine there are on the way down through Netzach, and how thick they are: thick enough that nothing falls through one between two ticks. */
-        private static final int MATS = 6, MAT = 4;
-
-        /**
-         * Vine knitted from island to island, so that nobody dives through the whole floor. There are gaps in it, about one part in eight, and it
-         * can be cut. It stays clear of the ground over an island, so that everything built there still has its sky.
-         */
-        private void mats(List<Island> islands) {
-            BlockState mat = AbyssBlocks.VINE_MAT.get().defaultBlockState(), vine = AbyssBlocks.DEAD_VINE.get().defaultBlockState();
-            double apart = Slabs.floorDepth(slab) / (MATS + 1.0);
-            for (long x = vx; x < vx + 16; x++)
-                for (long z = vz; z < vz + 16; z++)
-                    for (int n = 1; n <= MATS; n++) {
-                        if (AbyssMap.noise(map.seed() + 700 + n, x / 34.0, z / 34.0) > 0.74) continue;
-                        int y = Slabs.LAND_MAX_Y - (int) (apart * n - 26 * AbyssMap.noise(map.seed() + 710 + n, x / 60.0, z / 60.0) - 5 * AbyssMap.noise(map.seed() + 720 + n, x / 11.0, z / 11.0));
-                        boolean over = false;
-                        for (Island i : islands) {
-                            if (Math.abs(i.y() - y) > 70 || AbyssMap.hypot(i.x() - x, i.z() - z) > i.r() * 1.3 + 3) continue;
-                            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
-                            over |= c != null && y > c[1] - 2 && y < c[0] + 34;
-                        }
-                        if (over) continue;
-                        for (int k = 0; k < MAT; k++) if (get(x, y - k, z).isAir() || get(x, y - k, z).is(AbyssBlocks.DEAD_VINE.get())) put(x, y - k, z, mat);
-                        if (hash(x, y, z, 9) < 0.12) for (int k = MAT, end = MAT + 2 + (int) (hash(x, 1, z, 10) * 14); k < end && get(x, y - k, z).isAir(); k++) put(x, y - k, z, vine);
-                    }
+        /** Webs from island to island, so that nobody dives through the whole floor. */
+        private void webs() {
+            BlockState web = AbyssBlocks.STRUNG_WEB.get().defaultBlockState();
+            for (Webs.Span w : Webs.over(map, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40))
+                for (long x = vx; x < vx + 16; x++) for (long z = vz; z < vz + 16; z++) {
+                    int y = w.at(x + 0.5, z + 0.5);
+                    if (y != Webs.NONE && get(x, y, z).isAir()) put(x, y, z, web);
+                }
         }
 
         /** Somebody who is always in the same place: the Queen of a bower, or the girl in the wheat. */

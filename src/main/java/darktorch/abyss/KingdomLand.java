@@ -33,6 +33,7 @@ final class KingdomLand {
         Altar here = b.map.kingdom.altar(b.vx + 8, b.vz + 8);
         for (Kingdom.Pit p : b.map.kingdom.pits(here)) if (touches(b, p.x(), p.z(), p.half() + 30)) KingdomPits.build(b, p, tops);
         roots(b);
+        for (Hearts.Heart h : b.map.hearts.touching(b.vx - 140, b.vz - 140, b.vx + 156, b.vz + 156)) hearth(b, b.map.kingdom.hearth(h));
         KingdomPits.bridges(b, here);
         for (Altar a : new Altar[] {here}) if (touches(b, a.x(), a.z(), Kingdom.PAVED + 2)) altar(b, a);
         for (Kingdom.Site s : b.map.kingdom.sites(b.vx - 44, b.vz - 44, b.vx + 60, b.vz + 60)) {
@@ -200,14 +201,29 @@ final class KingdomLand {
                     if (d > edge) continue;
                     boolean pitch = b.slab == AbyssMap.MALKUTH && Slabs.fromSeam(b.slab, y) > 40 + b.hash(x, y, z, 51) * 40;
                     b.put(x, y, z, pitch ? root : bark);
-                    // Light, in the last of the dark: brackets of fungus in small steps up the root.
-                    if (!pitch || d < edge - 1.5 || noise(b.map.seed() + 913, a * 2, y / 9.0) < 0.62 || b.hash(x, y, z, 52) > 0.16) continue;
+                    // Light, as far as the dark: brackets of fungus in small steps up the root.
+                    if (!pitch || d < edge - 1.5 || noise(b.map.seed() + 913, a * 2, y / 9.0) < 0.62 || b.hash(x, y, z, 52) > 0.16 * Math.clamp((Kingdom.DARK - 30 - y) / 110.0, 0, 1)) continue;
                     Direction side = Direction.getApproximateNearest(dx, 0, dz);
                     long tx = x + side.getStepX(), tz = z + side.getStepZ();
                     if (b.inside(tx, tz) && b.get(tx, y, tz).isAir()) b.put(tx, y, tz, AbyssBlocks.LAMP_FUNGUS.get().defaultBlockState().setValue(LampFungusBlock.FACING, side));
                 }
             }
         }
+    }
+
+    /** Whoever comes down has to be able to find the way back up. A keepers' fire, on a round of their brick, with two old torches to dip in the pitch. */
+    private static void hearth(Builder b, int[] at) {
+        if (!touches(b, at[0], at[2], 6)) return;
+        BlockState brick = block("fire_temple_brick"), step = block("fire_temple_brick_slab");
+        for (int u = -4; u <= 4; u++) for (int v = -4; v <= 4; v++) {
+            double d = hypot(u, v);
+            if (d > 4.3) continue;
+            long x = at[0] + u, z = at[2] + v;
+            for (int up = 1; up <= 6; up++) b.put(x, at[1] + up, z, AIR);
+            for (int down = 0; down < 5; down++) b.put(x, at[1] - down, z, brick);
+            if (d <= 1.5) b.put(x, at[1] + 1, z, d == 0 ? brick : step);
+        }
+        b.put(at[0], at[1] + 2, at[2], block("fire_bowl"));
     }
 
     // ---- Building ----

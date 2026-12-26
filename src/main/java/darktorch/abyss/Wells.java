@@ -184,22 +184,35 @@ public final class Wells {
 
     // ---- And up ----
 
-    /** Whoever climbs all the way comes out at the bottom of the nearest well that's open. */
-    static boolean up(ServerLevel level, Entity e) {
+    /** The nearest well to whoever is under one that somebody could come up out of now. */
+    private static YesodMap.@org.jspecify.annotations.Nullable Well nearest(ServerLevel level, Entity e) {
         AbyssMap map = AbyssLight.map(level);
-        if (map == null) return false;
+        if (map == null) return null;
         double x = Slabs.virtualX((long) Math.floor(e.getX())) + 0.5, z = Slabs.virtualZ((long) Math.floor(e.getZ())) + 0.5;
         long now = Yesod.time(level);
         for (double reach = 700; reach < 6000; reach *= 2) {
             YesodMap.Well w = YesodMap.wells(map, x, z, reach).stream().filter(k -> k.state(now) == Moon.State.SOLID).min(Comparator.comparingDouble(k -> AbyssMap.hypot(k.x() - x, k.z() - z))).orElse(null);
-            if (w == null) continue;
-            BlockPos floor = real(w, -FLOOR);
-            level.getChunk(floor);
-            if (w.on() == YesodMap.On.MOON) put(level, map, w, true);
-            e.teleport(new TeleportTransition(level, new Vec3(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5), Vec3.ZERO, 0, 0, EnumSet.of(Relative.Y_ROT, Relative.X_ROT), TeleportTransition.DO_NOTHING));
-            e.resetFallDistance();
-            return true;
+            if (w != null) return w;
         }
-        return false;
+        return null;
+    }
+
+    /** Has the land round it made, for somebody who's nearly there. */
+    static void expect(ServerLevel level, Entity e) {
+        YesodMap.Well w = nearest(level, e);
+        if (w != null) level.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL, net.minecraft.world.level.ChunkPos.containing(real(w, 0)), 3);
+    }
+
+    /** Whoever climbs, or flies all the way, comes out holding the rope of the nearest well that's open. */
+    static boolean up(ServerLevel level, Entity e) {
+        YesodMap.Well w = nearest(level, e);
+        if (w == null) return false;
+        BlockPos rope = real(w, -FLOOR + 2).west();
+        level.getChunk(rope);
+        if (w.on() == YesodMap.On.MOON) put(level, AbyssLight.map(level), w, true);
+        e.teleport(new TeleportTransition(level, new Vec3(rope.getX() + 0.5, rope.getY(), rope.getZ() + 0.5), Vec3.ZERO, 0, 0, EnumSet.of(Relative.Y_ROT, Relative.X_ROT), TeleportTransition.DO_NOTHING));
+        e.resetFallDistance();
+        level.playSound(null, rope, SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 1, 0.7f);
+        return true;
     }
 }
