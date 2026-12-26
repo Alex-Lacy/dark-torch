@@ -2,6 +2,7 @@ package darktorch.abyss;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +34,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class PaleAshBlock extends FallingBlock {
     public enum Print implements StringRepresentable {
-        NONE("none"), FRESH("fresh"), FAINT("faint"), OLD("old");
+        NONE("none"), FRESH("fresh"), FAINT("faint"), OLD("old"),
+        /** A bare foot's, which is never yours: the second trail's. Walking over it doesn't put it out. */
+        BARE("bare");
 
         private final String name;
 
@@ -49,18 +52,20 @@ public class PaleAshBlock extends FallingBlock {
 
     public static final IntegerProperty LAYERS = SnowLayerBlock.LAYERS;
     public static final EnumProperty<Print> PRINT = EnumProperty.create("print", Print.class);
+    /** Which way whoever left the print was going. */
+    public static final EnumProperty<Direction> FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape[] SHAPES = Block.boxes(8, height -> Block.column(16.0, 0.0, height * 2));
     /** A block gets a random tick about every 68 seconds: about an hour to go faint, and two more to go. */
     private static final int TICKS_TO_FAINT = 53, TICKS_TO_GO = 106;
 
     public PaleAshBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(LAYERS, 8).setValue(PRINT, Print.NONE));
+        registerDefaultState(stateDefinition.any().setValue(LAYERS, 8).setValue(PRINT, Print.NONE).setValue(FACING, Direction.NORTH));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LAYERS, PRINT);
+        builder.add(LAYERS, PRINT, FACING);
     }
 
     @Override
@@ -95,9 +100,14 @@ public class PaleAshBlock extends FallingBlock {
                 if (level.getBlockState(p).getBlock() instanceof PaleAshBlock && isFree(level.getBlockState(p.below()))) level.scheduleTick(p, state.getBlock(), 6);
             server.playSound(null, pos, SoundEvents.POWDER_SNOW_BREAK, SoundSource.BLOCKS, 0.8f, 0.5f);
         }
-        if (state.getValue(PRINT) == Print.FRESH) return;
-        level.setBlock(pos, state.setValue(PRINT, Print.FRESH), Block.UPDATE_CLIENTS);
+        if (state.getValue(PRINT) == Print.FRESH || state.getValue(PRINT) == Print.BARE) return;
+        level.setBlock(pos, printed(state, Print.FRESH, entity.getKnownMovement().x, entity.getKnownMovement().z), Block.UPDATE_CLIENTS);
         puff(server, pos, state, 3);
+    }
+
+    /** Ash with a print in it, heading the way that's given. */
+    static BlockState printed(BlockState ash, Print print, double dx, double dz) {
+        return ash.setValue(PRINT, print).setValue(FACING, dx * dx + dz * dz < 1e-6 ? ash.getValue(FACING) : Direction.getApproximateNearest(dx, 0, dz));
     }
 
     @Override
@@ -119,7 +129,7 @@ public class PaleAshBlock extends FallingBlock {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(PRINT) == Print.FRESH && random.nextInt(TICKS_TO_FAINT) == 0) level.setBlock(pos, state.setValue(PRINT, Print.FAINT), Block.UPDATE_CLIENTS);
-        else if (state.getValue(PRINT) == Print.FAINT && random.nextInt(TICKS_TO_GO) == 0) level.setBlock(pos, state.setValue(PRINT, Print.NONE), Block.UPDATE_CLIENTS);
+        else if ((state.getValue(PRINT) == Print.FAINT || state.getValue(PRINT) == Print.BARE) && random.nextInt(TICKS_TO_GO) == 0) level.setBlock(pos, state.setValue(PRINT, Print.NONE).setValue(FACING, Direction.NORTH), Block.UPDATE_CLIENTS);
     }
 
     @Override
