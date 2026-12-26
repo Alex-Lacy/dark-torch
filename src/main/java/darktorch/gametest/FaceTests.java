@@ -130,12 +130,12 @@ final class FaceTests {
                 check(helper, helper.getLevel().getBlockState(under(b, eye(b, k)).below()).is(FightMobs.DEEP_EYE.get()), "there's a ball under its lids");
                 at(p, eye(b, k).add(-4, -1, 0));
                 p.setXRot(0);
-                double plain = cuts(b, p, b.soft(k), 20);
-                check(helper, Math.abs(plain - 20) < 0.2, "a blow on the white is what it is: " + plain);
+                double plain = cuts(b, p, b.soft(k), 14);
+                check(helper, Math.abs(plain - 14) < 0.2, "a blow on the white is what it is: " + plain);
                 at(p, b.pupilOf(k).position());
                 p.setXRot(90);
-                double pupil = cuts(b, p, b.soft(k), 20);
-                check(helper, Math.abs(pupil - 30) < 0.3, "one on the pupil is half as much again: " + pupil);
+                double pupil = cuts(b, p, b.soft(k), 14);
+                check(helper, Math.abs(pupil - 21) < 0.3, "one on the pupil is half as much again: " + pupil);
                 double most = cuts(b, p, b.soft(k), 900);
                 check(helper, Math.abs(most - b.pool() / 60) < 0.5, "and no one blow is more than a sixtieth: " + most);
                 done(helper, b, p);
@@ -391,12 +391,12 @@ final class FaceTests {
             }
             if (n[0] == FaceOfTheDeep.AHEAD + 4) {
                 check(helper, b.lesser().size() == 1 && b.lesser().getFirst().position().subtract(was[0]).horizontalDistance() < 1.5, "an eye should be open where they were: " + b.lesser());
-                double first = cuts(b, p, b.lesser().getFirst(), 20);
-                check(helper, Math.abs(first - 30) < 0.3, "at first it's hurt by half as much again: " + first);
+                double first = cuts(b, p, b.lesser().getFirst(), 14);
+                check(helper, Math.abs(first - 21) < 0.3, "at first it's hurt by half as much again: " + first);
             }
             if (n[0] == FaceOfTheDeep.AHEAD + 40) {
-                double then = cuts(b, p, b.lesser().getFirst(), 20);
-                check(helper, Math.abs(then - 20) < 0.3, "and then by what a blow is: " + then);
+                double then = cuts(b, p, b.lesser().getFirst(), 14);
+                check(helper, Math.abs(then - 14) < 0.3, "and then by what a blow is: " + then);
                 p.setHealth(p.getMaxHealth());
             }
             if (n[0] > FaceOfTheDeep.AHEAD + 40 && !b.lesser().isEmpty()) at(p, b.lesser().getFirst().position());
