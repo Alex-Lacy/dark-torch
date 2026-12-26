@@ -83,6 +83,10 @@ final class FaceSkin {
             FaceOfTheDeep face = lamp == 0 || p.isSpectator() || at.y > POOL || at.y < -5 ? null : FaceOfTheDeep.under(p, 40);
             if (face != null && !face.dark(p)) pools.add(new float[] {(float) at.x, (float) at.y, (float) at.z, lamp / 15f * (awake || lit ? 1 : 0.55f)});
         }
+        FaceOfTheDeep whole = FaceOfTheDeep.under(mc.gameRenderer.mainCamera().entity(), 90);
+        float blench = whole == null ? 0 : whole.blench(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        // Its eyes cloud over as it's hurt, the first two until it changes, and whatever it has after that from the beginning again.
+        float hurt = whole == null || !awake ? 0 : (1 - whole.left()) * 2 - (whole.second() ? 1 : 0), clouded = 0.62f * Mth.clamp(hurt, 0, 1);
         boolean any = false;
         for (int z = -DOWN / 2; z < DOWN / 2; z++) for (int x = -ACROSS / 2; x <= ACROSS / 2; x++) {
             int c = cell(x, z);
@@ -98,7 +102,11 @@ final class FaceSkin {
                 if (d < POOL) b += p[3] * Mth.square(1 - d / (float) POOL) * 1.15f;
             }
             // The ball of an eye is wet, and is seen sooner than anything else.
-            BRIGHT[c] = BALL[c] ? Math.min(1, 0.2f + b) * 0.75f : Math.min(1, b) * PALE[c];
+            BRIGHT[c] = BALL[c] ? Math.min(1, Math.min(1, 0.2f + b) * 0.75f + 0.6f * blench) : Math.min(1, b) * PALE[c];
+            if (BALL[c]) {
+                float own = Mth.sin(x * 91.7f + z * 47.3f) * 43.7f;
+                if (own - Mth.floor(own) < clouded) BRIGHT[c] *= 0.34f;
+            }
             if (z > FaceOfTheDeep.WET_Z && (s.state & (BEADING | WET)) != 0) {
                 // Beads standing here and there, and then water going over all of it.
                 float own = Mth.sin(x * 12.99f + z * 78.2f) * 43.7f, runs = 0.5f + 0.5f * Mth.sin(x * 0.5f + s.age * 0.16f + 1.7f * Mth.sin(z * 0.4f - s.age * 0.11f));

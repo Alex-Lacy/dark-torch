@@ -85,6 +85,23 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     /** Whose lamp it has called, or is looking at, by the number of their entity, and how far it has got with looking. */
     private static final EntityDataAccessor<Integer> CALLED = SynchedEntityData.defineId(FaceOfTheDeep.class, EntityDataSerializers.INT), RING = SynchedEntityData.defineId(FaceOfTheDeep.class, EntityDataSerializers.INT);
 
+    /** How many blows its eyes have taken: they blench at each. */
+    private static final EntityDataAccessor<Integer> BLOWS = SynchedEntityData.defineId(FaceOfTheDeep.class, EntityDataSerializers.INT);
+    private int blows, blenched = -99;
+
+    private void winces() {
+        entityData.set(BLOWS, entityData.get(BLOWS) + 1);
+    }
+
+    /** On a screen: how much of the last blow still shows in its eyes, from 1 to 0. */
+    public float blench(float partial) {
+        if (blows != entityData.get(BLOWS)) {
+            blows = entityData.get(BLOWS);
+            blenched = tickCount;
+        }
+        return Math.clamp(1 - (tickCount + partial - blenched) / 8, 0, 1);
+    }
+
     // ---- Its shape, from its home ----
 
     /** The cells of an eye, from the middle of it, and those of its mouth, from its home. */
@@ -177,6 +194,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             lid = to;
             t = 0;
             if (show != null) show.state(to.ordinal() | (awake() ? 0x200 : 0));
+            // Whoever's striking it is looking at its pupil and not at its lids, so that warns them too: it shrinks to a point.
+            if (pupil != null && to != Lid.FROZEN) pupil.state(to == Lid.LASHES || to == Lid.PATTERS || to == Lid.SQUEEZES ? 4 : 1);
         }
 
         boolean over(Vec3 p) {
@@ -221,10 +240,12 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     /** Who has struck a lid in a long fall and hasn't come down yet. */
     private final Map<UUID, Eye> dives = new HashMap<>();
     private final Map<UUID, Vec3> was = new HashMap<>();
+    /** What it has already done to somebody in this fight. The first of each hurts them half as much. */
+    private final Set<String> known = new HashSet<>();
     private final Set<UUID> pulled = new HashSet<>();
     /** When it was hurt, and by what share of itself. */
     private final List<double[]> hurts = new ArrayList<>();
-    private @Nullable Prop lips, goose, skin, mouthAhead, gooseAhead;
+    private @Nullable Prop lips, air, goose, skin, mouthAhead, gooseAhead;
     private @Nullable UUID called;
     private @Nullable Vec3 struckAt, gaze;
     private @Nullable Act next;
@@ -248,7 +269,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(MOOD, 0).define(OUT, "").define(CALLED, -1).define(RING, 0);
+        builder.define(BLOWS, 0).define(MOOD, 0).define(OUT, "").define(CALLED, -1).define(RING, 0);
     }
 
     @Override
@@ -460,6 +481,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
                 if (since < WAKE) break;
                 if (second()) freezes(level);
                 watches();
+                // Whoever woke it has a while to see what they're standing on.
+                rest = ticks("first_rest", 200);
             }
             case CHANGES -> changes(level);
             default -> awake(level);
@@ -619,6 +642,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         form(left() <= 0.5f ? SECOND : 0);
         calls = 60;
         regards = wells = water = 0;
+        known.clear();
         struckAt = null;
         dives.clear();
         for (Eye e : eyes) {
@@ -762,6 +786,14 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         noise(e.at, SoundEvents.HONEY_BLOCK_SLIDE, 0.5f);
     }
 
+    private double hurts(ServerPlayer p, String how, double most) {
+        return number(how, most) * first(p, how);
+    }
+
+    private double first(ServerPlayer p, String how) {
+        return known.add(how + p.getUUID()) ? number("first", 0.5) : 1;
+    }
+
     /** Whoever's down in an eye. */
     private List<ServerPlayer> bowl(ServerLevel level, Eye e) {
         List<ServerPlayer> in = new ArrayList<>();
@@ -799,7 +831,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
                 // Three half-shuts.
                 if (e.t % CLAP != CLAP - 4) break;
                 again();
-                for (ServerPlayer p : bowl(level, e)) if (Blows.fair(p)) hit(level, p, number("flutter", 2), false);
+                for (ServerPlayer p : bowl(level, e)) if (Blows.fair(p)) hit(level, p, hurts(p, "flutter", 2), false);
                 if (e.t >= CLAP * 3 - 4) e.lid(Lid.OPEN);
             }
             case SQUEEZES -> {
@@ -820,7 +852,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         noise(e.at, SoundEvents.DEEPSLATE_BREAK, 0.5f);
         again();
         for (ServerPlayer p : in) {
-            if (act() != Act.SINKS && act() != Act.CHANGES && Blows.fair(p)) hit(level, p, e.harm, false);
+            if (act() != Act.SINKS && act() != Act.CHANGES && Blows.fair(p)) hit(level, p, e.harm * first(p, e.harm > number("blink", 5) ? "squeeze" : "blink"), false);
             Blows.push(p, new Vec3(0, 0, 1), 0.9, 0.42);
         }
         e.shut = 0;
@@ -831,17 +863,17 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     private void open(ServerLevel level, Eye e) {
         e.open++;
         if (act() == Act.SINKS || act() == Act.LIT || act() == Act.CHANGES || second()) return;
-        e.harm = number("blink", 6);
+        e.harm = number("blink", 5);
         int in = bowl(level, e).size();
         if (mood() == Mood.WINCING && e.side == struckSide && squeezed <= 0) {
-            e.harm = number("squeeze", 8);
+            e.harm = number("squeeze", 6);
             squeezed = ticks("squeeze_rest", 400);
             e.lid(Lid.SQUEEZES);
         } else if (e.open >= ticks("open", 160) || blind >= 3 && mood() == Mood.PEERING) {
             blind = 0;
             e.lid(Lid.LASHES);
-            // The longer somebody's down there, the less it can bear it.
-        } else if (in > 0 && e.open > 60 && random.nextDouble() < e.open / 14000.0) e.lid(Lid.LASHES);
+            // The longer somebody's down there, the less it can bear it, but not the first time.
+        } else if (in > 0 && e.met > 0 && e.open > 60 && random.nextDouble() < e.open / 14000.0) e.lid(Lid.LASHES);
         else if (in > 0 && e.met > 0 && e.open == 50 && mood() == Mood.FROWNING) e.lid(Lid.PATTERS);
     }
 
@@ -923,6 +955,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             // In its first second it hasn't seen it coming.
             if (!takes(level, source, damage, fell || l.t < AHEAD + 20 ? number("more", 1.5) : 1)) return false;
             level.sendParticles(ParticleTypes.WHITE_ASH, l.at.x, home.y - 0.4, l.at.z, 10, 1, 0.1, 1, 0);
+            winces();
             return true;
         }
         Eye e = eyes.stream().filter(o -> o.soft == what).findFirst().orElse(null);
@@ -932,6 +965,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         struckSide = e.side;
         if (by != null && sees(by) == 0) blind++;
         level.sendParticles(ParticleTypes.WHITE_ASH, e.at.x, home.y - 0.4, e.at.z, 14, 2, 0.1, 1, 0);
+        winces();
         // It jerks at a blow.
         if (pupil && e.pupil != null) e.pupil.setPos(e.pupil.position().add((random.nextDouble() - 0.5) * 1.6, 0, 0));
         return true;
@@ -1034,6 +1068,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (second() && called == null && regards <= 0 && !frowns && all.stream().anyMatch(p -> sees(p) > 0)) may.put(Act.REGARDS, 3.0);
         may.put(Act.TWITCHES, (frowns ? 1.2 : 0.7) + (waits ? 2 : 0) + (placed.isEmpty() ? 0 : 1.5));
         if (last == before) may.remove(last);
+        // The same skin doesn't itch twice running.
+        if (last == Act.TWITCHES) may.remove(last);
         double sum = may.values().stream().mapToDouble(d -> d).sum(), at = random.nextDouble() * sum;
         for (Act a : Act.values()) {
             if (!may.containsKey(a) || (at -= may.get(a)) > 0) continue;
@@ -1043,7 +1079,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             else act(a);
             return;
         }
-        before = Act.WATCHES;
+        before = last = Act.WATCHES;
         rest = 20;
     }
 
@@ -1068,10 +1104,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         }
         float yaw = Zone.yaw(aim.subtract(mouth()));
         Vec3 way = Vec3.directionFromRotation(0, yaw);
-        if (since < BREATH) {
-            draws(level, way, 0.4f, 9);
-            return;
-        }
+        if (since == 1) breathes(level, 1, yaw, aim.subtract(mouth()).horizontalDistance() + 4);
+        if (since < BREATH) return;
         int n = since - BREATH;
         if (n == 0) {
             part(level, true);
@@ -1080,24 +1114,26 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (n % PUFF == 0 && n / PUFF < words) {
             again();
             double far = aim.subtract(mouth()).horizontalDistance() + 4;
+            breathes(level, 2, yaw, far);
             Zone zone = Zone.lane(new Vec3(mouth().x, home.y, mouth().z), yaw, far, 5).tall(1.6, 4);
-            for (ServerPlayer p : about(level)) if (zone.holds(p) && !covered(level, p) && hit(level, p, number("puff", 2), false)) Blows.push(p, way, 0.6, 0.3);
-            for (int k = 0; k < 40; k++) {
-                Vec3 at = mouth().add(way.scale(random.nextDouble() * far)).add((random.nextDouble() - 0.5) * 3, -1.4 + random.nextDouble(), (random.nextDouble() - 0.5) * 3);
-                level.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 0, way.x, 0.02, way.z, 0.7);
-            }
+            for (ServerPlayer p : about(level)) if (zone.holds(p) && !covered(level, p) && hit(level, p, hurts(p, "puff", 2), false)) Blows.push(p, way, 0.6, 0.3);
             noise(mouth(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.6f);
         }
-        if (n >= PUFF * words) watches();
+        if (n < PUFF * words) return;
+        breathless();
+        watches();
     }
 
-    /** Mist on its way into the mouth. */
-    private void draws(ServerLevel level, Vec3 way, float spread, double far) {
-        for (int k = 0; k < 4; k++) {
-            Vec3 at = mouth().add(way.yRot((random.nextFloat() - 0.5f) * spread * 2).scale(3 + random.nextDouble() * far)).add(0, -1.6 + random.nextDouble() * 1.5, 0);
-            Vec3 in = mouth().subtract(at).scale(0.07);
-            level.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 0, in.x, in.y, in.z, 1);
-        }
+    /** Its breath, as it's seen: 1 is drawn in along a lane and 2 is a puff down it, 3 is drawn in from all round and 4 is the gale. */
+    private void breathes(ServerLevel level, int what, float yaw, double far) {
+        if (air == null || air.isRemoved()) air = Prop.put(level, this, "breath", home.add(0, 0, MOUTH_Z), yaw, Prop.NOTHING, Prop.NOTHING);
+        // The odd bit only makes one puff begin after another.
+        air.state(what | (air.state() & 8 ^ 8) | (int) Math.min(100, far) << 8);
+    }
+
+    private void breathless() {
+        if (air != null) air.discard();
+        air = null;
     }
 
     /** It draws everybody in a little, and then blows them away, and their lamps out, unless something's between. */
@@ -1105,9 +1141,9 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (since == 1) {
             if (lips != null) lips.state(0x204);
             pulled.clear();
+            breathes(level, 3, 0, 36);
             noise(mouth(), SoundEvents.BREEZE_INHALE, 0.5f);
         }
-        if (since < BREATH + PULL) draws(level, new Vec3(0, 0, -1), 1.3f, 34);
         if (since < BREATH) return;
         if (since == BREATH) {
             part(level, true);
@@ -1118,19 +1154,18 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             for (ServerPlayer p : open) Blows.push(p, mouth().subtract(p.position()), 0.13, 0);
             return;
         }
+        if (since == BREATH + PULL) breathes(level, 4, 0, 36);
         if (since < BREATH + PULL + 8) {
             for (ServerPlayer p : open) if (pulled.add(p.getUUID())) {
                 again();
-                hit(level, p, number("gale", 2), false);
+                hit(level, p, hurts(p, "gale", 2), false);
                 Blows.push(p, p.position().subtract(mouth()), 1.15, 0.42);
                 if (lamp(p) > 0) out.put(p.getUUID(), ticks("lamps_out", 160));
             }
-            for (int k = 0; k < 24; k++) {
-                Vec3 go = new Vec3(random.nextDouble() * 2 - 1, 0, -random.nextDouble() * 1.1 + 0.2).normalize().scale(1.4);
-                level.sendParticles(ParticleTypes.CLOUD, mouth().x + (random.nextDouble() - 0.5) * 14, mouth().y - random.nextDouble() * 1.6, mouth().z, 0, go.x, 0.02, go.z, 1);
-            }
             return;
         }
+        if (since < BREATH + PULL + 14) return;
+        breathless();
         watches();
     }
 
@@ -1171,7 +1206,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             again();
             for (ServerPlayer p : about(level)) {
                 if (Math.abs(p.getX() - patch.x) > 1.8 || Math.abs(p.getZ() - patch.z) > 1.8 || p.getY() > patch.y + 0.8 || p.getY() < patch.y - 0.5) continue;
-                hit(level, p, number("twitch", 3), false);
+                hit(level, p, hurts(p, "twitch", 3), false);
                 Blows.push(p, Vec3.ZERO, 0, 0.78);
             }
             topples(level);
@@ -1228,7 +1263,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     }
 
     private void changes(ServerLevel level) {
-        if (since == RISES) for (ServerPlayer p : about(level)) {
+        if (since == RISES && number("lift", 1) > 0) for (ServerPlayer p : about(level)) {
             p.stopRiding();
             columns.add(Prop.put(level, this, "column", new Vec3(p.getX(), home.y, p.getZ()), 0, Prop.NOTHING, Prop.NOTHING));
         }
@@ -1238,10 +1273,19 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
                 e.resetFallDistance();
                 if (next < 0.4 && high < 0.4) continue;
                 Vec3 in = c.position().subtract(e.position()).multiply(0.06, 0, 0.06);
-                e.setDeltaMovement(e.getDeltaMovement().x * 0.7 + in.x, Mth.clamp(home.y + next - e.getY(), -1.2, 1.4), e.getDeltaMovement().z * 0.7 + in.z);
+                double to = home.y + high - e.getY();
+                // It throws nobody up twice: whoever falls out of it and comes back into it only sinks through it.
+                if (to > 4 && since > RISES + 45) {
+                    if (e.getKnownMovement().y < -0.5) {
+                        e.setDeltaMovement(e.getDeltaMovement().multiply(1, 0, 1).add(0, -0.5, 0));
+                        e.syncVelocity = true;
+                    }
+                    continue;
+                }
+                // It goes as the water goes, and makes up only some of what it's out by: a player's own game is a few ticks behind, and would swing about the top of it.
+                e.setDeltaMovement(e.getDeltaMovement().x * 0.7 + in.x, Mth.clamp(next - high + 0.2 * to + 0.08, -1.2, 1.4), e.getDeltaMovement().z * 0.7 + in.z);
                 e.syncVelocity = true;
             }
-            if (since % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, c.getX(), home.y + high * 0.5, c.getZ(), 3, 1, high * 0.25, 1, 0.02);
         }
         if (since == STARES - 15) mood(Mood.CALLING);
         if (since == STARES) stares(level);
@@ -1274,6 +1318,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         ServerLevel level = (ServerLevel) level();
         for (Prop p : new Prop[] {goose, mouthAhead, gooseAhead}) if (p != null) p.discard();
         goose = mouthAhead = gooseAhead = null;
+        breathless();
         for (Prop c : columns) c.discard();
         columns.clear();
         for (Lesser l : lessers) fills(level, l);
@@ -1427,7 +1472,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             lessers.remove(l);
             again();
             for (ServerPlayer p : in) {
-                if (Blows.fair(p)) hit(level, p, number("lesser", 5), false);
+                if (Blows.fair(p)) hit(level, p, hurts(p, "lesser", 5), false);
                 Blows.push(p, p.position().subtract(l.at), 0.5, 0.42);
             }
         }
