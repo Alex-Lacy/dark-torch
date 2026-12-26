@@ -343,7 +343,7 @@ public final class Abyss {
                         .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
-                .then(Commands.literal("trail").executes(c -> SecondTrail.start(c.getSource().getLevel(), AbyssLight.map(c.getSource().getLevel()), c.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("trail").executes(c -> SecondTrail.look(c.getSource().getLevel(), c.getSource().getPlayerOrException())))
                 .then(Commands.literal("mire").executes(c -> Mire.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
                 .then(Commands.literal("disputers").executes(c -> DisputersHall.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
                 .then(Commands.literal("overstay").then(Commands.argument("bells", IntegerArgumentType.integer(0, 3)).executes(c -> Keepers.overstay(c.getSource().getLevel(), c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "bells")) ? 1 : 0)))

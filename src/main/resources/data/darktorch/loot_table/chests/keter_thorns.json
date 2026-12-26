@@ -2,16 +2,12 @@
  "type": "minecraft:chest",
  "pools": [
   {
-   "rolls": {
-    "type": "minecraft:uniform",
-    "min": 3,
-    "max": 4
-   },
+   "rolls": 1,
    "entries": [
     {
      "type": "minecraft:item",
      "name": "minecraft:bread",
-     "weight": 10,
+     "weight": 5,
      "modifier": {
       "type": "minecraft:set_count",
       "count": {
@@ -23,21 +19,8 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:arrow",
-     "weight": 10,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 6,
-       "max": 14
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
      "name": "minecraft:baked_potato",
-     "weight": 8,
+     "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
       "count": {
@@ -49,21 +32,8 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:torch",
-     "weight": 8,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 6,
-       "max": 12
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
      "name": "minecraft:cooked_cod",
-     "weight": 6,
+     "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
       "count": {
@@ -75,21 +45,21 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:scaffolding",
-     "weight": 6,
+     "name": "minecraft:apple",
+     "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
       "count": {
        "type": "minecraft:uniform",
-       "min": 6,
-       "max": 12
+       "min": 2,
+       "max": 4
       }
      }
     },
     {
      "type": "minecraft:item",
      "name": "minecraft:pumpkin_pie",
-     "weight": 5,
+     "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
       "count": {
@@ -98,10 +68,58 @@
        "max": 3
       }
      }
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 2,
+    "max": 3
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:arrow",
+     "weight": 10,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 8,
+       "max": 16
+      }
+     }
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:ladder",
+     "name": "minecraft:scaffolding",
+     "weight": 7,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 8,
+       "max": 16
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:firework_rocket",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 3,
+       "max": 6
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:spectral_arrow",
      "weight": 4,
      "modifier": {
       "type": "minecraft:set_count",
@@ -114,27 +132,27 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:lantern",
-     "weight": 4,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 1,
-       "max": 2
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:candle",
+     "name": "minecraft:ladder",
      "weight": 3,
      "modifier": {
       "type": "minecraft:set_count",
       "count": {
        "type": "minecraft:uniform",
-       "min": 1,
-       "max": 4
+       "min": 4,
+       "max": 8
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:torch",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 6,
+       "max": 12
       }
      }
     },
@@ -142,80 +160,86 @@
      "type": "minecraft:item",
      "name": "minecraft:bow",
      "weight": 1,
-     "modifier": {
-      "type": "minecraft:set_damage",
-      "damage": {
-       "type": "minecraft:uniform",
-       "min": 0.2,
-       "max": 0.6
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.2,
+        "max": 0.6
+       }
+      },
+      {
+       "type": "minecraft:set_name",
+       "name": {
+        "translate": "chest.darktorch.scratched_name"
+       },
+       "target": "custom_name"
       }
-     }
+     ]
     },
     {
      "type": "minecraft:item",
      "name": "minecraft:crossbow",
      "weight": 1,
-     "modifier": {
-      "type": "minecraft:set_damage",
-      "damage": {
-       "type": "minecraft:uniform",
-       "min": 0.2,
-       "max": 0.6
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.2,
+        "max": 0.6
+       }
+      },
+      {
+       "type": "minecraft:set_name",
+       "name": {
+        "translate": "chest.darktorch.scratched_name"
+       },
+       "target": "custom_name"
       }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:fishing_rod",
-     "weight": 1,
-     "modifier": {
-      "type": "minecraft:set_damage",
-      "damage": {
-       "type": "minecraft:uniform",
-       "min": 0.2,
-       "max": 0.6
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:spectral_arrow",
-     "weight": 2,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 2,
-       "max": 4
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:compass",
-     "weight": 1
+     ]
     },
     {
      "type": "minecraft:item",
      "name": "minecraft:spyglass",
      "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_apple",
+     "weight": 1
     }
    ]
   },
   {
-   "rolls": 1,
-   "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.6
-   },
+   "rolls": 2,
    "entries": [
     {
      "type": "minecraft:item",
      "name": "minecraft:potion",
-     "weight": 1,
+     "weight": 3,
      "modifier": {
       "type": "minecraft:set_potion",
       "id": "minecraft:slow_falling"
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:potion",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_potion",
+      "id": "minecraft:fire_resistance"
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:potion",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_potion",
+      "id": "minecraft:swiftness"
      }
     },
     {
@@ -233,36 +257,19 @@
      "weight": 1,
      "modifier": {
       "type": "minecraft:set_potion",
-      "id": "minecraft:swiftness"
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:potion",
-     "weight": 1,
-     "modifier": {
-      "type": "minecraft:set_potion",
-      "id": "minecraft:night_vision"
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:potion",
-     "weight": 1,
-     "modifier": {
-      "type": "minecraft:set_potion",
       "id": "minecraft:regeneration"
      }
-    }
-   ]
-  },
-  {
-   "rolls": 1,
-   "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.3333333333333333
-   },
-   "entries": [
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:page_of_raziel",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ravens_token",
+     "weight": 1
+    },
     {
      "type": "minecraft:item",
      "name": "darktorch:hollow_crown",
@@ -270,8 +277,26 @@
     },
     {
      "type": "minecraft:item",
-     "name": "darktorch:ravens_token",
-     "weight": 1
+     "name": "darktorch:grey_owls_pinion",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:scratched_pinion",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "weight": 2
     }
    ]
   },

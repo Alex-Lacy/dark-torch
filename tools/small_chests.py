@@ -33,25 +33,32 @@ def write(name, pools):
     (D / f'{name}.json').write_text(json.dumps({'type': 'minecraft:chest', 'pools': pools}, indent=1) + '\n')
 
 
-def chance(p, entries):
-    return {'rolls': 1, 'condition': {'type': 'minecraft:random_chance', 'chance': p}, 'entries': entries}
+def worn(name, weight):
+    return {**item(name, weight), 'modifier': WORN}
 
 
-WORN = {'type': 'minecraft:set_damage', 'damage': between(0.2, 0.6)}
-# Finished goods only, of kinds that Dominion lets a chest here keep. The golden apple Balance was in two minds about is left out.
-GOODS = [item('bread', 10, 2, 5), item('arrow', 10, 6, 14), item('baked_potato', 8, 3, 6), item('torch', 8, 6, 12), item('cooked_cod', 6, 2, 4), item('scaffolding', 6, 6, 12),
-         item('pumpkin_pie', 5, 1, 3), item('ladder', 4, 4, 8), item('lantern', 4, 1, 2), item('candle', 3, 1, 4), item('bow', 1, **WORN), item('crossbow', 1, **WORN),
-         item('fishing_rod', 1, **WORN), item('spectral_arrow', 2, 2, 4), item('compass', 1), item('spyglass', 1)]
-POTIONS = [item('potion', 1, type='minecraft:set_potion', id='minecraft:' + p) for p in ('slow_falling', 'healing', 'swiftness', 'night_vision', 'regeneration')]
-HUSKS = [item('darktorch:hollow_crown', 1), item('darktorch:ravens_token', 1)]
+WORN = [{'type': 'minecraft:set_damage', 'damage': between(0.2, 0.6)}, {'type': 'minecraft:set_name', 'name': {'translate': 'chest.darktorch.scratched_name'}, 'target': 'custom_name'}]
 GRADES = ('assiah', 'yetzirah', 'briah', 'atziluth')
 
-write('keter_find', [{'rolls': between(2, 3), 'entries': GOODS}, chance(0.3, POTIONS), chance(1 / 6, HUSKS), *(relic('keter', g) for g in GRADES)])
+# Keter's, as the council read of 26 December has it (panel/batch-10-keter-chests/summary.md): something to eat, something to use, and always one thing worth keeping.
+# Nothing gives light there, so there's nothing to give it, but for a few torches to mark a way with.
+FOOD = [item('bread', 5, 2, 5), item('baked_potato', 4, 3, 6), item('cooked_cod', 4, 2, 4), item('apple', 4, 2, 4), item('pumpkin_pie', 4, 1, 3)]
+GEAR = [item('arrow', 10, 8, 16), item('scaffolding', 7, 8, 16), item('firework_rocket', 5, 3, 6), item('spectral_arrow', 4, 4, 8), item('ladder', 3, 4, 8), item('torch', 3, 6, 12),
+        worn('bow', 1), worn('crossbow', 1), item('spyglass', 1)]
+KEPT = [*(item('potion', w, type='minecraft:set_potion', id='minecraft:' + p) for p, w in (('slow_falling', 3), ('fire_resistance', 3), ('swiftness', 2), ('healing', 1), ('regeneration', 1))),
+        item('darktorch:page_of_raziel', 3), item('darktorch:ravens_token', 1), item('darktorch:hollow_crown', 1), item('darktorch:grey_owls_pinion', 4, 1, 2), item('darktorch:scratched_pinion', 2), item('darktorch:star_chart', 2)]
+
+
+def keter(gear, keepsakes, more=()):
+    return [{'rolls': 1, 'entries': FOOD}, {'rolls': gear, 'entries': [*GEAR, *more]}, {'rolls': keepsakes, 'entries': KEPT}]
+
+
+write('keter_find', [*keter(between(1, 2), 1), *(relic('keter', g) for g in GRADES)])
 # A climb: twice the chance of everything.
-write('keter_thorns', [{'rolls': between(3, 4), 'entries': GOODS}, chance(0.6, POTIONS), chance(1 / 3, HUSKS), *(relic('keter', g, big=True) for g in GRADES),
+write('keter_thorns', [*keter(between(2, 3), 2, [item('golden_apple', 1)]), *(relic('keter', g, big=True) for g in GRADES),
                        {'rolls': 1, 'entries': [item('darktorch:scratched_pinion', 1), {'type': 'minecraft:empty', 'weight': 2}]}])
 # At the end of the second trail there's always a relic.
-write('keter_trail', [relic('keter', 'yetzirah', sure=True), {'rolls': 2, 'entries': GOODS}])
+write('keter_trail', [relic('keter', 'yetzirah', sure=True), *keter(1, 1)])
 
 for floor in ('chokmah', 'binah', 'chesed', 'gevurah', 'tiferet', 'netzach', 'hod', 'yesod', 'malkuth'):
     pools = json.loads((D / ('hod_room.json' if floor == 'hod' else f'{floor}_find.json')).read_text())['pools']

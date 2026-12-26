@@ -205,15 +205,13 @@ public final class SecondTrail {
         return null;
     }
 
-    /** For the tests, and for looking at it: where the chest is, once it's down. */
-    public static @Nullable BlockPos chest(ServerPlayer p) {
+    /** For looking at it: begins one, or takes you to its last print and lets it turn aside. */
+    static int look(ServerLevel level, ServerPlayer p) {
         Trail t = TRAILS.get(p.getUUID());
-        return t == null ? null : t.chest;
-    }
-
-    /** Where its last print is, or null when there's none about. */
-    public static @Nullable Vec3 at(ServerPlayer p) {
-        Trail t = TRAILS.get(p.getUUID());
-        return t == null ? null : t.at;
+        if (t == null) return start(level, AbyssLight.map(level), p) ? 1 : 0;
+        t.steps = Math.max(t.steps, BESIDE);
+        p.teleportTo(t.at.x, t.at.y + 0.5, t.at.z);
+        p.sendSystemMessage(net.minecraft.network.chat.Component.literal(t.chest == null ? "%.0f to go".formatted(t.to.subtract(t.at).horizontalDistance()) : "chest at " + t.chest.toShortString()));
+        return 2;
     }
 }

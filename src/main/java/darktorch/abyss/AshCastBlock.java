@@ -54,7 +54,7 @@ public class AshCastBlock extends Block {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
-        if (entity instanceof LivingEntity && !entity.isSpectator() && SHAPE.bounds().move(pos).intersects(entity.getBoundingBox())) puff(level, pos, state);
+        if (entity instanceof LivingEntity && !entity.isSpectator()) puff(level, pos, state);
     }
 
     @Override
@@ -68,19 +68,27 @@ public class AshCastBlock extends Block {
         puff(level, pos, state);
     }
 
-    /** It stands a moment longer as dust in its own shape, and leaves a little heap. */
+    /** It comes down as dust in its own shape, and leaves a little heap. */
     static void puff(Level level, BlockPos pos, BlockState state) {
-        if (!(level instanceof ServerLevel server) || !server.getBlockState(pos).is(state.getBlock())) return;
+        if (!level.getBlockState(pos).is(state.getBlock())) return;
         BlockPos foot = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+        if (!(level instanceof ServerLevel server)) {
+            // Gone from in front of them at once, without waiting to hear it from the server.
+            level.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.setBlock(foot, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            return;
+        }
         BlockState ash = AbyssBlocks.PALE_ASH.get().defaultBlockState().setValue(PaleAshBlock.LAYERS, 2);
         // What whoever it was had on them falls out of it, as it does when it's broken.
         Block.dropResources(state.setValue(HALF, DoubleBlockHalf.LOWER), server, foot);
         server.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         server.setBlock(foot, server.getBlockState(foot.below()).isFaceSturdy(server, foot.below(), Direction.UP) ? ash : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         double x = foot.getX() + 0.5, y = foot.getY(), z = foot.getZ() + 0.5;
-        server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, ash), x, y + 1, z, 90, 0.2, 0.5, 0.2, 0.01);
+        // It hangs in the air for a second, so that it's seen by whoever walked into it.
+        server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, ash), x, y + 1, z, 60, 0.25, 0.5, 0.25, 0.01);
         server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ash), x, y + 1, z, 50, 0.18, 0.45, 0.18, 0.02);
-        server.sendParticles(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, x, y + 1.2, z, 40, 0.5, 0.7, 0.5, 0);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, x, y + 1, z, 22, 0.2, 0.45, 0.2, 0.03);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, x, y + 1.2, z, 60, 0.7, 0.8, 0.7, 0);
         server.playSound(null, foot, net.minecraft.sounds.SoundEvents.POWDER_SNOW_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.9f, 0.55f);
         server.playSound(null, foot, net.minecraft.sounds.SoundEvents.SAND_FALL, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 0.7f);
     }
