@@ -204,6 +204,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     protected void fight(ServerLevel level) {
         if (shards.isEmpty()) for (int[] s : SHARDS) shards.add(Prop.put(level, this, "shard", home.add(s[0], 0, s[1]), 0, 1.5, 5.4));
         fills(level);
+        if (tickCount % 5 == 0) rims(level, false);
         for (int k = 0; k < shards.size(); k++) {
             Prop s = shards.get(k);
             // A shard has a little light in it while it's by, and a good deal once it's where a blow would show it.
@@ -846,15 +847,20 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
     }
 
+    /** The pools have a rim, and nobody in the Court should be held up by it. */
+    private void rims(ServerLevel level, boolean over) {
+        for (ServerPlayer p : level.players()) {
+            var step = p.getAttribute(Attributes.STEP_HEIGHT);
+            if (step == null) continue;
+            boolean here = !over && Math.hypot(p.getX() - home.x, p.getZ() - home.z) < WIDE && Math.abs(p.getY() - home.y) < 6;
+            if (here && !step.hasModifier(LESS)) step.addTransientModifier(new AttributeModifier(LESS, 0.5, AttributeModifier.Operation.ADD_VALUE));
+            else if (!here && step.hasModifier(LESS)) step.removeModifier(LESS);
+        }
+    }
+
     /** Nobody flies here, and whoever goes through the ash is given back by it, at a price. */
     private void grounds(ServerLevel level, ServerPlayer p) {
         if (p.isFallFlying()) p.stopFallFlying();
-        // The pools have a rim, and nobody should be held up by it.
-        var step = p.getAttribute(Attributes.STEP_HEIGHT);
-        if (step != null && !step.hasModifier(LESS)) {
-            step.addTransientModifier(new AttributeModifier(LESS, 0.5, AttributeModifier.Operation.ADD_VALUE));
-            lessened.add(p.getUUID());
-        }
         if (p.isPassenger() && !(p.getVehicle() instanceof Seat)) p.stopRiding();
         if (p.getAbilities().flying && !p.isCreative()) {
             p.getAbilities().flying = false;
@@ -922,9 +928,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         casts.clear();
         for (UUID id : lessened) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
-            if (p == null) continue;
-            p.getAttribute(Attributes.MAX_HEALTH).removeModifier(LESS);
-            p.getAttribute(Attributes.STEP_HEIGHT).removeModifier(LESS);
+            if (p != null) p.getAttribute(Attributes.MAX_HEALTH).removeModifier(LESS);
         }
         lessened.clear();
         prints.forEach(Prop::discard);
@@ -963,7 +967,10 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (level() instanceof ServerLevel level && home != null) clears(level);
+        if (level() instanceof ServerLevel level && home != null) {
+            clears(level);
+            rims(level, true);
+        }
         super.remove(reason);
     }
 
