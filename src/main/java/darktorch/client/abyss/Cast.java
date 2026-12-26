@@ -2,6 +2,7 @@ package darktorch.client.abyss;
 
 import darktorch.abyss.kin.ArchiveMobs;
 import darktorch.abyss.kin.BeastMobs;
+import darktorch.abyss.kin.MalkuthBeasts;
 import darktorch.abyss.kin.QuietBeasts;
 import darktorch.client.*;
 
@@ -53,5 +54,17 @@ final class Cast {
                 .acts(BookwormAnimations.EAT, BookwormAnimations.CURL).sized(1, 0.3f, 3);
         Actors.add(new Actors.Part<>(ArchiveMobs.WALL_EAR, "hod/wall_ear", WallEarModel::createBodyLayer, WallEarAnimations.LISTEN, WallEarAnimations.LISTEN, WallEarAnimations.LISTEN))
                 .acts(WallEarAnimations.HEARD).sized(1, 0, 1).looks("none", 0);
+        Actors.add(new Actors.Part<>(MalkuthBeasts.JACKAL, "malkuth/jackal", JackalModel::createBodyLayer, JackalAnimations.WAIT, JackalAnimations.PACE, JackalAnimations.WAIT))
+                .acts(JackalAnimations.RUSH, JackalAnimations.BITE, JackalAnimations.CALL).sized(1, 0.4f, 2.2f).falls();
+        Actors.add(new Actors.Part<>(MalkuthBeasts.ARROW_SNAKE, "malkuth/arrow_snake", ArrowSnakeModel::createBodyLayer, ArrowSnakeAnimations.WAIT, ArrowSnakeAnimations.CRAWL, ArrowSnakeAnimations.DIE))
+                .acts(ArrowSnakeAnimations.LOOSE, ArrowSnakeAnimations.SPENT, ArrowSnakeAnimations.CRAWL).sized(1, 0.2f, 2).far(3).looks("none", 0);
+        Actors.add(new Actors.Part<>(MalkuthBeasts.HAIRY_ONE, "malkuth/hairy_one", HairyOneModel::createBodyLayer, HairyOneAnimations.IDLE, HairyOneAnimations.MOVE, HairyOneAnimations.IDLE))
+                .acts(HairyOneAnimations.CALL, HairyOneAnimations.BUTT, HairyOneAnimations.DANCE).sized(1, 0.6f, 2).falls();
+        Actors.add(new Actors.Part<>(MalkuthBeasts.SCREECH_OWL, "malkuth/screech_owl", ScreechOwlModel::createBodyLayer, ScreechOwlAnimations.PERCH, ScreechOwlAnimations.FLY, ScreechOwlAnimations.PERCH))
+                .acts(ScreechOwlAnimations.FLY, ScreechOwlAnimations.SNATCH, ScreechOwlAnimations.SCREECH).sized(1, 0.3f, 2).looks("head", 1).holds(0.5f, 0.6f).carries(0.62f, 0).falls();
+        Actors.add(new Actors.Part<>(MalkuthBeasts.VULTURE, "malkuth/vulture", VultureModel::createBodyLayer, VultureAnimations.PERCH, VultureAnimations.SOAR, VultureAnimations.PERCH))
+                .acts(VultureAnimations.SOAR, VultureAnimations.LAND, VultureAnimations.FEED).sized(1, 0.4f, 2).far(3).falls();
+        Actors.add(new Actors.Part<>(MalkuthBeasts.RUST_OSTRICH, "malkuth/rust_ostrich", RustOstrichModel::createBodyLayer, RustOstrichAnimations.IDLE, RustOstrichAnimations.RUN, RustOstrichAnimations.IDLE))
+                .acts(RustOstrichAnimations.KICK, RustOstrichAnimations.PECK).sized(1, 0.6f, 2).far(3).falls();
     }
 }

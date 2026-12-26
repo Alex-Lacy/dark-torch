@@ -106,6 +106,12 @@ lilith | 0a0910 14121e 211d30 322c46 494162 | Y..YY..Y YYYYYYYY .vvvvvv. .v####v
 separator | 120c0e 231718 382524 4f3733 695049 | .hhhhhh. hh####hh h######h h######h r.r..r.r .rr.rr.. r..r..r. | h=6b5650 #=080506 r=ff6a2c
 tide_hunter | 0a121a 14232e 213845 33525f 4e7280 | s.s.s.s. s.s.s.s. ssssssss .w....w. ..w..w.. rrrrrrrr .t.tt.t. | s=b59f78 w=cfd8d8 r=6e222c t=e8e6da
 wrestler | 8a929f abb3be ccd2d8 e6eaec fafbfa | ........ .iiiiii. ii....ii i.k.gg.i i...g..i ii.gg.ii .iiiiii. | i=27304a k=343846 g=e0a838
+jackal | 2a221a 43362a 5e4c3a 7a6550 98826a | e......e ee....ee .Y....Y. .kY..Yk. ...##... ...##... t.t..t.t | e=1c1611 Y=ffc45a k=140f0b #=0c0908 t=e8dcc0
+arrow_snake | 0e0f14 191b22 262933 363a47 4a4f5e | ......O. ....bbkO ...b...r ...b.... bbbb.... ........ b.b.b.b. | b=8d8674 O=ff8a2a k=050507 r=c8321c
+hairy_one | 33231a 4d3627 6b4c36 8a6649 a98360 | h......h hh....hh .h.hh.h. .k....k. ........ ..rrrr.. .r.rr.r. | h=77736c k=120b08 r=b8261c
+screech_owl | 2c2833 423c4b 5b5465 777082 948da0 | .wwwwww. wwwwwwww wkkwwkkw wkYwwYkw .wwbbww. ..wbbw.. ........ | w=efe9da k=16121a Y=c8a24a b=8a7a5c
+vulture | 1b1719 2c2629 40383b 574c50 6f6267 | ...pp... ..pppp.. ..kppk.. ...oo... .rrrrrr. rRrRrRrR ........ | p=c9847a k=120c0c o=d8b070 r=cfc4b0 R=a89c88
+rust_ostrich | 4a1c0c 702c12 9a421c bf5d2a dc8448 | .WW..WW. .Wk..kW. ...oo... ...pp... ...pp... ..pYYp.. .f.ff.f. | W=fff2c8 k=120a08 o=d8a448 p=b98a7c Y=ffb43c f=43180a
 ''')
 
 

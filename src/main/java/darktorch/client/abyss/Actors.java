@@ -52,9 +52,10 @@ public final class Actors {
         final AnimationDefinition idle, walk, death;
         AnimationDefinition[] acts = {};
         /** How fast the walk goes by, how far the legs are let swing, how large it's drawn, its shadow, and how much its head follows its eyes. */
-        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize;
+        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize, carryHigh = 0.12f, carryOut = 0.42f;
         String head = "head";
         @Nullable AnimationDefinition rise;
+        boolean falls;
         @Nullable Predicate<T> glows;
         @Nullable Tweak<T> tweak;
 
@@ -98,6 +99,12 @@ public final class Actors {
             return this;
         }
 
+        /** It has no end of its own, and goes over on its side like any other animal. */
+        Part<T> falls() {
+            falls = true;
+            return this;
+        }
+
         /** Shines only while this holds. */
         Part<T> glows(Predicate<T> when) {
             glows = when;
@@ -108,6 +115,13 @@ public final class Actors {
         Part<T> holds(float high, float large) {
             holds = high;
             holdsSize = large;
+            return this;
+        }
+
+        /** Where what it holds is during the first of its acts: how high, and how far out in front. */
+        Part<T> carries(float high, float out) {
+            carryHigh = high;
+            carryOut = out;
             return this;
         }
 
@@ -244,15 +258,15 @@ public final class Actors {
                 s.act = e.act();
             }
             s.into = e.tickCount - e.since() + partial;
-            s.dying = e.deathTime > 0 ? e.deathTime + partial - 1 : -1;
+            s.dying = e.deathTime > 0 && !part.falls ? e.deathTime + partial - 1 : -1;
             s.rising = -1;
-            s.glows = s.dying < 0 && Bodies.of(e) == null && (part.glows == null || part.glows.test(e));
+            s.glows = e.deathTime <= 0 && Bodies.of(e) == null && (part.glows == null || part.glows.test(e));
             s.held.clear();
             if (part.holds > 0 && !e.getMainHandItem().isEmpty()) items.updateForLiving(s.held, e.getMainHandItem(), ItemDisplayContext.FIXED, e);
             s.tweak = part.tweak == null ? null : part.tweak.of(e, partial);
             // Red for the blow, and its own colour as it goes down. It has an end of its own, so the game doesn't tip it over.
             s.hasRedOverlay = e.hurtTime > 0;
-            s.deathTime = 0;
+            if (!part.falls) s.deathTime = 0;
         }
 
         @Override
@@ -262,7 +276,7 @@ public final class Actors {
             pose.pushPose();
             pose.rotateDegrees(Axis.YP, 180 - s.bodyRot);
             boolean down = s.act == 1;
-            pose.translate(0, down ? 0.12 : part.holds + 0.03 * Math.sin(s.ageInTicks * 1.2), down ? -0.42 : 0);
+            pose.translate(0, down ? part.carryHigh : part.holds + 0.03 * Math.sin(s.ageInTicks * 1.2), down ? -part.carryOut : 0);
             pose.scale(part.holdsSize, part.holdsSize, part.holdsSize);
             pose.rotateDegrees(Axis.XP, 90);
             s.held.submit(pose, collector, s.lightCoords, OverlayTexture.NO_OVERLAY, s.outlineColor);
