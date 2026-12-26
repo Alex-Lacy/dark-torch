@@ -91,20 +91,28 @@ final class KinGameTests {
         add(event, env, "arrow_snake_looses_once", KinGameTests::snake);
         add(event, env, "hairy_one_calls_another", KinGameTests::hairy);
         add(event, env, "hairy_one_struck_calls_nobody", KinGameTests::hushed);
-        add(event, env, "screech_owl_takes_the_torch_and_puts_it_down", 900, KinGameTests::thief);
-        add(event, env, "screech_owl_moves_to_see_you", 900, KinGameTests::peeks);
+        add(event, env, "screech_owl_takes_the_torch_and_puts_it_down", 900, FLIES, KinGameTests::thief);
+        add(event, env, "screech_owl_moves_to_see_you", 900, FLIES, KinGameTests::peeks);
         add(event, env, "vultures_go_round_the_hurt", KinGameTests::vultures);
         add(event, env, "ostrich_kicks_the_torch_out", KinGameTests::ostrich);
     }
+
+    /** Further than an owl looks for a light or for somewhere to sit. */
+    private static final int FLIES = 48;
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
         add(event, env, name, 400, body);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int ticks, Consumer<GameTestHelper> body) {
+        add(event, env, name, ticks, 14, body);
+    }
+
+    /** With this much empty space round it. Whatever is on a test's plot when it passes is taken away, another test's owl too. */
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int ticks, int round, Consumer<GameTestHelper> body) {
         String id = "kin_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 14), id, body));
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, round), id, body));
     }
 
     /** By a light they stay out of reach. With it gone, they call first, and then they come. */
@@ -184,7 +192,6 @@ final class KinGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 12));
         boolean[] had = {false};
         roams(helper);
-        // The owl from the test next door will do as well.
         helper.onEachTick(() -> had[0] |= p.getMainHandItem().isEmpty());
         helper.succeedWhen(() -> {
             check(helper, had[0], "it should have the torches: " + it.act() + ", " + it.way());
@@ -193,7 +200,7 @@ final class KinGameTests {
         });
     }
 
-    /** It may come down on another test's floor, and would stop there for good once that test was over and its chunks let go. */
+    /** Its perch can be further off than the chunks a test keeps ticking, and it would stop there for good. */
     private static void roams(GameTestHelper helper) {
         var mid = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
         helper.onEachTick(() -> {

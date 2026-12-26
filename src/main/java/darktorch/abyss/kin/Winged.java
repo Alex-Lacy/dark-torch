@@ -4,9 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -97,6 +100,19 @@ public abstract class Winged extends Quiet {
 
     /** On top of something near a place, the higher the better. */
     protected @Nullable Vec3 somewhere(ServerLevel level, Vec3 near, int least, int wide, int up) {
+        return somewhere(level, near, least, wide, up, null);
+    }
+
+    /** The same, but where it can see somebody from: under the roof they're under, if they are, rather than on top of it. */
+    protected @Nullable Vec3 inSightOf(ServerLevel level, Entity whom, int least, int wide, int up) {
+        for (int k = 0; k < 4; k++) {
+            Vec3 at = somewhere(level, whom.position(), least, wide, 2 + random.nextInt(up - 1), whom);
+            if (at != null) return at;
+        }
+        return null;
+    }
+
+    private @Nullable Vec3 somewhere(ServerLevel level, Vec3 near, int least, int wide, int up, @Nullable Entity seen) {
         Vec3 best = null;
         for (int k = 0; k < 14; k++) {
             int dx = random.nextInt(wide * 2 + 1) - wide, dz = random.nextInt(wide * 2 + 1) - wide;
@@ -112,10 +128,14 @@ public abstract class Winged extends Quiet {
                 }
                 if (down == 0 || !level.isEmptyBlock(p.above())) break;
                 Vec3 top = new Vec3(p.getX() + 0.5, p.getY() + shape.max(Direction.Axis.Y), p.getZ() + 0.5);
-                if (best == null || top.y > best.y) best = top;
+                if ((best == null || top.y > best.y) && (seen == null || sees(level, top, seen))) best = top;
                 break;
             }
         }
         return best;
+    }
+
+    private boolean sees(ServerLevel level, Vec3 from, Entity whom) {
+        return level.clip(new ClipContext(from.add(0, getEyeHeight(), 0), whom.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 }
