@@ -50,7 +50,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The Face of the Deep (daat-face-of-the-deep.md). It's the ground. Nothing of it moves about: lids part over eyes in the Deep, brows and cheeks
  * come up and go down, and whoever stands on it reads how it feels by what's under their feet. It has no bar, no name, no music and no sound. A
- * blow struck in a long fall wakes it, if whoever struck it lives, and nothing else does.
+ * blow struck in a long fall wakes it, if whoever struck it lives, and so does any blow on a lid by somebody in the Hollow Crown.
  *
  * <p>Its home is the middle of its face, standing on the Deep; south is its chin.
  */
@@ -621,7 +621,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     private void falls(ServerLevel level, ServerPlayer by, Eye e) {
         double fall = fall(by);
         // Hurt already, it has not gone back to sleep so soundly.
-        if (left() < 1) wakes(level, by, e);
+        // And somebody who has been here before, and gave up a face of their own for it, need only knock.
+        if (left() < 1 || darktorch.relic.Relics.isWorn(by, darktorch.relic.Relics.HOLLOW_CROWN.get())) wakes(level, by, e);
         else if (fall >= number("wakes", 23.5)) {
             if (!by.onGround()) dives.put(by.getUUID(), e);
             else if (lives(by)) wakes(level, by, e);
@@ -639,7 +640,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (!settled) settles(level);
         if (awake()) return;
         act(Act.WAKES);
-        form(left() <= 0.5f ? SECOND : 0);
+        form(left() <= number("second", 0.4) ? SECOND : 0);
         calls = 60;
         regards = wells = water = 0;
         known.clear();
@@ -926,11 +927,11 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         float had = left();
         share = counts;
         // However it's struck, no one blow does more than this.
-        boolean took = hurtServer(level, source, (float) Math.min(damage, number("health", 3900) / number("blows_least", 60) / counts));
+        boolean took = hurtServer(level, source, (float) Math.min(damage, number("health", 2900) / number("blows_least", 60) / counts));
         share = 0;
         if (had > left()) hurts.add(new double[] {tickCount, had - left()});
         if (left() <= 0.0015f) ends(level);
-        else if (left() <= 0.5f && !second()) changes();
+        else if (left() <= number("second", 0.4) && !second()) changes();
         return took;
     }
 

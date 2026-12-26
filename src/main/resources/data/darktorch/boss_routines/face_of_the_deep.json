@@ -1,5 +1,6 @@
 {
-  "health": 3900,
+  "health": 2900,
+  "second": 0.4,
   "health_each": 0.5,
   "burst": 1,
   "rest": 40,

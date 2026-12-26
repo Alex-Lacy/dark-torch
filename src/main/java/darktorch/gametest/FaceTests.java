@@ -66,6 +66,23 @@ final class FaceTests {
         return (had - b.left()) * b.pool();
     }
 
+    /** Somebody in the Hollow Crown need only knock. */
+    static void knocked(GameTestHelper helper) {
+        deep(helper, (b, p, t) -> {
+            if (t < 3) return;
+            at(p, eye(b, 1));
+            if (t == 4) {
+                blow(b, p, 1);
+                check(helper, b.act() == Act.SLEEPS, "a knock is nothing to it: " + b.act());
+                darktorch.relic.Relics.putOn(p, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.HOLLOW_CROWN.get()));
+            }
+            if (t == 12) blow(b, p, 1);
+            if (t < 14) return;
+            check(helper, b.act() == Act.WAKES, "with the crown on it should have been woken: " + b.act());
+            done(helper, b, p);
+        });
+    }
+
     /** Nothing gentle wakes it, nor a long fall that's broken. A blow in a long one that's lived through does. */
     static void woken(GameTestHelper helper) {
         deep(helper, (b, p, t) -> {
@@ -120,7 +137,7 @@ final class FaceTests {
                 double pupil = cuts(b, p, b.soft(k), 20);
                 check(helper, Math.abs(pupil - 30) < 0.3, "one on the pupil is half as much again: " + pupil);
                 double most = cuts(b, p, b.soft(k), 900);
-                check(helper, Math.abs(most - 65) < 0.5, "and no one blow is more than a sixtieth: " + most);
+                check(helper, Math.abs(most - b.pool() / 60) < 0.5, "and no one blow is more than a sixtieth: " + most);
                 done(helper, b, p);
             } else at(p, e.add(0, 1, 0));
         });
@@ -308,7 +325,7 @@ final class FaceTests {
             if (!b.second()) {
                 at(p, b.home().add(12, 0, 6));
                 if (b.lid(k) != Lid.OPEN) return;
-                b.setHealth(b.getMaxHealth() * 0.505f);
+                b.setHealth(b.getMaxHealth() * 0.405f);
                 cuts(b, p, b.soft(k), 60);
                 check(helper, b.act() == Act.CHANGES, "at half its health it should change: " + b.act());
                 return;
