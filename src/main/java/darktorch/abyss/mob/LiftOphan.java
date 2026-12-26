@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -35,6 +36,8 @@ public class LiftOphan extends Monster {
     /** Half its width, how far past its rim it still takes hold, and for how long it holds, in blocks and ticks. For Balance. */
     public static final double RADIUS = 4.5, PAST_RIM = 4;
     public static final int HOLDS = 120;
+    /** How long its death takes, in ticks. */
+    public static final int DIES = 40;
     /** How fast it can slide to stay under someone, in blocks a tick, and for how much of the end of their fall it lies still, so that a late swerve gets past it. */
     static final double SLIDES = 1;
     static final double STILL = 15;
@@ -162,6 +165,14 @@ public class LiftOphan extends Monster {
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 260 * 260;
+    }
+
+    /** It takes two seconds to come apart. */
+    @Override
+    protected void tickDeath() {
+        if (++deathTime < DIES || level().isClientSide() || isRemoved()) return;
+        level().broadcastEntityEvent(this, EntityEvent.POOF);
+        remove(RemovalReason.KILLED);
     }
 
     @Override

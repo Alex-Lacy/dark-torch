@@ -65,7 +65,11 @@ final class OddShapes {
         return byX ? new int[] {off, 0} : new int[] {0, off};
     }
 
-    private static final double[][] DIPPER = {{-1, 0.25}, {-0.62, 0.33}, {-0.3, 0.2}, {0, 0.05}, {0.08, -0.3}, {0.58, -0.36}, {0.64, 0.03}};
+    /** Three of the constellations in Chokmah's sky, as AbyssSky.firmament draws them: someone who knows the sky can tell which. */
+    private static final double[][][] STARS = {
+            {{0.59, -0.75}, {0.66, -0.22}, {0.28, -0.15}, {-0.14, -0.24}, {-0.61, 0.08}, {-0.66, 0.75}},
+            {{-0.78, -0.61}, {-0.8, -0.05}, {-0.36, 0.15}, {-0.06, -0.27}, {0.55, 0.01}, {0.8, 0.61}},
+            {{-0.33, 0.94}, {0.05, 0.65}, {0.82, 0.34}, {0.77, -0.55}, {-0.12, -0.94}, {-0.82, -0.51}}};
     private static final int DOWN = 8;
 
     /** How far out from the middle a place is, where 1 is the brink. */
@@ -93,8 +97,9 @@ final class OddShapes {
                 return n < 0 || n >= DOWN ? null : islet(i, u + r * 1.15 - (n + 0.5) * each, v - Math.sin(n * 0.55 + i.hash() % 5) * 4, r * 0.1 + 0.6, 10 - n * 4, n);
             }
             case LINE -> {
-                for (int n = 0; n < DIPPER.length; n++) {
-                    int[] c = islet(i, u - DIPPER[n][0] * r * 1.12, v - DIPPER[n][1] * r * 1.12, r * (n == 3 ? 0.09 : 0.12) + 0.4, 0, n);
+                double[][] stars = STARS[(int) Math.floorMod(i.hash() >>> 9, (long) STARS.length)];
+                for (int n = 0; n < stars.length; n++) {
+                    int[] c = islet(i, u - stars[n][0] * r, v - stars[n][1] * r, r * (n == 3 ? 0.09 : 0.12) + 0.4, 0, n);
                     if (c != null) return c;
                 }
                 return null;

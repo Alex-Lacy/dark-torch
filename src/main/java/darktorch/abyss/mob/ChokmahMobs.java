@@ -66,7 +66,7 @@ public final class ChokmahMobs {
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** Holds whoever falls through it. Its hub is what can be hit. */
     public static final DeferredHolder<EntityType<?>, EntityType<LiftOphan>> LIFT_OPHAN = TYPES.register("lift_ophan",
-            key -> EntityType.Builder.of(LiftOphan::new, MobCategory.MONSTER).sized(2.4f, 0.8f).eyeHeight(0.6f).fireImmune().clientTrackingRange(12).updateInterval(1).notInPeaceful()
+            key -> EntityType.Builder.of(LiftOphan::new, MobCategory.MONSTER).sized(1.8f, 1.4f).eyeHeight(0.75f).fireImmune().clientTrackingRange(12).updateInterval(1).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** Chokmah's miniboss: a wheel of three burning rings, 2 by 2. */
     public static final DeferredHolder<EntityType<?>, EntityType<GreaterOphan>> GREATER_OPHAN = TYPES.register("greater_ophan",
