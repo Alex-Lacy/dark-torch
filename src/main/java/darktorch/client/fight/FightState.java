@@ -2,6 +2,7 @@ package darktorch.client.fight;
 
 import darktorch.fight.Fight;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.jspecify.annotations.Nullable;
 
 /** What a boss's picture needs to know: what it's doing and for how long, what it did before, and how far gone it is. */
 public class FightState extends LivingEntityRenderState {
@@ -11,6 +12,8 @@ public class FightState extends LivingEntityRenderState {
     public int form;
     /** From 0 to 1 as it dies; under 0 while it lives. */
     public float dying = -1;
+    /** How it stood when it was last drawn. */
+    Played.@Nullable Last last;
     /** Whatever else its own picture reads. */
     public final float[] more = new float[24];
 

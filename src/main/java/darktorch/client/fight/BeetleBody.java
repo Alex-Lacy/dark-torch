@@ -13,26 +13,27 @@ final class BeetleBody {
     private static final String CRUST = "darktorch:abyss/scorched_sagestone", HOT = "magma", GLOW = "white_concrete";
 
     static final Played.Look<GreatBeetle> LOOK = new Played.Look<GreatBeetle>("chokmah/great_beetle", GreatBeetleModel::createBodyLayer).sized(2, 2.4)
-            .stands(GreatBeetleAnimations.IDLE, GreatBeetleAnimations.MOVE, 1)
-            .on(Act.PUSHES, GreatBeetleAnimations.TURN).on(Act.DANCES, GreatBeetleAnimations.DANCE, GreatBeetle.DANCE, 2).on(Act.TURNS, GreatBeetleAnimations.TURN).on(Act.LONGS, GreatBeetleAnimations.LONG_TURN)
+            .stands(GreatBeetleAnimations.IDLE, GreatBeetleAnimations.MOVE, 1).strides(3.3).pivots(GreatBeetleAnimations.PIVOT, 55)
+            .on(Act.PUSHES, GreatBeetleAnimations.TURN).on(Act.DANCES, GreatBeetleAnimations.DANCE, GreatBeetle.DANCE, 2.5).on(Act.TURNS, GreatBeetleAnimations.TURN).on(Act.LONGS, GreatBeetleAnimations.LONG_TURN)
             .on(Act.SCRAPES, GreatBeetleAnimations.SCRAPE, GreatBeetle.SCRAPE, 1.05).on(Act.RAKES, GreatBeetleAnimations.RAKE).on(Act.TOSSES, GreatBeetleAnimations.TOSS, GreatBeetle.TOSS, 0.92)
-            .on(Act.MENDS, GreatBeetleAnimations.MEND).on(Act.SLABS, GreatBeetleAnimations.TOSS, 6, 0.92).on(Act.SPLITS, GreatBeetleAnimations.TURN)
-            .on(Act.SETS, GreatBeetleAnimations.TURN).on(Act.ROLLS, GreatBeetleAnimations.TURN).on(Act.RUNS, s -> s.age < GreatBeetle.RUN, GreatBeetleAnimations.DANCE, GreatBeetle.RUN, 2).on(Act.RUNS, GreatBeetleAnimations.RAKE)
-            .on(Act.REACHES, GreatBeetleAnimations.REACH, GreatBeetle.REACH, 2.6).on(Act.CHASES, GreatBeetleAnimations.MOVE).on(Act.ENDS, s -> s.age > 20, GreatBeetleAnimations.REACH, 24, 0.5, 44, 2.4)
-            .on(Act.HERDS, GreatBeetleAnimations.MOVE);
+            .on(Act.MENDS, s -> s.last == null || !s.last.walks(), GreatBeetleAnimations.MEND).on(Act.SLABS, GreatBeetleAnimations.TOSS, 6, 0.92).on(Act.SPLITS, s -> s.age > 16, GreatBeetleAnimations.TURN)
+            .on(Act.SETS, s -> s.age > GreatBeetle.SET - 12, GreatBeetleAnimations.TURN).on(Act.ROLLS, GreatBeetleAnimations.TURN)
+            .on(Act.RUNS, s -> s.age >= GreatBeetle.RUN - GreatBeetle.DANCE + 10 && s.age < GreatBeetle.RUN, GreatBeetleAnimations.DANCE, GreatBeetle.RUN - GreatBeetle.DANCE + 10, 0, GreatBeetle.RUN, 2.5).on(Act.RUNS, s -> s.age >= GreatBeetle.RUN, GreatBeetleAnimations.RAKE)
+            .on(Act.REACHES, GreatBeetleAnimations.REACH, GreatBeetle.REACH, 2.6).on(Act.ENDS, s -> s.age > 20, GreatBeetleAnimations.REACH, 24, 0.5, 44, 2.4);
 
     static void prop(Rig r, FightRenderers.PropState s) {
         s.lightCoords = DragonBody.lit(s.lightCoords, 7);
         switch (s.kind) {
             case "clod" -> r.stand(CRUST, 0.5 + s.state * 0.16, 0.1 + s.state * 0.05, 0.42);
             case "slab" -> r.push().turn(s.age * 11).nod(s.age * 17).round(CRUST, 1.8, 0.5, 1.4).pop();
-            case "rift" -> crack(r, 5 * Mth.clamp(s.age / 6, 0.1f, 1), s.state == 0 ? 0.55 : 0.8, s, s.state);
-            case "seam" -> crack(r, 12 * Mth.clamp(s.age / 12, 0.05f, 1), 1.1, s, 0);
+            case "rift" -> crack(r, GreatBeetle.RIFT * Mth.clamp(s.age / 6, 0.1f, 1), s.state == 0 ? 0.55 : 0.8, s, s.state);
+            case "seam" -> crack(r, 17 * Mth.clamp(s.age / 12, 0.05f, 1), 1.1, s, 0);
             case "ember" -> {
                 float beat = 1 + 0.03f * Mth.sin(s.age * 0.2f);
-                // It turns over the way it goes.
+                // It turns over the way it goes, as far as it goes.
                 r.push().move(0, 1.5, 0).size(beat, beat, beat);
-                r.push().turn(s.age * 1.5f).nod(s.age * (s.flying ? 14 : 2));
+                double round = 180 / (Math.PI * 1.5);
+                r.push().nod((float) (s.z * round % 360)).lean((float) (-s.x * round % 360)).turn(s.age * 1.5f);
                 r.bright(true).tint(0xFFFFFFFF).round(HOT, 2.1, 2.1, 2.1).turn(45).round(HOT, 2, 2, 2).nod(45).round(HOT, 1.95, 1.95, 1.95).plain();
                 for (int k = 0; k < 5; k++) r.push().turn(k * 72).nod(k * 50).move(0, 1.05, 0).round(CRUST, 0.9, 0.24, 0.7).pop();
                 r.pop();
