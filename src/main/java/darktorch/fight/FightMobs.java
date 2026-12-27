@@ -47,6 +47,10 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Ziz>> ZIZ = boss("ziz", Ziz::new, 6, 5.5f);
     public static final DeferredHolder<EntityType<?>, EntityType<Swallower>> SWALLOWER = boss("swallower", Swallower::new, 7, 11);
     public static final DeferredHolder<EntityType<?>, EntityType<Astrologer>> ASTROLOGER = boss("astrologer", Astrologer::new, 1.2f, 3.5f);
+    /** What was in him. It only ever comes out of him, so there's no egg of it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<DistantProxy>> DISTANT_PROXY = eggless("distant_proxy", DistantProxy::new, 0.6f, 1.8f);
+    /** Where it went: a hole in the chart a hand wide, that goes down for ever. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> WEIGHTS_END = AbyssBlocks.bare("weights_end", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().noOcclusion().sound(net.minecraft.world.level.block.SoundType.DEEPSLATE_TILES));
     public static final DeferredHolder<EntityType<?>, EntityType<GreatBeetle>> GREAT_BEETLE = boss("great_beetle", GreatBeetle::new, 4.4f, 3.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<FeltDark>> FELT_DARK = boss("felt_dark", FeltDark::new, 2.6f, 3.9f);
     public static final DeferredHolder<EntityType<?>, EntityType<Coverer>> COVERER = boss("coverer", Coverer::new, 1.6f, 3.2f);
@@ -143,10 +147,15 @@ public final class FightMobs {
     }, p -> p.mapColor(net.minecraft.world.level.material.MapColor.QUARTZ).strength(0.6f, 1200).noOcclusion().sound(net.minecraft.world.level.block.SoundType.CALCITE));
 
     private static <T extends Fight<?>> DeferredHolder<EntityType<?>, EntityType<T>> boss(String id, EntityType.EntityFactory<T> make, float w, float h) {
+        DeferredHolder<EntityType<?>, EntityType<T>> type = eggless(id, make, w, h);
+        AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(id + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
+        return type;
+    }
+
+    private static <T extends Fight<?>> DeferredHolder<EntityType<?>, EntityType<T>> eggless(String id, EntityType.EntityFactory<T> make, float w, float h) {
         DeferredHolder<EntityType<?>, EntityType<T>> type = TYPES.register(id, key -> EntityType.Builder.of(make, MobCategory.MONSTER).noLootTable().sized(w, h).eyeHeight(h * 0.8f)
                 .clientTrackingRange(10).updateInterval(1).fireImmune().notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
         BOSSES.put(id, type);
-        AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(id + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
         return type;
     }
 

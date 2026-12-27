@@ -37,6 +37,7 @@ public final class BatteryClient {
             at = target.getPosition(state.partialTick).add(0, target.getBbHeight() / 2, 0).subtract(from);
         }
         float since = Math.min(1000, p.level().getGameTime() - laid.shot()) + state.partialTick;
-        state.setRenderData(WornShapes.GUNS, new WornShapes.Guns(at, since, laid.gun()));
+        float dry = laid.dry() == 0 ? 0 : Math.min(1000, p.level().getGameTime() - laid.dry()) + state.partialTick;
+        state.setRenderData(WornShapes.GUNS, new WornShapes.Guns(at, since, laid.gun(), dry));
     }
 }

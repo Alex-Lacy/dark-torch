@@ -47,8 +47,9 @@ BOSSES = {
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
-OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
+OTHER = {'distant_proxy': 'Lesser Proxy of the Distant One', 'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
 TEXT = {
+    'block.darktorch.weights_end': 'Bottomless Hole',
     'message.darktorch.concordancer.reads': 'Somebody has come to read what you wrote',
     'message.darktorch.concordancer.read': 'He has read that one already. He wants one of yours',
     'message.darktorch.concordancer.blank': 'There is nothing written in it',
@@ -263,7 +264,7 @@ write(RES / 'assets/darktorch_fights/lang/en_us.json', dict(sorted(lang.items())
 
 tag = RES / 'data/darktorch/tags/entity_type/bosses.json'
 values = json.loads(tag.read_text())['values']
-values += [f'darktorch:{b}' for b in BOSSES if f'darktorch:{b}' not in values]
+values += [f'darktorch:{b}' for b in (*BOSSES, 'distant_proxy') if f'darktorch:{b}' not in values]
 tag.write_text(json.dumps({'values': values}, indent=2) + '\n')
 
 # The stone child: a small veiled figure.
@@ -302,6 +303,18 @@ for block, model in (('firm_moonstone', {'parent': 'minecraft:block/cube_all', '
     write(RES / f'data/darktorch/loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'darktorch:{block}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
     if f'darktorch:{block}' not in values['values']: values['values'].append(f'darktorch:{block}')
 tag.write_text(json.dumps(values, indent=1) + '\n')
+
+# Where the Astrologer's guest went: a hole in his floor a hand wide, with nothing at the bottom of it.
+def bored(x0, z0, x1, z1):
+    made = cube(x0, 0, z0, x1, 16, z1)
+    for side, inner in (('north', z0 == 10), ('south', z1 == 6), ('west', x0 == 10), ('east', x1 == 6)):
+        if inner: made['faces'][side] = {'texture': '#dark'}
+    return made
+
+
+write(RES / 'assets/darktorch/models/block/weights_end.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'darktorch:block/abyss/sagestone', 'dark': 'minecraft:block/black_concrete', 'particle': 'darktorch:block/abyss/sagestone'},
+    'elements': [bored(0, 0, 16, 6), bored(0, 10, 16, 16), bored(0, 6, 6, 10), bored(10, 6, 16, 10), {'from': [6, 0, 6], 'to': [10, 0.1, 10], 'faces': {'up': {'texture': '#dark'}}}]})
+write(RES / 'assets/darktorch/blockstates/weights_end.json', {'variants': {'': {'model': 'darktorch:block/weights_end'}}})
 
 # Ink that stands in the calf's mill.
 write(RES / 'assets/darktorch/models/block/still_ink.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'minecraft:block/black_concrete', 'particle': 'minecraft:block/black_concrete'}, 'elements': [cube(0, 0, 0, 16, 14, 16)]})

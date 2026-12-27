@@ -714,7 +714,7 @@ final class RelicGameTests {
             darktorch.relic.Battery.forgetSeen(z);
             return z;
         };
-        Vec3 going = new Vec3(0.2, 0, 0);
+        Vec3 going = new Vec3(0.2, 0, 0), drifting = new Vec3(0.015, 0, 0);
         // Above the plot is a barrier roof, and above that whatever ground the plot was put in, which differs from plot to plot.
         // Open a shaft over the wearer for the while, keeping what was there to put back.
         java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> roof = new java.util.LinkedHashMap<>();
@@ -732,6 +732,10 @@ final class RelicGameTests {
         var z = zombie.apply(5.0, 1.0);
         darktorch.relic.Battery.saw(z, going);
         check(helper, darktorch.relic.Battery.choose(p) == z, "what moves above is fired on (in sight " + p.hasLineOfSight(z) + ", " + level.getBlockState(level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), z.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getBlockPos()) + " at " + level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), z.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getBlockPos().subtract(p.blockPosition()) + "), not " + darktorch.relic.Battery.choose(p));
+        // A slow drift counts as moving: a fifth of a block a second and up.
+        darktorch.relic.Battery.saw(z, drifting);
+        check(helper, darktorch.relic.Battery.choose(p) == z, "what drifts slowly above is fired on too, not " + darktorch.relic.Battery.choose(p));
+        darktorch.relic.Battery.saw(z, going);
         // (Whatever hunts you comes first: not checked here, as no mob will hunt a test's player, who is always in creative.)
         // A shot: one from the drum, the gun that fired it told, and a heart off its mark, the half second after a hurt notwithstanding.
         var shot = darktorch.relic.Battery.fire(level, p, pack, z, false, 0, false);
@@ -769,6 +773,16 @@ final class RelicGameTests {
         check(helper, d.shots() == 0 && d.empty(), "the last shot leaves it empty: " + d);
         check(helper, darktorch.relic.Battery.reloaded(d, false).equals(new darktorch.relic.Battery.Drum(1, true)), "an empty drum fills under fire");
         check(helper, darktorch.relic.Battery.reloaded(new darktorch.relic.Battery.Drum(59, true), false).equals(darktorch.relic.Battery.Drum.FULL), "and fires again only when full");
+        check(helper, darktorch.relic.Battery.laid(p).dry() == level.getGameTime(), "the last shot lays the guns down: " + darktorch.relic.Battery.laid(p));
+        // Empty, it fires nothing at what moves above, and the guns stay down until it is full again.
+        darktorch.relic.Battery.saw(z, going);
+        long rounds = level.getEntities(Relics.ROUND.get(), r -> true).size();
+        for (int i = 0; i < 6; i++) darktorch.relic.Battery.tick(p);
+        check(helper, level.getEntities(Relics.ROUND.get(), r -> true).size() == rounds && darktorch.relic.Battery.drum(pack).empty(), "an empty drum fires nothing");
+        check(helper, darktorch.relic.Battery.laid(p).dry() != 0, "the guns are still down while it fills: " + darktorch.relic.Battery.laid(p));
+        pack.set(Relics.DRUM.get(), darktorch.relic.Battery.Drum.FULL);
+        darktorch.relic.Battery.tick(p);
+        check(helper, darktorch.relic.Battery.laid(p).dry() == 0, "full again, they come back up: " + darktorch.relic.Battery.laid(p));
         var half = new darktorch.relic.Battery.Drum(30, false);
         check(helper, darktorch.relic.Battery.reloaded(half, false).equals(half) && darktorch.relic.Battery.reloaded(half, true).shots() == 31, "a drum in use fills only once the sky is clear");
         for (var e : new net.minecraft.world.entity.LivingEntity[] {still, low, z}) e.discard();

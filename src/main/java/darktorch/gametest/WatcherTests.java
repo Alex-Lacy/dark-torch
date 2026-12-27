@@ -138,6 +138,7 @@ final class WatcherTests {
                 p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(24);
                 had[0] = p.getMaxHealth();
                 all[0] = (int) (had[0] / 4);
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
                 at(b, p, 4, 9);
                 b.begins(helper.getLevel());
             }
@@ -151,6 +152,9 @@ final class WatcherTests {
             check(helper, all[0] == 6 && b.act() == Act.WAITS && b.left() == 1, "with six touches' worth of hearts the sixth is the end of it: " + b.act());
             // The test keeps its player on their feet, whatever happens to them.
             check(helper, p.getLastDeathLocation().isPresent(), "it should have killed them");
+            // Dying lets go of what they wore; what matters is that it's whole.
+            var lost = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(40), i -> i.getItem().is(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
+            check(helper, lost.size() == 1 && lost.getFirst().getItem().getDamageValue() == 0, "and left what they wore alone: " + lost);
             done(helper, b, p);
         });
     }
