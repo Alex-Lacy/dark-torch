@@ -32,6 +32,10 @@ final class StarGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("stars"));
         add(event, env, "takes_a_chest_and_leaves_what_cant_burn", StarGameTests::chest);
         add(event, env, "rock_shelters_from_the_blast", StarGameTests::shelter);
+        add(event, env, "lets_lie_all_that_somebody_died_with", StarGameTests::died);
+        add(event, env, "knows_a_block_a_piston_moved", StarGameTests::pushed);
+        add(event, env, "knows_a_block_that_fell", StarGameTests::fell);
+        add(event, env, "spares_nobody_for_a_name", StarGameTests::named);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -62,6 +66,81 @@ final class StarGameTests {
         check(helper, !StarRules.sheltered(helper.getLevel(), here, star, 1), "there's nothing in the way");
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
         check(helper, StarRules.sheltered(helper.getLevel(), here, star, 1), "rock should shelter");
+        helper.succeed();
+    }
+
+    private static void died(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var drops = new java.util.ArrayList<ItemEntity>();
+        drops.add(new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(Items.OAK_LOG)));
+        // Something worn, which is only added to the rest as they drop.
+        Consumer<net.neoforged.neoforge.event.entity.living.LivingDropsEvent> worn = e -> {
+            if (e.getEntity() == player) e.getDrops().add(new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(Items.PAPER)));
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, worn);
+        bus.post(new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(player, helper.getLevel().damageSources().generic(), drops, true));
+        bus.unregister(worn);
+        check(helper, drops.size() == 2, "both should drop, not " + drops);
+        check(helper, drops.stream().allMatch(d -> d.getPersistentData().getBooleanOr(StarRules.DROPPED, false)), "a star would pull in something they had on");
+        helper.succeed();
+    }
+
+    private static void pushed(GameTestHelper helper) {
+        BlockPos piston = new BlockPos(0, 1, 1), block = new BlockPos(1, 1, 1), after = new BlockPos(2, 1, 1);
+        helper.setBlock(block, Blocks.OAK_PLANKS);
+        StarRules.count(helper.getLevel(), helper.absolutePos(block));
+        Consumer<net.neoforged.neoforge.event.level.PistonEvent.Post> saw = e -> {
+            if (e.getPos().equals(helper.absolutePos(piston))) StarRules.pushed(helper.getLevel(), e.getPos(), e.getPistonMoveType().isExtend ? e.getDirection() : e.getDirection().getOpposite());
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.neoforge.event.level.PistonEvent.Post.class, saw);
+        helper.setBlock(piston, Blocks.STICKY_PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.DirectionalBlock.FACING, net.minecraft.core.Direction.EAST));
+        helper.setBlock(piston.above(), Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(8, () -> {
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, after);
+            check(helper, StarRules.counted(helper.getLevel(), helper.absolutePos(after)) && !StarRules.counted(helper.getLevel(), helper.absolutePos(block)), "it was lost count of as it was pushed");
+            helper.setBlock(piston.above(), Blocks.AIR);
+        });
+        helper.runAfterDelay(20, () -> {
+            bus.unregister(saw);
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, block);
+            check(helper, StarRules.counted(helper.getLevel(), helper.absolutePos(block)) && !StarRules.counted(helper.getLevel(), helper.absolutePos(after)), "it was lost count of as it was drawn back");
+            helper.succeed();
+        });
+    }
+
+    private static void fell(GameTestHelper helper) {
+        BlockPos from = new BlockPos(1, 3, 1), to = new BlockPos(1, 1, 1);
+        helper.setBlock(to.below(), Blocks.STONE);
+        helper.setBlock(from, Blocks.SAND);
+        StarRules.count(helper.getLevel(), helper.absolutePos(from));
+        Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> falls = e -> {
+            if (e.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity f && f.blockPosition().equals(helper.absolutePos(from))) StarRules.falls(helper.getLevel(), f);
+        };
+        Consumer<net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent> landed = e -> {
+            if (e.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity f) StarRules.landed(helper.getLevel(), f);
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, falls);
+        bus.addListener(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class, landed);
+        helper.runAfterDelay(40, () -> {
+            bus.unregister(falls);
+            bus.unregister(landed);
+            helper.assertBlockPresent(Blocks.SAND, to);
+            check(helper, StarRules.counted(helper.getLevel(), helper.absolutePos(to)) && !StarRules.counted(helper.getLevel(), helper.absolutePos(from)), "it was lost count of as it fell");
+            helper.succeed();
+        });
+    }
+
+    private static void named(GameTestHelper helper) {
+        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
+        zombie.setCustomName(Component.literal("Bob"));
+        zombie.setPersistenceRequired();
+        check(helper, !StarRules.spared(zombie), "a name tag shouldn't keep a star off");
+        var reader = darktorch.abyss.mob.ChokmahMobs.ZOMBIE.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+        reader.reads(true);
+        check(helper, StarRules.spared(reader), "a reader was here with the land");
         helper.succeed();
     }
 }
