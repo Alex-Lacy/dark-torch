@@ -1,4 +1,3 @@
-// Written by tools/sculpt.py from tools/creatures/vessels.py. Change that, not this.
 package darktorch.client;
 
 import net.minecraft.client.model.EntityModel;
@@ -10,7 +9,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-/** Eight places, and a window for each. */
 public class ArkModel extends EntityModel<LivingEntityRenderState> {
     public ArkModel(ModelPart root) {
         super(root);
@@ -18,254 +16,161 @@ public class ArkModel extends EntityModel<LivingEntityRenderState> {
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
-        PartDefinition root = mesh.getRoot();
-        PartDefinition ark = root.addOrReplaceChild("ark",
-                CubeListBuilder.create()
-                        .texOffs(100, 53).addBox(-17F, -5F, -20F, 34F, 5F, 40F)
-                        .texOffs(0, 0).addBox(-21F, -14F, -22F, 42F, 9F, 44F)
-                        .texOffs(310, 0).addBox(-22F, -16F, -23F, 44F, 2F, 46F)
-                        .texOffs(172, 0).addBox(-16.5F, -32F, -18F, 33F, 16F, 36F)
-                        .texOffs(134, 100).addBox(-2F, -1.2F, -21F, 4F, 2F, 42F)
-                        .texOffs(262, 182).addBox(-22F, -18F, -23F, 11F, 2F, 9F)
-                        .texOffs(302, 182).addBox(11F, -18F, -23F, 11F, 2F, 9F)
-                        .texOffs(448, 182).addBox(-22F, -20F, -23F, 11F, 2F, 4F)
-                        .texOffs(478, 182).addBox(11F, -20F, -23F, 11F, 2F, 4F)
-                        .texOffs(342, 182).addBox(-22F, -18F, 14F, 44F, 2F, 9F)
-                        .texOffs(0, 219).addBox(-22F, -20F, 19F, 44F, 2F, 4F),
-                PartPose.offset(0F, 24F, 0F));
-        ark.addOrReplaceChild("stern_post",
-                CubeListBuilder.create()
-                        .texOffs(490, 0).addBox(-1.5F, -20F, 0F, 3F, 20F, 3F),
-                PartPose.offset(0F, 0F, 21F));
-        ark.addOrReplaceChild("corner_0",
-                CubeListBuilder.create()
-                        .texOffs(492, 53).addBox(0F, 0F, 0F, 2F, 16F, 2F),
-                PartPose.offset(-17.2F, -32F, -18.7F));
-        ark.addOrReplaceChild("corner_1",
-                CubeListBuilder.create()
-                        .texOffs(500, 53).addBox(0F, 0F, 0F, 2F, 16F, 2F),
-                PartPose.offset(15.2F, -32F, -18.7F));
-        ark.addOrReplaceChild("corner_2",
-                CubeListBuilder.create()
-                        .texOffs(470, 145).addBox(0F, 0F, 0F, 2F, 16F, 2F),
-                PartPose.offset(-17.2F, -32F, 16.7F));
-        ark.addOrReplaceChild("corner_3",
-                CubeListBuilder.create()
-                        .texOffs(478, 145).addBox(0F, 0F, 0F, 2F, 16F, 2F),
-                PartPose.offset(15.2F, -32F, 16.7F));
-        ark.addOrReplaceChild("gable_0",
-                CubeListBuilder.create()
-                        .texOffs(0, 145).addBox(-15F, 0F, -17F, 30F, 3F, 34F),
-                PartPose.offset(0F, -34.6F, 0F));
-        ark.addOrReplaceChild("gable_1",
-                CubeListBuilder.create()
-                        .texOffs(128, 145).addBox(-12F, 0F, -17F, 24F, 3F, 34F),
-                PartPose.offset(0F, -37.2F, 0F));
-        ark.addOrReplaceChild("gable_2",
-                CubeListBuilder.create()
-                        .texOffs(244, 145).addBox(-9F, 0F, -17F, 18F, 3F, 34F),
-                PartPose.offset(0F, -39.8F, 0F));
-        ark.addOrReplaceChild("gable_3",
-                CubeListBuilder.create()
-                        .texOffs(348, 145).addBox(-6F, 0F, -17F, 12F, 3F, 34F),
-                PartPose.offset(0F, -42.4F, 0F));
-        ark.addOrReplaceChild("gable_4",
-                CubeListBuilder.create()
-                        .texOffs(0, 182).addBox(-3F, 0F, -17F, 6F, 3F, 34F),
-                PartPose.offset(0F, -45F, 0F));
-        ark.addOrReplaceChild("roof_left",
-                CubeListBuilder.create()
-                        .texOffs(248, 53).addBox(0F, -0.6F, -21F, 25F, 3F, 42F)
-                        .texOffs(226, 100).addBox(0F, 2F, -20F, 24F, 1F, 40F),
-                PartPose.offsetAndRotation(0F, -47.6F, 0F, 0F, 0F, 0.69813F));
-        ark.addOrReplaceChild("roof_right",
-                CubeListBuilder.create()
-                        .texOffs(0, 100).addBox(-25F, -0.6F, -21F, 25F, 3F, 42F)
-                        .texOffs(354, 100).addBox(-24F, 2F, -20F, 24F, 1F, 40F),
-                PartPose.offsetAndRotation(0F, -47.6F, 0F, 0F, 0F, -0.69813F));
-        ark.addOrReplaceChild("ridge",
-                CubeListBuilder.create()
-                        .texOffs(0, 53).addBox(-3F, 0F, -22F, 6F, 3F, 44F)
-                        .texOffs(382, 53).addBox(-4F, 1.8F, -21.5F, 8F, 2F, 43F),
-                PartPose.offset(0F, -48.6F, 0F));
-        PartDefinition doorway = ark.addOrReplaceChild("doorway",
-                CubeListBuilder.create()
-                        .texOffs(502, 0).addBox(-9F, -20F, -0.6F, 2F, 20F, 2F)
-                        .texOffs(484, 53).addBox(7F, -20F, -0.6F, 2F, 20F, 2F)
-                        .texOffs(96, 219).addBox(-10F, -22F, -1F, 20F, 2F, 3F)
-                        .texOffs(482, 100).addBox(-7F, -20F, -0.2F, 14F, 20F, 1F),
-                PartPose.offset(0F, 0F, -22.1F));
-        doorway.addOrReplaceChild("lantern",
-                CubeListBuilder.create()
-                        .texOffs(508, 53).addBox(-0.5F, 0F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(504, 145).addBox(-1F, 1F, -1F, 2F, 3F, 2F),
-                PartPose.offset(0F, -20F, -1.4F));
-        ark.addOrReplaceChild("door",
-                CubeListBuilder.create()
-                        .texOffs(440, 145).addBox(-7F, -19F, -1F, 14F, 19F, 1F)
-                        .texOffs(142, 219).addBox(-7F, -16F, -1.4F, 14F, 2F, 1F)
-                        .texOffs(172, 219).addBox(-7F, -5F, -1.4F, 14F, 2F, 1F),
-                PartPose.offset(0F, -1F, -23F));
-        PartDefinition window0 = ark.addOrReplaceChild("window_0",
-                CubeListBuilder.create()
-                        .texOffs(486, 145).addBox(-0.6F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(16.5F, -25F, -12.6F));
-        window0.addOrReplaceChild("walks_0",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window0.addOrReplaceChild("stands_0",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window0.addOrReplaceChild("crawls_0",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window0.addOrReplaceChild("flies_0",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        PartDefinition window1 = ark.addOrReplaceChild("window_1",
-                CubeListBuilder.create()
-                        .texOffs(80, 182).addBox(-0.4F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(-16.5F, -25F, -12.6F));
-        window1.addOrReplaceChild("walks_1",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window1.addOrReplaceChild("stands_1",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window1.addOrReplaceChild("crawls_1",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window1.addOrReplaceChild("flies_1",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        PartDefinition window2 = ark.addOrReplaceChild("window_2",
-                CubeListBuilder.create()
-                        .texOffs(98, 182).addBox(-0.6F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(16.5F, -25F, -4.2F));
-        window2.addOrReplaceChild("walks_2",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window2.addOrReplaceChild("stands_2",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window2.addOrReplaceChild("crawls_2",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window2.addOrReplaceChild("flies_2",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        PartDefinition window3 = ark.addOrReplaceChild("window_3",
-                CubeListBuilder.create()
-                        .texOffs(116, 182).addBox(-0.4F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(-16.5F, -25F, -4.2F));
-        window3.addOrReplaceChild("walks_3",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window3.addOrReplaceChild("stands_3",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window3.addOrReplaceChild("crawls_3",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window3.addOrReplaceChild("flies_3",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        PartDefinition window4 = ark.addOrReplaceChild("window_4",
-                CubeListBuilder.create()
-                        .texOffs(134, 182).addBox(-0.6F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(16.5F, -25F, 4.2F));
-        window4.addOrReplaceChild("walks_4",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window4.addOrReplaceChild("stands_4",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window4.addOrReplaceChild("crawls_4",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window4.addOrReplaceChild("flies_4",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        PartDefinition window5 = ark.addOrReplaceChild("window_5",
-                CubeListBuilder.create()
-                        .texOffs(152, 182).addBox(-0.4F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(-16.5F, -25F, 4.2F));
-        window5.addOrReplaceChild("walks_5",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window5.addOrReplaceChild("stands_5",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window5.addOrReplaceChild("crawls_5",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window5.addOrReplaceChild("flies_5",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        PartDefinition window6 = ark.addOrReplaceChild("window_6",
-                CubeListBuilder.create()
-                        .texOffs(170, 182).addBox(-0.6F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(16.5F, -25F, 12.6F));
-        window6.addOrReplaceChild("walks_6",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window6.addOrReplaceChild("stands_6",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window6.addOrReplaceChild("crawls_6",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        window6.addOrReplaceChild("flies_6",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.8F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(0.5F, 0F, 0F));
-        PartDefinition window7 = ark.addOrReplaceChild("window_7",
-                CubeListBuilder.create()
-                        .texOffs(188, 182).addBox(-0.4F, -4F, -4F, 1F, 8F, 8F),
-                PartPose.offset(-16.5F, -25F, 12.6F));
-        window7.addOrReplaceChild("walks_7",
-                CubeListBuilder.create()
-                        .texOffs(206, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window7.addOrReplaceChild("stands_7",
-                CubeListBuilder.create()
-                        .texOffs(220, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window7.addOrReplaceChild("crawls_7",
-                CubeListBuilder.create()
-                        .texOffs(234, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        window7.addOrReplaceChild("flies_7",
-                CubeListBuilder.create()
-                        .texOffs(248, 182).addBox(-0.2F, -3F, -3F, 1F, 6F, 6F),
-                PartPose.offset(-0.5F, 0F, 0F));
-        return LayerDefinition.create(mesh, 512, 256);
+        CubeListBuilder hull = CubeListBuilder.create();
+
+        // Clinker hull and transom
+        hull.texOffs(404, 142).addBox(-9.5F, 21F, -10.5F, 19, 3, 21);
+        hull.texOffs(64, 224).addBox(-4.5F, 21F, 10.5F, 9, 3, 3);
+        hull.texOffs(192, 224).addBox(-1.5F, 21F, 13.5F, 3, 3, 2);
+        hull.texOffs(88, 224).addBox(-5F, 21F, -13.5F, 10, 3, 3);
+        hull.texOffs(0, 185).addBox(-14F, 17F, -13.5F, 28, 4, 27);
+        hull.texOffs(292, 216).addBox(-9F, 17F, 13.5F, 18, 4, 3);
+        hull.texOffs(114, 224).addBox(-6F, 17F, 16.5F, 12, 4, 2);
+        hull.texOffs(334, 216).addBox(-9.5F, 17F, -16.5F, 19, 4, 3);
+        hull.texOffs(114, 224).addBox(-6F, 17F, -18.5F, 12, 4, 2);
+        hull.texOffs(270, 142).addBox(-17.5F, 12F, -16F, 35, 5, 32);
+        hull.texOffs(298, 185).addBox(-12.5F, 12F, 16F, 25, 5, 3);
+        hull.texOffs(378, 216).addBox(-9.5F, 12F, 19F, 19, 5, 2);
+        hull.texOffs(354, 185).addBox(-13F, 12F, -19F, 26, 5, 3);
+        hull.texOffs(378, 216).addBox(-9.5F, 12F, -21F, 19, 5, 2);
+        hull.texOffs(112, 142).addBox(-21F, 7F, -18.5F, 42, 5, 37);
+        hull.texOffs(412, 185).addBox(-16F, 7F, 18.5F, 32, 5, 3);
+        hull.texOffs(420, 216).addBox(-13F, 7F, 21.5F, 26, 5, 2);
+        hull.texOffs(0, 216).addBox(-16.5F, 7F, -21.5F, 33, 5, 3);
+        hull.texOffs(420, 216).addBox(-13F, 7F, -23.5F, 26, 5, 2);
+        hull.texOffs(140, 0).addBox(-23F, 2F, -20F, 46, 5, 40);
+        hull.texOffs(72, 216).addBox(-18F, 2F, 20F, 36, 5, 3);
+        hull.texOffs(0, 224).addBox(-15F, 2F, 23F, 30, 5, 2);
+        hull.texOffs(150, 216).addBox(-18.5F, 2F, -23F, 37, 5, 3);
+        hull.texOffs(0, 224).addBox(-15F, 2F, -25F, 30, 5, 2);
+        hull.texOffs(312, 0).addBox(-24F, 0F, -21.5F, 48, 2, 43);
+        hull.texOffs(202, 224).addBox(-19F, 0F, 21.5F, 38, 2, 3);
+        hull.texOffs(394, 224).addBox(-16F, 0F, 24.5F, 32, 2, 2);
+        hull.texOffs(284, 224).addBox(-19.5F, 0F, -24.5F, 39, 2, 3);
+        hull.texOffs(394, 224).addBox(-16F, 0F, -26.5F, 32, 2, 2);
+
+        // Bow opening and jambs
+        hull.texOffs(440, 98).addBox(-8.5F, 5F, -24.8F, 17, 18, 11);
+        hull.texOffs(432, 53).addBox(-11.5F, 4F, -25.2F, 3, 19, 13);
+        hull.texOffs(496, 185).addBox(-12F, 6F, -25.55F, 4, 2, 4);
+        hull.texOffs(496, 185).addBox(-12F, 19F, -25.55F, 4, 2, 4);
+        hull.texOffs(432, 53).addBox(8.5F, 4F, -25.2F, 3, 19, 13);
+        hull.texOffs(496, 185).addBox(8F, 6F, -25.55F, 4, 2, 4);
+        hull.texOffs(496, 185).addBox(8F, 19F, -25.55F, 4, 2, 4);
+        hull.texOffs(230, 216).addBox(-13.5F, 2F, -26.7F, 27, 4, 4);
+
+        // Gallery
+        hull.texOffs(0, 0).addBox(-15F, -13F, -20F, 30, 13, 40);
+        hull.texOffs(494, 53).addBox(-16.5F, -13F, -20.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(-16.5F, -13F, -10.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(-16.5F, -13F, -0.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(-16.5F, -13F, 9.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(-16.5F, -13F, 19.5F, 3, 13, 1);
+        hull.texOffs(340, 53).addBox(-17F, -1.9F, -21F, 4, 2, 42);
+        hull.texOffs(498, 216).addBox(-23.5F, -1F, -17F, 3, 2, 4);
+        hull.texOffs(368, 224).addBox(-24F, -2F, -17F, 4, 1, 4);
+        hull.texOffs(482, 185).addBox(-21F, -3F, -21F, 3, 4, 4);
+        hull.texOffs(368, 224).addBox(-21.5F, -4F, -21F, 4, 1, 4);
+        hull.texOffs(284, 185).addBox(-18.5F, -5F, -25F, 3, 6, 4);
+        hull.texOffs(368, 224).addBox(-19F, -6F, -25F, 4, 1, 4);
+        hull.texOffs(498, 216).addBox(-23.5F, -1F, 13F, 3, 2, 4);
+        hull.texOffs(368, 224).addBox(-24F, -2F, 13F, 4, 1, 4);
+        hull.texOffs(482, 185).addBox(-21F, -3F, 17F, 3, 4, 4);
+        hull.texOffs(368, 224).addBox(-21.5F, -4F, 17F, 4, 1, 4);
+        hull.texOffs(284, 185).addBox(-18.5F, -5F, 21F, 3, 6, 4);
+        hull.texOffs(368, 224).addBox(-19F, -6F, 21F, 4, 1, 4);
+        hull.texOffs(494, 53).addBox(13.5F, -13F, -20.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(13.5F, -13F, -10.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(13.5F, -13F, -0.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(13.5F, -13F, 9.5F, 3, 13, 1);
+        hull.texOffs(494, 53).addBox(13.5F, -13F, 19.5F, 3, 13, 1);
+        hull.texOffs(340, 53).addBox(13F, -1.9F, -21F, 4, 2, 42);
+        hull.texOffs(498, 216).addBox(20.5F, -1F, -17F, 3, 2, 4);
+        hull.texOffs(368, 224).addBox(20F, -2F, -17F, 4, 1, 4);
+        hull.texOffs(482, 185).addBox(18F, -3F, -21F, 3, 4, 4);
+        hull.texOffs(368, 224).addBox(17.5F, -4F, -21F, 4, 1, 4);
+        hull.texOffs(284, 185).addBox(15.5F, -5F, -25F, 3, 6, 4);
+        hull.texOffs(368, 224).addBox(15F, -6F, -25F, 4, 1, 4);
+        hull.texOffs(498, 216).addBox(20.5F, -1F, 13F, 3, 2, 4);
+        hull.texOffs(368, 224).addBox(20F, -2F, 13F, 4, 1, 4);
+        hull.texOffs(482, 185).addBox(18F, -3F, 17F, 3, 4, 4);
+        hull.texOffs(368, 224).addBox(17.5F, -4F, 17F, 4, 1, 4);
+        hull.texOffs(284, 185).addBox(15.5F, -5F, 21F, 3, 6, 4);
+        hull.texOffs(368, 224).addBox(15F, -6F, 21F, 4, 1, 4);
+
+        // Barrel roof, flashing and ridge
+        hull.texOffs(0, 53).addBox(-17.5F, -15F, -21F, 35, 3, 42);
+        hull.texOffs(0, 98).addBox(-19F, -17F, -21F, 38, 2, 42);
+        hull.texOffs(160, 98).addBox(-16F, -19F, -21F, 32, 2, 42);
+        hull.texOffs(308, 98).addBox(-12F, -21F, -21F, 24, 2, 42);
+        hull.texOffs(0, 142).addBox(-7F, -22F, -21F, 14, 1, 42);
+        hull.texOffs(154, 53).addBox(-2F, -23.4F, -21.5F, 4, 2, 43);
+        hull.texOffs(248, 53).addBox(-19.5F, -15.5F, -21.5F, 3, 2, 43);
+        hull.texOffs(462, 224).addBox(-19.3F, -17.25F, -19F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(-16.3F, -19.25F, -19F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(-12.3F, -21.25F, -19F, 5, 2, 2);
+        hull.texOffs(476, 224).addBox(-7.3F, -22.25F, -19F, 5, 1, 2);
+        hull.texOffs(462, 224).addBox(-19.3F, -17.25F, -1F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(-16.3F, -19.25F, -1F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(-12.3F, -21.25F, -1F, 5, 2, 2);
+        hull.texOffs(476, 224).addBox(-7.3F, -22.25F, -1F, 5, 1, 2);
+        hull.texOffs(462, 224).addBox(-19.3F, -17.25F, 17F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(-16.3F, -19.25F, 17F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(-12.3F, -21.25F, 17F, 5, 2, 2);
+        hull.texOffs(476, 224).addBox(-7.3F, -22.25F, 17F, 5, 1, 2);
+        hull.texOffs(248, 53).addBox(16.5F, -15.5F, -21.5F, 3, 2, 43);
+        hull.texOffs(462, 224).addBox(14.3F, -17.25F, -19F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(11.3F, -19.25F, -19F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(7.3F, -21.25F, -19F, 5, 2, 2);
+        hull.texOffs(476, 224).addBox(2.3F, -22.25F, -19F, 5, 1, 2);
+        hull.texOffs(462, 224).addBox(14.3F, -17.25F, -1F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(11.3F, -19.25F, -1F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(7.3F, -21.25F, -1F, 5, 2, 2);
+        hull.texOffs(476, 224).addBox(2.3F, -22.25F, -1F, 5, 1, 2);
+        hull.texOffs(462, 224).addBox(14.3F, -17.25F, 17F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(11.3F, -19.25F, 17F, 5, 2, 2);
+        hull.texOffs(462, 224).addBox(7.3F, -21.25F, 17F, 5, 2, 2);
+        hull.texOffs(476, 224).addBox(2.3F, -22.25F, 17F, 5, 1, 2);
+
+        // Sternpost, steering blade and rising stem
+        hull.texOffs(494, 0).addBox(-2.5F, -8F, 24F, 5, 24, 3);
+        hull.texOffs(502, 53).addBox(-1.5F, 8F, 26.5F, 3, 12, 2);
+        hull.texOffs(142, 224).addBox(-3F, -8.5F, 23.8F, 6, 2, 4);
+        hull.texOffs(142, 224).addBox(-3F, 2F, 23.8F, 6, 2, 4);
+        hull.texOffs(142, 224).addBox(-3F, 12F, 23.8F, 6, 2, 4);
+        hull.texOffs(464, 53).addBox(-3F, -10F, -28F, 6, 13, 9);
+        hull.texOffs(224, 185).addBox(-3.5F, -12F, -28.5F, 7, 4, 10);
+        hull.texOffs(258, 185).addBox(-2.5F, -15F, -27F, 5, 4, 8);
+        hull.texOffs(476, 216).addBox(-3F, -16F, -27.5F, 6, 2, 5);
+
+        // A living shoot on the prow
+        hull.texOffs(496, 98).addBox(-1F, -24F, -26F, 2, 9, 2);
+        hull.texOffs(162, 224).addBox(-5.5F, -22F, -26.5F, 5, 3, 3);
+        hull.texOffs(384, 224).addBox(-6.5F, -24F, -26.25F, 3, 3, 2);
+        hull.texOffs(178, 224).addBox(0.5F, -25F, -26.25F, 4, 3, 3);
+        hull.texOffs(384, 224).addBox(2.5F, -27F, -26F, 3, 3, 2);
+
+        PartDefinition ark = mesh.getRoot().addOrReplaceChild("ark", hull, PartPose.ZERO);
+        ark.addOrReplaceChild("door", CubeListBuilder.create()
+                .texOffs(190, 185).addBox(-8F, -17F, -1F, 16, 17, 1), PartPose.offset(0, 23, -25));
+
+        for (int i = 0; i < 4; i++) {
+            window(ark, 2 * i, 15, -19.5F + 10 * i, 0);
+            window(ark, 2 * i + 1, -15, -10.5F + 10 * i, 3.1415927F);
+        }
+        return LayerDefinition.create(mesh, 512, 512);
+    }
+
+    private static void window(PartDefinition ark, int index, float x, float z, float yaw) {
+        PartDefinition pane = ark.addOrReplaceChild("window_" + index, CubeListBuilder.create()
+                .texOffs(484, 142).addBox(0F, 0F, 0F, 1, 10, 9), PartPose.offsetAndRotation(x, -12, z, 0, yaw, 0));
+        pane.addOrReplaceChild("walks_" + index, CubeListBuilder.create()
+                .texOffs(110, 185).addBox(0F, 0F, 0F, 1, 10, 9), PartPose.offset(0.05F, 0, 0));
+        pane.addOrReplaceChild("stands_" + index, CubeListBuilder.create()
+                .texOffs(130, 185).addBox(0F, 0F, 0F, 1, 10, 9), PartPose.offset(0.05F, 0, 0));
+        pane.addOrReplaceChild("crawls_" + index, CubeListBuilder.create()
+                .texOffs(150, 185).addBox(0F, 0F, 0F, 1, 10, 9), PartPose.offset(0.05F, 0, 0));
+        pane.addOrReplaceChild("flies_" + index, CubeListBuilder.create()
+                .texOffs(170, 185).addBox(0F, 0F, 0F, 1, 10, 9), PartPose.offset(0.05F, 0, 0));
     }
 }

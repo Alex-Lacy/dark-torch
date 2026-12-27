@@ -67,6 +67,8 @@ public final class LittleArk extends Entity {
     private static final EntityDataAccessor<Integer> WINDOWS = SynchedEntityData.defineId(LittleArk.class, EntityDataSerializers.INT);
     private final List<CompoundTag> aboard = new ArrayList<>();
     private int knocks;
+    /** How far down the door is, 1 for all the way, now and a tick ago. Only for drawing; below 0 until it is first seen. */
+    private float ramp = -1, rampBefore = -1;
 
     public LittleArk(EntityType<?> type, Level level) {
         super(type, level);
@@ -133,12 +135,24 @@ public final class LittleArk extends Entity {
     public void tick() {
         super.tick();
         // Only the server moves it. The game stops with an error if a player's own side tries to.
-        if (level().isClientSide()) return;
+        if (level().isClientSide()) {
+            float want = count() >= PLACES ? 0 : 1;
+            rampBefore = ramp < 0 ? want : ramp;
+            ramp = ramp < 0 ? want : net.minecraft.util.Mth.approach(ramp, want, 0.1f);
+            return;
+        }
         if (!onGround()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0).scale(0.98));
         else setDeltaMovement(Vec3.ZERO);
         move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
         if (!(level() instanceof ServerLevel level) || tickCount % 5 != 0) return;
         for (Mob m : level.getEntitiesOfClass(Mob.class, door(), Mob::isAlive)) if (takes(m)) board(level, m);
+    }
+
+    /** How far down the door is drawn: it starts and ends gently, whichever way it goes. */
+    public float ramp(float partial) {
+        if (ramp < 0) return count() >= PLACES ? 0 : 1;
+        float at = net.minecraft.util.Mth.lerp(partial, rampBefore, ramp);
+        return at * at * (3 - 2 * at);
     }
 
     /** The shared check: who may be taken. Refuses the Warden, bosses and anything as big, villagers, players, someone else's animals, mobs with chests, and mobs holding a relic or something they picked up. */
