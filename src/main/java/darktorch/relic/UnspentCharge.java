@@ -180,13 +180,13 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
             ServerPlayer owner = o.owner == null ? null : server.getPlayerList().getPlayer(o.owner);
             ItemStack charge = new ItemStack(Relics.UNSPENT_CHARGE.get());
             if (owner != null && owner.level() == level && owner.position().distanceTo(o.at) <= COMES) {
-                if (!owner.getInventory().add(charge)) owner.spawnAtLocation(owner.level(), charge);
-                level.playSound(null, owner.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6f, 0.6f);
+                handBack(owner, charge);
             } else if (level.isLoaded(BlockPos.containing(o.at))) {
                 level.addFreshEntity(new ItemEntity(level, o.at.x, o.at.y, o.at.z, charge));
+                heard(level, o.at);
             } else if (owner != null) {
                 // Where it went off isn't there to drop into: it goes to its owner, wherever they are.
-                if (!owner.getInventory().add(charge)) owner.spawnAtLocation(owner.level(), charge);
+                handBack(owner, charge);
             } else if (all) {
                 // The server is stopping with nobody to give it to: the place is loaded to drop it there, and saved with it.
                 BlockPos at = BlockPos.containing(o.at);
@@ -195,6 +195,20 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
             } else continue;
             it.remove();
         }
+    }
+
+    /** Back in its owner's pack, and they're told: a clank, a hiss and a line over the hotbar (Relics, from the cold play: it was easy to miss). */
+    private static void handBack(ServerPlayer owner, ItemStack charge) {
+        if (!owner.getInventory().add(charge)) owner.spawnAtLocation(owner.level(), charge);
+        heard(owner.level(), owner.position());
+        owner.level().playSound(null, owner.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6f, 0.6f);
+        owner.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("item.darktorch.unspent_charge.back"));
+    }
+
+    /** An iron clank and a short fuse hiss, where it comes back. */
+    private static void heard(ServerLevel level, Vec3 at) {
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.3f, 1.6f);
     }
 
     static void stopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
