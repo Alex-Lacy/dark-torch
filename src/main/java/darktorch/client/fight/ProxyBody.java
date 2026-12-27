@@ -25,6 +25,8 @@ final class ProxyBody {
                 s.more[1] = e.pull();
                 s.more[2] = e.act() == Act.LADEN ? 1 : 0;
                 s.more[3] = e.cracked();
+                // It's only hurt when it shows it.
+                if (e.act() != Act.LADEN) s.hasRedOverlay = false;
                 s.lightCoords = DragonBody.lit(s.lightCoords, 12);
             }).skins(DistantProxyLayer::skin).layer(DistantProxyLayer::new);
 

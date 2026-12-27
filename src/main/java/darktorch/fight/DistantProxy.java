@@ -73,7 +73,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             this.shown = shown;
             this.dark = dark;
             far = 5 + 4 * (i * 7 % 18) / 17.0;
-            up = 1.5 + 1.7 * (i * 5 % 18) / 17.0;
+            // Over a head, and within a sword's reach.
+            up = 2.2 + 1.1 * (i * 5 % 18) / 17.0;
             angle = Math.atan2(off.z, off.x);
             out = off.horizontalDistance();
             high = off.y;
@@ -91,7 +92,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private final Map<UUID, Integer> touched = new HashMap<>();
     private @Nullable Act last;
     private int watched, restUntil, tideRest, hungerRest, dark, moves, moved, sunkUntil, spin = 1, snaps, eatRest;
-    private boolean tided, swallowed, snapped;
+    private boolean tided, swallowed, snapped, taught;
     private double blown;
     private Vec3 aim = Vec3.ZERO;
 
@@ -215,7 +216,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             if (!with.isEmpty()) by.getCooldowns().addCooldown(with, ticks("jams", 30));
             sound(SoundEvents.ANVIL_LAND, 0.7f, 0.5f);
             Vec3 at = by.getEyePosition().lerp(getBoundingBox().getCenter(), 0.7);
-            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0.2);
+            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.15, 0.15, 0.15, 0.35);
+            Blows.push(by, by.position().subtract(position()), 0.45, 0.1);
         }
         return took;
     }
@@ -256,7 +258,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             kept = stars.stream().filter(s -> !s.dark).min(Comparator.comparingDouble(s -> s.shown.position().subtract(home).horizontalDistance())).orElse(stars.getFirst());
             kept.dark = false;
         }
-        boolean out = tickCount < restUntil || laden();
+        boolean out = tickCount < restUntil || laden(), wants = hungry() && tickCount % 3 == 0;
         for (Star s : stars) {
             if (s.way == Way.EATEN) continue;
             switch (s.way) {
@@ -271,6 +273,11 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                     // They keep inside the wall.
                     if (off.length() > 15) at = home.add(off.normalize().scale(15)).add(0, s.high, 0);
                     s.shown.setPos(at);
+                    // What still burns wants to go in, and it shows.
+                    if (wants && !s.dark && s != kept && random.nextInt(4) == 0) {
+                        Vec3 to = position().add(0, 1, 0).subtract(at).normalize();
+                        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.3, at.z, 0, to.x, to.y, to.z, 0.22);
+                    }
                 }
                 case FALLS -> {
                     Vec3 to = position().add(0, 1, 0).subtract(s.shown.position());
@@ -325,6 +332,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     private void eaten(ServerLevel level, Star s) {
         s.way = Way.EATEN;
+        taught = true;
         entityData.set(CRACKED, Math.min(1, cracked() + 1 / 7f));
         s.shown.discard();
         sound(SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.5f);
@@ -359,6 +367,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         if (s == null || !(source.getEntity() instanceof ServerPlayer p) || !Blows.fair(p)) return false;
         boolean end = act() == Act.KNEELS && s == kept;
         if (s.way == Way.FALLS || s.way == Way.EATEN || s.dark || s == kept && !end || !end && !hungry()) {
+            if (s.dark) level.sendParticles(ParticleTypes.SMOKE, what.getX(), what.getY() + 0.4, what.getZ(), 6, 0.15, 0.15, 0.15, 0.01);
             level.playSound(null, what.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 0.7f, 0.5f);
             return true;
         }
@@ -528,6 +537,17 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         if (tickCount < watched) return;
         ServerPlayer p = nearest(level);
         if (p == null) return;
+        // The first one comes too near by itself, and everybody sees what that does to it.
+        if (!taught) {
+            taught = true;
+            Star s = stars.stream().filter(q -> q != kept && !q.dark && q.way == Way.ROUND).min(Comparator.comparingDouble(q -> q.high)).orElse(null);
+            if (s != null) {
+                falls(level, s);
+                s.until = tickCount + 40;
+                watched = s.until + 5;
+                return;
+            }
+        }
         if (swallowed) {
             goes(Act.EBB);
             return;
