@@ -85,6 +85,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private final List<Star> stars = new ArrayList<>();
     /** The last of them, which it can't reach either until the end. */
     private @Nullable Star kept, held;
+    /** The one that has come down between it and them, fast to it by a thread: it wants only a blow. */
+    private @Nullable Star ripe;
     private final Prop[] houses = new Prop[12];
     private @Nullable Prop studs, cup, level, low;
     private final Map<BlockPos, BlockState> sunk = new HashMap<>();
@@ -259,6 +261,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             kept.dark = false;
         }
         boolean out = tickCount < restUntil || laden(), wants = hungry() && tickCount % 3 == 0;
+        ripens(level);
         for (Star s : stars) {
             if (s.way == Way.EATEN) continue;
             switch (s.way) {
@@ -268,7 +271,16 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                     double soon = act() == Act.RISES ? Math.max(0, since - 30) * 0.003 : 0.18;
                     s.out += Mth.clamp(far - s.out, -soon, soon);
                     s.high += Mth.clamp(up - s.high, -soon, soon);
-                    if (!end) s.angle += number("orbit", 0.11) / Math.max(4, s.out);
+                    ServerPlayer by = s == ripe ? nearest(level) : null;
+                    if (by != null) {
+                        // It comes round to their side, down to where a sword is, and strains there.
+                        Vec3 off = by.position().subtract(position());
+                        far = Mth.clamp(off.horizontalDistance() - 2, 2.2, 5);
+                        up = 0.75 + 0.06 * Math.sin(tickCount * 1.3);
+                        s.out += Mth.clamp(far - s.out, -0.12, 0.12);
+                        s.high += Mth.clamp(up - s.high, -0.12, 0.12);
+                        s.angle += Mth.clamp(Math.IEEEremainder(Math.atan2(off.z, off.x) - s.angle, Math.PI * 2), -0.05, 0.05);
+                    } else if (!end) s.angle += number("orbit", 0.11) / Math.max(4, s.out);
                     Vec3 at = position().multiply(1, 0, 1).add(Math.cos(s.angle) * s.out, home.y + s.high, Math.sin(s.angle) * s.out), off = at.subtract(home).multiply(1, 0, 1);
                     // They keep inside the wall.
                     if (off.length() > 15) at = home.add(off.normalize().scale(15)).add(0, s.high, 0);
@@ -294,6 +306,21 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             int state = (s.way == Way.HELD ? 2 : s.dark ? 2 : s.way == Way.FALLS ? 3 : 0) | Math.max(0, (int) Math.round((s.shown.getY() - home.y) * 4)) << 3;
             if (s.shown.state() != state) s.shown.state(state);
         }
+    }
+
+    /** One at a time, whenever it can be fed: whichever of the lit ones is nearest them. */
+    private void ripens(ServerLevel level) {
+        if (ripe != null && (ripe.dark || ripe.way != Way.ROUND || !hungry())) {
+            if (ripe.way != Way.FALLS) ripe.shown.ties(null);
+            ripe = null;
+        }
+        if (ripe != null || !taught || !hungry() || act() == Act.HUNGERS) return;
+        ServerPlayer p = nearest(level);
+        if (p == null) return;
+        ripe = stars.stream().filter(s -> !s.dark && s != kept && s.way == Way.ROUND).min(Comparator.comparingDouble(s -> s.shown.distanceToSqr(p))).orElse(null);
+        if (ripe == null) return;
+        ripe.shown.ties(this);
+        level.playSound(null, ripe.shown.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 3, 0.8f);
     }
 
     private void round(Star s) {
@@ -326,6 +353,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private void falls(ServerLevel level, Star s) {
         s.way = Way.FALLS;
         s.until = tickCount + 20;
+        s.shown.ties(this);
         level.playSound(null, s.shown.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 3, 0.6f);
         level.playSound(null, s.shown.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 3, 0.6f);
     }
@@ -704,15 +732,16 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             sound(SoundEvents.WARDEN_SONIC_BOOM, 2, 0.6f);
             Blows.ripple(level, position(), 16, 0.9);
         }
-        double far = 3 + (since - EBB) * 0.65;
+        double far = 3 + (since - EBB) * 0.5;
         if (far < 17) for (ServerPlayer p : level.players()) {
             double d = p.position().subtract(position()).horizontalDistance();
-            if (!Blows.fair(p) || !in(p) || Math.abs(d - far) > 0.8 || p.getY() > home.y + 2.4 || covered(p.position())) continue;
+            if (!Blows.fair(p) || !in(p) || Math.abs(d - far) > 0.5 || p.getY() > home.y + 0.6 || covered(p.position())) continue;
             if (hit(level, p, number("ebb", 3), false)) Blows.push(p, p.position().subtract(position()), 0.9, 0.35);
         }
-        for (int k = 0; k < 24 && far < 17; k++) {
-            double g = k * Math.PI / 12 + since;
-            level.sendParticles(new DustParticleOptions(0xC8CCD4, 2), getX() + Math.cos(g) * far, home.y + 0.6, getZ() + Math.sin(g) * far, 1, 0.1, 0.4, 0.1, 0);
+        // It runs along the floor, thick enough to see all of it, and no higher than they can jump.
+        for (int k = 0; k < 40 && far < 17; k++) {
+            double g = k * Math.PI / 20;
+            level.sendParticles(new DustParticleOptions(0xE8ECF4, 2.4f), getX() + Math.cos(g) * far, home.y + 0.25, getZ() + Math.sin(g) * far, 1, 0.05, 0.08, 0.05, 0);
         }
         if (since >= EBB + 30) rests(24);
     }
