@@ -60,7 +60,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private @Nullable String hips, chest;
         private int dies = 40;
         private @Nullable BiConsumer<T, FightState> reads;
-        private @Nullable Shape shape;
+        private @Nullable Shape shape, bends;
         private @Nullable AnimationDefinition also;
         private @Nullable Predicate<FightState> alsoOnly;
         private @Nullable BiConsumer<Rig, FightState> held;
@@ -169,6 +169,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
 
         Look<T> shape(Shape shape) {
             this.shape = shape;
+            return this;
+        }
+
+        /** The same, but before one movement is eased into the next. */
+        Look<T> bends(Shape bends) {
+            this.bends = bends;
             return this;
         }
 
@@ -381,6 +387,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
                 if (look.also != null && look.alsoOnly != null && look.alsoOnly.test(s)) play(look.also, s.ageInTicks / 20, Math.min(1, s.age / 3));
                 does = m;
             }
+            if (look.bends != null) look.bends.of(parts, s);
             // It never jumps from one movement to the next.
             if (look.poses == null && s.last != null) s.last.eases(all, does, s.age, s.ageInTicks);
             if (look.shape != null) look.shape.of(parts, s);

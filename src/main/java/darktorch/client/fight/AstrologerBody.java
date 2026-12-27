@@ -6,6 +6,7 @@ import darktorch.fight.Astrologer;
 import darktorch.fight.Astrologer.Act;
 import darktorch.fight.Astrologer.Figure;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -26,6 +27,7 @@ final class AstrologerBody {
         s.more[1] = e.swings() ? 1 : 0;
         s.more[2] = e.lit() ? 1 : 0;
         s.more[3] = e.taken();
+        s.more[4] = e.left();
         s.lightCoords = DragonBody.lit(s.lightCoords, 9);
     }
 
@@ -41,7 +43,17 @@ final class AstrologerBody {
             .on(Act.LOST, AstrologerAnimations.LOST, Astrologer.LOSS, 4).on(Act.RODS, AstrologerAnimations.ROD, Astrologer.ROD, 0.8).on(Act.HANDS, AstrologerAnimations.HAND, Astrologer.HAND, 1)
             .on(Act.SOUNDS, AstrologerAnimations.SOUNDS).on(Act.LOOSENS, AstrologerAnimations.LOOSENS, Astrologer.LOOSEN, 3).on(Act.PULLS, AstrologerAnimations.PULL, Astrologer.PULL, 1.2)
             .on(Act.JOINS, AstrologerAnimations.JOINS).on(Act.SIGNS, AstrologerAnimations.JOINS).on(Act.FEELS, AstrologerAnimations.FEELS, Astrologer.FEEL, 1.2).on(Act.FALLS, AstrologerAnimations.FALLS, Astrologer.FALL, 4.5).on(Act.LIES, AstrologerAnimations.FALLS, 0, 4.5)
-            .reads(AstrologerBody::read).shape((p, s) -> {
+            .reads(AstrologerBody::read).bends((p, s) -> {
+                // Near his end the long arm is too heavy for him: whenever he isn't using it, it hangs and drags behind.
+                if (s.form != 1 || !s.is(Act.RESTS)) return;
+                float w = Mth.clamp(1.3f - s.more[4] * 4, 0.3f, 1), sway = Mth.sin(s.ageInTicks * 0.07f) * 0.06f;
+                hangs(p.apply("arm_right"), w, 0.3f + sway, 0, 0.26f);
+                hangs(p.apply("fore_right"), w, 0.05f + sway * 0.5f, 0, 0);
+                hangs(p.apply("hand_right"), w, 0.25f, 0, 0);
+                // It pulls that shoulder down with it.
+                p.apply("arm_right").y += 5 * w;
+                p.apply("chest").zRot -= 0.12f * w;
+            }).shape((p, s) -> {
                 p.apply("rod").visible = s.is(Act.RODS) || s.is(Act.SOUNDS) || s.is(Act.RESTS) && s.form == 1;
                 if (s.more[3] <= 0) return;
                 // He goes into it like a coat into a drain.
@@ -52,6 +64,12 @@ final class AstrologerBody {
                     p.apply(part).zScale *= left * left;
                 }
             });
+
+    private static void hangs(ModelPart of, float w, float x, float y, float z) {
+        of.xRot = Mth.lerp(w, of.xRot, x);
+        of.yRot = Mth.lerp(w, of.yRot, y);
+        of.zRot = Mth.lerp(w, of.zRot, z);
+    }
 
     private static void limb(Rig r, Vec3 from, Vec3 to, String of, double w) {
         Vec3 d = to.subtract(from);

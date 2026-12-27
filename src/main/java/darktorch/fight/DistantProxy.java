@@ -93,7 +93,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private final List<ItemStack> took = new ArrayList<>();
     private final Map<UUID, Integer> touched = new HashMap<>();
     private @Nullable Act last;
-    private int watched, restUntil, tideRest, hungerRest, dark, moves, moved, sunkUntil, spin = 1, snaps, eatRest;
+    private int watched, restUntil, tideRest, hungerRest, dark, moves, moved, sunkUntil, spin = 1, snaps, eatRest, running;
     private boolean tided, swallowed, snapped, taught;
     private double blown;
     private Vec3 aim = Vec3.ZERO;
@@ -598,13 +598,15 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                 default -> moved >= 2 ? 9 : 1.5 + spread;
             };
             if (lit() <= 2 && (a == Act.THROWS || a == Act.LOBS)) w *= 3;
-            if (a == last) w *= 0.4;
+            if (a == last) w *= running >= 2 ? 0 : 0.4;
             w *= 0.4 + random.nextDouble();
             if (w > most) {
                 most = w;
                 best = a;
             }
         }
+        // Never the same a third time: with nothing else to do, it pulls.
+        if (most == 0) best = Act.GATHERS;
         goes(best);
         if (best == Act.WALKS) {
             double g = Math.toRadians(light.house * 30 + 15);
@@ -613,6 +615,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     }
 
     private void goes(Act to) {
+        running = to == last ? running + 1 : 1;
         last = to;
         if (to != Act.EBB) moves++;
         if (to == Act.HANDS) moved = 0;
