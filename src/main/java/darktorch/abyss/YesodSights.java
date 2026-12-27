@@ -30,27 +30,51 @@ final class YesodSights {
 
     /** With a piece out of the rim for the neck. He was told that it was a helmet. */
     static void barbersBasin(Kit k) {
-        k.disc(0, 0, 2.6, 0, STONE).col(0, 0, 1, 2, "birch_log[axis=y]");
-        Model m = new Model(k, 0, 4.4, 0, 0, 58, 0, 1);
-        for (int q = 0; q < 3; q++) m.box(0, -0.6, 0, 2, 0.24, 1.15, q * 60, 0, 0, GOLD);
-        m.hoop(0, -0.3, 0, 1.2, 0, 360, 12, 0.24, 0.6, GOLD).hoop(0, 0.05, 0, 1.9, 120, 420, 14, 1, 0.2, GOLD);
-        k.loose(0, 3.5, -0.1, POLE, 0, 0, 0, 0.4, 1, 0.4).loose(1.9, 1.5, 1.3, WHITE, 24, 0, 0, 1.4, 0.24, 0.8);
-        // The razor, and the soap.
-        at(k, -1.7, 1.1, 1.6, 30, 1).box(0, 0, 0, 1.5, 0.14, 0.4, IRON).box(-1.2, 0.05, 0.3, 1.2, 0.2, 0.26, 40, 0, 0, BLACK).box(0.4, 0.2, 1, 0.6, 0.4, 0.44, "pink_wool");
+        k.patch(0, 0, 3, 0, STONE).set(0, 1, -1, "birch_log[axis=y]");
+        Model m = new Model(k, 0, 3, 0.2, 0, 52, 0, 1.25);
+        // Deep in the middle, with a wide lip, and the lip has a bite out of it for a neck.
+        double[] r = {1.42, 1.34, 1.16, 0.85};
+        for (int j = 0; j < 4; j++) m.hoop(0, -0.14 - j * 0.28, 0, r[j], 0, 360, 14, 0.2, 0.32, j == 0 ? GOLD : j == 1 ? "heralds_brass" : "chased_heralds_brass");
+        for (int q = 0; q < 3; q++) m.box(0, -1.12, 0, 1.7, 0.14, 0.98, q * 60, 0, 0, "brown_terracotta");
+        m.hoop(0, 0.02, 0, 1.95, 118, 422, 16, 0.95, 0.14, GOLD).hoop(0, 0.08, 0, 2.42, 116, 424, 18, 0.18, 0.26, "heralds_brass");
+        for (int j = 0; j < 6; j++) {
+            // The bite, rounded and rolled.
+            double a = Math.toRadians(180 + j * 30), b = Math.toRadians(210 + j * 30);
+            m.rod(Math.cos(a) * 1.05, 0.08, 2.35 + Math.sin(a) * 0.98, Math.cos(b) * 1.05, 0.08, 2.35 + Math.sin(b) * 0.98, 0.2, "heralds_brass");
+        }
+        // The brush is still across it.
+        m.rod(-1.9, 0.26, -1.3, -0.4, 0.26, -1.75, 0.3, BLACK).rod(-0.4, 0.26, -1.75, 0.1, 0.26, -1.9, 0.44, GOLD).rod(0.1, 0.26, -1.9, 1, 0.26, -2.15, 0.6, WHITE);
+        at(k, -2, 1.1, 2, 30, 1).box(0, 0, 0, 1.5, 0.14, 0.4, IRON).box(-1.2, 0.05, 0.3, 1.2, 0.2, 0.26, 40, 0, 0, BLACK).box(0.4, 0.2, 1, 0.6, 0.4, 0.44, "pink_wool");
+        k.loose(2.4, 1.1, 1.8, WHITE, 24, 0, 0, 1.6, 0.2, 1);
     }
 
     /** One sail of a mill, and what went into it. */
     static void lanceSail(Kit k) {
-        k.disc(0, 0, 4, 0, "violet_rock|gravel");
-        Model m = new Model(k, -4, 1.2, -0.6, 0, -8, 58, 1);
-        m.rod(0, 0, 0, 0, 10, 0, 0.44, DARK).rod(1.8, 1.6, 0, 1.8, 9.8, 0, 0.2, DARK).rod(-0.9, 1.6, 0, -0.9, 9.8, 0, 0.2, DARK);
-        for (int j = 0; j < 9; j++) m.rod(-0.9, 1.7 + j, 0, 1.8, 1.7 + j, 0, 0.2, DARK);
-        for (int j = 0; j < 8; j++) if (j != 3 && j != 4) m.box(0.45, 2.2 + j, -0.14, 2.6, 0.96, 0.08, WHITE);
-        m.box(1.3, 5.4, -0.14, 0.9, 0.8, 0.08, 0, 0, 20, WHITE).box(-0.5, 6.3, -0.14, 0.7, 0.9, 0.08, 0, 0, -20, WHITE);
-        // The lance has gone clean through, and broken.
-        Model l = new Model(k, 1.6, 1.3, 4.6, 0, -56, 6, 1);
-        l.rod(0, 0, 0, 0, 7.4, 0, 0.34, RED).rod(0, 0, 0, 0, 1.4, 0, 0.44, WHITE).box(0, 1.6, 0, 1, 0.34, 1, GOLD).rod(0, 7.4, 0, 0.3, 8.2, 0, 0.18, RED);
-        new Model(k, 3.6, 1.2, 2, 70, 90, 0, 1).rod(0, 0, 0, 0, 2.4, 0, 0.32, RED).box(0, 2.7, 0, 0.36, 0.8, 0.36, IRON);
+        k.disc(0, 0, 4, 0, "violet_rock|gravel").ball(-3, 0, -2, 1.6, 1.8, 1.5, "violet_rock");
+        Model m = new Model(k, -1.6, 0.7, -0.4, 14, -9, 17, 1);
+        // Broad where it was bolted on, and narrow at the tip.
+        m.rod(0, 0, 0, 0, 13, 0, 0.42, DARK);
+        for (int j = 0; j < 4; j++) m.rod(-0.24 + j * 0.16, 0.4, 0, -0.5 + j * 0.34, -0.7 - j % 2 * 0.5, 0.1 * j, 0.18, DARK);
+        m.rod(3.4, 2, 0, 1.7, 12.6, 0, 0.2, DARK).rod(1.7, 2, 0, 0.85, 12.6, 0, 0.14, DARK);
+        for (int j = 0; j < 9; j++) m.rod(0, 2 + j * 1.32, 0, 3.4 - j * 0.212, 2 + j * 1.32, 0, 0.2, DARK);
+        for (int j = 0; j < 8; j++) {
+            double w = 3.3 - j * 0.212;
+            if (j == 3) m.box(0.4, 2.66 + j * 1.32, -0.13, 0.7, 1.25, 0.07, 0, 0, 7, WHITE).box(w - 0.25, 2.66 + j * 1.32, -0.13, 0.5, 1.25, 0.07, 0, 0, -10, WHITE);
+            else if (j == 5) m.box(w * 0.3, 2.66 + j * 1.32, -0.13, w * 0.55, 1.28, 0.07, WHITE);
+            else m.box(w / 2, 2.66 + j * 1.32, -0.13, w, 1.3, 0.07, WHITE);
+        }
+        m.box(0.9, 5.4, 0.25, 0.7, 1, 0.07, 0, 40, 12, WHITE).box(2.3, 5.2, 0.35, 0.8, 0.9, 0.07, 0, 60, -14, WHITE).box(1.9, 8.6, 0.3, 0.6, 1.1, 0.07, 0, 30, 20, WHITE);
+        // The lance went in from the back and stopped with its point out.
+        double[] from = {-0.6, 1.6, -4.2}, to = {2.9, 9.9, 3.8};
+        Model l = at(k, 0, 1, 0, 0, 1);
+        int n = 9;
+        for (int j = 0; j < n; j++) {
+            double a = j / (double) n, b = (j + 1) / (double) n;
+            l.rod(from[0] + (to[0] - from[0]) * a, from[1] + (to[1] - from[1]) * a, from[2] + (to[2] - from[2]) * a, from[0] + (to[0] - from[0]) * b, from[1] + (to[1] - from[1]) * b, from[2] + (to[2] - from[2]) * b, 0.42 - j * 0.02, j % 2 == 0 ? RED : WHITE);
+        }
+        l.rod(to[0], to[1], to[2], 3.35, 10.95, 4.8, 0.5, IRON).rod(3.3, 10.8, 4.7, 3.65, 11.7, 5.5, 0.22, IRON);
+        Model butt = new Model(k, 3.4, 1.3, 2.6, 64, 90, 0, 1);
+        butt.rod(0, 0, 0, 0, 2, 0, 0.44, RED).box(0, 2, 0, 1.3, 0.3, 1.3, GOLD).box(0, 2.3, 0, 0.8, 0.3, 0.8, GOLD).rod(0, 2.4, 0, 0, 3.4, 0, 0.36, WHITE).rod(0.1, 3.4, 0, 0.2, 4, 0.1, 0.14, WHITE).rod(-0.1, 3.4, 0, -0.15, 3.8, -0.1, 0.14, WHITE);
     }
 
     static void stuckCrook(Kit k) {
@@ -120,19 +144,21 @@ final class YesodSights {
 
     /** Smallest to largest. The tide doesn't do that. */
     static void shellsInOrder(Kit k) {
-        k.box(-5, 0, -1, 5, 0, 2, WET);
-        double x = -5;
+        k.box(-8, 0, -1, 8, 0, 2, WET);
+        double x = -8.2;
         for (int j = 0; j < 5; j++) {
-            double s = 0.75 + j * 0.42;
-            x += s * 0.75;
-            Model m = new Model(k, x, 0.95, 0.4, 0, -10, 0, s);
-            // A spiral, drawn in as it goes round.
+            double s = 0.55 + j * 0.27;
+            x += s * 1.15;
+            Model m = new Model(k, x, 0.95, 0.4, 16, -8, 0, s);
+            // A coil that closes on itself, and a mouth that opens out of the bottom of it.
             for (int q = 0; q < 15; q++) {
-                double a = q * 0.62, r = 0.95 * Math.exp(-q * 0.13), b = a + 0.62, u = 0.95 * Math.exp(-(q + 1) * 0.13);
-                m.rod(-Math.cos(a) * r, 1 + Math.sin(a) * r, 0.12 * q / 6, -Math.cos(b) * u, 1 + Math.sin(b) * u, 0.12 * (q + 1) / 6, 0.42 * Math.exp(-q * 0.13) + 0.03, q % 3 == 2 ? "orange_terracotta" : IVORY);
+                double a = q * 0.62, r = 0.85 * Math.exp(-q * 0.13), b = a + 0.62, u = 0.85 * Math.exp(-(q + 1) * 0.13);
+                m.rod(-Math.cos(a) * r, 1.25 + Math.sin(a) * r, 0.05 * q, -Math.cos(b) * u, 1.25 + Math.sin(b) * u, 0.05 * (q + 1), 0.62 * Math.exp(-q * 0.12) + 0.04, IVORY);
+                if (q < 9) m.box(-Math.cos(a) * r * 1.36, 1.25 + Math.sin(a) * r * 1.36, 0.05 * q, 0.16, 0.16, 0.3, 0, 0, Math.toDegrees(a), "orange_terracotta");
             }
-            m.box(-1.02, 0.86, 0, 0.7, 0.5, 0.66, 0, 0, -10, "pink_terracotta");
-            x += s * 0.8;
+            m.box(0, 1.25, -0.1, 1.2, 1.2, 0.3, 0, 0, 20, "smooth_quartz");
+            m.box(-0.75, 0.75, 0.05, 0.85, 0.8, 0.8, 0, 0, 24, IVORY).box(-0.95, 0.4, 0.1, 1.15, 0.5, 1.1, 0, 0, 24, IVORY).box(-1.07, 0.16, 0.14, 1.4, 0.14, 1.36, 0, 0, 24, "smooth_quartz").box(-0.92, 0.42, 0.62, 0.75, 0.36, 0.16, 0, 0, 24, "pink_terracotta");
+            x += s * 1.15 + 1.05;
         }
     }
 
@@ -172,11 +198,15 @@ final class YesodSights {
     /** One. Whatever it's out of would have reached from here to the next island. */
     static void vertebra(Kit k) {
         k.patch(0, 0, 4.6, 0, WET).box(0, 1, 0, 0, 2, 0, BONE);
-        Model m = new Model(k, 0, 2.9, 0.2, 10, 78, 0, 1);
-        for (int q = 0; q < 3; q++) m.box(0, 0, 0, 3.2, 1.7, 1.85, q * 60, 0, 0, BONE).box(0, 0.9, 0, 2.7, 0.14, 1.56, q * 60, 0, 0, "white_concrete").box(0, 1, 0, 1, 0.1, 0.58, q * 60, 0, 0, "gray_concrete");
-        // The spine is up, and the two wings are out to the sides.
-        m.blade(0, 0, -1.4, 0, -0.6, -4.8, 1, 0.5, 90, BONE).box(0, 0, -2.2, 1.5, 0.9, 0.9, BONE);
-        for (int s = -1; s <= 1; s += 2) m.blade(s * 1.4, 0, -0.4, s * 4.6, -0.6, -1.4, 0.6, 1, 0, BONE).box(s * 0.95, 0.2, -1.8, 0.5, 1.6, 0.9, 0, 20, s * 20, BONE);
+        Model m = new Model(k, 0, 1, 0.4, -14, 0, 5, 1.3);
+        // The drum of it, thick and heavy, with a hard rim to each end.
+        for (int q = 0; q < 3; q++) m.box(0, 1.4, 0, 2.7, 1.56, 1.9, 0, 0, q * 60, BONE).box(0, 1.4, 0.92, 2.95, 1.7, 0.26, 0, 0, q * 60, "smooth_quartz").box(0, 1.4, -0.92, 2.95, 1.7, 0.26, 0, 0, q * 60, "smooth_quartz").box(0, 1.4, 1.03, 2.1, 1.2, 0.06, 0, 0, q * 60, "light_gray_terracotta");
+        // Over it a small arch, that the cord went through.
+        m.line(0.62, 0.62, BONE, -0.8, 2.6, -0.3, -0.98, 3.5, -0.35, -0.55, 4.2, -0.4, 0, 4.45, -0.45, 0.55, 4.2, -0.4, 0.98, 3.5, -0.35, 0.8, 2.6, -0.3);
+        // One tall spine on top, not whole, and a short one down to either side.
+        for (int j = 0; j < 5; j++) m.box(0, 4.7 + j * 0.85, -0.5 - j * 0.3, 0.5 - j * 0.04, 1, 1.7 - j * 0.16, 0, -18, 0, BONE);
+        m.box(0.02, 9, -1.6, 0.34, 0.8, 0.5, 0, -10, 8, BONE).box(-0.02, 8.9, -2.3, 0.3, 0.5, 0.4, 0, -30, -8, BONE);
+        for (int s = -1; s <= 1; s += 2) m.rod(s * 0.8, 3.5, -0.35, s * 2.4, 2.9, -0.9, 0.6, BONE).box(s * 2.5, 2.85, -0.95, 0.5, 0.75, 0.75, "smooth_quartz").rod(s * 0.6, 4.1, -0.3, s * 0.95, 4.6, 0.7, 0.44, BONE);
         k.strew(5, 0.15, "dead_tube_coral_fan[waterlogged=false]");
     }
 
@@ -202,7 +232,11 @@ final class YesodSights {
 
     /** True dreams come by the gate of horn, and false ones by the gate of ivory. This one has a post of each. */
     static void ivoryDoor(Kit k) {
-        k.box(-2, 0, -2, 2, 0, 2, IVORY).col(-2, 0, 1, 5, "horn").col(2, 0, 1, 5, IVORY).box(-2, 6, 0, 0, 6, 0, "horn").box(1, 6, 0, 2, 6, 0, IVORY);
+        k.box(-2, 0, -2, 2, 0, 2, IVORY).box(-2, 6, 0, 0, 6, 0, "horn").box(1, 6, 0, 2, 6, 0, IVORY);
+        // The horn is ridged and the tusk is smooth.
+        Model w = at(k, 0, 1, 0, 0, 1);
+        w.line(1.3, 0.7, "horn", -2, 0, 0, -2.5, 1.4, 0, -2.6, 2.8, 0, -2.3, 4.1, 0, -1.8, 5.1, 0).line(1.1, 0.7, IVORY, 2, 0, 0, 2.5, 1.4, 0, 2.6, 2.8, 0, 2.3, 4.1, 0, 1.8, 5.1, 0);
+        for (int j = 0; j < 6; j++) w.box(-2.12 - Math.sin(j * 0.6 + 0.2) * 0.5, 0.35 + j * 0.6, 0, 1.42 - j * 0.09, 0.16, 1.42 - j * 0.09, 0, 0, 14 - j * 5, BLACK);
         // Half open, on nothing.
         Model m = new Model(k, -1.4, 1, 0.3, -52, 0, 0, 1);
         m.box(1.4, 2.4, 0, 2.7, 4.7, 0.3, IVORY);

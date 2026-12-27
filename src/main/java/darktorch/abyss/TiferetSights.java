@@ -15,10 +15,10 @@ final class TiferetSights {
     static void noFace(Kit k) {
         k.disc(0, 0, 3.6, 0, POLISHED).box(-1, 1, -1, 1, 1, 1, CHISELED);
         TiferetFinds.statue(k, 0, 2, 0, 0, 2.5, STONE, false, 10);
-        k.loose(0, 7.3, 0.1, STONE, 9, 0, 0, 1.7, 1.7, 1.6);
-        // The scaffold's still up, with the chisel left in the stone.
+        k.loose(0, 7.3, 0.3, STONE, 4, 0, 0, 1.9, 1.9, 1.9);
+        // The scaffold's still up, with the chisel left on it.
         k.col(3, 1, 1, 5, "scaffolding").col(3, 0, 1, 5, "scaffolding").strew(5, 0.2, "stone_button[face=floor]");
-        at(k, 0.55, 7.6, 1.2, 0, 1).rod(0, 0, -0.4, 0.3, 0.3, 1, 0.2, IRON).box(0.33, 0.33, 1.1, 0.34, 0.34, 0.3, "red_wool");
+        at(k, 3, 6.12, 1, 0, 1).rod(-0.6, 0, -0.2, 0.3, 0, 0.1, 0.2, IRON).box(0.5, 0, 0.17, 0.5, 0.3, 0.3, 18, 0, 0, "red_wool").rod(-0.4, 0.05, 0.5, 0.5, 0.05, 0.7, 0.14, "stripped_oak_wood").box(-0.45, 0.15, 0.5, 0.34, 0.34, 0.6, IRON);
     }
 
     static void mallet(Kit k) {
@@ -60,6 +60,12 @@ final class TiferetSights {
         k.disc(0, 0, 4.6, 0, POLISHED);
         Model m = at(k, 0, 1, 0, 8, 1);
         for (int q = 0; q < 3; q++) m.box(0, 0.75, 0, 3.4, 1.5, 3.4, q * 30, 0, 0, "bethel_pillar[axis=y]");
+        // It was fluted, and it still has the lugs it was lifted by. The next one is only roughed out.
+        for (int j = 0; j < 18; j++) m.box(Math.cos(j * 0.349) * 1.82, 0.75, Math.sin(j * 0.349) * 1.82, 0.26, 1.4, 0.3, -j * 20, 0, 0, STONE);
+        for (int s = -1; s <= 1; s += 2) m.box(s * 2, 0.75, 0, 0.7, 0.5, 0.6, STONE);
+        Model o = at(k, -0.6, 1, -4.6, 20, 1);
+        for (int q = 0; q < 4; q++) o.box(0, 0.55, 0, 2.5, 1.1, 1.1, q * 45, 0, 0, STONE);
+        o.box(0, 1.1, 0, 0.5, 0.03, 0.5, BLACK);
         for (int q = 0; q < 2; q++) m.box(0, 1.55 + q * 0.005, 0, 2.9, 0.1, 2.9, 45 * q + 10, 0, 0, "red_wool");
         // Bread, a cheese with a slice out of it, a jug and two cups.
         m.box(-0.7, 1.9, 0.6, 1.3, 0.55, 0.6, 24, 0, 0, "brown_terracotta").box(-0.7, 2.18, 0.6, 1.1, 0.12, 0.44, 24, 0, 0, "orange_terracotta").box(0.8, 1.85, 0.5, 0.9, 0.5, 0.9, "yellow_concrete").box(1, 1.86, 0.75, 0.55, 0.52, 0.5, "yellow_wool");
@@ -84,17 +90,28 @@ final class TiferetSights {
         s.box(0, 0.3, 0.05, 1.7, 0.6, 0.36, "orange_terracotta");
     }
 
+    /** It was going to be a temple, until somebody hit it with a hammer. */
     static void foolsGold(Kit k) {
-        k.patch(0, 0, 4.6, 0, STONE + "|gravel");
+        k.patch(0, 0, 4.6, 0, STONE + "|gravel").box(-1, 1, -1, 0, 1, 0, "andesite");
         Model m = at(k, -0.4, 1, 0, 0, 1);
+        String[] dull = {"andesite", "cobblestone", "tuff"};
         for (int j = 0; j < 44; j++) {
-            double a = j * 2.4, t = j / 44.0, r = 2.6 * (1 - t);
-            m.box(Math.cos(a) * r, 0.3 + t * 2.6, Math.sin(a) * r, 1.05, 0.9, 1, j * 47, j * 23, j * 31, j % 5 == 0 ? "raw_iron_block" : j % 3 == 0 ? GOLD : "raw_gold_block");
+            double a = j * 2.4, t = j / 44.0, r = 2.7 * (1 - t), deg = Math.toDegrees(a) % 360;
+            // The side that you come up to has been broken open.
+            boolean split = deg > 15 && deg < 105 && t < 0.8;
+            Model b = m.part(Math.cos(a) * r * (split ? 0.72 : 1), 0.3 + t * 2.7, Math.sin(a) * r * (split ? 0.72 : 1), -deg, 0, -18 + j * 23 % 30, 1);
+            b.box(0, 0, 0, 0.98, 0.86, 1.05, dull[j % 3]);
+            if (!split) b.box(0.5, 0, 0, 0.09, 0.8, 0.98, GOLD).box(0, 0.44, 0, 0.92, 0.09, 0.98, j % 2 == 0 ? GOLD : "yellow_terracotta");
         }
-        // The sack that it was carried here in, and the hammer that found it out.
-        Model s = new Model(k, 3.1, 1.6, 1.4, 60, 82, 0, 1);
+        // What came off it: a skin of gold, and stone the whole way under.
+        for (int j = 0; j < 6; j++) {
+            double a = 0.35 + j * 0.27;
+            Model b = m.part(Math.cos(a) * (3.1 + j % 2 * 0.8), 0.25, Math.sin(a) * (3.1 + j % 2 * 0.8), j * 50, 0, j % 2 == 0 ? 74 : 24, 1);
+            b.box(0, 0, 0, 0.7, 0.4, 0.8, dull[j % 3]).box(0, 0.24, 0, 0.74, 0.08, 0.84, GOLD);
+        }
+        Model s = new Model(k, -3.4, 1.6, 1.4, -60, 82, 0, 1);
         s.box(0, 0.4, 0, 1.5, 1.6, 1.2, "brown_wool").box(0, 1.4, 0, 1, 0.5, 0.9, "brown_wool").box(0, 1.6, 0, 1.1, 0.16, 1, "red_wool").box(0, 1.9, 0, 1.4, 0.4, 1.2, "brown_wool");
-        new Model(k, 1.2, 1.2, 3, 0, 0, 34, 1).rod(0, 0, 0, 0, 3, 0, 0.26, BARE).box(0, 3.1, 0, 1.5, 0.6, 0.6, IRON);
+        new Model(k, 1.5, 1.9, 1.7, 0, 0, -28, 1).rod(0, -0.4, 0, 0, 2.8, 0, 0.26, BARE).box(0, -0.4, 0, 1.6, 0.7, 0.7, IRON);
     }
 
     /** The lantern's a real one, gone out. */
@@ -123,14 +140,28 @@ final class TiferetSights {
 
     /** Skin of a goat, to feel like a brother's hand. */
     static void goatGlove(Kit k) {
-        k.patch(0, 0, 3.6, 0, TURF).set(0, 1, 0, "stripped_heartwood_log[axis=y]");
-        Model m = new Model(k, 0, 2, 0, 12, 0, 6, 1);
-        m.box(0, 0.4, 0, 1.5, 1, 0.8, "white_wool").box(0, 0.95, 0, 1.7, 0.3, 0.95, "red_wool").box(0, 2, 0, 1.9, 1.9, 0.75, "brown_wool");
-        double[] tall = {1.35, 1.75, 1.6, 1.2};
-        for (int j = 0; j < 4; j++) m.rod(-0.7 + j * 0.47, 2.8, 0, -0.95 + j * 0.63, 2.9 + tall[j], 0, 0.44, "brown_wool");
-        m.line(0.5, 0.46, "brown_wool", 0.8, 1.7, 0.05, 1.5, 2.2, 0.15, 1.8, 3, 0.15);
-        // Tufts, longer than anybody's.
-        for (int j = 0; j < 16; j++) m.rod(-0.8 + j * 7 % 16 * 0.105, 1.4 + j % 5 * 0.4, 0.36, -0.9 + j * 7 % 16 * 0.115, 1 + j % 5 * 0.4, 0.62, 0.13, j % 3 == 0 ? "white_wool" : "brown_terracotta");
+        k.patch(0, 0, 3.6, 0, TURF).set(0, 1, 0, STONE).set(-1, 1, -1, STONE);
+        // Lying where it was dropped, palm down, with nobody in it.
+        Model m = new Model(k, 0, 1.75, 0.2, 14, 14, 0, 1.45);
+        String hide = "brown_wool", shag = "brown_terracotta";
+        m.box(0, 0.4, -0.2, 1.75, 0.55, 1.9, hide).box(0, 0.66, -0.2, 1.4, 0.2, 1.6, hide);
+        for (int j = 0; j < 4; j++) {
+            double x = -0.66 + j * 0.44, len = 1 - Math.abs(j - 1.3) * 0.13;
+            m.line(0.42, 0.36, hide, x, 0.45, -1, x * 1.2, 0.72, -1 - len * 0.7, x * 1.35, 0.5, -1 - len * 1.4, x * 1.35, 0, -1 - len * 1.6);
+        }
+        m.line(0.46, 0.38, hide, 0.7, 0.4, 0.3, 1.35, 0.6, -0.1, 1.65, 0.35, -0.6, 1.6, 0, -0.9);
+        // The cuff stands open, and it's pale inside.
+        int n = 14;
+        for (int j = 0; j < n; j++) {
+            double a = Math.PI * 2 * j / n, c = Math.cos(a), s = Math.sin(a);
+            m.blade(c * 0.8, 0.45 + s * 0.35, 0.7, c * 1.25, 0.72 + s * 0.8, 2.1, 0.5, 0.14, -Math.toDegrees(a), hide).blade(c * 0.72, 0.45 + s * 0.29, 0.75, c * 1.14, 0.72 + s * 0.7, 2.14, 0.44, 0.1, -Math.toDegrees(a), "white_wool");
+        }
+        m.box(0, 0.45, 0.72, 1.3, 0.55, 0.1, "black_concrete");
+        for (int j = 0; j < 18; j++) {
+            double x = -0.8 + j * 7 % 18 * 0.095, z = -1 + j % 6 * 0.5;
+            m.rod(x, 0.72, z, x * 1.1, 0.6 + j % 3 * 0.12, z + 0.5, 0.12, j % 3 == 0 ? "white_wool" : shag);
+        }
+        for (int j = 0; j < 6; j++) m.rod(-1.1 + j * 0.12, 0.95 - j * 0.02, 1.4 + j % 2 * 0.2, -1.5 + j * 0.1, 0.1, 1.5 + j % 3 * 0.2, 0.14, shag);
         k.mob(3, 1, 1, "minecraft:goat").strew(4.6, 0.2, "short_grass");
     }
 
@@ -172,14 +203,19 @@ final class TiferetSights {
 
     /** Somebody slept here, and in the morning set the pillow up on end and poured oil on it. */
     static void stonePillow(Kit k) {
-        k.patch(0, 0, 4.4, 0, TURF).col(0, -2, 1, 4, "bethel_pillar[axis=y]");
-        Model m = at(k, 0, 1, -1.5, 0, 1);
-        m.box(0, 4.6, 0, 1.6, 1.2, 1.3, 14, 0, 4, STONE).box(0.02, 5.2, 0, 1.3, 0.12, 1.1, 14, 0, 4, "honey_block");
-        for (int j = 0; j < 4; j++) m.box(-0.36 + j * 0.24, 4.3 - (j * 3 % 4) * 0.5, 0.58, 0.18, 1.5 + (j * 3 % 4) * 0.9, 0.14, "honeycomb_block");
+        k.patch(0, 0, 4.4, 0, TURF);
+        Model m = at(k, 0, 1, -0.9, 0, 1);
+        m.box(0, 1.3, 0, 2, 2.7, 1.1, 0, 0, 3, STONE).box(-0.05, 2.6, 0, 1.6, 0.6, 0.95, 0, 0, 3, STONE).box(-0.08, 1.35, 0, 1.8, 2.4, 1.3, 0, 0, 3, STONE).box(-0.1, 2.93, 0, 1.2, 0.12, 0.8, 0, 0, 3, "honey_block");
+        for (int j = 0; j < 4; j++) {
+            double len = 1 + j * 3 % 4 * 0.6;
+            m.box(-0.5 + j * 0.3, 2.95 - len / 2, 0.66, 0.2, len, 0.12, "honeycomb_block");
+        }
+        m.box(0.1, 0.03, 0.95, 0.9, 0.05, 0.7, "honeycomb_block");
         // The blanket, with the dent of a head at the end of it.
         Model b = at(k, 0, 1, 1.9, 6, 1);
         for (int j = 0; j < 7; j++) b.box(0, 0.12, -1.5 + j * 0.5, 2.4, 0.24, 0.52, j % 2 == 0 ? "red_wool" : "blue_wool");
         b.box(0.3, 0.36, 1, 2, 0.3, 1.2, 14, 0, 6, "red_wool");
+        for (int q = 0; q < 2; q++) b.box(0, 0.23, -1.1, 1.2, 0.04, 0.7, q * 40, 0, 0, "brown_wool");
         k.loose(2, 1.9, 0, BARE, 0, -12, 14, 0.2, 5, 0.2).strew(5, 0.15, "short_grass|poppy");
     }
 
@@ -212,25 +248,35 @@ final class TiferetSights {
 
     /** One for each of them, carried up out of the river bed. */
     static void twelveStones(Kit k) {
-        k.patch(0, 0, 4.6, 0, MUD);
-        double[][] p = {{-1.7, 0, 0.8}, {0, 0, 1.4}, {1.7, 0, 0.8}, {-1.2, 0, -1.1}, {1.2, 0, -1.1}, {-0.9, 1.35, 0.5}, {0.9, 1.35, 0.5}, {0, 1.35, -0.7}, {-0.45, 2.6, 0.1}, {0.6, 2.6, 0}, {0, 3.7, 0}, {0.1, 4.6, 0}};
-        String[] of = {STONE, "cobblestone", "red_terracotta", "andesite", STONE, "blue_terracotta", STONE, "granite", "yellow_terracotta", STONE, "cobblestone", "white_concrete"};
-        Model m = at(k, 0, 1, 0, 0, 1);
+        k.patch(0, 0, 4.6, 0, MUD).set(0, 1, 0, "cobblestone");
+        String[] of = {"andesite", "light_gray_concrete_powder", "tuff", "smooth_stone", "gray_concrete_powder", "diorite", "stone", "tuff", "andesite", "light_gray_concrete_powder", "smooth_stone", "diorite"};
+        Model m = at(k, 0, 1, 0, 0, 1.2);
         for (int j = 0; j < 12; j++) {
-            double s = 1 - p[j][1] * 0.1;
-            for (int q = 0; q < 2; q++) m.box(p[j][0], 0.66 + p[j][1], p[j][2], (1.75 - q * 0.3) * s, (1 + q * 0.24) * s, (1.5 - q * 0.26) * s, j * 41, j * 3 % 8, j * 5 % 9, of[j]);
+            boolean low = j < 6, mid = j < 11;
+            double a = low ? j * 1.047 + 0.3 : (j - 6) * 1.257, r = low ? 2.05 : mid ? 1.22 : 0, y = low ? 0.6 : mid ? 1.75 : 2.85, s = low ? 1 : mid ? 0.88 : 1.05;
+            Model b = m.part(Math.cos(a) * r, y, Math.sin(a) * r, j * 41, j * 3 % 8 - 3, j * 5 % 9 - 4, s);
+            // Rounded, as a river leaves them, and with the line that it left on each.
+            b.box(0, 0, 0, 1.6, 0.82, 1.2, of[j]).box(0, 0, 0, 1.25, 1.12, 0.95, of[j]).box(0, 0, 0, 1.3, 0.8, 1.45, of[j]).box(0, 0.16, 0, 1.64, 0.1, 1.24, "white_concrete").box(0, 0.16, 0, 1.34, 0.1, 1.49, "white_concrete");
         }
     }
 
     /** The river kept one. */
     static void oneSandal(Kit k) {
-        k.patch(0, 0, 5, 0, MUD).patch(0, 1, 3, 0, "water").patch(0, 1, 2.4, -1, "gravel").ball(0, 0, -2, 2.4, 1.8, 1.4, "cobblestone|" + STONE);
-        // Stood up to dry against a stone: the sole's to the rock, and the straps are to you.
-        Model m = new Model(k, 0.2, 1, -0.2, 10, -22, 0, 1);
-        m.box(0, 0.7, 0, 1.4, 1.4, 0.26, "brown_terracotta").box(0.08, 2.1, 0, 1.15, 1.6, 0.26, "brown_terracotta").box(0, 3.4, 0, 1.6, 1.3, 0.26, "brown_terracotta").box(-0.05, 4.1, 0, 1.2, 0.5, 0.26, "brown_terracotta").box(0, 2, 0.16, 0.9, 3.4, 0.1, "orange_terracotta");
-        for (int s = -1; s <= 1; s += 2) m.line(0.26, 0.26, "red_wool", 0, 3.7, 0.2, s * 0.5, 3.1, 0.75, s * 0.75, 2.3, 0.2).rod(s * 0.7, 1.3, 0.1, s * 0.5, 1.2, 0.95, 0.24, "red_wool");
-        m.rod(-0.55, 1.2, 0.95, 0.55, 1.2, 0.95, 0.24, "red_wool").box(0, 1.2, 1.1, 0.34, 0.34, 0.1, GOLD).line(0.14, 0.14, "red_wool", 0.6, 1.2, 0.95, 1.2, 0.8, 1, 1.4, 0.2, 1.2);
-        k.strew(5.4, 0.2, "dead_bush");
+        k.patch(0, 0, 6, 0, MUD).ball(4, 0, -4, 1.8, 1.6, 1.4, "cobblestone|" + STONE);
+        for (int x = -7; x <= 7; x++) for (int z = -4; z <= 0; z++) if (Math.abs(z + 2 - Math.sin(x * 0.5)) < 1.9) k.set(x, 0, z, "water").set(x, -1, z, "gravel");
+        // Pulled half out of the water, and set down pointing the way that the river went.
+        Model m = new Model(k, -0.6, 1.1, 1.3, -72, 0, 5, 1.35);
+        String sole = "stripped_birch_wood", strap = "red_wool";
+        m.box(0, 0.12, 1.05, 1.36, 0.24, 1.2, sole).box(0, 0.12, 1.7, 1, 0.24, 0.4, sole).box(0.06, 0.12, 0.1, 1.05, 0.24, 1.2, sole).box(0, 0.12, -0.9, 1.15, 0.24, 1.2, sole).box(0, 0.12, -1.55, 0.85, 0.24, 0.3, sole);
+        m.box(0, -0.04, 1.05, 1.46, 0.12, 1.3, "brown_terracotta").box(0.06, -0.04, 0.1, 1.15, 0.12, 1.2, "brown_terracotta").box(0, -0.04, -0.9, 1.25, 0.12, 1.4, "brown_terracotta").box(0, 0.25, -0.9, 0.7, 0.03, 0.8, "orange_terracotta").box(0, 0.25, 1.05, 0.9, 0.03, 0.9, "orange_terracotta");
+        m.line(0.2, 0.2, strap, -0.64, 0.2, 0.75, -0.5, 0.75, 0.75, 0, 1, 0.75, 0.5, 0.75, 0.75, 0.64, 0.2, 0.75).line(0.2, 0.2, strap, 0, 1, 0.75, 0, 0.75, 1.3, 0, 0.2, 1.5);
+        m.line(0.2, 0.2, strap, -0.52, 0.2, -0.6, -0.5, 1, -0.7, -0.4, 1.35, -1.1, 0, 1.4, -1.45, 0.4, 1.35, -1.1, 0.5, 1, -0.7, 0.52, 0.2, -0.6).line(0.16, 0.16, strap, 0, 1, 0.75, 0, 1.25, 0.1, -0.45, 1.15, -0.6).box(0, 1.06, 0.75, 0.34, 0.2, 0.34, GOLD);
+        // Two feet came down to the edge.
+        for (int j = 0; j < 7; j++) {
+            Model p = new Model(k, 1.9 + j * 0.32 + (j % 2) * 0.9, 1.03, 1.6 + j * 0.72, 158, 0, 0, 0.8);
+            p.box(0, 0, 0.3, 0.5, 0.05, 0.6, "brown_concrete_powder").box(0, 0, -0.4, 0.4, 0.05, 0.4, "brown_concrete_powder");
+        }
+        k.strew(6.4, 0.12, "dead_bush");
     }
 
     /** Every colour there is, and torn, and brought home to be recognised. */

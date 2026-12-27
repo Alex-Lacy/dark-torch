@@ -21,7 +21,9 @@ final class ChesedSights {
         k.col(-4, -2, 1, 7, LOG).set(-4, 0, -2, BRICK);
         m.rod(-4, 7.4, -2.6, 0.2, 6.3, 0.2, 0.9, WOOD).rod(-4, 7.7, -2.6, 0.24, 6.6, 0.22, 0.6, "light_blue_concrete");
         for (int j = 0; j < 4; j++) m.box(0.4, 5.9 - j * 0.6, 0.3, 0.2, 0.36, 0.2, 45, 0, 0, "light_blue_concrete");
-        m.rod(1.4, 4, 0.7, 2.5, 5, 1.2, 0.18, IRON).box(1.2, 3.8, 0.6, 0.8, 0.5, 0.8, IRON);
+        Model ladle = m.part(1.2, 2.2, 2.2, 28, 0, 8, 1);
+        ladle.hoop(0, 0, 0, 0.6, 0, 360, 10, 0.14, 0.5, IRON).box(0, -0.3, 0, 0.9, 0.2, 0.9, IRON).box(0, 0.1, 0, 0.8, 0.06, 0.8, "black_concrete").rod(0.5, 0.1, 0, 0.7, 2.7, 0, 0.2, IRON).rod(0.7, 2.6, 0, 0.45, 3, 0, 0.18, IRON);
+        m.line(0.1, 0.1, "brown_wool", 1.75, 5.05, 1.9, 1.5, 4.1, 2.2, 0.8, 3.8, 2.1, 0.4, 3.6, 2);
         k.set(3, 1, 1, BRICK).set(3, 1, 2, "mercystone_brick_stairs[facing=north]");
     }
 
@@ -60,9 +62,11 @@ final class ChesedSights {
             // Broken open towards you, so that you can see who it is.
             if (r < 2.9 && (r > 1.6 || y > 7) && !(z > 0 && Math.abs(x) < 2 && y > 2 && y < 8)) k.set(x, y, z, "ice");
         }
-        Model m = new Model(k, 0, 1, 0, 0, 4, 0, 5.6);
+        Model m = new Model(k, 0, 1, 0, 38, 6, 0, 5.6);
         Model.robed(m, "brown_terracotta", BROWN, "white_terracotta");
-        m.rod(0.18, 0.64, 0, 0.3, 0.5, 0.24, 0.11, "brown_terracotta").rod(0.32, 0, 0.26, 0.29, 0.95, 0.22, 0.045, "dark_oak_wood").box(-0.02, 0.56, -0.2, 0.28, 0.3, 0.16, "orange_terracotta").box(0, 0.74, -0.2, 0.36, 0.09, 0.14, RED);
+        // In the middle of a step: one foot out in front, and the other just leaving the ground.
+        m.rod(-0.09, 0.3, 0.05, -0.11, 0.06, 0.4, 0.15, "brown_terracotta").box(-0.11, 0.03, 0.46, 0.13, 0.07, 0.22, "dark_oak_wood").rod(0.09, 0.3, -0.05, 0.11, 0.12, -0.36, 0.15, "brown_terracotta").box(0.11, 0.09, -0.42, 0.13, 0.07, 0.2, 0, 50, 0, "dark_oak_wood");
+        m.rod(-0.18, 0.64, 0, -0.27, 0.44, -0.24, 0.11, "brown_terracotta").box(-0.28, 0.41, -0.28, 0.08, 0.08, 0.08, "white_terracotta").rod(0.18, 0.64, 0, 0.3, 0.5, 0.24, 0.11, "brown_terracotta").rod(0.32, 0, 0.26, 0.29, 0.95, 0.22, 0.045, "dark_oak_wood").box(-0.02, 0.56, -0.2, 0.28, 0.3, 0.16, "orange_terracotta").box(0, 0.74, -0.2, 0.36, 0.09, 0.14, RED);
         k.set(0, 5, 0, "minecraft:light[level=12]").set(3, 1, 1, "packed_ice").set(-3, 1, -1, "packed_ice").set(-3, 2, -1, "ice");
     }
 
@@ -158,12 +162,12 @@ final class ChesedSights {
     static void almsBowls(Kit k) {
         k.box(-6, 0, -1, 6, 0, 3, MARBLE).box(-6, 1, -1, 6, 1, 0, "palace_marble_slab[type=top]");
         for (int j = 0; j < 5; j++) {
-            Model m = new Model(k, -5 + j * 2.5, 2, -0.5, 0, 0, 0, 1);
+            Model m = new Model(k, -5 + j * 2.5, 2.15, j == 4 ? 0.3 : -0.5, 0, 24, 0, 1.1);
             m.hoop(0, 0.7, 0, 0.88, 0, 360, 10, 0.18, 0.5, OAK).hoop(0, 0.32, 0, 0.62, 0, 360, 8, 0.4, 0.34, OAK).box(0, 0.12, 0, 0.9, 0.2, 0.9, OAK);
-            if (j == 4) m.box(0.1, 0.5, 0.1, 0.4, 0.1, 0.4, 20, 0, 0, GOLD);
+            for (int q = 0; q < 2; q++) m.box(0, 0.24, 0, 0.9, 0.06, 0.9, q * 45, 0, 0, "brown_concrete");
         }
         // Whose they were.
-        Model.kneeling(new Model(k, 0, 1, 2.3, 180, 0, 0, 3.4), 24, "gray_wool", "white_terracotta", "gray_wool");
+        Model.kneeling(new Model(k, 0, 1, 2.3, 180, 0, 0, 3.4), 24, "brown_wool", "white_terracotta", "light_gray_wool");
         k.set(3, 1, 3, "light_blue_candle[candles=2,lit=true]");
     }
 
@@ -179,14 +183,16 @@ final class ChesedSights {
         for (int j = 0; j < 8; j++) m.box(Math.cos(j * Math.PI / 4) * 1.05, 9, Math.sin(j * Math.PI / 4) * 1.05, 0.4, j % 2 == 0 ? 1.3 : 0.8, 0.4, -45 * j, 0, 0, GOLD);
         // Sword, with its point down in front of him.
         Model.sword(m.part(0.4, -0.2, 1.75, 0, 0, 0, 6), p, GOLD, s);
-        for (int j = 0; j < 5; j++) m.box(-0.8 + j * 0.4, 7.2 - j % 2 * 0.4, 0.93, 0.12, 1, 0.06, 0, 0, 0, "light_blue_terracotta");
+        for (int j = 0; j < 5; j++) m.box(-0.8 + j * 0.4, 7.2 - j % 2 * 0.4, 0.93, 0.12, 1, 0.06, 0, 0, 0, "light_blue_terracotta").box(-0.9 + j * 0.45, 4.9 - j % 2 * 0.5, 1.02, 0.14, 2.4 + j % 2, 0.08, "light_blue_terracotta");
+        // One cheek of it is nearly gone.
+        m.box(0.7, 7.1, 0.7, 0.6, 1.2, 0.6, 45, 0, 0, s).box(-0.45, 7.45, 0.92, 0.36, 0.16, 0.06, s).box(0.35, 7.4, 0.92, 0.3, 0.12, 0.06, s);
     }
 
     /** A loaf on one side. On the other, nothing, and it's the lower. */
     static void loafScale(Kit k) {
         k.disc(0, 0, 4, 0, MARBLE).disc(0, 0, 1.4, 1, BRICK);
         Model m = new Model(k, 0, 2, 0, 0, 0, 0, 1.35);
-        double[] at = Model.scales(m, 4.6, -11, OAK, GOLD);
+        double[] at = Model.scales(m, 4.6, -21, OAK, GOLD);
         for (int j = 0; j < 3; j++) m.box(at[2] - 0.02 * j, at[3] + 0.4 - j * 0.06, 0, 1.5 - j * 0.14, 0.62 + j * 0.05, 0.9 - j * 0.2, 0, 0, 0, "orange_terracotta");
         for (int j = -1; j <= 1; j++) m.box(at[2] + j * 0.4, at[3] + 0.74, 0, 0.1, 0.06, 0.66, 24, 0, 0, "white_terracotta");
         k.set(-3, 1, 2, "light_blue_candle[candles=2,lit=true]").set(0, 3, 3, GLOW);
@@ -257,7 +263,15 @@ final class ChesedSights {
         k.bar(0, 5, 3, 0, 8, 4, 0.9, leaf).bar(0, 8, 4, 0, 10, 3, 0.8, leaf).bar(0, 10, 3, 0, 11, 5, 0.8, leaf);
         k.loose(0, 11.4, 6.2, "orange_concrete", 0, 18, 0, 0.7, 0.5, 1.6).loose(0, 12, 5.4, "black_concrete", 0, 0, 0, 1.8, 0.3, 0.3).loose(-0.9, 11.7, 4.9, "black_concrete", 0, 0, 0, 0.24, 0.4, 0.4).loose(0.9, 11.7, 4.9, "black_concrete", 0, 0, 0, 0.24, 0.4, 0.4);
         k.ball(-5, 1, 0, 1, 0.9, 2.6, leaf + "|" + leaf + "|").col(0, 0, 1, 3, LOG).strew(6.5, 0.12, "leaf_litter");
-        Model s = new Model(k, 4.4, 1.1, 3.4, 30, 84, 0, 1);
+        // Everything that nobody has cut since.
+        double[][] shoot = {{-1.6, 5, 1, -4, 8.4, 2}, {-0.8, 5.6, -1, -1.6, 9.4, -2}, {0.6, 5.6, -3, 1.6, 9, -4.6}, {-2, 4.4, -2, -4.6, 6.6, -3.6}, {1.6, 6, 1.4, 3.6, 9, 2.6}, {0.6, 9, 4, 2.6, 10.6, 3.4}, {-0.6, 8, 4, -2.8, 9, 4.4}, {2.4, 5, -2, 5, 7.4, -3}};
+        for (double[] v : shoot) {
+            for (int j = 0; j < 5; j++) k.loose(v[0] + (v[3] - v[0]) * j / 4, v[1] + (v[4] - v[1]) * j / 4, v[2] + (v[5] - v[2]) * j / 4, leaf, j * 30, j * 20, 15, 1.1 - j * 0.15, 1.1 - j * 0.1, 1.1 - j * 0.15);
+        }
+        // The wire that the wing came off.
+        Model wire = new Model(k, -2.4, 4, 0, 0, 0, 0, 1);
+        for (int j = 0; j < 3; j++) wire.line(0.13, 0.13, IRON, 0, 0.4, j * 1.1 - 1.4, -1.1, 0.9, j * 1.3 - 1.6, -2, 0.1, j * 1.5 - 1.8, -2.2, -0.9, j * 1.5 - 1.8);
+        Model s = new Model(k, -3.4, 1.1, 4, 60, 84, 0, 1.2);
         for (int side = -1; side <= 1; side += 2) s.rod(side * 0.5, 0, 0, side * -0.4, 2.6, 0, 0.26, IRON).rod(side * 0.4, -0.2, 0, side * 0.8, -1.2, 0, 0.22, "red_concrete").rod(side * 0.8, -1.2, 0, side * 0.3, -1.5, 0, 0.22, "red_concrete");
     }
 
@@ -276,9 +290,9 @@ final class ChesedSights {
 
     /** It isn't theirs any more. It's for whoever is coldest. */
     static void coatCairn(Kit k) {
-        k.patch(0, 0, 5.4, 0, SNOW).ball(0, 0, 0, 3.4, 2.6, 3, "cobblestone|mercystone|stone").col(0, 0, 3, 8, LOG).box(-1, 8, 0, 1, 8, 0, "mercywood_log[axis=x]");
-        Model c = new Model(k, 0, 8.2, 0.6, 0, 0, 0, 1.3);
+        k.patch(0, 0, 5.4, 0, SNOW).ball(0, 0, 0, 3.4, 8, 3, "cobblestone|mercystone|stone").ball(0, 0, 0, 4, 2.4, 3.6, "cobblestone|stone|andesite");
+        Model c = new Model(k, 0, 7.4, 1.9, 0, -14, 0, 1.2);
         Model.coat(c, BLUE, WHITE, GOLD);
-        k.loose(0, 9.4, 0, BROWN, 0, 0, 0, 1.5, 0.9, 1.5).loose(0, 9, 0, WHITE, 0, 0, 0, 1.7, 0.4, 1.7).set(-2, 1, 3, "light_blue_candle[candles=2,lit=true]").set(0, 5, 3, GLOW);
+        k.loose(0.1, 8.4, 0.1, "stone", 20, 0, 4, 2.3, 0.9, 1.9).loose(-0.1, 9.1, 0, "cobblestone", 50, 0, -6, 1.5, 0.7, 1.3).loose(0.1, 9.7, 0, "andesite", 10, 0, 5, 0.9, 0.5, 0.8).set(-2, 1, 4, "light_blue_candle[candles=2,lit=true]").set(0, 5, 3, GLOW);
     }
 }

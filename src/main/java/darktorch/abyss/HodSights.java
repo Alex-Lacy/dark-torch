@@ -27,7 +27,10 @@ final class HodSights {
     static void rattlingBook(Kit k) {
         k.set(0, 1, 0, "lead_sheet");
         Model m = new Model(k, 0, 2.35, 0, 16, 10, 9, 1);
-        m.box(0, 0, 0, 1.5, 0.12, 1.9, "red_terracotta").box(0, 0.25, 0, 1.36, 0.4, 1.74, CREAM).box(0, 0.52, 0, 1.5, 0.12, 1.9, 0, 6, 0, "red_terracotta").box(-0.72, 0.26, 0, 0.12, 0.62, 1.9, "red_terracotta").box(0, 0.6, 0, 0.5, 0.05, 0.5, 45, 6, 0, GOLD);
+        m.box(0, 0, 0, 1.5, 0.12, 1.9, "red_terracotta").box(0, 0.25, 0, 1.36, 0.4, 1.74, CREAM).box(-0.72, 0.26, 0, 0.12, 0.62, 1.9, "red_terracotta");
+        // The cover is up as far as the chain lets it, and the pages with it.
+        for (int j = 0; j < 4; j++) m.part(-0.7, 0.46, 0, 0, 0, 6 + j * 7, 1).box(0.68, 0, 0, 1.34, 0.03, 1.7, CREAM);
+        m.part(-0.72, 0.52, 0, 0, 0, 34, 1).box(0.75, 0, 0, 1.5, 0.12, 1.9, "red_terracotta").box(0.75, 0.08, 0, 0.5, 0.05, 0.5, 45, 0, 0, GOLD);
         for (int s = -1; s <= 1; s += 2) Model.chain(at(k, 0, 1, 0, 0, 1), 0.24, IRON, null, -1, s * 1.4, 0, 0.5, s * 0.9, 1.4, 0.3, s * 0.2, 2.1, 0.1, 0, 2.1, 0);
     }
 
@@ -43,9 +46,9 @@ final class HodSights {
     static void spectacles(Kit k) {
         HodFinds.desk(k, -2, 0);
         Model.openBook(at(k, -0.5, 2, 0.05, 8, 1.7), "blue_terracotta", WHITE, "gray_concrete");
-        Model m = new Model(k, -0.45, 2.42, 0.1, 8, -28, 0, 1);
+        Model m = new Model(k, -0.45, 2.36, 0.3, 8, -76, 0, 1);
         for (int s = -1; s <= 1; s += 2) m.part(s * 0.42, 0.36, 0, 0, 90, 0, 1).hoop(0, 0, 0, 0.33, 0, 360, 10, 0.08, 0.08, GOLD);
-        for (int s = -1; s <= 1; s += 2) m.box(s * 0.42, 0.36, 0, 0.5, 0.5, 0.02, "light_blue_stained_glass").rod(s * 0.76, 0.42, 0, s * 0.7, 0.4, -0.8, 0.07, GOLD);
+        for (int s = -1; s <= 1; s += 2) m.box(s * 0.42, 0.36, 0, 0.5, 0.5, 0.02, "light_blue_stained_glass").rod(s * 0.78, 0.42, 0.05, s * -0.5, 0.36 + s * 0.12, 0.1, 0.07, GOLD);
         m.rod(-0.12, 0.42, 0, 0.12, 0.42, 0, 0.08, GOLD);
     }
 
@@ -101,13 +104,21 @@ final class HodSights {
     /** The other half's in the next section, and they've written about it. */
     static void halfGlobe(Kit k) {
         k.set(0, 1, 0, POST);
-        Model m = at(k, 0, 2, 0, 0, 1);
-        m.rod(0, 0, 0, 0, 0.4, 0, 0.24, GOLD).part(0, 1.35, 0, 0, 90, 0, 1).hoop(0, 0, 0, 1.12, 0, 360, 14, 0.12, 0.2, GOLD);
-        // Cut flat across, and hollow.
-        double[] r = {0.42, 0.74, 0.92, 0.98};
-        for (int j = 0; j < 4; j++) for (int q = 0; q < 2; q++) m.box(0, 0.5 + j * 0.24, 0, r[j] * 1.84, 0.25, r[j] * 1.84, q * 45, 0, 0, "blue_terracotta");
-        for (int q = 0; q < 2; q++) m.box(0, 1.36, 0, 1.6, 0.04, 1.6, q * 45, 0, 0, WOOD);
-        for (int j = 0; j < 5; j++) m.box(Math.cos(j * 1.3) * 0.86, 0.95 + j % 2 * 0.2, Math.sin(j * 1.3) * 0.86, 0.2, 0.34, 0.6, -Math.toDegrees(j * 1.3), 0, 0, j % 2 == 0 ? "lime_terracotta" : "yellow_terracotta");
+        Model m = at(k, 0, 2, 0, -24, 1.15);
+        m.box(0, 0.06, 0, 1, 0.12, 1, GOLD).rod(0, 0, 0, 0, 0.5, 0, 0.2, GOLD);
+        // The ring and the pin are for a whole one.
+        Model g = m.part(0, 1.6, 0, 0, 0, 23, 1);
+        g.part(0, 0, 0, 0, 0, 90, 1).hoop(0, 0, 0, 1.28, 0, 360, 18, 0.13, 0.2, GOLD);
+        g.rod(0, -1.5, 0, 0, 1.5, 0, 0.12, GOLD).globe(0, 1.5, 0, 0.24, GOLD).globe(0, -1.5, 0, 0.24, GOLD);
+        double[] r = {1.08, 1.02, 0.88, 0.6};
+        for (int j = 0; j < 4; j++) for (int q = 0; q < 4; q++) g.box(0, 0, -0.16 - j * 0.24, r[j] * 1.96, r[j] * 0.82, 0.25, 0, 0, q * 45, "blue_concrete");
+        // Hollow, and nothing in it.
+        for (int q = 0; q < 4; q++) g.box(0, 0, -0.03, 1.7, 0.7, 0.03, 0, 0, q * 45, WOOD).box(0, 0, -0.01, 1.3, 0.54, 0.02, 0, 0, q * 45, BLACK);
+        double[][] land = {{0.95, 0.35, -0.2, 0.5, 0.6}, {0.88, -0.25, -0.4, 0.4, 0.5}, {0.55, 0.72, -0.4, 0.6, 0.35}, {0.6, 0.1, -0.75, 0.5, 0.7}, {-0.6, 0.5, -0.6, 0.6, 0.5}, {-0.9, -0.3, -0.3, 0.3, 0.7}, {0.2, -0.7, -0.6, 0.7, 0.3}};
+        for (double[] l : land) {
+            org.joml.Vector3f d = new org.joml.Vector3f((float) l[0], (float) l[1], (float) l[2]).normalize().mul(1.03f);
+            g.blade(d.x * 0.86, d.y * 0.86, d.z * 0.86, d.x * 1.04, d.y * 1.04, d.z * 1.04, l[3], l[4], 0, l[3] > 0.45 ? "lime_concrete" : "green_concrete");
+        }
     }
 
     static void backwardType(Kit k) {
@@ -117,9 +128,9 @@ final class HodSights {
         // Six blocks of type, each with half a letter on it, and one that has fallen out.
         for (int j = 0; j < 6; j++) if (j != 4) {
             double x = -1.6 + j * 0.64;
-            m.box(x, 0.36, 0, 0.56, 0.6, 1, IRON).box(x + (j % 2 == 0 ? 0.12 : -0.12), 0.68, 0, 0.1, 0.06, 0.7, BLACK).box(x, 0.68, j % 3 * 0.26 - 0.26, 0.34, 0.06, 0.1, BLACK);
+            m.box(x, 0.4, 0, 0.6, 0.7, 1, IRON).box(x + (j % 2 == 0 ? 0.12 : -0.12), 0.8, 0, 0.12, 0.12, 0.76, BLACK).box(x, 0.8, j % 3 * 0.26 - 0.26, 0.36, 0.12, 0.12, BLACK);
         }
-        at(k, 1.2, 1.3, 1.6, 30, 1).box(0, 0, 0, 0.56, 0.6, 1, 0, 90, 0, IRON).box(0.12, 0.02, 0.33, 0.1, 0.4, 0.06, BLACK);
+        at(k, 1.2, 1.3, 1.6, 30, 1).box(0, 0, 0, 0.56, 0.6, 1, 0, 90, 0, IRON).box(0.12, 0.02, 0.33, 0.1, 0.4, 0.06, BLACK).box(-0.1, -0.29, 0.75, 1, 0.02, 0.7, 15, 0, 0, BLACK);
     }
 
     /** White to move. White has been to move for some time. */
@@ -220,6 +231,7 @@ final class HodSights {
         Model m = at(k, -0.1, 2.03, 0.05, -12, 1);
         m.box(0, 0, 0, 1.3, 0.05, 1, WHITE);
         for (int j = 0; j < 4; j++) m.box(j == 3 ? -0.34 : -0.05, 0.04, -0.34 + j * 0.16, j == 3 ? 0.4 : 1, 0.02, 0.06, "gray_concrete");
+        m.line(0.05, 0.03, "blue_concrete", -0.14, 0.05, 0.14, 0.05, 0.05, 0.2, -0.1, 0.05, 0.32, -0.28, 0.05, 0.34);
         // The pen's where the words stop.
         Model.feather(new Model(k, -0.35, 2.1, 0.2, 20, -10, 30, 1.7), 0.24, 8, WHITE, "blue_concrete", CREAM);
         for (int q = 0; q < 2; q++) m.box(1.15, 0.25, -0.1, 0.5, 0.46, 0.5, q * 45, 0, 0, "blue_stained_glass").box(1.15, 0.52, -0.1, 0.34, 0.12, 0.34, q * 45, 0, 0, BLACK);

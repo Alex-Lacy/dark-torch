@@ -21,10 +21,10 @@ final class GardenSights {
     }
 
     static void halfBasket(Kit k) {
-        Model m = at(k, 0, 1, 0, 0, 1);
-        for (int j = 0; j < 5; j++) m.hoop(0, 0.18 + j * 0.3, 0, 1 + j * 0.09, j * 15, j * 15 + 360, 12, 0.24, 0.3, j % 2 == 0 ? STRAW : OAK);
-        m.part(0, 1.5, 0, 24, 90, 0, 1).hoop(0, 0, 0, 1.34, 180, 360, 10, 0.18, 0.3, OAK);
-        for (int j = 0; j < 9; j++) apple(m.part(Math.cos(j * 2.4) * (j == 8 ? 0 : 0.75), 1 + j / 8 * 0.3, Math.sin(j * 2.4) * (j == 8 ? 0 : 0.75), j * 50, 10, 0, 1), j % 4 == 3 ? "yellow_concrete" : RED);
+        Model m = new Model(k, 0, 1.3, -0.3, 0, 16, 0, 1);
+        for (int j = 0; j < 7; j++) m.hoop(0, 0.18 + j * 0.3, 0, 1 + j * 0.08, j * 15, j * 15 + 360, 12, 0.24, 0.3, j % 2 == 0 ? STRAW : OAK);
+        m.part(0, 2.1, 0, 24, 90, 0, 1).hoop(0, 0, 0, 1.45, 180, 360, 10, 0.18, 0.3, OAK);
+        for (int j = 0; j < 9; j++) apple(m.part(Math.cos(j * 2.4) * (j == 8 ? 0 : 0.75), 0.85, Math.sin(j * 2.4) * (j == 8 ? 0 : 0.75), j * 50, 10, 0, 1), j % 4 == 3 ? "yellow_concrete" : RED);
         apple(at(k, 1.9, 1.3, 0.8, 30, 1), RED);
         apple(at(k, 1.4, 1.3, 1.7, 80, 1), RED);
     }
@@ -84,14 +84,14 @@ final class GardenSights {
         for (int j = 0; j < 12; j++) m.box(Math.cos(j * 0.5236) * 1.15, 0.29, Math.sin(j * 0.5236) * 1.15, j % 3 == 0 ? 0.36 : 0.2, 0.06, 0.1, -j * 30, 0, 0, GOLD);
         // The shadow's straight up the middle.
         for (int j = 0; j < 6; j++) m.box(0, 0.36 + j * 0.2, 0.5 - j * 0.1, 0.12, 0.22, 1.2 - j * 0.2, GOLD);
-        m.box(0, 0.29, -0.6, 0.14, 0.05, 0.9, "gray_concrete");
+        m.box(0, 0.29, -0.65, 0.22, 0.05, 1.3, "black_concrete").box(0, 0.33, -1.4, 0.2, 0.1, 0.44, GOLD);
     }
 
     /** There's no need of it here. */
     static void unlitLamp(Kit k) {
         k.set(1, 1, 1, "lily_of_the_valley").set(-1, 1, 1, "lily_of_the_valley").set(0, 1, 0, CUT).col(0, 0, 2, 3, "olive_fence");
         Model m = at(k, 0, 4, 0, 0, 1);
-        m.box(0, 0.1, 0, 1.3, 0.2, 1.3, GOLD).box(0, 0.95, 0, 0.95, 1.5, 0.95, "glass").box(0, 1.8, 0, 1.5, 0.2, 1.5, GOLD).box(0, 2, 0, 0.9, 0.3, 0.9, GOLD).globe(0, 2.3, 0, 0.36, GOLD).rod(0, 0.2, 0, 0, 0.8, 0, 0.26, WHITE).rod(0, 0.8, 0, 0, 1, 0, 0.06, "black_concrete");
+        m.box(0, 0.1, 0, 1.3, 0.2, 1.3, GOLD).box(-0.5, 0.95, 0, 0.05, 1.5, 0.95, "glass").box(0.5, 0.95, 0, 0.05, 1.5, 0.95, "glass").box(0, 0.95, -0.5, 0.95, 1.5, 0.05, "glass").box(0.95, 0.95, 0.85, 0.95, 1.4, 0.05, -40, 0, 0, "glass").box(0, 1.8, 0, 1.5, 0.2, 1.5, GOLD).box(0, 2, 0, 0.9, 0.3, 0.9, GOLD).globe(0, 2.3, 0, 0.36, GOLD).rod(0, 0.2, 0, 0, 0.95, 0, 0.36, WHITE).rod(0, 0.9, 0, 0.05, 1.15, 0, 0.09, "black_concrete").rod(0.05, 1.13, 0, 0.18, 1.25, 0, 0.08, "black_concrete");
         for (int j = 0; j < 4; j++) m.rod(j % 2 * 1.1 - 0.55, 0.2, j / 2 * 1.1 - 0.55, j % 2 * 1.1 - 0.55, 1.8, j / 2 * 1.1 - 0.55, 0.13, GOLD);
         // Something has climbed up to see.
         for (int j = 0; j < 9; j++) m.box(Math.cos(j * 1.1) * 0.3, -2.8 + j * 0.36, Math.sin(j * 1.1) * 0.3 + 0.1, 0.32, 0.3, 0.32, j * 40, 0, 30, j % 3 == 2 ? "white_concrete" : LEAF);
