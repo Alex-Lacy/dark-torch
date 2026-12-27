@@ -64,7 +64,7 @@ final class AstrologerBody {
     static void prop(Rig r, FightRenderers.PropState s) {
         s.lightCoords = DragonBody.lit(s.lightCoords, 9);
         switch (s.kind) {
-            case "star" -> star(r, s);
+            case "star" -> star(r, s, 1);
             case "brow" -> gem(r, 0.32, s.age, 0xFFFFF2C0);
             case "cup" -> {
                 r.stand("chiseled_copper", 0.7, 0.14, 0.7).push().move(0, 0.14, 0).stand("copper_block", 0.2, 0.7, 0.2).move(0, 0.6, 0).stand("exposed_copper", 0.8, 0.3, 0.8);
@@ -91,7 +91,7 @@ final class AstrologerBody {
                 for (int k = 0; k < 36; k++) {
                     double g = Math.toRadians(k / 3 * 30 + 15), out = 5.5 + 3.4 * (k % 3), x = Math.cos(g) * out, z = Math.sin(g) * out, dx = s.tied.x - x, dz = s.tied.z - z;
                     float by = (float) (lean * 62 + 2.5 * lean * Mth.sin(s.age * 0.9f + k * 2));
-                    r.push().move(x, 0, z).turn((float) Math.toDegrees(Math.atan2(dx, dz))).nod(by).box(TRIM, -0.05, 0, -0.05, 0.05, 0.5, 0.05).box(TRIM, -0.1, 0.5, -0.1, 0.1, 0.68, 0.1).pop();
+                    r.push().move(x, 0, z).turn((float) Math.toDegrees(Math.atan2(dx, dz))).nod(by).box("copper_block", -0.06, 0, -0.06, 0.06, 0.06, 0.06).box(TRIM, -0.025, 0.06, -0.025, 0.025, 0.46, 0.025).move(0, 0.52, 0).turn(45).box(TRIM, -0.055, -0.055, -0.055, 0.055, 0.055, 0.055).pop();
                 }
             }
             case "bar" -> {
@@ -116,24 +116,32 @@ final class AstrologerBody {
     }
 
     private static void gem(Rig r, double w, float age, int colour) {
-        double y = Math.max(0.4, w / 2);
-        r.bright(true).tint(colour).push().move(0, y, 0).turn(age * 2).round(GLOW, w * 0.62, w * 0.62, w * 0.62).turn(45).round(GLOW, w * 0.62, w * 0.62, w * 0.62).nod(45).round(GLOW, w * 0.55, w * 0.55, w * 0.55).pop();
-        r.tint(colour & 0xFFFFFF | 0x48000000).push().move(0, y, 0).turn(-age).round(GLOW, w * 1.35, w * 1.35, w * 1.35).pop().plain();
+        gem(r, w, age, colour, true);
     }
 
-    private static void star(Rig r, FightRenderers.PropState s) {
+    private static void gem(Rig r, double w, float age, int colour, boolean haze) {
+        double y = Math.max(0.4, w / 2);
+        r.bright(true).tint(colour).push().move(0, y, 0).turn(age * 2).round(GLOW, w * 0.62, w * 0.62, w * 0.62).turn(45).round(GLOW, w * 0.62, w * 0.62, w * 0.62).nod(45).round(GLOW, w * 0.55, w * 0.55, w * 0.55).pop();
+        if (haze) r.tint(colour & 0xFFFFFF | 0x48000000).push().move(0, y, 0).turn(-age).round(GLOW, w * 1.35, w * 1.35, w * 1.35).pop();
+        r.plain();
+    }
+
+    static void star(Rig r, FightRenderers.PropState s, float size) {
         int is = s.state & 7;
         double up = (s.state >> 3) / 4.0;
         // What it hangs by, and its glass.
         if (is < 4 && up > 5) r.box("copper_block", -0.03, 0.9, -0.03, 0.03, 2.6, 0.03);
+        r.push().move(0, 0.4, 0).size(size, size, size).move(0, -0.4, 0);
         for (int k = 0; k < 4; k++) r.push().move(0, 0.4, 0).turn(k * 90 + 45).box(TRIM, 0.5, -0.45, -0.03, 0.56, 0.45, 0.03).pop();
         r.box(TRIM, -0.3, 0.86, -0.3, 0.3, 0.92, 0.3).box(TRIM, -0.3, -0.1, -0.3, 0.3, -0.04, 0.3);
         if (is == 2) r.push().move(0, 0.4, 0).round(BURNT, 0.4, 0.4, 0.4).pop();
         else {
-            float beat = is == 3 ? 1.35f : is == 1 ? 0.8f : 1 + 0.06f * Mth.sin(s.age * 0.13f + (float) up);
-            gem(r, 0.95 * beat, s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8);
+            gem(r, 0.95 * (is == 3 ? 1.35f : is == 1 ? 0.8f : 1 + 0.06f * Mth.sin(s.age * 0.13f + (float) up)), s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8, size == 1);
+        }
+        r.pop();
+        if (is != 2) {
             // Its stud in the chart, right under it.
-            if (up > 1) {
+            if (up > 1 && size == 1) {
                 int a = is == 3 ? 230 : is == 1 ? 200 : 120;
                 r.bright(true).tint(a << 24 | (is == 1 ? 0xFFC070 : 0xE8F0FF)).push().move(0, -up + 0.03, 0).turn(45);
                 double w = is == 3 ? 0.55 : 0.36;
