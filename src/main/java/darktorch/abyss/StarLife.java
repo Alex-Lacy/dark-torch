@@ -45,6 +45,9 @@ public final class StarLife {
     public static final int BLOWN = 40;
     /** The three parts of the collapse: its surface falls in, a core burns alone, and everything stops. */
     public static final int FALLS = 80, CORE = 160;
+    /** For how long a neutron star is failing before it goes out, and how big the cinder has grown when it catches fire. */
+    public static final int FAILS = 2400;
+    private static final double SEED = 1.4;
 
     /** Where a star is in its life: which stage, how many ticks into it, and how much of it is gone, 0 to 1. */
     public record Now(Stage stage, double in, double part) {
@@ -80,6 +83,11 @@ public final class StarLife {
         return a + (b - a) * t;
     }
 
+    /** How far a neutron star is on its way out, 0 to 1. */
+    public static double failing(Now n) {
+        return n.is(Stage.NEUTRON) ? Math.clamp((n.in - Stage.NEUTRON.length + FAILS) / FAILS, 0, 1) : 0;
+    }
+
     /** How big the body of it is. What's inside is swallowed. */
     public static double radius(AbyssMap.Star s, Now n) {
         return switch (n.stage) {
@@ -88,8 +96,8 @@ public final class StarLife {
             case GIANT -> GIANT;
             case COLLAPSE -> n.in < FALLS ? lerp(GIANT, 3, Math.pow(n.in / FALLS, 1.6)) : n.in < CORE ? lerp(3, 1.6, (n.in - FALLS) / (CORE - FALLS)) : Math.max(0.35, lerp(1.6, 0.35, (n.in - CORE) / 25));
             case NEUTRON -> 1;
-            case INERT -> 0.8;
-            case DUST -> n.part < 0.9 ? 0 : s.r() * ease((n.part - 0.9) * 10);
+            case INERT -> lerp(1, 0.8, ease(n.part * 4));
+            case DUST -> n.part < 0.9 ? lerp(0.8, SEED, ease(n.part / 0.9)) : lerp(SEED, s.r(), ease((n.part - 0.9) * 10));
         };
     }
 
@@ -130,8 +138,8 @@ public final class StarLife {
                 most = 12;
             }
             case NEUTRON -> {
-                full = DENSE;
-                far = GLIMMER;
+                full = DENSE * (1 - failing(n));
+                far = GLIMMER * (1 - failing(n));
             }
             case DUST -> {
                 double t = Math.max(0, (n.part - 0.9) * 10);

@@ -159,17 +159,8 @@ public final class StarSky {
                 double core = n.in() < StarLife.FALLS ? lerp(1, 3, n.in() / StarLife.FALLS) : r;
                 ball(p, core, 14, 24, time * 0.05, (i, j) -> 0.9 + 0.1 * Math.sin(i * 1.7 + j * 2.3 + time * 0.6), 0xFFFFFF);
             }
-            case NEUTRON -> ball(p, r, 12, 20, time * 0.35, (i, j) -> 1, 0xDCEBFF);
-            case INERT -> {
-                double left = Math.pow(1 - n.part(), 2);
-                ball(p, r, 9, 14, time * 0.02, (i, j) -> {
-                    double crack = unit(s.hash() + i * 31L + j, 3);
-                    return 0.05 + (crack > 0.7 ? 0.7 * left : 0.1 * left);
-                }, 0);
-            }
-            case DUST -> {
-                if (r > 0.05) ball(p, r, 18, 32, time * 0.004, (i, j) -> 0.45 + 0.4 * n.part() + 0.15 * Math.sin(i * 1.7 + j * 0.9 + time * 0.05), 0);
-            }
+            case NEUTRON -> ball(p, r, 12, 20, time * 0.004, (i, j) -> 1, mix(0xDCEBFF, 0xFFB452, StarLife.failing(n)));
+            case INERT, DUST -> cinder(p, s, r, n, time);
             default -> {}
         }
         return true;
@@ -183,11 +174,12 @@ public final class StarSky {
     /** A plain ball a little inside its body, which hides what's behind it when a pack is on. */
     static void under(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
         StarLife.Now n = StarLife.now(map, s, time);
-        if (n.is(Stage.COLLAPSE) || n.is(Stage.INERT) || n.is(Stage.DUST)) return;
+        if (n.is(Stage.COLLAPSE)) return;
+        boolean cinder = n.is(Stage.INERT) || n.is(Stage.DUST);
         Place p = Place.of(pose, out, x, y, z, veil);
         double r = StarLife.radius(s, n) * 0.97 * beat(n, time);
         if (p.veil < 0.99 || p.d < r + 1 || r / p.d < 0.004) return;
-        ball(p, r, 24, 48, 0, (i, j) -> 1, n.is(Stage.NEUTRON) ? 0xDCEBFF : n.is(Stage.STAR) ? 0xFFB040 : 0xD04A18);
+        ball(p, r, 24, 48, 0, (i, j) -> 1, cinder ? mix(0x1A0805, 0xFFB040, warmth(gathered(n))) : n.is(Stage.NEUTRON) ? mix(0xDCEBFF, 0xFFB452, StarLife.failing(n)) : n.is(Stage.STAR) ? 0xFFB040 : 0xD04A18);
     }
 
     private interface Heat {
@@ -212,6 +204,9 @@ public final class StarSky {
         double fine = Math.sin(i * 1.7 + j * 0.9 + time * 0.031) + Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
         double heat = 0.5 + 0.13 * wide + 0.09 * fine;
         heat = Math.floor(Math.clamp(heat, 0, 1) * 7) / 7;
+        // A star at rest has cells that churn each by itself, and hasn't begun to boil.
+        double rest = 0.5 + 0.25 * Math.sin(i * 1.7 + j * 0.9 + time * 0.031 + s.hash() % 7) + 0.25 * Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
+        heat = lerp(Math.floor(Math.clamp(rest, 0, 1) * 5) / 5, heat, part(red, 0, 0.15));
         double mid = round + spin;
         // How squarely this cell faces you.
         q = on(down, mid, 1);
@@ -225,7 +220,7 @@ public final class StarSky {
     /** From a small bright sun to a huge dull red one, that boils in great slow cells and is darker at its edge. */
     private static void giant(Place p, AbyssMap.Star s, double r, double old, double time) {
         double seen = r / Math.max(p.d, r);
-        int bands = (int) lerp(18, 54, part(seen * old, 0.02, 0.45)) / 3 * 3, around = bands * 2;
+        int bands = (int) lerp(18, 54, part(seen * old, 0.02, 0.45)) / 3 * 3, around = bands == 18 ? 32 : bands * 2;
         double red = part(old, 0, 0.6), spin = time * lerp(0.004, 0.0006, red);
         for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
             double down = Math.PI * (i + 0.5) / bands, round = Math.PI * 2 * (j + 0.5) / around;
@@ -237,9 +232,41 @@ public final class StarSky {
         }
     }
 
+    /** What's left of a neutron star: it cools until only its cracks glow, and is warmed again by the dust that falls on it, until it has a new star's skin. */
+    private static void cinder(Place p, AbyssMap.Star s, double r, StarLife.Now n, double time) {
+        double g = gathered(n), lit = caught(n), cool = part(g, 0, 0.16), warm = warmth(g), spin = time * 0.004;
+        int bands = 18, around = 32;
+        for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
+            double down = Math.PI * (i + 0.5) / bands, round = Math.PI * 2 * (j + 0.5) / around;
+            if (AbyssSky.behind(p.x, p.y, p.z, r * p.k, down, round + spin, 0.12)) continue;
+            // The cracks are the last to go cold and the first to glow again.
+            double crack = unit(s.hash() + i / 2 * 31L + j / 2, 3), own = crack > 0.72 ? 1 : 0.35 * crack;
+            double heat = Math.max(lerp(0.7, 0.05 + 0.32 * own * (1 - part(g, 0.1, 0.6)), Math.min(1, cool * (1.6 - own))), warm * (0.6 + 0.3 * own));
+            int c = mix(fire(heat), skin(p, s, i, j, bands, around, down, round, spin, r, 0, time), part(lit, 0, 0.35));
+            double a = Math.PI * 2 * j / around + spin, b = Math.PI * 2 * (j + 1) / around + spin, d0 = Math.PI * i / bands, d1 = Math.PI * (i + 1) / bands;
+            for (double[] v : new double[][] {on(d0, a, r), on(d0, b, r), on(d1, b, r), on(d1, a, r)}) p.at(v[0], v[1], v[2], c, 1);
+        }
+    }
+
+    /** How far what's left has come together, from the end of the neutron star, 0, to when it catches fire, 1. */
+    private static double gathered(StarLife.Now n) {
+        double whole = Stage.INERT.length + Stage.DUST.length * 0.9;
+        return Math.min(1, (n.is(Stage.DUST) ? Stage.INERT.length + n.in() : n.in()) / whole);
+    }
+
+    /** How far the dust that falls on it has warmed the cinder. */
+    private static double warmth(double g) {
+        return Math.pow(part(g, 0.35, 1), 1.2);
+    }
+
+    /** How long ago it caught, 0 to 1 by when it's a star. */
+    private static double caught(StarLife.Now n) {
+        return n.is(Stage.DUST) ? part(n.part(), 0.9, 1) : 0;
+    }
+
     /** Its skin, just as it was, breaks into plates, and they go in, one here and one there and then all of them, getting hotter as they fall. */
     private static void plates(Place p, AbyssMap.Star s, double in, double time) {
-        int bands = (int) lerp(18, 54, part(StarLife.GIANT / Math.max(p.d, StarLife.GIANT), 0.02, 0.45)) / 3 * 3, around = bands * 2;
+        int bands = (int) lerp(18, 54, part(StarLife.GIANT / Math.max(p.d, StarLife.GIANT), 0.02, 0.45)) / 3 * 3, around = bands == 18 ? 32 : bands * 2;
         double spin = time * 0.0006;
         // The far side first, for packs, which let it show through the near one.
         for (int side = 0; side < 2; side++) for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
@@ -286,11 +313,7 @@ public final class StarSky {
             }
             case COLLAPSE -> collapse(p, s, n.in(), r, least, time);
             case NEUTRON -> neutron(p, s, n, least, time);
-            case INERT -> {
-                p.halo(0, 0, 0, 5, 0xB04018, 0.35 * Math.pow(1 - n.part(), 2));
-                nebula(p, s, 0.1 * (1 - n.part()), 1, time);
-            }
-            case DUST -> dust(p, s, n, r, least, time);
+            case INERT, DUST -> gathering(p, s, n, r, least, time);
             default -> {}
         }
         return true;
@@ -389,24 +412,41 @@ public final class StarSky {
         double born = part(in, 100, 240);
         if (born <= 0) return;
         double[][] axes = axes(s.hash());
-        p.halo(0, 0, 0, Math.max(7, least * 3), 0x5A8CFF, 0.6 * born);
-        p.halo(0, 0, 0, Math.max(2.6, least * 1.8), 0xF0F6FF, born);
+        // Towards its end it slows, its light goes from blue to amber, and its beams draw in, gutter and go out.
+        double fails = StarLife.failing(n), since = fails * StarLife.FAILS, beams = born * Math.pow(1 - part(fails, 0.1, 0.92), 0.8);
+        if (fails > 0.3) beams *= 1 - part(fails, 0.3, 0.8) * (0.5 + 0.5 * Math.sin(time * 0.31) * Math.sin(time * 0.137 + 2));
+        p.halo(0, 0, 0, Math.max(7, least * 3 * (1 - fails)), mix(0x5A8CFF, 0xD06A28, fails), born * lerp(0.6, 0.4, fails));
+        p.halo(0, 0, 0, Math.max(2.6, least * 1.8 * (1 - fails)), mix(0xF0F6FF, 0xFFB868, fails), born * lerp(1, 0.55, fails));
         // Two beams, set off from what it turns round, sweeping once in three seconds or so.
-        double turn = time * 0.11, off = 0.55;
+        double turn = (time - since) * 0.11 + 0.11 * since * (1 - 0.46 * fails), off = 0.55;
         for (int side = -1; side <= 1; side += 2) {
             double[] way = on(axes, Math.cos(turn) * Math.sin(off) * side, Math.sin(turn) * Math.sin(off) * side, Math.cos(off) * side);
-            double l = 70, near = 6;
+            double l = lerp(70, 16, fails), near = lerp(6, 3, fails);
+            if (beams <= 0.004) break;
             double[] a = {way[0] * 0.8, way[1] * 0.8, way[2] * 0.8}, b = {way[0] * near, way[1] * near, way[2] * near}, c = {way[0] * l, way[1] * l, way[2] * l};
-            p.beam(a, b, 0.4, 1.4, 0xF4F8FF, born, 0.8 * born);
-            p.beam(b, c, 1.4, 9, 0xC0D8FF, 0.8 * born, 0);
-            p.beam(a, b, 0.8, 3, 0x4878FF, 0.6 * born, 0.45 * born);
-            p.beam(b, c, 3, 20, 0x3058E0, 0.45 * born, 0);
+            p.beam(a, b, 0.4, 1.4, 0xF4F8FF, beams, 0.8 * beams);
+            p.beam(b, c, 1.4, 9, mix(0xC0D8FF, 0xFFD0A0, fails), 0.8 * beams, 0);
+            p.beam(a, b, 0.8, 3, mix(0x4878FF, 0xE06A30, fails), 0.6 * beams, 0.45 * beams);
+            p.beam(b, c, 3, 20, mix(0x3058E0, 0xA04018, fails), 0.45 * beams, 0);
         }
-        // What it has caught, going round it, white-hot at the inside and dull red at the edge.
-        ring(p, axes, 2, 4.2, 0xF2F6FF, 0xFFD890, 0.95 * born, time * 0.3, 40);
-        ring(p, axes, 3.4, 9, 0xFFC070, 0x8A2010, 0.6 * born, time * 0.17, 48);
-        // And what's on its way, winding in from as far as it pulls: anyone can see where that begins.
+        disc(p, axes, born, fails, 0, 0, time);
+        falling(p, s, axes, born, time);
+    }
+
+    /** What it has caught, going round it: white-hot at the inside and dull red at the edge, and then cooling, spreading and turning to dust, which draws in and warms again round the new star. */
+    private static void disc(Place p, double[][] axes, double a, double fails, double g, double lit, double time) {
+        double wide = Math.sin(Math.PI * 0.5 * part(g, 0, 0.4)) * (1 - 0.72 * part(g, 0.45, 1)), cold = part(g, 0, 0.22), warm = Math.pow(part(g, 0.5, 1), 1.5) * (1 - lit), blown = 1 + 2.2 * lit, turn = time * 0.17;
+        ring(p, axes, 2, lerp(4.2, 5, cold), mix(mix(0xF2F6FF, 0xFFB868, fails), 0x9A5A34, cold), mix(mix(0xFFD890, 0xE07030, fails), 0x6A4430, cold), a * (0.95 - 0.25 * fails) * (1 - cold), time * 0.3, 40);
+        int in = mix(mix(mix(0xFFC070, 0xF08A40, fails), 0x927056, cold), 0xFFA850, warm), out = mix(mix(0x8A2010, 0x5E4636, cold), 0x9A3C14, warm);
+        ring(p, axes, lerp(3.4, 2.2, cold) * blown, lerp(9, 24, wide) * blown, in, out, a * lerp(0.6, 0.3, cold) * (1 + 0.9 * warm) * Math.pow(1 - lit, 1.5), turn, 48);
+    }
+
+    /** And what's on its way, winding in from as far as it pulls: anyone can see where that begins. */
+    private static void falling(Place p, AbyssMap.Star s, double[][] axes, double much, double time) {
         for (int k = 0; k < 110; k++) {
+            // As its pull goes there's less and less of it.
+            double born = part(much * 1.3 - 0.3 * unit(s.hash(), 1500 + k), 0, 1);
+            if (born <= 0) continue;
             double long_ = 150 + 90 * unit(s.hash(), 700 + k), t = (time / long_ + unit(s.hash(), 900 + k)) % 1;
             double[] last = null;
             double lift = (unit(s.hash(), 1100 + k) - 0.5) * 2;
@@ -462,14 +502,22 @@ public final class StarSky {
 
     private static final int[] GAS = {0x2A8C98, 0x8C3458, 0x5A4098, 0xB46428};
 
+    private static final int GASES = 34;
+
+    /** Where one cloud of gas hangs, and how big it is. */
+    private static double[] gas(long h, double spread, double time) {
+        double[] way = on(Math.acos(2 * unit(h, 1) - 1), unit(h, 2) * Math.PI * 2, 1);
+        double r = lerp(20, 58 + 60 * unit(h, 3), spread) * (1 + 0.03 * Math.sin(time * 0.003 + unit(h, 5) * 6));
+        return new double[] {way[0] * r, way[1] * r * 0.7, way[2] * r, lerp(12, 22 + 26 * unit(h, 4), spread)};
+    }
+
     /** The cloud the blast leaves, in the colours of its gases, that takes most of a neutron star's time to fade. */
     private static void nebula(Place p, AbyssMap.Star s, double a, double spread, double time) {
         if (a <= 0.004) return;
-        for (int k = 0; k < 34; k++) {
+        for (int k = 0; k < GASES; k++) {
             long h = s.hash() + 4000 + k;
-            double[] way = on(Math.acos(2 * unit(h, 1) - 1), unit(h, 2) * Math.PI * 2, 1);
-            double r = lerp(20, 58 + 60 * unit(h, 3), spread), size = lerp(12, 22 + 26 * unit(h, 4), spread), sway = 1 + 0.03 * Math.sin(time * 0.003 + k);
-            double px = way[0] * r * sway, py = way[1] * r * sway * 0.7, pz = way[2] * r * sway;
+            double[] q = gas(h, spread, time);
+            double px = q[0], py = q[1], pz = q[2], size = q[3];
             // Not a wall of fog to whoever is in it.
             double dx = p.x / p.k + px, dy = p.y / p.k + py, dz = p.z / p.k + pz, near = part(Math.sqrt(dx * dx + dy * dy + dz * dz), 6, size * 1.6);
             p.halo(px, py, pz, size, GAS[k % 4], a * near);
@@ -477,29 +525,58 @@ public final class StarSky {
         }
     }
 
-    /** Dust winds in from all round, thicker and warmer, until it catches. */
-    private static void dust(Place p, AbyssMap.Star s, StarLife.Now n, double r, double least, double time) {
-        double[][] axes = axes(s.hash() + 7);
-        double t = n.part(), lit = part(t, 0.9, 1), much = part(t, 0, 0.15) * (1 - lit * 0.8);
-        for (int k = 0; k < 60; k++) {
-            long h = s.hash() + 6000 + k;
-            double far = lerp(16 + 30 * unit(h, 1), 1.5 + 6 * unit(h, 1), Math.pow(t, 1.5)), round = unit(h, 2) * Math.PI * 2 + time * 0.02 * Math.pow(10 / (far + 4), 0.8), up = (unit(h, 3) - 0.5) * far * lerp(0.9, 0.25, t);
-            double[] at = on(axes, Math.cos(round) * far, Math.sin(round) * far, up);
-            double hot = part(12 - far, 0, 10) * t;
-            p.halo(at[0], at[1], at[2], lerp(5, 2.2, t) * (0.6 + 0.8 * unit(h, 4)), mix(0x9A7050, 0xFF9A48, hot), much * lerp(0.36, 0.42, hot));
-            if (k % 2 == 0) {
+    /**
+     * What the blast threw out comes back. The gas that still hangs about goes dark and draws in, breaking up into grains that take up the turning of
+     * the disc, and they wind in on the cinder, thicker and warmer, until it catches and blows away what's left.
+     */
+    private static void gathering(Place p, AbyssMap.Star s, StarLife.Now n, double r, double least, double time) {
+        double[][] axes = axes(s.hash());
+        double g = gathered(n), lit = caught(n), blown = 1 + 2.5 * lit, left = Math.pow(1 - lit, 1.5);
+        disc(p, axes, 1, 1, g, lit, time);
+        double pulls = n.is(Stage.INERT) ? Math.clamp(1 - n.part() * 3, 0, 1) : 0;
+        if (pulls > 0) falling(p, s, axes, pulls, time);
+        for (int k = 0; k < GASES + 90; k++) {
+            boolean cloud = k < GASES;
+            long h = s.hash() + (cloud ? 4000 : 6000) + k;
+            int of = k % GASES;
+            double[] at = gas(s.hash() + 4000 + of, 1, time);
+            double u = unit(h, 6), size = at[3];
+            // A grain begins somewhere in one of the clouds.
+            if (!cloud) for (int j = 0; j < 3; j++) at[j] += (unit(h, 7 + j) - 0.5) * size * 1.2;
+            double e = part(g, 0.02 + 0.14 * u, 0.5 + 0.2 * u);
+            e = e * e * (3 - 2 * e);
+            double close = Math.pow(part(g, 0.3, 1), 1.4), far = lerp(14 + 30 * u, 2.4 + 9 * u, close) * blown, round = unit(h, 2) * Math.PI * 2 + Math.PI * 2 * (1.2 * g + 8 * Math.pow(g, 4)) * (1.25 - 0.5 * u) + lit * 2;
+            double up = (unit(h, 3) - 0.5) * far * lerp(0.8, 0.22, close);
+            double[] to = on(axes, Math.cos(round) * far, Math.sin(round) * far, up);
+            for (int j = 0; j < 3; j++) at[j] = lerp(at[j], to[j], e);
+            double hot = part(13 - far, 0, 11) * part(g, 0.4, 1), wide = cloud ? lerp(size, 5.5 + 2 * unit(h, 4), e) : lerp(5, 2.2, close) * (0.6 + 0.8 * unit(h, 4));
+            double dx = p.x / p.k + at[0], dy = p.y / p.k + at[1], dz = p.z / p.k + at[2], near = part(Math.sqrt(dx * dx + dy * dy + dz * dz), 2, wide * 1.6);
+            int c = mix(mix(GAS[of % 4], 0x8E6A50, part(e, 0, 0.7)), 0xFF9A48, hot);
+            double a = left * near * (cloud ? lerp(0.1, 0.2, e) * (1 - 0.78 * close) : lerp(0.3, 0.2, close) * part(e, 0.12, 0.6));
+            p.halo(at[0], at[1], at[2], wide * (1 + lit), c, a);
+            if (cloud) p.halo(at[0] + wide * 0.2, at[1] + wide * 0.15, at[2], wide * 0.45, mix(c, 0xFFFFFF, 0.35 * (1 - e)), a * 0.5);
+            else if (k % 2 == 0 && e > 0.7) {
                 double b = round - 0.12;
-                p.streak(on(axes, Math.cos(b) * far * 1.02, Math.sin(b) * far * 1.02, up), at, 0.03, 0.14, mix(0xD0A888, 0xFFE0B0, hot), 0, much);
+                double[] was = on(axes, Math.cos(b) * far * 1.02, Math.sin(b) * far * 1.02, up);
+                for (int j = 0; j < 3; j++) was[j] += at[j] - to[j];
+                p.streak(was, at, 0.03, 0.14, mix(0xD0A888, 0xFFE0B0, hot), 0, part(e, 0.7, 1) * left * lerp(0.5, 1, hot));
             }
         }
-        p.halo(0, 0, 0, Math.max(3 + 4 * t, least * 2.2 * lit), mix(0x903818, 0xFFB060, t), 0.15 + 0.6 * t * t);
+        // The last of its own glow, and then the new one's.
+        double old = Math.pow(1 - part(g, 0, 0.3), 2), warm = Math.pow(part(g, 0.45, 1), 2);
+        if (old > 0) {
+            p.halo(0, 0, 0, lerp(5, 7, old), mix(0x8A2C10, 0xD06A28, old), 0.4 * old);
+            p.halo(0, 0, 0, 2.6, mix(0xC04818, 0xFFB868, old), 0.55 * old);
+        }
+        if (warm > 0) p.halo(0, 0, 0, lerp(4, 9, warm), mix(0x903818, 0xFFB060, warm), 0.75 * warm * (1 - lit));
         if (lit > 0) {
-            // It catches all at once, and settles.
-            double flash = Math.pow(1 - part(n.in(), Stage.DUST.length * 0.9, Stage.DUST.length * 0.9 + 60), 2);
-            p.halo(0, 0, 0, Math.max(30, least * 9), 0xFFE0B0, flash * 0.9);
-            p.corona(Math.max(0.1, r), 0.9, 1.5, time, s.hash(), 0xFFBE5A, 0.75 * lit, 0);
-            p.corona(Math.max(0.1, r), 0.9, 3.4, time, s.hash() + 1, 0xFF7828, 0.45 * lit, 0.35);
-            p.corona(Math.max(0.1, r), 0.9, 7, time, s.hash() + 2, 0xBE3C18, 0.2 * lit, 0.2);
+            // It catches all at once, and settles into what a star at rest looks like.
+            double in = n.in() - Stage.DUST.length * 0.9, flash = part(in, 0, 7) * Math.pow(1 - part(in, 7, 90), 2), on = part(in, 0, 50);
+            p.halo(0, 0, 0, Math.max(30, least * 9), 0xFFC080, flash * 0.9);
+            p.corona(r, 0.96, 1.5, time, s.hash(), 0xFFBE5A, 0.7 * on, 0);
+            p.corona(r, 0.96, 3.4, time, s.hash() + 1, 0xFF7828, 0.45 * on, 0.35);
+            p.corona(r, 0.96, 7, time, s.hash() + 2, 0xBE3C18, 0.24 * on, 0.2);
+            if (r < least) p.halo(0, 0, 0, least * 2.4, 0xFFC8A0, on);
         }
     }
 
@@ -673,6 +750,6 @@ public final class StarSky {
             COMING.add(new Heard(SoundEvents.END_PORTAL_SPAWN, near * 1.5f, 0.6f, late + 8));
         }
         if (n.is(Stage.DUST) && n.in() == Stage.DUST.length * 0.9) COMING.add(new Heard(SoundEvents.FIRECHARGE_USE, near * 2, 0.5f, late));
-        if (n.is(Stage.NEUTRON) && d < 90 && n.in() > 200 && time % 70 == 0) COMING.add(new Heard(SoundEvents.BEACON_AMBIENT, (float) (1 - d / 90), 1.8f, time));
+        if (n.is(Stage.NEUTRON) && d < 90 && n.in() > 200 && time % 70 == 0) COMING.add(new Heard(SoundEvents.BEACON_AMBIENT, (float) ((1 - d / 90) * (1 - StarLife.failing(n))), (float) (1.8 - 0.9 * StarLife.failing(n)), time));
     }
 }
