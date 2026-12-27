@@ -66,8 +66,10 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private @Nullable BiConsumer<Rig, FightState> held;
         private String[] hand = {};
         private boolean glows = true;
+        private final List<Function<Played<T>, RenderLayer<FightState, Body>>> layers = new ArrayList<>();
         private @Nullable Shape over;
         private int overTint;
+        private @Nullable Function<FightState, String> skins;
         private @Nullable Function<FightState, Float> thin;
         private @Nullable ToIntFunction<FightState> tint;
         private @Nullable Function<FightState, AnimationDefinition> poses;
@@ -193,6 +195,22 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         Look<T> over(int tint, Shape over) {
             overTint = tint;
             this.over = over;
+            return this;
+        }
+
+        /** Another skin for how it is now, under textures/entity as the first one is. Each has a glow of its own. */
+        Look<T> skins(Function<FightState, String> skins) {
+            this.skins = skins;
+            return this;
+        }
+
+        private Identifier skin(FightState s, String end) {
+            return DarkTorchMod.id("textures/entity/" + (skins == null ? skin : skins.apply(s)) + end);
+        }
+
+        /** Something more that's drawn over it. */
+        Look<T> layer(Function<Played<T>, RenderLayer<FightState, Body>> layer) {
+            layers.add(layer);
             return this;
         }
 
@@ -379,8 +397,9 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         this.look = look;
         skin = DarkTorchMod.id("textures/entity/" + look.skin + ".png");
         Identifier glow = DarkTorchMod.id("textures/entity/" + look.skin + "_glow.png");
-        if (look.glows) addLayer(NetzachRenderers.glow(this, s -> s.dying >= 0 ? null : glow));
+        if (look.glows) addLayer(NetzachRenderers.glow(this, s -> s.dying >= 0 ? null : look.skins == null ? glow : look.skin(s, "_glow.png")));
         if (look.over != null) addLayer(new Over(this, new Body(context.bakeLayer(look.layer), look, look.over)));
+        for (var l : look.layers) addLayer(l.apply(this));
     }
 
     private final class Over extends RenderLayer<FightState, Body> {
@@ -481,6 +500,6 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
 
     @Override
     public Identifier getTextureLocation(FightState s) {
-        return skin;
+        return look.skins == null ? skin : look.skin(s, ".png");
     }
 }

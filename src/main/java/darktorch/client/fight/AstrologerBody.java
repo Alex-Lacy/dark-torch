@@ -25,6 +25,7 @@ final class AstrologerBody {
         s.more[0] = e.draws().ordinal();
         s.more[1] = e.swings() ? 1 : 0;
         s.more[2] = e.lit() ? 1 : 0;
+        s.more[3] = e.taken();
         s.lightCoords = DragonBody.lit(s.lightCoords, 9);
     }
 
@@ -39,13 +40,17 @@ final class AstrologerBody {
             .on(Act.DRAWS, s -> draws(s, Figure.BEAR), AstrologerAnimations.BEAR).on(Act.DRAWS, s -> draws(s, Figure.CHAMBERS), AstrologerAnimations.CHAMBERS).on(Act.DRAWS, AstrologerAnimations.SEVEN)
             .on(Act.LOST, AstrologerAnimations.LOST, Astrologer.LOSS, 4).on(Act.RODS, AstrologerAnimations.ROD, Astrologer.ROD, 0.8).on(Act.HANDS, AstrologerAnimations.HAND, Astrologer.HAND, 1)
             .on(Act.SOUNDS, AstrologerAnimations.SOUNDS).on(Act.LOOSENS, AstrologerAnimations.LOOSENS, Astrologer.LOOSEN, 3).on(Act.PULLS, AstrologerAnimations.PULL, Astrologer.PULL, 1.2)
-            .on(Act.JOINS, AstrologerAnimations.JOINS).on(Act.SIGNS, AstrologerAnimations.JOINS).on(Act.FEELS, AstrologerAnimations.FEELS, Astrologer.FEEL, 1.2).on(Act.ENDS, AstrologerAnimations.ENDS, Astrologer.END, 7)
-            .reads(AstrologerBody::read).shape((p, s) -> p.apply("rod").visible = s.is(Act.RODS) || s.is(Act.SOUNDS) || s.is(Act.RESTS) && s.form > 0).tint(s -> {
-                if (!s.is(Act.ENDS)) return -1;
-                // He goes to stone where he stands.
-                float stone = s.t(50, Astrologer.END - 10);
-                int c = (int) (255 - 105 * stone);
-                return 0xFF000000 | c << 16 | Math.min(255, c + 10) << 8 | c;
+            .on(Act.JOINS, AstrologerAnimations.JOINS).on(Act.SIGNS, AstrologerAnimations.JOINS).on(Act.FEELS, AstrologerAnimations.FEELS, Astrologer.FEEL, 1.2).on(Act.FALLS, AstrologerAnimations.FALLS, Astrologer.FALL, 4.5).on(Act.LIES, AstrologerAnimations.FALLS, 0, 4.5)
+            .reads(AstrologerBody::read).shape((p, s) -> {
+                p.apply("rod").visible = s.is(Act.RODS) || s.is(Act.SOUNDS) || s.is(Act.RESTS) && s.form == 1;
+                if (s.more[3] <= 0) return;
+                // He goes into it like a coat into a drain.
+                float left = Math.max(0.01f, 1 - s.more[3]);
+                for (String part : new String[] {"body", "hem"}) {
+                    p.apply(part).xScale *= left * left;
+                    p.apply(part).yScale *= left;
+                    p.apply(part).zScale *= left * left;
+                }
             });
 
     private static void limb(Rig r, Vec3 from, Vec3 to, String of, double w) {
@@ -59,7 +64,7 @@ final class AstrologerBody {
     static void prop(Rig r, FightRenderers.PropState s) {
         s.lightCoords = DragonBody.lit(s.lightCoords, 9);
         switch (s.kind) {
-            case "star" -> star(r, s);
+            case "star" -> star(r, s, 1);
             case "brow" -> gem(r, 0.32, s.age, 0xFFFFF2C0);
             case "cup" -> {
                 r.stand("chiseled_copper", 0.7, 0.14, 0.7).push().move(0, 0.14, 0).stand("copper_block", 0.2, 0.7, 0.2).move(0, 0.6, 0).stand("exposed_copper", 0.8, 0.3, 0.8);
@@ -78,6 +83,16 @@ final class AstrologerBody {
                 for (int k = -2; k <= 2; k++) r.push().turn(k * 5.6f).box(GLOW, -0.68, 0, 13.35, 0.68, 0.02, 13.65).pop();
                 for (int k = -1; k < 2; k += 2) r.push().turn(15 * k).box(GLOW, -0.1, 0, 4.2, 0.1, 0.02, 13.5).pop();
                 r.plain();
+            }
+            case "studs" -> {
+                // Three iron pins to a house: gold ones look like candles, and a light on the chart means something here. They lean to whatever's heavy, or away from it.
+                double lean = (s.state - 128) / 100.0;
+                if (s.tied == null || s.state == 0) return;
+                for (int k = 0; k < 36; k++) {
+                    double g = Math.toRadians(k / 3 * 30 + 15), out = 5.5 + 3.4 * (k % 3), x = Math.cos(g) * out, z = Math.sin(g) * out, dx = s.tied.x - x, dz = s.tied.z - z;
+                    float by = (float) (lean * 62 + 2.5 * lean * Mth.sin(s.age * 0.9f + k * 2));
+                    r.push().move(x, 0, z).turn((float) Math.toDegrees(Math.atan2(dx, dz))).nod(by).box("polished_blackstone", -0.04, 0, -0.04, 0.04, 0.5, 0.04).box("iron_block", -0.09, 0.5, -0.09, 0.09, 0.6, 0.09).pop();
+                }
             }
             case "bar" -> {
                 double run = (s.state & 0xFF) / 8.0, w = (s.state >> 8) / 2.0;
@@ -103,22 +118,30 @@ final class AstrologerBody {
     private static void gem(Rig r, double w, float age, int colour) {
         double y = Math.max(0.4, w / 2);
         r.bright(true).tint(colour).push().move(0, y, 0).turn(age * 2).round(GLOW, w * 0.62, w * 0.62, w * 0.62).turn(45).round(GLOW, w * 0.62, w * 0.62, w * 0.62).nod(45).round(GLOW, w * 0.55, w * 0.55, w * 0.55).pop();
-        r.tint(colour & 0xFFFFFF | 0x48000000).push().move(0, y, 0).turn(-age).round(GLOW, w * 1.35, w * 1.35, w * 1.35).pop().plain();
+        // Rays, not a halo: a pale box round it only looks like a box.
+        double far = w * (0.78 + 0.05 * Mth.sin(age * 0.17f)), thin = w * 0.022;
+        r.tint(colour).push().move(0, y, 0).turn(-age).nod(20);
+        r.box(GLOW, -far, -thin, -thin, far, thin, thin).box(GLOW, -thin, -far, -thin, thin, far, thin).box(GLOW, -thin, -thin, -far, thin, thin, far).pop().plain();
     }
 
-    private static void star(Rig r, FightRenderers.PropState s) {
+    static void star(Rig r, FightRenderers.PropState s, float size) {
         int is = s.state & 7;
         double up = (s.state >> 3) / 4.0;
         // What it hangs by, and its glass.
         if (is < 4 && up > 5) r.box("copper_block", -0.03, 0.9, -0.03, 0.03, 2.6, 0.03);
+        r.push().move(0, 0.4, 0).size(size, size, size).move(0, -0.4, 0);
         for (int k = 0; k < 4; k++) r.push().move(0, 0.4, 0).turn(k * 90 + 45).box(TRIM, 0.5, -0.45, -0.03, 0.56, 0.45, 0.03).pop();
         r.box(TRIM, -0.3, 0.86, -0.3, 0.3, 0.92, 0.3).box(TRIM, -0.3, -0.1, -0.3, 0.3, -0.04, 0.3);
         if (is == 2) r.push().move(0, 0.4, 0).round(BURNT, 0.4, 0.4, 0.4).pop();
         else {
             float beat = is == 3 ? 1.35f : is == 1 ? 0.8f : 1 + 0.06f * Mth.sin(s.age * 0.13f + (float) up);
-            gem(r, 0.95 * beat, s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8);
+            gem(r, 0.66 * beat, s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8);
+            r.push().move(0, 0.41, 0).turn(45).box("glass", -0.36, -0.45, -0.36, 0.36, 0.45, 0.36).pop();
+        }
+        r.pop();
+        if (is != 2) {
             // Its stud in the chart, right under it.
-            if (up > 1) {
+            if (up > 1 && size == 1) {
                 int a = is == 3 ? 230 : is == 1 ? 200 : 120;
                 r.bright(true).tint(a << 24 | (is == 1 ? 0xFFC070 : 0xE8F0FF)).push().move(0, -up + 0.03, 0).turn(45);
                 double w = is == 3 ? 0.55 : 0.36;
@@ -128,10 +151,12 @@ final class AstrologerBody {
         }
         if (s.tied != null) {
             Vec3 d = s.tied.add(0, 0.2, 0);
-            r.push().move(0, 0.4, 0).bright(true).tint(0xFFF4F8FF);
-            limb(r, Vec3.ZERO, d, GLOW, 0.09);
-            r.tint(0x50A8C8FF);
-            limb(r, Vec3.ZERO, d, GLOW, 0.26);
+            // To what was in him it's a thin gold thread, so nobody takes it for one of the lines that cut.
+            boolean thread = size != 1;
+            r.push().move(0, 0.4, 0).bright(true).tint(thread ? 0xFFFFC860 : 0xFFF4F8FF);
+            limb(r, Vec3.ZERO, d, GLOW, thread ? 0.035 : 0.09);
+            r.tint(thread ? 0x38FFB040 : 0x50A8C8FF);
+            limb(r, Vec3.ZERO, d, GLOW, thread ? 0.1 : 0.26);
             r.plain().pop();
         }
     }
@@ -148,7 +173,7 @@ final class AstrologerBody {
             if (a.position().subtract(eye).horizontalDistance() > 17) continue;
             float far = Math.max(7, 24 - a.dark());
             event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), far + 8));
-            event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.75f));
+            event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.755f));
             return;
         }
     }
