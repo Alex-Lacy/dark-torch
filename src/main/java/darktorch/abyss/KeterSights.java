@@ -16,6 +16,9 @@ final class KeterSights {
         Model m = new Model(k, 0, 1, 0, 0, 0, 0, 6.6);
         Model.kneeling(m, 13, "smooth_basalt", "light_gray_concrete", "polished_basalt[axis=y]");
         // Where it still glows.
+        for (int s = -1; s <= 1; s += 2) for (int j = 0; j < 4; j++) m.box(s * (0.2 + j % 2 * 0.07), 0.62 - j * 0.09, 0.06 + j * 0.03, 0.1, 0.03, 0.12, j * 40, 20, s * (20 + j * 12), "black_concrete_powder").box(s * (0.19 + j % 2 * 0.05), 0.59 - j * 0.09, 0.1 + j * 0.03, 0.09, 0.016, 0.1, j * 40, 20, s * (20 + j * 12), "magma_block");
+        // What came off them, behind.
+        for (int j = 0; j < 11; j++) m.box((j - 5) * 0.075, 0.012 + j % 3 * 0.006, -0.72 - Math.cos((j - 5) * 0.3) * 0.12, 0.09, 0.03, 0.3, (j - 5) * -14, 0, 0, j % 2 == 0 ? "black_concrete_powder" : "gray_concrete_powder");
         m.box(0.1, 0.42, 0.2, 0.03, 0.3, 0.02, 0, 13, 14, "magma_block").box(-0.16, 0.14, 0.215, 0.2, 0.03, 0.02, 0, 0, 12, "magma_block");
         Model h = m.part(0, 0.84, -0.02, 0, 104, 0, 1);
         h.hoop(0, 0, 0, 0.36, 0, 360, 16, 0.07, 0.05, GOLD);
@@ -42,7 +45,11 @@ final class KeterSights {
         Model m = new Model(k, 0, 3.7, 0.1, 0, 24, 0, 5.2);
         Model.openBook(m, "brown_terracotta", "white_wool", "black_concrete");
         // It has eaten in from the one side.
-        for (int j = 0; j < 7; j++) m.box(0.5 - (j * 5 % 3) * 0.05, 0.13 + j % 2 * 0.012, -0.32 + j * 0.105, 0.2 + (j * 5 % 3) * 0.08, 0.09, 0.12, j * 9 - 25, 0, 4, j % 3 == 1 ? "magma_block" : "black_concrete_powder");
+        for (int j = 0; j < 9; j++) {
+            double wide = 0.06 + j * 0.052 + j * 5 % 3 * 0.03;
+            m.box(0.54 - wide / 2, 0.14, -0.34 + j * 0.085, wide, 0.12, 0.1, "black_concrete_powder").box(0.53 - wide, 0.15, -0.34 + j * 0.085, 0.035, 0.12, 0.1, j * 20, 0, 0, "magma_block");
+        }
+        m.box(0.42, 0.3, 0.2, 0.26, 0.02, 0.3, 10, 0, -48, "black_wool").box(0.55, 0.42, 0.18, 0.12, 0.02, 0.26, 10, 0, 20, "black_wool");
         for (int j = 0; j < 4; j++) k.loose(2.2 + j * 0.5, 4.6 + j * 0.8, -0.4 + j * 0.3, j % 2 == 0 ? "black_wool" : "gray_wool", j * 40, 30 * j, 20, 0.6 - j * 0.1, 0.04, 0.4);
         k.strew(5, 0.12, "ash_lichen[down=true]").sign(1, 1, 3, "pale_oak_sign[rotation=0]", "burned_line", 2);
     }
@@ -55,7 +62,11 @@ final class KeterSights {
         for (int j = 0; j < 6; j++) m.box(0.06, 4.5 + j * 0.3, 0, 0.62, 0.22, 0.62, j * 15, 0, 10, j % 2 == 0 ? "red_wool" : "red_terracotta");
         // The hook at its head, and what hangs from it.
         m.line(0.42, 0.3, DARK, 0.05, 8.5, 0, 0.25, 9.6, 0, 1, 10.2, 0, 1.9, 9.9, 0, 2.2, 9.1, 0, 1.9, 8.5, 0);
-        m.rod(1.3, 10.1, 0.1, 1.3, 8.4, 0.2, 0.09, "brown_wool").globe(1.3, 7.9, 0.2, 0.95, "orange_terracotta").globe(1.3, 6.9, 0.2, 1.35, "orange_terracotta").box(1.3, 8.45, 0.2, 0.3, 0.3, 0.3, "brown_terracotta");
+        Model b = m.part(1.5, 4.1, 0.3, 0, 0, 68, 1);
+        b.globe(0, 0, 0, 1.9, "light_blue_stained_glass").globe(0, -0.1, 0, 1.4, "cyan_terracotta").rod(0, 0.8, 0, 0, 1.7, 0, 0.46, "light_blue_stained_glass").rod(0, 1.6, 0, 0, 2, 0, 0.6, "light_blue_stained_glass").rod(0, 1.8, 0, 0, 2.35, 0, 0.36, "stripped_spruce_wood");
+        // Slung by the neck and by the belly.
+        for (int j = 0; j < 2; j++) b.hoop(0, j == 0 ? -0.3 : 0.9, 0, j == 0 ? 0.98 : 0.36, 0, 360, 10, 0.12, 0.2, "brown_wool");
+        m.rod(0.1, 6.4, 0, 1.2, 4.9, 0.3, 0.12, "brown_wool").rod(0.1, 6.4, 0, 2.4, 5, 0.3, 0.12, "brown_wool");
         k.loose(2.4, 1.2, 1.8, "brown_wool", 30, 0, 0, 1.5, 0.5, 1.1).loose(2.4, 1.55, 1.8, "red_wool", 30, 0, 0, 0.3, 0.26, 1.16);
     }
 
@@ -80,13 +91,13 @@ final class KeterSights {
     /** It hangs on a thorn, and has one string left. */
     static void harp(Kit k) {
         k.bar(-5, 0, 0, -3, 7, 0, 1.2, "crownwood_log[axis=y]").bar(-3, 7, 0, -1, 12, 0, 0.9, "crownwood_log[axis=y]").bar(-1, 12, 0, 5, 13, 0, 0.5, "crownwood_log[axis=x]").set(4, 14, 0, "crownwood_thorn[facing=up]").set(6, 13, 0, "crownwood_thorn[facing=east]").set(-5, 5, 0, "crownwood_thorn[facing=west]").set(-3, 9, 1, "crownwood_thorn[facing=south]").set(1, 13, 0, "crownwood_thorn[facing=up]");
-        Model m = new Model(k, 2.6, 2.7, 0.2, 0, 0, -7, 1);
+        Model m = new Model(k, 1.6, 3.1, 0.2, 0, 0, -20, 1);
         // The post, the belly and the neck, which runs from one to the other in a double curve.
         m.rod(-2, 0.4, 0, -2.1, 8.4, 0, 0.5, GOLD).globe(-2.1, 8.9, 0, 0.95, GOLD);
         m.line(1, 0.6, GOLD, -2, 0.4, 0, -0.6, 1.7, 0, 0.8, 3.5, 0, 2, 5.6, 0, 2.7, 7.3, 0);
         m.line(0.6, 0.6, GOLD, -2.1, 8.5, 0, -1.2, 8.7, 0, -0.3, 8, 0, 0.7, 7.1, 0, 1.7, 6.9, 0, 2.7, 7.4, 0);
         m.box(-1.9, 0.2, 0, 1.6, 0.5, 1.1, GOLD);
-        m.rod(0, 7.7, 0, 0, 2.6, 0, 0.11, "white_concrete");
+        m.rod(0, 7.7, 0, 0, 2.6, 0, 0.2, "yellow_terracotta");
         // The others have sprung.
         m.line(0.07, 0.07, "white_concrete", -1.2, 8.5, 0.1, -1.3, 7.4, 0.3, -0.9, 6.8, 0.5, -0.6, 7.2, 0.6).line(0.07, 0.07, "white_concrete", 1.2, 6.9, 0.1, 1.1, 6, 0.4, 1.5, 5.5, 0.6).line(0.07, 0.07, "white_concrete", -1.1, 1.2, 0.1, -1.2, 2.3, 0.4, -0.7, 2.9, 0.5);
         k.loose(2.2, 12.3, 0.2, "red_wool", 0, 0, -8, 0.24, 2, 1.3);
@@ -95,13 +106,17 @@ final class KeterSights {
     /** Somebody's cloak, that came off them as they went by, and that has pulled out straight in the wind ever since. */
     static void whiteCloth(Kit k) {
         k.bar(-3, 0, 0, -2, 7, 1, 1.1, "crownwood_log[axis=y]").bar(-2, 7, 1, -2, 12, 1, 0.8, "crownwood_log[axis=y]").set(-2, 13, 1, "crownwood_thorn[facing=up]").set(-4, 4, 0, "crownwood_thorn[facing=west]").set(-2, 9, 0, "crownwood_thorn[facing=north]").set(-1, 11, 1, "crownwood_thorn[facing=east]").set(-1, 7, 1, "crownwood_thorn[facing=east]");
-        Model m = new Model(k, -1.2, 11, 1, 0, 0, 0, 1);
-        for (int j = 0; j < 9; j++) {
-            double w = Math.sin(j * 1.1) * 0.5, tilt = Math.cos(j * 1.1) * 28, down = j * j * 0.045, tall = 2 + j * 0.42;
-            m.box(j * 0.86 + 0.3, -tall / 2 - down + 0.5, w, 0.98, tall, 0.09, tilt, 0, 6 + j, WHITE).box(j * 0.86 + 0.3, -tall - down + 0.45, w, 1, 0.42, 0.13, tilt, 0, 6 + j, "blue_wool");
-            if (j < 8) m.box(j * 0.86 + 0.3, 0.42 - down, w, 0.98, 0.16, 0.13, tilt, 0, 6 + j, GOLD);
+        Model m = new Model(k, -1.4, 11.4, 1.2, 0, 0, 0, 1);
+        int n = 20;
+        for (int j = 0; j < n; j++) {
+            // One sheet, held at a shoulder and opening all the way to its hem.
+            double t = j / (n - 1.0), x = 0.5 + t * 7.6, wave = Math.sin(t * 9) * 0.75 * t, tilt = -Math.toDegrees(Math.atan(Math.cos(t * 9) * 0.9 * t)), tall = 0.9 + 5.4 * Math.pow(t, 0.75), mid = 0.1 - 1.5 * t * t;
+            m.box(x, mid, wave, 0.56, tall, 0.1, tilt, 0, 0, WHITE);
+            if (j == n - 1) m.box(x + 0.3, mid, wave, 0.46, tall + 0.1, 0.14, tilt, 0, 0, "blue_wool");
         }
-        m.globe(0.1, 0.5, 0.1, 0.55, GOLD);
+        // Its hood, still round, and the thorn that has it by the shoulder.
+        m.box(0.35, 1.05, 0.05, 1.3, 0.24, 1.3, 0, 0, -12, WHITE).box(-0.24, 0.5, 0.05, 0.22, 1.2, 1.3, 0, 0, -12, WHITE).box(0.4, 0.5, -0.56, 1.2, 1.2, 0.2, 0, 0, -12, WHITE).box(0.4, 0.5, 0.66, 1.2, 1.2, 0.2, 0, 0, -12, WHITE).box(0.45, 0.45, 0.05, 0.9, 0.9, 1, 0, 0, -12, "light_gray_wool");
+        m.rod(-0.6, -0.5, 0.2, 1.1, 0, 0.75, 0.22, BONE).globe(0.7, -0.1, 0.75, 0.4, GOLD);
     }
 
     /** The thorn bleeds. It has been doing it for so long that there's a pool. */
@@ -155,6 +170,8 @@ final class KeterSights {
     static void wings(Kit k) {
         k.disc(0, 0, 5, 0, POLISHED).ring(0, 0, 4.2, 5.2, 0, HALO).box(-1, 1, -1, 1, 1, 0, BRICK).box(-1, 2, -1, 1, 6, -1, BRICK).box(-1, 7, -1, 1, 7, -1, "halo_stone_slab");
         for (int side = -1; side <= 1; side += 2) wing(new Model(k, side * 0.7, 6.2, 0.1, side * 16, -6, 0, 1.12), side, 44);
+        Model strap = new Model(k, 0, 6.2, 0.4, 0, 0, 0, 1);
+        for (int side = -1; side <= 1; side += 2) strap.line(0.24, 0.24, "brown_wool", side * 0.35, 0, 0, side * 1.25, -0.5, 0.5, side * 1.4, -1.7, 0.6, side * 1.05, -2.7, 0.4, side * 0.35, -3, 0).box(side * 1.42, -1.5, 0.62, 0.34, 0.4, 0.14, GOLD);
         k.loose(0, 6.2, 0.05, GOLD, 0, 0, 0, 1.7, 0.5, 0.4).strew(7.5, 0.06, "pinion");
     }
 
@@ -193,13 +210,15 @@ final class KeterSights {
 
     /** Swept together, as if for burning. The broom is still there. */
     static void featherHeap(Kit k) {
-        k.ball(0, 0, 0, 4, 3.4, 4, "white_wool|white_wool|light_gray_wool|smooth_quartz");
+        k.box(4, 0, -1, 13, 0, 2, POLISHED).ball(0, 0, 0, 4.2, 1.9, 3.6, "white_wool|white_wool|light_gray_wool|smooth_quartz");
         for (int j = 0; j < 12; j++) {
             // Three on top, and nine that stick out all round.
-            double a = j * 2.4, r = j < 3 ? 0.8 : 2.5, y = j < 3 ? 3 : 1.6 + j % 3 * 0.5;
-            Model.feather(new Model(k, Math.cos(a) * r, y, Math.sin(a) * r, 90 - Math.toDegrees(a), j < 3 ? 8 : 42, j * 37 % 30 - 15, 4.4 + j % 3 * 0.7), 0.24, 7, "white_concrete", j % 3 == 0 ? "light_gray_concrete" : j % 3 == 1 ? "yellow_terracotta" : "white_concrete", "smooth_quartz");
+            double a = j * 2.4, r = j < 3 ? 0.8 : 1.6, y = j < 3 ? 2 : 1.2 + j % 3 * 0.35;
+            Model.feather(new Model(k, Math.cos(a) * r, y, Math.sin(a) * r, 90 - Math.toDegrees(a), j < 3 ? 58 : 76, j * 37 % 30 - 15, 4.4 + j % 3 * 0.7), 0.24, 7, "white_concrete", j % 3 == 0 ? "light_gray_concrete" : j % 3 == 1 ? "yellow_terracotta" : "white_concrete", "smooth_quartz");
         }
-        Model b = new Model(k, 5.4, 1, 1.6, -60, 0, -24, 1);
+        // Two that it missed, on the strip that it swept.
+        for (int j = 0; j < 2; j++) Model.feather(new Model(k, 8 + j * 3.4, 1.1, j * 1.4 - 0.6, 70 - j * 50, 88, 0, 2.8), 0.24, 6, "white_concrete", "light_gray_concrete", "smooth_quartz");
+        Model b = new Model(k, 5.2, 1, 0.8, -90, 0, 30, 1);
         b.rod(0, 1.6, 0, 0, 6.6, 0, 0.26, DARK).box(0, 1.6, 0, 0.9, 0.5, 0.6, "red_wool");
         for (int j = 0; j < 5; j++) b.rod((j - 2) * 0.18, 1.6, 0, (j - 2) * 0.42, 0, 0, 0.32, "hay_block[axis=y]");
         k.set(-5, 1, 3, "campfire[lit=false]").strew(8, 0.12, "pinion");
@@ -210,8 +229,8 @@ final class KeterSights {
         k.disc(0, 0, 9.3, 0, POLISHED).ring(0, 0, 3.4, 4.2, 0, HALO).ring(0, 0, 8.5, 9.4, 0, HALO);
         for (int j = 0; j < 8; j++) {
             double a = j * Math.PI / 4, x = Math.cos(a) * 6.4, z = Math.sin(a) * 6.4;
-            boolean down = j == 5;
-            Model m = down ? new Model(k, x * 1.1, 1.3, z * 1.1, 90 - Math.toDegrees(a) + 14, 84, 0, 1) : new Model(k, x, 1, z, 90 - Math.toDegrees(a), 0, 0, 1);
+            boolean down = j == 1;
+            Model m = down ? new Model(k, x * 1.2, 1.3, z * 1.2, 90 - Math.toDegrees(a) + 24, 84, 0, 1) : new Model(k, x, 1, z, 90 - Math.toDegrees(a), 0, 0, 1);
             m.box(0, 0.2, 0.3, 3, 0.4, 3, HALO).box(0, 0.8, 0.2, 2.4, 0.9, 2.2, BRICK).box(0, 1.34, 0.35, 1.7, 0.24, 1.8, "red_wool");
             for (int side = -1; side <= 1; side += 2) m.box(side * 1.1, 1.7, 0.3, 0.4, 0.9, 1.9, BRICK).box(side * 1.1, 2.2, 0.35, 0.5, 0.2, 2.1, GOLD).box(side * 1.05, 3.4, -0.75, 0.42, 5, 0.5, BRICK).globe(side * 1.05, 6.1, -0.75, 0.55, GOLD);
             m.box(0, 3.4, -0.8, 1.8, 4, 0.34, HALO).box(0, 3.2, -0.58, 1.2, 2.6, 0.14, "red_wool").box(0, 5.9, -0.8, 1.3, 1.3, 0.34, 0, 0, 45, HALO).box(0, 5.9, -0.6, 0.6, 0.6, 0.1, 0, 0, 45, GOLD);

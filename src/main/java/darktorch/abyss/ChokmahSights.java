@@ -38,8 +38,8 @@ final class ChokmahSights {
         double x = 0, z = -4;
         for (int j = 0; j < 26; j++) {
             double t = j / 25.0, thick = 2 - 1.35 * t;
-            x = Math.sin(t * 5) * 2.6 * t;
-            z = -4 - t * 10;
+            x = t * 11 + Math.sin(t * 5) * 0.8;
+            z = -4 + t * 5 + Math.sin(t * 7) * 1.4 * t;
             int g = k.ground((int) Math.round(x), (int) Math.round(z));
             if (g < -50) break;
             k.ball(x, g + 0.6 + (1 - t) * 2.6, z, thick, thick, thick, "pink_terracotta|red_terracotta|pink_terracotta");
@@ -96,7 +96,7 @@ final class ChokmahSights {
             }
             double seam = Math.acos(Math.min(1, second)) - Math.acos(Math.min(1, first));
             // The way in: one plate has gone.
-            boolean gone = AbyssMap.hypot(x, y - 2.6) < 2.6 && z > 0;
+            boolean gone = AbyssMap.hypot(x - 1, y - 3.6) < 3.9 && z > 0 || AbyssMap.hypot(x + 2, y - 8) < 1.9 && z < 0;
             k.set(x, y, z, y <= 0 ? SCORCHED : gone ? "air" : seam < 0.13 ? "magma_block" : which % 3 == 0 ? "blackstone" : which % 3 == 1 ? "smooth_basalt" : SCORCHED);
         }
         k.disc(0, 0, 1.4, 0, "magma_block").box(-1, 0, 5, 1, 0, 7, SCORCHED).chest(0, 1, -2, Direction.SOUTH);
@@ -105,31 +105,42 @@ final class ChokmahSights {
 
     /** What a beetle was rolling, with something in it; and the beetle, which has been hollow for a long time. */
     static void greatBall(Kit k) {
-        for (int z = 4; z > -14; z--) k.set(-2, 0, z, "sagestone").set(-1, 0, z, "gravel|sagestone").set(0, 0, z, "gravel|sagestone").set(1, 0, z, "gravel|sagestone").set(2, 0, z, "sagestone");
+        for (int x = -4; x < 15; x++) for (int z = -2; z <= 2; z++) k.set(x, 0, z, Math.abs(z) == 2 ? "sagestone" : "gravel|sagestone");
         double r = 5.3, cy = 5.4;
+        int bx = -5;
         for (int x = -6; x <= 6; x++) for (int y = 0; y <= 11; y++) for (int z = -6; z <= 6; z++) {
             double d = Math.sqrt(x * x + (y - cy) * (y - cy) + z * z);
             // Wound on in layers, as it was rolled.
-            if (d <= r) k.set(x, y, z, d < 1.7 ? "air" : Math.floorMod(Math.round((y - cy + z * 0.35 + Math.sin(x * 0.5)) * 1.0), 3) == 0 ? "star_dust|starry_sagestone" : "packed_mud|packed_mud|coarse_dirt|packed_mud");
+            if (d <= r) k.set(bx + x, y, z, d < 1.7 ? "air" : Math.floorMod(Math.round((y - cy + z * 0.35 + Math.sin(x * 0.5)) * 1.0), 3) == 0 ? "star_dust|starry_sagestone" : "packed_mud|packed_mud|coarse_dirt|packed_mud");
         }
-        k.box(-1, 5, 1, 0, 6, 6, "air").set(0, 4, 0, "star_dust").chest(0, 5, 0, Direction.SOUTH);
+        k.box(bx - 1, 5, 1, bx + 1, 8, 6, "air").set(bx, 4, 0, "star_dust").chest(bx, 5, 0, Direction.SOUTH);
         for (int j = 0; j < 7; j++) {
             double a = j * 0.9 + 0.3, u = j * 1.7 % 1.6 - 0.8, c = Math.cos(u);
-            rod(k, Math.cos(a) * c * 4.8, cy + 0.5 + Math.sin(u) * 4.8, Math.sin(a) * c * 4.8, Math.cos(a) * c * 6.4, cy + 0.9 + Math.sin(u) * 6.4, Math.sin(a + 0.1) * c * 6.4, 0.35, j % 2 == 0 ? "bone_block[axis=y]" : "starwood_log[axis=y]");
+            rod(k, bx + Math.cos(a) * c * 4.8, cy + 0.5 + Math.sin(u) * 4.8, Math.sin(a) * c * 4.8, bx + Math.cos(a) * c * 6.4, cy + 0.9 + Math.sin(u) * 6.4, Math.sin(a + 0.1) * c * 6.4, 0.35, j % 2 == 0 ? "bone_block[axis=y]" : "starwood_log[axis=y]");
         }
-        // It lies on its back behind it, where it stopped.
-        double bz = -10;
-        for (int x = -4; x <= 4; x++) for (int y = 1; y <= 4; y++) for (int z = -16; z <= -5; z++) {
-            double u = x / 3.5, v = (y - 1) / 2.9, w = (z - bz) / 4.4, d = u * u + v * v + w * w;
-            if (d <= 1) k.set(x, y, z, y >= 3 && Math.abs(x) <= 1 && z > -13 && z < -8 ? "air" : y == 3 || Math.floorMod(z, 3) == 0 ? "obsidian" : "blue_concrete");
+        // What was in it, curled up in the way in.
+        Model grub = new Model(k, bx, 7.4, 3.6, 0, 0, 0, 1);
+        for (int j = 0; j < 9; j++) {
+            double a = Math.toRadians(-30 + j * 32), wide = 0.85 - Math.abs(j - 4) * 0.07;
+            grub.box(Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0, 0.62, wide, wide * 1.2, 0, 0, -Math.toDegrees(a) - 90, j == 8 ? "orange_terracotta" : j % 2 == 0 ? "white_terracotta" : "smooth_quartz");
         }
-        k.ball(0, 2, -5, 1.6, 1.5, 1.3, "blue_concrete");
+        // It's still behind it, with its head down and its hind legs up against it, and it has been hollow for a long time.
+        for (int x = 0; x <= 12; x++) for (int y = 1; y <= 7; y++) for (int z = -4; z <= 4; z++) {
+            double u = (x - 6.4) / 4.6, v = (y - 4 + (x - 6.4) * 0.22) / 2.7, w = z / 3.4, d = u * u + v * v + w * w;
+            if (d > 1) continue;
+            boolean open = Math.abs(z) <= (x > 5 && x < 9 ? 1 : 0) && v > 0.2;
+            if (d > 0.5 && !open) k.set(x, y, z, x == 9 || v > 0 && Math.abs(z) == 2 ? "obsidian" : "blue_concrete");
+        }
+        k.ball(11, 2, 0, 1.6, 1.4, 1.7, "blue_concrete");
+        for (int j = -2; j <= 2; j++) rod(k, 12, 1.6, j * 0.7, 13.6, 1.1, j * 0.95, 0.42, "blue_concrete");
         for (int side = -1; side <= 1; side += 2) {
-            rod(k, side * 0.8, 2.6, -4, side * 1.7, 3.8, -3, 0.45, "blue_concrete");
-            for (int j = 0; j < 3; j++) {
-                double z = -7.5 - j * 2.4;
-                rod(k, side * 2, 3.8, z, side * 3.6, 6.6 - j * 0.3, z - 0.5, 0.55, "blue_concrete");
-                rod(k, side * 3.6, 6.6 - j * 0.3, z - 0.5, side * 1.7, 7.7 - j * 0.4, z + 0.3, 0.36, "blue_concrete");
+            rod(k, 3.6, 4.4, side * 2.4, 3, 8.4, side * 3.6, 0.75, "blue_concrete");
+            rod(k, 3, 8.4, side * 3.6, 0.2, 7.2, side * 1.9, 0.55, "blue_concrete");
+            rod(k, 0.6, 7.4, side * 2.1, 0.1, 6.2, side * 2.6, 0.34, "obsidian");
+            for (int j = 0; j < 2; j++) {
+                double x = 6.6 + j * 2.4;
+                rod(k, x, 3 - j * 0.6, side * 2.8, x + 0.8, 5 - j * 0.8, side * 5, 0.65, "blue_concrete");
+                rod(k, x + 0.8, 5 - j * 0.8, side * 5, x + 1.6, 0.9, side * 6.2, 0.45, "blue_concrete");
             }
         }
     }
@@ -155,38 +166,58 @@ final class ChokmahSights {
         k.strew(6, 0.06, "gravel|star_dust");
     }
 
-    /** A crook as tall as a house, with its lamp still lit. */
+    /** A crook as tall as a house, left standing in the first crack that would hold it. */
     static void staff(Kit k) {
-        k.strew(7, 0.5, "stargrass").disc(0, 0, 2.3, 0, POLISHED).disc(0, 0, 1.2, 1, BRICK).set(0, 2, 0, CHASED).col(0, 0, 3, 10, LOG).set(0, 11, 0, CHASED);
-        double cx = 2.4, cy = 12, r = 2.4, x = 0, y = 12;
-        for (int j = 1; j <= 9; j++) {
-            double a = Math.PI - j * Math.toRadians(25), in = j > 6 ? r - (j - 6) * 0.35 : r, nx = cx + Math.cos(a) * in, ny = cy + Math.sin(a) * in * 1.15;
-            rod(k, x, y, 0, nx, ny, 0, 0.95 - j * 0.045, "starwood_log[axis=y]");
+        k.strew(7, 0.5, "stargrass").ball(-1.8, 0, 0, 1.9, 2.6, 2.2, SCORCHED + "|sagestone").ball(2, 0, 0.4, 1.7, 1.9, 2, SCORCHED + "|sagestone").box(0, 1, -2, 0, 3, 2, "air");
+        Model m = new Model(k, 0.4, 0.4, 0, 0, -4, -13, 1);
+        m.line(0.62, 0.5, "starwood_log[axis=y]", 0, 0, 0, 0.12, 3.6, 0, -0.06, 7.4, 0, 0, 11, 0);
+        for (int j = 0; j < 7; j++) m.box(0.02, 5.1 + j * 0.34, 0, 0.78, 0.2, 0.78, 0, 0, j % 2 == 0 ? 9 : -9, "black_wool");
+        // The hook comes right round, and its end turns out again.
+        double x = 0, y = 11;
+        for (int j = 1; j <= 12; j++) {
+            double a = Math.PI - j * Math.toRadians(23), in = 1.9 - Math.max(0, j - 5) * 0.1, nx = 1.9 + Math.cos(a) * in, ny = 11 + Math.sin(a) * in * 1.2;
+            m.rod(x, y, 0, nx, ny, 0, 0.6 - j * 0.018, "starwood_log[axis=y]");
             x = nx;
             y = ny;
         }
-        k.loose(x, y, 0, CHASED, 0, 0, 45, 0.7, 0.7, 0.7);
-        rod(k, x, y, 0, x, y - 1.6, 0, 0.8, "iron_chain[axis=y]");
-        k.loose(x, y - 2.6, 0, "minecraft:lantern[hanging=true]", 0, 0, 0, 2.4, 2.4, 2.4).set((int) Math.round(x), (int) Math.round(y - 3), 0, "minecraft:light[level=14]");
+        m.rod(x, y, 0, x + 0.1, y - 0.5, 0.5, 0.34, "starwood_log[axis=y]").globe(x + 0.1, y - 0.6, 0.6, 0.5, CHASED);
+        k.set(2, 3, 3, "minecraft:light[level=12]");
     }
 
     /** Somebody caught one, and had only a bucket. */
     static void starBucket(Kit k) {
-        k.disc(0, 0, 4.4, 0, POLISHED).disc(0, 0, 2.7, 1, WOOD);
-        for (int y = 1; y <= 5; y++) k.ring(0, 0, y < 3 ? 2 : 2.7, y < 3 ? 2.8 : 3.6, y, y == 2 || y == 4 ? BRASS : WOOD);
-        k.disc(0, 0, 1.9, 2, "sea_lantern").disc(0, 0, 2.6, 3, "sea_lantern").disc(0, 0, 2.6, 4, "water");
-        // The handle has fallen to one side.
-        for (int j = 0; j < 8; j++) {
-            double a = j * Math.PI / 8, b = a + Math.PI / 8;
-            rod(k, Math.cos(a) * 3.8, 5.2 - Math.sin(a) * 2.8, Math.sin(a) * 3.4 + 0.9 * Math.sin(a), Math.cos(b) * 3.8, 5.2 - Math.sin(b) * 2.8, Math.sin(b) * 3.4 + 0.9 * Math.sin(b), 0.3, CHASED);
+        k.disc(0, 0, 2, 0, "sagestone").set(0, 1, 0, "minecraft:light[level=15]");
+        Model m = new Model(k, 0, 1, 0, 0, 0, 5, 1);
+        int n = 16;
+        for (int j = 0; j < n; j++) {
+            double a = Math.PI * 2 * j / n, c = Math.cos(a), s = Math.sin(a);
+            // One stave is burned through.
+            if (j == 3) m.blade(c * 1.9, 0, s * 1.9, c * 2.1, 1.7, s * 2.1, 0.94, 0.3, 90 - Math.toDegrees(a), WOOD).blade(c * 2.6, 4, s * 2.6, c * 2.8, 5.2, s * 2.8, 1.14, 0.3, 90 - Math.toDegrees(a), "black_concrete");
+            else m.blade(c * 1.9, 0, s * 1.9, c * 2.8, 5.2 + j % 3 * 0.1, s * 2.8, 1.02, 0.3, 90 - Math.toDegrees(a), j % 2 == 0 ? WOOD : "stripped_spruce_wood");
         }
-        // And it: eight long rays and eight short.
-        double cy = 6.6;
-        Quaternionf lean = new Quaternionf().rotationYXZ(0.3f, -0.35f, 0.2f);
-        for (int j = 0; j < 4; j++) k.lit(0, cy, 0, "yellow_concrete", new Quaternionf(lean).rotateZ((float) (j * Math.PI / 4)), 0.42, j % 2 == 0 ? 6.4 : 4.2, 0.42);
-        k.lit(0, cy, 0, "yellow_concrete", new Quaternionf(lean).rotateX((float) Math.PI / 2), 0.42, 4.6, 0.42);
-        for (int j = 0; j < 3; j++) k.lit(0, cy, 0, "white_concrete", new Quaternionf(lean).rotateY(j * 0.55f).rotateX(j * 0.6f), 1.5 - j * 0.02, 1.5 - j * 0.02, 1.5 - j * 0.02);
-        k.set(3, 1, 4, "starwood_stairs[facing=south]").strew(6, 0.35, "stargrass");
+        for (int q = 0; q < 3; q++) m.box(0, 0.2, 0, 3.6, 0.3, 2.1, q * 60, 0, 0, WOOD);
+        m.hoop(0, 1, 0, 2.18, 0, 360, 18, 0.16, 0.4, BRASS).hoop(0, 4.3, 0, 2.78, 0, 360, 18, 0.16, 0.4, BRASS);
+        // The handle stands up over it, held by a ray.
+        double hx = -3, hy = 4.9;
+        for (int j = 1; j <= 12; j++) {
+            double a = Math.PI - j * Math.PI / 12, nx = Math.cos(a) * 3, ny = 4.9 + Math.sin(a) * 4.4;
+            m.rod(hx, hy, 0, nx, ny, 0, 0.2, "iron_block");
+            hx = nx;
+            hy = ny;
+        }
+        m.globe(-3, 4.9, 0, 0.6, BRASS).globe(3, 4.9, 0, 0.6, BRASS).rod(-0.8, 9.3, 0, 0.8, 9.3, 0, 0.5, WOOD);
+        // And it, jammed in: a hard white middle, and rays that are too long for any bucket.
+        double cy = 4.5;
+        for (int j = 0; j < 3; j++) k.lit(0, cy, 0, "white_concrete", new Quaternionf().rotationY(j * 0.55f).rotateX(j * 0.6f), 2.3 - j * 0.02, 2.3 - j * 0.02, 2.3 - j * 0.02);
+        double[][] ray = {{-0.75, 0.75, 0.2, 5}, {0.15, 0.95, 0.35, 4.2}, {0.85, 0.62, -0.25, 5}, {0.4, -0.35, 0.92, 4.4}, {-0.3, 0.5, -0.8, 3.4}};
+        for (double[] v : ray) {
+            org.joml.Vector3f d = new org.joml.Vector3f((float) v[0], (float) v[1], (float) v[2]).normalize();
+            for (int q = 0; q < 3; q++) {
+                double from = 0.9 + (v[3] - 0.9) * q / 3, to = 0.9 + (v[3] - 0.9) * (q + 1) / 3, mid = (from + to) / 2, wide = 0.8 - q * 0.24;
+                k.lit(d.x * mid, cy + d.y * mid, d.z * mid, q == 2 ? "white_concrete" : "yellow_concrete", new Quaternionf().rotationTo(new org.joml.Vector3f(0, 1, 0), d), wide, to - from, wide);
+            }
+        }
+        k.strew(6, 0.35, "stargrass");
     }
 
     /** Whoever sat here meant to come straight back. */
@@ -291,19 +322,25 @@ final class ChokmahSights {
 
     /** Where the fire came down, the ground stood up after it. It's still hot at the root. */
     static void glassTree(Kit k) {
-        k.patch(0, 0, 7, 0, "scorched_sagestone|scorched_sagestone|star_glass").disc(0, 0, 2.2, 0, "magma_block");
-        double[][] limb = {{0, 0, 0, 0.6, 5, 0.3, 1.5}, {0.6, 5, 0.3, 0.2, 9, -0.4, 1.1}, {0.6, 5, 0, 5, 9, 2, 0.6}, {5, 9, 2, 5.6, 13, 1, 0.5}, {5, 9, 2, 8, 10.5, 3.5, 0.5}, {0.4, 6, 0, -4.5, 10, -1.5, 0.6}, {-4.5, 10, -1.5, -5, 14, -3, 0.5}, {-4.5, 10, -1.5, -7.5, 10.6, 0, 0.5}, {0.2, 9, -0.4, 1.5, 16, -1, 0.5},
-            {0.2, 9, -0.4, -2.2, 14, 1.8, 0.5}, {0.2, 8, 0, 1.4, 11, -5, 0.5}, {0.3, 7, 0, -1, 10, 5, 0.5}};
-        for (double[] l : limb) {
-            double len = Math.max(Math.abs(l[3] - l[0]), Math.max(l[4] - l[1], Math.abs(l[5] - l[2])));
-            for (double t = 0; t <= len; t += 0.5) {
-                double u = t / len, x = l[0] + (l[3] - l[0]) * u, y = l[1] + (l[4] - l[1]) * u, z = l[2] + (l[5] - l[2]) * u, r = l[6];
-                String of = y < 3 ? "orange_stained_glass" : y < 7 ? "yellow_stained_glass" : "white_stained_glass";
-                if (r > 0.8) k.ball(x, y, z, r, r, r, of);
-                else k.set((int) Math.round(x), (int) Math.round(y), (int) Math.round(z), of);
-            }
+        k.patch(0, 0, 7, 0, "scorched_sagestone|scorched_sagestone|star_glass").disc(0, 0, 2.6, 0, "magma_block");
+        for (int j = 0; j < 6; j++) {
+            double a = j * 1.05 + 0.3, r = 4.2 + j % 3;
+            k.bar(Math.cos(a) * 1.4, 1, Math.sin(a) * 1.4, Math.cos(a) * r * 0.6, 1, Math.sin(a) * r * 0.6, 0.5, "orange_stained_glass").bar(Math.cos(a) * 2, 0, Math.sin(a) * 2, Math.cos(a) * r, 0, Math.sin(a) * r, 0.5, "magma_block");
         }
-        k.col(0, 0, 1, 4, "shroomlight").set(0, 5, 0, "shroomlight");
+        for (int y = 1; y <= 8; y++) k.disc(y * 0.08, 0, y < 3 ? 1.9 : 1.45, y, y < 3 ? "orange_stained_glass" : "brown_stained_glass");
+        k.col(0, 0, 1, 2, "shroomlight");
+        Model m = new Model(k, 0.4, 8.4, 0, 0, 0, 0, 1);
+        double[][] limb = {{-1, 0.1, 5.4}, {0.95, 0.5, 5.2}, {0.35, -0.95, 4.4}, {-0.3, 1, 4.2}, {0.1, 0.05, 6.2}};
+        for (double[] l : limb) {
+            double x = l[0] * l[2], z = l[1] * l[2], up = 7.2 - Math.abs(l[2] - 5) * 0.8 + (l[2] > 6 ? 2 : 0);
+            m.line(1.5, 0.7, "white_stained_glass", 0, 0, 0, x * 0.45, up * 0.32, z * 0.45, x * 0.8, up * 0.62, z * 0.8, x, up, z);
+            for (int j = 0; j < 5; j++) {
+                // Twigs, all of them upward, and a leaf of it at the end of each.
+                double t = 0.45 + j * 0.13, a = j * 2.4 + l[2], bx = x * t, bz = z * t, by = up * t * 0.95, tx = bx + Math.cos(a) * 1.5, tz = bz + Math.sin(a) * 1.5, ty = by + 1.7;
+                m.rod(bx, by, bz, tx, ty, tz, 0.26, "white_stained_glass").box(tx, ty + 0.3, tz, 1.5, 0.9, 1.5, j * 40, 14, j * 9 - 18, "light_blue_stained_glass");
+            }
+            m.box(x, up + 0.4, z, 2, 1.2, 2, 20, 0, 0, "light_blue_stained_glass");
+        }
     }
 
     /** It ran, on the side that was toward the fire. */
@@ -335,9 +372,10 @@ final class ChokmahSights {
     static void fusedArmour(Kit k) {
         k.patch(0, 0, 5, 0, "scorched_sagestone|magma_block|scorched_sagestone");
         for (int x = -3; x <= 3; x++) for (int y = 0; y <= 7; y++) for (int z = -3; z <= 3; z++) {
-            double r = y < 2 ? 3.6 - y * 0.6 : 2.6 - Math.max(0, y - 4) * 0.5, d = AbyssMap.hypot(x + Math.max(0, y - 4) * 0.4, z);
+            // It got as far as the belt, and a wave of it further behind.
+            double r = y == 0 ? 3.6 : y == 1 ? 1.5 : y < 4 && z < 0 ? 1.9 - y * 0.2 : 0, d = AbyssMap.hypot(x, z);
             if (d > r) continue;
-            boolean room = d < r - 1 && y >= 1 && y <= 5;
+            boolean room = d < 0.5 && y >= 1;
             k.set(x, y, z, room ? "air" : y == 0 ? "magma_block" : "orange_stained_glass");
         }
         k.set(0, 0, 0, "shroomlight").stand(0, 1, 0, 0, true, "minecraft:netherite_helmet", "minecraft:iron_chestplate", "minecraft:netherite_leggings", "minecraft:iron_boots", "minecraft:iron_sword");
@@ -372,6 +410,11 @@ final class ChokmahSights {
         for (double a = 0.3; a < 2.8; a += 0.03) for (double d = -1; d <= 1; d += 0.5) for (int z = 0; z <= 1; z++) {
             double u = Math.cos(a) * (r + d);
             k.set((int) Math.round(u * cos - z * sin), (int) Math.round(cy + Math.sin(a) * (r + d)), (int) Math.round(u * sin + z * cos - 1), Math.abs(d) == 1 ? WHEEL : "gilded_tiles");
+        }
+        // What's left of its spokes, that all still point to the one place.
+        for (double a : new double[] {0.5, 1.18, 1.95, 2.6}) {
+            double len = a > 1.5 && a < 2 ? 5.4 : 3.6, from = r - 1, to = r - 1 - len;
+            rod(k, Math.cos(a) * from * cos, cy + Math.sin(a) * from, Math.cos(a) * from * sin - 0.5, Math.cos(a) * to * cos, cy + Math.sin(a) * to, Math.cos(a) * to * sin - 0.5, 0.7, BRASS);
         }
         double[] at = {0.8, 1.57, 2.34};
         for (int j = 0; j < 3; j++) {
@@ -415,19 +458,15 @@ final class ChokmahSights {
         }
         k.ball(4.2, 16, 3.1, 3.1, 2.4, 3.1, "gilded_tiles").ball(4.6, 18.6, 3.4, 1.6, 1.4, 1.6, CHASED);
         // The spokes went with the rim, most of them.
-        double[] reach = {9, 9, 9, 5, 3.2, 7.2, 4.4, 6};
+        double[] reach = {4.6, 6, 3.6, 5, 4.2, 5.6, 3.8, 6.4};
         for (int j = 0; j < 8; j++) {
             double a = j * Math.PI / 4 + 0.2, c = Math.cos(a), s = Math.sin(a);
             rod(k, 4.2 + c * 2, 16.5, 3.1 + s * 2, 4.2 + c * reach[j], 16.5 - (c * 7 + s * 5) / 26 * reach[j], 3.1 + s * reach[j], 0.85, WHEEL);
         }
-        // And a piece of the rim that three of them still have hold of.
-        double lx = 0, ly = 0, lz = 0;
-        for (int j = 0; j <= 7; j++) {
-            double a = 0.02 + j * 0.27, c = Math.cos(a), t = Math.sin(a), x = 4.2 + c * 9.3, y = 16.5 - (c * 7 + t * 5) / 26 * 9.3, z = 3.1 + t * 9.3;
-            if (j > 0) rod(k, lx, ly, lz, x, y, z, 1.5, WHEEL);
-            lx = x;
-            ly = y;
-            lz = z;
+        // The ground split round it.
+        for (int j = 0; j < 9; j++) {
+            double a = j * 0.7, r = 3.6 + j % 3;
+            k.loose(Math.cos(a) * r, 1.4, Math.sin(a) * r, j % 2 == 0 ? "sagestone" : "polished_sagestone", j * 40, 0, 0, 1.3, 2.2 + j % 3 * 0.7, 0.7);
         }
     }
 
@@ -436,7 +475,7 @@ final class ChokmahSights {
         double r = 7.4;
         for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) {
             double d = AbyssMap.hypot(x, z);
-            if (Math.abs(d - r) <= 0.75) k.set(x, 0, z, "air").set(x, -1, z, "polished_sagestone|wheelwork|polished_sagestone");
+            if (Math.abs(d - r) <= 1.3) k.set(x, 0, z, "air").set(x, -1, z, "calcite");
         }
         k.disc(0, 0, 2.3, 0, POLISHED).disc(0, 0, 1.2, 1, BRICK).col(0, 0, 2, 4, "wheelwork").set(0, 5, 0, CHASED);
         // A wheel, standing in it, and the chain it's on.
@@ -474,18 +513,24 @@ final class ChokmahSights {
             px = x;
             py = y;
         }
-        for (int j = 0; j < 5; j++) k.loose(j * 2.6 - 6, 1.08, 3 + j * 5 % 4, "white_wool", j * 40, 0, 0, 0.5, 0.08, 1.9);
+        Model hole = new Model(k, 0, 1, 0, 0, 0, 0, 1);
+        for (int j = 0; j < 13; j++) {
+            // What it threw up when it struck, and all of it leaning away.
+            double a = j * 0.483, c = Math.cos(a), s = Math.sin(a), tall = 1.5 + j * 5 % 4 * 0.6;
+            hole.blade(c * 1.9, -0.3, s * 1.9, c * (2.6 + tall * 0.5), tall, s * (2.6 + tall * 0.5), 1.1, 0.5, 90 - Math.toDegrees(a), j % 3 == 0 ? "smooth_quartz" : "polished_sagestone");
+        }
+        for (int j = 0; j < 5; j++) k.loose(j * 2.6 - 6, 1.08, 4 + j * 5 % 4, "white_wool", j * 40, 0, 0, 0.5, 0.08, 1.9);
     }
 
     /** Somebody has set it, and bound it up, as if it were an arm. */
     static void mendedWheel(Kit k) {
         double cy = 8.2, r = 7;
         for (int x = -9; x <= 9; x++) for (int y = 0; y <= 17; y++) {
-            double d = AbyssMap.hypot(x, y - cy), a = Math.toDegrees(Math.atan2(y - cy, x));
-            boolean bound = a > 100 && a < 152 || a > -20 && a < 6;
+            double a = Math.toDegrees(Math.atan2(y - cy, x)), d = AbyssMap.hypot(x, y - cy - (a > -7 && a < 126 ? 1.3 : 0));
+            boolean bound = a > 108 && a < 116 || a > 122 && a < 130 || a > 136 && a < 144 || a > -20 && a < -13 || a > -7 && a < 1;
             if (d > r + (bound ? 1.5 : 0.7) || d < r - (bound ? 1.6 : 0.9)) continue;
             // It isn't quite true where it was broken.
-            for (int z = bound ? -1 : 0; z <= (bound ? 1 : 0); z++) k.set(x, y, z, bound ? a > 118 && a < 134 && z == 1 && d < r + 0.6 ? "red_wool" : Math.floorMod((int) (a / 9), 3) == 0 ? "light_gray_wool" : "white_wool" : WHEEL);
+            for (int z = bound ? -1 : 0; z <= (bound ? 1 : 0); z++) k.set(x, y, z, bound ? a > 122 && a < 130 && z == 1 && d < r + 0.6 ? "red_wool" : Math.floorMod((int) (a / 9), 3) == 0 ? "light_gray_wool" : "white_wool" : WHEEL);
         }
         k.ball(0, cy, 0, 1.9, 1.9, 1.2, "gilded_tiles");
         for (int j = 0; j < 8; j++) {

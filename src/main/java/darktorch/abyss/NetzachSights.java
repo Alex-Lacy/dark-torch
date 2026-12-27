@@ -35,6 +35,9 @@ final class NetzachSights {
         for (int j = 0; j < 6; j++) m.box(0, 0.35 + j * 0.25, -0.75 + j * 0.13, 0.16, 0.27, 1.6 - j * 0.26, GOLD);
         Model v = at(k, 0, 1, 0, 0, 1);
         ivy(v, 0, 0.1, 2.2, 0.62, 9);
+        // One stem has gone up the pillar, over the edge and round the pointer.
+        v.line(0.24, 0.1, OAK, -0.9, 0, 0.7, -0.6, 1, 0.6, -1.7, 1.7, 1, -1.8, 2.4, 0.4, -0.9, 2.65, 0.2, -0.25, 2.9, 0.5, 0.2, 3.1, 0, -0.2, 3.5, -0.3, 0.15, 3.8, -0.6);
+        for (int j = 0; j < 3; j++) v.box(-1.5 + j * 0.65, 2.6 + j * 0.3, 0.6 - j * 0.3, 0.32, 0.32, 0.1, j * 50, 20, 45, IVY);
         for (int j = 0; j < 9; j++) m.box(-1.5 + j * 0.2, 0.4, 1 - j * 0.24, 0.5, 0.14, 0.5, j * 37, 0, 0, j % 3 == 0 ? "lime_terracotta" : IVY);
         k.strew(5, 0.3, GREEN);
     }
@@ -46,7 +49,15 @@ final class NetzachSights {
         Model.robed(m, WHITE, "white_concrete", WHITE);
         for (int s = -1; s <= 1; s += 2) m.rod(s * 0.19, 0.68, 0, s * 0.2, 0.5, 0.14, 0.1, WHITE).rod(s * 0.2, 0.5, 0.14, s * 0.07, 0.52, 0.4, 0.085, WHITE);
         for (int j = 0; j < 3; j++) m.hoop(0, 0.57 + j * 0.05, 0.42, 0.14 + j * 0.03, j * 20, j * 20 + 360, 9, 0.07, 0.06, j == 1 ? OAK : "hay_block");
-        for (int j = 0; j < 3; j++) m.globe(Math.cos(j * 2.09) * 0.07, 0.65, 0.42 + Math.sin(j * 2.09) * 0.07, 0.1, "light_blue_concrete");
+        for (int j = 0; j < 11; j++) {
+            double a = j * 0.571, c = Math.cos(a), s = Math.sin(a);
+            m.rod(c * 0.2 - s * 0.16, 0.66, 0.42 + s * 0.2 + c * 0.16, c * 0.21 + s * 0.16, 0.69 + j % 3 * 0.03, 0.42 + s * 0.21 - c * 0.16, 0.026, j % 2 == 0 ? OAK : "hay_block");
+        }
+        for (int j = 0; j < 3; j++) {
+            Model e = m.part(Math.cos(j * 2.09 + 0.5) * 0.085, 0.69, 0.42 + Math.sin(j * 2.09 + 0.5) * 0.085, j * 70, 24, 0, 1);
+            e.box(0, 0, 0, 0.09, 0.1, 0.09, "light_blue_terracotta").box(0, 0.01, 0, 0.065, 0.15, 0.065, "light_blue_concrete");
+        }
+        for (int j = 0; j < 4; j++) m.rod(-0.12 + j * 0.08, 0.6, 0.6, -0.14 + j * 0.09, 0.44 - j % 2 * 0.05, 0.62, 0.02, "hay_block");
         k.strew(5, 0.3, GREEN);
     }
 
@@ -73,15 +84,22 @@ final class NetzachSights {
     }
 
     static void pottedHelmet(Kit k) {
-        k.disc(0, 0, 2.4, 0, STONE).set(0, 1, 0, CHISELED);
-        Model m = new Model(k, 0, 2, 0, 24, 0, 0, 1);
-        // Upside down it makes a good pot: the cheek-pieces stand up at the sides.
-        for (int q = 0; q < 2; q++) m.box(0, 0.35, 0, 1.6, 0.7, 1.6, q * 45, 0, 0, BRONZE).box(0, 1.1, 0, 2.2, 0.9, 2.2, q * 45, 0, 0, BRONZE).box(0, 1.65, 0, 2.4, 0.24, 2.4, q * 45, 0, 0, GOLD).box(0, 1.76, 0, 2, 0.12, 2, q * 45, 0, 0, "podzol");
-        for (int s = -1; s <= 1; s += 2) m.box(s * 1.05, 2.3, 0.6, 0.24, 1.3, 0.9, 0, -10, 0, BRONZE);
-        m.box(0, 2.3, 1.15, 0.3, 1.2, 0.2, BRONZE).box(0, 0.5, -1.1, 0.4, 1.3, 1, 0, 24, 0, RED).box(0, -0.3, -0.5, 0.36, 0.6, 1.5, RED);
-        for (int j = 0; j < 5; j++) {
-            double a = j * 1.257 + 0.4, h = 3.7 + j * 3 % 4 * 0.5;
-            m.rod(0, 1.7, 0, Math.cos(a) * 0.9, h, Math.sin(a) * 0.9, 0.14, IVY).globe(Math.cos(a) * 0.9, h, Math.sin(a) * 0.9, 0.7, j % 2 == 0 ? "white_wool" : RED);
+        k.patch(0, 0, 3.4, 0, MOSS);
+        // On its crown in the dirt, with its face still to you.
+        Model m = new Model(k, 0, 3.35, 0, 200, 152, 7, 1.25);
+        for (int q = 0; q < 2; q++) m.box(0, 1.95, 0, 1.75, 0.8, 1.9, q * 45, 0, 0, BRONZE).box(0, 2.35, 0, 1.2, 0.3, 1.35, q * 45, 0, 0, BRONZE);
+        m.box(0, 0.95, -0.98, 1.9, 1.7, 0.2, BRONZE).box(0, 0.05, -1.2, 2, 0.2, 0.7, 0, 20, 0, BRONZE);
+        for (int s = -1; s <= 1; s += 2) m.box(s * 0.98, 0.95, -0.25, 0.2, 1.7, 1.55, BRONZE).box(s * 0.98, 1.4, 0.7, 0.2, 0.8, 0.6, BRONZE).box(s * 0.74, 0.35, 0.92, 0.66, 1.45, 0.2, 0, 0, s * 5, BRONZE).box(s * 0.74, 1.6, 0.98, 0.8, 0.22, 0.22, GOLD).box(s * 0.46, 0.35, 1, 0.12, 1.4, 0.2, 0, 0, s * 5, GOLD);
+        m.box(0, 1.75, 0.98, 1.9, 0.36, 0.24, GOLD).box(0, 0.95, 1.06, 0.3, 1.5, 0.26, BRONZE).box(0, 1.3, 0.4, 1.7, 0.5, 0.9, "black_concrete");
+        // Its crest is as good as a foot to stand on.
+        for (int j = 0; j < 9; j++) {
+            double a = Math.toRadians(20 + j * 20);
+            m.rod(0, 1.7 + Math.sin(a) * 0.75, Math.cos(a) * 0.95, 0, 1.75 + Math.sin(a) * 1.6, Math.cos(a) * 1.95, 0.42, j % 2 == 0 ? RED : "red_concrete");
+        }
+        m.box(0, 0.45, 0, 1.75, 0.3, 1.6, "podzol");
+        for (int j = 0; j < 6; j++) {
+            double a = j * 1.047 + 0.4, h = -1.1 - j * 3 % 4 * 0.4, x = Math.cos(a) * 0.85, z = Math.sin(a) * 0.7;
+            m.rod(x * 0.4, 0.4, z * 0.4, x, h, z, 0.13, IVY).globe(x, h, z, 0.62, j % 2 == 0 ? "white_wool" : "yellow_wool").box(x * 0.8, h * 0.4, z * 0.8 + 0.2, 0.4, 0.1, 0.3, 30 * j, 20, 0, IVY);
         }
         k.strew(4, 0.3, GREEN);
     }
@@ -123,7 +141,7 @@ final class NetzachSights {
         for (int j = 0; j < 6; j++) m.rod(-2.5 + j * 0.32, 4.5, 0, -2.5 + j * 0.32, 5.1, 0.24, 0.13, IRON);
         m.rod(0.1, 0, 0, 0.1, 4.6, 0, 0.24, OAK).box(0.1, 4.5, 0.35, 0.8, 0.16, 0.9, IRON);
         m.line(0.2, 0.2, IRON, 1.7, 2, 0, 2.3, 4.2, 0).line(0.2, 0.2, IRON, 2.3, 2, 0, 1.7, 4.2, 0).rod(1.7, 2, 0, 1.3, 0.3, 0, 0.26, OAK).rod(2.3, 2, 0, 2.7, 0.3, 0, 0.26, OAK);
-        Model b = at(k, 3.3, 1, 1.6, 0, 1);
+        Model b = new Model(k, 3.2, 1.6, 1.5, 0, 62, 0, 1);
         for (int j = 0; j < 4; j++) b.hoop(0, 0.15 + j * 0.28, 0, 0.7 + j * 0.06, j * 15, j * 15 + 360, 9, 0.2, 0.28, j % 2 == 0 ? "hay_block" : OAK);
         b.box(0, 0.6, 0, 1, 0.2, 1, "podzol");
         k.barrel(-4, 3, -1).strew(5, 0.3, GREEN);
@@ -205,6 +223,12 @@ final class NetzachSights {
         m.box(-1, 0.6, -0.3, 0.2, 1, 0.2, "white_concrete").box(-1, 1.25, -0.3, 0.14, 0.3, 0.14, "shroomlight").box(-1, 0.15, -0.3, 0.5, 0.14, 0.5, GOLD);
         // One chair, pushed back.
         Model c = at(k, 0.6, 1, 3.4, 196, 1);
+        // The other places have only a stool each.
+        for (int j = 0; j < 4; j++) {
+            Model s = at(k, j < 2 ? -4.4 + j * 1.9 : -1.1 + j * 1.75, 1, 2.1, j * 7, 1);
+            s.box(0, 0.9, 0, 1, 0.2, 0.9, OAK);
+            for (int q = 0; q < 4; q++) s.rod(q % 2 * 0.7 - 0.35, 0, q / 2 * 0.6 - 0.3, q % 2 * 0.5 - 0.25, 0.85, q / 2 * 0.4 - 0.2, 0.16, OAK);
+        }
         c.box(0, 1.1, 0, 1.5, 0.26, 1.5, RED).box(0, 2.4, -0.66, 1.5, 2.4, 0.2, WOOD).box(0, 3.7, -0.66, 1.7, 0.3, 0.3, GOLD);
         for (int j = 0; j < 4; j++) c.rod(j % 2 * 1.2 - 0.6, 0, j / 2 * 1.2 - 0.6, j % 2 * 1.2 - 0.6, 1.1, j / 2 * 1.2 - 0.6, 0.24, WOOD);
         k.strew(6, 0.25, GREEN);
@@ -239,7 +263,7 @@ final class NetzachSights {
         m.line(0.6, 0.5, WHITE, 0.8, 0.6, 0.4, 2, 1.9, 0.6, 2.9, 0.3, 0.7).line(0.6, 0.5, WHITE, 0.8, 0.5, -0.4, 2.2, 0.4, -0.7, 3.5, 0.3, -0.9).box(3, 0.24, 0.9, 0.4, 0.4, 0.8, WHITE).box(3.7, 0.3, -0.9, 0.36, 0.7, 0.5, WHITE);
         m.line(0.44, 0.4, WHITE, -1.7, 1.6, -0.8, -2.4, 0.5, -1.2, -1.6, 0.2, -1.5).line(0.44, 0.4, WHITE, -1.4, 1.8, 0.8, -0.8, 2.7, 1.2, -0.6, 3.8, 1);
         m.box(-0.6, 4.2, 1, 0.9, 0.7, 0.9, 0, 0, 10, GOLD).box(-0.55, 4.6, 1, 0.7, 0.1, 0.7, 0, 0, 10, WINE);
-        m.box(-2.55, 2.15, 0.56, 0.12, 0.16, 0.06, "black_concrete").box(-2.2, 2.3, 0.56, 0.12, 0.16, 0.06, "black_concrete").box(-2.2, 1.95, 0.56, 0.5, 0.18, 0.06, 0, 0, 20, "black_concrete");
+        m.box(-2.55, 2.15, 0.56, 0.12, 0.16, 0.06, "black_concrete").box(-2.2, 2.3, 0.56, 0.12, 0.16, 0.06, "black_concrete").box(-2.2, 1.95, 0.56, 0.6, 0.34, 0.06, 0, 0, 20, "black_concrete");
         for (int j = 0; j < 9; j++) m.box(-2.5 + Math.cos(j * 0.698) * 0.66, 2.75, Math.sin(j * 0.698) * 0.66, 0.4, 0.36, 0.4, j * 40, 0, 0, j % 3 == 0 ? WINE : IVY);
         m.box(0.4, 1.4, 0.3, 1.9, 0.44, 1.7, 0, 0, -12, WINE);
         k.strew(5, 0.3, GREEN);
@@ -250,6 +274,8 @@ final class NetzachSights {
         k.patch(0, 0, 4, 0, "coarse_dirt|podzol").col(-3, 0, 1, 6, LOG).col(3, 0, 1, 6, LOG).box(-3, 7, 0, 3, 7, 0, "laurelwood_log[axis=x]");
         Model m = at(k, 0, 1, 0, 0, 1);
         m.line(0.4, 0.24, OAK, -2.6, 0, 0.7, -2.2, 2, 0.6, -2.7, 4, 0.7, -2, 5.8, 0.6, -0.4, 6, 0.4, 1.8, 6.1, 0.5).rod(0, 6, 0.3, 0, 5.1, 0.3, 0.2, OAK);
+        // The rest were cut.
+        for (int j = 0; j < 4; j++) m.rod(j < 2 ? -2 + j * 0.8 : j * 0.8 - 0.4, 6, 0.45, j < 2 ? -2 + j * 0.8 : j * 0.8 - 0.4, 5.3, 0.55, 0.15, OAK).box(j < 2 ? -2 + j * 0.8 : j * 0.8 - 0.4, 5.27, 0.55, 0.13, 0.06, 0.13, "stripped_oak_wood");
         // Grapes, as big as heads, coming to a point.
         int[] row = {5, 6, 5, 3, 1};
         for (int y = 0; y < 5; y++) for (int j = 0; j < row[y]; j++) {
@@ -306,8 +332,11 @@ final class NetzachSights {
         k.box(-6, 0, -1, 6, 0, 1, STONE);
         for (int j = 0; j < 6; j++) for (int s = 0; s < 2; s++) {
             double x = -5.2 + j * 2 + s * 0.72;
-            if (j == 3 && s == 1) continue;
-            Model.boot(j == 4 && s == 0 ? new Model(k, x, 1.3, 0.2, 10, 0, -84, 1.7) : at(k, x, 1, 0, 0, 1.7), j == 1 ? RED : "brown_wool", DARK, 0.95);
+            if (j == 3 && s == 1) {
+                at(k, x, 1.02, -0.2, 0, 1).box(0, 0, 0.3, 0.6, 0.04, 1, "mud").box(0, 0, -0.5, 0.5, 0.04, 0.44, "mud");
+                continue;
+            }
+            Model.boot(j == 4 && s == 0 ? new Model(k, x, 1.3, 0.2, 10, 0, -84, 1.7) : at(k, x, 1, s == 0 ? 0.35 : -0.25, 0, 1.7), j == 1 ? RED : "brown_wool", DARK, 0.95);
         }
         k.strew(6, 0.2, "short_dry_grass");
     }
