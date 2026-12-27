@@ -121,11 +121,12 @@ final class NetzachFinds {
         // ---- Anywhere ----
         whole("netzach_arch", k -> {
             k.arch(BRICK, "chiseled_travertine", "travertine_brick_stairs");
-            k.set(-3, 8, 0, LEAF).set(-2, 9, 0, LEAF).set(-4, 7, 0, LEAF).col(-5, 0, 4, 6, LEAF).col(5, 0, 1, 3, LEAF).strew(6, 0.4, GREEN);
-            vine(k, -2, 0, 3, 5);
+            k.box(-6, 3, -1, -6, 6, 1, LEAF + "|" + LEAF + "|").box(-6, 9, -1, -4, 12, 1, LEAF + "|").box(5, 2, 2, 5, 5, 2, LEAF).box(-2, 13, -1, 1, 13, 1, LEAF + "|").strew(7, 0.4, GREEN);
+            vine(k, -1, 0, 5, 10);
+            vine(k, 1, 0, 8, 10);
         });
-        whole("netzach_waymark", k -> k.waymark(STONE, "travertine_brick_wall", LEAF).set(0, 3, 1, LEAF).set(1, 2, 0, LEAF).strew(4, 0.4, GREEN));
+        whole("netzach_waymark", k -> k.waymark(STONE, "travertine_brick_wall", LEAF, "laurelwood_planks").set(0, 3, 1, LEAF).set(1, 2, 0, LEAF).strew(4, 0.4, GREEN));
         add("netzach_rest", k -> k.rest(LOG, "green_wool").strew(5, 0.3, GREEN));
-        add("netzach_fallen_pillar", k -> k.fallen("travertine_pillar", "chiseled_travertine").strew(9, 0.3, GREEN));
+        whole("netzach_fallen_pillar", k -> k.fallen("travertine_pillar", "chiseled_travertine").strew(9, 0.3, GREEN));
     }
 }

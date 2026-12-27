@@ -691,7 +691,7 @@ final class Works {
             for (int side = -1; side <= 1; side += 2) k.box(side * 3, 17, -1, side * 3, 20, 1, "air").box(-1, 17, side * 3, 1, 20, side * 3, "air").box(side * 3, 8, 0, side * 3, 10, 0, "yellow_stained_glass_pane").box(0, 8, side * 3, 0, 10, side * 3, "yellow_stained_glass_pane");
             for (int y = 1; y <= 16; y++) k.set(-2, y, -2, "ladder[facing=south]");
             k.box(-2, 22, 0, 2, 22, 0, log + "[axis=x]").set(0, 21, 0, "bell[attachment=ceiling,facing=east]");
-            for (int j = 0; j < 5; j++) k.box(-4 + j, 23 + j * 2, -4 + j, 4 - j, 24 + j * 2, 4 - j, "gilded_tiles").box(-3 + j, 23 + j * 2, -3 + j, 3 - j, 23 + j * 2, 3 - j, j < 3 ? "air" : "gilded_tiles");
+            for (int j = 0; j < 5; j++) k.box(-4 + j, 23 + j * 2, -4 + j, 4 - j, 24 + j * 2, 4 - j, "gilded_tiles").box(-3 + j, 23 + j * 2, -3 + j, 3 - j, j < 4 ? 23 + j * 2 : 0, 3 - j, j < 3 ? "air" : "gilded_tiles");
             k.set(0, 33, 0, "gold_block").set(0, 34, 0, "lightning_rod[facing=up]").barrel(2, 1, -2);
         });
         add("tiferet_hunters_lodge", k -> {
