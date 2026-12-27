@@ -56,7 +56,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     public static final int RISE = 90, LEANS = 60, TIDE = 110, EBB = 40, HOLDS = 12, THROW = 36, LOB = 26, SWEEP = 30, ROUND = 160, STAMP = 30, EATS = 30, FOLD = 40, NOTHING = 60, GONE = 84;
     private static final double WIDE = 16.5, CHART = 13.5, LEVEL = 1.4, LOW = 0.35;
 
-    private static final EntityDataAccessor<Float> OUT = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), PULL = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> OUT = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), PULL = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), CRACKED = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT);
 
     /** Where one of his stars is now: going round it, on its way into it, in its hand, thrown, or lying where it broke. */
     private enum Way { ROUND, FALLS, HELD, FLIES, LIES, EATEN }
@@ -102,7 +102,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(OUT, 1f).define(PULL, 0f);
+        builder.define(OUT, 1f).define(PULL, 0f).define(CRACKED, 0f);
     }
 
     /** How far out of him it is, from 0 to 1. */
@@ -113,6 +113,11 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     /** How hard it's pulling just now, from 0 to 1. */
     public float pull() {
         return entityData.get(PULL);
+    }
+
+    /** How far its crust has gone, from 0 to 1: more with every star it has had. */
+    public float cracked() {
+        return entityData.get(CRACKED);
     }
 
     /** It climbs out of him, with everybody he was fighting and all of his sky. */
@@ -253,6 +258,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         }
         boolean out = tickCount < restUntil || laden();
         for (Star s : stars) {
+            if (s.way == Way.EATEN) continue;
             switch (s.way) {
                 case ROUND -> {
                     boolean end = act() == Act.KNEELS || act() == Act.FOLDS;
@@ -319,8 +325,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     private void eaten(ServerLevel level, Star s) {
         s.way = Way.EATEN;
-        s.shown.setInvisible(true);
-        s.shown.sized(Prop.NOTHING, Prop.NOTHING);
+        entityData.set(CRACKED, Math.min(1, cracked() + 1 / 7f));
+        s.shown.discard();
         sound(SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.5f);
         sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 3, 0.5f);
         level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 40, 0.2, 0.4, 0.2, 0.15);
@@ -995,6 +1001,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     private void folds(ServerLevel level) {
         stand();
+        entityData.set(OUT, Math.max(0, 1 - since / (float) FOLD));
         if (since < FOLD && since % 7 == 1) {
             sound(SoundEvents.DEEPSLATE_TILES_BREAK, 4, 0.5f + since * 0.015f);
             sound(SoundEvents.BONE_BLOCK_BREAK, 3, 0.5f);

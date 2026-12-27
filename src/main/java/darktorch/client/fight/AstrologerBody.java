@@ -64,7 +64,7 @@ final class AstrologerBody {
     static void prop(Rig r, FightRenderers.PropState s) {
         s.lightCoords = DragonBody.lit(s.lightCoords, 9);
         switch (s.kind) {
-            case "star" -> star(r, s);
+            case "star" -> star(r, s, 1);
             case "brow" -> gem(r, 0.32, s.age, 0xFFFFF2C0);
             case "cup" -> {
                 r.stand("chiseled_copper", 0.7, 0.14, 0.7).push().move(0, 0.14, 0).stand("copper_block", 0.2, 0.7, 0.2).move(0, 0.6, 0).stand("exposed_copper", 0.8, 0.3, 0.8);
@@ -124,11 +124,12 @@ final class AstrologerBody {
         r.box(GLOW, -far, -thin, -thin, far, thin, thin).box(GLOW, -thin, -far, -thin, thin, far, thin).box(GLOW, -thin, -thin, -far, thin, thin, far).pop().plain();
     }
 
-    private static void star(Rig r, FightRenderers.PropState s) {
+    static void star(Rig r, FightRenderers.PropState s, float size) {
         int is = s.state & 7;
         double up = (s.state >> 3) / 4.0;
         // What it hangs by, and its glass.
         if (is < 4 && up > 5) r.box("copper_block", -0.03, 0.9, -0.03, 0.03, 2.6, 0.03);
+        r.push().move(0, 0.4, 0).size(size, size, size).move(0, -0.4, 0);
         for (int k = 0; k < 4; k++) r.push().move(0, 0.4, 0).turn(k * 90 + 45).box(TRIM, 0.5, -0.45, -0.03, 0.56, 0.45, 0.03).pop();
         r.box(TRIM, -0.3, 0.86, -0.3, 0.3, 0.92, 0.3).box(TRIM, -0.3, -0.1, -0.3, 0.3, -0.04, 0.3);
         if (is == 2) r.push().move(0, 0.4, 0).round(BURNT, 0.4, 0.4, 0.4).pop();
@@ -136,8 +137,11 @@ final class AstrologerBody {
             float beat = is == 3 ? 1.35f : is == 1 ? 0.8f : 1 + 0.06f * Mth.sin(s.age * 0.13f + (float) up);
             gem(r, 0.66 * beat, s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8);
             r.push().move(0, 0.41, 0).turn(45).box("glass", -0.36, -0.45, -0.36, 0.36, 0.45, 0.36).pop();
+        }
+        r.pop();
+        if (is != 2) {
             // Its stud in the chart, right under it.
-            if (up > 1) {
+            if (up > 1 && size == 1) {
                 int a = is == 3 ? 230 : is == 1 ? 200 : 120;
                 r.bright(true).tint(a << 24 | (is == 1 ? 0xFFC070 : 0xE8F0FF)).push().move(0, -up + 0.03, 0).turn(45);
                 double w = is == 3 ? 0.55 : 0.36;

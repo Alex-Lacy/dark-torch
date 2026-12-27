@@ -403,15 +403,21 @@ public final class AbyssSky {
     }
 
     private static List<AbyssMap.Arc> shards = List.of();
+    /** What the motes are drawn to: the middle of each halo shard, and the one place a broken ring closes from. */
+    private static List<Vec3> drawn = List.of();
     private static long shardsAt = Long.MIN_VALUE;
 
-    /** Loose groups of dim points, each drifting toward the nearest halo shard. They part round you and close up again. */
+    /** Loose groups of dim points, each drifting toward the nearest halo shard, or to where one should stand. They part round you and close up again. */
     private static void motes(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, Vec3 v, double time, float veil) {
         long cell = (long) Math.floor(v.x / 64) * 73856093L ^ (long) Math.floor(v.z / 64) * 19349663L;
         if (cell != shardsAt) {
             shardsAt = cell;
-            shards = map.shards(AbyssMap.KETER, v.x - 230, v.z - 230, v.x + 230, v.z + 230,
-                    map.islands(AbyssMap.KETER, v.x - 230, v.z - 230, v.x + 230, v.z + 230, v.y - 200, v.y + 200));
+            var near = map.islands(AbyssMap.KETER, v.x - 230, v.z - 230, v.x + 230, v.z + 230, v.y - 200, v.y + 200);
+            shards = map.shards(AbyssMap.KETER, v.x - 230, v.z - 230, v.x + 230, v.z + 230, near);
+            drawn = java.util.stream.Stream.concat(shards.stream().map(a -> {
+                double mid = (a.from() + a.to()) / 2;
+                return new Vec3(a.x() + a.r() * (a.u()[0] * Math.cos(mid) + a.v()[0] * Math.sin(mid)), a.y() + a.r() * (a.u()[1] * Math.cos(mid) + a.v()[1] * Math.sin(mid)), a.z() + a.r() * (a.u()[2] * Math.cos(mid) + a.v()[2] * Math.sin(mid)));
+            }), near.stream().map(darktorch.abyss.KeterGames::stand).filter(java.util.Objects::nonNull)).toList();
         }
         int size = 28;
         for (long cx = (long) Math.floor(v.x / size) - 2; cx <= (long) Math.floor(v.x / size) + 2; cx++)
@@ -423,22 +429,20 @@ public final class AbyssSky {
                     // A group lives a minute: it gathers, drifts the way it's drawn, and thins out.
                     double life = ((time + (h >>> 8 & 1023)) % 1200) / 1200, show = Math.sin(life * Math.PI);
                     double gx = (cx + 0.5) * size, gy = (cy + 0.5) * size, gz = (cz + 0.5) * size;
-                    AbyssMap.Arc to = null;
+                    Vec3 to = null;
                     double least = 180 * 180;
-                    for (AbyssMap.Arc a : shards) {
-                        double mid = (a.from() + a.to()) / 2, ax = a.x() + a.r() * (a.u()[0] * Math.cos(mid) + a.v()[0] * Math.sin(mid)) - gx,
-                                ay = a.y() + a.r() * (a.u()[1] * Math.cos(mid) + a.v()[1] * Math.sin(mid)) - gy, az = a.z() + a.r() * (a.u()[2] * Math.cos(mid) + a.v()[2] * Math.sin(mid)) - gz;
-                        double d = ax * ax + ay * ay + az * az;
+                    for (Vec3 a : drawn) {
+                        double d = a.distanceToSqr(gx, gy, gz);
                         if (d < least) {
                             least = d;
                             to = a;
                         }
                     }
                     if (to != null) {
-                        double mid = (to.from() + to.to()) / 2, d = Math.sqrt(least) + 0.01, go = Math.min(d, 26) * life / d;
-                        gx += (to.x() + to.r() * (to.u()[0] * Math.cos(mid) + to.v()[0] * Math.sin(mid)) - gx) * go;
-                        gy += (to.y() + to.r() * (to.u()[1] * Math.cos(mid) + to.v()[1] * Math.sin(mid)) - gy) * go;
-                        gz += (to.z() + to.r() * (to.u()[2] * Math.cos(mid) + to.v()[2] * Math.sin(mid)) - gz) * go;
+                        double d = Math.sqrt(least) + 0.01, go = Math.min(d, 26) * life / d;
+                        gx += (to.x - gx) * go;
+                        gy += (to.y - gy) * go;
+                        gz += (to.z - gz) * go;
                     }
                     int count = 5 + (int) (h >>> 20 & 7);
                     for (int k = 0; k < count; k++) {

@@ -9,6 +9,9 @@ import darktorch.fight.DistantProxy.Act;
 final class ProxyBody {
     private ProxyBody() {}
 
+    /** Its look has to be known of before the game asks what shapes there are. */
+    static void load() {}
+
     private static final String GLOW = "white_concrete";
 
     static final Played.Look<DistantProxy> LOOK = new Played.Look<DistantProxy>("chokmah/distant_proxy", DistantProxyModel::createBodyLayer).sized(0.9375, 0.5)
@@ -20,13 +23,17 @@ final class ProxyBody {
             .reads((e, s) -> {
                 s.more[0] = e.out();
                 s.more[1] = e.pull();
-                s.more[2] = s.is(Act.LADEN) ? 1 : 0;
-                // Its crust goes as its health does, and there's none of it left some way before the end.
-                s.more[3] = Math.clamp((1 - e.getHealth() / e.getMaxHealth()) / 0.7f, 0, 1);
+                s.more[2] = e.act() == Act.LADEN ? 1 : 0;
+                s.more[3] = e.cracked();
                 s.lightCoords = DragonBody.lit(s.lightCoords, 12);
             }).skins(DistantProxyLayer::skin).layer(DistantProxyLayer::new);
 
     static void prop(Rig r, FightRenderers.PropState s) {
+        if (s.kind.equals("star")) {
+            // They go by at arm's length here, so they're smaller, and there's no haze round them to hide it behind.
+            AstrologerBody.star(r, s, 0.7f);
+            return;
+        }
         if (!s.kind.equals("line")) {
             AstrologerBody.prop(r, s);
             return;

@@ -61,6 +61,19 @@
      }
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.03
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "darktorch:discs/binah"
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/binah_camp_barrel"

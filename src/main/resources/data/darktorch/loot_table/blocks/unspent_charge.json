@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:unspent_charge"
+    }
+   ]
+  }
+ ],
+ "random_sequence": "darktorch:blocks/unspent_charge"
+}

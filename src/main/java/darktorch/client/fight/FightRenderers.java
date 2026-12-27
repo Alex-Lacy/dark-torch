@@ -41,6 +41,7 @@ public final class FightRenderers {
         event.registerLayerDefinition(BOAR, GreatBoarModel::createBodyLayer);
         Looks.load();
         SeparatorBody.load();
+        ProxyBody.load();
         Played.layers(event);
         Statues.layers(event);
         KineBody.layers(event);
