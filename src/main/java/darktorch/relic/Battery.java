@@ -212,8 +212,15 @@ public final class Battery extends RelicItem {
             // Empty: the barrels smoke while it fills, and click dry each time they would have fired.
             g.left = 0;
             if (now % SMOKES == 0) {
-                Vec3 top = p.position().add(0, p.getBbHeight() * 1.05, 0).add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(-0.35));
-                level.sendParticles(ParticleTypes.SMOKE, top.x, top.y, top.z, 2, 0.25, 0.1, 0.25, 0.01);
+                // From the muzzles of the sunk guns, fanned behind the shoulders (the visuals thread, from film): turned with the body.
+                double size = p.getBbHeight() / 1.8;
+                float yaw = p.yBodyRot * Mth.DEG_TO_RAD;
+                Vec3 back = new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw)), side = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw));
+                Vec3 muzzles = p.position().add(0, 1.35 * size, 0).add(back.scale(1.1 * size));
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 puff = muzzles.add(side.scale(0.5 * size * i));
+                    level.sendParticles(ParticleTypes.SMOKE, puff.x, puff.y, puff.z, 1, 0.06, 0.04, 0.06, 0.01);
+                }
             }
             if (at != null && now >= g.nextBurst) {
                 g.nextBurst = now + BETWEEN_BURSTS;
