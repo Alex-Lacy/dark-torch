@@ -1,0 +1,43 @@
+package darktorch.client.fight;
+
+import darktorch.client.DistantProxyAnimations;
+import darktorch.client.DistantProxyModel;
+import darktorch.fight.DistantProxy;
+import darktorch.fight.DistantProxy.Act;
+
+/** What was in the Astrologer: which movement goes with what it's doing, and the two lines out of its hands. */
+final class ProxyBody {
+    private ProxyBody() {}
+
+    private static final String GLOW = "white_concrete";
+
+    static final Played.Look<DistantProxy> LOOK = new Played.Look<DistantProxy>("chokmah/distant_proxy", DistantProxyModel::createBodyLayer).sized(0.9375, 0.5)
+            .stands(DistantProxyAnimations.STANDS, DistantProxyAnimations.WALKS, 1).strides(2.56)
+            .on(Act.RISES, DistantProxyAnimations.RISES, DistantProxy.RISE, 4.5).on(Act.TIDE, DistantProxyAnimations.TIDE, DistantProxy.TIDE, 5.5).on(Act.EBB, DistantProxyAnimations.EBB, DistantProxy.EBB, 2)
+            .on(Act.THROWS, DistantProxyAnimations.THROWS, DistantProxy.THROW, 1.8).on(Act.LOBS, DistantProxyAnimations.LOBS, DistantProxy.LOB, 1.3).on(Act.HANDS, DistantProxyAnimations.HANDS, DistantProxy.SWEEP, 1.5)
+            .on(Act.STAMPS, DistantProxyAnimations.STAMPS, DistantProxy.STAMP, 1.5).on(Act.HUNGERS, DistantProxyAnimations.HUNGERS).on(Act.LADEN, DistantProxyAnimations.LADEN).on(Act.KNEELS, DistantProxyAnimations.KNEELS)
+            .on(Act.FOLDS, DistantProxyAnimations.FOLDS, DistantProxy.FOLD, 2)
+            .reads((e, s) -> {
+                s.more[0] = e.out();
+                s.more[1] = e.pull();
+                s.more[2] = s.is(Act.LADEN) ? 1 : 0;
+                // Its crust goes as its health does, and there's none of it left some way before the end.
+                s.more[3] = Math.clamp((1 - e.getHealth() / e.getMaxHealth()) / 0.7f, 0, 1);
+                s.lightCoords = DragonBody.lit(s.lightCoords, 9);
+            }).skins(DistantProxyLayer::skin).layer(DistantProxyLayer::new);
+
+    static void prop(Rig r, FightRenderers.PropState s) {
+        if (!s.kind.equals("line")) {
+            AstrologerBody.prop(r, s);
+            return;
+        }
+        // It comes from the hand it's held out in: his right is level, and his left points down.
+        boolean down = s.count < 0, bites = (s.state & 1024) != 0;
+        double run = (s.state & 1023) / 8.0, high = down ? 0.35 : 1.4, w = bites ? 0.07 : 0.025;
+        r.bright(true).turn(-s.bossYaw - (down ? -90 : 90)).tint(bites ? 0xFFE6E9EE : 0x90A8ACB4);
+        if (down) r.push().move(0, 0.9, 0.55).nod(33).box(GLOW, -w, -w, 0, w, w, 1).pop();
+        r.box(GLOW, -w, high - w, down ? 1.35 : 0.7, w, high + w, run);
+        if (bites) r.tint(0x38C8CCD4).box(GLOW, -w * 3, high - w * 3, down ? 1.35 : 0.7, w * 3, high + w * 3, run);
+        r.plain();
+    }
+}

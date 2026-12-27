@@ -25,6 +25,7 @@ final class AstrologerBody {
         s.more[0] = e.draws().ordinal();
         s.more[1] = e.swings() ? 1 : 0;
         s.more[2] = e.lit() ? 1 : 0;
+        s.more[3] = e.taken();
         s.lightCoords = DragonBody.lit(s.lightCoords, 9);
     }
 
@@ -39,13 +40,17 @@ final class AstrologerBody {
             .on(Act.DRAWS, s -> draws(s, Figure.BEAR), AstrologerAnimations.BEAR).on(Act.DRAWS, s -> draws(s, Figure.CHAMBERS), AstrologerAnimations.CHAMBERS).on(Act.DRAWS, AstrologerAnimations.SEVEN)
             .on(Act.LOST, AstrologerAnimations.LOST, Astrologer.LOSS, 4).on(Act.RODS, AstrologerAnimations.ROD, Astrologer.ROD, 0.8).on(Act.HANDS, AstrologerAnimations.HAND, Astrologer.HAND, 1)
             .on(Act.SOUNDS, AstrologerAnimations.SOUNDS).on(Act.LOOSENS, AstrologerAnimations.LOOSENS, Astrologer.LOOSEN, 3).on(Act.PULLS, AstrologerAnimations.PULL, Astrologer.PULL, 1.2)
-            .on(Act.JOINS, AstrologerAnimations.JOINS).on(Act.SIGNS, AstrologerAnimations.JOINS).on(Act.FEELS, AstrologerAnimations.FEELS, Astrologer.FEEL, 1.2).on(Act.ENDS, AstrologerAnimations.ENDS, Astrologer.END, 7)
-            .reads(AstrologerBody::read).shape((p, s) -> p.apply("rod").visible = s.is(Act.RODS) || s.is(Act.SOUNDS) || s.is(Act.RESTS) && s.form > 0).tint(s -> {
-                if (!s.is(Act.ENDS)) return -1;
-                // He goes to stone where he stands.
-                float stone = s.t(50, Astrologer.END - 10);
-                int c = (int) (255 - 105 * stone);
-                return 0xFF000000 | c << 16 | Math.min(255, c + 10) << 8 | c;
+            .on(Act.JOINS, AstrologerAnimations.JOINS).on(Act.SIGNS, AstrologerAnimations.JOINS).on(Act.FEELS, AstrologerAnimations.FEELS, Astrologer.FEEL, 1.2).on(Act.FALLS, AstrologerAnimations.FALLS, Astrologer.FALL, 4.5).on(Act.LIES, AstrologerAnimations.FALLS, 0, 4.5)
+            .reads(AstrologerBody::read).shape((p, s) -> {
+                p.apply("rod").visible = s.is(Act.RODS) || s.is(Act.SOUNDS) || s.is(Act.RESTS) && s.form == 1;
+                if (s.more[3] <= 0) return;
+                // He goes into it like a coat into a drain.
+                float left = Math.max(0.01f, 1 - s.more[3]);
+                for (String part : new String[] {"body", "hem"}) {
+                    p.apply(part).xScale *= left * left;
+                    p.apply(part).yScale *= left;
+                    p.apply(part).zScale *= left * left;
+                }
             });
 
     private static void limb(Rig r, Vec3 from, Vec3 to, String of, double w) {
@@ -78,6 +83,16 @@ final class AstrologerBody {
                 for (int k = -2; k <= 2; k++) r.push().turn(k * 5.6f).box(GLOW, -0.68, 0, 13.35, 0.68, 0.02, 13.65).pop();
                 for (int k = -1; k < 2; k += 2) r.push().turn(15 * k).box(GLOW, -0.1, 0, 4.2, 0.1, 0.02, 13.5).pop();
                 r.plain();
+            }
+            case "studs" -> {
+                // Three pins to a house. They lean to whatever's heavy, or away from it.
+                double lean = (s.state - 128) / 100.0;
+                if (s.tied == null || s.state == 0) return;
+                for (int k = 0; k < 36; k++) {
+                    double g = Math.toRadians(k / 3 * 30 + 15), out = 5.5 + 3.4 * (k % 3), x = Math.cos(g) * out, z = Math.sin(g) * out, dx = s.tied.x - x, dz = s.tied.z - z;
+                    float by = (float) (lean * 62 + 2.5 * lean * Mth.sin(s.age * 0.9f + k * 2));
+                    r.push().move(x, 0, z).turn((float) Math.toDegrees(Math.atan2(dx, dz))).nod(by).box(TRIM, -0.05, 0, -0.05, 0.05, 0.5, 0.05).box(TRIM, -0.1, 0.5, -0.1, 0.1, 0.68, 0.1).pop();
+                }
             }
             case "bar" -> {
                 double run = (s.state & 0xFF) / 8.0, w = (s.state >> 8) / 2.0;
