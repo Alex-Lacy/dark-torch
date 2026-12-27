@@ -128,6 +128,10 @@ public final class AbyssSky {
         }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
+        // Packs don't let a glowing thing hide what's behind it, so the far side of a star would show through the near one.
+        if (Shaders.on()) event.getSubmitNodeCollector().order(-1).submitCustomGeometry(event.getPoseStack(), net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(Shaders.WHITE), (pose, out) -> {
+            for (AbyssMap.Star s : stars) StarSky.under(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+        });
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
             for (AbyssMap.Star s : stars) if (!StarSky.body(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil) && Vec3.ZERO.distanceTo(new Vec3(s.x() - v.x, s.y() - v.y, s.z() - v.z)) < BALL) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
         });
