@@ -2,6 +2,7 @@
   "health": 1500,
   "health_each": 0.5,
   "burst": 0.1,
+  "blow_most": 60,
   "skin": 0.1,
   "jams": 30,
   "star": 8,

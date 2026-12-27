@@ -154,7 +154,8 @@ final class RelicEvents {
             if (e.getEntity() instanceof ServerPlayer p) Ouroboros.forget(p);
         });
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Ouroboros::healed);
-        bus.addListener(RelicEvents::drops);
+        // Early, so that whatever looks over a player's drops (a neutron star's pull, say) sees the relics they wore among them.
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
         bus.addListener(LampRoom::tick);
         bus.addListener(LampRoom::stopped);

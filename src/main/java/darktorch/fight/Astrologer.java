@@ -1006,7 +1006,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
         }
     }
 
-    private int last2;
+    private int last2, sung;
 
     /** Three that hang near each other, and near them. */
     private void nearest(List<Integer> up, Vec3 at) {
@@ -1048,7 +1048,9 @@ public class Astrologer extends Fight<Astrologer.Act> {
     }
 
     private void joins(ServerLevel level) {
-        if ((since - 1) % 10 == 0 && since < 30) sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 3, TUNE[(since * 3) % 7]);
+        // The whole of his tune, but for the end of it: there's a note less of it each time.
+        int note = (since - 1) / 4;
+        if ((since - 1) % 4 == 0 && note < Math.max(1, TUNE.length - sung)) sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 3, TUNE[note]);
         if (since == JOIN - HANG) {
             again();
             sound(SoundEvents.BEACON_POWER_SELECT, 3, 1.1f);
@@ -1056,6 +1058,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
             for (Drop d : drops) mark(level, d.where, HANG);
         }
         if (since < JOIN) return;
+        sung++;
         // Then they sink, as they did when they were in their places, but one stays up.
         for (int i : joins) if (!dead[i] && up().size() > 1) {
             isLow[i] = true;
@@ -1198,6 +1201,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
         sky = 0;
         before = 1;
         shuts = false;
+        sung = 0;
         empty = 0;
     }
 

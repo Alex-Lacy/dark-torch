@@ -88,8 +88,8 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
     // ---- Lit, gone off, and back ----
 
     private record Lit(@Nullable UUID owner) {}
-    /** Primed charges, by the primed TNT's id. */
-    private static final Map<UUID, Lit> LIT = new HashMap<>();
+    /** On the primed TNT itself, so that it is still a charge, and still its owner's, after the world is saved and opened again. */
+    static final String CHARGE = "darktorch_unspent_charge";
     private record Owed(@Nullable UUID owner, ResourceKey<Level> where, Vec3 at, long due) {}
     private static final List<Owed> OWED = new ArrayList<>();
 
@@ -103,7 +103,8 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
         if (!(world instanceof ServerLevel level) || !level.getGameRules().get(GameRules.TNT_EXPLODES)) return null;
         PrimedTnt tnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, igniter);
         tnt.setBlockState(state);
-        LIT.put(tnt.getUUID(), new Lit(owner(level, pos)));
+        UUID owner = owner(level, pos);
+        tnt.getPersistentData().putString(CHARGE, owner == null ? "" : owner.toString());
         level.addFreshEntity(tnt);
         level.playSound(null, tnt.getX(), tnt.getY(), tnt.getZ(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1, 0.8f);
         return tnt;
@@ -113,8 +114,19 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
     @Override
     public void wasExploded(ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {}
 
+    /** Whether something is a lit charge, from what it carries: so still one after the world is opened again. */
+    public static boolean isCharge(net.minecraft.world.entity.@Nullable Entity e) {
+        return lit(e) != null;
+    }
+
     static @Nullable Lit lit(net.minecraft.world.entity.@Nullable Entity e) {
-        return e instanceof PrimedTnt t ? LIT.get(t.getUUID()) : null;
+        if (!(e instanceof PrimedTnt t) || !t.getPersistentData().contains(CHARGE)) return null;
+        String owner = t.getPersistentData().getStringOr(CHARGE, "");
+        try {
+            return new Lit(owner.isEmpty() ? null : UUID.fromString(owner));
+        } catch (IllegalArgumentException bad) {
+            return new Lit(null);
+        }
     }
 
     static void detonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
@@ -123,8 +135,9 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
         Lit lit = lit(source);
         if (lit == null) return;
         ServerPlayer owner = lit.owner == null ? null : level.getServer().getPlayerList().getPlayer(lit.owner);
-        // Where its owner may not break blocks, it breaks none.
-        if (owner == null || owner.level() != level || !mayBreak(level, owner, BlockPos.containing(event.getExplosion().center()))) event.getAffectedBlocks().clear();
+        // It breaks no block its owner may not break, each asked for itself: one set off by a claim's edge leaves the claim whole.
+        if (owner == null || owner.level() != level) event.getAffectedBlocks().clear();
+        else event.getAffectedBlocks().removeIf(at -> !mayBreak(level, owner, at));
         event.getAffectedEntities().removeIf(e -> e instanceof Player other && other != owner && (owner == null || !owner.canHarmPlayer(other)));
         gone(level, source.getUUID(), lit.owner, event.getExplosion().center());
     }
@@ -147,8 +160,6 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
     /** It went off: in 60 seconds it's back. */
     public static void gone(ServerLevel level, UUID tnt, @Nullable UUID owner, Vec3 at) {
         OWED.add(new Owed(owner, level.dimension(), at, level.getGameTime() + BACK));
-        // Kept a little while, for the blast's own hurts in the same tick.
-        if (LIT.size() > 256) LIT.clear();
     }
 
     static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
@@ -176,7 +187,12 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
             } else if (owner != null) {
                 // Where it went off isn't there to drop into: it goes to its owner, wherever they are.
                 if (!owner.getInventory().add(charge)) owner.spawnAtLocation(owner.level(), charge);
-            } else if (!all) continue;
+            } else if (all) {
+                // The server is stopping with nobody to give it to: the place is loaded to drop it there, and saved with it.
+                BlockPos at = BlockPos.containing(o.at);
+                level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+                level.addFreshEntity(new ItemEntity(level, o.at.x, o.at.y, o.at.z, charge));
+            } else continue;
             it.remove();
         }
     }
@@ -184,7 +200,6 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
     static void stopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         back(event.getServer(), true);
         OWED.clear();
-        LIT.clear();
     }
 
     /** For tests. */

@@ -31,6 +31,8 @@ public final class MustardSeed {
         Rings.set(p, Attributes.SCALE, ID, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         Rings.set(p, Attributes.BLOCK_INTERACTION_RANGE, ID, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         Rings.set(p, Attributes.ENTITY_INTERACTION_RANGE, ID, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        // The game's scale leaves the step as it was: half the size steps half as high.
+        Rings.set(p, Attributes.STEP_HEIGHT, ID, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         if (!small) fit(p);
         else p.refreshDimensions();
     }

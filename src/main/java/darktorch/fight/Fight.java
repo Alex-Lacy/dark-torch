@@ -490,6 +490,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return number("burst", 0.1);
     }
 
+    /** The most one blow can take off what it's worth, whatever it was struck with. 0 when only the two seconds count. */
+    protected double single() {
+        return number("blow_most", 0);
+    }
+
     /** How long that counts for, in ticks. */
     protected int span() {
         return 40;
@@ -505,7 +510,12 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
             lastStruckBy = p.getUUID();
         }
         double counts = counts(source);
-        float worth = (float) (darktorch.boss.BossHealth.take(this, pool, amount) * counts);
+        double lands = amount * counts, most = single();
+        if (most > 0 && lands > most) {
+            lands = most;
+            stopped(level);
+        }
+        float worth = darktorch.boss.BossHealth.take(this, pool, (float) lands);
         float room = (float) Math.min(getMaxHealth() * burst() - lately, getHealth() - getMaxHealth() * floor());
         if (worth > room) {
             worth = Math.max(0, room);
