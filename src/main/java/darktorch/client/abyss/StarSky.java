@@ -176,6 +176,7 @@ public final class StarSky {
     /** A ball of square cells, each as hot as it's said to be, or all of one colour. */
     private static void ball(Place p, double r, int bands, int around, double spin, Heat heat, int only) {
         for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
+            if (AbyssSky.behind(p.x, p.y, p.z, r * p.k, Math.PI * (i + 0.5) / bands, Math.PI * 2 * (j + 0.5) / around + spin, 0.2)) continue;
             double h = heat.of(i, j), d0 = Math.PI * i / bands, d1 = Math.PI * (i + 1) / bands, t0 = Math.PI * 2 * j / around + spin, t1 = Math.PI * 2 * (j + 1) / around + spin;
             int c = only != 0 ? mix(0, only, h) : fire(h);
             for (double[] q : new double[][] {on(d0, t0, r), on(d0, t1, r), on(d1, t1, r), on(d1, t0, r)}) p.at(q[0], q[1], q[2], c, 1);
@@ -186,10 +187,10 @@ public final class StarSky {
     private static void giant(Place p, AbyssMap.Star s, double r, double old, double time) {
         double seen = r / Math.max(p.d, r);
         int bands = (int) lerp(18, 54, part(seen * old, 0.02, 0.45)), around = bands * 2;
-        double red = part(old, 0, 0.6), l = 1 / Math.max(1e-6, p.d * p.k), spin = time * lerp(0.004, 0.0006, red);
-        double[] at = new double[3];
+        double red = part(old, 0, 0.6), spin = time * lerp(0.004, 0.0006, red);
         for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
             double down = Math.PI * (i + 0.5) / bands, round = Math.PI * 2 * (j + 0.5) / around;
+            if (AbyssSky.behind(p.x, p.y, p.z, r * p.k, down, round + spin, 0.12)) continue;
             double[] q = on(down, round, 1);
             // The cells keep their size on its face as it grows, so there come to be more and more of them.
             double f = lerp(2.4, 5.5, red), wide = Math.sin(q[0] * f + time * 0.006) + Math.sin(q[1] * f * 1.3 - time * 0.005 + s.hash() % 7) + Math.sin(q[2] * f * 1.1 + time * 0.007) + Math.sin((q[0] + q[1] - q[2]) * f * 1.9 - time * 0.009);

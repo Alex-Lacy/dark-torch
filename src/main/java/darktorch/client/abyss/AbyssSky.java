@@ -240,6 +240,13 @@ public final class AbyssSky {
         return (float) Math.clamp((SEEN - d) / 500, 0, 1);
     }
 
+    /** Whether a place on a ball, by turns down from the top and round, is on the side away from you, by more than a little. Shader packs would show it through the near side. Nothing is if you're inside. */
+    static boolean behind(double x, double y, double z, double r, double down, double round, double slack) {
+        if (x * x + y * y + z * z < r * r * 1.02) return false;
+        double nx = Math.sin(down) * Math.cos(round), ny = Math.cos(down), nz = Math.sin(down) * Math.sin(round), ax = x + nx * r, ay = y + ny * r, az = z + nz * r;
+        return nx * ax + ny * ay + nz * az > slack * Math.sqrt(ax * ax + ay * ay + az * az);
+    }
+
     /** The star itself: a slowly turning ball of fire in square cells, hot white in the middle of each and orange between. */
     private static void ball(PoseStack.Pose pose, VertexConsumer out, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
         double d = Math.sqrt(x * x + y * y + z * z);
@@ -252,6 +259,7 @@ public final class AbyssSky {
             double p0 = Math.PI * i / bands, p1 = Math.PI * (i + 1) / bands;
             for (int j = 0; j < around; j++) {
                 double t0 = Math.PI * 2 * j / around + spin, t1 = Math.PI * 2 * (j + 1) / around + spin;
+                if (behind(x, y, z, r, (p0 + p1) / 2, (t0 + t1) / 2, 0.2)) continue;
                 // Cells of fire that churn: a different heat in each square, drifting through its neighbours'.
                 double heat = 0.5 + 0.25 * Math.sin(i * 1.7 + j * 0.9 + time * 0.031 + s.hash() % 7) + 0.25 * Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
                 heat = Math.floor(Math.clamp(heat + flare * 0.5, 0, 1) * 5) / 5;
