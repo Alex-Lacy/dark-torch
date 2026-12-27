@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -67,6 +68,30 @@ public final class KeterGames {
     /** How far off each piece of it stands. */
     private static final double[] OUT = {12, 19, 9.5, 23, 15, 10.5, 21};
 
+    /** The pieces that stand on plinths that turn: once round and back into line, and then a rest, all at the same time. */
+    private static final int[] TURNS = {1, 4};
+    private static final int TURNING = 160, RESTING = 110, PARTS = 7;
+    private static final String TURNED = "darktorch_ring_";
+    private static final double EACH = Math.PI * 2 / OUT.length;
+
+    /** How far round a turning plinth is now, in radians: 0 for as long as it rests. */
+    private static double round(long time) {
+        double t = Math.floorMod(time, TURNING + RESTING) / (double) TURNING;
+        return t >= 1 ? 0 : t * t * (3 - 2 * t) * Math.PI * 2;
+    }
+
+    /** The foot of a piece, which is under its lowest end. */
+    private static Vec3 foot(int n) {
+        Vec3 a = onRing((n + 1.0 / PARTS) * EACH, OUT[n]), b = onRing((n + 1 - 1.0 / PARTS) * EACH, OUT[n]);
+        return a.y < b.y ? a : b;
+    }
+
+    /** Where one stands to see the ring closed, in the floor's own coordinates, or null if there's no such ring on an island. The motes are drawn to it. */
+    public static @Nullable Vec3 stand(AbyssMap.Island i) {
+        if (i.find() < 0 || !Finds.ALL.get(i.find()).name().equals(RING)) return null;
+        return at(Spots.of(i).getFirst(), Vec3.ZERO, 0, EYE, BACK);
+    }
+
     /** A place on the ring as seen from the one place, so far off. */
     private static Vec3 onRing(double angle, double out) {
         double up = Math.sin(UP), away = -Math.cos(UP);
@@ -77,35 +102,62 @@ public final class KeterGames {
     }
 
     private static void ring(Kit k) {
-        k.disc(0, 0, 14, 0, "crownstone_bricks|polished_crownstone||").disc(0, 11, 2.2, 0, POLISHED).set(0, 0, 11, SCRIPT);
-        double each = Math.PI * 2 / OUT.length;
+        k.disc(0, 0, 14, 0, "crownstone_bricks|polished_crownstone||").disc(0, 11, 2.2, 0, POLISHED).disc(0, 11, 2.2, 1, "air");
         for (int n = 0; n < OUT.length; n++) {
             double out = OUT[n];
-            int parts = 7;
-            for (int j = 0; j < parts; j++) {
-                double a = n * each + (j + 0.5) * each / parts;
+            boolean turns = n == TURNS[0] || n == TURNS[1];
+            for (int j = 0; j < PARTS; j++) {
+                double a = (n + (j + 0.5) / PARTS) * EACH;
                 Vec3 at = onRing(a, out), next = onRing(a + 0.05, out), eye = new Vec3(0, EYE, BACK);
                 Vector3f along = next.subtract(at).normalize().toVector3f(), away = at.subtract(eye).normalize().toVector3f(), across = new Vector3f(along).cross(away).normalize();
                 away = new Vector3f(across).cross(along);
                 Quaternionf q = new Quaternionf().setFromNormalized(new Matrix3f(across, along, away));
-                k.lit(at.x, at.y, at.z, j == parts / 2 ? SCRIPT : "gold_block", q, out * 0.05, out * Math.sin(WIDE) * each / parts * 1.06, out * 0.03 + 0.2);
+                double thick = out * 0.05, wide = out * Math.sin(WIDE) * EACH / PARTS * 1.06, deep = out * 0.03 + 0.2;
+                k.lit(at.x, at.y, at.z, j == PARTS / 2 ? SCRIPT : "gold_block", q, thick, wide, deep, turns ? TURNED + n + "_" + j : "");
             }
             // Each is held up from underneath, by its lowest end.
-            Vec3 a = onRing(n * each + each / parts, out), b = onRing((n + 1) * each - each / parts, out), low = a.y < b.y ? a : b;
+            Vec3 low = foot(n);
             int x = (int) Math.round(low.x), z = (int) Math.round(low.z), high = (int) Math.floor(low.y - out * 0.03);
             k.set(x, 0, z, POLISHED);
             if (high > 1) k.col(x, z, 1, high - 1, "crownstone_brick_wall");
+            if (turns) k.disc(x, z, 1.5, 0, POLISHED).lit(x, 1.2, z, HALO, new Quaternionf(), 1.7, 0.4, 1.7, TURNED + n + "_" + PARTS);
         }
-        // A box of stone in front of where one stands, with something under it.
-        k.set(0, 1, 8, CLOSED).chest(0, 0, 8, Direction.SOUTH, "keter_thorns");
+        // Under the plinth one stands on.
+        k.chest(0, -1, 11, Direction.SOUTH, "keter_thorns").set(0, 0, 11, SCRIPT);
+    }
+
+    /** Turns the plinths that turn. Returns whether there are any: a ring from before there were has none. */
+    private static boolean turn(ServerLevel level, Spots.Spot s, Vec3 off, long time) {
+        double by = round(time);
+        boolean any = false;
+        for (Display.BlockDisplay d : level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(at(s, off, 0, 0, 0), at(s, off, 0, 14, 0)).inflate(20, 4, 20), e -> e.entityTags().stream().anyMatch(t -> t.startsWith(TURNED)))) {
+            String[] which = d.entityTags().stream().filter(t -> t.startsWith(TURNED)).findFirst().orElseThrow().substring(TURNED.length()).split("_");
+            int n = Integer.parseInt(which[0]), j = Integer.parseInt(which[1]);
+            double way = n == TURNS[0] ? by : -by;
+            Vec3 foot = foot(n), axis = new Vec3(Math.round(foot.x), 0, Math.round(foot.z)), home = j == PARTS ? axis.add(0, 1.2, 0) : onRing((n + (j + 0.5) / PARTS) * EACH, OUT[n]);
+            Vec3 to = at(s, off, axis.x, 0, axis.z).add(turned(s, home.subtract(axis)).yRot((float) -way));
+            float yaw = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(way));
+            if (d.position().distanceToSqr(to) > 1e-6 || d.getYRot() != yaw) {
+                d.setPos(to);
+                d.setYRot(yaw);
+            }
+            any = true;
+        }
+        return any;
     }
 
     private static final Map<UUID, Integer> LOOKED = new HashMap<>();
 
     private static void lookOn(ServerLevel level, ServerPlayer p, Spots.Spot s, Vec3 off) {
-        BlockPos closed = BlockPos.containing(at(s, off, 0, 1.5, 8));
-        if (!level.isLoaded(closed) || !level.getBlockState(closed).is(AbyssSites.block(CLOSED).getBlock())) return;
         long time = level.getGameTime();
+        boolean turning = turn(level, s, off, time) && round(time) != 0;
+        // The first rings that were made had a box in front of one instead.
+        BlockPos closed = BlockPos.containing(at(s, off, 0, 0.5, BACK)), box = BlockPos.containing(at(s, off, 0, 1.5, 8));
+        if (!level.isLoaded(closed)) return;
+        if (!(level.getBlockState(closed.below()).getBlock() instanceof ChestBlock) || !level.getBlockState(closed).is(AbyssSites.block(SCRIPT).getBlock())) {
+            if (!level.getBlockState(box).is(AbyssSites.block(CLOSED).getBlock())) return;
+            closed = box;
+        }
         Vec3 stand = at(s, off, 0, 1, BACK), eye = at(s, off, 0, EYE, BACK), middle = eye.add(turned(s, new Vec3(0, Math.sin(UP), -Math.cos(UP))));
         // Light comes off the pieces and drifts to where they belong together.
         if (time % 10 == 0) {
@@ -113,7 +165,7 @@ public final class KeterGames {
             Vec3 r = onRing((n + level.getRandom().nextDouble()) * Math.PI * 2 / OUT.length, OUT[n]), from = at(s, off, r.x, r.y, r.z), way = eye.subtract(from).scale(0.045);
             level.sendParticles(p, ParticleTypes.END_ROD, false, false, from.x, from.y, from.z, 0, way.x, way.y, way.z, 1);
         }
-        boolean there = p.position().subtract(stand).horizontalDistance() < 0.75 && Math.abs(p.getY() - stand.y) < 0.8 && p.getLookAngle().dot(middle.subtract(eye).normalize()) > Math.cos(Math.toRadians(13));
+        boolean there = !turning && p.position().subtract(stand).horizontalDistance() < 0.75 && Math.abs(p.getY() - stand.y) < 0.8 && p.getLookAngle().dot(middle.subtract(eye).normalize()) > Math.cos(Math.toRadians(13));
         int looked = there ? LOOKED.merge(p.getUUID(), 5, Integer::sum) : 0;
         if (!there) LOOKED.remove(p.getUUID());
         if (looked > 0 && looked % 10 == 5 && looked < 40) play(level, eye, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 0.7f + looked * 0.015f);
@@ -124,6 +176,7 @@ public final class KeterGames {
             level.sendParticles(ParticleTypes.END_ROD, a.x, a.y, a.z, 1, 0, 0, 0, 0.01);
         }
         play(level, eye, SoundEvents.BELL_RESONATE, 2, 1.4f);
+        play(level, eye, SoundEvents.GRINDSTONE_USE, 0.8f, 0.6f);
         level.destroyBlock(closed, false);
     }
 
@@ -163,6 +216,14 @@ public final class KeterGames {
         k.box(-5, 0, -5, -3, 0, -3, POLISHED).box(-5, 1, -5, -3, 1, -3, BRICK).box(-5, 7, -5, -3, 7, -3, BRICK);
         for (int x = -5; x <= -3; x += 2) for (int z = -5; z <= -3; z += 2) k.col(x, z, 2, 6, "crownstone_brick_wall");
         k.loose(-4, 2.75, -4, "glass", 0, 0, 0, 1.5, 1.4, 1.5).loose(-4, 5.25, -4, "glass", 0, 0, 0, 1.5, 1.4, 1.5).loose(-4, 4, -4, "glass", 0, 0, 0, 0.4, 1.2, 0.4).loose(-4, 5, -4, "pale_ash[layers=8]", 0, 0, 0, 1.36, 0.8, 1.36).loose(-4, 2.25, -4, "pale_ash[layers=8]", 0, 0, 0, 1.36, 0.3, 1.36);
+    }
+
+    /** A shard stood on end by one of the places a course goes to. */
+    static void shard(Kit k) {
+        k.box(0, -1, 0, 1, 8, 1, HALO).box(0, 9, 0, 0, 12, 1, HALO).col(0, 0, 13, 15, HALO);
+        for (int y = 1; y < 12; y += 4) k.set(0, y, 0, SCRIPT).set(0, y, 1, SCRIPT);
+        // The gold edge that every piece of the great rings has.
+        k.lit(-0.5, 7.5, -0.5, "gold_block", new Quaternionf(), 0.18, 15, 0.18);
     }
 
     /** How near one has to come to a mark. */

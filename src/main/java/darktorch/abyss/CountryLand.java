@@ -65,6 +65,12 @@ final class CountryLand {
     static void dress(Builder b, Island i) {
         ground(b, i);
         if (Spots.on(i.slab())) paths(b, i);
+        if (i.slab() == AbyssMap.KETER && b.near(i, 10) && KeterCourse.marked(b.map, i)) {
+            double[] at = KeterCourse.shard(i);
+            Kit k = new Kit(new AbyssSites.Site(b, i, (long) Math.floor(at[0]), (int) at[1], (long) Math.floor(at[2]), i.hash()));
+            KeterGames.shard(k);
+            k.placed();
+        }
     }
 
     private static void ground(Builder b, Island i) {
