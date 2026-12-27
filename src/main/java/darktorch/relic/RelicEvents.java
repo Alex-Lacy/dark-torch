@@ -160,6 +160,18 @@ final class RelicEvents {
         bus.addListener(LampRoom::stopped);
         bus.addListener(BrassChoir::stopped);
         bus.addListener(Battery::stopped);
+        bus.addListener(MustardSeed::knocked);
+        bus.addListener(OgsMeasure::struck);
+        bus.addListener(OgsMeasure::tick);
+        bus.addListener(OgsMeasure::stopped);
+        bus.addListener(Scrip::hurtEvent);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Scrip::diedEvent);
+        bus.addListener(Scrip::cloned);
+        bus.addListener(Scrip::stopped);
+        bus.addListener(UnspentCharge::detonate);
+        bus.addListener(UnspentCharge::hurt);
+        bus.addListener(UnspentCharge::tick);
+        bus.addListener(UnspentCharge::stopping);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
     }
@@ -226,6 +238,8 @@ final class RelicEvents {
         ClerksCrown.binds(p);
         BrassChoir.tick(p);
         Battery.tick(p);
+        MustardSeed.tick(p);
+        Scrip.tick(p);
         CarpsTail.tick(p);
         GoldenChain.tick(p);
         if (p.tickCount % 10 != 0) return;
@@ -335,13 +349,16 @@ final class RelicEvents {
 
     private static void drops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !Relics.ours() || p.level().getGameRules().get(GameRules.KEEP_INVENTORY)) return;
-        for (ItemStack s : Relics.places(p)) {
-            if (s.isEmpty()) continue;
+        List<ItemStack> places = Relics.places(p);
+        for (int i = 0; i < places.size(); i++) {
+            ItemStack s = places.get(i);
+            // The Scrip stays on its wearer.
+            if (s.isEmpty() || s.is(Relics.SCRIP.get())) continue;
             ItemEntity drop = new ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), s.copy());
             drop.setDefaultPickUpDelay();
             event.getDrops().add(drop);
+            Relics.put(p, i, ItemStack.EMPTY);
         }
-        Relics.clear(p);
     }
 
     /** Curios added to a world that had none: what was worn in the mod's own places goes into the inventory. */

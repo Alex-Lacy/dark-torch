@@ -147,6 +147,8 @@ public final class AbyssMap {
     private static final int REGION = 380, REGION_DEEP = 330;
 
     private final long seed;
+    /** The islands the races in Keter go to, by the square a race starts in ({@link KeterCourse}). */
+    final ConcurrentHashMap<Long, java.util.Set<Long>> courses = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, List<Star>> stars = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, List<Wood>> trees = new ConcurrentHashMap<>();
     /** Tiferet's Hearts, and the limbs that go into them. */
