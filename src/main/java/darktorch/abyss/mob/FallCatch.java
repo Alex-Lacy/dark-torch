@@ -119,6 +119,6 @@ public final class FallCatch {
             BlockPos q = p.offset(dx, 0, dz);
             if (!AbyssRules.ready(level, q) || !AbyssSpawner.open(level, q) || !AbyssSpawner.open(level, q.above())) return false;
         }
-        return map == null || map.nearestStar(AbyssMap.CHOKMAH, Slabs.virtualX(p.getX()), p.getY(), Slabs.virtualZ(p.getZ()), AbyssMap.BURN + 4) == null;
+        return map == null || !darktorch.abyss.StarLife.burns(map, Slabs.virtualX(p.getX()), p.getY(), Slabs.virtualZ(p.getZ()), 4);
     }
 }

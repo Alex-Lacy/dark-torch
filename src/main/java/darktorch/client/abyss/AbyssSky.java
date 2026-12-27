@@ -129,10 +129,10 @@ public final class AbyssSky {
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
-            for (AbyssMap.Star s : stars) if (Vec3.ZERO.distanceTo(new Vec3(s.x() - v.x, s.y() - v.y, s.z() - v.z)) < BALL) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+            for (AbyssMap.Star s : stars) if (!StarSky.body(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil) && Vec3.ZERO.distanceTo(new Vec3(s.x() - v.x, s.y() - v.y, s.z() - v.z)) < BALL) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
         });
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
-            for (AbyssMap.Star s : stars) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+            for (AbyssMap.Star s : stars) if (!StarSky.glow(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil)) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
             camps(pose, out, v, veil);
             float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             for (var e : mc.level.entitiesForRendering()) {
@@ -236,7 +236,7 @@ public final class AbyssSky {
 
     // ---- Stars ----
 
-    private static float fade(double d) {
+    static float fade(double d) {
         return (float) Math.clamp((SEEN - d) / 500, 0, 1);
     }
 
@@ -298,7 +298,7 @@ public final class AbyssSky {
         disc(pose, out, x, y, z, u, w, r * 0.9, r * (7 + flare * 9), time, s.hash() + 2, 190, 60, 24, (0.2f + flare * 0.25f) * a, 0.2);
     }
 
-    private static void disc(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double r0, double r1, double time, long hash, int cr, int cg, int cb, float a, double rays) {
+    static void disc(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double r0, double r1, double time, long hash, int cr, int cg, int cb, float a, double rays) {
         int n = 40;
         for (int i = 0; i < n; i++) {
             double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
@@ -535,7 +535,7 @@ public final class AbyssSky {
         Shaders.finish(out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255)));
     }
 
-    private static void quad(PoseStack.Pose pose, VertexConsumer out, int r, int g, int b, int a, double... p) {
+    static void quad(PoseStack.Pose pose, VertexConsumer out, int r, int g, int b, int a, double... p) {
         for (int i = 0; i < 12; i += 3) Shaders.finish(out.addVertex(pose, (float) p[i], (float) p[i + 1], (float) p[i + 2]).setColor(r, g, b, a));
     }
 }

@@ -210,7 +210,7 @@ public final class AbyssSight {
     /** Dark sight as a shader pack's night vision, 0 to 1, or -1 outside the Abyss (ShaderPacks). */
     static float forPacks() {
         int slab = slab();
-        return slab < 0 ? -1 : Math.clamp(shown(slab, sight()), 0, 1);
+        return slab < 0 ? -1 : Math.clamp(shown(slab, sight()), 0, 1) * (slab == AbyssMap.CHOKMAH ? StarSky.dark() : 1);
     }
 
     public static void lightmap(LightmapRenderState state) {
@@ -226,6 +226,7 @@ public final class AbyssSight {
         // Brightness lifts shadows, which would undo the dark; keep it where it does nothing.
         state.brightness = 0;
         state.blockFactor += flare() * 1.2f;
+        if (slab == AbyssMap.CHOKMAH) StarSky.lightmap(state);
         // In the red half, light from anything is red.
         if (slab == AbyssMap.TIFERET && HallRenderers.red * HallRenderers.light > 0.01f) state.blockLightTint = new Vector3f(state.blockLightTint).lerp(SECOND, HallRenderers.red * HallRenderers.light);
         if (slab == AbyssMap.TIFERET) state.blockFactor *= 1 - 0.8f * TiferetSky.out;
@@ -238,7 +239,7 @@ public final class AbyssSight {
         if (map == null || mc.player == null || slab() != AbyssMap.CHOKMAH) return 0;
         Vec3 p = virtual(mc.player.getEyePosition());
         AbyssMap.Star star = map.nearestStar(AbyssMap.CHOKMAH, p.x, p.y, p.z, 90);
-        return star == null ? 0 : star.flare(mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return star == null ? 0 : darktorch.abyss.StarLife.flare(map, star, mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     /** A real position moved to the shared coordinates the map uses. */
@@ -252,6 +253,12 @@ public final class AbyssSight {
         if (slab < 0) return;
         Look look = look(slab);
         float w = (float) Math.sqrt(white());
+        float in = slab == AbyssMap.CHOKMAH ? StarSky.inside() : 0;
+        if (in > 0) {
+            event.setNearPlaneDistance(0);
+            event.setFarPlaneDistance(look.far + (9 - look.far) * in);
+            return;
+        }
         event.setNearPlaneDistance(look.near * (1 - w));
         event.setFarPlaneDistance(look.far + (3 - look.far) * w);
     }
@@ -262,9 +269,15 @@ public final class AbyssSight {
         if (slab < 0) return;
         Look look = look(slab);
         float flash = ChesedSky.flash();
-        float w = white(), sight = shown(slab, AbyssSight.sight);
+        float w = white(), sight = shown(slab, AbyssSight.sight) * (slab == AbyssMap.CHOKMAH ? StarSky.dark() : 1);
         event.setRed((look.r * sight + 0.09f * flash) * (1 - w) + WR * w);
         event.setGreen((look.g * sight + 0.13f * flash) * (1 - w) + WG * w);
         event.setBlue((look.b * sight + 0.2f * flash) * (1 - w) + WB * w);
+        float in = slab == AbyssMap.CHOKMAH ? StarSky.inside() : 0;
+        if (in > 0) {
+            event.setRed(event.getRed() + (0.95f - event.getRed()) * in);
+            event.setGreen(event.getGreen() + (0.3f - event.getGreen()) * in);
+            event.setBlue(event.getBlue() + (0.05f - event.getBlue()) * in);
+        }
     }
 }

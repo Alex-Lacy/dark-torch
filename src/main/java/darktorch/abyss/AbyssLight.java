@@ -73,7 +73,7 @@ public final class AbyssLight {
         if (s == NONE) return 0;
         double x = Slabs.virtualX(pos.getX()) + 0.5, y = pos.getY() + 0.5, z = Slabs.virtualZ(pos.getZ()) + 0.5;
         int best = 0;
-        for (AbyssMap.Star star : s.stars) best = Math.max(best, AbyssMap.falloff(Math.sqrt(sq(star.x() - x) + sq(star.y() - y) + sq(star.z() - z))));
+        for (AbyssMap.Star star : s.stars) best = Math.max(best, StarLife.light(StarLife.light(star, StarLife.now(map, star, map.clock)), Math.sqrt(sq(star.x() - x) + sq(star.y() - y) + sq(star.z() - z))));
         for (Lamp l : s.lamps) best = Math.max(best, (int) Math.round(15 * (1 - Math.sqrt(sq(l.x - x) + sq(l.y - y) + sq(l.z - z)) / LAMP)));
         return best;
     }
@@ -92,7 +92,7 @@ public final class AbyssLight {
 
     private static Sources find(AbyssMap map, int slab, BlockPos pos) {
         double x = (Slabs.virtualX(pos.getX()) & ~15) + 8, y = (pos.getY() & ~15) + 8, z = (Slabs.virtualZ(pos.getZ()) & ~15) + 8;
-        double r = AbyssMap.FLARE + 14, l = LAMP + 14;
+        double r = StarLife.LIGHT + 14, l = LAMP + 14;
         List<AbyssMap.Star> stars = map.stars(slab, x - r, y - r, z - r, x + r, y + r, z + r);
         List<Lamp> lamps = map.islands(slab, x - l, z - l, x + l, z + l, y - l, y + l).stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP)
                 .map(i -> new Lamp(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5)).toList();
