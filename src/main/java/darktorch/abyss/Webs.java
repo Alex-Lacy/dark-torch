@@ -34,8 +34,46 @@ final class Webs {
         }
     }
 
-    /** Every web that could be over a box of virtual x and z, between two heights. */
+    /**
+     * Every web that could be over a box of virtual x and z, between two heights. The islands near a chunk run down the whole floor,
+     * thousands of them, so they're sorted by height and each is paired only with those close enough above it, and the cheap tests
+     * come first (perf/netzach-slow-land.md: the same webs, a fifteenth of the time).
+     */
     static List<Span> over(AbyssMap map, double x0, double z0, double x1, double z1, double y0, double y1) {
+        List<Span> out = new ArrayList<>();
+        List<Island> near = map.islands(AbyssMap.NETZACH, x0 - REACH, z0 - REACH, x1 + REACH, z1 + REACH, y0 - STEEP * 2, y1 + STEEP * 2);
+        near.removeIf(i -> i.r() < 7);
+        near.sort(java.util.Comparator.comparingDouble(Island::y));
+        for (int ia = 0, n = near.size(); ia < n; ia++) {
+            Island p = near.get(ia);
+            for (int ib = ia + 1; ib < n; ib++) {
+                Island q = near.get(ib);
+                if (q.y() - p.y() > STEEP) break;
+                if (p.hash() == q.hash()) continue;
+                // Nowhere near, whatever their edges are like.
+                if (Math.max(p.x(), q.x()) + WIDEST < x0 || Math.min(p.x(), q.x()) - WIDEST > x1 || Math.max(p.z(), q.z()) + WIDEST < z0 || Math.min(p.z(), q.z()) - WIDEST > z1) continue;
+                if (Math.max(p.y(), q.y()) < y0 || Math.min(p.y(), q.y()) - REACH > y1) continue;
+                // Always the same way round, so that the two make the same web from any chunk.
+                Island a = p.hash() < q.hash() ? p : q, b = a == p ? q : p;
+                double far = AbyssMap.hypot(a.x() - b.x(), a.z() - b.z());
+                if (far > REACH + a.r() * 1.3 + b.r() * 1.3) continue;
+                long h = AbyssMap.mix(a.hash(), b.hash(), 0x576562L, 0);
+                if (AbyssMap.unit(h, 0) >= SHARE) continue;
+                // Finding out their edges is the slow part, so it's done once for each two islands.
+                if (KNOWN.size() > 30000) KNOWN.clear();
+                Span s = KNOWN.computeIfAbsent(h, k -> java.util.Optional.ofNullable(span(a, b, far, h))).orElse(null);
+                if (s == null) continue;
+                double wide = s.half + 1;
+                if (Math.max(s.ax, s.bx) + wide < x0 || Math.min(s.ax, s.bx) - wide > x1 || Math.max(s.az, s.bz) + wide < z0 || Math.min(s.az, s.bz) - wide > z1) continue;
+                if (Math.max(s.ay, s.by) < y0 || Math.min(s.ay, s.by) - s.sag > y1) continue;
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    /** For the test that the quicker search finds just what this one did: every two islands, as first written. */
+    static List<Span> overEveryPair(AbyssMap map, double x0, double z0, double x1, double z1, double y0, double y1) {
         List<Span> out = new ArrayList<>();
         List<Island> near = map.islands(AbyssMap.NETZACH, x0 - REACH, z0 - REACH, x1 + REACH, z1 + REACH, y0 - STEEP * 2, y1 + STEEP * 2);
         near.removeIf(i -> i.r() < 7);
@@ -45,11 +83,9 @@ final class Webs {
             if (far > REACH + a.r() * 1.3 + b.r() * 1.3) continue;
             long h = AbyssMap.mix(a.hash(), b.hash(), 0x576562L, 0);
             if (AbyssMap.unit(h, 0) >= SHARE) continue;
-            // Nowhere near, whatever their edges are like. Finding those out is the slow part, so it's done once for each two islands.
             if (Math.max(a.x(), b.x()) + WIDEST < x0 || Math.min(a.x(), b.x()) - WIDEST > x1 || Math.max(a.z(), b.z()) + WIDEST < z0 || Math.min(a.z(), b.z()) - WIDEST > z1) continue;
             if (Math.max(a.y(), b.y()) < y0 || Math.min(a.y(), b.y()) - REACH > y1) continue;
-            if (KNOWN.size() > 30000) KNOWN.clear();
-            Span s = KNOWN.computeIfAbsent(h, k -> java.util.Optional.ofNullable(span(a, b, far, h))).orElse(null);
+            Span s = span(a, b, far, h);
             if (s == null) continue;
             double wide = s.half + 1;
             if (Math.max(s.ax, s.bx) + wide < x0 || Math.min(s.ax, s.bx) - wide > x1 || Math.max(s.az, s.bz) + wide < z0 || Math.min(s.az, s.bz) - wide > z1) continue;
