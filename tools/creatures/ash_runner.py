@@ -1,6 +1,5 @@
 """The runner on Keter's courses: somebody who ran here once, in ash. It has no face, and what's behind it comes off as it goes.
-
-First draft: needs Astra review."""
+Where its heart was there is an hourglass: it has forgotten who it was and still keeps its time. The hourglass is Astra's idea."""
 import math
 
 import limbs
@@ -16,8 +15,8 @@ def ash(base=2.4, worn=.5):
     under = stone(ASH, base=base, rough=.5)
 
     def at(s):
-        # What's written round the start is in it too, in a few cracks that run a long way.
-        if abs(s.noise(s.X + 11, s.Y * 1.1, s.Z, 6.5)) < .012 + .01 * worn and s.face not in ('bottom', 'top'): return pick(GOLD, s.r.random() * 2.4), True
+        # What's written round the start is in it too, in a few cracks that run a long way. They're dull: the one light on it is the hourglass.
+        if abs(s.noise(s.X + 11, s.Y * 1.1, s.Z, 6.5)) < .012 + .01 * worn and s.face not in ('bottom', 'top'): return GOLD[0]
         c = under(s)
         # One layer in three or so is a line of paler or darker ash, right round it.
         line = s.noise(0, s.Y * 5.1, 0, 2.2)
@@ -39,15 +38,19 @@ def shreds(s):
     return LOOSE(s)
 
 
-BODY, LIMB = ash(), ash(2.2)
+BODY, LIMB, PLAIN = ash(), ash(2.2), ash(1.9, -1)
 s = Sculpt('AshRunner', 'keter/ash_runner', seed=341, note='Somebody ran here once.')
 s.part('body', None, (0, 4, 0), (-3.4, -3, -2.2, 7, 5, 4, BODY), (-3.8, -.6, -2.5, 8, 2, 5, ash(1.8)))
-s.part('chest', 'body', (0, -3, 0), (-3.2, -4, -2, 6, 4, 4, BODY), (-4, -9.6, -2.4, 8, 6, 5, BODY), (-4.6, -10.2, -1.8, 9, 2, 4, ash(2.6)))
+s.part('chest', 'body', (0, -3, 0), (-3.2, -3.2, -2, 6, 3, 4, PLAIN), (-4, -8.4, -2.4, 2, 6, 5, PLAIN), (2, -8.4, -2.4, 2, 6, 5, PLAIN), (-4.6, -10.2, -1.8, 9, 2, 4, ash(2.6)))
+# The chest is open right through, and the hourglass hangs in it. It's the same either way up.
+SAND = lambda s: (GOLD[2] if s.face in ('front', 'back') else GOLD[1], True)
+CAP = lambda s: ASH[5] if s.face != 'bottom' else ASH[3]
+s.part('glass', 'chest', (0, -5.7, 0), (-1.5, -2.5, -1, 3, 1, 2, CAP), (-1, -1.5, -.5, 2, 1, 1, SAND), (-.5, -.5, -.5, 1, 1, 1, SAND), (-1, .5, -.5, 2, 1, 1, SAND), (-1.5, 1.5, -1, 3, 1, 2, CAP))
 s.part('head', 'chest', (0, -10, 0), (-1.4, -2, -1.4, 3, 3, 3, LIMB), (-3, -8.6, -3.2, 6, 7, 6, BODY), (-2.4, -9.4, -2.4, 5, 1, 5, ash(2.4)), (-2.4, -8, 2.4, 5, 4, 2, ash(2.3)))
 # Only where a face would be, worn smooth.
 s.paint('head', 1, 'front', 0, 1, ['......', '.dddd.', 'dkddkd', '.dddd.', '..dd..'], {'d': ASH[1], 'k': ASH[0]})
-s.part('streams', 'chest', (0, -8.6, 2.4), (-3.6, 0, -.4, 3, 9, 1, shreds), (.6, 0, -.2, 3, 7, 1, shreds), (-1, .6, .2, 2, 11, 1, shreds))
-s.part('wake', 'body', (0, -1, 2.4), (-3, 0, -.4, 6, 7, 1, shreds))
+s.part('streams', 'chest', (0, -8.6, 2.4), (-4.6, 0, -.4, 3, 9, 1, shreds), (1.6, 0, -.2, 3, 7, 1, shreds))
+s.part('wake', 'body', (0, -1, 2.4), (-3, 0, -.4, 6, 7, 1, shreds), (-1, .6, .2, 2, 11, 1, shreds))
 for q, k in (('left', 1), ('right', -1)):
     s.part(f'arm_{q}', 'chest', (5.2 * k, -9, 0), (-1.5, -1.3, -1.5, 3, 9, 3, LIMB))
     s.part(f'fore_{q}', f'arm_{q}', (0, 7.6, 0), (-1.2, -.6, -1.3, 2, 8, 3, LIMB))
@@ -63,12 +66,13 @@ R = Limbs(s, {
 foot = lambda x, y, z, tip=0, out=0: {'to': (x, y, z), 'turn': (tip, out, 0)}
 
 
-def P(body=(0, 0, 0), by=(0, 0, 0), chest=(2, 0, 0), face=(0, 0), streams=6, wake=4, **k):
+def P(body=(0, 0, 0), by=(0, 0, 0), chest=(2, 0, 0), face=(0, 0), streams=6, wake=4, glass=0, **k):
     """face: where the head looks in the world, up and then to its left."""
     p = R.pose(body={'r': body, 'p': by}, chest=chest, **k)
     _, m = R.frame('chest', p)
     p['head'] = limbs.angles(limbs.mul(limbs.flip(m), limbs.turn(-face[0], -face[1], 0)))
     p['streams'], p['wake'] = (streams, 0, 0), (wake, 0, 0)
+    p['glass'] = (0, 0, glass)
     return p
 
 
@@ -83,7 +87,9 @@ def go(name, seconds, keys, **more):
 sin, cos, tau = math.sin, math.cos, 2 * math.pi
 # On its marks: the back knee all but down, both hands on the ground, looking along the course.
 MARKS = dict(body=(52, 0, 0), by=(0, -10.6, -1), chest=(20, 0, 0), leg_left=foot(2.4, 1.6, 6), leg_right=foot(-2.4, 3.6, -9.5, 52), left=(5.4, 2.4, 14.5), right=(-5.4, 2.4, 14.5), face=(4, 0), streams=-34, wake=-24)
-go('WAIT', 4, [(0, MARKS), (1, dict(MARKS, by=(0, -10.4, -.8), streams=-30)), (2, dict(MARKS, by=(0, -10.7, -1), streams=-37)), (3, dict(MARKS, by=(0, -10.5, -1.2), streams=-32)), (4, MARKS)], loop=True)
+# It turns its glass over, and then back, as anybody would who has been waiting a while.
+go('WAIT', 4, [(0, MARKS), (.9, dict(MARKS, by=(0, -10.4, -.8), streams=-30)), (1.4, dict(MARKS, by=(0, -10.5, -.9), streams=-33, glass=180)), (2, dict(MARKS, by=(0, -10.7, -1), streams=-37, glass=180)),
+                (3, dict(MARKS, by=(0, -10.5, -1.2), streams=-32, glass=180)), (3.5, dict(MARKS, by=(0, -10.55, -1.1), streams=-33)), (4, MARKS)], loop=True)
 # The near hand comes up and pats the empty place at its left, twice.
 LEAN = dict(MARKS, body=(48, 0, 5), chest=(18, 14, 6), by=(.6, -10.4, -1))
 go('PAT', 2.4, [(0, MARKS), (.35, dict(LEAN, left=(11, 9, 9, ))), (.6, dict(LEAN, left=(14, 2.2, 6))), (.85, dict(LEAN, left=(13.6, 7, 6.6))), (1.1, dict(LEAN, left=(14, 2.2, 6))), (1.5, dict(LEAN, left=(14, 2.4, 6))), (1.9, dict(LEAN, left=(9, 8, 12))), (2.4, MARKS)], loop=True)

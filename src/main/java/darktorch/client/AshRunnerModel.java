@@ -21,31 +21,40 @@ public class AshRunnerModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition root = mesh.getRoot();
         PartDefinition body = root.addOrReplaceChild("body",
                 CubeListBuilder.create()
-                        .texOffs(36, 14).addBox(-3.4F, -3F, -2.2F, 7F, 5F, 4F)
-                        .texOffs(100, 14).addBox(-3.8F, -0.6F, -2.5F, 8F, 2F, 5F),
+                        .texOffs(42, 14).addBox(-3.4F, -3F, -2.2F, 7F, 5F, 4F)
+                        .texOffs(86, 14).addBox(-3.8F, -0.6F, -2.5F, 8F, 2F, 5F),
                 PartPose.offset(0F, 4F, 0F));
         PartDefinition chest = body.addOrReplaceChild("chest",
                 CubeListBuilder.create()
-                        .texOffs(58, 14).addBox(-3.2F, -4F, -2F, 6F, 4F, 4F)
-                        .texOffs(0, 14).addBox(-4F, -9.6F, -2.4F, 8F, 6F, 5F)
-                        .texOffs(32, 25).addBox(-4.6F, -10.2F, -1.8F, 9F, 2F, 4F),
+                        .texOffs(0, 25).addBox(-3.2F, -3.2F, -2F, 6F, 3F, 4F)
+                        .texOffs(110, 0).addBox(-4F, -8.4F, -2.4F, 2F, 6F, 5F)
+                        .texOffs(0, 14).addBox(2F, -8.4F, -2.4F, 2F, 6F, 5F)
+                        .texOffs(36, 25).addBox(-4.6F, -10.2F, -1.8F, 9F, 2F, 4F),
                 PartPose.offset(0F, -3F, 0F));
+        chest.addOrReplaceChild("glass",
+                CubeListBuilder.create()
+                        .texOffs(16, 32).addBox(-1.5F, -2.5F, -1F, 3F, 1F, 2F)
+                        .texOffs(36, 32).addBox(-1F, -1.5F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(124, 0).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(42, 32).addBox(-1F, 0.5F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(26, 32).addBox(-1.5F, 1.5F, -1F, 3F, 1F, 2F),
+                PartPose.offset(0F, -5.7F, 0F));
         chest.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(58, 25).addBox(-1.4F, -2F, -1.4F, 3F, 3F, 3F)
+                        .texOffs(62, 25).addBox(-1.4F, -2F, -1.4F, 3F, 3F, 3F)
                         .texOffs(32, 0).addBox(-3F, -8.6F, -3.2F, 6F, 7F, 6F)
-                        .texOffs(70, 25).addBox(-2.4F, -9.4F, -2.4F, 5F, 1F, 5F)
-                        .texOffs(90, 25).addBox(-2.4F, -8F, 2.4F, 5F, 4F, 2F),
+                        .texOffs(74, 25).addBox(-2.4F, -9.4F, -2.4F, 5F, 1F, 5F)
+                        .texOffs(94, 25).addBox(-2.4F, -8F, 2.4F, 5F, 4F, 2F),
                 PartPose.offset(0F, -10F, 0F));
         chest.addOrReplaceChild("streams",
                 CubeListBuilder.create()
-                        .texOffs(120, 0).addBox(-3.6F, 0F, -0.4F, 3F, 9F, 1F)
-                        .texOffs(78, 14).addBox(0.6F, 0F, -0.2F, 3F, 7F, 1F)
-                        .texOffs(80, 0).addBox(-1F, 0.6F, 0.2F, 2F, 11F, 1F),
+                        .texOffs(34, 14).addBox(-4.6F, 0F, -0.4F, 3F, 9F, 1F)
+                        .texOffs(64, 14).addBox(1.6F, 0F, -0.2F, 3F, 7F, 1F),
                 PartPose.offset(0F, -8.6F, 2.4F));
         body.addOrReplaceChild("wake",
                 CubeListBuilder.create()
-                        .texOffs(86, 14).addBox(-3F, 0F, -0.4F, 6F, 7F, 1F),
+                        .texOffs(72, 14).addBox(-3F, 0F, -0.4F, 6F, 7F, 1F)
+                        .texOffs(80, 0).addBox(-1F, 0.6F, 0.2F, 2F, 11F, 1F),
                 PartPose.offset(0F, -1F, 2.4F));
         PartDefinition armLeft = chest.addOrReplaceChild("arm_left",
                 CubeListBuilder.create()
@@ -53,11 +62,11 @@ public class AshRunnerModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(5.2F, -9F, 0F));
         PartDefinition foreLeft = armLeft.addOrReplaceChild("fore_left",
                 CubeListBuilder.create()
-                        .texOffs(110, 0).addBox(-1.2F, -0.6F, -1.3F, 2F, 8F, 3F),
+                        .texOffs(14, 14).addBox(-1.2F, -0.6F, -1.3F, 2F, 8F, 3F),
                 PartPose.offset(0F, 7.6F, 0F));
         foreLeft.addOrReplaceChild("hand_left",
                 CubeListBuilder.create()
-                        .texOffs(104, 25).addBox(-1.1F, -0.4F, -1.4F, 2F, 3F, 3F),
+                        .texOffs(108, 25).addBox(-1.1F, -0.4F, -1.4F, 2F, 3F, 3F),
                 PartPose.offset(0F, 7F, 0F));
         PartDefinition thighLeft = body.addOrReplaceChild("thigh_left",
                 CubeListBuilder.create()
@@ -70,7 +79,7 @@ public class AshRunnerModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 9.6F, 0F));
         shinLeft.addOrReplaceChild("foot_left",
                 CubeListBuilder.create()
-                        .texOffs(0, 25).addBox(-1.5F, -0.2F, -3.8F, 3F, 2F, 5F),
+                        .texOffs(112, 14).addBox(-1.5F, -0.2F, -3.8F, 3F, 2F, 5F),
                 PartPose.offset(0F, 8.4F, 0F));
         PartDefinition armRight = chest.addOrReplaceChild("arm_right",
                 CubeListBuilder.create()
@@ -78,11 +87,11 @@ public class AshRunnerModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(-5.2F, -9F, 0F));
         PartDefinition foreRight = armRight.addOrReplaceChild("fore_right",
                 CubeListBuilder.create()
-                        .texOffs(26, 14).addBox(-1.2F, -0.6F, -1.3F, 2F, 8F, 3F),
+                        .texOffs(24, 14).addBox(-1.2F, -0.6F, -1.3F, 2F, 8F, 3F),
                 PartPose.offset(0F, 7.6F, 0F));
         foreRight.addOrReplaceChild("hand_right",
                 CubeListBuilder.create()
-                        .texOffs(114, 25).addBox(-1.1F, -0.4F, -1.4F, 2F, 3F, 3F),
+                        .texOffs(118, 25).addBox(-1.1F, -0.4F, -1.4F, 2F, 3F, 3F),
                 PartPose.offset(0F, 7F, 0F));
         PartDefinition thighRight = body.addOrReplaceChild("thigh_right",
                 CubeListBuilder.create()
@@ -95,7 +104,7 @@ public class AshRunnerModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 9.6F, 0F));
         shinRight.addOrReplaceChild("foot_right",
                 CubeListBuilder.create()
-                        .texOffs(16, 25).addBox(-1.5F, -0.2F, -3.8F, 3F, 2F, 5F),
+                        .texOffs(20, 25).addBox(-1.5F, -0.2F, -3.8F, 3F, 2F, 5F),
                 PartPose.offset(0F, 8.4F, 0F));
         return LayerDefinition.create(mesh, 128, 64);
     }
