@@ -42,11 +42,13 @@ public final class WornShapes {
     /**
      * What a wearer's guns are doing. {@code at}: which way what they follow is, from between the shoulders, or null. {@code since}: ticks since the last shot. {@code gun}: which one fired it.
      */
-    public record Guns(net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 at, float since, int gun) {}
+    public record Guns(net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 at, float since, int gun, float dry) {}
 
     public static final ContextKey<Guns> GUNS = new ContextKey<>(DarkTorchMod.id("worn_guns"));
     /** How far a gun leaves the way it stands, in degrees, and how far a shot throws it back, in half pixels. */
     private static final float TURNS = 13, KICK = 3.2f, FLASH = 1.6f;
+    /** With the drum empty the guns sink back this far, in degrees, over so many ticks, away from the head. */
+    private static final float SINKS = 70, SINKING = 12;
 
     private WornShapes() {}
 
@@ -152,7 +154,10 @@ public final class WornShapes {
                 pose.translate(-inner, 0, 0);
             }
             pose.translate((p.at[0] + over * p.over[0]) / 16, (p.at[1] + over * p.over[1]) / 16, (p.at[2] + over * p.over[2]) / 16);
-            if (guns != null && p.gun > 0 && guns.at != null) pose.rotate(turned(p, guns.at, s.bodyRot));
+            if (guns != null && p.gun > 0 && guns.dry > 0) {
+                float t = Math.min(1, guns.dry / SINKING);
+                pose.rotate(Axis.XP.rotationDegrees(-SINKS * t * t * (3 - 2 * t)));
+            } else if (guns != null && p.gun > 0 && guns.at != null) pose.rotate(turned(p, guns.at, s.bodyRot));
             pose.rotate(Axis.ZP.rotationDegrees(p.rot[2] + p.spin * s.ageInTicks));
             pose.rotate(Axis.YP.rotationDegrees(p.rot[1]));
             pose.rotate(Axis.XP.rotationDegrees(p.rot[0] + p.sway * run * Mth.sin(s.walkAnimationPos * 0.66f + 0.6f) + p.hem * run + (p.sway + p.hem) * 0.06f * Mth.sin(s.ageInTicks * 0.09f)));

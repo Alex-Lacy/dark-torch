@@ -43,8 +43,10 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Battery extends RelicItem {
     public static final double ABOVE = 4, REACH = 40, HEARD = 48, BURST_WIDE = 3;
-    /** Faster than a block a second, in blocks a tick. */
-    public static final double MOVING = 1 / 20.0;
+    /** Faster than a fifth of a block a second, in blocks a tick: a drifting ghast moves, a hovering one doesn't (Relics, 27 Dec). */
+    public static final double MOVING = 1 / 100.0;
+    /** While the drum is empty, smoke from the barrels this often. */
+    public static final int SMOKES = 4;
     public static final int DRUM = 60, BURST = 3, BETWEEN_BURSTS = 20, BETWEEN_SHOTS = 3, SHELL_EVERY = 3;
     /** The sky clear this long before it reloads; a shot back every this many ticks. */
     public static final int CLEAR = 60, RELOADS = 10;
@@ -81,10 +83,13 @@ public final class Battery extends RelicItem {
 
     // ---- What the guns are laid on, told to everyone who can see the wearer ----
 
-    /** {@code target}: the entity id the guns follow, or 0. {@code shot}: the game time of the last shot. {@code gun}: which of the nine fired it, 1 to 9. */
-    public record Laid(int target, long shot, int gun) {
-        public static final Laid NONE = new Laid(0, Long.MIN_VALUE / 2, 0);
-        static final StreamCodec<RegistryFriendlyByteBuf, Laid> STREAM = StreamCodec.composite(ByteBufCodecs.VAR_INT, Laid::target, ByteBufCodecs.VAR_LONG, Laid::shot, ByteBufCodecs.VAR_INT, Laid::gun, Laid::new);
+    /**
+     * {@code target}: the entity id the guns follow, or 0. {@code shot}: the game time of the last shot. {@code gun}: which of the nine fired it, 1 to 9.
+     * {@code dry}: the game time the drum ran empty, or 0 while it has shots; the barrels hang level until it is full again.
+     */
+    public record Laid(int target, long shot, int gun, long dry) {
+        public static final Laid NONE = new Laid(0, Long.MIN_VALUE / 2, 0, 0);
+        static final StreamCodec<RegistryFriendlyByteBuf, Laid> STREAM = StreamCodec.composite(ByteBufCodecs.VAR_INT, Laid::target, ByteBufCodecs.VAR_LONG, Laid::shot, ByteBufCodecs.VAR_INT, Laid::gun, ByteBufCodecs.VAR_LONG, Laid::dry, Laid::new);
     }
 
     public static Laid laid(Player p) {
@@ -172,7 +177,7 @@ public final class Battery extends RelicItem {
     }
 
     /** Every tick for a wearer: no wings; the drum; choose, burst, fire. */
-    static void tick(ServerPlayer p) {
+    public static void tick(ServerPlayer p) {
         ItemStack pack = pack(p);
         if (pack == null) {
             if (GUNS.remove(p.getUUID()) != null) lay(p, Laid.NONE);
@@ -197,11 +202,33 @@ public final class Battery extends RelicItem {
         if (now % RELOADS == 0 && !reloaded(d, now - g.skySeen >= CLEAR).equals(d)) {
             d = reloaded(d, now - g.skySeen >= CLEAR);
             pack.set(Relics.DRUM.get(), d);
+            // Full again: the barrels snap back up with a ratchet.
             if (!d.empty && d.shots == DRUM) level.playSound(null, p.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.8f, 0.7f);
         }
         Laid was = laid(p);
-        lay(p, new Laid(at == null ? 0 : at.getId(), was.shot, was.gun));
-        if (at == null || d.empty) {
+        long dry = !d.empty ? 0 : was.dry != 0 ? was.dry : now;
+        lay(p, new Laid(at == null ? 0 : at.getId(), was.shot, was.gun, dry));
+        if (d.empty) {
+            // Empty: the barrels smoke while it fills, and click dry each time they would have fired.
+            g.left = 0;
+            if (now % SMOKES == 0) {
+                // From the muzzles of the sunk guns, fanned behind the shoulders (the visuals thread, from film): turned with the body.
+                double size = p.getBbHeight() / 1.8;
+                float yaw = p.yBodyRot * Mth.DEG_TO_RAD;
+                Vec3 back = new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw)), side = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw));
+                Vec3 muzzles = p.position().add(0, 1.35 * size, 0).add(back.scale(1.1 * size));
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 puff = muzzles.add(side.scale(0.5 * size * i));
+                    level.sendParticles(ParticleTypes.SMOKE, puff.x, puff.y, puff.z, 1, 0.06, 0.04, 0.06, 0.01);
+                }
+            }
+            if (at != null && now >= g.nextBurst) {
+                g.nextBurst = now + BETWEEN_BURSTS;
+                level.playSound(null, p.blockPosition(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.7f, 1.4f);
+            }
+            return;
+        }
+        if (at == null) {
             g.left = 0;
             return;
         }
@@ -260,7 +287,7 @@ public final class Battery extends RelicItem {
         r.getEntityData().set(Round.SHELL, shell);
         r.shoot(way.x, way.y, way.z, (float) SPEED, shell ? 1.5f : 0.8f);
         level.addFreshEntity(r);
-        lay(p, new Laid(at.getId(), level.getGameTime(), gun));
+        lay(p, new Laid(at.getId(), level.getGameTime(), gun, left == 0 ? level.getGameTime() : 0));
         level.playSound(null, p.blockPosition(), shell ? SoundEvents.FIREWORK_ROCKET_LARGE_BLAST : SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, (float) (HEARD / 16), shell ? 0.6f : 1.5f + 0.1f * level.getRandom().nextInt(4));
         if (heard) GevurahRelics.loud(level, p.position());
         return r;
