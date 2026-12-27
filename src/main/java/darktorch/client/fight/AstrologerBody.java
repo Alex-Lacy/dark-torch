@@ -151,10 +151,12 @@ final class AstrologerBody {
         }
         if (s.tied != null) {
             Vec3 d = s.tied.add(0, 0.2, 0);
-            r.push().move(0, 0.4, 0).bright(true).tint(0xFFF4F8FF);
-            limb(r, Vec3.ZERO, d, GLOW, 0.09);
-            r.tint(0x50A8C8FF);
-            limb(r, Vec3.ZERO, d, GLOW, 0.26);
+            // To what was in him it's a thin gold thread, so nobody takes it for one of the lines that cut.
+            boolean thread = size != 1;
+            r.push().move(0, 0.4, 0).bright(true).tint(thread ? 0xFFFFC860 : 0xFFF4F8FF);
+            limb(r, Vec3.ZERO, d, GLOW, thread ? 0.035 : 0.09);
+            r.tint(thread ? 0x38FFB040 : 0x50A8C8FF);
+            limb(r, Vec3.ZERO, d, GLOW, thread ? 0.1 : 0.26);
             r.plain().pop();
         }
     }

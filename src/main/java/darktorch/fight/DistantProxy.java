@@ -260,7 +260,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             kept = stars.stream().filter(s -> !s.dark).min(Comparator.comparingDouble(s -> s.shown.position().subtract(home).horizontalDistance())).orElse(stars.getFirst());
             kept.dark = false;
         }
-        boolean out = tickCount < restUntil || laden(), wants = hungry() && tickCount % 3 == 0;
+        boolean out = tickCount < restUntil || laden();
         ripens(level);
         for (Star s : stars) {
             if (s.way == Way.EATEN) continue;
@@ -283,11 +283,6 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                     // They keep inside the wall.
                     if (off.length() > 15) at = home.add(off.normalize().scale(15)).add(0, s.high, 0);
                     s.shown.setPos(at);
-                    // What still burns wants to go in, and it shows.
-                    if (wants && !s.dark && s != kept && random.nextInt(4) == 0) {
-                        Vec3 to = position().add(0, 1, 0).subtract(at).normalize();
-                        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.3, at.z, 0, to.x, to.y, to.z, 0.22);
-                    }
                 }
                 case FALLS -> {
                     Vec3 to = position().add(0, 1, 0).subtract(s.shown.position());
@@ -1113,7 +1108,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         switch (what) {
             case "FEED" -> {
                 restUntil = 0;
-                if (near() != null) falls(level, of(near()));
+                Star s = act() == Act.KNEELS ? kept : of(near());
+                if (s != null) falls(level, s);
             }
             case "KNEELS" -> {
                 drops(level);
