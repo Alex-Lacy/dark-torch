@@ -53,7 +53,7 @@ for name, *_, tr in c.moves:
 # ---- The Hinderer: a quarter of a broken wheel, with one eye, that gets in the way ----
 IRON = hexes('17161a 242228 35323a 4a464f 625e68 7f7b84')
 RUST = hexes('2a1712 41231a 5b3322 74452b 8f5d3b')
-rim = iron(IRON, rust=RUST, worn=1.2)
+rim = iron(IRON, rust=RUST, worn=0.7)
 h = Sculpt('Hinderer', 'chokmah/hinderer', seed=112, note='A broken arc of wheelwork. It lies in the way.')
 h.part('body', None, (0, 24, 0))
 R, N = 52, 7
@@ -69,9 +69,25 @@ for i in range(N):
     h.part(f'length_{i}', 'arc', (x, y, 0), *bits, rot=(0, 0, -math.degrees(a)))
     for j in range(2): h.paint(f'length_{i}', 0, 'front', 3 + j * 9, 3, ['.b.', 'bwb', '.b.'], {'b': BRASS[4], 'w': BRASS[6]})
 h.part('socket', 'arc', (0, -18, 0), (-10, -10, -6, 20, 20, 12, rim), (-8, -12, -5, 16, 24, 10, metal(BRASS, base=1.4, stain=RUST)))
-h.part('eye', 'socket', (0, 0, -3), (-8, -8, -4, 16, 16, 8, flat((222, 226, 232), 6)))
-h.paint('eye', 0, 'front', 0, 0, ['................', '.....rrrrrr.....', '...rrwwwwwwrr...', '..rwwwbbbbwwwr..', '..rwwbbccbbwwr..', '.rwwbbcccccbwwr.', '.rwwbcckkccbwwr.', '.rwwbckkkkcbwwr.', '.rwwbckkkkcbwwr.', '.rwwbcckkccbwwr.', '.rwwbbcccccbwwr.', '..rwwbbccbbwwr..', '..rwwwbbbbwwwr..', '...rrwwwwwwrr...', '.....rrrrrr.....', '................'],
-         {'r': (150, 92, 92), 'w': (236, 240, 246), 'b': STARS[0], 'c': STARS[1], 'k': INK[0]}, 'bc')
+# A collar of brass round the hole, eight-sided, and the ball bulging out of it.
+bezel = metal(BRASS, base=3.4, stain=RUST)
+h.part('bezel', 'socket', (0, 0, -6), (-5.5, -11, -3, 11, 3, 4, bezel), (-5.5, 8, -3, 11, 3, 4, bezel), (-11, -5.5, -3, 3, 11, 4, bezel), (8, -5.5, -3, 3, 11, 4, bezel), *[(x, y, -2.6, 4, 4, 3.6, bezel) for x in (-9, 5) for y in (-9, 5)])
+
+
+def ball(p):
+    """The white of it, yellowing toward the back, with veins that come round from there and give out."""
+    x, y = p.x - p.w / 2 + 0.5, p.y - p.h / 2 + 0.5
+    if p.face != 'front': return (176, 150, 142)
+    d, a = math.hypot(x, y), math.atan2(y, x)
+    if d > 4.6 and abs(math.sin(a * 3.5 + math.sin(d * 1.1) * 0.5)) < 0.05 + 0.05 * (d - 4.6): return (190, 70, 66)
+    return (240, 238, 234) if d < 6 else (226, 214, 204) if d < 7.4 else (200, 176, 164)
+
+
+h.part('eye', 'socket', (0, 0, -3), (-8, -5, -3.4, 16, 10, 7, ball), (-5, -8, -3.4, 10, 16, 7, ball), (-7, -7, -3.8, 14, 14, 7, ball), (-5, -5, -4.8, 10, 10, 2, flat((236, 234, 230), 3)), (-3, -3, -5.4, 6, 6, 1, flat(INK[0])))
+IRIS = {'o': (24, 40, 84), 'b': (44, 126, 214), 'c': (120, 200, 255), 'g': BRASS[5], 'k': INK[0], 'w': (255, 255, 255)}
+# Blue, spoked like a wheel, with a thin ring of brass next the black.
+h.paint('eye', 3, 'front', 0, 0, ['..oooooo..', '.obcbbcbo.', 'obbcbbcbbo', 'occgggggco', 'obbgkkgbbo', 'obbgkkgbbo', 'ocggggggco', 'obbcbbcbbo', '.obcbbcbo.', '..oooooo..'], IRIS, 'bcg')
+h.paint('eye', 4, 'front', 0, 0, ['.gggg.', 'gkkkkg', 'gkwkkg', 'gkkkkg', 'gkkkkg', '.gggg.'], IRIS, 'gw')
 for n, y in (('lid_top', -8), ('lid_low', 8)): h.part(n, 'socket', (0, y, -8), (-8.5, -1 if y < 0 else -8, -1, 17, 9, 2, iron(IRON, rust=RUST, base=2)), rot=(-86 if y < 0 else 86, 0, 0))
 for i in range(4): h.part(f'chain_{i}', 'length_0' if i == 0 else f'chain_{i - 1}', (-8, -2, 4) if i == 0 else (0, 6, 0), (-1.5, 0, -0.5, 3, 7, 1, iron(IRON)), (-0.5, 0, -1.5, 1, 7, 3, iron(IRON)), rot=(0, 0, 40 if i == 0 else -10))
 eye = lambda y=0, x=0, lid=0: {'eye': {'p': (0, 0, 0), 'r': (x, y, 0)}, 'lid_top': (lid, 0, 0), 'lid_low': (-lid, 0, 0)}

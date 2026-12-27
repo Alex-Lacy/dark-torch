@@ -7,7 +7,7 @@ final class Instruments {
     private static final String BRICK = "sagestone_bricks", POLISHED = "polished_sagestone", CARVED = "chiseled_sagestone", PILLAR = "sagestone_pillar[axis=y]", STAR = "starry_sagestone", STAIR = "sagestone_brick_stairs", BRASS = "heralds_brass", CHASED = "chased_heralds_brass";
 
     /** A straight rod between any two places, in lengths short enough that nothing on it looks stretched. */
-    private static void rod(Kit k, double x0, double y0, double z0, double x1, double y1, double z1, double thick, String of) {
+    static void rod(Kit k, double x0, double y0, double z0, double x1, double y1, double z1, double thick, String of) {
         double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double pitch = Math.toDegrees(Math.acos(dy / len)), yaw = Math.toDegrees(Math.atan2(-dx, dz));
         int n = Math.max(1, (int) Math.round(len / (of.startsWith("iron_chain") ? 1 : 2.2)));
@@ -66,13 +66,13 @@ final class Instruments {
     // ---- Chokmah's ----
 
     /** Something round, of one block, made of three boxes. What's in the middle of it is the real thing. */
-    private static void globe(Kit k, int x, int y, int z, double wide, String of) {
+    static void globe(Kit k, int x, int y, int z, double wide, String of) {
         k.set(x, y, z, of);
         for (int j = 0; j < 3; j++) k.loose(x, y + 0.5, z, of, 0, 0, 0, wide * (j == 0 ? 1 : 0.74), wide * (j == 1 ? 1 : 0.74), wide * (j == 2 ? 1 : 0.74));
     }
 
     /** A hoop of any lean, in so many straight pieces. */
-    private static void band(Kit k, double x, double y, double z, double r, double tip, int parts, double thick, double tall, String of) {
+    static void band(Kit k, double x, double y, double z, double r, double tip, int parts, double thick, double tall, String of) {
         for (int j = 0; j < parts; j++) {
             double a = (j + 0.5) * Math.PI * 2 / parts, u = Math.cos(a) * r, v = Math.sin(a) * r, tx = -Math.sin(a), tz = Math.cos(a) * Math.cos(tip), ty = Math.cos(a) * Math.sin(tip);
             k.loose(x + u, y + v * Math.sin(tip), z + v * Math.cos(tip), of, Math.toDegrees(Math.atan2(-tx, tz)), -Math.toDegrees(Math.asin(ty)), 0, thick, tall, 2 * r * Math.tan(Math.PI / parts) + thick * 0.3);

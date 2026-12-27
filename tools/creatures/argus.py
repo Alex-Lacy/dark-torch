@@ -20,7 +20,7 @@ CELL = 6, 5
 
 # The great ones, which are those to count from a way off: where the corner of each is, by what it's on.
 GREAT = {('head', 0, 'front'): (5, 1), ('head', 0, 'left'): (1, 6), ('head', 0, 'right'): (5, 5), ('chest', 0, 'front'): (1, 5), ('chest', 0, 'back'): (12, 6), ('chest', 1, 'back'): (2, 1), ('arm_left', 0, 'left'): (0, 3), ('arm_right', 0, 'right'): (1, 3)}
-STARES, SWOLLEN = ['.kkkkkk.', 'kwyyyywk', 'kwyppywk', 'kwyyyywk', '.llllll.'], ['.mmmmmm.', 'mlllllll', 'kkkkkkkk', 'dkkkkkkd', '.mddddm.']
+STARES, SWOLLEN = ['..kkkk..', '.kwwwwk.', 'kwwwwwwk', '.kwwwwk.', '.llllll.'], ['.mmmmmm.', 'mlllllll', 'kkkkkkkk', 'dkkkkkkd', '.mddddm.']
 
 
 def great(p, margin=0):
@@ -103,6 +103,28 @@ made = {}
 for i, (part, box, faces) in enumerate(todo):
     for field in dict.fromkeys(faces.values()):
         made.setdefault((field, part), []).append((*box, awake([f for f, to in faces.items() if to == field]), {'grow': .15}))
+# The great ones stand out from him: a ball that bulges, a heavy brow over it and a bag under. Brow and bag are there asleep and awake.
+BALL = ['.wyyw.', 'wyppyw', 'wyppyw', '.wyyw.']
+
+
+def bulge(p):
+    if p.face not in ('front', 'left', 'right', 'back') or (p.w, p.h) != (6, 4): return TONE['w']
+    c = BALL[p.y][p.x]
+    return TONE['k'] if c == '.' else (TONE[c], True) if c in 'wy' else TONE[c]
+
+
+for (part, box, face), (ex, ey) in GREAT.items():
+    (x, y, z, w, h, d), faces = [(b[:6], f) for q, b, f in todo if q == part][box]
+
+    def out(across, down, wide, high, thick, sink=.5):
+        """A box standing out of that side of him, by where it is on the side as one looks at it."""
+        top = y + down
+        if face == 'front': return x + across, top, z - thick + sink, wide, high, thick
+        if face == 'back': return x + w - across - wide, top, z + d - sink, wide, high, thick
+        if face == 'left': return x + w - sink, top, z + across, thick, high, wide
+        return x - thick + sink, top, z + d - across - wide, thick, high, wide
+    s.part(f'brow_{part}_{box}_{face}', part, (0, 0, 0), (*out(ex - .5, ey - 1, 9, 2, 2.2), skin(SKIN, base=3.4, rough=.6)), (*out(ex + .5, ey + 4, 7, 1.4, 1.5), skin(LID + [SKIN[4]], base=2.6, rough=.5)))
+    made[(faces[face], part)].append((*out(ex + 1, ey + .4, 6, 4, 1.4), bulge))
 for (field, part), boxes in made.items(): s.part(f'eyes_{field}' if part == 'head' else f'eyes_{field}_{part}', part, (0, 0, 0), *boxes)
 staff = wood(WOOD, base=2.6)
 s.part('crook', 'hand_right', (0, 2.5, -1), (-1, -44, -1, 2, 74, 2, staff), (-1, -47, -8, 2, 3, 9, wood(WOOD, along='z', base=3)), (-1, -46, -10, 2, 9, 2.4, staff), (-1, -39, -8.4, 2, 2, 4, staff), (-1.3, -34, -1.3, 2.6, 3, 2.6, metal(BRONZE)), (-1.3, 27, -1.3, 2.6, 3, 2.6, metal(BRONZE)))

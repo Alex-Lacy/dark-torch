@@ -1,83 +1,83 @@
-"""Paint the five furnace palettes, trailing flames and eyes of the Lesser Ophanim."""
+"""
+Draws the five kinds of Lesser Ophan: an iron wheel, the wheel of fire inside it, and the eye in the middle, which has the fire's colour.
+Run from the repository: python3 tools/draw_lesser_ophan.py. The boxes are in client/LesserOphanModel.java.
+"""
 from pathlib import Path
-from random import Random
-
 from PIL import Image
 
 OUT = Path("src/main/resources/assets/darktorch/textures/entity/chokmah")
-PALETTES = [
-    "280f10 691412 ba1710 f52b13 ff6340 ffad70 fff5cf",
-    "331705 852607 c23804 f95e05 ff9822 ffd14a ffface",
-    "0c2835 23506b 3486ac 55bcdf 8eeeff c8ffff ffffff",
-    "361c06 874207 c57700 f8af04 ffdb24 fff478 fffff1",
-    "052320 065047 007760 02ba83 1affa9 74ffcc e5fff5",
-]
-skin = Image.new("RGBA", (256, 256))
-glow = Image.new("RGBA", skin.size)
-rng = Random(431)
+IRON = ["15171d", "22252d", "31353f", "434955", "5b6271", "7c8494"]
+WHITE = ["b9b4a8", "dcd8cd", "f1eee6", "ffffff"]
+# Each kind's fire, from where it's coolest.
+FIRE = {
+    "gaze": ["5e0d10", "a5151a", "e52b27", "ff6b4a", "ffc09a"], "ember": ["6a2404", "b54405", "f57a10", "ffae38", "ffe49a"], "grace": ["12405e", "2272a6", "46aee6", "8fdcff", "e2fbff"],
+    "sunfall": ["7a4a04", "c98408", "f8c21c", "ffe45e", "fffbd0"], "pull": ["04483a", "07805f", "12bd86", "5af0b4", "d2ffe9"],
+}
+skin, glow = Image.new("RGBA", (256, 256)), Image.new("RGBA", (256, 256))
 
 
-def pixel(x, y, color, lit):
-    skin.putpixel((x, y), color)
-    if lit:
-        glow.putpixel((x, y), color)
+def put(x, y, c, lit=False):
+    c = (*bytes.fromhex(c), 255)
+    skin.putpixel((x, y), c)
+    if lit: glow.putpixel((x, y), c)
 
 
-def paint(u, v, w, h, d, palette, fire=None):
-    # Uneven pools of heat wrap across the tread and down both faces of each link.
-    peak = rng.randrange(w)
-    heat = [max(1, rng.choice([4, 5, 6, 7]) - abs(i - peak)) for i in range(w)]
-    for side, (x, y, width, height) in enumerate([
-        (d, 0, w, d), (d + w, 0, w, d),
-        (0, d, d, h), (d, d, w, h), (d + w, d, d, h), (2*d + w, d, w, h),
-    ]):
-        for j in range(height):
-            for i in range(width):
-                k = w - 1 - i if side == 5 else i
-                if fire is not None:
-                    level = fire + rng.choice([-1, 0, 0, 1]) + j
-                else:
-                    column = heat[min(k, w - 1)]
-                    level = column + rng.choice([-2, -1, 0, 0, 1])
-                    if side in (3, 5) and j == h - 1 and h > 1:
-                        level -= rng.randrange(3)
-                    if side == 1:
-                        level -= 1
-                level = max(0, min(6, level))
-                pixel(u + x + i, v + y + j, palette[level], level >= 3 or fire is not None)
+def faces(u, v, w, h, d):
+    return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "right": (u, v + d, d, h), "front": (u + d, v + d, w, h), "left": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
 
 
-def eye(v, palette):
-    # Only the outward faces carry the almond. Leave the corners and box sides clear.
-    pattern = ["..000..", ".04440.", "0640460", ".04440.", "..000.."]
-    for u in (201, 209):
-        for j, line in enumerate(pattern):
-            for i, c in enumerate(line):
-                if c != ".":
-                    pixel(u + i, v + 1 + j, (255, 174, 32, 255) if c == "4" else palette[int(c)], c != "0")
+def iron(u, v, w, h, d, fire):
+    for side, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
+        for y in range(fh):
+            for x in range(fw):
+                flat = side in ("front", "back")
+                t = {"top": 4, "bottom": 1}.get(side, 4 if y == 0 else 2)
+                if flat and x in (1, fw - 2) and y == 0: t = 5
+                if flat and x in (0, fw - 1): t -= 1
+                # The fire inside shows along the inner edge.
+                if side == "bottom": put(x0 + x, y0 + y, fire[2 if 0 < x < fw - 1 else 1], True)
+                elif flat and h > 1 and y == fh - 1: put(x0 + x, y0 + y, fire[1 if x in (0, fw - 1) else 2], True)
+                else: put(x0 + x, y0 + y, IRON[t])
 
 
-for kind, colors in enumerate(PALETTES):
-    palette = [(*bytes.fromhex(c), 255) for c in colors.split()]
-    v = 48 * kind
-    eye(v, palette)
+def burning(u, v, w, h, d, fire):
+    for side, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
+        for y in range(fh):
+            for x in range(fw):
+                t = {"top": 2, "bottom": 4}.get(side, 3 if y == 0 and fh > 1 else 4 if side in ("front", "back") and 0 < x < fw - 1 else 3)
+                put(x0 + x, y0 + y, fire[t], True)
+
+
+def eye(u, v, fire):
+    for side, (x0, y0, w, h) in faces(u, v, 5, 5, 5).items():
+        for y in range(h):
+            for x in range(w):
+                corner = x in (0, 4) and y in (0, 4)
+                t = {"top": 3, "bottom": 1}.get(side, 2) - corner
+                put(x0 + x, y0 + y, WHITE[t])
+    x0, y0, _, _ = faces(u, v, 5, 5, 5)["front"]
+    for y, row in enumerate((".111.", "12221", "12021", "12221", ".111.")):
+        for x, c in enumerate(row):
+            if c != ".": put(x0 + x, y0 + y, {"0": "08080c", "1": fire[1], "2": fire[3 if y < 2 else 2]}[c], c != "0")
+    # Veins, from behind.
+    for side, at in (("right", ((0, 1), (1, 1), (2, 2), (0, 3), (1, 4))), ("left", ((4, 1), (3, 2), (2, 2), (4, 4), (3, 3))), ("top", ((1, 0), (1, 1), (3, 0), (3, 1), (2, 2))), ("back", ((1, 1), (2, 2), (3, 2), (1, 3), (3, 4)))):
+        x0, y0, _, _ = faces(u, v, 5, 5, 5)[side]
+        for x, y in at: put(x0 + x, y0 + y, "b0484a")
+
+
+for k, (kind, fire) in enumerate(FIRE.items()):
+    v = 48 * k
     for i in range(8):
-        u, depth = 24 * i, 2 + i % 2
-        outer = 2
-        if kind == 1 or (kind == 0 and i % 2 == 0):
-            outer = 3
-        if kind == 4 or (kind == 2 and i % 2):
-            outer = 1
-        paint(u, v, 7, outer, depth, palette)
-        if kind in (2, 3):
-            paint(u, v + 8, 5, 1 if kind == 3 else 2, depth, palette)
-            paint(u, v + 16, 3, 1, depth, palette)
-        else:
-            paint(u, v + 16, 4, 3 if kind == 4 else 2, depth, palette)
-        paint(u, v + 24, 3, 2, 2, palette, 4)
-        paint(u, v + 32, 2, 2, 1, palette, 3)
-        paint(u, v + 40, 1, 1 + (i * 3 + kind) % 4 // 2, 1, palette, 2)
+        d = 2 + i % 2
+        iron(24 * i, v, 8, {"grace": 1, "ember": 3, "pull": 3}.get(kind, 2), d, fire)
+        if kind in ("grace", "sunfall"): burning(24 * i, v + 8, 6, 1, d, fire)
+        burning(24 * i, v + 16, 5, 2 if kind == "pull" else 1, d, fire)
+    eye(0, v + 24, fire)
+    if kind == "ember":
+        burning(24, v + 24, 3, 2, 1, fire)
+        burning(32, v + 24, 1, 2, 1, fire[1:4] + fire[2:4])
+    if kind == "sunfall": burning(24, v + 24, 1, 3, 1, fire)
 
-OUT.mkdir(parents=True, exist_ok=True)
-skin.save(OUT / "lesser_ophan.png")
-glow.save(OUT / "lesser_ophan_glow.png")
+if __name__ == "__main__":
+    skin.save(OUT / "lesser_ophan.png")
+    glow.save(OUT / "lesser_ophan_glow.png")
