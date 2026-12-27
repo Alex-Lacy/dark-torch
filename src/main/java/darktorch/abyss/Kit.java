@@ -157,8 +157,9 @@ final class Kit {
         return y > 2 && y > cut + (x * lean[0] + z * lean[1]) * 1.4 + (AbyssMap.noise(s.hash + 406, x / 2.3, z / 2.3) - 0.5) * 4;
     }
 
+    /** Everything between two corners, whichever of them is the further east or south. If the second is lower than the first there's nothing in it. */
     Kit box(int x0, int y0, int z0, int x1, int y1, int z1, String of) {
-        for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(x, y, z, of);
+        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (int y = y0; y <= y1; y++) for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) set(x, y, z, of);
         return this;
     }
 
@@ -342,8 +343,13 @@ final class Kit {
 
     /** A block that isn't in the grid: tipped, turned, stretched. Its middle is at the place given. */
     Kit loose(double x, double y, double z, String block, double yaw, double pitch, double roll, double sx, double sy, double sz) {
+        return turned(x, y, z, block, new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw), (float) Math.toRadians(pitch), (float) Math.toRadians(roll)), sx, sy, sz);
+    }
+
+    /** The same, turned any way at all. */
+    Kit turned(double x, double y, double z, String block, Quaternionf turned, double sx, double sy, double sz) {
         BlockState b = states(block)[0];
-        Quaternionf q = new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw - 90 * s.turn), (float) Math.toRadians(pitch), (float) Math.toRadians(roll));
+        Quaternionf q = new Quaternionf().rotationY((float) Math.toRadians(-90 * s.turn)).mul(turned);
         Vector3f back = q.transform(new Vector3f((float) sx, (float) sy, (float) sz).mul(-0.5f));
         figures.add(() -> s.b.figure("minecraft:block_display", at(x, y, z), t -> {
             t.store("block_state", BlockState.CODEC, b);
@@ -352,7 +358,7 @@ final class Kit {
         return this;
     }
 
-    /** The same, turned any way at all, and as bright as if it were its own light. */
+    /** The same, and as bright as if it were its own light. */
     Kit lit(double x, double y, double z, String block, Quaternionf turned, double sx, double sy, double sz) {
         return lit(x, y, z, block, turned, sx, sy, sz, "");
     }
@@ -399,24 +405,42 @@ final class Kit {
 
     // ---- The four that every floor has, in its own dress ----
 
-    /** An arch with its top fallen in. */
+    /**
+     * A round arch as tall as a gatehouse, standing by itself, with a few of its stones gone from one shoulder and lying where they fell. The middle of
+     * its curve is at (0, 7, 0), and the underside of its crown at y 11.
+     */
     Kit arch(String stone, String trim, String stair) {
         for (int side = -1; side <= 1; side += 2) {
-            box(side * 3, 0, -1, side * 4, 0, 1, trim);
-            box(side * 3, 1, 0, side * 4, side < 0 ? 6 : 4, 0, stone);
-            set(side * 3, 1, 1, stair + "[facing=north]").set(side * 3, 1, -1, stair + "[facing=south]");
+            box(side * 3, 0, -2, side * 6, 0, 2, stone).box(side * 4, 1, -1, side * 5, 7, 1, stone);
+            // Its foot, and the ledge that the curve stands on.
+            for (int y = 1; y <= 7; y += 6) {
+                String half = y == 1 ? "" : ",half=top";
+                box(side * 4, y, -1, side * 5, y, 1, trim).box(side * 4, y, 2, side * 5, y, 2, stair + "[facing=north" + half + "]").box(side * 4, y, -2, side * 5, y, -2, stair + "[facing=south" + half + "]");
+                box(side * 6, y, -1, side * 6, y, 1, stair + "[facing=" + (side < 0 ? "east" : "west") + half + "]").box(side * 3, y, -1, side * 3, y, 1, stair + "[facing=" + (side < 0 ? "west" : "east") + half + "]");
+            }
         }
-        set(-3, 7, 0, trim).set(-2, 7, 0, stone).set(-1, 8, 0, stone).set(-2, 6, 0, stair + "[facing=west,half=top]").set(-2, 8, 0, stair + "[facing=east]").set(-1, 7, 0, stair + "[facing=west,half=top]").set(0, 8, 0, trim);
-        set(3, 5, 0, stair + "[facing=east]");
-        // What fell lies where it fell.
-        return set(1, 1, 1, stone).set(2, 1, -2, stair + "[facing=west]").set(0, 1, 2, trim).set(3, 1, 3, stair + "[facing=north]").set(-1, 1, -3, stone);
+        for (int x = -6; x <= 6; x++) for (int y = 8; y <= 13; y++) {
+            double d = AbyssMap.hypot(x, y - 7), a = Math.toDegrees(Math.atan2(y - 7, x));
+            if (d < 3.6 || d > 5.7 || a > 45 && a < 62) continue;
+            // The stone at the top of it stands proud of the rest.
+            boolean key = Math.abs(x) < 1;
+            box(x, y, key ? -2 : -1, x, y, key ? 2 : 1, key || Math.floorMod((int) Math.floor(a / 18), 4) == 0 ? trim : stone);
+        }
+        loose(2.5, 1.5, 2.4, stone, 24, 0, 12, 1.5, 1.1, 1.8).loose(4.2, 1.35, 4, trim, -38, 14, 0, 1.2, 1, 1.4).loose(0.6, 1.3, 4.4, stone, 62, 0, -16, 1.1, 0.8, 1.2);
+        return set(2, 1, -4, stone).set(3, 1, -4, stair + "[facing=west]");
     }
 
-    /** A post that shows the way, or did. */
-    Kit waymark(String stone, String post, String light) {
-        disc(0, 0, 1.5, 0, stone);
-        col(0, 0, 1, 3, post);
-        return set(0, 4, 0, light).set(1, 1, 0, "|" + stone).set(0, 1, -1, "|" + stone);
+    /** A post at a crossing of nothing, as tall as three men, with boards that point three ways. A fourth has dropped off it. */
+    Kit waymark(String stone, String post, String light, String wood) {
+        disc(0, 0, 2.5, 0, stone).box(-1, 1, -1, 1, 1, 1, stone).col(0, 0, 2, 7, post).set(0, 8, 0, light);
+        board(0, 7.3, 0, 12, 0, 3.3, wood).board(0, 6.3, 0, 158, 0, 2.9, wood).board(0, 5.3, 0, 74, 7, 2.6, wood);
+        return board(1.9, 1.75, 1.9, 205, -30, 2.4, wood);
+    }
+
+    /** One board of a waymark, from a place out the way it points: which way (0 is east, 90 is south), how far it droops, and how long. */
+    Kit board(double x, double y, double z, double yaw, double droop, double length, String wood) {
+        double c = Math.cos(Math.toRadians(yaw)) * Math.cos(Math.toRadians(droop)), s = Math.sin(Math.toRadians(yaw)) * Math.cos(Math.toRadians(droop)), down = Math.sin(Math.toRadians(droop)), tall = 0.8, tip = tall / Math.sqrt(2);
+        return loose(x + c * length / 2, y - down * length / 2, z + s * length / 2, wood, yaw, 0, -droop, length, tall, 0.2).loose(x + c * length, y - down * length, z + s * length, wood, yaw, 0, 45 - droop, tip, tip, 0.196);
     }
 
     /** Where somebody stopped for a night: a dead fire, somewhere to sit, and what they left. */
@@ -428,15 +452,22 @@ final class Kit {
         return show(-2.2, 1.05, 2, "bowl", 40, 90, 0, 0.5).show(1.4, 1.05, 1.2, "bone", 110, 90, 0, 0.5);
     }
 
-    /** A great pillar that came down, in the drums it was made of. */
+    /** A great round pillar that came down: its foot still stands, and the rest lies in a line from it in the pieces it broke into, with its head at the end. */
     Kit fallen(String drum, String cap) {
-        disc(-6, 0, 1.6, 0, cap);
-        box(-7, 1, -1, -5, 2, 1, drum + "[axis=y]").set(-6, 3, 0, drum + "[axis=y]");
-        for (int k = 0; k < 3; k++) {
-            int x = -2 + k * 4, z = k == 1 ? 1 : 0;
-            box(x, 1, z - 1, x + 2, 2, z + 1, drum + "[axis=x]");
-            set(x, 2, z - 1, "air").set(x + 2, 2, z + 1, k == 2 ? "air" : "");
+        box(-10, 0, -3, -4, 0, 3, cap).box(-9, 1, -2, -5, 1, 2, cap);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (AbyssMap.hypot(x, z) > 2.4) continue;
+            // It broke on a slant, higher on the side away from the way it fell.
+            col(x - 7, z, 2, 6 - x + (Math.floorMod(x * 7 + z * 5, 3) == 0 ? 1 : 0), drum + "[axis=y]");
         }
-        return box(9, 1, -2, 9, 3, 2, cap).set(9, 3, -2, "air").set(9, 3, 2, "air");
+        int[][] pieces = {{-3, 1, 0}, {3, 6, 1}, {8, 9, 0}};
+        for (int[] p : pieces) for (int x = p[0]; x <= p[1]; x++) for (int y = 1; y <= 5; y++) for (int z = -2; z <= 2; z++) {
+            if (AbyssMap.hypot(y - 3, z) > 2.4 || (x == p[0] || x == p[1]) && Math.floorMod(y * 3 + z * 5 + x, 4) == 0) continue;
+            set(x, y, z + p[2], drum + "[axis=x]");
+        }
+        // Its head: a round step, and the square slab that carried the roof, sunk on one corner.
+        for (int y = 0; y <= 6; y++) for (int z = -3; z <= 3; z++) if (AbyssMap.hypot(y - 3, z) <= 3.3) set(10, y, z, cap);
+        box(11, 0, -3, 11, 6, 3, cap);
+        return loose(2.2, 1.3, 3.4, drum + "[axis=y]", 35, 0, 14, 1.2, 0.8, 1).loose(-3.6, 1.25, -3.2, drum + "[axis=y]", -20, 10, 0, 1, 0.7, 1.2).loose(8, 1.2, -2.8, drum + "[axis=x]", 50, 0, 0, 0.9, 0.6, 0.9);
     }
 }

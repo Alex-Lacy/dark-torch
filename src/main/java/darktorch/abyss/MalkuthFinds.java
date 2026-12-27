@@ -21,10 +21,7 @@ final class MalkuthFinds {
 
     private static void plains() {
         // A field half ploughed, and the plough where the furrow stops.
-        whole("malkuth_plough", k -> {
-            for (int x = -5; x <= 1; x += 2) k.box(x, 0, -6, x, 0, x == 1 ? 0 : 6, "coarse_dirt").box(x + 1, 1, -6, x + 1, 1, x == 1 ? 0 : 6, "|dead_bush|edom_thorn||");
-            k.loose(1, 1.7, 2, "olive_log", 0, 62, 0, 0.35, 2.6, 0.35).loose(0.6, 1.9, 3.4, "olive_planks", 0, 28, 0, 0.18, 0.18, 2.6).loose(1.4, 1.9, 3.4, "olive_planks", 0, 28, 0, 0.18, 0.18, 2.6).loose(1, 1.15, 1, "iron_block", 0, 40, 0, 0.3, 0.8, 0.2);
-        });
+        whole("malkuth_plough", MalkuthSights::plough);
         whole("malkuth_scarecrow", k -> k.col(0, 0, 1, 2, "olive_fence").stand(0, 2, 0.1, 180 * k.look, true, "carved_pumpkin", "leather_chestplate").loose(0, 3.4, 0, "olive_planks", 0, 0, 0, 2.2, 0.16, 0.16)
                 .strew(6, 0.3, "edom_nettle|edom_thorn").show(1.6, 1.05, 1.2, "leather_boots", 40, 90, 0, 0.6));
         whole("malkuth_door", k -> k.box(-1, 0, -2, 1, 0, 3, FLAG).box(-1, 1, 0, -1, 3, 0, "olive_log").box(1, 1, 0, 1, 3, 0, "olive_log").box(-1, 4, 0, 1, 4, 0, "olive_log[axis=x]").set(0, 1, 0, "oak_door[half=lower,facing=south]").set(0, 2, 0, "oak_door[half=upper,facing=south]")
@@ -57,7 +54,7 @@ final class MalkuthFinds {
 
     private static void desert() {
         // Whatever number was on it has been cut away.
-        whole("malkuth_milestone", k -> k.box(-1, 0, -1, 1, 0, 1, "russet_sand").box(0, 1, 0, 0, 2, 0, "chiseled_kingdomstone").set(0, 3, 0, SLAB).sign(0, 2, 1, "oak_wall_sign[facing=south]", "milestone", 2));
+        whole("malkuth_milestone", MalkuthSights::milestone);
         add("malkuth_machine", k -> {
             // Too old for anybody to say what it did.
             k.box(-4, 1, -2, 4, 3, 2, "weathered_copper|oxidized_copper|exposed_copper|polished_blackstone").box(-3, 2, -1, 3, 2, 1, "air").disc(-2, 0, 2.2, 4, "cut_copper|oxidized_cut_copper").col(2, 0, 4, 8, "polished_blackstone|weathered_copper").col(3, 1, 4, 6, "lightning_rod");
@@ -68,7 +65,7 @@ final class MalkuthFinds {
             for (int y = -7; y <= 1; y++) k.ring(0, 0, 1.2, 2.2, y, y == 1 ? SLAB : BRICK).disc(0, 0, 1.2, y, y == -7 ? "russet_sand" : "air");
             k.col(-2, 0, 1, 3, "olive_fence").col(2, 0, 1, 3, "olive_fence").box(-2, 4, 0, 2, 4, 0, "olive_slab").box(0, 0, 0, 0, 3, 0, "iron_chain").show(0.4, -5.9, 0.3, "bucket", 30, 90, 0, 0.7).show(-0.5, -5.9, -0.4, "skeleton_skull", 0, 0, 80, 0.7).barrel(3, 1, 2);
         });
-        whole("malkuth_egg", k -> k.ring(0, 0, 1.6, 2.6, 1, "russet_sand").loose(0, 1.6, 0, "bone_block", 0, 8, 6, 0.9, 1.2, 0.9).loose(0.9, 1.4, 0.7, "bone_block", 30, 20, 60, 0.8, 1, 0.8).set(-1, 1, -1, "russet_bone_grass").set(1, 1, -1, "russet_bone_grass").show(-1, 1.06, 1, "feather", 50, 90, 0, 0.9));
+        whole("malkuth_egg", MalkuthSights::egg);
         whole("malkuth_packs", k -> {
             // A line of beasts lay down here in their harness.
             for (int n = 0; n < 3; n++) {
@@ -87,12 +84,7 @@ final class MalkuthFinds {
             for (int s = -1; s <= 1; s += 2) k.box(2 * s, 2, -3, 2 * s, 2, 3, "olive_planks|olive_planks|").set(s, 2, -4, "olive_planks").set(2 * s, 1, 0, "olive_stairs[half=top,facing=" + (s < 0 ? "east" : "west") + "]");
             k.box(-1, 2, 4, 1, 2, 4, "olive_planks").col(0, 0, 2, 7, "olive_log").loose(1.6, 6, 0, "white_wool", 0, 0, 14, 2.6, 2.2, 0.08).chest(0, 2, 2, Direction.NORTH);
         });
-        whole("malkuth_signpost", k -> {
-            k.col(0, 0, 1, 4, "olive_fence");
-            // All four arms point the same way.
-            for (int n = 0; n < 4; n++) k.loose(0.95, 2.4 + n * 0.62, 0, "olive_planks", 0, 0, 0, 1.9, 0.42, 0.14);
-            k.show(-1.1, 1.05, 0.8, "stick", 20, 90, 0, 1);
-        });
+        whole("malkuth_signpost", MalkuthSights::signpost);
     }
 
     private static void fen() {
@@ -100,7 +92,7 @@ final class MalkuthFinds {
             for (int z = -8; z <= 8; z++) k.box(-1, 0, z, 1, 0, z, Math.abs(z) == 3 ? "" : "|olive_log[axis=x]|olive_log[axis=x]|olive_log[axis=x]").set(z % 4 == 0 ? 2 : -9, 1, z, z % 4 == 0 ? "olive_fence" : "");
             k.set(2, 2, 4, "spent_torch");
         });
-        whole("malkuth_lamp_post", k -> k.disc(0, 0, 1.4, 0, FLAG).col(0, 0, 1, 5, "olive_fence").set(1, 5, 0, "olive_fence").set(1, 4, 0, "iron_bars").set(0, 6, 0, SLAB).show(0.8, 1.05, 1, "glass", 15, 40, 20, 0.6).show(1.3, 1.05, 0.2, "flint_and_steel", 60, 90, 0, 0.6));
+        whole("malkuth_lamp_post", MalkuthSights::lampPost);
         whole("malkuth_snakeskin", k -> {
             // As long as a house, and as empty.
             for (int n = 0; n < 17; n++) {
@@ -110,7 +102,7 @@ final class MalkuthFinds {
             k.loose(Math.sin(9.35) * 2.6, 1.3, 9.1, "bone_block", 0, 0, 0, 1.2, 0.5, 1.4);
         });
         add("malkuth_seep", k -> k.disc(0, 0, 3.4, 0, "pitch").patch(1, 1, 5, 0, "fen_mud|pitch|fen_mud").set(0, 0, 0, "burning_pitch").set(-1, 0, 1, "burning_pitch").set(-3, 1, -2, "campfire[lit=false]").col(3, -3, 1, 2, "olive_fence").show(-2.4, 1.1, 2.6, "bucket", 40, 90, 0, 0.7));
-        whole("malkuth_shoe", k -> k.disc(0, 0, 1.3, 1, "olive_log[axis=x]").set(0, 2, 0, "").show(0, 2.06, 0, "leather_boots", 200, 90, 0, 0.45).col(-3, 1, 1, 2, "fen_reeds").strew(6, 0.25, "fen_reeds|"));
+        whole("malkuth_shoe", MalkuthSights::shoe);
         whole("malkuth_steps", k -> {
             k.disc(0, 0, 6.6, 0, "water").disc(0, 0, 6.6, -1, "fen_mud");
             for (int n = -3; n <= 3; n++) k.set(n * 2, 0, (int) Math.round(Math.sin(n) * 1.6), "polished_kingdomstone").set(n * 2, -1, (int) Math.round(Math.sin(n) * 1.6), "kingdomstone");
@@ -119,10 +111,7 @@ final class MalkuthFinds {
         add("malkuth_drowned_tree", k -> {
             k.bar(-6, 1, 2, 5, 3, -2, 1.1, "olive_log[axis=x]").bar(4, 3, -2, 7, 7, -5, 0.6, "olive_log").bar(3, 2, -1, 6, 4, 3, 0.6, "olive_log[axis=x]").set(-7, 1, 3, "olive_log").set(-7, 2, 1, "olive_log").set(-7, 0, 2, "fen_mud").strew(7, 0.12, "fen_reeds|");
         });
-        whole("malkuth_eel_traps", k -> {
-            for (int n = 0; n < 4; n++) k.set(-4 + n * 3, 1, n % 2, "olive_fence").set(-4 + n * 3, 2, n % 2, n == 2 ? "" : "composter");
-            k.barrel(4, 1, 3).show(-1, 1.06, 2.4, "cod", 40, 90, 0, 0.8).show(0.4, 1.06, 2.9, "cod", 90, 90, 0, 0.8);
-        });
+        whole("malkuth_eel_traps", MalkuthSights::eelTraps);
     }
 
     private static void highland() {
@@ -132,18 +121,15 @@ final class MalkuthFinds {
             k.ball(0, 0, -2, 5.4, 4, 4.6, "citrine_rock").box(-1, 1, -3, 1, 1, 3, "air").box(0, 2, -2, 0, 2, 3, "air").box(-2, 1, -4, 2, 2, -2, "air").strew(6, 0.05, "bone_block[axis=x]|");
             k.show(0, 1.08, -3, "gold_nugget", 0, 90, 0, 0.6).show(1.2, 1.08, -2.4, "golden_helmet", 40, 70, 0, 0.7).show(-1, 1.08, -2.2, "bone", 10, 90, 0, 0.8).chest(1, 1, -4, Direction.SOUTH);
         });
-        whole("malkuth_small_throne", k -> k.disc(0, 0, 1.8, 0, FLAG).set(0, 1, 0, "polished_kingdomstone_stairs[facing=north]").box(-1, 1, 0, -1, 1, 0, SLAB).box(1, 1, 0, 1, 1, 0, SLAB).box(0, 1, -1, 0, 3, -1, FLAG).set(0, 4, -1, SLAB).set(0, 1, 2, "white_carpet"));
+        whole("malkuth_small_throne", MalkuthSights::smallThrone);
         whole("malkuth_last_stand", k -> {
             // They set a torch down, and another, and the ring got smaller.
             for (int n = 0; n < 18; n++) k.set((int) Math.round(Math.cos(n * Math.PI / 9) * 5.4), 1, (int) Math.round(Math.sin(n * Math.PI / 9) * 5.4), "spent_torch");
             for (int n = 0; n < 9; n++) k.set((int) Math.round(Math.cos(n * Math.PI / 4.5) * 2.6), 1, (int) Math.round(Math.sin(n * Math.PI / 4.5) * 2.6), "spent_torch");
             k.set(0, 1, 0, "spent_torch").show(0.7, 1.06, 0.4, "iron_sword", 30, 90, 0, 1).show(-0.8, 1.06, 0.5, "shield", 80, 90, 0, 0.9).show(0, 1.06, -0.9, "skeleton_skull", 200, 0, 30, 0.8).chest(-1, 1, -1, Direction.SOUTH);
         });
-        whole("malkuth_set_table", k -> {
-            // Laid for one, with the dust on it. There's another like it, a long way from here, that is clean.
-            k.box(-1, 1, 0, 1, 1, 0, "olive_fence").box(-1, 2, 0, 1, 2, 0, "light_gray_carpet").set(0, 1, 2, "olive_stairs[facing=south]").show(0, 2.08, 0.1, "bowl", 0, 90, 0, 0.6).show(-0.6, 2.08, 0.1, "iron_shovel", 0, 90, 135, 0.5).set(1, 3, 0, "candle[candles=1]").disc(0, 0, 3.4, 0, FLAG + "|citrine_rock|" + FLAG);
-        });
-        whole("malkuth_burned_crown", k -> k.disc(0, 0, 2.8, 0, "coal_block|coarse_dirt|gray_concrete_powder").set(0, 1, 0, SLAB).show(0, 1.66, 0, "golden_helmet", 25, 0, 14, 1.1).strew(4, 0.06, "spent_torch"));
+        whole("malkuth_set_table", MalkuthSights::setTable);
+        whole("malkuth_burned_crown", MalkuthSights::burnedCrown);
         add("malkuth_cell", k -> {
             // One room, one window, and marks on the wall for the days.
             k.box(-3, 1, -3, 3, 4, 3, BRICK).box(-2, 1, -2, 2, 3, 2, "air").box(-3, 5, -3, 3, 5, 3, SLAB).box(0, 1, 3, 0, 2, 3, "air").set(3, 2, 0, "iron_bars").box(-2, 0, -2, 2, 0, 2, FLAG).box(-2, 1, -2, -2, 1, -1, "white_carpet").set(2, 1, -2, "lectern[facing=west]").set(2, 1, 2, "candle[candles=4]").set(-3, 2, 0, "chiseled_kingdomstone").set(-3, 2, 1, "chiseled_kingdomstone");

@@ -108,9 +108,9 @@ final class ChokmahFinds {
         whole("chokmah_mended_wheel", ChokmahSights::mendedWheel);
 
         // ---- Anywhere ----
-        whole("chokmah_arch", k -> k.arch(BRICK, STAR, "sagestone_brick_stairs"));
-        whole("chokmah_waymark", k -> k.waymark(POLISHED, "sagestone_brick_wall", GLASS));
+        whole("chokmah_arch", k -> k.arch(BRICK, STAR, "sagestone_brick_stairs").set(0, 10, 0, "iron_chain[axis=y]").set(0, 9, 0, GLASS));
+        whole("chokmah_waymark", k -> k.waymark(POLISHED, "sagestone_brick_wall", GLASS, "starwood_planks"));
         add("chokmah_rest", k -> k.rest("starwood_log", "blue_wool"));
-        add("chokmah_fallen_pillar", k -> k.fallen("sagestone_pillar", "chiseled_sagestone"));
+        whole("chokmah_fallen_pillar", k -> k.fallen("sagestone_pillar", "chiseled_sagestone"));
     }
 }
