@@ -860,11 +860,10 @@ public final class NetzachRenderers {
         }
     }
 
-    /** The Little Ark: its door is down until it is full, and each passenger's shape is painted at a lit window (tools/creatures/vessels.py). */
+    /** The Little Ark: its door is down until it is full, and each passenger's shape is painted at a lit window (tools/draw_little_ark.py). */
     static final class ArkState extends net.minecraft.client.renderer.entity.state.EntityRenderState {
         final darktorch.relic.LittleArk.Shape[] windows = new darktorch.relic.LittleArk.Shape[darktorch.relic.LittleArk.PLACES];
-        boolean full;
-        float yRot;
+        float ramp, yRot;
     }
 
     private static final class ArkModel extends net.minecraft.client.model.EntityModel<ArkState> {
@@ -886,7 +885,7 @@ public final class NetzachRenderers {
         @Override
         public void setupAnim(ArkState state) {
             super.setupAnim(state);
-            door.xRot = state.full ? 0 : DOWN;
+            door.xRot = state.ramp * DOWN;
             for (int i = 0; i < shapes.length; i++) for (var s : darktorch.relic.LittleArk.Shape.values()) shapes[i][s.ordinal()].visible = state.windows[i] == s;
         }
     }
@@ -910,7 +909,7 @@ public final class NetzachRenderers {
         public void extractRenderState(darktorch.relic.LittleArk e, ArkState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.yRot = e.getYRot();
-            state.full = e.count() >= darktorch.relic.LittleArk.PLACES;
+            state.ramp = e.ramp(partial);
             for (int i = 0; i < state.windows.length; i++) state.windows[i] = e.window(i);
         }
 
