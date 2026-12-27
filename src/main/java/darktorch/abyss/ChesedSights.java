@@ -57,7 +57,8 @@ final class ChesedSights {
         k.patch(0, 0, 5, 0, SNOW).box(-2, 0, -2, 2, 0, 2, "packed_ice");
         for (int y = 1; y <= 8; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
             double r = AbyssMap.hypot(x, z) + (y > 5 ? (y - 5) * 0.55 : 0);
-            if (r < 2.9 && (r > 1.6 || y > 7)) k.set(x, y, z, "ice");
+            // Broken open towards you, so that you can see who it is.
+            if (r < 2.9 && (r > 1.6 || y > 7) && !(z > 0 && Math.abs(x) < 2 && y > 2 && y < 8)) k.set(x, y, z, "ice");
         }
         Model m = new Model(k, 0, 1, 0, 0, 4, 0, 5.6);
         Model.robed(m, "brown_terracotta", BROWN, "white_terracotta");
@@ -254,7 +255,7 @@ final class ChesedSights {
         // Body, tail, and a neck that goes up, back and over. Its other wing is on the ground.
         k.ball(0, 4, 0, 2.6, 1.9, 4, leaf).ball(0, 5, -4, 1.2, 1.4, 1.6, leaf).ball(2, 5, -1, 1, 1.9, 3, leaf);
         k.bar(0, 5, 3, 0, 8, 4, 0.9, leaf).bar(0, 8, 4, 0, 10, 3, 0.8, leaf).bar(0, 10, 3, 0, 11, 5, 0.8, leaf);
-        k.loose(0, 11.4, 7, "orange_concrete", 0, 18, 0, 0.7, 0.5, 1.6).loose(0, 12, 6.1, "black_concrete", 0, 0, 0, 1.8, 0.3, 0.3).loose(-0.9, 11.7, 5.6, "black_concrete", 0, 0, 0, 0.24, 0.4, 0.4).loose(0.9, 11.7, 5.6, "black_concrete", 0, 0, 0, 0.24, 0.4, 0.4);
+        k.loose(0, 11.4, 6.2, "orange_concrete", 0, 18, 0, 0.7, 0.5, 1.6).loose(0, 12, 5.4, "black_concrete", 0, 0, 0, 1.8, 0.3, 0.3).loose(-0.9, 11.7, 4.9, "black_concrete", 0, 0, 0, 0.24, 0.4, 0.4).loose(0.9, 11.7, 4.9, "black_concrete", 0, 0, 0, 0.24, 0.4, 0.4);
         k.ball(-5, 1, 0, 1, 0.9, 2.6, leaf + "|" + leaf + "|").col(0, 0, 1, 3, LOG).strew(6.5, 0.12, "leaf_litter");
         Model s = new Model(k, 4.4, 1.1, 3.4, 30, 84, 0, 1);
         for (int side = -1; side <= 1; side += 2) s.rod(side * 0.5, 0, 0, side * -0.4, 2.6, 0, 0.26, IRON).rod(side * 0.4, -0.2, 0, side * 0.8, -1.2, 0, 0.22, "red_concrete").rod(side * 0.8, -1.2, 0, side * 0.3, -1.5, 0, 0.22, "red_concrete");

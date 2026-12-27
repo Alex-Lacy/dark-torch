@@ -60,23 +60,23 @@ final class GevurahSights {
     /** It's as long as the island. Whatever it was got out by the mouth. */
     static void shedSkin(Kit k) {
         k.patch(0, 0, 6, 0, "blackstone|wrath_grit");
-        int n = 26;
+        Model m = new Model(k, 0, 1, 0, 0, 0, 0, 1);
+        int n = 30;
         double px = 0, py = 0, pz = 0;
         for (int j = 0; j <= n; j++) {
-            double t = j / (double) n, x = -6.4 + t * 12, z = Math.sin(t * 8.4) * 3 * (1 - t * 0.3), up = t > 0.84 ? (t - 0.84) * 13 : 0, r = 0.5 + 1.25 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.62), y = r * 0.62 + up;
+            // Three bends of it on the ground, and then up, with the head hanging over.
+            double t = j / (double) n, up = Math.max(0, t - 0.76) / 0.24, x = -6.2 + t * 11, z = Math.sin(t * 9.4) * 3.2 * (1 - up * 0.6), r = 0.24 + 1.05 * Math.pow(Math.min(1, t / 0.5), 0.8), y = r * 0.6 + 4.2 * Math.sin(up * 1.57);
             if (j > 0) {
-                Model m = new Model(k, 0, 1, 0, 0, 0, 0, 1);
-                m.blade(px, py, pz, x, y, z, r * 1.15, r * 1.25, 0, j % 3 == 0 ? "orange_stained_glass" : "white_stained_glass");
-                if (j % 2 == 0) m.blade(px, py - r * 0.3, pz, x, y - r * 0.3, z, r * 1.2, r * 0.3, 0, "white_terracotta");
+                m.blade(px, py, pz, x, y, z, r * 1.3, r * 1.1, 0, j % 4 < 2 ? "white_terracotta" : "orange_terracotta").blade(px, py + 0.06, pz, x, y + 0.06, z, r * 0.8, r * 1.3, 0, j % 2 == 0 ? BONE : "white_terracotta");
             }
             px = x;
             py = y;
             pz = z;
         }
-        // The head, split along the lip.
-        Model h = new Model(k, px, 1 + py, pz, 66, 8, 0, 1);
-        h.box(0, 0.5, 0.8, 2, 0.5, 2.6, 0, -16, 0, "white_stained_glass").box(0, -0.4, 0.8, 1.8, 0.4, 2.4, 0, 14, 0, "white_stained_glass").box(-0.7, 0.9, 1, 0.5, 0.4, 0.5, "orange_stained_glass").box(0.7, 0.9, 1, 0.5, 0.4, 0.5, "orange_stained_glass");
-        for (int side = -1; side <= 1; side += 2) h.rod(side * 0.6, 0.6, 1.9, side * 0.55, -0.4, 2, 0.16, BONE);
+        // The head, open as far as it goes, and dark inside.
+        Model h = new Model(k, px, 1 + py, pz, 58, 14, 0, 1);
+        h.box(0, 0.6, 0.9, 2, 0.6, 2.7, 0, -20, 0, "white_terracotta").box(0, 0.95, 0.4, 1.4, 0.4, 1.4, 0, -20, 0, "orange_terracotta").box(0, -0.6, 0.8, 1.8, 0.4, 2.5, 0, 24, 0, "white_terracotta").box(0, 0, 0.3, 1.5, 1, 1, "black_concrete");
+        for (int s = -1; s <= 1; s += 2) h.rod(s * 0.65, 0.9, 1.9, s * 0.6, -0.1, 2.05, 0.2, BONE).box(s * 1.02, 0.85, 1, 0.08, 0.36, 0.5, "black_concrete");
     }
 
     /** Whatever is on the other end is still pulling. */

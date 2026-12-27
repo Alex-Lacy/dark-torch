@@ -88,7 +88,7 @@ final class NetzachSights {
 
     static void skullRose(Kit k) {
         k.disc(0, 0, 3, 0, MOSS);
-        Model m = new Model(k, 0, 1, 0, -16, 0, 5, 1);
+        Model m = new Model(k, 0, 1, 0, 22, 0, 5, 1);
         m.box(0, 1.9, -0.1, 2.5, 1.8, 2.3, BONE).box(0, 2.85, -0.1, 2, 0.3, 1.9, BONE).box(0, 0.75, 0.3, 1.7, 0.9, 1.5, BONE).box(0, 0.2, 0.3, 1.5, 0.4, 1.4, BONE);
         for (int s = -1; s <= 1; s += 2) m.box(s * 0.62, 1.75, 1.03, 0.72, 0.72, 0.1, "black_concrete");
         m.box(0, 1.15, 1.06, 0.3, 0.4, 0.1, "black_concrete");
@@ -184,7 +184,7 @@ final class NetzachSights {
 
     static void spilledAmphora(Kit k) {
         k.patch(0, 0, 4, 0, MOSS);
-        Model m = new Model(k, -3.2, 2.2, 0.4, -10, 0, 82, 1);
+        Model m = new Model(k, -3, 2.2, 1.6, 26, 0, 82, 1);
         double[] r = {0.4, 0.8, 1.1, 1.25, 1.25, 1.05, 0.7, 0.42, 0.42, 0.62};
         for (int j = 0; j < r.length; j++) for (int q = 0; q < 2; q++) m.box(0, j * 0.56, 0, r[j] * 1.84, 0.58 - q * 0.01, r[j] * 1.84, q * 45, 0, 0, j == 3 || j == 5 ? "black_terracotta" : "orange_terracotta");
         for (int s = -1; s <= 1; s += 2) m.line(0.28, 0.28, "orange_terracotta", s * 0.5, 4.7, 0, s * 1.4, 4.4, 0, s * 1.3, 3.2, 0);
@@ -338,7 +338,7 @@ final class NetzachSights {
     static void swordCross(Kit k) {
         k.ball(0, 0, 0, 3, 1.7, 2.2, "travertine|dry_moss|coarse_dirt");
         Model m = new Model(k, 0, 1.4, 0, 8, 0, 4, 1);
-        Model.sword(m.part(0, 0, 0, 0, 0, 0, 7.5), IRON, BRONZE, RED);
+        Model.sword(m.part(0, 0, 0, 0, 0, 0, 7.5), IRON, GOLD, RED);
         laurel(m.part(0, 5.1, 0.4, 0, 90, 0, 1.2), IVY, "white_wool");
         for (int j = 0; j < 7; j++) k.loose(-2.4 + j * 0.8, 1.4, 2.2 + j % 2 * 0.4, "travertine", j * 40, j * 9, 0, 0.7, 0.6, 0.6);
         k.strew(4, 0.3, "short_dry_grass|dead_rose");

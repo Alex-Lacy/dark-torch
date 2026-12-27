@@ -5,7 +5,7 @@ final class TiferetSights {
     private TiferetSights() {}
 
     private static final String STONE = "bethel_stone", BRICK = "bethel_bricks", POLISHED = "polished_bethel_stone", CHISELED = "chiseled_bethel_stone", LOG = "heartwood_log[axis=y]", BARE = "stripped_heartwood_log[axis=y]", WOOD = "heartwood_planks", LEAF = "heartwood_leaves", GOLD = "gold_block", IRON = "iron_block",
-            DARK = "dark_oak_planks", BLACK = "black_concrete", CLAY = "terracotta", BONE = "bone_block[axis=y]", MUD = "mud|packed_mud|mud", TURF = "sun_moss|grass_block|sun_moss";
+            DARK = "dark_oak_planks", BLACK = "black_concrete", CLAY = "terracotta", BONE = "bone_block[axis=y]", BRONZE = "waxed_copper_block", MUD = "mud|packed_mud|mud", TURF = "sun_moss|grass_block|sun_moss";
 
     private static Model at(Kit k, double x, double y, double z, double yaw, double size) {
         return new Model(k, x, y, z, yaw, 0, 0, size);
@@ -27,7 +27,8 @@ final class TiferetSights {
         at(k, -0.4, 2.8, 0.2, 10, 1).box(0, 0.6, 0, 0.6, 1.4, 0.2, IRON).box(0, 1.7, 0, 0.36, 1, 0.36, IRON).box(0, 2.7, 0, 0.56, 1.2, 0.56, "red_terracotta").box(0, 3.4, 0, 0.7, 0.24, 0.7, GOLD);
         Model m = new Model(k, 2.7, 1.2, 2.2, -20, 0, -38, 1);
         m.rod(0, 0, 0, 0, 4.2, 0, 0.42, BARE);
-        for (int q = 0; q < 2; q++) m.box(0, 4.8, 0, 3.2, 1.7, 1.7, 0, q * 45, 0, DARK).box(-1.35, 4.8, 0, 0.3, 1.8, 1.8, 0, q * 45, 0, IRON).box(1.35, 4.8, 0, 0.3, 1.8, 1.8, 0, q * 45, 0, IRON);
+        m.box(0, 4.9, 0, 3.6, 1.9, 1.9, 60, 0, 0, "spruce_planks");
+        for (int s = -1; s <= 1; s += 2) m.part(0, 4.9, 0, 60, 0, 0, 1).box(s * 1.5, 0, 0, 0.36, 2.06, 2.06, IRON);
         k.strew(5, 0.2, "stone_button[face=floor]");
     }
 
@@ -36,14 +37,13 @@ final class TiferetSights {
         k.disc(0, 0, 4, 0, POLISHED).box(-2, 1, -2, 2, 1, 2, CHISELED);
         for (int side = -1; side <= 1; side += 2) {
             Model m = at(k, side * 1.15, 2, 0, side * -8, 2.2);
-            m.box(0, 0.16, 0.12, 0.62, 0.32, 1.1, "smooth_sandstone").box(0, 0.36, -0.1, 0.54, 0.24, 0.7, "smooth_sandstone").box(0, 0.8 + (side < 0 ? 0.3 : 0), -0.3, 0.46, side < 0 ? 1.7 : 1.1, 0.48, "smooth_sandstone").box(0.06, side < 0 ? 1.95 : 1.35, -0.32, 0.36, 0.24, 0.36, 20, 14, 16, "smooth_sandstone");
+            m.box(0, 0.16, 0.12, 0.62, 0.32, 1.1, BRONZE).box(0, 0.36, -0.1, 0.54, 0.24, 0.7, BRONZE).box(0, 0.8 + (side < 0 ? 0.3 : 0), -0.3, 0.46, side < 0 ? 1.7 : 1.1, 0.48, BRONZE).box(0.06, side < 0 ? 1.95 : 1.35, -0.32, 0.36, 0.24, 0.36, 20, 14, 16, BRONZE);
             for (int t = 0; t < 5; t++) {
                 double x = side * (-0.24 + t * 0.125), w = t == 0 ? 0.17 : 0.11;
-                m.box(x, 0.13, 0.76 - t * 0.045, w, 0.24, 0.3, "smooth_sandstone").box(x, 0.22, 0.86 - t * 0.045, w * 0.7, 0.07, 0.1, "white_terracotta");
+                m.box(x, 0.13, 0.76 - t * 0.045, w, 0.24, 0.3, BRONZE).box(x, 0.22, 0.86 - t * 0.045, w * 0.7, 0.07, 0.1, "waxed_oxidized_copper");
             }
-            for (int j = 0; j < 2; j++) m.box(0, 0.5 - j * 0.16, 0.1 + j * 0.3, 0.68, 0.1, 0.14, 0, -20, 0, GOLD);
         }
-        k.loose(0, 2.6, -1.6, STONE, 0, 0, 0, 4.2, 1.2, 0.7).loose(3.6, 1.5, 2, STONE, 30, 20, 40, 1.3, 1.1, 1).loose(-3.6, 1.4, 1.8, "smooth_sandstone", 70, 0, 12, 0.8, 0.8, 1.9);
+        k.loose(0, 2.6, -1.6, STONE, 0, 0, 0, 4.2, 1.2, 0.7).loose(3.6, 1.5, 2, STONE, 30, 20, 40, 1.3, 1.1, 1).loose(-3.6, 1.4, 1.8, BRONZE, 70, 0, 12, 0.8, 0.8, 1.9);
     }
 
     static void turnedAway(Kit k) {
@@ -151,7 +151,7 @@ final class TiferetSights {
         m.hoop(0, 0, 0, 1.9, 0, 360, 14, 0.34, 0.34, DARK);
         for (int j = 0; j < 28; j++) {
             double a = j * 0.2244;
-            m.box(Math.cos(a) * 1.9, j % 2 * 0.2 - 0.05, Math.sin(a) * 1.9, 0.5, 0.2, 1, -Math.toDegrees(a) + (j % 2 == 0 ? 34 : -34), 0, 0, j % 3 == 0 ? "lime_terracotta" : "green_terracotta");
+            m.box(Math.cos(a) * 1.9, j % 2 * 0.2 - 0.05, Math.sin(a) * 1.9, 0.62, 0.34, 1.2, -Math.toDegrees(a) + (j % 2 == 0 ? 34 : -34), 0, 0, j % 3 == 0 ? "lime_terracotta" : "green_terracotta");
         }
         for (int j = 0; j < 9; j++) m.globe(Math.cos(j * 0.698 + 0.2) * 1.9, 0.34, Math.sin(j * 0.698 + 0.2) * 1.9, 0.62, j % 3 == 0 ? "white_wool" : j % 3 == 1 ? "red_wool" : "yellow_wool");
         // Its ribbon.
