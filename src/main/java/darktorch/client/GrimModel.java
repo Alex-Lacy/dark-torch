@@ -31,6 +31,12 @@ public class GrimModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(36, 37).addBox(-2.5F, -6.4F, -9.5F, 5F, 3F, 12F)
                         .texOffs(56, 52).addBox(-1.5F, -5.4F, 2F, 3F, 2F, 8F),
                 PartPose.offset(0F, -20F, 0F));
+        trunk.addOrReplaceChild("fungus",
+                CubeListBuilder.create()
+                        .texOffs(20, 80).addBox(-0.4F, -3.4F, -1.5F, 3F, 1F, 4F)
+                        .texOffs(34, 80).addBox(-0.4F, -1F, -3F, 2F, 1F, 4F)
+                        .texOffs(46, 80).addBox(-0.4F, 1.2F, -0.4F, 2F, 1F, 3F),
+                PartPose.offset(5F, 0F, -5F));
         PartDefinition neck = trunk.addOrReplaceChild("neck",
                 CubeListBuilder.create()
                         .texOffs(36, 20).addBox(-3F, -3.5F, -9F, 6F, 7F, 10F)
@@ -39,7 +45,7 @@ public class GrimModel extends EntityModel<LivingEntityRenderState> {
         neck.addOrReplaceChild("rope",
                 CubeListBuilder.create()
                         .texOffs(40, 63).addBox(-3.4F, -4F, -0.6F, 7F, 8F, 1F)
-                        .texOffs(20, 80).addBox(-0.9F, 3.4F, -1.1F, 2F, 2F, 2F)
+                        .texOffs(56, 80).addBox(-0.9F, 3.4F, -1.1F, 2F, 2F, 2F)
                         .texOffs(124, 37).addBox(-0.6F, 4.6F, -0.5F, 1F, 4F, 1F),
                 PartPose.offsetAndRotation(0F, 0F, -6F, -0.20944F, 0F, 0F));
         PartDefinition head = neck.addOrReplaceChild("head",
@@ -47,7 +53,7 @@ public class GrimModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(70, 37).addBox(-3.5F, -4F, -6F, 7F, 7F, 8F)
                         .texOffs(0, 73).addBox(-2.5F, -4.6F, -5F, 5F, 1F, 6F)
                         .texOffs(78, 52).addBox(-2F, -1F, -12.5F, 4F, 3F, 7F)
-                        .texOffs(28, 80).addBox(-1.5F, -1.6F, -13F, 3F, 2F, 1F)
+                        .texOffs(64, 80).addBox(-1.5F, -1.6F, -13F, 3F, 2F, 1F)
                         .texOffs(78, 63).addBox(-2.5F, 0.6F, -11.6F, 1F, 3F, 5F)
                         .texOffs(90, 63).addBox(1.5F, 0.6F, -11.6F, 1F, 3F, 5F),
                 PartPose.offsetAndRotation(0F, -1.5F, -8F, 0.20944F, 0F, 0F));
@@ -56,7 +62,7 @@ public class GrimModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(56, 63).addBox(-1.5F, 0F, -7.6F, 3F, 1F, 8F)
                         .texOffs(94, 73).addBox(-1F, -0.4F, -7F, 2F, 1F, 5F)
                         .texOffs(122, 63).addBox(-1.4F, -1F, -7.4F, 1F, 1F, 1F)
-                        .texOffs(36, 80).addBox(0.6F, -1F, -7.4F, 1F, 1F, 1F),
+                        .texOffs(72, 80).addBox(0.6F, -1F, -7.4F, 1F, 1F, 1F),
                 PartPose.offset(0F, 2F, -4F));
         head.addOrReplaceChild("ear_left",
                 CubeListBuilder.create()

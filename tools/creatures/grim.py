@@ -1,5 +1,6 @@
 """The Grim: a great shaggy black dog that belongs to a graveyard, and then to you, and lies down on your things when you die. Its head
-hangs, its ears hang, and it is never in a hurry."""
+hangs, its ears hang, and it is never in a hurry. It has stood by one grave so long that bracket fungus grows on its shoulder, as on an
+old post. The fungus, the grey muzzle and the plainer eyes are Astra's ideas."""
 import math
 
 from sculpt import *
@@ -7,11 +8,25 @@ from sculpt import *
 BLACK = hexes('07080a 0d0f12 14171a 1c2024 252a2f 30363c 3d444b')
 EARTH = hexes('2a2019 3a2d22 4c3c2d 5e4c39 726049')
 ROPE = hexes('5a452c 755c3b 91764d ab9063 c4ab7e')
-AMBER = [(104, 58, 18), (168, 98, 28), (214, 140, 52)]
+AMBER = [(104, 58, 18), (190, 116, 34), (240, 172, 74)]
+GREY = hexes('23272c 343a40 4a5157 636b70 7f8687 9a9f9c')
+SHELF = hexes('3f3225 5e4b34 806a49 a38c63 c4b084 ddd0a8')
 g = Sculpt('Grim', 'binah/grim', seed=341, note='It walks the graves, and then it walks with you.')
-coat = fur(BLACK, base=2.5, shag=1.7)
-shag = fur(BLACK, base=2.0, shag=2.0, ragged=4)
-smooth = fur(BLACK, base=2.8, shag=0.8)
+coat = fur(BLACK, base=3.2, shag=1.7)
+shag = fur(BLACK, base=2.6, shag=2.0, ragged=4)
+smooth = fur(BLACK, base=3.6, shag=0.8)
+
+
+def muzzle(p):
+    """Grey with age from the nose back."""
+    along = {'front': 0, 'back': p.w and 7, 'left': p.x, 'right': p.w - 1 - p.x, 'top': p.h - 1 - p.y, 'bottom': p.y}[p.face]
+    return pick(GREY, 4.2 + p.light - 0.62 * along + p.r.uniform(-0.6, 0.6)) if along < 4 + p.r.random() * 2 else smooth(p)
+
+
+def shelf(p):
+    """A bracket of fungus: ringed on top, pale at the lip."""
+    if p.face == 'top': return pick(SHELF, 1 + 1.1 * p.x + p.r.uniform(-0.3, 0.3))
+    return pick(SHELF, 1.2 if p.face == 'bottom' else 4.4)
 
 
 def paw(p):
@@ -29,11 +44,12 @@ g.part('trunk', 'body', (0, -20, 0),
        (-4.5, -5, -9, 9, 10, 10, coat), (-3.5, -4.4, 0, 7, 7.4, 10, coat),
        (-5, -1, -8.5, 10, 9, 8, shag), (-4, 0, -0.5, 8, 5, 10, shag),
        (-2.5, -6.4, -9.5, 5, 3, 12, coat), (-1.5, -5.4, 2, 3, 2, 8, coat))
+g.part('fungus', 'trunk', (5, 0, -5), (-0.4, -3.4, -1.5, 3, 1, 4, shelf), (-0.4, -1, -3, 2, 1, 4, shelf), (-0.4, 1.2, -0.4, 2, 1, 3, shelf))
 # The neck is all mane, and carried low.
 g.part('neck', 'trunk', (0, -2.5, -7.5), (-3, -3.5, -9, 6, 7, 10, coat), (-4.5, -4.6, -4.5, 9, 11, 6, shag), rot=(-6, 0, 0))
 g.part('rope', 'neck', (0, 0, -6), (-3.4, -4, -0.6, 6.8, 8, 1.2, lambda p: twist(p) if p.face not in ('front', 'back') else None), (-0.9, 3.4, -1.1, 1.8, 1.6, 2.2, twist), (-0.6, 4.6, -0.5, 1, 4, 1, fur(ROPE, ragged=1)), rot=(-12, 0, 0))
-g.part('head', 'neck', (0, -1.5, -8), (-3.5, -4, -6, 7, 7, 7.5, smooth), (-2.5, -4.6, -5, 5, 1, 6, coat), (-2, -1, -12.5, 4, 3.4, 7, smooth), (-1.5, -1.6, -13, 3, 2, 1.4, flat((34, 35, 40))), (-2.5, 0.6, -11.6, 1, 3.4, 5, fur(BLACK, base=2.2)), (1.5, 0.6, -11.6, 1, 3.4, 5, fur(BLACK, base=2.2)), rot=(12, 0, 0))
-g.paint('head', 0, 'front', 0, 2, ['bb...bb', 'dy...yd', '.dd.dd.'], {'b': BLACK[0], 'y': AMBER[1], 'd': BLACK[0]}, 'y')
+g.part('head', 'neck', (0, -1.5, -8), (-3.5, -4, -6, 7, 7, 7.5, smooth), (-2.5, -4.6, -5, 5, 1, 6, coat), (-2, -1, -12.5, 4, 3.4, 7, muzzle), (-1.5, -1.6, -13, 3, 2, 1.4, flat((34, 35, 40))), (-2.5, 0.6, -11.6, 1, 3.4, 5, muzzle), (1.5, 0.6, -11.6, 1, 3.4, 5, muzzle), rot=(12, 0, 0))
+g.paint('head', 0, 'front', 1, 1, ['bb.bb', 'yo.oy', 'dd.dd'], {'b': BLACK[0], 'y': BLACK[0], 'o': AMBER[1], 'd': BLACK[0]}, 'o')
 g.paint('head', 3, 'front', 0, 0, ['hhh', 'n.n'], {'h': (52, 54, 60), 'n': (4, 4, 6)})
 g.paint('head', 2, 'front', 0, 0, ['bbbb', 'bmmb', 'mddm'], {'b': BLACK[2], 'm': BLACK[4], 'd': BLACK[1]})
 g.part('jaw', 'head', (0, 2, -4), (-1.5, 0, -7.6, 3, 1.4, 8, fur(BLACK, base=1.6)), (-1, -0.4, -7, 2, 1, 5, flat((74, 34, 40))), (-1.4, -1, -7.4, 0.8, 1.4, 0.8, flat((206, 198, 178))), (0.6, -1, -7.4, 0.8, 1.4, 0.8, flat((206, 198, 178))))
