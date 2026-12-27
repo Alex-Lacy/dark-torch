@@ -831,7 +831,10 @@ final class RelicGameTests {
         z.damageCooldownTime = 0;
         z.hurtServer(level, p.damageSources().playerAttack(p), 1);
         check(helper, Math.abs(scale(z) - 1.5) < 1e-6, "and doesn't grow more for another blow: " + scale(z));
+        double speed = z.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         darktorch.relic.OgsMeasure.wane(z);
+        double bare = z.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        check(helper, Math.abs(speed - bare * 0.8) < 1e-6, "swollen, it's a fifth slower: " + speed + " against " + bare);
         check(helper, scale(z) == 1, "it goes down again");
         // Only bosses by name are spared, not whatever has a lot of health.
         var golem = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, new BlockPos(1, 1, 1));
@@ -841,6 +844,7 @@ final class RelicGameTests {
         var other = helper.makeMockServerPlayerInLevel();
         boolean grew = darktorch.relic.OgsMeasure.swell(p, other);
         check(helper, grew == p.canHarmPlayer(other) && (!grew || Math.abs(scale(other) - 1.25) < 1e-6), "a player grows by a quarter, only where they may fight: " + scale(other));
+        check(helper, !grew || Math.abs(other.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - 0.1 * 0.9) < 1e-6, "and a tenth slower: " + other.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
         darktorch.relic.OgsMeasure.wane(other);
         other.discard();
         z.discard();
