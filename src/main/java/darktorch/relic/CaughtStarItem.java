@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssRules;
 import darktorch.abyss.Slabs;
+import darktorch.abyss.StarLife;
 import darktorch.compat.Claims;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -96,11 +97,15 @@ public final class CaughtStarItem extends RelicItem {
         int slab = Slabs.slabAt((long) Math.floor(player.getX()), (long) Math.floor(player.getZ()));
         if (map == null || slab != AbyssMap.CHOKMAH) return false;
         Vec3 eye = Slabs.virtual(player.getEyePosition()), look = player.getLookAngle();
-        AbyssMap.Star star = map.nearestStar(slab, eye.x, eye.y, eye.z, FILL + 12);
+        AbyssMap.Star star = map.nearestStar(slab, eye.x, eye.y, eye.z, FILL + StarLife.GIANT);
         if (star == null) return false;
+        // Only one that burns has any fire to give.
+        StarLife.Now now = StarLife.now(map, star, level.getGameTime());
+        if (now.stage().ordinal() > StarLife.Stage.GIANT.ordinal()) return false;
+        double r = StarLife.radius(star, now);
         Vec3 to = new Vec3(star.x(), star.y(), star.z()).subtract(eye);
         double along = to.dot(look), off = Math.sqrt(Math.max(0, to.lengthSqr() - along * along));
-        return along > 0 && to.length() - star.r() < FILL && off < star.r() + 0.5;
+        return along > 0 && to.length() - r < FILL && off < r + 0.5;
     }
 
     private static void flare(ServerLevel level, ServerPlayer by) {

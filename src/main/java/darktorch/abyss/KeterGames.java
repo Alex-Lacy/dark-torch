@@ -210,7 +210,7 @@ public final class KeterGames {
     // ---- The Run ----
 
     private static void start(Kit k) {
-        k.disc(0, 0, 6.4, 0, "polished_crownstone|crownstone_bricks").ring(0, 0, 2.6, 3.4, 0, SCRIPT).disc(0, 0, 1.4, 0, HALO).disc(0, 0, 1.4, 1, "air");
+        k.disc(0, 0, 6.4, 0, "polished_crownstone|crownstone_bricks").ring(0, 0, 2.6, 3.4, 0, SCRIPT).disc(0, 0, 1.4, 0, HALO).disc(0, 0, 3.8, 1, "air");
         // A shard stood on end, and beside it the great glass.
         k.bar(4, 0, -3, 4, 9, -4, 0, HALO).bar(4, 9, -4, 2, 13, -4, 0, HALO).set(4, 1, -3, SCRIPT).set(4, 4, -3, SCRIPT);
         k.box(-5, 0, -5, -3, 0, -3, POLISHED).box(-5, 1, -5, -3, 1, -3, BRICK).box(-5, 7, -5, -3, 7, -3, BRICK);

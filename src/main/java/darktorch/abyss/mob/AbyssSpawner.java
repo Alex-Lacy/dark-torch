@@ -206,7 +206,7 @@ public final class AbyssSpawner {
     private static boolean clear(AbyssMap map, BlockPos pos) {
         double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
         int slab = Slabs.slabAt(pos.getX(), pos.getZ());
-        return lamp(map, slab, x, pos.getY(), z, LAMP_CLEAR) == null && (slab != AbyssMap.CHOKMAH || map.nearestStar(AbyssMap.CHOKMAH, x, pos.getY(), z, AbyssMap.BURN + 4) == null);
+        return lamp(map, slab, x, pos.getY(), z, LAMP_CLEAR) == null && (slab != AbyssMap.CHOKMAH || !darktorch.abyss.StarLife.burns(map, x, pos.getY(), z, 4));
     }
 
     /** The camp lamp within a distance of a virtual position, or null. */
