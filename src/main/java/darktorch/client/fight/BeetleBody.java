@@ -37,7 +37,10 @@ final class BeetleBody {
                 r.bright(true).tint(0xFFFFFFFF).round(HOT, 2.1, 2.1, 2.1).turn(45).round(HOT, 2, 2, 2).nod(45).round(HOT, 1.95, 1.95, 1.95).plain();
                 for (int k = 0; k < 5; k++) r.push().turn(k * 72).nod(k * 50).move(0, 1.05, 0).round(CRUST, 0.9, 0.24, 0.7).pop();
                 r.pop();
-                r.bright(true).tint(0x38FF9A40).push().turn(s.age * -2).round(GLOW, 2.9, 2.9, 2.9).turn(45).round(GLOW, 2.7, 2.7, 2.7).pop().plain().pop();
+                // What shines round it lies on the ground. A pale box about it only looked like a box.
+                r.pop().bright(true);
+                for (int k = 0; k < 3; k++) r.tint((0x30 + 0x14 * k) << 24 | 0xFF8A30).push().turn(k * 30 + 15).box(GLOW, -2.3 + k * 0.5, 0.02 + k * 0.006, -2.3 + k * 0.5, 2.3 - k * 0.5, 0.022 + k * 0.006, 2.3 - k * 0.5).pop();
+                r.plain();
             }
             default -> {}
         }
