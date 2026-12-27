@@ -48,7 +48,11 @@ public final class OgsMeasure {
         swell(p, e);
     }
 
-    /** How much is taken off a swollen thing's movement speed; off a player's. */
+    /**
+     * How much is taken off a swollen thing's movement speed; off a player's. A mob's walk uses its speed twice (Mob.setSpeed sets its forward
+     * input too, which is scaled by the speed again), so its pace goes with the square: a fifth off leaves 0.64, about a third slower
+     * (Balance, 27 Dec). A player's counts once.
+     */
     public static final double SLOWS = 0.2, SLOWS_PLAYER = 0.1;
 
     private static void unslow(LivingEntity e) {

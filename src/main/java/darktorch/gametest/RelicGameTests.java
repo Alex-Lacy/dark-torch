@@ -834,7 +834,7 @@ final class RelicGameTests {
         double speed = z.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         darktorch.relic.OgsMeasure.wane(z);
         double bare = z.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
-        check(helper, Math.abs(speed - bare * 0.8) < 1e-6, "swollen, it's a fifth slower: " + speed + " against " + bare);
+        check(helper, Math.abs(speed - bare * (1 - darktorch.relic.OgsMeasure.SLOWS)) < 1e-6, "swollen, its speed is a fifth less (its walk about a third slower): " + speed + " against " + bare);
         check(helper, scale(z) == 1, "it goes down again");
         // Only bosses by name are spared, not whatever has a lot of health.
         var golem = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, new BlockPos(1, 1, 1));
