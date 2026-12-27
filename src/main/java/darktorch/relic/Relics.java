@@ -225,6 +225,16 @@ public final class Relics {
     public static final DeferredItem<TiferetRelics.BlackSun> BLACK_SUN = item("black_sun", TiferetRelics.BlackSun::new, p -> p.stacksTo(1));
     public static final DeferredItem<BrassChoir> BRASS_CHOIR = item("brass_choir", BrassChoir::new, p -> p.stacksTo(1));
     public static final DeferredItem<Battery> BATTERY = item("battery", Battery::new, p -> p.stacksTo(1));
+    // First builds from AL's ideas of 26 December (relics/build-entries/16-first-builds-2026-12-27.md), for his review.
+    public static final DeferredItem<RelicItem> MUSTARD_SEED = item("mustard_seed", p -> new RelicItem(p, Grade.YETZIRAH, false), p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> OGS_MEASURE = item("ogs_measure", p -> new RelicItem(p, Grade.YETZIRAH, false), p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> SCRIP = item("scrip", p -> new RelicItem(p, Grade.YETZIRAH, false), p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<UnspentCharge> UNSPENT_CHARGE_BLOCK = darktorch.ModBlocks.BLOCKS.register("unspent_charge", key -> new UnspentCharge(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY).instabreak().explosionResistance(1200f).sound(net.minecraft.world.level.block.SoundType.METAL)));
+    public static final DeferredItem<PlacedRelicItem> UNSPENT_CHARGE = item("unspent_charge", p -> new PlacedRelicItem(UNSPENT_CHARGE_BLOCK.get(), p, Grade.YETZIRAH), p -> p.stacksTo(1).useBlockDescriptionPrefix());
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<UnspentCharge.Owned>> UNSPENT_CHARGE_OWNED =
+            BLOCK_ENTITIES.register("unspent_charge", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(UnspentCharge.Owned::new, UNSPENT_CHARGE_BLOCK.get()));
     public static final DeferredItem<LittleArk.Folded> LITTLE_ARK = item("little_ark", LittleArk.Folded::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> DIVIDER = relic("divider", Grade.YETZIRAH, true);
     public static final DeferredItem<CrownOfTithes> CROWN_OF_TITHES = item("crown_of_tithes", CrownOfTithes::new, p -> p.stacksTo(1));

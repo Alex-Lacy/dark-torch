@@ -68,6 +68,10 @@ final class RelicGameTests {
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
         add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
         add(event, env, "battery_fires_at_what_moves_above", RelicGameTests::battery);
+        add(event, env, "mustard_seed_halves_you", RelicGameTests::mustardSeed);
+        add(event, env, "ogs_measure_swells_what_you_strike", RelicGameTests::ogsMeasure);
+        add(event, env, "scrip_keeps_the_first_slot", RelicGameTests::scrip);
+        add(event, env, "unspent_charge_comes_back", RelicGameTests::unspentCharge);
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
@@ -771,6 +775,109 @@ final class RelicGameTests {
         other.discard();
         roof.forEach((r, stood) -> level.setBlock(r, stood, 2 | 16));
         Relics.takeOff(p, Relics.BATTERY.get());
+    }
+
+    private static double scale(net.minecraft.world.entity.LivingEntity e) {
+        return e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+    }
+
+    static void mustardSeed(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        double reach = p.blockInteractionRange();
+        p.setDeltaMovement(Vec3.ZERO);
+        p.knockback(0.5, 1.0, 0.0, p.damageSources().generic(), 1f);
+        double bare = p.getDeltaMovement().horizontalDistance();
+        wear(helper, p, Relics.MUSTARD_SEED.get());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, Math.abs(scale(p) - 0.5) < 1e-6 && Math.abs(p.blockInteractionRange() - reach / 2) < 1e-6, "half the size and half the reach: " + scale(p) + ", " + p.blockInteractionRange());
+        check(helper, p.getBbHeight() < 1, "short enough for a gap a block high: " + p.getBbHeight());
+        p.setDeltaMovement(Vec3.ZERO);
+        p.knockback(0.5, 1.0, 0.0, p.damageSources().generic(), 1f);
+        check(helper, Math.abs(p.getDeltaMovement().horizontalDistance() - bare * 1.5) < 0.02, "knocked half again as far: " + p.getDeltaMovement().horizontalDistance() + " against " + bare);
+        p.setDeltaMovement(Vec3.ZERO);
+        // Taken off under a low roof, they're put where they fit.
+        BlockPos roof = p.blockPosition().above();
+        var was = level.getBlockState(roof);
+        level.setBlockAndUpdate(roof, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        Relics.takeOff(p, Relics.MUSTARD_SEED.get());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        boolean fits = level.noCollision(p, p.getBoundingBox());
+        level.setBlockAndUpdate(roof, was);
+        check(helper, scale(p) == 1 && fits, "full size again, and not in the stone: " + scale(p) + ", fits " + fits + " at " + p.blockPosition().subtract(roof));
+    }
+
+    static void ogsMeasure(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        wear(helper, p, Relics.OGS_MEASURE.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        z.hurtServer(level, p.damageSources().playerAttack(p), 1);
+        check(helper, Math.abs(scale(z) - 1.5) < 1e-6, "struck, it swells to half again: " + scale(z));
+        z.hurtServer(level, p.damageSources().generic(), 1);
+        z.damageCooldownTime = 0;
+        z.hurtServer(level, p.damageSources().playerAttack(p), 1);
+        check(helper, Math.abs(scale(z) - 1.5) < 1e-6, "and doesn't grow more for another blow: " + scale(z));
+        darktorch.relic.OgsMeasure.wane(z);
+        check(helper, scale(z) == 1, "it goes down again");
+        var other = helper.makeMockServerPlayerInLevel();
+        boolean grew = darktorch.relic.OgsMeasure.swell(p, other);
+        check(helper, grew == p.canHarmPlayer(other) && (!grew || Math.abs(scale(other) - 1.25) < 1e-6), "a player grows by a quarter, only where they may fight: " + scale(other));
+        darktorch.relic.OgsMeasure.wane(other);
+        other.discard();
+        z.discard();
+        Relics.takeOff(p, Relics.OGS_MEASURE.get());
+    }
+
+    static void scrip(GameTestHelper helper, ServerPlayer p) {
+        var inv = p.getInventory();
+        int slot = darktorch.relic.Scrip.SLOT;
+        wear(helper, p, Relics.SCRIP.get());
+        inv.setItem(slot, new ItemStack(Relics.MUSTARD_SEED.get()));
+        inv.setItem(slot + 1, new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        darktorch.relic.Scrip.died(p);
+        check(helper, inv.getItem(slot).isEmpty() && !inv.getItem(slot + 1).isEmpty(), "dying, the first slot is taken out to keep, and nothing else");
+        var back = helper.makeMockServerPlayerInLevel();
+        darktorch.relic.Scrip.back(p, back);
+        check(helper, back.getInventory().getItem(slot).is(Relics.MUSTARD_SEED.get()), "back again, a relic is where it was: " + back.getInventory().getItem(slot));
+        back.discard();
+        // What's put in it within 10 seconds of a hurt isn't kept.
+        inv.setItem(slot, ItemStack.EMPTY);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        darktorch.relic.Scrip.hurt(p);
+        inv.setItem(slot, new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        darktorch.relic.Scrip.died(p);
+        check(helper, !inv.getItem(slot).isEmpty(), "swapped in under attack, it isn't kept");
+        // A shulker box there isn't kept either.
+        darktorch.relic.Scrip.forget(p);
+        inv.setItem(slot, new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        darktorch.relic.Scrip.died(p);
+        check(helper, !inv.getItem(slot).isEmpty(), "a shulker box isn't kept");
+        inv.setItem(slot, ItemStack.EMPTY);
+        inv.setItem(slot + 1, ItemStack.EMPTY);
+        Relics.takeOff(p, Relics.SCRIP.get());
+    }
+
+    static void unspentCharge(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos at = new BlockPos(2, 1, 2);
+        helper.setBlock(at, Relics.UNSPENT_CHARGE_BLOCK.get());
+        Relics.UNSPENT_CHARGE_BLOCK.get().setPlacedBy(level, helper.absolutePos(at), helper.getBlockState(at), p, ItemStack.EMPTY);
+        check(helper, p.getUUID().equals(darktorch.relic.UnspentCharge.owner(level, helper.absolutePos(at))), "it knows whose it is");
+        var tnt = darktorch.relic.UnspentCharge.light(level, helper.absolutePos(at), helper.getBlockState(at), p);
+        check(helper, tnt != null && tnt.getBlockState().is(Relics.UNSPENT_CHARGE_BLOCK.get()), "lit, it's TNT that looks like itself");
+        tnt.discard();
+        int before = darktorch.relic.UnspentCharge.owed();
+        darktorch.relic.UnspentCharge.gone(level, tnt.getUUID(), p.getUUID(), p.position());
+        check(helper, darktorch.relic.UnspentCharge.owed() == before + 1, "gone off, it's owed back");
+        int had = p.getInventory().countItem(Relics.UNSPENT_CHARGE.get());
+        darktorch.relic.UnspentCharge.back(level.getServer(), false);
+        check(helper, p.getInventory().countItem(Relics.UNSPENT_CHARGE.get()) == had, "not before the minute is out");
+        darktorch.relic.UnspentCharge.back(level.getServer(), true);
+        check(helper, p.getInventory().countItem(Relics.UNSPENT_CHARGE.get()) == had + 1, "then it's in its owner's pack");
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Relics.UNSPENT_CHARGE.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
+        helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
     }
 
     static void choir(GameTestHelper helper, ServerPlayer p) {
