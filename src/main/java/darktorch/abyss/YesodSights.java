@@ -129,7 +129,7 @@ final class YesodSights {
             // A spiral, drawn in as it goes round.
             for (int q = 0; q < 15; q++) {
                 double a = q * 0.62, r = 0.95 * Math.exp(-q * 0.13), b = a + 0.62, u = 0.95 * Math.exp(-(q + 1) * 0.13);
-                m.rod(-Math.cos(a) * r, 1 + Math.sin(a) * r, 0.12 * q / 6, -Math.cos(b) * u, 1 + Math.sin(b) * u, 0.12 * (q + 1) / 6, 0.6 * Math.exp(-q * 0.13) + 0.03, q % 3 == 2 ? "orange_terracotta" : IVORY);
+                m.rod(-Math.cos(a) * r, 1 + Math.sin(a) * r, 0.12 * q / 6, -Math.cos(b) * u, 1 + Math.sin(b) * u, 0.12 * (q + 1) / 6, 0.42 * Math.exp(-q * 0.13) + 0.03, q % 3 == 2 ? "orange_terracotta" : IVORY);
             }
             m.box(-1.02, 0.86, 0, 0.7, 0.5, 0.66, 0, 0, -10, "pink_terracotta");
             x += s * 0.8;
@@ -182,8 +182,8 @@ final class YesodSights {
 
     static void singleBoot(Kit k) {
         k.patch(0, 0, 4, 0, WET);
-        Model.boot(new Model(k, 0, 1, -0.6, 32, 0, 5, 3.4), "brown_wool", DARK, 1.15);
-        Model m = new Model(k, 0, 1, -0.6, 32, 0, 5, 1);
+        Model.boot(new Model(k, 0, 1, -0.6, -42, 0, 5, 3.4), "brown_wool", DARK, 1.15);
+        Model m = new Model(k, 0, 1, -0.6, -42, 0, 5, 1);
         m.box(0, 4.3, -0.9, 1.5, 0.3, 1.8, ROPE).box(0, 1.4, 1.3, 1.36, 0.24, 0.5, GOLD);
         // Something has grown in it, and something has moved in.
         for (int j = 0; j < 5; j++) m.rod(-0.3 + j * 0.15, 4.3, -0.9, -1.2 + j * 0.6, 5.6 + j * 2 % 3 * 0.5, -0.8 + j % 2 * 0.4, 0.18, "lime_terracotta");

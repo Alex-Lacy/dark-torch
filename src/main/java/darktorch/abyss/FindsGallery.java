@@ -31,8 +31,8 @@ final class FindsGallery {
             source.sendFailure(Component.literal("No small finds on a floor called " + floor + "."));
             return 0;
         }
-        // The garden and the halls aren't islands, so what's in them is shown over a floor that is.
-        int own = all.getFirst().slab(), slab = own == AbyssMap.PARADISE || own == AbyssMap.HOD ? AbyssMap.TIFERET : own, y = Slabs.LAND_MAX_Y + 14, z0 = AT + look * 8 * 44 + (works ? 1000 : 0);
+        // The garden and the halls aren't islands, and Malkuth is pitch dark, so what's in them is shown over a floor that has both ground and light.
+        int own = all.getFirst().slab(), slab = own == AbyssMap.PARADISE || own == AbyssMap.HOD || own == AbyssMap.MALKUTH ? AbyssMap.TIFERET : own, y = Slabs.LAND_MAX_Y + 14, z0 = AT + look * 8 * 44 + (works ? 1000 : 0) + (own == slab ? 0 : own == AbyssMap.HOD ? 3000 : own == AbyssMap.MALKUTH ? 4000 : 2000);
         AbyssMap map = AbyssLight.map(abyss);
         for (int n = 0; n < all.size(); n++) {
             int x = AT + n % across * apart, z = z0 + n / across * apart;

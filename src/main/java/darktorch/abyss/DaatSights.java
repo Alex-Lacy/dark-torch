@@ -53,7 +53,7 @@ final class DaatSights {
     }
 
     static void boat(Kit k) {
-        Model.boat(new Model(k, 0, 1.1, 0, 52, 0, 12, 7.5), WOOD, DARK, true);
+        Model.boat(new Model(k, 0, 1.1, 0, -38, 0, 12, 7.5), WOOD, DARK, true);
         k.col(-4, -2, 1, 2, "stripped_dark_oak_log[axis=y]");
         Model m = new Model(k, 0, 1, 0, 0, 0, 0, 1);
         m.line(0.14, 0.14, WHITE, -3.4, 1.6, -1.4, -3.1, 0.5, 0, -2.4, 1.2, 1.4, -2.2, 2.4, 1.8);
