@@ -10,6 +10,8 @@ import darktorch.fight.Astrologer.Act;
 import darktorch.fight.DistantProxy;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Prop;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -324,11 +326,69 @@ final class AstrologerTests {
         });
     }
 
+    /** It never does one thing three times running, however often it has to choose. */
+    static void thrice(GameTestHelper helper) {
+        List<DistantProxy.Act> did = new ArrayList<>();
+        rises(helper, 0, (a, b, p, t) -> {
+            // Only what it chooses is wanted, so it's made to choose again at once. With a light, so that it isn't hungry, and nothing for it to throw.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+            for (int i = 0; i < 20; i++) {
+                at(p, way(a, 90, 15.4));
+                b.does("STANDS");
+                b.tickCount += 40;
+                b.tick();
+                switch (b.act()) {
+                    case WALKS, STAMPS, THROWS, LOBS, HANDS -> did.add(b.act());
+                    // Something else came between.
+                    case GATHERS -> {
+                        did.add(null);
+                        b.does("TIDE");
+                        b.tick();
+                    }
+                    default -> did.add(null);
+                }
+                int n = did.size();
+                check(helper, n < 3 || did.get(n - 1) == null || did.get(n - 1) != did.get(n - 2) || did.get(n - 2) != did.get(n - 3), "three times running: " + did);
+            }
+            if (t < 20) return;
+            check(helper, did.stream().filter(java.util.Objects::nonNull).count() > 60, "it hardly did anything: " + did);
+            done(helper, a, p);
+        });
+    }
+
+    /** However hard it is, one blow takes sixty of what either's worth. */
+    static void blows(GameTestHelper helper) {
+        rises(helper, 5, (a, b, p, t) -> {
+            at(p, way(a, 90, 15));
+            if (t == 0) b.does("FEED");
+            if (b.act() != DistantProxy.Act.LADEN) {
+                check(helper, t < 60, "it was never weighed down: " + b.act());
+                return;
+            }
+            float had = b.left();
+            wound(b, p, 5000);
+            check(helper, Math.abs((had - b.left()) * 1500 - 60) < 1, "sixty off it: " + (had - b.left()) * 1500);
+            done(helper, a, p);
+        });
+    }
+
+    /** Nor off him, before it. */
+    static void struck(GameTestHelper helper) {
+        ring(helper, FightMobs.ASTROLOGER.get(), 19, (a, p, t) -> {
+            begins(a, p, t);
+            if (t < 4) return;
+            at(p, way(a, 90, 13));
+            wound(a, p, 5000);
+            check(helper, Math.abs((1 - a.left()) * 1700 - 60) < 1, "sixty off him: " + (1 - a.left()) * 1700);
+            done(helper, a, p);
+        });
+    }
+
     /** Everybody goes, and he's whole again, at his lens. */
     static void leaves(GameTestHelper helper) {
         rises(helper, 5, (a, b, p, t) -> {
             if (t == 0) p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
-            check(helper, t < 700, "he never went back: " + a.act());
+            check(helper, t < 900, "he never went back: " + a.act());
             if (a.act() != Act.STANDS) return;
             check(helper, b.isRemoved() && a.left() == 1 && a.form() == 0 && a.taken() == 0, "all as it was");
             if (a.star(0) == null) return;

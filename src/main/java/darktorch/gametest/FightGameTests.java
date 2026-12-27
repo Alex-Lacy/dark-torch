@@ -163,6 +163,9 @@ final class FightGameTests {
         add(event, "astrologer_heir_pulls_everything_loose", AstrologerTests::tide);
         add(event, "astrologer_heir_throws_where_they_were", AstrologerTests::thrown);
         add(event, "astrologer_heir_stamps_the_floor_down", AstrologerTests::stamps);
+        add(event, "astrologer_heir_never_thrice", AstrologerTests::thrice);
+        add(event, "astrologer_no_blow_takes_much", AstrologerTests::blows);
+        add(event, "astrologer_nor_off_him", AstrologerTests::struck);
         add(event, "astrologer_comes_back_whole", AstrologerTests::leaves);
         add(event, "felt_dark_is_smoke_in_lamplight", FeltDarkTests::hood);
         add(event, "felt_dark_puts_a_lamp_out", FeltDarkTests::snuffs);
