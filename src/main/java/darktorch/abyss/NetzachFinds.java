@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 final class NetzachFinds {
     private NetzachFinds() {}
 
-    private static final String BRICK = "travertine_bricks", STONE = "polished_travertine", MOSS = "dry_moss|withered_soil|dry_moss", LOG = "laurelwood_log", WOOD = "laurelwood_planks", LEAF = "bramble_hedge", HEDGE = "bramble_hedge", GREEN = "dead_rose|briar|", BRONZE = "waxed_weathered_copper";
+    private static final String BRICK = "travertine_bricks", STONE = "polished_travertine", LOG = "laurelwood_log", WOOD = "laurelwood_planks", LEAF = "bramble_hedge", GREEN = "dead_rose|briar|";
 
     private static void vine(Kit k, int x, int z, int y0, int y1) {
         k.col(x, z, y0, y1, "dead_vine|dead_vine|");

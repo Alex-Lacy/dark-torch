@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 final class BinahSights {
     private BinahSights() {}
 
-    private static final String BRICK = "nightstone_bricks", STONE = "nightstone", POLISHED = "polished_nightstone", MARAH = "marahstone_bricks", PALE = "marahstone", SOIL = "gravesoil", WOOD = "ebonwood_planks", LOG = "ebonwood_log[axis=y]", BLACK = "black_wool", WHITE = "white_wool", BONE = "bone_block[axis=y]", SAND = "black_sand|black_sand|gravel",
+    private static final String BRICK = "nightstone_bricks", STONE = "nightstone", POLISHED = "polished_nightstone", MARAH = "marahstone_bricks", PALE = "marahstone", SOIL = "gravesoil", WOOD = "ebonwood_planks", LOG = "ebonwood_log[axis=y]", WHITE = "white_wool", BONE = "bone_block[axis=y]", SAND = "black_sand|black_sand|gravel",
             LAMP = "marah_lamp", GLOW = "minecraft:light[level=11]", ROPE = "hay_block[axis=y]";
 
     /** A grave with a kerb round it and a round-headed stone, as large as a bed. The stone's foot is at z -4. */

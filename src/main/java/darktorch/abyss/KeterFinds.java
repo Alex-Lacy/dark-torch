@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 final class KeterFinds {
     private KeterFinds() {}
 
-    private static final String BRICK = "crownstone_bricks", POLISHED = "polished_crownstone", HALO = "halo_stone", SCRIPT = "inscribed_halo_stone", WOOD = "crownwood_planks", ASH = "pale_ash", VANE = "white_wool|white_wool|calcite";
+    private static final String BRICK = "crownstone_bricks", POLISHED = "polished_crownstone", HALO = "halo_stone", SCRIPT = "inscribed_halo_stone", VANE = "white_wool|white_wool|calcite";
 
     /** How wide a bell is so far down from its crown, ten and a half blocks to its lip. */
     private static double bell(double t) {

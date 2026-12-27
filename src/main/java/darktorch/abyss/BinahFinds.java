@@ -7,7 +7,7 @@ import static darktorch.abyss.FindSites.whole;
 final class BinahFinds {
     private BinahFinds() {}
 
-    private static final String BRICK = "nightstone_bricks", STONE = "nightstone", MARAH = "marahstone_bricks", WOOD = "ebonwood_planks", LOG = "ebonwood_log";
+    private static final String BRICK = "nightstone_bricks", WOOD = "ebonwood_planks", LOG = "ebonwood_log";
 
     static void all() {
         // ---- The Yards ----

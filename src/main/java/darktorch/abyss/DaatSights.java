@@ -4,7 +4,7 @@ package darktorch.abyss;
 final class DaatSights {
     private DaatSights() {}
 
-    private static final String WOOD = "oak_planks", DARK = "dark_oak_planks", WHITE = "white_wool", STONE = "stone_bricks", IRON = "iron_block", BLACK = "black_concrete";
+    private static final String WOOD = "oak_planks", DARK = "dark_oak_planks", WHITE = "white_wool", IRON = "iron_block", BLACK = "black_concrete";
 
     /** For two. It's still hot. */
     static void laidTable(Kit k) {

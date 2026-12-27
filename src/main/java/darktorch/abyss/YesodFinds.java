@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 final class YesodFinds {
     private YesodFinds() {}
 
-    private static final String BRICK = "violet_bricks", STONE = "polished_violet_rock", WALL = "whitewash", LOG = "birch_log", WOOD = "birch_planks", WET = "gravel|violet_silt|gravel", IVORY = "ivory";
+    private static final String BRICK = "violet_bricks", STONE = "polished_violet_rock", LOG = "birch_log", WOOD = "birch_planks", WET = "gravel|violet_silt|gravel", IVORY = "ivory";
 
     static void all() {
         // ---- The High ----

@@ -6,7 +6,7 @@ import net.minecraft.core.Direction;
 final class ChesedSights {
     private ChesedSights() {}
 
-    private static final String BRICK = "mercystone_bricks", STONE = "polished_mercystone", MARBLE = "polished_palace_marble", LOG = "mercywood_log[axis=y]", WOOD = "mercywood_planks", LEAF = "oak_leaves[persistent=true]", SNOW = "snow_block", GOLD = "gold_block", IRON = "iron_block", RED = "red_wool", BLUE = "blue_wool", WHITE = "white_wool", BROWN = "brown_wool", OAK = "stripped_oak_wood",
+    private static final String BRICK = "mercystone_bricks", MARBLE = "polished_palace_marble", LOG = "mercywood_log[axis=y]", WOOD = "mercywood_planks", SNOW = "snow_block", GOLD = "gold_block", IRON = "iron_block", RED = "red_wool", BLUE = "blue_wool", WHITE = "white_wool", BROWN = "brown_wool", OAK = "stripped_oak_wood",
             GLOW = "minecraft:light[level=12]";
 
     /** Put out for whoever comes by, with a ladle on a string. */

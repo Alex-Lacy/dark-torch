@@ -9,15 +9,10 @@ import net.minecraft.core.Direction;
 final class ChesedFinds {
     private ChesedFinds() {}
 
-    private static final String BRICK = "mercystone_bricks", MARBLE = "polished_palace_marble", LOG = "mercywood_log", WOOD = "mercywood_planks", LEAF = "oak_leaves[persistent=true]", ICE = "packed_ice", SNOW = "snow_block";
+    private static final String BRICK = "mercystone_bricks", MARBLE = "polished_palace_marble", LOG = "mercywood_log", WOOD = "mercywood_planks", LEAF = "oak_leaves[persistent=true]", SNOW = "snow_block";
 
     static void tree(Kit k, int x, int z, int h, double r, String log, String leaf) {
         k.bar(x, 0, z, x, h, z, h > 6 ? 0.9 : 0, log + "[axis=y]").ball(x, h + 1, z, r, r * 0.7, r, leaf).ball(x + r * 0.5, h, z - r * 0.3, r * 0.6, r * 0.5, r * 0.6, leaf);
-    }
-
-    /** A blunt person: feet at the ground, arms by the sides. */
-    private static void figure(Kit k, double x, double y, double z, double size, String body, String head) {
-        k.loose(x, y + 0.7 * size, z, body, 0, 0, 0, 0.7 * size, 1.4 * size, 0.45 * size).loose(x, y + 1.68 * size, z, head, 0, 0, 0, 0.5 * size, 0.5 * size, 0.5 * size).loose(x - 0.46 * size, y + 0.95 * size, z, body, 0, 0, -8, 0.2 * size, 0.9 * size, 0.24 * size).loose(x + 0.46 * size, y + 0.95 * size, z, body, 0, 0, 8, 0.2 * size, 0.9 * size, 0.24 * size);
     }
 
     static void all() {

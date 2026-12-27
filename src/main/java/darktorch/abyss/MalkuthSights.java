@@ -4,7 +4,7 @@ package darktorch.abyss;
 final class MalkuthSights {
     private MalkuthSights() {}
 
-    private static final String FLAG = "polished_kingdomstone", CARVED = "chiseled_kingdomstone", SLAB = "kingdomstone_brick_slab", WOOD = "olive_planks", LOG = "olive_log[axis=y]", PALE = "stripped_oak_wood", IRON = "iron_block", BONE = "bone_block[axis=y]", GOLD = "gold_block", BLACK = "black_concrete", ROPE = "white_terracotta";
+    private static final String FLAG = "polished_kingdomstone", CARVED = "chiseled_kingdomstone", SLAB = "kingdomstone_brick_slab", WOOD = "olive_planks", LOG = "olive_log[axis=y]", PALE = "stripped_oak_wood", IRON = "iron_block", GOLD = "gold_block", BLACK = "black_concrete", ROPE = "white_terracotta";
 
     private static Model at(Kit k, double x, double y, double z, double yaw, double size) {
         return new Model(k, x, y, z, yaw, 0, 0, size);

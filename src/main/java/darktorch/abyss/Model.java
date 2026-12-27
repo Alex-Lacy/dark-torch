@@ -90,7 +90,6 @@ final class Model {
 
     // ---- Things that more than one floor has ----
 
-    /** A feather a measure long, standing on its quill with its flat to you, and bending to its right at the tip. */
     /** A feather a measure long, standing on its quill with its flat to you, and bending to its right at the tip. {@code parts} is how many barbs to a side. */
     static void feather(Model m, double wide, int parts, String vane, String tip, String shaft) {
         for (int j = 0; j < 6; j++) m.rod(0.16 * j * j / 36, j / 6.0, 0, 0.16 * (j + 1) * (j + 1) / 36, (j + 1) / 6.0, 0, 0.03 - 0.004 * j, shaft);
@@ -155,7 +154,6 @@ final class Model {
         return 0.5 * z * z;
     }
 
-    /** A bell a measure high with its loop, its mouth at the bottom. */
     /** A bell a measure high with its loop, its mouth at the bottom. */
     static void bell(Model m, String metal, String band) {
         double[] r = {0.42, 0.37, 0.32, 0.285, 0.265, 0.25, 0.23, 0.18};

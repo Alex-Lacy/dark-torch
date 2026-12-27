@@ -5,7 +5,7 @@ final class TiferetSights {
     private TiferetSights() {}
 
     private static final String STONE = "bethel_stone", BRICK = "bethel_bricks", POLISHED = "polished_bethel_stone", CHISELED = "chiseled_bethel_stone", LOG = "heartwood_log[axis=y]", BARE = "stripped_heartwood_log[axis=y]", WOOD = "heartwood_planks", LEAF = "heartwood_leaves", GOLD = "gold_block", IRON = "iron_block",
-            DARK = "dark_oak_planks", BLACK = "black_concrete", CLAY = "terracotta", BONE = "bone_block[axis=y]", BRONZE = "waxed_copper_block", MUD = "mud|packed_mud|mud", TURF = "sun_moss|grass_block|sun_moss";
+            DARK = "dark_oak_planks", BLACK = "black_concrete", BONE = "bone_block[axis=y]", BRONZE = "waxed_copper_block", MUD = "mud|packed_mud|mud", TURF = "sun_moss|grass_block|sun_moss";
 
     private static Model at(Kit k, double x, double y, double z, double yaw, double size) {
         return new Model(k, x, y, z, yaw, 0, 0, size);
