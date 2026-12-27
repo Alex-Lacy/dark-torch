@@ -60,7 +60,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jspecify.annotations.Nullable;
 
-/** How Chokmah's creatures and the wheels' eyes are drawn. */
+/** How Chokmah's creatures and the wheels' eyes are drawn, and Keter's one runner. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class ChokmahRenderers {
     private ChokmahRenderers() {}
@@ -85,6 +85,7 @@ public final class ChokmahRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LIDLESS, darktorch.client.LidlessModel::createBodyLayer);
+        event.registerLayerDefinition(AshRunnerRenderer.LAYER, darktorch.client.AshRunnerModel::createBodyLayer);
         event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
         event.registerLayerDefinition(LiftOphanRenderer.LAYER, darktorch.client.LiftOphanModel::createBodyLayer);
         event.registerLayerDefinition(GREATER, GreaterOphanModel::createBodyLayer);
@@ -92,6 +93,7 @@ public final class ChokmahRenderers {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(darktorch.abyss.AshRunner.TYPE.get(), AshRunnerRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.ZOMBIE.get(), GreyZombie::new);
         event.registerEntityRenderer(ChokmahMobs.LIDLESS.get(), Lidless::new);
         event.registerEntityRenderer(ChokmahMobs.SKELETON.get(), GreySkeleton::new);

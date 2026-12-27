@@ -57,6 +57,12 @@ public final class StarSky {
             AbyssSky.halo(pose, out, x + px * k, y + py * k, z + pz * k, r * k, c >> 16 & 255, c >> 8 & 255, c & 255, (float) (a * veil));
         }
 
+        /** A glow round its middle that's a true circle, for one so large that a halo's corners would show. */
+        void round(double r, int c, double a) {
+            double[] v = {x / (d * k), y / (d * k), z / (d * k)}, u = AbyssSky.side(v);
+            AbyssSky.disc(pose, out, x, y, z, u, AbyssSky.cross(v, u), 0, r * k, 0, 0, c >> 16 & 255, c >> 8 & 255, c & 255, (float) (a * veil), 0);
+        }
+
         /** A line of light from one place to another, turned to face you, with its own width and strength at each end. */
         void streak(double[] a, double[] b, double wa, double wb, int c, double aa, double ab) {
             double[] way = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, side = AbyssSky.cross(way, new double[] {x / k + a[0], y / k + a[1], z / k + a[2]});
@@ -147,7 +153,7 @@ public final class StarSky {
         double r = StarLife.radius(s, n);
         switch (n.stage()) {
             case SWELLING -> giant(p, s, r, n.part(), time);
-            case GIANT -> giant(p, s, r * (1 + 0.012 * Math.sin(time * 0.11) * (1 + 2 * part(n.part(), 0.8, 1))), 1, time);
+            case GIANT -> giant(p, s, r * beat(n, time), 1, time);
             case COLLAPSE -> {
                 if (n.in() < StarLife.FALLS) plates(p, s, n.in(), time);
                 double core = n.in() < StarLife.FALLS ? lerp(1, 3, n.in() / StarLife.FALLS) : r;
@@ -169,6 +175,21 @@ public final class StarSky {
         return true;
     }
 
+    /** A giant swells and shrinks a little, and more as its end comes. */
+    private static double beat(StarLife.Now n, double time) {
+        return n.is(Stage.GIANT) ? 1 + 0.012 * Math.sin(time * 0.11) * (1 + 2 * part(n.part(), 0.8, 1)) : 1;
+    }
+
+    /** A plain ball a little inside its body, which hides what's behind it when a pack is on. */
+    static void under(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
+        StarLife.Now n = StarLife.now(map, s, time);
+        if (n.is(Stage.COLLAPSE) || n.is(Stage.INERT) || n.is(Stage.DUST)) return;
+        Place p = Place.of(pose, out, x, y, z, veil);
+        double r = StarLife.radius(s, n) * 0.97 * beat(n, time);
+        if (p.veil < 0.99 || p.d < r + 1 || r / p.d < 0.004) return;
+        ball(p, r, 24, 48, 0, (i, j) -> 1, n.is(Stage.NEUTRON) ? 0xDCEBFF : n.is(Stage.STAR) ? 0xFFB040 : 0xD04A18);
+    }
+
     private interface Heat {
         double of(int band, int round);
     }
@@ -183,46 +204,63 @@ public final class StarSky {
         }
     }
 
+    /** The colour of one cell of a dying star's skin, which boils and is darker at its edge. */
+    private static int skin(Place p, AbyssMap.Star s, int i, int j, int bands, int around, double down, double round, double spin, double r, double red, double time) {
+        double[] q = on(down, round, 1);
+        // The cells keep their size on its face as it grows, so there come to be more and more of them.
+        double f = lerp(2.4, 5.5, red), wide = Math.sin(q[0] * f + time * 0.006) + Math.sin(q[1] * f * 1.3 - time * 0.005 + s.hash() % 7) + Math.sin(q[2] * f * 1.1 + time * 0.007) + Math.sin((q[0] + q[1] - q[2]) * f * 1.9 - time * 0.009);
+        double fine = Math.sin(i * 1.7 + j * 0.9 + time * 0.031) + Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
+        double heat = 0.5 + 0.13 * wide + 0.09 * fine;
+        heat = Math.floor(Math.clamp(heat, 0, 1) * 7) / 7;
+        double mid = round + spin;
+        // How squarely this cell faces you.
+        q = on(down, mid, 1);
+        double cx = -(p.x + q[0] * r * p.k), cy = -(p.y + q[1] * r * p.k), cz = -(p.z + q[2] * r * p.k), cl = Math.sqrt(cx * cx + cy * cy + cz * cz) + 1e-6;
+        double faces = Math.abs(q[0] * cx + q[1] * cy + q[2] * cz) / cl;
+        int young = (255 << 16) | (int) (120 + 128 * heat) << 8 | (int) (24 + 176 * heat * heat);
+        int c = mix(young, fire(0.2 + 0.42 * heat), red);
+        return mix(0x3A0603, c, lerp(1, 0.35 + 0.65 * Math.sqrt(faces), red));
+    }
+
     /** From a small bright sun to a huge dull red one, that boils in great slow cells and is darker at its edge. */
     private static void giant(Place p, AbyssMap.Star s, double r, double old, double time) {
         double seen = r / Math.max(p.d, r);
-        int bands = (int) lerp(18, 54, part(seen * old, 0.02, 0.45)), around = bands * 2;
+        int bands = (int) lerp(18, 54, part(seen * old, 0.02, 0.45)) / 3 * 3, around = bands * 2;
         double red = part(old, 0, 0.6), spin = time * lerp(0.004, 0.0006, red);
         for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
             double down = Math.PI * (i + 0.5) / bands, round = Math.PI * 2 * (j + 0.5) / around;
             if (AbyssSky.behind(p.x, p.y, p.z, r * p.k, down, round + spin, 0.12)) continue;
-            double[] q = on(down, round, 1);
-            // The cells keep their size on its face as it grows, so there come to be more and more of them.
-            double f = lerp(2.4, 5.5, red), wide = Math.sin(q[0] * f + time * 0.006) + Math.sin(q[1] * f * 1.3 - time * 0.005 + s.hash() % 7) + Math.sin(q[2] * f * 1.1 + time * 0.007) + Math.sin((q[0] + q[1] - q[2]) * f * 1.9 - time * 0.009);
-            double fine = Math.sin(i * 1.7 + j * 0.9 + time * 0.031) + Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
-            double heat = 0.5 + 0.13 * wide + 0.09 * fine;
-            heat = Math.floor(Math.clamp(heat, 0, 1) * 7) / 7;
-            double a = Math.PI * 2 * j / around + spin, b = Math.PI * 2 * (j + 1) / around + spin, mid = (a + b) / 2;
-            // How squarely this cell faces you.
-            q = on(down, mid, 1);
-            double cx = -(p.x + q[0] * r * p.k), cy = -(p.y + q[1] * r * p.k), cz = -(p.z + q[2] * r * p.k), cl = Math.sqrt(cx * cx + cy * cy + cz * cz) + 1e-6;
-            double faces = Math.abs(q[0] * cx + q[1] * cy + q[2] * cz) / cl;
-            int young = (255 << 16) | (int) (120 + 128 * heat) << 8 | (int) (24 + 176 * heat * heat);
-            int c = mix(young, fire(0.2 + 0.42 * heat), red);
-            c = mix(0x3A0603, c, lerp(1, 0.35 + 0.65 * Math.sqrt(faces), red));
+            int c = skin(p, s, i, j, bands, around, down, round, spin, r, red, time);
+            double a = Math.PI * 2 * j / around + spin, b = Math.PI * 2 * (j + 1) / around + spin;
             double d0 = Math.PI * i / bands, d1 = Math.PI * (i + 1) / bands;
             for (double[] v : new double[][] {on(d0, a, r), on(d0, b, r), on(d1, b, r), on(d1, a, r)}) p.at(v[0], v[1], v[2], c, 1);
         }
     }
 
-    /** Its skin breaks into plates, and they go in, one here and one there and then all of them, getting hotter as they fall. */
+    /** Its skin, just as it was, breaks into plates, and they go in, one here and one there and then all of them, getting hotter as they fall. */
     private static void plates(Place p, AbyssMap.Star s, double in, double time) {
-        int bands = 22, around = 40;
-        for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
-            // Pieces of four cells or so go together.
-            double wait = 34 * unit(s.hash() + (i / 2) * 97L + j / 3, 5) + 5 * unit(s.hash() + i * 31L + j, 6), t = part(in, wait, Math.min(StarLife.FALLS, wait + 46)), gone = Math.pow(t, 2.2);
+        int bands = (int) lerp(18, 54, part(StarLife.GIANT / Math.max(p.d, StarLife.GIANT), 0.02, 0.45)) / 3 * 3, around = bands * 2;
+        double spin = time * 0.0006;
+        // The far side first, for packs, which let it show through the near one.
+        for (int side = 0; side < 2; side++) for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
+            // Pieces of three cells by three go together, whole, and leave a crack of light round them. Each row is laid across the joints of the last.
+            int pi = i / 3, over = pi * 2 % 3, pj = (j + over) / 3 % (around / 3);
+            double wait = 40 * unit(s.hash() + pi * 97L + pj, 5), t = part(in, wait, Math.min(StarLife.FALLS, wait + 46)), gone = Math.pow(t, 2.2);
             if (t >= 1) continue;
-            double r = lerp(StarLife.GIANT, 2.6, gone), gap = lerp(part(in, 0, 8) * 0.05, 0.2, t);
-            double heat = 0.3 + 0.12 * Math.sin(i * 0.9 + j * 0.7) + 0.7 * t;
-            int c = fire(heat);
-            double tip = t * 0.5 * (unit(s.hash() + i * 7L + j, 7) - 0.5);
-            double d0 = Math.PI * (i + gap) / bands, d1 = Math.PI * (i + 1 - gap) / bands, a = Math.PI * 2 * (j + gap) / around + gone * 0.9, b = Math.PI * 2 * (j + 1 - gap) / around + gone * 0.9;
-            for (double[] v : new double[][] {on(d0, a, r * (1 + tip * 0.2)), on(d0, b, r * (1 + tip * 0.2)), on(d1, b, r * (1 - tip * 0.2)), on(d1, a, r * (1 - tip * 0.2))}) p.at(v[0], v[1], v[2], c, 1);
+            double r = lerp(StarLife.GIANT, 2.6, gone), open = lerp(0.12 * part(in, wait * 0.4, wait * 0.4 + 12), 0.5, gone);
+            double down = Math.PI * (i + 0.5) / bands, round = Math.PI * 2 * (j + 0.5) / around;
+            double[] mid = on(down, round + spin + gone * 0.9, r * p.k);
+            if (mid[0] * (p.x + mid[0]) + mid[1] * (p.y + mid[1]) + mid[2] * (p.z + mid[2]) > 0 != (side == 0)) continue;
+            int c = mix(skin(p, s, i, j, bands, around, down, round, spin, r, 1, time), fire(0.55 + 0.45 * gone), Math.min(1, t * 1.5));
+            double tip = t * 0.4 * (unit(s.hash() + pi * 7L + pj, 7) - 0.5), turn = spin + gone * 0.9;
+            double[] d = new double[2], a = new double[2];
+            for (int k = 0; k < 2; k++) {
+                // Each piece shrinks about its own middle.
+                d[k] = Math.PI * lerp(i + k, pi * 3 + 1.5, open) / bands;
+                a[k] = Math.PI * 2 * lerp(j + k, (j + over) / 3 * 3 + 1.5 - over, open) / around + turn;
+            }
+            double r0 = r * (1 + tip * ((i - pi * 3) / 1.5 - 1) * 0.3), r1 = r * (1 + tip * ((i + 1 - pi * 3) / 1.5 - 1) * 0.3);
+            for (double[] v : new double[][] {on(d[0], a[0], r0), on(d[0], a[1], r0), on(d[1], a[1], r1), on(d[1], a[0], r1)}) p.at(v[0], v[1], v[2], c, 1);
         }
     }
 
@@ -287,20 +325,35 @@ public final class StarSky {
         p.halo(0, 0, 0, Math.max(core * 5, least * 3), 0xFFD9A0, 0.55 * bright);
         p.halo(0, 0, 0, Math.max(core * 2.2, least * 2), 0xFFFFFF, bright);
         if (in < StarLife.FALLS) {
+            // The light round it goes in with the skin.
+            double left = 1 - part(in, 0, 50), rim = lerp(StarLife.GIANT, 24, Math.pow(part(in, 10, 60), 2)), wide = 1 / Math.sqrt(StarLife.GIANT / s.r());
+            p.corona(rim, 0.96, 1 + 0.5 * wide, time, s.hash(), 0xFF5A20, 0.7 * left, 0);
+            p.corona(rim, 0.96, 1 + 2.4 * wide, time, s.hash() + 1, 0xC02A10, 0.45 * left, 0.35);
+            p.corona(rim, 0.96, 1 + 6 * wide, time, s.hash() + 2, 0x5A0E08, 0.24 * left, 0.2);
+            if (in < 24) loops(p, s, StarLife.GIANT, 1 - part(in, 0, 24), time);
             // The dull glow it leaves behind, going out.
             p.halo(0, 0, 0, StarLife.GIANT * lerp(1.6, 0.6, fallen), 0xD03A12, 0.3 * (1 - fallen));
         }
         // Everything goes in after it, along with the light.
-        if (in < StarLife.CORE) for (int k = 0; k < 90; k++) {
-            double t = (in / 46 + unit(s.hash(), 100 + k)) % 1, far = StarLife.GIANT * 1.25 * Math.pow(1 - t, 1.7), near = StarLife.GIANT * 1.25 * Math.pow(Math.max(0, 1 - t - 0.07), 1.7);
+        // From further off than it ever reached, so it's plain that something's going in even when land hides the middle; ever more of it, and all of it in by the end.
+        if (in < StarLife.CORE) for (int k = 0; k < 260; k++) {
+            double by = lerp(34, StarLife.CORE, Math.sqrt(unit(s.hash(), 100 + k))), t = 1 - (by - in) / lerp(46, 30, part(by, 40, StarLife.CORE));
+            if (t <= 0 || t >= 1) continue;
+            double from = StarLife.GIANT * lerp(1.1, 2.1, unit(s.hash(), 700 + k)), far = from * Math.pow(1 - t, 1.7), near = from * Math.pow(Math.max(0, 1 - t - 0.1), 1.7);
             double[] way = on(Math.acos(2 * unit(s.hash(), 300 + k) - 1), unit(s.hash(), 500 + k) * Math.PI * 2, 1);
-            double a = 0.8 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * part(in, 10, 40);
-            p.streak(new double[] {way[0] * far, way[1] * far, way[2] * far}, new double[] {way[0] * near, way[1] * near, way[2] * near}, 0.05, 0.22, mix(0xFF6A28, 0xFFF4E0, t), 0, a);
+            p.beam(new double[] {way[0] * far, way[1] * far, way[2] * far}, new double[] {way[0] * near, way[1] * near, way[2] * near}, 0.1, lerp(1, 0.5, t), mix(0xFF6A28, 0xFFF4E0, t), 0, Math.min(1, t * 5));
         }
         // A ring of what missed it, drawing tighter, that snaps shut at the end.
-        double shut = lerp(34, 9, part(in, 40, StarLife.CORE)) * (1 - end) + 0.6 * end, show = part(in, 40, 70) * (1 - 0.6 * end);
-        ring(p, axes, shut * 0.8, shut, 0xFFE8C0, 0xFF7A30, 0.75 * show, time * 0.16, 48);
-        ring(p, axes, shut, shut * 1.35, 0xE0501C, 0x501008, 0.4 * show, time * 0.11, 48);
+        double shut = lerp(StarLife.GIANT * 1.15, 9, 1 - Math.pow(1 - part(in, 30, StarLife.CORE), 1.35)) * (1 - end) + 0.6 * end, show = part(in, 30, 60) * (1 - 0.6 * end);
+        // Never seen edge on, or there would be no ring to see.
+        double[] v = {p.x / (p.d * p.k), p.y / (p.d * p.k), p.z / (p.d * p.k)}, m = new double[3];
+        double toward = axes[2][0] * v[0] + axes[2][1] * v[1] + axes[2][2] * v[2] < 0 ? -0.8 : 0.8, l = 0;
+        for (int k = 0; k < 3; k++) l += Math.pow(m[k] = axes[2][k] * 0.8 + v[k] * toward, 2);
+        for (int k = 0; k < 3; k++) m[k] /= Math.sqrt(l);
+        double[] u = AbyssSky.side(m);
+        axes = new double[][] {u, AbyssSky.cross(m, u), m};
+        ring(p, axes, shut * lerp(0.93, 0.8, part(in, 60, StarLife.CORE)), shut, 0xFFE8C0, 0xFF7A30, 0.75 * show, time * 0.16, 48);
+        ring(p, axes, shut, shut * lerp(1.15, 1.35, part(in, 60, StarLife.CORE)), 0xE0501C, 0x501008, 0.4 * show, time * 0.11, 48);
         if (in >= StarLife.CORE) {
             // One beat of nothing but this: a hard white point with four long rays.
             double beat = 1 + 0.25 * Math.sin((in - StarLife.CORE) * 0.9), a = part(in, StarLife.CORE, StarLife.CORE + 6);
@@ -372,8 +425,8 @@ public final class StarSky {
     private static void blast(Place p, AbyssMap.Star s, double in, double least) {
         double flash = Math.pow(1 - part(in, 2, 70), 2);
         if (flash > 0) {
-            p.halo(0, 0, 0, Math.max(220, least * 60) * part(in + 2, 0, 8), 0xFFF6E6, flash);
-            p.halo(0, 0, 0, Math.max(60, least * 16), 0xFFFFFF, flash);
+            p.round(Math.max(260, least * 70) * part(in + 2, 0, 8), 0xFFF6E6, flash);
+            p.round(Math.max(80, least * 20), 0xFFFFFF, flash);
             rays(p, Math.max(260, least * 80), Math.max(3, least), 0xE8F0FF, flash);
         }
         // As fast as it does harm, and then slower, and it thins as it goes.
@@ -398,7 +451,12 @@ public final class StarSky {
         for (int k = 0; k < 70; k++) {
             double[] way = on(Math.acos(2 * unit(s.hash(), 1500 + k) - 1), unit(s.hash(), 1700 + k) * Math.PI * 2, 1);
             double far = r * (0.75 + 0.35 * unit(s.hash(), 1900 + k)), near = far * lerp(0.15, 0.7, part(in, 0, 200));
-            p.streak(new double[] {way[0] * near, way[1] * near, way[2] * near}, new double[] {way[0] * far, way[1] * far, way[2] * far}, 0.1, 0.5 + 0.7 * unit(s.hash(), 2100 + k), mix(0xFFE0A8, k % 3 == 0 ? 0x48B8C0 : 0xE04848, part(in, 20, 260)), 0, 0.8 * left);
+            double neck = lerp(near, far, 0.86), wide = 0.8 + 1.1 * unit(s.hash(), 2100 + k);
+            double[] head = {way[0] * neck, way[1] * neck, way[2] * neck};
+            int c = mix(0xFFE0A8, k % 3 == 0 ? 0x48B8C0 : 0xE04848, part(in, 20, 260));
+            // Soft-edged, and drawn out to a point.
+            p.beam(new double[] {way[0] * near, way[1] * near, way[2] * near}, head, 0.1, wide, c, 0, left);
+            p.beam(head, new double[] {way[0] * far, way[1] * far, way[2] * far}, wide, 0.05, c, left, 0.7 * left);
         }
     }
 
