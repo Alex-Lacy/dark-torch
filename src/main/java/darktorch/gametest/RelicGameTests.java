@@ -805,6 +805,7 @@ final class RelicGameTests {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
         check(helper, Math.abs(scale(p) - 0.5) < 1e-6 && Math.abs(p.blockInteractionRange() - reach / 2) < 1e-6, "half the size and half the reach: " + scale(p) + ", " + p.blockInteractionRange());
         check(helper, p.getBbHeight() < 1, "short enough for a gap a block high: " + p.getBbHeight());
+        check(helper, Math.abs(p.maxUpStep() - 0.3f) < 1e-4, "and steps half as high: " + p.maxUpStep());
         p.setDeltaMovement(Vec3.ZERO);
         p.knockback(0.5, 1.0, 0.0, p.damageSources().generic(), 1f);
         check(helper, Math.abs(p.getDeltaMovement().horizontalDistance() - bare * 1.5) < 0.02, "knocked half again as far: " + p.getDeltaMovement().horizontalDistance() + " against " + bare);
@@ -832,6 +833,11 @@ final class RelicGameTests {
         check(helper, Math.abs(scale(z) - 1.5) < 1e-6, "and doesn't grow more for another blow: " + scale(z));
         darktorch.relic.OgsMeasure.wane(z);
         check(helper, scale(z) == 1, "it goes down again");
+        // Only bosses by name are spared, not whatever has a lot of health.
+        var golem = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, new BlockPos(1, 1, 1));
+        check(helper, golem.getMaxHealth() >= 100 && darktorch.relic.OgsMeasure.swell(p, golem), "an iron golem, no boss for all its health, swells");
+        darktorch.relic.OgsMeasure.wane(golem);
+        golem.discard();
         var other = helper.makeMockServerPlayerInLevel();
         boolean grew = darktorch.relic.OgsMeasure.swell(p, other);
         check(helper, grew == p.canHarmPlayer(other) && (!grew || Math.abs(scale(other) - 1.25) < 1e-6), "a player grows by a quarter, only where they may fight: " + scale(other));
@@ -881,6 +887,34 @@ final class RelicGameTests {
         check(helper, p.getUUID().equals(darktorch.relic.UnspentCharge.owner(level, helper.absolutePos(at))), "it knows whose it is");
         var tnt = darktorch.relic.UnspentCharge.light(level, helper.absolutePos(at), helper.getBlockState(at), p);
         check(helper, tnt != null && tnt.getBlockState().is(Relics.UNSPENT_CHARGE_BLOCK.get()), "lit, it's TNT that looks like itself");
+        // Whose it is goes on the lit TNT itself, which is saved with the world, so it is still a charge after a restart.
+        var copy = new net.minecraft.world.entity.item.PrimedTnt(net.minecraft.world.entity.EntityTypes.TNT, level);
+        copy.getPersistentData().merge(tnt.getPersistentData());
+        check(helper, darktorch.relic.UnspentCharge.isCharge(copy) && !darktorch.relic.UnspentCharge.isCharge(new net.minecraft.world.entity.item.PrimedTnt(net.minecraft.world.entity.EntityTypes.TNT, level)),
+                "what's carried on it says it's a charge, and plain TNT isn't");
+        copy.discard();
+        // Set off by the edge of land its owner may not break, it breaks nothing inside that land: each block is asked for.
+        BlockPos middle = helper.absolutePos(at);
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.block.BreakBlockEvent> claim = e -> {
+            if (e.getPos().getX() > middle.getX()) e.setCanceled(true);
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.block.BreakBlockEvent.class, claim);
+        BlockPos east = at.east(), west = at.west();
+        helper.setBlock(east, net.minecraft.world.level.block.Blocks.DIRT);
+        helper.setBlock(west, net.minecraft.world.level.block.Blocks.DIRT);
+        // Lit, it has left its place, as it does in play (its own block would shield everything round it).
+        helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
+        try {
+            level.explode(tnt, middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() + 0.5, 2f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(claim);
+        }
+        check(helper, helper.getBlockState(east).is(net.minecraft.world.level.block.Blocks.DIRT) && helper.getBlockState(west).isAir(),
+                "it breaks only outside the land it may not touch: east " + helper.getBlockState(east) + ", west " + helper.getBlockState(west));
+        helper.setBlock(east, net.minecraft.world.level.block.Blocks.AIR);
+        darktorch.relic.UnspentCharge.back(level.getServer(), true);
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Relics.UNSPENT_CHARGE.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
+        helper.setBlock(at, Relics.UNSPENT_CHARGE_BLOCK.get());
         tnt.discard();
         int before = darktorch.relic.UnspentCharge.owed();
         darktorch.relic.UnspentCharge.gone(level, tnt.getUUID(), p.getUUID(), p.position());
