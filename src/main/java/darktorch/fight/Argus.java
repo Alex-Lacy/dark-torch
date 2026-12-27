@@ -42,7 +42,7 @@ public class Argus extends Fight<Argus.Act> {
 
     public enum Side { BACK, LEFT, FRONT, RIGHT, CROWN }
 
-    public static final int EYES = 20, BLIND = 10, CROOK = 18, SMASH = 30, REGARD = 40, DRIVE = 24, CROSS = 30, APART = 16, CLAP = 24, HERD = 6, NOD = 120, END = 110;
+    public static final int EYES = 20, BLIND = 10, CROOK = 18, SMASH = 30, REGARD = 40, DRIVE = 24, FOLLOWS = 10, CROSS = 30, APART = 16, CLAP = 24, HERD = 6, NOD = 120, END = 110;
     private static final double HEARS = 16, MEADOW = 20;
     /** Each side's eyes in five bits, then where the crook's going in two, then whether there are two balls. */
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Argus.class, EntityDataSerializers.INT);
@@ -543,8 +543,8 @@ public class Argus extends Fight<Argus.Act> {
         }
         if (since == 8 && two) sound(SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), 3, 0.5f);
         for (int k = 0; k < 2; k++) if (which[k] >= 0) rolls(level, which[k], froms[k], tos[k], since - when - k * APART, two ? number("cross", 3) : number("drive", 4));
-        // He comes on behind it.
-        if (since > when && foe != null && foe.position().subtract(position()).horizontalDistance() > 4) push(foe.position().subtract(position()).multiply(1, 0, 1).normalize(), number("pace", 0.17));
+        // He comes on behind it, once he's done with the crook.
+        if (since > when + FOLLOWS && foe != null && foe.position().subtract(position()).horizontalDistance() > 4) push(foe.position().subtract(position()).multiply(1, 0, 1).normalize(), number("pace", 0.17));
         if (since > when + 26 + (two ? APART : 0)) rests();
     }
 

@@ -34,7 +34,7 @@ final class BeetleTests {
     static void turn(GameTestHelper helper) {
         double[] ran = {0};
         Vec3[] pos = {Vec3.ZERO};
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             if (t < 2) return;
             begins(b, p, t);
             b.sees(b.homeAt().add(60, 20, 0));
@@ -46,7 +46,7 @@ final class BeetleTests {
             if (t == 6) b.does("DANCES");
             if (b.act() != Act.LONGS && b.act() != Act.TURNS) {
                 if (ran[0] > 0 || t > 200) {
-                    check(helper, ran[0] > 6 && ran[0] < 10, "a turn should carry somebody eight blocks or so: " + ran[0]);
+                    check(helper, ran[0] > 8.5 && ran[0] < 12.5, "a turn should carry somebody ten blocks or so: " + ran[0]);
                     check(helper, b.runsTo().x > 0.99, "and toward the light: " + b.runsTo());
                     // A walk is 4.3 blocks a second.
                     check(helper, ran[0] / GreatBeetle.TURN * 20 < 3.6, "slower than a walk: " + ran[0] / GreatBeetle.TURN * 20);
@@ -66,7 +66,7 @@ final class BeetleTests {
 
     static void rift(GameTestHelper helper) {
         int[] when = {0};
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             if (t < 2) return;
             begins(b, p, t);
             p.hurtTime = 0;
@@ -84,10 +84,10 @@ final class BeetleTests {
     }
 
     static void fifth(GameTestHelper helper) {
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             if (t < 2) return;
             begins(b, p, t);
-            at(p, b.homeAt().add(0, 0, 14).add(0, -2, 0));
+            at(p, b.homeAt().add(0, -4, 24));
             if (t == 5) b.does("FIVE");
             if (t < 90) return;
             check(helper, b.form() == 1 && Math.abs(b.left() - 0.8) < 0.01, "the fifth should split it and cost a fifth: " + b.form() + " " + b.left());
@@ -98,7 +98,7 @@ final class BeetleTests {
 
     static void mend(GameTestHelper helper) {
         int[] at = {0};
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             if (t < 2) return;
             begins(b, p, t);
             at(p, b.homeAt().add(0, 0, -10));
@@ -120,7 +120,7 @@ final class BeetleTests {
     }
 
     static void ember(GameTestHelper helper) {
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             if (t < 2) return;
             begins(b, p, t);
             if (t == 5) b.does("SPLIT");
@@ -144,7 +144,7 @@ final class BeetleTests {
     }
 
     static void ends(GameTestHelper helper) {
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             if (t < 2) return;
             begins(b, p, t);
             if (b.isAlive()) at(p, b.homeAt().add(0, 0, -8));
@@ -162,7 +162,7 @@ final class BeetleTests {
 
     /** It minds nobody until its crust is struck. */
     static void struck(GameTestHelper helper) {
-        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
             at(p, b.homeAt().add(0, 0, 5));
             if (t < 20) return;
             check(helper, b.act() == Act.PUSHES, "it shouldn't mind anybody yet: " + b.act());

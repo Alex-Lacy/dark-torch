@@ -1,4 +1,6 @@
 """The Great Beetle of Chokmah, which rolled star dust round an ember until the ball was an island. Built at half its size."""
+import math
+
 from sculpt import *
 
 BLUE = hexes('070a13 0c1120 131b30 1c2743 293858 3b4f74 5a7398 8ba4bf')
@@ -81,13 +83,34 @@ def walk(seconds, swing, lift, extra):
     return [(0, {**a, **extra(0)}), (seconds * 0.25, {**flip(b), **extra(1)}), (seconds * 0.5, {**flip(a), **extra(2)}), (seconds * 0.75, {**b, **extra(3)}), (seconds, {**a, **extra(0)})]
 
 
-still = {l: (0, 0, 0) for l in LEGS}
 s.move('IDLE', 5, [(0, {'head': (0, 0, 0), 'feeler_left': (0, 0, 0), 'feeler_right': (0, 0, 0), 'body': {'p': (0, 0, 0)}}), (0.8, {'feeler_left': (0, 14, -16)}), (1.4, {'head': (6, 6, 0), 'feeler_left': (0, -8, 6), 'feeler_right': (0, -16, 18)}), (2.4, {'head': (-4, -7, 0), 'body': {'p': (0, -0.7, 0)}, 'feeler_right': (0, 6, -8)}),
                      (3.1, {'case_left': (0, 0, 0), 'case_right': (0, 0, 0)}), (3.3, {'case_left': (-3, 4, 0), 'case_right': (-3, -4, 0)}), (3.55, {'case_left': (0, 0, 0), 'case_right': (0, 0, 0)}), (4, {'head': (3, 3, 0)}), (5, {'head': (0, 0, 0), 'feeler_left': (0, 0, 0), 'feeler_right': (0, 0, 0), 'body': {'p': (0, 0, 0)}})], loop=True)
 s.move('MOVE', 1.0, walk(1.0, 17, 22, lambda i: {'body': {'r': (0, 0, (1.5, 0, -1.5, 0)[i]), 'p': (0, (0, 0.8, 0, 0.8)[i], 0)}, 'head': ((3, -2, 3, -2)[i], 0, 0)}), loop=True)
-# The dance: right round on the spot with its head up, looking for the brightest light there is.
-s.move('DANCE', 2.0, [(0.2, {'body': (-10, 0, 0), 'collar': (-10, 0, 0), 'head': (-24, 0, 0)})] + [(0.2 + 0.2 * i, {k: v for k, v in walk(1.0, 15, 26, lambda j: {})[(i + 1) % 4][1].items()}) for i in range(7)]
-       + [(1.1, {'body': (-14, 180, 0), 'head': (-30, 14, 0), 'case_left': (-8, 10, -4), 'case_right': (-8, -10, 4)}), (1.75, {'body': (-10, 335, 0), 'head': (-26, -8, 0)}), (2.0, {'body': (0, 360, 0)})])
+
+
+def round_about(swing, lift, quarters):
+    """Stepping round to its right: every foot goes the same way about it. One round of its legs is four of these."""
+    out = []
+    for i in range(quarters + 1):
+        pose = {}
+        for legs, k in ((one, 1), (two, -1)):
+            at = (1, 0, -1, 0)[i % 4] * k
+            up = lift if i % 4 == (3 if k > 0 else 1) else 0
+            for l in legs:
+                q = 1 if l.endswith('left') else -1
+                pose[l] = (0, swing * at, -up * q)
+                pose[l.replace('leg', 'shin')] = (0, 0, up * 0.6 * q)
+        out.append(pose)
+    return out
+
+
+s.move('PIVOT', 1.0, [(i / 4, {**p, 'body': {'r': (0, 0, (1.2, 0, -1.2, 0, 1.2)[i]), 'p': (0, 0.8 * (i % 2), 0)}, 'head': (0, 8, 0)}) for i, p in enumerate(round_about(20, 20, 4))], loop=True)
+# The dance: right round on the spot with its head up, looking for the brightest light there is. Its feet take it round.
+QUARTERS = 20
+when = lambda i: 0.3 + 1.8 * (0.5 - math.sin(math.asin(1 - 2 * i / QUARTERS) / 3))
+s.move('DANCE', 2.5, [(0.3, {'body': (-10, 0, 0), 'collar': (-10, 0, 0), 'head': (-24, 0, 0)})]
+       + [(when(i), {**p, **({'body': (-10 - 4 * math.sin(math.pi * i / QUARTERS), 360 * i / QUARTERS, 0)} if i else {})}) for i, p in enumerate(round_about(26, 24, QUARTERS))]
+       + [(1.2, {'head': (-30, 14, 0), 'case_left': (-8, 10, -4), 'case_right': (-8, -10, 4)}), (2.1, {'collar': (-10, 0, 0), 'head': (-26, -8, 0)}), (2.5, {'body': (0, 360, 0)})])
 # Head down, hind legs up behind it on nothing you can see, and the ground goes round.
 push = {'body': {'r': (24, 0, 0), 'p': (0, 3, -3)}, 'collar': (8, 0, 0), 'head': (10, 0, 0)}
 high = lambda a, b: {'hind_leg_left': (0, 10, -a), 'hind_leg_right': (0, -10, b), 'hind_shin_left': (0, 0, -34 + a * 0.4), 'hind_shin_right': (0, 0, 34 - b * 0.4), 'middle_leg_left': (0, 0, 12 - b * 0.25), 'middle_leg_right': (0, 0, -12 + a * 0.25), 'front_leg_left': (0, a - 38, 14), 'front_leg_right': (0, 38 - b, -14)}
@@ -98,7 +121,7 @@ s.move('LONG_TURN', 1.0, [(0, {**over, **rear(24, 56)}), (0.25, {**over, **rear(
 low = {'body': {'r': (9, 0, 0), 'p': (0, -2, 0)}, 'collar': (6, 0, 0), 'head': (12, 0, 0), 'shovel': (-8, 0, 0)}
 s.move('SCRAPE', 1.05, [(0.2, {**low}), (0.36, {'body': {'r': (10, 0, 0), 'p': (0, -2, 5)}, 'head': (18, 0, 0)}), (0.5, {'body': {'r': (9, 0, 0), 'p': (0, -2, 1)}, 'head': (10, 0, 0), 'case_left': (-4, 5, 0), 'case_right': (-4, -5, 0)}), (0.7, {'body': {'r': (11, 0, 0), 'p': (0, -2, 7)}, 'head': (20, 0, 0)}), (0.85, {'body': {'r': (9, 0, 0), 'p': (0, -2, 2)}, 'head': (10, 0, 0)}),
                          (1.05, {'body': {'r': (13, 0, 0), 'p': (0, -2.5, 9)}, 'head': (15, 0, 0), 'shovel': (-8, 0, 0), 'case_left': (-8, 9, 0), 'case_right': (-8, -9, 0), **{l: (0, 10 if l.endswith('left') else -10, 0) for l in LEGS}})], ends=True)
-s.move('RAKE', 0.4, walk(0.4, 26, 24, lambda i: {**low, 'body': {'r': (9, 0, (3, 0, -3, 0)[i]), 'p': (0, (-2, -1, -2, -1)[i], 0)}, 'case_left': (-6, 8, 0), 'case_right': (-6, -8, 0)}), loop=True)
+s.move('RAKE', 0.3, walk(0.3, 26, 24, lambda i: {**low, 'body': {'r': (9, 0, (3, 0, -3, 0)[i]), 'p': (0, (-2, -1, -2, -1)[i], 0)}, 'case_left': (-6, 8, 0), 'case_right': (-6, -8, 0)}), loop=True)
 s.move('TOSS', 1.5, [(0.3, {'body': {'r': (6, 0, 0), 'p': (0, -2, 2)}, 'collar': (8, 0, 10), 'head': (16, 24, 34)}), (0.75, {'body': {'r': (9, 4, 0), 'p': (0, -2.5, 4)}, 'collar': (10, 6, 16), 'head': (22, 30, 46)}), (0.8, {'head': (20, 28, 44)}), (0.92, {'body': {'r': (-13, -6, 0), 'p': (0, 1, -4)}, 'collar': (-16, -8, -14), 'head': (-34, -26, -30)}), (1.05, {'body': (-10, -5, 0), 'head': (-24, -18, -20)})])
 s.move('MEND', 1.5, [(0, {**low, 'front_leg_left': (0, 20, 0), 'front_leg_right': (0, -6, 0)}), (0.25, {'front_leg_left': (0, 34, -16), 'head': (16, 5, 0)}), (0.5, {'front_leg_left': (0, 24, 10), 'front_leg_right': (0, -20, 0), 'head': (20, 0, 0)}), (0.75, {'front_leg_right': (0, -34, 16), 'front_leg_left': (0, 8, 0), 'head': (16, -5, 0)}), (1.1, {'front_leg_right': (0, -24, -10), 'head': (22, 0, 0)}),
                        (1.5, {**low, 'front_leg_left': (0, 20, 0), 'front_leg_right': (0, -6, 0)})], loop=True)

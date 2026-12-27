@@ -45,10 +45,15 @@ import org.jspecify.annotations.Nullable;
  * whatever's brightest. The ball never moves: a turn pushes whoever stands on it, and takes the cracks along.
  */
 public class GreatBeetle extends Fight<GreatBeetle.Act> {
-    public enum Act { PUSHES, DANCES, TURNS, LONGS, FLARES, SCRAPES, RAKES, LOOKS, TOSSES, MENDS, SLABS, SPLITS, HERDS, SETS, ROLLS, RUNS, REACHES, CHASES, ENDS }
+    public enum Act { PUSHES, SCUTTLES, DANCES, TURNS, LONGS, FLARES, SCRAPES, RAKES, LOOKS, TOSSES, MENDS, SLABS, SPLITS, HERDS, SETS, ROLLS, RUNS, REACHES, CHASES, ENDS }
 
-    public static final int DANCE = 40, TURN = 54, LONG = 94, GLOW = 40, JETS = 60, SCRAPE = 20, RAKE = 9, LOOK = 30, TOSS = 16, MEND = 60, SLAB = 24, SPLIT = 60, SET = 24, ROLL = 30, RUN = 50, GOES = 16, REACH = 50, CHASE = 80, END = 90;
-    public static final double CROWN = 12.5;
+    public static final int DANCE = 50, TURN = 70, LONG = 122, GLOW = 40, JETS = 60, SCRAPE = 20, RAKE = 13, LOOK = 30, TOSS = 16, MEND = 60, SLAB = 24, SPLIT = 60, SET = 32, ROLL = 40, RUN = 64, GOES = 22, REACH = 50, CHASE = 80, END = 90;
+    /** How wide the ground on top is, out from the middle, how far out its own middle goes, and how far the ember does. */
+    public static final double CROWN = 19, WALKS = 15.5, EMBER = 15;
+    /** How far a crack runs either way from its middle. */
+    public static final double RIFT = 6.5;
+    /** How fast it scuttles. */
+    private static final double SCUTTLE = 0.38;
     private static final double RUNS = 0.15;
 
     /** A crack with fire in it. */
@@ -58,7 +63,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
         Prop shown;
 
         Zone zone(double wide) {
-            Vec3 way = Vec3.directionFromRotation(0, yaw).scale(5);
+            Vec3 way = Vec3.directionFromRotation(0, yaw).scale(RIFT);
             return Zone.lane(at.subtract(way), at.add(way), wide);
         }
     }
@@ -116,21 +121,25 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     private static Arena ball() {
         Arena a = new Arena();
         Block crust = of("scorched_sagestone"), dust = of("star_dust"), starry = of("starry_sagestone");
-        double deep = 16.2;
-        for (int x = -25; x <= 25; x++) for (int z = -25; z <= 25; z++) {
+        // The top of it's as wide as the crown, and it's sunk in its cradle well past that.
+        double round = 27, deep = 20.2, out = 29.5;
+        for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) {
             double r = Math.hypot(x, z);
-            if (r > 24.4) continue;
+            if (r > out) continue;
             int h = Math.floorMod(x * 734287 + z * 912271 + x * z * 31, 100);
             // The ramp up out of the cradle, to the south.
-            boolean ramp = Math.abs(x) < 2.5 && z > 12;
-            int climb = ramp ? (int) Math.round(-(z - 12) * 0.8) : -99;
+            boolean ramp = Math.abs(x) < 2.5 && z > 17;
+            int climb = ramp ? (int) Math.round(-(z - 17) * 0.8) : -99;
             for (int y = -14; y <= 8; y++) {
-                boolean ball = r * r + (y + deep) * (y + deep) < 20.5 * 20.5 && y < 0;
+                boolean ball = r * r + (y + deep) * (y + deep) < round * round && y < 0;
                 if (ball) a.set(x, y, z, h % 23 == y + 14 ? starry : h % 7 == 0 && y == -1 ? of("sagestone") : crust);
                 else if (y <= climb - 1 && y >= -14) a.set(x, y, z, of("sagestone_bricks"));
-                else if (y < -8) a.set(x, y, z, y == -9 && h < 30 ? dust : of("sagestone"));
+                // The cradle's a bowl, not a slab.
+                else if (y < -8) {
+                    if (r < out - Math.max(0, -10 - y) * 2.5) a.set(x, y, z, y == -9 && h < 30 ? dust : of("sagestone"));
+                }
                 // It wedged where it dug itself in, so there's a lip.
-                else if (r > 23 && y < -7 + h % 3) a.set(x, y, z, of("sagestone"));
+                else if (r > out - 1.4 && y < -7 + h % 3) a.set(x, y, z, of("sagestone"));
                 else a.set(x, y, z, Blocks.AIR);
             }
         }
@@ -145,17 +154,17 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     @Override
     protected boolean keeps(BlockPos p) {
         Vec3 off = Vec3.atBottomCenterOf(p).subtract(home);
-        return off.horizontalDistance() < 24 && off.y > -14 && off.y < 7;
+        return off.horizontalDistance() < 29 && off.y > -14 && off.y < 7;
     }
 
     private boolean on(Entity p) {
         Vec3 off = p.position().subtract(home);
-        return off.horizontalDistance() < 14 && off.y > -1.6 && off.y < 1.4;
+        return off.horizontalDistance() < CROWN + 0.5 && off.y > -1.6 && off.y < 1.4;
     }
 
     private boolean near(Entity p) {
         Vec3 off = p.position().subtract(home);
-        return off.horizontalDistance() < 26 && off.y > -12 && off.y < 16;
+        return off.horizontalDistance() < 31 && off.y > -12 && off.y < 16;
     }
 
     private Vec3 keepsIn(Vec3 at, double within) {
@@ -164,7 +173,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     }
 
     private void goes(Vec3 to) {
-        Vec3 at = keepsIn(to, 11);
+        Vec3 at = keepsIn(to, WALKS);
         setPos(at.x, home.y, at.z);
     }
 
@@ -174,7 +183,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     private Vec3 brightest(ServerLevel level) {
         if (burstFor > 0) return burst;
         BlockPos o = BlockPos.containing(home);
-        for (BlockPos q : BlockPos.betweenClosed(o.offset(-14, 0, -14), o.offset(14, 4, 14))) if (level.getBlockState(q).is(ModBlocks.MICRO_SUN.get())) return Vec3.atCenterOf(q);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-20, 0, -20), o.offset(20, 4, 20))) if (level.getBlockState(q).is(ModBlocks.MICRO_SUN.get())) return Vec3.atCenterOf(q);
         AbyssMap map = AbyssLight.map(level);
         // The map of stars goes by the shared coordinates.
         Vec3 here = Slabs.virtual(home);
@@ -200,7 +209,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
 
     private void opens(ServerLevel level, Vec3 at, float yaw) {
         Rift r = new Rift();
-        r.at = keepsIn(at, 7);
+        r.at = keepsIn(at, 11);
         r.yaw = yaw;
         r.shown = Prop.put(level, this, "rift", r.at.add(0, 0.02, 0), yaw, 0.05, 0.05);
         rifts.add(r);
@@ -240,18 +249,18 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
         for (Rift r : rifts) {
             r.at = r.at.add(by);
             // One that goes under at this edge comes up at the other, since it goes right round.
-            if (r.at.subtract(home).horizontalDistance() > 9) r.at = home.subtract(way.scale(8)).add(r.at.subtract(home).subtract(way.scale(r.at.subtract(home).dot(way))).scale(0.6));
+            if (r.at.subtract(home).horizontalDistance() > 14) r.at = home.subtract(way.scale(12.5)).add(r.at.subtract(home).subtract(way.scale(r.at.subtract(home).dot(way))).scale(0.6));
             r.shown.setPos(r.at.add(0, 0.02, 0));
         }
         for (Prop c : clods) {
             Vec3 at = c.position().add(by);
-            if (at.subtract(home).horizontalDistance() > 12) at = home.subtract(way.scale(11)).add(new Vec3(-way.z, 0, way.x).scale(random.nextDouble() * 12 - 6)).add(0, 0.01, 0);
+            if (at.subtract(home).horizontalDistance() > 17) at = home.subtract(way.scale(15.5)).add(new Vec3(-way.z, 0, way.x).scale(random.nextDouble() * 18 - 9)).add(0, 0.01, 0);
             c.setPos(at.x, home.y, at.z);
         }
         if (since % 8 == 0) sound(SoundEvents.GRINDSTONE_USE, 3, 0.3f);
-        for (int k = 0; k < 3; k++) {
-            Vec3 at = home.add(random.nextDouble() * 20 - 10, 0.1, random.nextDouble() * 20 - 10);
-            if (at.subtract(home).horizontalDistance() < 12) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, of("scorched_sagestone").defaultBlockState()), at.x, at.y, at.z, 0, way.x, 0.1, way.z, 2);
+        for (int k = 0; k < 6; k++) {
+            Vec3 at = home.add(random.nextDouble() * 30 - 15, 0.1, random.nextDouble() * 30 - 15);
+            if (at.subtract(home).horizontalDistance() < 17) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, of("scorched_sagestone").defaultBlockState()), at.x, at.y, at.z, 0, way.x, 0.1, way.z, 2);
         }
     }
 
@@ -307,10 +316,24 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
         if (tickCount < guards || distanceTo(what) < 5.2 && act() != Act.LOOKS && act() != Act.REACHES || act() == Act.ROLLS || act() == Act.RUNS || act() == Act.CHASES || act() == Act.SPLITS || act() == Act.ENDS) return true;
         Vec3 way = what.position().subtract(p.position()).multiply(1, 0, 1).normalize();
         ballFrom = what.position();
-        ballTo = keepsIn(ballFrom.add(way.scale(8)), 10.5);
+        ballTo = keepsIn(ballFrom.add(way.scale(10)), EMBER);
         guards = tickCount + CHASE + ticks("guards", 240);
         act(Act.CHASES);
         return true;
+    }
+
+    /** Along on its own feet: it turns the way it's going first. */
+    private void scuttles(Vec3 off) {
+        float yaw = Zone.yaw(off), left = Math.abs(Mth.wrapDegrees(yaw - getYRot()));
+        turn(yaw, 11);
+        double pace = SCUTTLE * Mth.clamp(1.4 - left / 50, 0, 1) * Math.min(1, since / 6.0);
+        goes(position().add(off.normalize().scale(Math.min(off.length(), pace))));
+    }
+
+    /** Round to that way where it stands. Whether it's there. */
+    private boolean squares(Vec3 way) {
+        turn(Zone.yaw(way), 11);
+        return Math.abs(Mth.wrapDegrees(Zone.yaw(way) - getYRot())) < 4;
     }
 
     private void ball(Vec3 at) {
@@ -321,8 +344,8 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     protected void fight(ServerLevel level) {
         setDeltaMovement(Vec3.ZERO);
         setPos(position().x, home.y, position().z);
-        if (clods.isEmpty()) for (int k = 0; k < 18; k++) {
-            double g = k * 2.4, r = 2 + k * 0.55;
+        if (clods.isEmpty()) for (int k = 0; k < 28; k++) {
+            double g = k * 2.4, r = 2 + k * 0.52;
             clods.add(Prop.put(level, this, "clod", home.add(Math.cos(g) * r, 0, Math.sin(g) * r), k * 47, 0.05, 0.05).state(k % 3));
         }
         if (act() == Act.PUSHES) return;
@@ -343,17 +366,24 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
             return;
         }
         ServerPlayer p = foe(level);
-        ServerPlayer high = fighters(level).stream().filter(q -> near(q) && q.getY() > home.y + 3 && q.position().subtract(home).horizontalDistance() < 14).findFirst().orElse(null);
+        ServerPlayer high = fighters(level).stream().filter(q -> near(q) && q.getY() > home.y + 3 && q.position().subtract(home).horizontalDistance() < 20).findFirst().orElse(null);
         hanging = high == null ? 0 : hanging + 1;
         switch (act()) {
             case PUSHES -> {}
             case LOOKS, HERDS -> next(level, p, high);
+            case SCUTTLES -> {
+                if (since % 10 == 1) light = brightest(level);
+                // To the side the light's on, so that the ground comes to it. Then it squares up to it.
+                Vec3 off = home.add(towards().scale(12)).subtract(position()).multiply(1, 0, 1);
+                boolean there = off.length() < 1 || since > 90;
+                if (since % 6 == 1) sound(SoundEvents.SILVERFISH_STEP, 3, 0.5f);
+                if (!there) scuttles(off);
+                else if (squares(towards())) act(Act.DANCES);
+            }
             case DANCES -> {
-                light = brightest(level);
-                if (since == 1) from = position();
-                // To the side the light's on, so that the ground comes to it.
-                goes(from.lerp(home.add(towards().scale(8)), Mth.clamp(since / 34.0, 0, 1)));
-                if (since > 24) turn(Zone.yaw(towards()), 18);
+                if (since == 1) light = brightest(level);
+                if (since < DANCE - 10 && since % 10 == 0) light = brightest(level);
+                turn(Zone.yaw(towards()), 6);
                 if (since % 10 == 1) sound(SoundEvents.SILVERFISH_STEP, 3, 0.5f);
                 if (since >= DANCE) act(aloftLong ? Act.LONGS : Act.TURNS);
             }
@@ -453,7 +483,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
             boolean tends = rifts.size() >= 2;
             double rake = on ? 4 : 0, toss = on && d < 5.5 ? 3 : 0, turn = (d > 6 ? 4 : 1.5) + (burstFor > 0 ? 6 : 0), mend = !rifts.isEmpty() && mendRest <= 0 ? (missed ? 4 : 0) + (tends ? 5 : 0) : 0;
             if (last == Act.SCRAPES && sameTwice > 0) rake = 0;
-            if (last == Act.DANCES) turn *= 0.1;
+            if (last == Act.SCUTTLES) turn *= 0.1;
             if (last == Act.TOSSES) toss *= 0.3;
             double pick = random.nextDouble() * (rake + toss + turn + mend);
             missed = false;
@@ -461,7 +491,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
             else if (pick < rake + toss) does(Act.TOSSES);
             else if (pick < rake + toss + turn) {
                 angle = random.nextInt(628);
-                does(Act.DANCES);
+                does(Act.SCUTTLES);
             } else {
                 mends = rifts.stream().min(Comparator.comparingDouble(r -> r.at.distanceTo(position()))).orElseThrow();
                 does(Act.MENDS);
@@ -517,13 +547,13 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     }
 
     private void scrapes(ServerLevel level, @Nullable ServerPlayer p) {
-        if (since <= 8 && p != null) face(p.position(), 16);
+        if (since <= 8 && p != null) face(p.position(), 23);
         if (since == 8) {
             from = position();
-            aim = keepsIn(from.add(way().scale(10)), 11);
-            if (aim.distanceTo(from) < 5) {
+            aim = keepsIn(from.add(way().scale(14)), WALKS);
+            if (aim.distanceTo(from) < 7) {
                 // It's got its back to the edge of it, so it goes across.
-                aim = home.add(home.subtract(from).multiply(1, 0, 1).normalize().scale(5));
+                aim = home.add(home.subtract(from).multiply(1, 0, 1).normalize().scale(7));
                 turn(Zone.yaw(aim.subtract(from)));
             }
             mark(level, Zone.lane(from, aim, 3.4), SCRAPE - 8);
@@ -580,10 +610,11 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     private void splits(ServerLevel level) {
         if (since == 1) {
             sound(SoundEvents.GENERIC_EXPLODE.value(), 3, 0.4f);
-            goes(keepsIn(position(), 9));
-            face(home, 360);
+            from = position();
             for (Rift r : rifts) r.shown.state(2);
         }
+        goes(from.lerp(keepsIn(from, 13), Math.min(1, since / 20.0)));
+        face(home, 8);
         if (since % 8 == 0) sound(SoundEvents.DEEPSLATE_BREAK, 4, 0.3f + since * 0.004f);
         Blows.ripple(level, home.add(0, 0.1, 0), since % 20 * 0.6, 0.3);
         if (since == 30) {
@@ -616,31 +647,38 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
                 Vec3 off = at.subtract(home).multiply(1, 0, 1);
                 double g = off.length() < 0.5 ? 0 : Math.atan2(off.z, off.x);
                 side = p != null && Mth.wrapDegrees(Math.toDegrees(Math.atan2(p.getZ() - home.z, p.getX() - home.x) - g)) < 0 ? -1 : 1;
-                ballFrom = home.add(Math.cos(g) * 9.8, 0, Math.sin(g) * 9.8);
+                ballFrom = home.add(Math.cos(g) * 14, 0, Math.sin(g) * 14);
                 around = g;
                 for (int k = 0; k < 6; k++) mark(level, Zone.lane(rim(k / 6.0), rim((k + 1) / 6.0), 3), SET);
             } else {
                 ballFrom = at;
                 // Right across, to the far edge.
                 double far = 0;
-                while (far < 24 && at.add(way.scale(far + 0.5)).subtract(home).horizontalDistance() < 10.6) far += 0.5;
+                while (far < 32 && at.add(way.scale(far + 0.5)).subtract(home).horizontalDistance() < EMBER) far += 0.5;
                 ballTo = at.add(way.scale(Math.max(4, far)));
-                ballTo = keepsIn(ballTo, 10.6);
+                ballTo = keepsIn(ballTo, EMBER);
                 mark(level, Zone.lane(ballFrom, ballTo, 3), SET);
             }
             from = position();
             sound(SoundEvents.BLASTFURNACE_FIRE_CRACKLE, 4, 0.5f);
         }
         Vec3 way = (rim ? rim(0.15).subtract(ballFrom) : ballTo.subtract(ballFrom)).multiply(1, 0, 1).normalize();
-        double t = Mth.clamp(since / 14.0, 0, 1);
-        if (rim) ball(ember.position().lerp(ballFrom, 0.3));
-        goes(from.lerp(ember.position().subtract(way.scale(4)), t));
+        if (rim) ball(ember.position().lerp(ballFrom, 0.2));
+        goes(round(from, ember.position().subtract(way.scale(4)), Mth.clamp((since - 1) / 20.0, 0, 1)));
         // Its hind feet are on it, so it goes backwards.
-        turn(Zone.yaw(way.scale(-1)), 16);
+        turn(Zone.yaw(way.scale(-1)), 11);
         if (since >= SET) {
             again();
             act(Act.ROLLS);
         }
+    }
+
+    /** From one side of the ember to another, round it and not through it. */
+    private Vec3 round(Vec3 a, Vec3 b, double t) {
+        t = t * t * (3 - 2 * t);
+        Vec3 o = ember.position(), p = a.subtract(o), q = b.subtract(o);
+        double g = Math.atan2(p.z, p.x), by = Mth.wrapDegrees(Math.toDegrees(Math.atan2(q.z, q.x) - g)) * Mth.DEG_TO_RAD, far = Mth.lerp(t, p.horizontalDistance(), q.horizontalDistance());
+        return o.add(Math.cos(g + by * t) * far, 0, Math.sin(g + by * t) * far);
     }
 
     private double around;
@@ -648,7 +686,7 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
 
     private Vec3 rim(double t) {
         double g = around + side * t * Math.PI * 2 / 3;
-        return home.add(Math.cos(g) * 9.8, 0, Math.sin(g) * 9.8);
+        return home.add(Math.cos(g) * 14, 0, Math.sin(g) * 14);
     }
 
     private void rolls(ServerLevel level) {
@@ -670,14 +708,14 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
 
     private void runsFor(ServerLevel level) {
         if (since <= RUN) {
-            if (since < RUN - 14) light = brightest(level);
+            if (since < RUN - 14 && since % 10 == 1) light = brightest(level);
             if (since == 1) from = position();
-            goes(from.lerp(ember.position().subtract(towards().scale(3)), Mth.clamp(since / 30.0, 0, 1)));
+            goes(round(from, ember.position().subtract(towards().scale(3.6)), Mth.clamp((since - 1) / (double) (RUN - DANCE + 10), 0, 1)));
             if (since % 10 == 1) sound(SoundEvents.SILVERFISH_STEP, 3, 0.7f);
-            if (since > 26) turn(Zone.yaw(towards()), 18);
+            turn(Zone.yaw(towards()), 9);
             if (since == RUN - 14) {
                 ballFrom = ember.position();
-                ballTo = home.add(towards().scale(10.6));
+                ballTo = home.add(towards().scale(EMBER));
                 if (ballTo.distanceTo(ballFrom) < 3) ballFrom = keepsIn(home, 1);
                 mark(level, Zone.lane(ballFrom, ballTo, 5), 14);
             }
