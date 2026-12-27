@@ -348,15 +348,7 @@ final class BinahSights {
     static void cradle(Kit k) {
         k.disc(0, 0, 3.6, 0, BRICK).box(-2, 1, -1, 1, 1, 2, "purple_carpet");
         Model m = new Model(k, 0, 1.2, 0, 28, 0, 9, 1);
-        m.box(0, 0.75, 0, 1.9, 0.2, 3.6, WOOD);
-        for (int side = -1; side <= 1; side += 2) {
-            m.box(side * 1.1, 1.4, 0, 0.18, 1.5, 3.6, 0, 0, side * 14, WOOD);
-            // What it rocks on.
-            m.line(0.26, 0.26, LOG, -1.5, 0.4, side * 1.4, -0.8, 0.1, side * 1.4, 0, 0, side * 1.4, 0.8, 0.1, side * 1.4, 1.5, 0.4, side * 1.4).rod(side * 0.8, 0.1, 1.4, side * 0.8, 0.8, 1.4, 0.2, LOG).rod(side * 0.8, 0.1, -1.4, side * 0.8, 0.8, -1.4, 0.2, LOG);
-        }
-        m.box(0, 1.5, 1.8, 2.2, 1.6, 0.18, WOOD).box(0, 2, -1.8, 2.4, 2.6, 0.18, WOOD);
-        for (int j = -1; j <= 1; j++) m.box(j * 0.95, 3.25 - Math.abs(j) * 0.3, -1.1, 1, 0.18, 1.6, 0, 0, j * 30, WOOD);
-        m.box(0, 1.2, 0.3, 1.8, 0.7, 2.7, WHITE).box(0, 1.62, 0.6, 2, 0.2, 2.1, "purple_wool").box(0, 1.7, -1.1, 1.3, 0.5, 0.8, WHITE);
+        Model.cradle(m, WOOD, LOG, "purple_wool");
         k.set(3, 1, 0, "ebonwood_stairs[facing=east]").set(-3, 1, 1, LAMP).set(0, 4, 2, GLOW);
     }
 

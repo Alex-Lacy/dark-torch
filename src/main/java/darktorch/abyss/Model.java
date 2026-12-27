@@ -168,4 +168,58 @@ final class Model {
         m.box(0, 0.2, 0, 0.36, 0.4, 0.28, robe).box(0, 0.05, 0, 0.42, 0.1, 0.34, robe).box(0, 0.55, 0, 0.3, 0.34, 0.2, robe).box(0, 0.7, 0, 0.36, 0.08, 0.2, robe).box(0, 0.84, 0.01, 0.15, 0.17, 0.15, skin);
         m.box(0, 0.86, -0.04, 0.21, 0.22, 0.14, hood).box(0, 0.95, 0.01, 0.2, 0.05, 0.2, hood).box(-0.09, 0.84, 0.02, 0.03, 0.2, 0.15, hood).box(0.09, 0.84, 0.02, 0.03, 0.2, 0.15, hood);
     }
+
+    /** A cradle on rockers, three measures and a half long, with its hood at the back. */
+    static void cradle(Model m, String wood, String log, String blanket) {
+        m.box(0, 0.75, 0, 1.9, 0.2, 3.6, wood);
+        for (int side = -1; side <= 1; side += 2) m.box(side * 1.1, 1.4, 0, 0.18, 1.5, 3.6, 0, 0, side * 14, wood).line(0.26, 0.26, log, -1.5, 0.4, side * 1.4, -0.8, 0.1, side * 1.4, 0, 0, side * 1.4, 0.8, 0.1, side * 1.4, 1.5, 0.4, side * 1.4).rod(side * 0.8, 0.1, 1.4, side * 0.8, 0.8, 1.4, 0.2, log).rod(side * 0.8, 0.1, -1.4, side * 0.8, 0.8, -1.4, 0.2, log);
+        m.box(0, 1.5, 1.8, 2.2, 1.6, 0.18, wood).box(0, 2, -1.8, 2.4, 2.6, 0.18, wood);
+        for (int j = -1; j <= 1; j++) m.box(j * 0.95, 3.25 - Math.abs(j) * 0.3, -1.1, 1, 0.18, 1.6, 0, 0, j * 30, wood);
+        m.box(0, 1.2, 0.3, 1.8, 0.7, 2.7, "white_wool").box(0, 1.62, 0.6, 2, 0.2, 2.1, blanket).box(0, 1.7, -1.1, 1.3, 0.5, 0.8, "white_wool");
+    }
+
+    /** A long coat on a peg, two measures and a half wide, its collar at the top and its back to the wall. */
+    static void coat(Model m, String cloth, String trim, String button) {
+        m.box(0, -0.12, 0, 2.3, 0.3, 0.7, cloth).box(0, 0.08, 0, 1, 0.34, 0.6, trim).box(0, -1.4, 0, 1.9, 2.4, 0.6, cloth);
+        for (int side = -1; side <= 1; side += 2) m.box(side * 0.56, -3.1, 0, 1.2, 1.7, 0.66, 0, 0, side * -7, cloth).rod(side * 1.1, -0.2, 0, side * 1.6, -2.4, 0.16, 0.6, cloth).rod(side * 1.52, -2.1, 0.14, side * 1.62, -2.6, 0.18, 0.7, trim).box(side * 0.24, -0.7, 0.32, 0.34, 1.1, 0.06, 0, 0, side * 14, trim);
+        for (int j = 0; j < 4; j++) m.globe(0, -1.3 - j * 0.55, 0.32, 0.17, button);
+        m.box(0, -2.1, 0, 2, 0.24, 0.7, trim);
+    }
+
+    /** A balance: a post, a beam that tips by so many degrees, and two pans on chains, four measures and a half from end to end. The pans' insides are at the places it gives back: x and y of the left one, then of the right. */
+    static double[] scales(Model m, double tall, double tip, String post, String metal) {
+        double c = Math.cos(Math.toRadians(tip)) * 2.6, s = Math.sin(Math.toRadians(tip)) * 2.6;
+        m.rod(0, 0, 0, 0, tall, 0, 0.4, post).box(0, 0.2, 0, 1.6, 0.4, 1.6, post).box(0, 0.5, 0, 1, 0.3, 1, metal).globe(0, tall + 0.3, 0, 0.6, metal).rod(-c, tall + s, 0, c, tall - s, 0, 0.26, metal);
+        double[] out = new double[4];
+        for (int side = -1; side <= 1; side += 2) {
+            double x = side * c, y = tall - side * s;
+            for (int j = 0; j < 3; j++) m.rod(x, y, 0, x + Math.cos(j * 2.094 + 0.5) * 0.95, y - 2, Math.sin(j * 2.094 + 0.5) * 0.95, 0.07, metal);
+            for (int q = 0; q < 2; q++) m.box(x, y - 2.1, 0, 1.75, 0.12 - q * 0.004, 1.75, q * 45, 0, 0, metal);
+            m.hoop(x, y - 2, 0, 1.05, 0, 360, 10, 0.12, 0.24, metal);
+            out[side + 1] = x;
+            out[side + 2] = y - 2.03;
+        }
+        return out;
+    }
+
+    /** A sword a measure long, standing on its point with its flat to you. */
+    static void sword(Model m, String blade, String guard, String grip) {
+        m.box(0, 0.4, 0, 0.085, 0.62, 0.025, blade).box(0, 0.4, 0, 0.03, 0.6, 0.036, "light_gray_concrete").box(0, 0.085, 0, 0.06, 0.06, 0.024, 0, 0, 45, blade).box(0, 0.73, 0, 0.36, 0.05, 0.07, guard).box(-0.18, 0.71, 0, 0.05, 0.09, 0.075, guard).box(0.18, 0.71, 0, 0.05, 0.09, 0.075, guard)
+                .box(0, 0.85, 0, 0.05, 0.2, 0.05, grip).globe(0, 0.97, 0, 0.09, guard);
+    }
+
+    /** Chain links in a row through places, as thick as wire: every other one is turned. {@code odd} is the block of link number {@code at}, if there is one. */
+    static void chain(Model m, double size, String metal, String odd, int at, double... p) {
+        int n = p.length / 3 - 1, k = 0;
+        for (int j = 0; j < n; j++) {
+            double dx = p[j * 3 + 3] - p[j * 3], dy = p[j * 3 + 4] - p[j * 3 + 1], dz = p[j * 3 + 5] - p[j * 3 + 2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            int links = Math.max(1, (int) Math.round(len / (size * 1.45)));
+            for (int l = 0; l < links; l++, k++) {
+                double t = (l + 0.5) / links, pitch = Math.toDegrees(Math.acos(dy / len)), yaw = Math.toDegrees(Math.atan2(dx, dz));
+                Model q = m.part(p[j * 3] + dx * t, p[j * 3 + 1] + dy * t, p[j * 3 + 2] + dz * t, yaw, pitch, 0, size).part(0, 0, 0, k % 2 * 90, 0, 0, 1);
+                String of = k == at && odd != null ? odd : metal;
+                q.box(-0.38, 0, 0, 0.24, 1.5, 0.24, of).box(0.38, 0, 0, 0.24, 1.5, 0.24, of).box(0, 0.88, 0, 0.8, 0.26, 0.24, of).box(0, -0.88, 0, 0.8, 0.26, 0.24, of);
+            }
+        }
+    }
 }
