@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/relic/unspent_charge_top",
+  "bottom": "darktorch:block/relic/unspent_charge_bottom",
+  "side": "darktorch:block/relic/unspent_charge_side"
+ }
+}
