@@ -23,7 +23,7 @@ final class ProxyBody {
                 s.more[2] = s.is(Act.LADEN) ? 1 : 0;
                 // Its crust goes as its health does, and there's none of it left some way before the end.
                 s.more[3] = Math.clamp((1 - e.getHealth() / e.getMaxHealth()) / 0.7f, 0, 1);
-                s.lightCoords = DragonBody.lit(s.lightCoords, 9);
+                s.lightCoords = DragonBody.lit(s.lightCoords, 12);
             }).skins(DistantProxyLayer::skin).layer(DistantProxyLayer::new);
 
     static void prop(Rig r, FightRenderers.PropState s) {
@@ -33,8 +33,8 @@ final class ProxyBody {
         }
         // It comes from the hand it's held out in: his right is level, and his left points down.
         boolean down = s.count < 0, bites = (s.state & 1024) != 0;
-        double run = (s.state & 1023) / 8.0, high = down ? 0.35 : 1.4, w = bites ? 0.07 : 0.025;
-        r.bright(true).turn(-s.bossYaw - (down ? -90 : 90)).tint(bites ? 0xFFE6E9EE : 0x90A8ACB4);
+        double run = (s.state & 1023) / 8.0, high = down ? 0.35 : 1.4, w = bites ? 0.07 : 0.035;
+        r.bright(true).turn(-s.bossYaw - (down ? -90 : 90)).tint(bites ? 0xFFE6E9EE : 0xE0D4DCEA);
         if (down) r.push().move(0, 0.9, 0.55).nod(33).box(GLOW, -w, -w, 0, w, w, 1).pop();
         r.box(GLOW, -w, high - w, down ? 1.35 : 0.7, w, high + w, run);
         if (bites) r.tint(0x38C8CCD4).box(GLOW, -w * 3, high - w * 3, down ? 1.35 : 0.7, w * 3, high + w * 3, run);

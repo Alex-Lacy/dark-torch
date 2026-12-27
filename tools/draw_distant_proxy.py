@@ -13,7 +13,7 @@ HAIR = ["07060f", "100e1e", "1b1830", "2a2648"]
 SHIRT = ["06222e", "0b3644", "124f5e", "1e6f7c"]
 TROUSERS = ["0e0b30", "17134a", "221d66", "332d86"]
 SHOES = ["14161e", "20242f", "303644", "465062"]
-PLAIN = ["2c2e33", "3a3c42", "45484e", "54575e"]
+PLAIN = ["3a3c42", "4d5057", "5b5f67", "71757e"]
 STAGES = 4
 skin, glow = Image.new("RGBA", (64, 64)), Image.new("RGBA", (64, 64))
 # Where there's crust when it's whole, and at which point each piece of it has gone, or taken colour.

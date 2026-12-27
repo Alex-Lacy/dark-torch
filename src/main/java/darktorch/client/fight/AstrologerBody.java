@@ -85,13 +85,13 @@ final class AstrologerBody {
                 r.plain();
             }
             case "studs" -> {
-                // Three pins to a house. They lean to whatever's heavy, or away from it.
+                // Three iron pins to a house: gold ones look like candles, and a light on the chart means something here. They lean to whatever's heavy, or away from it.
                 double lean = (s.state - 128) / 100.0;
                 if (s.tied == null || s.state == 0) return;
                 for (int k = 0; k < 36; k++) {
                     double g = Math.toRadians(k / 3 * 30 + 15), out = 5.5 + 3.4 * (k % 3), x = Math.cos(g) * out, z = Math.sin(g) * out, dx = s.tied.x - x, dz = s.tied.z - z;
                     float by = (float) (lean * 62 + 2.5 * lean * Mth.sin(s.age * 0.9f + k * 2));
-                    r.push().move(x, 0, z).turn((float) Math.toDegrees(Math.atan2(dx, dz))).nod(by).box(TRIM, -0.05, 0, -0.05, 0.05, 0.5, 0.05).box(TRIM, -0.1, 0.5, -0.1, 0.1, 0.68, 0.1).pop();
+                    r.push().move(x, 0, z).turn((float) Math.toDegrees(Math.atan2(dx, dz))).nod(by).box("polished_blackstone", -0.04, 0, -0.04, 0.04, 0.5, 0.04).box("iron_block", -0.09, 0.5, -0.09, 0.09, 0.6, 0.09).pop();
                 }
             }
             case "bar" -> {
@@ -118,7 +118,10 @@ final class AstrologerBody {
     private static void gem(Rig r, double w, float age, int colour) {
         double y = Math.max(0.4, w / 2);
         r.bright(true).tint(colour).push().move(0, y, 0).turn(age * 2).round(GLOW, w * 0.62, w * 0.62, w * 0.62).turn(45).round(GLOW, w * 0.62, w * 0.62, w * 0.62).nod(45).round(GLOW, w * 0.55, w * 0.55, w * 0.55).pop();
-        r.tint(colour & 0xFFFFFF | 0x48000000).push().move(0, y, 0).turn(-age).round(GLOW, w * 1.35, w * 1.35, w * 1.35).pop().plain();
+        // Rays, not a halo: a pale box round it only looks like a box.
+        double far = w * (0.78 + 0.05 * Mth.sin(age * 0.17f)), thin = w * 0.022;
+        r.tint(colour).push().move(0, y, 0).turn(-age).nod(20);
+        r.box(GLOW, -far, -thin, -thin, far, thin, thin).box(GLOW, -thin, -far, -thin, thin, far, thin).box(GLOW, -thin, -thin, -far, thin, thin, far).pop().plain();
     }
 
     private static void star(Rig r, FightRenderers.PropState s) {
@@ -131,7 +134,8 @@ final class AstrologerBody {
         if (is == 2) r.push().move(0, 0.4, 0).round(BURNT, 0.4, 0.4, 0.4).pop();
         else {
             float beat = is == 3 ? 1.35f : is == 1 ? 0.8f : 1 + 0.06f * Mth.sin(s.age * 0.13f + (float) up);
-            gem(r, 0.95 * beat, s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8);
+            gem(r, 0.66 * beat, s.age, is == 1 || is == 4 ? 0xFFB4A888 : is == 3 ? 0xFFFFFFFF : 0xFFFFEFB8);
+            r.push().move(0, 0.41, 0).turn(45).box("glass", -0.36, -0.45, -0.36, 0.36, 0.45, 0.36).pop();
             // Its stud in the chart, right under it.
             if (up > 1) {
                 int a = is == 3 ? 230 : is == 1 ? 200 : 120;
@@ -163,7 +167,7 @@ final class AstrologerBody {
             if (a.position().subtract(eye).horizontalDistance() > 17) continue;
             float far = Math.max(7, 24 - a.dark());
             event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), far + 8));
-            event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.75f));
+            event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.755f));
             return;
         }
     }
