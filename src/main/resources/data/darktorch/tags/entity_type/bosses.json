@@ -58,6 +58,7 @@
     "darktorch:concordancer",
     "darktorch:lilith",
     "darktorch:face_of_the_deep",
-    "darktorch:watcher"
+    "darktorch:watcher",
+    "darktorch:distant_proxy"
   ]
 }

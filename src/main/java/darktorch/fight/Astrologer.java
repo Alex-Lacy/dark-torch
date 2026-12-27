@@ -46,10 +46,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Astrologer (chokmah-fights.md section 1). He draws figures in a sky he hung himself, and they fall. Once one has fallen its stars hang low
- * for a while, and one of them can be put out for good. He's blind, and only finds that out when he reaches for it.
+ * for a while, and one of them can be put out for good. He's blind, and only finds that out when he reaches for it. Near the end they come
+ * loose; and when he dies, what was in him gets up (see {@link DistantProxy}) and he's left lying there until it takes him too.
  */
 public class Astrologer extends Fight<Astrologer.Act> {
-    public enum Act { STANDS, WAKES, RESTS, TURNS, DRAWS, LOST, RODS, HANDS, SOUNDS, LOOSENS, PULLS, JOINS, SIGNS, FEELS, ENDS }
+    public enum Act { STANDS, WAKES, RESTS, TURNS, DRAWS, LOST, RODS, HANDS, SOUNDS, LOOSENS, PULLS, JOINS, SIGNS, FEELS, FALLS, LIES }
 
     /** Its figures, and which of his eighteen stars are in each. */
     public enum Figure {
@@ -67,7 +68,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
         }
     }
 
-    public static final int STARS = 18, WAKE = 70, GRIND = 30, TURN = 46, HANG = 16, LOSS = 80, ROD = 16, HAND = 20, SOUND = 40, LOOSEN = 60, PULL = 24, JOIN = 46, FEEL = 24, END = 140, SONS = 14;
+    public static final int STARS = 18, WAKE = 70, GRIND = 30, TURN = 46, HANG = 16, LOSS = 80, ROD = 16, HAND = 20, SOUND = 40, LOOSEN = 60, PULL = 24, JOIN = 46, FEEL = 24, FOLDS = 60, FALL = 90, SONS = 14;
     static final double WIDE = 16.5;
 
     /** Lit, hanging low, out, being drawn, or lying where it fell. */
@@ -80,6 +81,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
             {285, 6}, {270, 8.4}, {286, 11.2}, {299, 9.6}, {304, 6.8}, {314, 9}, {293, 8.3}};
 
     private static final EntityDataAccessor<Integer> SEEN = SynchedEntityData.defineId(Astrologer.class, EntityDataSerializers.INT), WAY = SynchedEntityData.defineId(Astrologer.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> TAKEN = SynchedEntityData.defineId(Astrologer.class, EntityDataSerializers.FLOAT);
 
     private record Drop(Zone where, double hearts, int at, String what, boolean feet) {}
 
@@ -96,7 +98,8 @@ public class Astrologer extends Fight<Astrologer.Act> {
     private final Map<UUID, Prop> brows = new HashMap<>();
     private final Set<Figure> found = new HashSet<>(), known = new HashSet<>();
     private final Prop[] houses = new Prop[12];
-    private @Nullable Prop cup;
+    private @Nullable Prop cup, studs;
+    private @Nullable DistantProxy heir;
     private Figure figure = Figure.BELT, last = Figure.SEVEN;
     private int lowUntil, wallsUntil, empty, watched, rodRest, handRest, sameTwice, beltSwings = -1, pulled = -1, stuckAt;
     private double sky, turnBy, wide, before = 1, beltAt;
@@ -112,7 +115,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(SEEN, 0).define(WAY, 0);
+        builder.define(SEEN, 0).define(WAY, 0).define(TAKEN, 0f);
     }
 
     @Override
@@ -122,7 +125,17 @@ public class Astrologer extends Fight<Astrologer.Act> {
 
     @Override
     protected int music() {
-        return act() == Act.STANDS || act() == Act.LOOSENS || act() == Act.ENDS ? MusicDirector.SILENT : 1 + form();
+        return act() == Act.STANDS || act() == Act.LOOSENS || act() == Act.FALLS || act() == Act.LIES ? MusicDirector.SILENT : 1 + form();
+    }
+
+    @Override
+    protected boolean barred() {
+        return act() != Act.LIES;
+    }
+
+    @Override
+    protected float shown() {
+        return act() == Act.FALLS ? 0 : left();
     }
 
     @Override
@@ -148,6 +161,15 @@ public class Astrologer extends Fight<Astrologer.Act> {
     /** Whether it's the sort of Belt that swings. */
     public boolean swings() {
         return (entityData.get(WAY) & 4) != 0;
+    }
+
+    /** How much of him what came out of him has taken, from 0 to 1. */
+    public float taken() {
+        return entityData.get(TAKEN);
+    }
+
+    public @Nullable DistantProxy heir() {
+        return heir;
     }
 
     public boolean lit() {
@@ -264,6 +286,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
     private static final double UP = 1.9;
 
     private void hangs(ServerLevel level) {
+        if (act() == Act.LIES) return;
         for (int i = 0; i < STARS; i++) {
             if (stars[i] == null) {
                 angle[i] = SKY[i][0];
@@ -272,7 +295,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
                 drift[i] = (i % 2 == 0 ? 1 : -1) * (0.18 + 0.05 * (i * 7 % 5));
                 stars[i] = Prop.put(level, this, "star", stud(i).add(0, height[i], 0), 0, 0.9, 0.9);
             }
-            if (form() == 1 && !dead[i] && !isLow[i] && act() != Act.LOOSENS) {
+            if (form() == 1 && !dead[i] && !isLow[i] && act() != Act.LOOSENS && act() != Act.FALLS) {
                 // They go where they like now, all of them slowly and none of them together.
                 angle[i] += drift[i] * 6 / Math.max(4, out[i]);
                 out[i] = Mth.clamp(out[i] + Math.sin(tickCount * 0.011 + i * 2.1) * 0.03, 1, 13.5);
@@ -377,13 +400,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
 
     /** Anything with a real fire in it will do for the cup. */
     private void lights(ServerLevel level, ServerPlayer by, ItemStack in) {
-        boolean free = by.hasInfiniteMaterials();
-        if (in.is(Items.LAVA_BUCKET)) {
-            if (!free) by.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
-        } else if (in.is(Items.FIRE_CHARGE)) in.consume(1, by);
-        else if (in.is(Items.FLINT_AND_STEEL)) in.hurtAndBreak(1, by, InteractionHand.MAIN_HAND);
-        else if (in.is(Relics.CAUGHT_STAR.get()) && in.getOrDefault(Relics.CHARGES, 0) > 0) in.set(Relics.CHARGES, in.getOrDefault(Relics.CHARGES, 0) - (free ? 0 : 1));
-        else {
+        if (!fire(by, in)) {
             by.sendSystemMessage(Component.translatable("message.darktorch.astrologer.cup"), true);
             return;
         }
@@ -391,6 +408,18 @@ public class Astrologer extends Fight<Astrologer.Act> {
         level.playSound(null, cup.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 2, 0.8f);
         join(by);
         begins(level);
+    }
+
+    /** Uses up whatever fire they have in their hand, if it's one that would do. */
+    static boolean fire(ServerPlayer by, ItemStack in) {
+        boolean free = by.hasInfiniteMaterials();
+        if (in.is(Items.LAVA_BUCKET)) {
+            if (!free) by.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+        } else if (in.is(Items.FIRE_CHARGE)) in.consume(1, by);
+        else if (in.is(Items.FLINT_AND_STEEL)) in.hurtAndBreak(1, by, InteractionHand.MAIN_HAND);
+        else if (in.is(Relics.CAUGHT_STAR.get()) && in.getOrDefault(Relics.CHARGES, 0) > 0) in.set(Relics.CHARGES, in.getOrDefault(Relics.CHARGES, 0) - (free ? 0 : 1));
+        else return false;
+        return true;
     }
 
     @Override
@@ -406,7 +435,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean out = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (!out && (act() == Act.STANDS || act() == Act.WAKES || act() == Act.LOOSENS || act() == Act.ENDS)) return false;
+        if (!out && (act() == Act.STANDS || act() == Act.WAKES || act() == Act.LOOSENS || act() == Act.FALLS || act() == Act.LIES)) return false;
         // The doorway burns whatever's shot in through it.
         if (!out && source.getEntity() instanceof ServerPlayer p && !in(p)) return false;
         boolean took = super.hurtServer(level, source, amount);
@@ -419,11 +448,21 @@ public class Astrologer extends Fight<Astrologer.Act> {
 
     @Override
     protected float floor() {
-        return form() == 0 ? 0.5f : act() == Act.ENDS ? 0 : 0.002f;
+        return form() == 0 ? (float) number("loose_at", 0.25) : 0.002f;
+    }
+
+    /** There's nothing left of him to hit, and what's come out of him stands where he is. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && act() != Act.LIES;
     }
 
     @Override
     protected void fight(ServerLevel level) {
+        if (act() == Act.LIES) {
+            lies(level);
+            return;
+        }
         setPos(home);
         setDeltaMovement(Vec3.ZERO);
         if (cup == null) cup = Prop.put(level, this, "cup", home.add(4.5, 0, 12), 0, 0.9, 1.3);
@@ -435,7 +474,8 @@ public class Astrologer extends Fight<Astrologer.Act> {
         }
         for (ServerPlayer p : level.players()) if (Blows.fair(p) && !joined(p) && in(p)) join(p);
         chart(level);
-        falls(level);
+        leans(level);
+        comesDown(level);
         walls(level);
         brows(level);
         douses(level);
@@ -443,14 +483,14 @@ public class Astrologer extends Fight<Astrologer.Act> {
             shuts = before - left() > 0.05;
             before = left();
         }
-        if (form() == 0 && (left() <= 0.502f || gone() >= 3) && (act() == Act.RESTS || act() == Act.TURNS || act() == Act.LOST)) {
+        if (form() == 0 && (left() <= floor() + 0.002f || gone() >= 3) && (act() == Act.RESTS || act() == Act.TURNS || act() == Act.LOST)) {
             clears(false);
             act(Act.LOOSENS);
             return;
         }
-        if (form() == 1 && left() <= 0.003f && act() != Act.ENDS) {
+        if (form() == 1 && left() <= 0.003f && act() != Act.FALLS) {
             clears(false);
-            act(Act.ENDS);
+            act(Act.FALLS);
             return;
         }
         ServerPlayer p = whom(level);
@@ -501,7 +541,8 @@ public class Astrologer extends Fight<Astrologer.Act> {
                 }
                 if (since >= FEEL + 24) rests(40);
             }
-            case ENDS -> ends(level);
+            case FALLS -> falls(level);
+            case LIES -> {}
         }
     }
 
@@ -773,7 +814,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
         return home.add(Math.cos(a) * r, 0, Math.sin(a) * r);
     }
 
-    private void falls(ServerLevel level) {
+    private void comesDown(ServerLevel level) {
         fallen.removeIf(p -> {
             if (tickCount < p.until) return false;
             p.discard();
@@ -1047,25 +1088,80 @@ public class Astrologer extends Fight<Astrologer.Act> {
 
     // ---- The end ----
 
-    private void ends(ServerLevel level) {
-        int best = IntStream.range(0, STARS).filter(i -> !dead[i]).boxed().min(Comparator.comparingDouble(i -> out[i])).orElse(0);
-        if (since < 60) face(stars[best].position(), 5);
-        if (since == 1) sound(SoundEvents.BEACON_DEACTIVATE, 2, 0.6f);
-        if (since % 20 == 10) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 3, 0.5f + since * 0.004f);
-        if (since > 60 && since % 10 == 0) sound(SoundEvents.DEEPSLATE_PLACE, 2, 0.6f);
-        if (since < END) return;
-        // The ones nobody put out stay lit.
-        for (int i = 0; i < STARS; i++) if (!dead[i]) {
-            BlockPos q = BlockPos.containing(stud(i).add(0, dome(out[i]) - UP, 0));
-            if (level.getBlockState(q).isAir()) level.setBlock(q, Blocks.SEA_LANTERN.defaultBlockState(), 2);
+    /** The studs of his chart, once something's wrong: they lean to whatever's heavy. See {@link DistantProxy}. */
+    private void leans(ServerLevel level) {
+        if (form() == 0) return;
+        if (studs == null) studs = Prop.put(level, this, "studs", home.add(0, 0.02, 0), 0, 0.02, 0.02);
+        studs.ties(this);
+        double lean = act() == Act.FALLS ? 0.3 + 0.7 * Math.clamp((since - 15) / 45.0, 0, 1) : 0.3 * (1 - left() / Math.max(0.01, number("loose_at", 0.25)));
+        int to = 128 + (int) Math.round(100 * Math.max(0, lean));
+        if (studs.state() != to) studs.state(to);
+    }
+
+    /** He reaches for one, and his arm stops, and so do they. Then something pulls him over backward and he folds the wrong way. */
+    private void falls(ServerLevel level) {
+        if (since == 1) {
+            sound(SoundEvents.BEACON_DEACTIVATE, 3, 0.5f);
+            sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 3, 0.5f);
         }
-        BlockPos o = BlockPos.containing(home);
-        level.setBlock(o, of("sagestone_pillar").defaultBlockState(), 3);
-        level.setBlock(o.above(), of("sagestone_pillar").defaultBlockState(), 3);
-        level.setBlock(o.above(2), of("chiseled_sagestone").defaultBlockState(), 3);
-        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, of("sagestone").defaultBlockState()), getX(), getY() + 1.6, getZ(), 60, 0.5, 1, 0.5, 0.1);
-        spills(level, "chokmah_observatory", home.add(0, 0.5, 2.5), 2);
-        kill(level);
+        if (since == 26 || since == 34 || since == 41 || since == 47) sound(SoundEvents.BONE_BLOCK_BREAK, 4, 0.5f + since * 0.004f);
+        if (since == FOLDS) {
+            sound(SoundEvents.ANVIL_LAND, 3, 0.5f);
+            sound(SoundEvents.WARDEN_HEARTBEAT, 4, 0.5f);
+            Blows.ripple(level, position(), 6, 0.6);
+        }
+        if (since < FALL) return;
+        // Out of his face, which is behind him now.
+        Vec3 at = home.add(way().scale(-number("face", 2)));
+        heir = DistantProxy.from(level, this, at, getYRot(), stars, dead, cup);
+        Arrays.fill(stars, null);
+        cup = null;
+        clears(false);
+        for (int k = 0; k < 12; k++) {
+            if (houses[k] != null) houses[k].discard();
+            houses[k] = null;
+        }
+        if (studs != null) studs.discard();
+        studs = null;
+        brows.values().forEach(Entity::discard);
+        brows.clear();
+        wears.clear();
+        form(2);
+        act(Act.LIES);
+    }
+
+    /** What's left of him. He keeps the hall as it is, and minds whether anybody's still in it. */
+    private void lies(ServerLevel level) {
+        if (heir == null || heir.isRemoved()) {
+            alone(level);
+            return;
+        }
+        for (ServerPlayer p : level.players()) if (Blows.fair(p) && !joined(p) && in(p)) join(p);
+        entityData.set(SEEN, heir.gloom());
+        if (taken() > 0 && taken() < 1) entityData.set(TAKEN, Math.min(1, taken() + 0.08f));
+        if (taken() >= 1 && !isInvisible()) {
+            setInvisible(true);
+            sound(SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.5f);
+        }
+    }
+
+    /** The tide has him. Returns whether he went in this time. */
+    boolean slides(Vec3 to, double fast) {
+        if (taken() >= 1) return false;
+        Vec3 left = to.subtract(position()).multiply(1, 0, 1);
+        setPos(position().add(left.length() < fast ? left : left.normalize().scale(fast)));
+        if (left.length() > 1.2 || taken() > 0) return false;
+        entityData.set(TAKEN, 0.08f);
+        return true;
+    }
+
+    /** It's over, both halves of it. */
+    void over(ServerLevel level) {
+        BlockPos hole = BlockPos.containing(heir == null ? home : heir.position());
+        spills(level, "chokmah_observatory", Vec3.atBottomCenterOf(hole).add(0, 0.8, 0), 2);
+        heir = null;
+        beaten(level);
+        discard();
     }
 
     private void clears(boolean all) {
@@ -1076,6 +1172,12 @@ public class Astrologer extends Fight<Astrologer.Act> {
         beltSwings = -1;
         rises();
         if (!all) return;
+        if (heir != null) heir.discard();
+        heir = null;
+        if (studs != null) studs.discard();
+        studs = null;
+        setInvisible(false);
+        entityData.set(TAKEN, 0f);
         brows.values().forEach(Entity::discard);
         brows.clear();
         wears.clear();
@@ -1115,6 +1217,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
 
     @Override
     public void does(String what) {
+        if (act() == Act.LIES) return;
         ServerLevel level = (ServerLevel) level();
         ServerPlayer p = fighters(level).stream().findFirst().orElse(null);
         for (Figure f : Figure.values()) if (f.name().equals(what) && p != null) {
@@ -1174,10 +1277,10 @@ public class Astrologer extends Fight<Astrologer.Act> {
                 on = p == null ? null : p.getUUID();
                 act(Act.HANDS);
             }
-            case "ENDS" -> {
+            case "FALLS" -> {
                 form(1);
                 setHealth(getMaxHealth() * 0.002f);
-                act(Act.ENDS);
+                act(Act.FALLS);
             }
             default -> super.does(what);
         }

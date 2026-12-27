@@ -7,6 +7,7 @@ import static darktorch.gametest.FightGameTests.wound;
 
 import darktorch.fight.Astrologer;
 import darktorch.fight.Astrologer.Act;
+import darktorch.fight.DistantProxy;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Prop;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -154,26 +155,184 @@ final class AstrologerTests {
         });
     }
 
-    /** He can't be left without any, and he ends as a stone, with what's left still lit. */
-    static void ends(GameTestHelper helper) {
+    // ---- What gets up out of him ----
+
+    private interface Then {
+        void at(Astrologer a, DistantProxy b, ServerPlayer p, int t);
+    }
+
+    /** He dies with so many of his stars out, and it stands up. */
+    private static void rises(GameTestHelper helper, int out, Then then) {
+        int[] from = {-1};
+        DistantProxy[] was = {null};
         ring(helper, FightMobs.ASTROLOGER.get(), 19, (a, p, t) -> {
             if (t < 2) return;
             begins(a, p, t);
-            if (t < 200 || a.isAlive()) at(p, way(a, 90, 14));
-            if (t == 5) {
+            if (t == 4) {
                 a.does("LOOSE");
-                for (int i = 0; i < 17; i++) a.loses(i);
+                for (int i = 0; i < out; i++) a.loses(i);
             }
-            if (t == 6) a.does("ENDS");
-            if (a.isAlive()) {
-                check(helper, t < 200, "he should have ended: " + a.act());
+            if (t == 5) a.does("FALLS");
+            var b = a.heir();
+            if (from[0] < 0) {
+                at(p, way(a, 90, 13));
+                check(helper, p.hurtTime == 0, "nobody's hurt while he changes");
+                check(helper, t < 260, "it never stood up: " + a.act());
+                if (b == null) return;
+                was[0] = b;
+                wound(b, p, 50);
+                check(helper, b.act() != DistantProxy.Act.RISES || b.left() == 1, "nor is it");
+                if (b.act() == DistantProxy.Act.RISES) return;
+                from[0] = t;
+            }
+            p.hurtTime = 0;
+            then.at(a, was[0], p, t - from[0]);
+        });
+    }
+
+    private static void breaks(GameTestHelper helper, Prop star, ServerPlayer p) {
+        for (int i = 0; i < 3; i++) star.hurtServer(helper.getLevel(), p.damageSources().playerAttack(p), 9);
+    }
+
+    /** All the stars he had left go round it, lit or dark; one that's struck goes into it, and it's a tenth the worse. And only one at a time. */
+    static void feeds(GameTestHelper helper) {
+        rises(helper, 7, (a, b, p, t) -> {
+            at(p, way(a, 90, 15));
+            if (t == 0) {
+                check(helper, b.lit() == 11 && b.darkStars() == 7, "eleven lit and seven dark: " + b.lit() + ", " + b.darkStars());
+                b.does("STANDS");
+                Prop star = b.near();
+                breaks(helper, star, p);
+                breaks(helper, b.near() == star ? b.kept() : b.near(), p);
+                check(helper, !b.hungry(), "it can't be fed two at once");
+            }
+            if (t != 24) return;
+            check(helper, b.act() == DistantProxy.Act.LADEN, "it should be weighed down by it: " + b.act());
+            check(helper, Math.abs(b.left() - 0.9f) < 0.01 && b.lit() == 10, "by a tenth, and one star the fewer: " + b.left() + ", " + b.lit());
+            float had = b.left();
+            wound(b, p, 30);
+            check(helper, had - b.left() > 0.015, "and a blow counts now: " + (had - b.left()));
+            b.does("STANDS");
+            had = b.left();
+            wound(b, p, 30);
+            check(helper, had - b.left() < 0.004, "but not when it isn't: " + (had - b.left()));
+            done(helper, a, p);
+        });
+    }
+
+    /** Ten of them and not a blow, and it's on its knees; and then the last one ends it. Hardly any left, or all of them, it can be done. */
+    static void starves(GameTestHelper helper) {
+        int[] fed = {0, 0};
+        rises(helper, 14, (a, b, p, t) -> {
+            // Always on the move, so nothing it throws finds them.
+            at(p, way(a, 90 + t * 2, 14));
+            if (t == 0) check(helper, b.lit() == 4 && b.darkStars() == 14, "four left: " + b.lit());
+            if (b.isRemoved()) {
+                check(helper, a.isRemoved(), "and he goes with it");
+                check(helper, fed[0] >= 10, "ten of them: " + fed[0]);
+                var o = net.minecraft.core.BlockPos.containing(a.homeAt()).below();
+                boolean hole = false;
+                for (var q : net.minecraft.core.BlockPos.betweenClosed(o.offset(-16, 0, -16), o.offset(16, 0, 16))) hole |= helper.getLevel().getBlockState(q).is(FightMobs.WEIGHTS_END.get());
+                check(helper, hole, "it leaves a hole");
+                done(helper, a, p);
                 return;
             }
-            var o = net.minecraft.core.BlockPos.containing(a.homeAt());
+            check(helper, t < 1300, "it never ended: " + b.act() + ", " + b.left() + ", lit " + b.lit() + ", fed " + fed[0]);
+            if (b.act() == DistantProxy.Act.KNEELS) {
+                if (++fed[1] == 40) breaks(helper, b.kept(), p);
+                return;
+            }
+            // What it throws and misses with lights again.
+            if (b.near() == null) {
+                if (b.act() == DistantProxy.Act.STANDS || b.act() == DistantProxy.Act.LADEN) b.does("THROWS");
+                return;
+            }
+            if (b.act() == DistantProxy.Act.LADEN) b.does("STANDS");
+            b.does("FEED");
+            fed[0]++;
+        });
+    }
+
+    /** Everything loose goes to it, him first; and whoever stands by a wall stays. What it took it gives back. */
+    static void tide(GameTestHelper helper) {
+        net.minecraft.world.entity.item.ItemEntity[] lost = {null};
+        rises(helper, 3, (a, b, p, t) -> {
+            var level = helper.getLevel();
+            if (t == 0) {
+                b.does("TIDE");
+                b.setPos(a.homeAt());
+                at(p, way(a, 90, 15.4));
+                lost[0] = new net.minecraft.world.entity.item.ItemEntity(level, a.homeAt().x + 5, a.homeAt().y + 0.2, a.homeAt().z - 4, new ItemStack(Items.DIAMOND, 3));
+                lost[0].setNeverPickUp();
+                level.addFreshEntity(lost[0]);
+            }
+            if (t == 80) {
+                check(helper, p.getDeltaMovement().horizontalDistance() < 0.05, "nothing pulls at whoever's by the wall");
+                at(p, way(a, 90, 9));
+            }
+            if (t == 82) {
+                Vec3 to = b.position().subtract(p.position());
+                check(helper, p.getDeltaMovement().horizontalDistance() > 0.1 && p.getDeltaMovement().dot(to) > 0, "it pulls whoever isn't: " + p.getDeltaMovement());
+                at(p, way(a, 90, 15.4));
+            }
+            if (t == 125) {
+                check(helper, a.taken() > 0, "he should have gone into it");
+                check(helper, lost[0].isRemoved(), "and so should what lay there");
+                b.does("EBB");
+            }
+            if (t < 175) return;
             int n = 0;
-            for (var q : net.minecraft.core.BlockPos.betweenClosed(o.offset(-16, 6, -16), o.offset(16, 16, 16))) if (helper.getLevel().getBlockState(q).is(net.minecraft.world.level.block.Blocks.SEA_LANTERN)) n++;
-            check(helper, n == 1, "the last one should stay lit: " + n);
-            check(helper, !helper.getLevel().getBlockState(o.above()).isAir(), "and he should stay too");
+            for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, b.getBoundingBox().inflate(17))) if (i.getItem().is(Items.DIAMOND)) n += i.getItem().getCount();
+            check(helper, n == 3, "and it's given back: " + n);
+            done(helper, a, p);
+        });
+    }
+
+    /** What's thrown goes where they were. If it breaks on stone it lights again. */
+    static void thrown(GameTestHelper helper) {
+        int[] most = {0};
+        rises(helper, 5, (a, b, p, t) -> {
+            if (t < 13) at(p, way(a, 90, 12));
+            else at(p, way(a, 40, 12));
+            if (t == 0) b.does("THROWS");
+            if (t == 70) check(helper, p.getHealth() == p.getMaxHealth(), "they'd gone by then");
+            most[0] = Math.max(most[0], b.lit());
+            if (t < 170) return;
+            check(helper, most[0] == 14, "it should have lit again: " + b.lit() + " lit, " + b.darkStars() + " dark");
+            done(helper, a, p);
+        });
+    }
+
+    /** Three houses go down a step, and come back up. */
+    static void stamps(GameTestHelper helper) {
+        var o = new net.minecraft.core.BlockPos[1];
+        rises(helper, 5, (a, b, p, t) -> {
+            Vec3 at = way(a, 15, 9);
+            if (t == 0) {
+                var m = net.minecraft.core.BlockPos.containing(a.homeAt()).below(2);
+                for (var q : net.minecraft.core.BlockPos.betweenClosed(m.offset(-17, 0, -17), m.offset(17, 0, 17))) helper.getLevel().setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                b.setPos(way(a, 15, 7));
+                b.does("STAMPS");
+                o[0] = net.minecraft.core.BlockPos.containing(at).below();
+            }
+            at(p, t < 32 ? way(a, 200, 9) : t < 40 ? at.add(0, -1, 0) : p.position());
+            if (t == 34) check(helper, helper.getLevel().getBlockState(o[0]).isAir(), "the floor should have gone down");
+            if (t < 34 + 90) return;
+            check(helper, !helper.getLevel().getBlockState(o[0]).isAir(), "and come back");
+            check(helper, p.getY() > a.homeAt().y - 0.1, "with whoever was in it: " + (p.getY() - a.homeAt().y));
+            done(helper, a, p);
+        });
+    }
+
+    /** Everybody goes, and he's whole again, at his lens. */
+    static void leaves(GameTestHelper helper) {
+        rises(helper, 5, (a, b, p, t) -> {
+            if (t == 0) p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            check(helper, t < 700, "he never went back: " + a.act());
+            if (a.act() != Act.STANDS) return;
+            check(helper, b.isRemoved() && a.left() == 1 && a.form() == 0 && a.taken() == 0, "all as it was");
+            if (a.star(0) == null) return;
+            check(helper, a.litStars() == 18, "with all his stars: " + a.litStars());
             done(helper, a, p);
         });
     }

@@ -1,7 +1,7 @@
 """
 Draws the Lesser Proxy of the Distant One: a player's shape in neutron matter. Under everything it is one bright mass, folded the way matter
-folds when it's pressed that hard, in knots, then strands, then sheets, the further down. Over that is an iron crust, which has cracked, and
-which is where a player would have hair, a shirt, trousers and shoes.
+folds when it's pressed that hard, in knots, then strands, then sheets, the further down. Over that is a crust. At first it is whole, one dull
+grey, with no face. Each skin from _1 to _4 has lost more of it, and what's left takes the colours of a player's hair, shirt, trousers and shoes.
 Run from the repository: python3 tools/draw_distant_proxy.py. The boxes are in client/DistantProxyModel.java.
 """
 from pathlib import Path
@@ -13,7 +13,11 @@ HAIR = ["07060f", "100e1e", "1b1830", "2a2648"]
 SHIRT = ["06222e", "0b3644", "124f5e", "1e6f7c"]
 TROUSERS = ["0e0b30", "17134a", "221d66", "332d86"]
 SHOES = ["14161e", "20242f", "303644", "465062"]
+PLAIN = ["3a3c42", "4d5057", "5b5f67", "71757e"]
+STAGES = 4
 skin, glow = Image.new("RGBA", (64, 64)), Image.new("RGBA", (64, 64))
+# Where there's crust when it's whole, and at which point each piece of it has gone, or taken colour.
+whole, goes = {}, {}
 
 
 def put(x, y, c, lit=False):
@@ -58,6 +62,28 @@ def mass(u, v, w, h, d, kind, seed, turn=False):
                     t = [4, 3, 2, 0][(b + (1 if noise(a // 3, 1, seed) > 0.6 else 0)) % 4]
                 if side == "bottom": t = max(0, t - 1)
                 put(x0 + x, y0 + y, MASS[t], True)
+
+
+def smooth(a, b, seed, size=2.6):
+    """Noise in lumps, so the crust goes in pieces."""
+    i, j = int(a // size), int(b // size)
+    f, g = a / size - i, b / size - j
+    f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g)
+    n = lambda x, y: noise(x, y, seed)
+    return (n(i, j) * (1 - f) + n(i + 1, j) * f) * (1 - g) + (n(i, j + 1) * (1 - f) + n(i + 1, j + 1) * f) * g
+
+
+def plain(u, v, w, h, d, seed):
+    for side, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
+        s = starts(w, d)[side]
+        for y in range(fh):
+            for x in range(fw):
+                n = noise(s + x, y, seed + 40)
+                t = 2 if n > 0.8 else 0 if n < 0.12 else 1
+                if side == "top" or y == 0 and side != "bottom": t = 3 if n > 0.3 else 2
+                if side == "bottom": t = 0
+                whole[x0 + x, y0 + y] = PLAIN[t]
+                goes[x0 + x, y0 + y] = min(0.99, max(0.02, 0.5 + 1.25 * (smooth(s + x, y, seed + 60) - 0.5)))
 
 
 def crust(u, v, w, h, d, ramp, covers, seed):
@@ -155,5 +181,15 @@ for (u, v), crack, seed in (((0, 32), [5, 5, 6, 6, 7, 6, 5, 5, 4, 4, 9, 9], 15),
     crust(u, v, 4, 12, 4, TROUSERS, trouser(leg(crack)), seed)
     crust(u, v, 4, 12, 4, SHOES, shoe(leg(crack)), seed)
 
-skin.save(OUT / "distant_proxy.png")
-glow.save(OUT / "distant_proxy_glow.png")
+for box, seed in (((32, 0, 8, 8, 8), 11), ((16, 32, 8, 12, 4), 12), ((40, 32, 4, 12, 4), 13), ((48, 48, 4, 12, 4), 14), ((0, 32, 4, 12, 4), 15), ((0, 48, 4, 12, 4), 16)):
+    plain(*box, seed)
+# Its eyes open one after the other, before the rest of its face is there.
+for x, at in (1, 0.3), (2, 0.3), (5, 0.55), (6, 0.55): goes[40 + x, 8 + 4] = at
+
+for stage in range(STAGES + 1):
+    out, light = skin.copy(), glow.copy()
+    for (x, y), c in whole.items():
+        if stage / STAGES <= goes[x, y]: out.putpixel((x, y), (*bytes.fromhex(c), 255))
+    name = f"distant_proxy_{stage}" if stage else "distant_proxy"
+    out.save(OUT / f"{name}.png")
+    light.save(OUT / f"{name}_glow.png")
