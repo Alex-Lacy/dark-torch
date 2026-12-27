@@ -158,7 +158,12 @@ final class FightGameTests {
         add(event, "astrologer_is_lost_the_first_time", AstrologerTests::lost);
         add(event, "astrologer_sky_rakes_the_arcs", AstrologerTests::rakes);
         add(event, "astrologer_every_gap_has_room", AstrologerTests::gaps);
-        add(event, "astrologer_last_star_stays", AstrologerTests::ends);
+        add(event, "astrologer_heir_is_fed", AstrologerTests::feeds);
+        add(event, "astrologer_heir_ends_on_the_last_star", AstrologerTests::starves);
+        add(event, "astrologer_heir_pulls_everything_loose", AstrologerTests::tide);
+        add(event, "astrologer_heir_throws_where_they_were", AstrologerTests::thrown);
+        add(event, "astrologer_heir_stamps_the_floor_down", AstrologerTests::stamps);
+        add(event, "astrologer_comes_back_whole", AstrologerTests::leaves);
         add(event, "felt_dark_is_smoke_in_lamplight", FeltDarkTests::hood);
         add(event, "felt_dark_puts_a_lamp_out", FeltDarkTests::snuffs);
         add(event, "felt_dark_bends_over_a_covered_lamp", FeltDarkTests::covered);

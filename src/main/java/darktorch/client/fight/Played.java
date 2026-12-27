@@ -66,6 +66,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private @Nullable BiConsumer<Rig, FightState> held;
         private String[] hand = {};
         private boolean glows = true;
+        private final List<Function<Played<T>, RenderLayer<FightState, Body>>> layers = new ArrayList<>();
         private @Nullable Shape over;
         private int overTint;
         private @Nullable Function<FightState, Float> thin;
@@ -193,6 +194,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         Look<T> over(int tint, Shape over) {
             overTint = tint;
             this.over = over;
+            return this;
+        }
+
+        /** Something more that's drawn over it. */
+        Look<T> layer(Function<Played<T>, RenderLayer<FightState, Body>> layer) {
+            layers.add(layer);
             return this;
         }
 
@@ -381,6 +388,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         Identifier glow = DarkTorchMod.id("textures/entity/" + look.skin + "_glow.png");
         if (look.glows) addLayer(NetzachRenderers.glow(this, s -> s.dying >= 0 ? null : glow));
         if (look.over != null) addLayer(new Over(this, new Body(context.bakeLayer(look.layer), look, look.over)));
+        for (var l : look.layers) addLayer(l.apply(this));
     }
 
     private final class Over extends RenderLayer<FightState, Body> {

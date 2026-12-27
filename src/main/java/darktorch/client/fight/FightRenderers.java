@@ -83,6 +83,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.SWALLOWER.get(), SwallowerBody::prop);
         event.registerEntityRenderer(FightMobs.ASTROLOGER.get(), c -> new Played<>(c, AstrologerBody.LOOK));
         PROPS.put(FightMobs.ASTROLOGER.get(), AstrologerBody::prop);
+        event.registerEntityRenderer(FightMobs.DISTANT_PROXY.get(), c -> new Played<>(c, ProxyBody.LOOK));
+        PROPS.put(FightMobs.DISTANT_PROXY.get(), ProxyBody::prop);
         event.registerEntityRenderer(FightMobs.GREAT_BEETLE.get(), c -> new Played<>(c, BeetleBody.LOOK));
         PROPS.put(FightMobs.GREAT_BEETLE.get(), BeetleBody::prop);
         event.registerEntityRenderer(FightMobs.FELT_DARK.get(), FeltBody.Both::new);
