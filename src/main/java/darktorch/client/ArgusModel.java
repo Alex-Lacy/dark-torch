@@ -25,7 +25,7 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(136, 103).addBox(-9F, -6F, -5.5F, 18F, 10F, 11F)
                         .texOffs(8, 0).addBox(-10F, -1F, -6.5F, 20F, 15F, 13F)
                         .texOffs(0, 148).addBox(-9.6F, -3.4F, -6.2F, 19F, 3F, 12F)
-                        .texOffs(138, 163).addBox(-1.5F, -4F, -7F, 3F, 4F, 1F),
+                        .texOffs(354, 163).addBox(-1.5F, -4F, -7F, 3F, 4F, 1F),
                 PartPose.offset(0F, -6F, 0F));
         PartDefinition chest = body.addOrReplaceChild("chest",
                 CubeListBuilder.create()
@@ -49,9 +49,9 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition head = neck.addOrReplaceChild("head",
                 CubeListBuilder.create()
                         .texOffs(74, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F)
-                        .texOffs(54, 163).addBox(-7.8F, -9F, -2F, 1F, 5F, 4F)
-                        .texOffs(64, 163).addBox(6.8F, -9F, -2F, 1F, 5F, 4F)
-                        .texOffs(18, 163).addBox(-5F, -1.4F, -7.6F, 10F, 2F, 8F),
+                        .texOffs(198, 163).addBox(-7.8F, -9F, -2F, 1F, 5F, 4F)
+                        .texOffs(208, 163).addBox(6.8F, -9F, -2F, 1F, 5F, 4F)
+                        .texOffs(106, 163).addBox(-5F, -1.4F, -7.6F, 10F, 2F, 8F),
                 PartPose.offset(0F, -3F, -0.5F));
         PartDefinition armLeft = chest.addOrReplaceChild("arm_left",
                 CubeListBuilder.create()
@@ -65,7 +65,7 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
         foreLeft.addOrReplaceChild("hand_left",
                 CubeListBuilder.create()
                         .texOffs(486, 103).addBox(-3F, -1F, -3.5F, 6F, 6F, 7F)
-                        .texOffs(74, 163).addBox(-1.2F, 0F, -5F, 3F, 3F, 3F),
+                        .texOffs(290, 163).addBox(-1.2F, 0F, -5F, 3F, 3F, 3F),
                 PartPose.offset(0F, 13F, 0F));
         PartDefinition thighLeft = body.addOrReplaceChild("thigh_left",
                 CubeListBuilder.create()
@@ -93,7 +93,7 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition handRight = foreRight.addOrReplaceChild("hand_right",
                 CubeListBuilder.create()
                         .texOffs(398, 148).addBox(-3F, -1F, -3.5F, 6F, 6F, 7F)
-                        .texOffs(86, 163).addBox(-1.8F, 0F, -5F, 3F, 3F, 3F),
+                        .texOffs(302, 163).addBox(-1.8F, 0F, -5F, 3F, 3F, 3F),
                 PartPose.offset(0F, 13F, 0F));
         PartDefinition thighRight = body.addOrReplaceChild("thigh_right",
                 CubeListBuilder.create()
@@ -109,15 +109,58 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(308, 148).addBox(-4F, 0F, -7F, 8F, 3F, 11F),
                 PartPose.offset(0F, 12F, 0F));
+        head.addOrReplaceChild("brow_head_0_front",
+                CubeListBuilder.create()
+                        .texOffs(418, 163).addBox(-2.5F, -14F, -8.7F, 9F, 2F, 2F)
+                        .texOffs(4, 174).addBox(-1.5F, -9F, -8F, 7F, 1F, 2F),
+                PartPose.offset(0F, 0F, 0F));
+        head.addOrReplaceChild("brow_head_0_left",
+                CubeListBuilder.create()
+                        .texOffs(0, 163).addBox(6.5F, -9F, -6.5F, 2F, 2F, 9F)
+                        .texOffs(218, 163).addBox(6.5F, -4F, -5.5F, 2F, 1F, 7F),
+                PartPose.offset(0F, 0F, 0F));
+        head.addOrReplaceChild("brow_head_0_right",
+                CubeListBuilder.create()
+                        .texOffs(22, 163).addBox(-8.7F, -10F, -6.5F, 2F, 2F, 9F)
+                        .texOffs(236, 163).addBox(-8F, -5F, -5.5F, 2F, 1F, 7F),
+                PartPose.offset(0F, 0F, 0F));
+        chest.addOrReplaceChild("brow_chest_0_front",
+                CubeListBuilder.create()
+                        .texOffs(440, 163).addBox(-10.5F, -15F, -7.7F, 9F, 2F, 2F)
+                        .texOffs(22, 174).addBox(-9.5F, -10F, -7F, 7F, 1F, 2F),
+                PartPose.offset(0F, 0F, 0F));
+        chest.addOrReplaceChild("brow_chest_0_back",
+                CubeListBuilder.create()
+                        .texOffs(462, 163).addBox(-9.5F, -14F, 6.5F, 9F, 2F, 2F)
+                        .texOffs(40, 174).addBox(-8.5F, -9F, 6.5F, 7F, 1F, 2F),
+                PartPose.offset(0F, 0F, 0F));
+        chest.addOrReplaceChild("brow_chest_1_back",
+                CubeListBuilder.create()
+                        .texOffs(484, 163).addBox(-1F, -6F, 5.1F, 9F, 2F, 2F)
+                        .texOffs(58, 174).addBox(0F, -1F, 5.1F, 7F, 1F, 2F),
+                PartPose.offset(0F, 0F, 0F));
+        armLeft.addOrReplaceChild("brow_arm_left_0_left",
+                CubeListBuilder.create()
+                        .texOffs(44, 163).addBox(4.5F, -2F, -5F, 2F, 2F, 9F)
+                        .texOffs(254, 163).addBox(4.5F, 3F, -4F, 2F, 1F, 7F),
+                PartPose.offset(0F, 0F, 0F));
+        armRight.addOrReplaceChild("brow_arm_right_0_right",
+                CubeListBuilder.create()
+                        .texOffs(66, 163).addBox(-6.7F, -2F, -5F, 2F, 2F, 9F)
+                        .texOffs(272, 163).addBox(-6F, 3F, -4F, 2F, 1F, 7F),
+                PartPose.offset(0F, 0F, 0F));
         chest.addOrReplaceChild("eyes_front_chest",
                 CubeListBuilder.create()
                         .texOffs(0, 76).addBox(-11F, -19F, -6F, 22F, 14F, 13F, new CubeDeformation(0.15F))
-                        .texOffs(338, 127).addBox(-9.5F, -6F, -6.4F, 19F, 7F, 12F, new CubeDeformation(0.15F)),
+                        .texOffs(338, 127).addBox(-9.5F, -6F, -6.4F, 19F, 7F, 12F, new CubeDeformation(0.15F))
+                        .texOffs(362, 163).addBox(-9F, -13.6F, -6.9F, 6F, 4F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         chest.addOrReplaceChild("eyes_back_chest",
                 CubeListBuilder.create()
                         .texOffs(70, 76).addBox(-11F, -19F, -6F, 22F, 14F, 13F, new CubeDeformation(0.15F))
-                        .texOffs(400, 127).addBox(-9.5F, -6F, -6.4F, 19F, 7F, 12F, new CubeDeformation(0.15F)),
+                        .texOffs(400, 127).addBox(-9.5F, -6F, -6.4F, 19F, 7F, 12F, new CubeDeformation(0.15F))
+                        .texOffs(376, 163).addBox(-8F, -12.6F, 6.5F, 6F, 4F, 1F)
+                        .texOffs(390, 163).addBox(0.5F, -4.6F, 5.1F, 6F, 4F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         chest.addOrReplaceChild("eyes_left_chest",
                 CubeListBuilder.create()
@@ -145,15 +188,18 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("eyes_front",
                 CubeListBuilder.create()
-                        .texOffs(130, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F, new CubeDeformation(0.15F)),
+                        .texOffs(130, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F, new CubeDeformation(0.15F))
+                        .texOffs(404, 163).addBox(-1F, -12.6F, -7.9F, 6F, 4F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("eyes_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F, new CubeDeformation(0.15F)),
+                        .texOffs(186, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F, new CubeDeformation(0.15F))
+                        .texOffs(142, 163).addBox(6.5F, -7.6F, -5F, 1F, 4F, 6F),
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("eyes_right",
                 CubeListBuilder.create()
-                        .texOffs(242, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F, new CubeDeformation(0.15F)),
+                        .texOffs(242, 0).addBox(-7F, -14F, -7F, 14F, 14F, 14F, new CubeDeformation(0.15F))
+                        .texOffs(156, 163).addBox(-7.9F, -8.6F, -5F, 1F, 4F, 6F),
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("eyes_back",
                 CubeListBuilder.create()
@@ -165,7 +211,8 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         armLeft.addOrReplaceChild("eyes_left_arm_left",
                 CubeListBuilder.create()
-                        .texOffs(348, 76).addBox(-3F, -4F, -4.5F, 8F, 15F, 9F, new CubeDeformation(0.15F)),
+                        .texOffs(348, 76).addBox(-3F, -4F, -4.5F, 8F, 15F, 9F, new CubeDeformation(0.15F))
+                        .texOffs(170, 163).addBox(4.5F, -0.6F, -3.5F, 1F, 4F, 6F),
                 PartPose.offset(0F, 0F, 0F));
         armLeft.addOrReplaceChild("eyes_front_arm_left",
                 CubeListBuilder.create()
@@ -193,7 +240,8 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         armRight.addOrReplaceChild("eyes_right_arm_right",
                 CubeListBuilder.create()
-                        .texOffs(0, 103).addBox(-5F, -4F, -4.5F, 8F, 15F, 9F, new CubeDeformation(0.15F)),
+                        .texOffs(0, 103).addBox(-5F, -4F, -4.5F, 8F, 15F, 9F, new CubeDeformation(0.15F))
+                        .texOffs(184, 163).addBox(-5.9F, -0.6F, -3.5F, 1F, 4F, 6F),
                 PartPose.offset(0F, 0F, 0F));
         armRight.addOrReplaceChild("eyes_front_arm_right",
                 CubeListBuilder.create()
@@ -224,17 +272,17 @@ public class ArgusModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(0, 0).addBox(-1F, -44F, -1F, 2F, 74F, 2F)
                         .texOffs(488, 148).addBox(-1F, -47F, -8F, 2F, 3F, 9F)
                         .texOffs(498, 127).addBox(-1F, -46F, -10F, 2F, 9F, 2F)
-                        .texOffs(98, 163).addBox(-1F, -39F, -8.4F, 2F, 2F, 4F)
-                        .texOffs(110, 163).addBox(-1.3F, -34F, -1.3F, 3F, 3F, 3F)
-                        .texOffs(122, 163).addBox(-1.3F, 27F, -1.3F, 3F, 3F, 3F),
+                        .texOffs(314, 163).addBox(-1F, -39F, -8.4F, 2F, 2F, 4F)
+                        .texOffs(326, 163).addBox(-1.3F, -34F, -1.3F, 3F, 3F, 3F)
+                        .texOffs(338, 163).addBox(-1.3F, 27F, -1.3F, 3F, 3F, 3F),
                 PartPose.offset(0F, 2.5F, -1F));
         crook.addOrReplaceChild("clapper",
                 CubeListBuilder.create()
-                        .texOffs(146, 163).addBox(-0.4F, 0F, -0.4F, 1F, 3F, 1F)
-                        .texOffs(0, 163).addBox(-2.5F, 3F, -2F, 5F, 7F, 4F)
+                        .texOffs(506, 163).addBox(-0.4F, 0F, -0.4F, 1F, 3F, 1F)
+                        .texOffs(88, 163).addBox(-2.5F, 3F, -2F, 5F, 7F, 4F)
                         .texOffs(506, 127).addBox(-3F, 4F, -0.7F, 1F, 5F, 1F)
-                        .texOffs(134, 163).addBox(2F, 4F, -0.7F, 1F, 5F, 1F)
-                        .texOffs(150, 163).addBox(-0.6F, 9F, -0.6F, 1F, 3F, 1F),
+                        .texOffs(350, 163).addBox(2F, 4F, -0.7F, 1F, 5F, 1F)
+                        .texOffs(0, 174).addBox(-0.6F, 9F, -0.6F, 1F, 3F, 1F),
                 PartPose.offset(0F, -37F, -7F));
         return LayerDefinition.create(mesh, 512, 256);
     }
