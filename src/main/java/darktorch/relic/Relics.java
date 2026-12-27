@@ -387,6 +387,7 @@ public final class Relics {
         modBus.addListener(RelicNet::payloads);
         modBus.addListener(LampRoom::tickets);
         RelicEvents.register(gameBus);
+        if (!ours()) darktorch.compat.CuriosCompat.register(gameBus);
         Hoard.register(modBus, gameBus);
     }
 

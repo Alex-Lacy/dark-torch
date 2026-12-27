@@ -122,8 +122,8 @@ public final class AbyssMap {
     static final int STRAIGHT = Slabs.CORE_HALF + 40;
     public static final int TRUNK = 0, BOUGH = 1, SPIKE = 2;
 
-    /** Within this of a star's middle everything burns; light reaches LIT; a flare burns all of FLARE. */
-    public static final double BURN = 16, LIT = 32, FLARE = 48;
+    /** Land made within this of a star's middle is scorched. How far one burns now is {@link StarLife#heat}. */
+    static final double BURN = 16;
 
     static final int TREE_CELL = 1024;
     private static final int STAR_CELL = 500, WHEEL_CELL = 400, SHARD_CELL = 260;
@@ -147,6 +147,8 @@ public final class AbyssMap {
     private static final int REGION = 380, REGION_DEEP = 330;
 
     private final long seed;
+    /** The time on this side, and how far on from it the stars have been set ({@link StarLife}). Nothing about the land depends on either. */
+    public volatile long clock, starSet;
     /** The islands the races in Keter go to, by the square a race starts in ({@link KeterCourse}). */
     final ConcurrentHashMap<Long, java.util.Set<Long>> courses = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, List<Star>> stars = new ConcurrentHashMap<>();
@@ -831,13 +833,6 @@ public final class AbyssMap {
             }
         }
         return best;
-    }
-
-    /** Block light (0..15) this far from a star's middle: full in the burn zone, easing out to nothing at the edge of a flare's reach. */
-    public static int falloff(double d) {
-        if (d <= BURN) return 15;
-        if (d <= LIT) return (int) Math.round(15 - 9 * (d - BURN) / (LIT - BURN));
-        return Math.max(0, (int) Math.round(6 * (FLARE - d) / (FLARE - LIT)));
     }
 
     public List<Wheel> wheels(int slab, double x0, double z0, double x1, double z1, List<Island> near) {

@@ -31,6 +31,9 @@ public final class AbyssNet {
                 })
                 .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload))
                 .playToClient(MoonSet.TYPE, MoonSet.CODEC, (payload, context) -> Yesod.setClient(payload.on()))
+                .playToClient(StarSet.TYPE, StarSet.CODEC, (payload, context) -> {
+                    if (AbyssLight.client() != null) AbyssLight.client().starSet = payload.on();
+                })
                 .playToClient(Lamps.TYPE, Lamps.CODEC, (payload, context) -> Yesod.setClientLamps(payload.lit().toArray(Yesod.Lamp[]::new)))
                 .playToClient(Taken.TYPE, Taken.CODEC, (payload, context) -> Lashes.mine = payload.lashes())
                 .playToClient(Dream.TYPE, Dream.CODEC, (payload, context) -> dream.accept(payload))
@@ -54,6 +57,21 @@ public final class AbyssNet {
         public Type<MoonSet> type() {
             return TYPE;
         }
+    }
+
+    /** How far on from the world's clock Chokmah's stars are. */
+    record StarSet(long on) implements CustomPacketPayload {
+        static final Type<StarSet> TYPE = new Type<>(DarkTorchMod.id("star_set"));
+        static final StreamCodec<RegistryFriendlyByteBuf, StarSet> CODEC = StreamCodec.composite(ByteBufCodecs.LONG, StarSet::on, StarSet::new);
+
+        @Override
+        public Type<StarSet> type() {
+            return TYPE;
+        }
+    }
+
+    static void stars(ServerPlayer p, long on) {
+        if (p.connection.hasChannel(StarSet.TYPE)) PacketDistributor.sendToPlayer(p, new StarSet(on));
     }
 
     /** The dew lanterns that are burning. */
@@ -209,6 +227,7 @@ public final class AbyssNet {
             lashes(p, Lashes.suit(p).lashes());
             blank(p, AbyssRules.blankUntil(p));
             moon(p);
+            stars(p, StarRules.set(p.level().getServer().getLevel(Abyss.LEVEL)));
         }
     }
 }

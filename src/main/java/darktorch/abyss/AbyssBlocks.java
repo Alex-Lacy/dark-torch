@@ -92,6 +92,9 @@ public final class AbyssBlocks {
     public static final DeferredItem<Item> STAR_SPECK = item("star_speck", UnaryOperator.identity());
     public static final DeferredBlock<Block> STARRY_SAGESTONE = stone("starry_sagestone", MapColor.STONE, 1.5f, SoundType.DEEPSLATE), SCORCHED_SAGESTONE = stone("scorched_sagestone", MapColor.COLOR_BLACK, 1.5f, SoundType.BASALT);
     public static final DeferredBlock<Block> STAR_DUST = block("star_dust", Block::new, p -> p.mapColor(MapColor.STONE).strength(0.5f).sound(SoundType.GRAVEL));
+    /** What they are for a while where a giant star has been over them. */
+    public static final DeferredBlock<BurntBlock> BURNT_SAGESTONE = bare("burnt_sagestone", p -> new BurntBlock(p, SAGESTONE), p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5f, 6f).requiresCorrectToolForDrops().sound(SoundType.BASALT)),
+            BURNT_STAR_DUST = bare("burnt_star_dust", p -> new BurntBlock(p, STAR_DUST), p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.5f).sound(SoundType.GRAVEL));
     public static final DeferredBlock<TransparentBlock> STAR_GLASS = glass("star_glass");
     public static final DeferredBlock<EmberSeedBlock> EMBER_SEED = block("ember_seed", EmberSeedBlock::new, p -> p.mapColor(MapColor.STONE).strength(0.5f).sound(SoundType.GRAVEL));
     public static final DeferredBlock<RotatedPillarBlock> STARWOOD_LOG = log("starwood_log", MapColor.STONE), STRIPPED_STARWOOD_LOG = log("stripped_starwood_log", MapColor.STONE);

@@ -1,0 +1,620 @@
+package darktorch.client.abyss;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssLight;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
+import darktorch.abyss.StarLife;
+import darktorch.abyss.StarLife.Stage;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.state.LightmapRenderState;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.SectionPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.joml.Vector3f;
+
+/**
+ * How a star of Chokmah looks as it dies and is born again ({@link StarLife}), and what each player's own game does about it: draws the land again
+ * when the star's light on it changes, pulls the player in, and makes the noise. A star at rest is drawn by {@link AbyssSky}. First-draft art by
+ * Opus: needs Astra review.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class StarSky {
+    private StarSky() {}
+
+    /** What's further than this is drawn at this distance, and as much smaller. */
+    private static final double REACH = 380;
+
+    /** Where a star is from the camera, drawn to scale. */
+    private record Place(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double k, double d, float veil) {
+        static Place of(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, float veil) {
+            double d = Math.sqrt(x * x + y * y + z * z), k = d > REACH ? REACH / d : 1;
+            return new Place(pose, out, x * k, y * k, z * k, k, d, veil * AbyssSky.fade(d));
+        }
+
+        void at(double px, double py, double pz, int c, double a) {
+            AbyssSky.vertex(pose, out, x + px * k, y + py * k, z + pz * k, c >> 16 & 255, c >> 8 & 255, c & 255, (float) (a * veil));
+        }
+
+        void halo(double px, double py, double pz, double r, int c, double a) {
+            AbyssSky.halo(pose, out, x + px * k, y + py * k, z + pz * k, r * k, c >> 16 & 255, c >> 8 & 255, c & 255, (float) (a * veil));
+        }
+
+        /** A line of light from one place to another, turned to face you, with its own width and strength at each end. */
+        void streak(double[] a, double[] b, double wa, double wb, int c, double aa, double ab) {
+            double[] way = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, side = AbyssSky.cross(way, new double[] {x / k + a[0], y / k + a[1], z / k + a[2]});
+            double l = Math.sqrt(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+            if (l < 1e-6) return;
+            for (int n = 0; n < 3; n++) side[n] /= l;
+            at(a[0] - side[0] * wa, a[1] - side[1] * wa, a[2] - side[2] * wa, c, aa);
+            at(a[0] + side[0] * wa, a[1] + side[1] * wa, a[2] + side[2] * wa, c, aa);
+            at(b[0] + side[0] * wb, b[1] + side[1] * wb, b[2] + side[2] * wb, c, ab);
+            at(b[0] - side[0] * wb, b[1] - side[1] * wb, b[2] - side[2] * wb, c, ab);
+        }
+
+        /** A streak that's brightest down its middle and has no edge. */
+        void beam(double[] a, double[] b, double wa, double wb, int c, double aa, double ab) {
+            double[] way = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, side = AbyssSky.cross(way, new double[] {x / k + a[0], y / k + a[1], z / k + a[2]});
+            double l = Math.sqrt(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+            if (l < 1e-6) return;
+            for (int to = -1; to <= 1; to += 2) {
+                double p = wa * to / l, q = wb * to / l;
+                at(a[0], a[1], a[2], c, aa);
+                at(a[0] + side[0] * p, a[1] + side[1] * p, a[2] + side[2] * p, c, 0);
+                at(b[0] + side[0] * q, b[1] + side[1] * q, b[2] + side[2] * q, c, 0);
+                at(b[0], b[1], b[2], c, ab);
+            }
+        }
+
+        /** A corona round a body of a size, which shows past its edge however near you are. */
+        void corona(double r, double from, double to, double time, long hash, int c, double a, double rays) {
+            if (d <= r * 1.04) return;
+            double n = Math.min(4, 1 / Math.sqrt(1 - r * r / (d * d)));
+            double[] v = {x / (d * k), y / (d * k), z / (d * k)}, u = AbyssSky.side(v), w = AbyssSky.cross(v, u);
+            AbyssSky.disc(pose, out, x, y, z, u, w, r * from * n * k, r * to * n * k, time, hash, c >> 16 & 255, c >> 8 & 255, c & 255, (float) (a * veil), rays);
+        }
+    }
+
+    // ---- Small sums ----
+
+    private static double unit(long h, int n) {
+        long x = h * 0x9E3779B97F4A7C15L + n * 0xBF58476D1CE4E5B9L;
+        x = (x ^ x >>> 30) * 0x94D049BB133111EBL;
+        return ((x ^ x >>> 31) >>> 11) * 0x1.0p-53;
+    }
+
+    private static double lerp(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
+
+    private static double part(double v, double from, double to) {
+        return Math.clamp((v - from) / (to - from), 0, 1);
+    }
+
+    private static int mix(int a, int b, double t) {
+        t = Math.clamp(t, 0, 1);
+        return (int) lerp(a >> 16 & 255, b >> 16 & 255, t) << 16 | (int) lerp(a >> 8 & 255, b >> 8 & 255, t) << 8 | (int) lerp(a & 255, b & 255, t);
+    }
+
+    /** Black, red, orange, yellow, white. */
+    private static int fire(double heat) {
+        heat = Math.clamp(heat, 0, 1);
+        return heat < 0.25 ? mix(0x1A0402, 0x9E1808, heat * 4) : heat < 0.5 ? mix(0x9E1808, 0xF05A18, heat * 4 - 1) : heat < 0.75 ? mix(0xF05A18, 0xFFC45A, heat * 4 - 2) : mix(0xFFC45A, 0xFFFCF0, heat * 4 - 3);
+    }
+
+    /** A point on a ball, by turns down from the top and round. */
+    private static double[] on(double down, double round, double r) {
+        return new double[] {r * Math.sin(down) * Math.cos(round), r * Math.cos(down), r * Math.sin(down) * Math.sin(round)};
+    }
+
+    /** Two directions square to an axis chosen by a star, and the axis. */
+    private static double[][] axes(long hash) {
+        double[] n = on(0.25 + unit(hash, 1) * 0.5, unit(hash, 2) * Math.PI * 2, 1), u = AbyssSky.side(n);
+        return new double[][] {u, AbyssSky.cross(n, u), n};
+    }
+
+    private static double[] on(double[][] axes, double p, double q, double up) {
+        double[] at = new double[3];
+        for (int n = 0; n < 3; n++) at[n] = axes[0][n] * p + axes[1][n] * q + axes[2][n] * up;
+        return at;
+    }
+
+    // ---- What's solid of it ----
+
+    /** Draws its body. False if it's a star at rest, which isn't drawn here. */
+    static boolean body(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
+        StarLife.Now n = StarLife.now(map, s, time);
+        if (n.is(Stage.STAR)) return false;
+        Place p = Place.of(pose, out, x, y, z, veil);
+        if (p.veil <= 0) return true;
+        double r = StarLife.radius(s, n);
+        switch (n.stage()) {
+            case SWELLING -> giant(p, s, r, n.part(), time);
+            case GIANT -> giant(p, s, r * (1 + 0.012 * Math.sin(time * 0.11) * (1 + 2 * part(n.part(), 0.8, 1))), 1, time);
+            case COLLAPSE -> {
+                if (n.in() < StarLife.FALLS) plates(p, s, n.in(), time);
+                double core = n.in() < StarLife.FALLS ? lerp(1, 3, n.in() / StarLife.FALLS) : r;
+                ball(p, core, 14, 24, time * 0.05, (i, j) -> 0.9 + 0.1 * Math.sin(i * 1.7 + j * 2.3 + time * 0.6), 0xFFFFFF);
+            }
+            case NEUTRON -> ball(p, r, 12, 20, time * 0.35, (i, j) -> 1, 0xDCEBFF);
+            case INERT -> {
+                double left = Math.pow(1 - n.part(), 2);
+                ball(p, r, 9, 14, time * 0.02, (i, j) -> {
+                    double crack = unit(s.hash() + i * 31L + j, 3);
+                    return 0.05 + (crack > 0.7 ? 0.7 * left : 0.1 * left);
+                }, 0);
+            }
+            case DUST -> {
+                if (r > 0.05) ball(p, r, 18, 32, time * 0.004, (i, j) -> 0.45 + 0.4 * n.part() + 0.15 * Math.sin(i * 1.7 + j * 0.9 + time * 0.05), 0);
+            }
+            default -> {}
+        }
+        return true;
+    }
+
+    private interface Heat {
+        double of(int band, int round);
+    }
+
+    /** A ball of square cells, each as hot as it's said to be, or all of one colour. */
+    private static void ball(Place p, double r, int bands, int around, double spin, Heat heat, int only) {
+        for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
+            if (AbyssSky.behind(p.x, p.y, p.z, r * p.k, Math.PI * (i + 0.5) / bands, Math.PI * 2 * (j + 0.5) / around + spin, 0.2)) continue;
+            double h = heat.of(i, j), d0 = Math.PI * i / bands, d1 = Math.PI * (i + 1) / bands, t0 = Math.PI * 2 * j / around + spin, t1 = Math.PI * 2 * (j + 1) / around + spin;
+            int c = only != 0 ? mix(0, only, h) : fire(h);
+            for (double[] q : new double[][] {on(d0, t0, r), on(d0, t1, r), on(d1, t1, r), on(d1, t0, r)}) p.at(q[0], q[1], q[2], c, 1);
+        }
+    }
+
+    /** From a small bright sun to a huge dull red one, that boils in great slow cells and is darker at its edge. */
+    private static void giant(Place p, AbyssMap.Star s, double r, double old, double time) {
+        double seen = r / Math.max(p.d, r);
+        int bands = (int) lerp(18, 54, part(seen * old, 0.02, 0.45)), around = bands * 2;
+        double red = part(old, 0, 0.6), spin = time * lerp(0.004, 0.0006, red);
+        for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
+            double down = Math.PI * (i + 0.5) / bands, round = Math.PI * 2 * (j + 0.5) / around;
+            if (AbyssSky.behind(p.x, p.y, p.z, r * p.k, down, round + spin, 0.12)) continue;
+            double[] q = on(down, round, 1);
+            // The cells keep their size on its face as it grows, so there come to be more and more of them.
+            double f = lerp(2.4, 5.5, red), wide = Math.sin(q[0] * f + time * 0.006) + Math.sin(q[1] * f * 1.3 - time * 0.005 + s.hash() % 7) + Math.sin(q[2] * f * 1.1 + time * 0.007) + Math.sin((q[0] + q[1] - q[2]) * f * 1.9 - time * 0.009);
+            double fine = Math.sin(i * 1.7 + j * 0.9 + time * 0.031) + Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
+            double heat = 0.5 + 0.13 * wide + 0.09 * fine;
+            heat = Math.floor(Math.clamp(heat, 0, 1) * 7) / 7;
+            double a = Math.PI * 2 * j / around + spin, b = Math.PI * 2 * (j + 1) / around + spin, mid = (a + b) / 2;
+            // How squarely this cell faces you.
+            q = on(down, mid, 1);
+            double cx = -(p.x + q[0] * r * p.k), cy = -(p.y + q[1] * r * p.k), cz = -(p.z + q[2] * r * p.k), cl = Math.sqrt(cx * cx + cy * cy + cz * cz) + 1e-6;
+            double faces = Math.abs(q[0] * cx + q[1] * cy + q[2] * cz) / cl;
+            int young = (255 << 16) | (int) (120 + 128 * heat) << 8 | (int) (24 + 176 * heat * heat);
+            int c = mix(young, fire(0.2 + 0.42 * heat), red);
+            c = mix(0x3A0603, c, lerp(1, 0.35 + 0.65 * Math.sqrt(faces), red));
+            double d0 = Math.PI * i / bands, d1 = Math.PI * (i + 1) / bands;
+            for (double[] v : new double[][] {on(d0, a, r), on(d0, b, r), on(d1, b, r), on(d1, a, r)}) p.at(v[0], v[1], v[2], c, 1);
+        }
+    }
+
+    /** Its skin breaks into plates, and they go in, one here and one there and then all of them, getting hotter as they fall. */
+    private static void plates(Place p, AbyssMap.Star s, double in, double time) {
+        int bands = 22, around = 40;
+        for (int i = 0; i < bands; i++) for (int j = 0; j < around; j++) {
+            // Pieces of four cells or so go together.
+            double wait = 34 * unit(s.hash() + (i / 2) * 97L + j / 3, 5) + 5 * unit(s.hash() + i * 31L + j, 6), t = part(in, wait, Math.min(StarLife.FALLS, wait + 46)), gone = Math.pow(t, 2.2);
+            if (t >= 1) continue;
+            double r = lerp(StarLife.GIANT, 2.6, gone), gap = lerp(part(in, 0, 8) * 0.05, 0.2, t);
+            double heat = 0.3 + 0.12 * Math.sin(i * 0.9 + j * 0.7) + 0.7 * t;
+            int c = fire(heat);
+            double tip = t * 0.5 * (unit(s.hash() + i * 7L + j, 7) - 0.5);
+            double d0 = Math.PI * (i + gap) / bands, d1 = Math.PI * (i + 1 - gap) / bands, a = Math.PI * 2 * (j + gap) / around + gone * 0.9, b = Math.PI * 2 * (j + 1 - gap) / around + gone * 0.9;
+            for (double[] v : new double[][] {on(d0, a, r * (1 + tip * 0.2)), on(d0, b, r * (1 + tip * 0.2)), on(d1, b, r * (1 - tip * 0.2)), on(d1, a, r * (1 - tip * 0.2))}) p.at(v[0], v[1], v[2], c, 1);
+        }
+    }
+
+    // ---- What's only light ----
+
+    /** Draws its light. False if it's a star at rest, which isn't drawn here. */
+    static boolean glow(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
+        StarLife.Now n = StarLife.now(map, s, time);
+        if (n.is(Stage.STAR)) return false;
+        Place p = Place.of(pose, out, x, y, z, veil);
+        if (p.veil <= 0 || p.d < 0.01) return true;
+        double r = StarLife.radius(s, n);
+        // Far off, whatever burns keeps a least size, as a star at rest does.
+        double least = p.d * 0.0045;
+        switch (n.stage()) {
+            case SWELLING, GIANT -> {
+                double old = n.is(Stage.GIANT) ? 1 : n.part(), wide = 1 / Math.sqrt(r / s.r());
+                p.corona(r, 0.96, 1 + 0.5 * wide, time, s.hash(), mix(0xFFBE5A, 0xFF5A20, old), 0.7, 0);
+                p.corona(r, 0.96, 1 + 2.4 * wide, time, s.hash() + 1, mix(0xFF7828, 0xC02A10, old), 0.45, 0.35);
+                p.corona(r, 0.96, 1 + 6 * wide, time, s.hash() + 2, mix(0xBE3C18, 0x5A0E08, old), 0.24, 0.2);
+                if (r < least) p.halo(0, 0, 0, least * 2.4, 0xFFC8A0, 1);
+                if (old > 0.4) loops(p, s, r, part(old, 0.4, 0.8), time);
+            }
+            case COLLAPSE -> collapse(p, s, n.in(), r, least, time);
+            case NEUTRON -> neutron(p, s, n, least, time);
+            case INERT -> {
+                p.halo(0, 0, 0, 5, 0xB04018, 0.35 * Math.pow(1 - n.part(), 2));
+                nebula(p, s, 0.1 * (1 - n.part()), 1, time);
+            }
+            case DUST -> dust(p, s, n, r, least, time);
+            default -> {}
+        }
+        return true;
+    }
+
+    /** Arches of fire that stand up from its edge and sink back. */
+    private static void loops(Place p, AbyssMap.Star s, double r, double much, double time) {
+        for (int k = 0; k < 9; k++) {
+            double own = time / 900 + unit(s.hash(), 20 + k);
+            long round = (long) Math.floor(own);
+            double t = own - round, up = Math.sin(Math.PI * t);
+            long h = s.hash() + k * 131L + round * 977;
+            double down = 0.4 + unit(h, 1) * 2.3, turn = unit(h, 2) * Math.PI * 2, wide = 0.10 + 0.12 * unit(h, 3), lean = unit(h, 4) * Math.PI, high = (0.10 + 0.16 * unit(h, 5)) * up;
+            double[] last = null;
+            for (int i = 0; i <= 10; i++) {
+                double a = i / 10.0, off = (a - 0.5) * 2 * wide;
+                double[] at = on(down + off * Math.sin(lean), turn + off * Math.cos(lean) / Math.max(0.3, Math.sin(down)), r * (0.99 + high * Math.sin(Math.PI * a)));
+                if (last != null) {
+                    p.streak(last, at, r * 0.012, r * 0.012, 0xFFA040, 0.7 * up * much, 0.7 * up * much);
+                    p.streak(last, at, r * 0.045, r * 0.045, 0xE03810, 0.22 * up * much, 0.22 * up * much);
+                }
+                last = at;
+            }
+        }
+    }
+
+    private static void collapse(Place p, AbyssMap.Star s, double in, double r, double least, double time) {
+        double[][] axes = axes(s.hash());
+        double fallen = part(in, 0, StarLife.FALLS), end = part(in, StarLife.CORE, StarLife.CORE + 8);
+        // What's left at the middle is always in sight.
+        double core = in < StarLife.FALLS ? lerp(1, 3, fallen) : r, bright = 0.3 + 0.7 * fallen;
+        p.halo(0, 0, 0, Math.max(core * 5, least * 3), 0xFFD9A0, 0.55 * bright);
+        p.halo(0, 0, 0, Math.max(core * 2.2, least * 2), 0xFFFFFF, bright);
+        if (in < StarLife.FALLS) {
+            // The dull glow it leaves behind, going out.
+            p.halo(0, 0, 0, StarLife.GIANT * lerp(1.6, 0.6, fallen), 0xD03A12, 0.3 * (1 - fallen));
+        }
+        // Everything goes in after it, along with the light.
+        if (in < StarLife.CORE) for (int k = 0; k < 90; k++) {
+            double t = (in / 46 + unit(s.hash(), 100 + k)) % 1, far = StarLife.GIANT * 1.25 * Math.pow(1 - t, 1.7), near = StarLife.GIANT * 1.25 * Math.pow(Math.max(0, 1 - t - 0.07), 1.7);
+            double[] way = on(Math.acos(2 * unit(s.hash(), 300 + k) - 1), unit(s.hash(), 500 + k) * Math.PI * 2, 1);
+            double a = 0.8 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * part(in, 10, 40);
+            p.streak(new double[] {way[0] * far, way[1] * far, way[2] * far}, new double[] {way[0] * near, way[1] * near, way[2] * near}, 0.05, 0.22, mix(0xFF6A28, 0xFFF4E0, t), 0, a);
+        }
+        // A ring of what missed it, drawing tighter, that snaps shut at the end.
+        double shut = lerp(34, 9, part(in, 40, StarLife.CORE)) * (1 - end) + 0.6 * end, show = part(in, 40, 70) * (1 - 0.6 * end);
+        ring(p, axes, shut * 0.8, shut, 0xFFE8C0, 0xFF7A30, 0.75 * show, time * 0.16, 48);
+        ring(p, axes, shut, shut * 1.35, 0xE0501C, 0x501008, 0.4 * show, time * 0.11, 48);
+        if (in >= StarLife.CORE) {
+            // One beat of nothing but this: a hard white point with four long rays.
+            double beat = 1 + 0.25 * Math.sin((in - StarLife.CORE) * 0.9), a = part(in, StarLife.CORE, StarLife.CORE + 6);
+            rays(p, Math.max(20, least * 14) * beat, Math.max(0.12, least * 0.18), 0xEAF2FF, a);
+            p.halo(0, 0, 0, Math.max(4.5, least * 4), 0xFFFFFF, 1);
+        }
+    }
+
+    /** Four rays, up and down and to either side as you see it. */
+    private static void rays(Place p, double l, double w, int c, double a) {
+        double[] v = {p.x / (p.d * p.k), p.y / (p.d * p.k), p.z / (p.d * p.k)}, u = AbyssSky.side(v), q = AbyssSky.cross(v, u);
+        for (double[] way : new double[][] {u, q}) for (int side = -1; side <= 1; side += 2) p.streak(new double[3], new double[] {way[0] * l * side, way[1] * l * side, way[2] * l * side}, w, 0, c, a, 0);
+    }
+
+    /** A flat ring round its axis, one colour within and another without, brighter in some places than others and turning. */
+    private static void ring(Place p, double[][] axes, double r0, double r1, int in, int out, double a, double turn, int n) {
+        if (a <= 0.004) return;
+        for (int i = 0; i < n; i++) {
+            double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
+            double a0 = a * (0.7 + 0.3 * Math.sin(t0 * 3 - turn) * Math.sin(t0 * 5 - turn * 1.7)), a1 = a * (0.7 + 0.3 * Math.sin(t1 * 3 - turn) * Math.sin(t1 * 5 - turn * 1.7));
+            double[] q0 = on(axes, Math.cos(t0) * r0, Math.sin(t0) * r0, 0), q1 = on(axes, Math.cos(t0) * r1, Math.sin(t0) * r1, 0), q2 = on(axes, Math.cos(t1) * r1, Math.sin(t1) * r1, 0), q3 = on(axes, Math.cos(t1) * r0, Math.sin(t1) * r0, 0);
+            p.at(q0[0], q0[1], q0[2], in, a0);
+            p.at(q1[0], q1[1], q1[2], out, a0 * 0.25);
+            p.at(q2[0], q2[1], q2[2], out, a1 * 0.25);
+            p.at(q3[0], q3[1], q3[2], in, a1);
+        }
+    }
+
+    private static void neutron(Place p, AbyssMap.Star s, StarLife.Now n, double least, double time) {
+        double in = n.in();
+        if (in < 900) blast(p, s, in, least);
+        nebula(p, s, in < 400 ? 0.24 * part(in, 30, 200) : lerp(0.24, 0.1, part(n.part(), 0.03, 1)), 1 - Math.exp(-in / 160), time);
+        double born = part(in, 100, 240);
+        if (born <= 0) return;
+        double[][] axes = axes(s.hash());
+        p.halo(0, 0, 0, Math.max(7, least * 3), 0x5A8CFF, 0.6 * born);
+        p.halo(0, 0, 0, Math.max(2.6, least * 1.8), 0xF0F6FF, born);
+        // Two beams, set off from what it turns round, sweeping once in three seconds or so.
+        double turn = time * 0.11, off = 0.55;
+        for (int side = -1; side <= 1; side += 2) {
+            double[] way = on(axes, Math.cos(turn) * Math.sin(off) * side, Math.sin(turn) * Math.sin(off) * side, Math.cos(off) * side);
+            double l = 70, near = 6;
+            double[] a = {way[0] * 0.8, way[1] * 0.8, way[2] * 0.8}, b = {way[0] * near, way[1] * near, way[2] * near}, c = {way[0] * l, way[1] * l, way[2] * l};
+            p.beam(a, b, 0.4, 1.4, 0xF4F8FF, born, 0.8 * born);
+            p.beam(b, c, 1.4, 9, 0xC0D8FF, 0.8 * born, 0);
+            p.beam(a, b, 0.8, 3, 0x4878FF, 0.6 * born, 0.45 * born);
+            p.beam(b, c, 3, 20, 0x3058E0, 0.45 * born, 0);
+        }
+        // What it has caught, going round it, white-hot at the inside and dull red at the edge.
+        ring(p, axes, 2, 4.2, 0xF2F6FF, 0xFFD890, 0.95 * born, time * 0.3, 40);
+        ring(p, axes, 3.4, 9, 0xFFC070, 0x8A2010, 0.6 * born, time * 0.17, 48);
+        // And what's on its way, winding in from as far as it pulls: anyone can see where that begins.
+        for (int k = 0; k < 110; k++) {
+            double long_ = 150 + 90 * unit(s.hash(), 700 + k), t = (time / long_ + unit(s.hash(), 900 + k)) % 1;
+            double[] last = null;
+            double lift = (unit(s.hash(), 1100 + k) - 0.5) * 2;
+            for (int j = 0; j < 4; j++) {
+                double u = Math.min(1, t + j * 0.012), r = 2 + (StarLife.PULL - 2) * Math.pow(1 - u, 0.62), round = unit(s.hash(), 1300 + k) * Math.PI * 2 + 5.5 * Math.pow(u, 2.2) + time * 0.002;
+                double flat = Math.sqrt(1 - Math.pow(lift * 0.85 * (1 - u), 2));
+                double[] at = on(axes, Math.cos(round) * r * flat, Math.sin(round) * r * flat, r * lift * 0.85 * (1 - u));
+                double a = born * 0.75 * part(t, 0, 0.1) * (1 - part(t, 0.94, 1));
+                if (last != null) p.streak(last, at, 0.03 + 0.03 * j, 0.06 + 0.03 * j, mix(0x6E8CC8, 0xFFF0D8, u), a * (j - 1) / 3.0, a * j / 3.0);
+                last = at;
+            }
+        }
+    }
+
+    /** The flash, a shell of light going out from it, and threads of fire flung through that. */
+    private static void blast(Place p, AbyssMap.Star s, double in, double least) {
+        double flash = Math.pow(1 - part(in, 2, 70), 2);
+        if (flash > 0) {
+            p.halo(0, 0, 0, Math.max(220, least * 60) * part(in + 2, 0, 8), 0xFFF6E6, flash);
+            p.halo(0, 0, 0, Math.max(60, least * 16), 0xFFFFFF, flash);
+            rays(p, Math.max(260, least * 80), Math.max(3, least), 0xE8F0FF, flash);
+        }
+        // As fast as it does harm, and then slower, and it thins as it goes.
+        double r = in < StarLife.BLOWN ? StarLife.BLAST * in / StarLife.BLOWN : StarLife.BLAST + 70 * (1 - Math.exp(-(in - StarLife.BLOWN) / 200)), left = Math.pow(1 - part(in, 0, 700), 2);
+        int bands = 40, around = 80;
+        double torn = part(in, 20, 400), thin = left * (in < StarLife.BLOWN ? 1 : 0.8);
+        double[][] was = new double[around + 1][], now = new double[around + 1][];
+        for (int i = 0; i <= bands; i++) {
+            for (int j = 0; j <= around; j++) {
+                double[] q = on(Math.PI * i / bands, Math.PI * 2 * j / around, 1);
+                // A web of threads where three waves cross, which is all that's left of it in the end.
+                double h = s.hash() % 11, web = Math.sin(q[0] * 7 + 3 * Math.sin(q[1] * 4 + h)) + Math.sin(q[1] * 8 + 3 * Math.sin(q[2] * 5 - h)) + Math.sin(q[2] * 7 + 3 * Math.sin(q[0] * 5 + h * 2)), thread = Math.pow(1 - Math.min(1, Math.abs(web) * 0.8), 2);
+                double facing = Math.abs(q[0] * p.x + q[1] * p.y + q[2] * p.z) / Math.max(1e-6, p.d * p.k), rr = r * (1 + 0.05 * torn * web);
+                now[j] = new double[] {q[0] * rr, q[1] * rr, q[2] * rr, thin * lerp(0.4, 0.05 + 0.75 * thread, 0.35 + 0.65 * torn) * (p.d > r ? 1.2 - 0.9 * facing : 0.8), web};
+            }
+            if (i > 0) for (int j = 0; j < around; j++) for (double[] v : new double[][] {was[j], was[j + 1], now[j + 1], now[j]})
+                p.at(v[0], v[1], v[2], mix(mix(0xFFF0D0, 0xFF8038, part(in, 0, 40)), v[4] > 0 ? 0x3AA0B0 : 0xC03058, part(in, 40, 260)), v[3]);
+            double[][] spare = was;
+            was = now;
+            now = spare;
+        }
+        for (int k = 0; k < 70; k++) {
+            double[] way = on(Math.acos(2 * unit(s.hash(), 1500 + k) - 1), unit(s.hash(), 1700 + k) * Math.PI * 2, 1);
+            double far = r * (0.75 + 0.35 * unit(s.hash(), 1900 + k)), near = far * lerp(0.15, 0.7, part(in, 0, 200));
+            p.streak(new double[] {way[0] * near, way[1] * near, way[2] * near}, new double[] {way[0] * far, way[1] * far, way[2] * far}, 0.1, 0.5 + 0.7 * unit(s.hash(), 2100 + k), mix(0xFFE0A8, k % 3 == 0 ? 0x48B8C0 : 0xE04848, part(in, 20, 260)), 0, 0.8 * left);
+        }
+    }
+
+    private static final int[] GAS = {0x2A8C98, 0x8C3458, 0x5A4098, 0xB46428};
+
+    /** The cloud the blast leaves, in the colours of its gases, that takes most of a neutron star's time to fade. */
+    private static void nebula(Place p, AbyssMap.Star s, double a, double spread, double time) {
+        if (a <= 0.004) return;
+        for (int k = 0; k < 34; k++) {
+            long h = s.hash() + 4000 + k;
+            double[] way = on(Math.acos(2 * unit(h, 1) - 1), unit(h, 2) * Math.PI * 2, 1);
+            double r = lerp(20, 58 + 60 * unit(h, 3), spread), size = lerp(12, 22 + 26 * unit(h, 4), spread), sway = 1 + 0.03 * Math.sin(time * 0.003 + k);
+            double px = way[0] * r * sway, py = way[1] * r * sway * 0.7, pz = way[2] * r * sway;
+            // Not a wall of fog to whoever is in it.
+            double dx = p.x / p.k + px, dy = p.y / p.k + py, dz = p.z / p.k + pz, near = part(Math.sqrt(dx * dx + dy * dy + dz * dz), 6, size * 1.6);
+            p.halo(px, py, pz, size, GAS[k % 4], a * near);
+            p.halo(px + size * 0.2, py + size * 0.15, pz, size * 0.45, mix(GAS[k % 4], 0xFFFFFF, 0.35), a * 0.5 * near);
+        }
+    }
+
+    /** Dust winds in from all round, thicker and warmer, until it catches. */
+    private static void dust(Place p, AbyssMap.Star s, StarLife.Now n, double r, double least, double time) {
+        double[][] axes = axes(s.hash() + 7);
+        double t = n.part(), lit = part(t, 0.9, 1), much = part(t, 0, 0.15) * (1 - lit * 0.8);
+        for (int k = 0; k < 60; k++) {
+            long h = s.hash() + 6000 + k;
+            double far = lerp(16 + 30 * unit(h, 1), 1.5 + 6 * unit(h, 1), Math.pow(t, 1.5)), round = unit(h, 2) * Math.PI * 2 + time * 0.02 * Math.pow(10 / (far + 4), 0.8), up = (unit(h, 3) - 0.5) * far * lerp(0.9, 0.25, t);
+            double[] at = on(axes, Math.cos(round) * far, Math.sin(round) * far, up);
+            double hot = part(12 - far, 0, 10) * t;
+            p.halo(at[0], at[1], at[2], lerp(5, 2.2, t) * (0.6 + 0.8 * unit(h, 4)), mix(0x9A7050, 0xFF9A48, hot), much * lerp(0.36, 0.42, hot));
+            if (k % 2 == 0) {
+                double b = round - 0.12;
+                p.streak(on(axes, Math.cos(b) * far * 1.02, Math.sin(b) * far * 1.02, up), at, 0.03, 0.14, mix(0xD0A888, 0xFFE0B0, hot), 0, much);
+            }
+        }
+        p.halo(0, 0, 0, Math.max(3 + 4 * t, least * 2.2 * lit), mix(0x903818, 0xFFB060, t), 0.15 + 0.6 * t * t);
+        if (lit > 0) {
+            // It catches all at once, and settles.
+            double flash = Math.pow(1 - part(n.in(), Stage.DUST.length * 0.9, Stage.DUST.length * 0.9 + 60), 2);
+            p.halo(0, 0, 0, Math.max(30, least * 9), 0xFFE0B0, flash * 0.9);
+            p.corona(Math.max(0.1, r), 0.9, 1.5, time, s.hash(), 0xFFBE5A, 0.75 * lit, 0);
+            p.corona(Math.max(0.1, r), 0.9, 3.4, time, s.hash() + 1, 0xFF7828, 0.45 * lit, 0.35);
+            p.corona(Math.max(0.1, r), 0.9, 7, time, s.hash() + 2, 0xBE3C18, 0.2 * lit, 0.2);
+        }
+    }
+
+    // ---- What it does to the light you see by ----
+
+    private static double clock() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    /** How far inside a giant the camera is, 0 to 1. */
+    static float inside() {
+        AbyssMap map = AbyssLight.client();
+        if (map == null) return 0;
+        Vec3 v = Slabs.virtual(Minecraft.getInstance().gameRenderer.mainCamera().position());
+        AbyssMap.Star s = map.nearestStar(AbyssMap.CHOKMAH, v.x, v.y, v.z, StarLife.GIANT);
+        if (s == null) return 0;
+        StarLife.Now n = StarLife.now(map, s, clock());
+        if (n.stage().ordinal() > Stage.COLLAPSE.ordinal()) return 0;
+        return (float) Math.clamp((StarLife.radius(s, n) - v.distanceTo(new Vec3(s.x(), s.y(), s.z()))) / 3, 0, 1);
+    }
+
+    /** How much is left of the air's own light, 0 to 1: it goes with a star that's falling in, and the blast brings it back. */
+    static float dark() {
+        AbyssMap map = AbyssLight.client();
+        Minecraft mc = Minecraft.getInstance();
+        if (map == null || mc.level == null) return 1;
+        Vec3 v = Slabs.virtual(mc.gameRenderer.mainCamera().position());
+        AbyssMap.Star s = map.nearestStar(AbyssMap.CHOKMAH, v.x, v.y, v.z, 250);
+        if (s == null) return 1;
+        StarLife.Now n = StarLife.now(map, s, clock());
+        if (!n.is(Stage.COLLAPSE)) return 1;
+        return (float) lerp(1, lerp(1, 0.15, part(n.in(), 30, StarLife.CORE)), part(250 - v.distanceTo(new Vec3(s.x(), s.y(), s.z())), 0, 90));
+    }
+
+    /** Red near a giant, failing by steps as it goes in, and at the blast everything is lit, for a while, by what's left of it. */
+    static void lightmap(LightmapRenderState state) {
+        AbyssMap map = AbyssLight.client();
+        Minecraft mc = Minecraft.getInstance();
+        if (map == null || mc.player == null) return;
+        Vec3 v = Slabs.virtual(mc.gameRenderer.mainCamera().position());
+        double time = clock(), far = 700;
+        for (AbyssMap.Star s : map.stars(AbyssMap.CHOKMAH, v.x - far, v.y - far, v.z - far, v.x + far, v.y + far, v.z + far)) {
+            StarLife.Now n = StarLife.now(map, s, time);
+            double d = v.distanceTo(new Vec3(s.x(), s.y(), s.z())), lit = part(250 - d, 0, 90);
+            switch (n.stage()) {
+                case SWELLING, GIANT -> {
+                    double old = lit * (n.is(Stage.GIANT) ? 1 : part(n.part(), 0, 0.6));
+                    state.blockLightTint = new Vector3f(state.blockLightTint).lerp(RED, (float) old);
+                    state.blockFactor *= (float) lerp(1, 1.8, old);
+                    // Even to dark sight it's the star that shows the land.
+                    dim(state, lerp(1, 0.62, old), lerp(1, 0.32, old), lerp(1, 0.26, old));
+                }
+                case COLLAPSE -> {
+                    double in = n.in(), left = in < StarLife.FALLS ? 1 - 0.4 * part(in, 0, StarLife.FALLS) : in < StarLife.CORE ? 0.5 - 0.1 * Math.floor((in - StarLife.FALLS) / 20) : 0.05;
+                    state.blockLightTint = new Vector3f(state.blockLightTint).lerp(RED, (float) (lit * (1 - part(in, 60, 100))));
+                    double red = 1 - part(in, 20, 100), grey = in < StarLife.CORE ? 0.3 + 0.3 * left : 0.16;
+                    dim(state, lerp(1, lerp(grey, 0.62, red), lit), lerp(1, lerp(grey, 0.32, red), lit), lerp(1, lerp(grey, 0.26, red), lit));
+                    state.blockFactor *= (float) lerp(1, left * (in < StarLife.CORE ? 1.8 : 1), lit);
+                }
+                case NEUTRON -> {
+                    double flash = Math.pow(1 - part(n.in(), 4, 110), 2) * (1 - part(d, 250, far)), after = 0.26 * part(n.in(), 0, 40) * (1 - part(n.in(), 200, 3000)) * part(260 - d, 0, 120);
+                    if (flash > 0) state.ambientColor = new Vector3f(state.ambientColor).add((float) (1.1 * flash), (float) flash, (float) (0.9 * flash));
+                    if (after > 0) state.ambientColor = new Vector3f(state.ambientColor).add((float) (after * 1.1), (float) (after * 0.75), (float) after);
+                }
+                default -> {}
+            }
+        }
+    }
+
+    private static void dim(LightmapRenderState state, double r, double g, double b) {
+        state.ambientColor = new Vector3f(state.ambientColor).mul((float) r, (float) g, (float) b);
+    }
+
+    private static final Vector3f RED = new Vector3f(1.05f, 0.3f, 0.12f);
+
+    // ---- Every tick ----
+
+    /** What light each star near was drawn with, and the pieces of land waiting to be drawn again. */
+    private static final Map<AbyssMap.Star, double[]> DRAWN = new HashMap<>();
+    private static final LongArrayFIFOQueue AGAIN = new LongArrayFIFOQueue();
+    private static AbyssMap known;
+    private static ClientLevel in;
+
+    /** A sound on its way. */
+    private record Heard(SoundEvent sound, float volume, float pitch, long when) {}
+
+    private static final List<Heard> COMING = new ArrayList<>();
+    private static long last;
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        AbyssMap map = AbyssLight.client();
+        if (mc.level == null || map == null || mc.isPaused()) return;
+        long time = map.clock = mc.level.getGameTime();
+        if (AbyssSight.slab() != AbyssMap.CHOKMAH || map != known || mc.level != in) {
+            known = map;
+            in = mc.level;
+            DRAWN.clear();
+            AGAIN.clear();
+            COMING.clear();
+            last = time;
+            if (AbyssSight.slab() != AbyssMap.CHOKMAH) return;
+        }
+        Vec3 v = Slabs.virtual(mc.player.position());
+        double sees = mc.options.getEffectiveRenderDistance() * 16 + StarLife.LIGHT;
+        List<AbyssMap.Star> near = map.stars(AbyssMap.CHOKMAH, v.x - sees, v.y - sees, v.z - sees, v.x + sees, v.y + sees, v.z + sees);
+        for (AbyssMap.Star s : near) {
+            StarLife.Now n = StarLife.now(map, s, time);
+            double[] now = StarLife.light(s, n), was = DRAWN.put(s, now);
+            if (was != null && (was[0] != now[0] || was[1] != now[1] || was[2] != now[2])) again(mc.level, s, Math.max(was[1], now[1]));
+            sounds(s, n, v.distanceTo(new Vec3(s.x(), s.y(), s.z())), time);
+        }
+        if (DRAWN.size() > near.size()) DRAWN.keySet().retainAll(near);
+        for (int k = 0; k < 160 && !AGAIN.isEmpty(); k++) {
+            long at = AGAIN.dequeueLong();
+            int x = SectionPos.x(at), y = SectionPos.y(at), z = SectionPos.z(at);
+            mc.level.setSectionRangeDirty(x, y, z, x, y, z);
+        }
+        COMING.removeIf(h -> {
+            if (time < h.when) return false;
+            mc.getSoundManager().play(new SimpleSoundInstance(h.sound.location(), SoundSource.AMBIENT, h.volume, h.pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+            return true;
+        });
+        last = time;
+        var p = mc.player;
+        if (p.isSpectator() || p.getAbilities().flying || p.isPassenger() || !p.isAlive()) return;
+        Vec3 at = v.add(0, p.getBbHeight() / 2, 0);
+        AbyssMap.Star s = StarLife.pulling(map, at.x, at.y, at.z, time);
+        if (s == null) return;
+        Vec3 way = new Vec3(s.x(), s.y(), s.z()).subtract(at);
+        double d = way.length();
+        if (d > StarLife.FIRM && p.onGround()) return;
+        p.setDeltaMovement(p.getDeltaMovement().add(way.scale(StarLife.pull(StarLife.now(map, s, time), d) / Math.max(0.5, d))));
+    }
+
+    /** Has the land in a star's reach drawn again with its new light, the nearest of it first. */
+    private static void again(ClientLevel level, AbyssMap.Star s, double reach) {
+        int mx = (int) Math.floor(Slabs.realX(AbyssMap.CHOKMAH, 0) + s.x()) >> 4, my = (int) Math.floor(s.y()) >> 4, mz = (int) Math.floor(Slabs.realZ(AbyssMap.CHOKMAH, 0) + s.z()) >> 4, r = (int) (reach / 16) + 1;
+        List<long[]> all = new ArrayList<>();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(mx + x, mz + z);
+            if (chunk == null) continue;
+            for (int y = -r; y <= r; y++) {
+                int i = level.getSectionIndexFromSectionY(my + y), far = x * x + y * y + z * z;
+                if (far <= (r + 1) * (r + 1) && i >= 0 && i < chunk.getSectionsCount() && !chunk.getSection(i).hasOnlyAir()) all.add(new long[] {far, SectionPos.asLong(mx + x, my + y, mz + z)});
+            }
+        }
+        all.sort((a, b) -> Long.compare(a[0], b[0]));
+        for (long[] a : all) AGAIN.enqueue(a[1]);
+    }
+
+    /** The game's own sounds for now, for the Sound work to replace. Sound comes later than light. */
+    private static void sounds(AbyssMap.Star s, StarLife.Now n, double d, long time) {
+        if (time == last) return;
+        long late = time + (long) (d / 12);
+        float near = (float) (1 - part(d, 60, 420));
+        if (near <= 0) return;
+        boolean falls = n.is(Stage.COLLAPSE);
+        if (falls && n.in() < 1) {
+            COMING.add(new Heard(SoundEvents.BEACON_DEACTIVATE, near * 2, 0.5f, late));
+            COMING.add(new Heard(SoundEvents.WARDEN_HEARTBEAT, near * 2, 0.5f, late + 60));
+            COMING.add(new Heard(SoundEvents.WARDEN_HEARTBEAT, near * 2, 0.6f, late + 95));
+            COMING.add(new Heard(SoundEvents.WARDEN_HEARTBEAT, near * 2, 0.7f, late + 125));
+            COMING.add(new Heard(SoundEvents.CONDUIT_DEACTIVATE, near * 2, 0.6f, late + StarLife.CORE));
+        }
+        if (n.is(Stage.NEUTRON) && n.in() < 1) {
+            COMING.add(new Heard(SoundEvents.GENERIC_EXPLODE.value(), near * 3, 0.5f, late));
+            COMING.add(new Heard(SoundEvents.LIGHTNING_BOLT_THUNDER, near * 3, 0.5f, late + 3));
+            COMING.add(new Heard(SoundEvents.END_PORTAL_SPAWN, near * 1.5f, 0.6f, late + 8));
+        }
+        if (n.is(Stage.DUST) && n.in() == Stage.DUST.length * 0.9) COMING.add(new Heard(SoundEvents.FIRECHARGE_USE, near * 2, 0.5f, late));
+        if (n.is(Stage.NEUTRON) && d < 90 && n.in() > 200 && time % 70 == 0) COMING.add(new Heard(SoundEvents.BEACON_AMBIENT, (float) (1 - d / 90), 1.8f, time));
+    }
+}
