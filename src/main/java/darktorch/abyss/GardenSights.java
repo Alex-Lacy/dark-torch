@@ -99,7 +99,7 @@ final class GardenSights {
 
     static void strungHarp(Kit k) {
         k.set(2, 1, 2, "olive_stairs[facing=south]");
-        Model m = at(k, 0, 1, 0, -18, 1);
+        Model m = at(k, 0, 1, 0, 24, 1);
         m.box(0, 0.2, 0, 3.2, 0.4, 1.2, WOOD).blade(1.4, 0.4, 0, -1.1, 4.4, 0, 0.8, 0.8, 0, WOOD).rod(-1.6, 0.3, 0, -1.7, 5.6, 0, 0.36, GOLD).globe(-1.7, 5.9, 0, 0.66, GOLD).line(0.4, 0.4, GOLD, -1.7, 5.5, 0, -1.3, 5.1, 0, -0.9, 5.1, 0, -0.9, 4.5, 0);
         // Every string of it, this time.
         for (int j = 0; j < 9; j++) {
