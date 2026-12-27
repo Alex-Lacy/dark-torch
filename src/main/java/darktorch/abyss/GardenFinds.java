@@ -32,7 +32,8 @@ final class GardenFinds {
         whole("paradise_true_sundial", GardenSights::trueSundial);
         whole("paradise_unlit_lamp", GardenSights::unlitLamp);
         whole("paradise_strung_harp", GardenSights::strungHarp);
-        whole("paradise_little_bell", GardenSights::littleBell);
+        // A real one: you can ring it.
+        whole("paradise_little_bell", k -> k.col(-1, 0, 1, 3, "olive_fence").col(1, 0, 1, 3, "olive_fence").box(-1, 4, 0, 1, 4, 0, LOG + "[axis=x]").set(0, 3, 0, "bell[attachment=ceiling]"));
         whole("paradise_hive", k -> {
             tree(k, 0, 0, 5);
             k.set(0, 2, 1, "garden_hive[facing=south]").strew(5, 0.35, "dandelion|poppy|cornflower|oxeye_daisy|allium");

@@ -109,13 +109,6 @@ final class GardenSights {
         for (int j = 0; j < 9; j++) m.rod(1.15 - j * 0.29, 0.9 + j * 0.45, 0.02, -1.6, 1.4 + j * 0.45, 0.02, 0.05, j % 4 == 0 ? RED : "white_concrete");
     }
 
-    static void littleBell(Kit k) {
-        k.col(-2, 0, 1, 4, LOG).col(2, 0, 1, 4, LOG).box(-2, 5, 0, 2, 5, 0, "olive_log[axis=x]").set(-2, 1, 1, "poppy").set(2, 1, 1, "oxeye_daisy");
-        Model m = at(k, 0.5, 2.3, 0.5, 0, 1);
-        Model.bell(m.part(-0.5, 0.2, -0.5, 0, 0, 0, 2.4), GOLD, "yellow_concrete");
-        m.rod(-0.5, 0.2, -0.5, -0.4, -1, -0.4, 0.1, RED).box(-0.4, -1.1, -0.4, 0.26, 0.3, 0.26, "red_wool");
-    }
-
     static void birdBath(Kit k) {
         k.disc(0, 0, 1.2, 0, CUT).col(0, 0, 1, 2, PILLAR);
         Model m = at(k, 0, 3, 0, 0, 1);
