@@ -121,6 +121,8 @@ final class Model {
     /** Somebody in a robe on their knees, a measure from the ground to the top of the head, with hands together. {@code head} is null for none. */
     static void kneeling(Model m, double bow, String robe, String skin, String hood) {
         m.box(0, 0.12, -0.12, 0.5, 0.24, 0.66, robe).box(0, 0.1, -0.44, 0.4, 0.14, 0.24, robe);
+        // Bare soles, or from behind it could be a boot.
+        for (int side = -1; side <= 1; side += 2) m.box(side * 0.1, 0.07, -0.62, 0.13, 0.12, 0.2, 0, 24, 0, skin);
         Model b = m.part(0, 0.2, -0.06, 0, bow, 0, 1);
         b.box(0, 0.2, 0, 0.4, 0.42, 0.26, robe).box(0, 0.4, 0, 0.5, 0.12, 0.26, robe);
         for (int side = -1; side <= 1; side += 2) b.rod(side * 0.25, 0.42, 0, side * 0.24, 0.2, 0.14, 0.14, robe).rod(side * 0.24, 0.22, 0.12, side * 0.04, 0.32, 0.36, 0.12, robe);
