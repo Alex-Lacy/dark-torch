@@ -132,6 +132,11 @@ public final class RelicLoot {
             new Relic(Relics.VOID_SLING, Grade.BRIAH, Floor.HOD, true),
             // It takes the Brass Choir's place (AL, 26 December): found from Hod down.
             new Relic(Relics.BATTERY, Grade.BRIAH, Floor.HOD, true),
+            // First builds of AL's ideas of 26 December, for his review (relics/build-entries/16-first-builds-2026-12-27.md).
+            new Relic(Relics.MUSTARD_SEED, Grade.YETZIRAH, Floor.CHOKMAH, false),
+            new Relic(Relics.SCRIP, Grade.YETZIRAH, Floor.CHOKMAH, false),
+            new Relic(Relics.OGS_MEASURE, Grade.YETZIRAH, Floor.GEVURAH, false),
+            new Relic(Relics.UNSPENT_CHARGE, Grade.YETZIRAH, Floor.GEVURAH, false),
             new Relic(Relics.POISON_CYLINDER, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.PASSING_BELL, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.HAND_OF_GLORY, Grade.ASSIAH, Floor.HOD, false),

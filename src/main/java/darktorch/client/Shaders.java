@@ -56,7 +56,7 @@ public final class Shaders {
      * Packs replace lightning's colour with their own storm's, so with one on these are drawn as glowing eyes are,
      * which keeps it. Eyes don't write depth, so they go after the water and glass that would paint over them.
      */
-    static void light(OrderedSubmitNodeCollector collector, PoseStack pose, SubmitNodeCollector.CustomGeometryRenderer shapes) {
+    public static void light(OrderedSubmitNodeCollector collector, PoseStack pose, SubmitNodeCollector.CustomGeometryRenderer shapes) {
         if (!on()) {
             collector.submitCustomGeometry(pose, RenderTypes.lightning(), shapes);
             return;

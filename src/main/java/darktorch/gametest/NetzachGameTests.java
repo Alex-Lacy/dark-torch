@@ -296,14 +296,16 @@ final class NetzachGameTests {
         for (int y = 1; y <= 14; y++) for (int x : new int[] {-3, 3}) helper.setBlock(new BlockPos(x, y, 1), net.minecraft.world.level.block.Blocks.STONE);
         NetzachMobs.Weaver w = helper.spawn(NetzachMobs.WEAVER.get(), new BlockPos(0, 1, 1));
         check(helper, WeaverWeb.string(level, w, helper.absolutePos(new BlockPos(0, 8, 1)), net.minecraft.core.Direction.Axis.X), "there should be room for a web");
-        double[] y = {w.getY()};
+        // The lowest it gets: once it's down it hunts, and climbs whatever it walks into.
+        double[] y = {w.getY()}, low = {w.getY()};
+        helper.onEachTick(() -> low[0] = Math.min(low[0], w.getY()));
         check(helper, w.does() == NetzachMobs.Weaver.Does.WAITS && y[0] > helper.absolutePos(new BlockPos(0, 6, 1)).getY(), "it should be up in the web");
         helper.runAfterDelay(60, () -> {
             check(helper, Math.abs(w.getY() - y[0]) < 0.01, "it should have stayed where it was");
             level.getEntitiesOfClass(WeaverWeb.class, w.getBoundingBox()).forEach(Entity::discard);
         });
         helper.runAfterDelay(140, () -> {
-            check(helper, w.does() == NetzachMobs.Weaver.Does.HUNTS && w.isAlive() && w.getHealth() == w.getMaxHealth() && w.getY() < y[0] - 3, "it should have dropped, unhurt: " + w.does() + ", alive " + w.isAlive() + ", health " + w.getHealth() + "/" + w.getMaxHealth() + ", fell " + (y[0] - w.getY()));
+            check(helper, w.does() == NetzachMobs.Weaver.Does.HUNTS && w.isAlive() && w.getHealth() == w.getMaxHealth() && low[0] < y[0] - 3, "it should have dropped, unhurt: " + w.does() + ", alive " + w.isAlive() + ", health " + w.getHealth() + "/" + w.getMaxHealth() + ", fell " + (y[0] - low[0]));
             for (int k = 1; k <= 14; k++) for (int x : new int[] {-3, 3}) helper.setBlock(new BlockPos(x, k, 1), net.minecraft.world.level.block.Blocks.AIR);
             w.discard();
             helper.succeed();
