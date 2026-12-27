@@ -1,74 +1,11 @@
-"""Two relics that carry others: the Folding Boat, shaken out into a longship, and the Little Ark on its hilltop. Neither has movements
-of its own; NetzachRenderers works the oars, the ark's door and who is seen at its windows."""
-import math
+"""The Little Ark on its hilltop. It has no movements of its own; NetzachRenderers works its door and who is seen at its windows. The other
+relic that carries people, the Folding Boat, is drawn by tools/draw_folding_boat.py, and its shape is written straight into LongshipModel."""
 
 from sculpt import *
 
-CLOTH = hexes('1c2836 2a3a4c 3a4d61 4d6377 64798c 8193a3 a3b1bc')
-GOLD = hexes('4a2f0c 7a5216 a87822 cf9f36 ecc659 fae793 fffbd8')
 PITCH = hexes('0f0b09 19120e 251a13 34251a 453223 58422f 6d543c')
 STRAW = hexes('5c451c 7e6128 a08038 bf9d4d d6b968 e8d38c')
 WARM = hexes('3f2a18 5a3e24 765434 937049')
-
-# ---- The Folding Boat: planks as thin as cloth, still creased where it was folded ----
-
-s = Sculpt('Longship', 'relic/folding_boat', seed=77, note='It folds like a cloth, and goes in a pouch.')
-boards = wood(CLOTH, along='z', base=3.9)
-
-
-def plank(p):
-    """Blue-grey sailcloth gone stiff: a pale crease at every fold, a line of stitches under the edge."""
-    if p.face == 'top':
-        return pick(CLOTH, 5.4 + p.r.uniform(-0.4, 0.4))
-    if p.face in ('left', 'right'):
-        if p.y == p.h - 1:
-            return pick(CLOTH, 1.6)
-        if p.y == 1 and p.x % 5 == 1:
-            return pick(GOLD, 3)
-        if p.x == 3:
-            return pick(CLOTH, 5)
-        if p.x == 4:
-            return pick(CLOTH, 2.4)
-    return boards(p)
-
-
-POINTS = [(-31, 0.4, -6.5), (-24, 6.2, -3), (-14, 10.8, -0.8), (0, 12.2, 0), (14, 10.8, -0.6), (24, 6.2, -2.4), (30, 0.4, -5)]
-s.part('hull', None, (0, 24, 0), (-6, -1.6, -17, 12, 1, 34, boards), (-3.5, -2, -24, 7, 1, 7, boards), (-3.5, -2, 17, 7, 1, 7, boards), (-1, -1, -25, 2, 1.4, 50, wood(CLOTH, along='z', base=1.6)),
-       (-1, -6, -26, 2, 5, 6, boards), (-1, -9, -28, 2, 4, 6, boards), (-1, -6, 20, 2, 5, 6, boards), (-1, -9, 21, 2, 4, 6, boards))
-for row, (wide, long, y) in enumerate(((0.62, 0.84, -4.6), (0.84, 0.93, -7.8), (1, 1, -11))):
-    for i, ((z0, x0, y0), (z1, x1, y1)) in enumerate(zip(POINTS, POINTS[1:])):
-        for q, k in (('left', 1), ('right', -1)):
-            ax, bx, az, bz = x0 * wide * k, x1 * wide * k, z0 * long, z1 * long
-            along = math.hypot(bx - ax, bz - az)
-            turn, tip = math.degrees(math.atan2(bx - ax, bz - az)), -math.degrees(math.atan2(y1 - y0, along))
-            n = along + 1.2
-            s.part(f'strake_{row}_{i}_{q}', 'hull', ((ax + bx) / 2, y + (y0 + y1) / 2, (az + bz) / 2), (-0.5, 0, -n / 2, 1, 4, n, plank), rot=(tip, turn, 0))
-# Ribs, and two thwarts to sit on.
-for i, z in enumerate((-9, 7, 19)):
-    w = 8.6 if z < 19 else 6
-    s.both(f'rib_{i}', 'hull', (w * 0.62, -2, z), (0, -8.4, -0.5, 1, 8.8, 1, wood(CLOTH, base=1.6)), rot=(0, 0, 27))
-for i, z in enumerate((2.4, 14.4)):
-    s.part(f'thwart_{i}', 'hull', (0, -4.4, z), (-8 + i, 0, 0, 16 - 2 * i, 1, 3, wood(CLOTH, along='x', base=4)))
-
-
-def curl(name, z, y, lean, steps, k):
-    """A gold post that goes up from the end of the keel and rolls in on itself."""
-    parent, at = 'hull', (0, y, z)
-    for i, (n, w, bend) in enumerate(steps):
-        lean_ = lean if i == 0 else bend
-        s.part(f'{name}_{i}', parent, at, (-w / 2, -n, -w / 2, w, n + 0.6, w, metal(GOLD, base=3)), rot=(lean_ * k, 0, 0))
-        parent, at = f'{name}_{i}', (0, -n, 0)
-
-
-curl('prow', -26, -1.5, 52, [(6, 3, 0), (5, 3, -14), (5, 3, -14), (5, 3, -14), (4, 3, -20), (4, 2, -34), (3, 2, -44), (3, 2, -50), (2, 2, -56), (2, 2, -62)], 1)
-curl('stern', 25.5, -1.5, 50, [(6, 3, 0), (4, 3, -16), (4, 2, -20), (3, 2, -40), (3, 2, -52), (2, 2, -60)], -1)
-s.part('eye', 'prow_3', (0, -2.5, 0), (-2, -1, -1, 4, 2, 2, flat((44, 82, 122))))
-# The chest in the bow.
-box = wood(CLOTH, along='x', base=2, planks=4)
-s.part('chest', 'hull', (0, -2, -17.4), (-4.5, -4.6, -3.6, 9, 5, 7, box), (-5, -7, -4, 10, 3, 8, wood(CLOTH, along='x', base=3.4)),
-       (-3.6, -7.3, -4.3, 1, 7.4, 8.6, metal(GOLD)), (2.6, -7.3, -4.3, 1, 7.4, 8.6, metal(GOLD)), (-1, -5.2, 3.6, 2, 2, 1, metal(GOLD, base=4)))
-for q, k in (('left', 1), ('right', -1)):
-    s.part(f'oar_{q}', 'hull', (11.6 * k, -11, 5), (-7 if k > 0 else -17, -0.5, -0.5, 24, 1, 1, wood(CLOTH, along='x', base=5)), (16 if k > 0 else -24, -0.5, -2, 8, 1, 4, wood(CLOTH, along='x', base=3.6)), rot=(0, -28 * k, 20 * k))
 
 # ---- The Little Ark ----
 
@@ -146,4 +83,4 @@ for shape, rows in SHAPES.items():
             for x, ch in enumerate(row):
                 a.paint(f'{shape}_0', 0, face, x, y, [ch.replace('.', 'o')], {'#': LIGHT['#'], 'o': tuple(max(0, c - 14 * (abs(x - 2) + abs(y - 2))) for c in LIGHT['.'])}, 'o')
 
-MADE = [s, a]
+MADE = [a]

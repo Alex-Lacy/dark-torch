@@ -953,7 +953,7 @@ public final class NetzachRenderers {
     }
 
     private static final class Longship extends net.minecraft.client.renderer.entity.EntityRenderer<darktorch.relic.FoldingBoat, net.minecraft.client.renderer.entity.state.BoatRenderState> {
-        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/relic/folding_boat.png");
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/relic/folding_boat.png"), GLOW = DarkTorchMod.id("textures/entity/relic/folding_boat_glow.png");
         private final ShipModel model;
         /** What keeps the water out of her: drawn in the depth only, so nothing behind it shows. */
         private final net.minecraft.client.model.Model.Simple dry;
@@ -967,7 +967,9 @@ public final class NetzachRenderers {
 
         static net.minecraft.client.model.geom.builders.LayerDefinition dry() {
             var mesh = new net.minecraft.client.model.geom.builders.MeshDefinition();
-            mesh.getRoot().addOrReplaceChild("dry", net.minecraft.client.model.geom.builders.CubeListBuilder.create().addBox(-10, 14, -13, 20, 1, 26).addBox(-6, 14, -21, 12, 1, 8).addBox(-6, 14, 13, 12, 1, 8), net.minecraft.client.model.geom.PartPose.ZERO);
+            mesh.getRoot().addOrReplaceChild("dry", net.minecraft.client.model.geom.builders.CubeListBuilder.create().addBox(-10.4f, 14, -13, 20.8f, 1, 28)
+                    .addBox(-8.5f, 14, -18, 17, 1, 5).addBox(-6.5f, 14, -23, 13, 1, 5).addBox(-3, 14, -26, 6, 1, 3)
+                    .addBox(-8.5f, 14, 15, 17, 1, 5).addBox(-6.5f, 14, 20, 13, 1, 5).addBox(-3, 14, 25, 6, 1, 3), net.minecraft.client.model.geom.PartPose.ZERO);
             return net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 0, 0);
         }
 
@@ -996,6 +998,7 @@ public final class NetzachRenderers {
             pose.scale(-1, -1, 1);
             pose.translate(0, -1.5f, 0);
             collector.submitModel(model, state, pose, SKIN, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            collector.order(1).submitModel(model, state, pose, RenderTypes.eyes(GLOW), net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             if (!state.isUnderWater) collector.submitModel(dry, net.minecraft.util.Unit.INSTANCE, pose, SKIN, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
             pose.popPose();
             super.submit(state, pose, collector, camera);
