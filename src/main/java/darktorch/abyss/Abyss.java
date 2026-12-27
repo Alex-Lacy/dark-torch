@@ -414,7 +414,7 @@ public final class Abyss {
         if (player.isCreative()) {
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
-        }
+        } else if (!player.isSpectator()) player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 600));
         Vec3 middle = at.middle();
         source.sendSuccess(() -> Component.literal(String.format("The nearest %s: %.0f %.0f %.0f.", place, middle.x, middle.y, middle.z)), false);
         return 1;

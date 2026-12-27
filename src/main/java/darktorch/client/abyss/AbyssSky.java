@@ -135,7 +135,8 @@ public final class AbyssSky {
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
             for (AbyssMap.Star s : stars) if (!StarSky.body(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil) && Vec3.ZERO.distanceTo(new Vec3(s.x() - v.x, s.y() - v.y, s.z() - v.z)) < BALL) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
         });
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+        // After every star's body, or a far one's would be drawn over the light of a nearer.
+        event.getSubmitNodeCollector().order(1).submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
             for (AbyssMap.Star s : stars) if (!StarSky.glow(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil)) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
             camps(pose, out, v, veil);
             float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
