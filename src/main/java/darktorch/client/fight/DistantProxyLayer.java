@@ -46,7 +46,7 @@ final class DistantProxyLayer extends RenderLayer<FightState, Played.Body> {
         pose.translate(0, 0.45f, 0);
         Quaternionf tilt = new Quaternionf().rotateY(t * 0.011f).rotateZ(0.32f + 0.05f * Mth.sin(t * 0.05f)), axis = new Quaternionf().rotateY(-t * 0.13f).rotateZ(0.42f);
         Shaders.light(collector, pose, (p, vc) -> {
-            ring(p, vc, tilt, Mth.lerp(pull, 1.25f, 0.72f), Mth.lerp(pull, 0.55f, 1.5f) * out, t * Mth.lerp(pull, 0.09f, 0.3f), out * Math.max(0.25f + 0.5f * gone, pull));
+            ring(p, vc, tilt, Mth.lerp(pull, 1.25f, 0.72f), Mth.lerp(pull, 0.55f, 1.5f) * out, t * Mth.lerp(pull, 0.09f, 0.3f), out * Math.max(0.45f + 0.4f * gone, pull));
             if (laden <= 0) return;
             for (int end = -1; end <= 1; end += 2) {
                 beam(p, vc, axis, end, 1, 3.8f * out * laden, 0.6f * out * laden);

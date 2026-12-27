@@ -9,26 +9,28 @@ from sculpt import *
 
 ASH = hexes('1c1917 2c2825 3d3833 4f4941 655d53 857b6e a89d8d')
 GOLD = hexes('b98a34 e8bd55 ffe08a')
-PALE = hexes('8f8778 b3aa99 d2c9b8 e9e2d3')
 
 
-def ash(base=3.3, worn=.5):
-    """Dark ash packed into a shape, in the thin level layers it fell in, with paler ash where it has flaked."""
-    under = stone(ASH, base=base, rough=.8)
+def ash(base=2.4, worn=.5):
+    """Dark ash packed into a shape in thin level layers, grey where it has settled on whatever faces up. No patches: patches look like a soldier's clothes."""
+    under = stone(ASH, base=base, rough=.5)
 
     def at(s):
+        # What's written round the start is in it too, in a few cracks that run a long way.
+        if abs(s.noise(s.X + 11, s.Y * 1.1, s.Z, 6.5)) < .012 + .01 * worn and s.face not in ('bottom', 'top'): return pick(GOLD, s.r.random() * 2.4), True
         c = under(s)
-        # What's written round the start is in it too, in the cracks.
-        if abs(s.noise(s.X + 11, s.Y * 1.6, s.Z, 4.2)) < .013 + .012 * worn and s.face != 'bottom': return pick(GOLD, s.r.random() * 2.4), True
-        layer = s.noise(s.X * .35, s.Y * 1.7, s.Z * .35, 2.2)
-        if layer > .34: c = pick(ASH, base + 1.3 + s.light)
-        elif layer < -.42: c = pick(ASH, base - 1.4 + s.light)
-        if s.noise(s.X + 40, s.Y, s.Z + 9, 3.2) > .62 - worn * .3 and s.r.random() < .8: c = pick(PALE, .6 + s.light + s.r.random())
+        # One layer in three or so is a line of paler or darker ash, right round it.
+        line = s.noise(0, s.Y * 5.1, 0, 2.2)
+        if line > .4: c = pick(ASH, base + .9 + s.light)
+        elif line < -.4: c = pick(ASH, base - .9 + s.light)
+        # Settled on it from above, and thinning on the way down.
+        if s.face == 'top' and s.r.random() < .75: c = pick(ASH, base + 2.6 + s.r.random())
+        elif s.face not in ('top', 'bottom') and s.y < 1 and s.r.random() < .4: c = pick(ASH, base + 1.8)
         return c
     return at
 
 
-LOOSE = ash(3.4, .9)
+LOOSE = ash(2.7, .9)
 
 
 def shreds(s):
@@ -37,11 +39,11 @@ def shreds(s):
     return LOOSE(s)
 
 
-BODY, LIMB = ash(), ash(3.1)
+BODY, LIMB = ash(), ash(2.2)
 s = Sculpt('AshRunner', 'keter/ash_runner', seed=341, note='Somebody ran here once.')
-s.part('body', None, (0, 4, 0), (-3.4, -3, -2.2, 7, 5, 4, BODY), (-3.8, -.6, -2.5, 8, 2, 5, ash(2.2)))
-s.part('chest', 'body', (0, -3, 0), (-3.2, -4, -2, 6, 4, 4, BODY), (-4, -9.6, -2.4, 8, 6, 5, BODY), (-4.6, -10.2, -1.8, 9, 2, 4, ash(3.2)))
-s.part('head', 'chest', (0, -10, 0), (-1.4, -2, -1.4, 3, 3, 3, LIMB), (-3, -8.6, -3.2, 6, 7, 6, BODY), (-2.4, -9.4, -2.4, 5, 1, 5, ash(3.4)), (-2.4, -8, 2.4, 5, 4, 2, ash(2.3)))
+s.part('body', None, (0, 4, 0), (-3.4, -3, -2.2, 7, 5, 4, BODY), (-3.8, -.6, -2.5, 8, 2, 5, ash(1.8)))
+s.part('chest', 'body', (0, -3, 0), (-3.2, -4, -2, 6, 4, 4, BODY), (-4, -9.6, -2.4, 8, 6, 5, BODY), (-4.6, -10.2, -1.8, 9, 2, 4, ash(2.6)))
+s.part('head', 'chest', (0, -10, 0), (-1.4, -2, -1.4, 3, 3, 3, LIMB), (-3, -8.6, -3.2, 6, 7, 6, BODY), (-2.4, -9.4, -2.4, 5, 1, 5, ash(2.4)), (-2.4, -8, 2.4, 5, 4, 2, ash(2.3)))
 # Only where a face would be, worn smooth.
 s.paint('head', 1, 'front', 0, 1, ['......', '.dddd.', 'dkddkd', '.dddd.', '..dd..'], {'d': ASH[1], 'k': ASH[0]})
 s.part('streams', 'chest', (0, -8.6, 2.4), (-3.6, 0, -.4, 3, 9, 1, shreds), (.6, 0, -.2, 3, 7, 1, shreds), (-1, .6, .2, 2, 11, 1, shreds))
@@ -49,10 +51,10 @@ s.part('wake', 'body', (0, -1, 2.4), (-3, 0, -.4, 6, 7, 1, shreds))
 for q, k in (('left', 1), ('right', -1)):
     s.part(f'arm_{q}', 'chest', (5.2 * k, -9, 0), (-1.5, -1.3, -1.5, 3, 9, 3, LIMB))
     s.part(f'fore_{q}', f'arm_{q}', (0, 7.6, 0), (-1.2, -.6, -1.3, 2, 8, 3, LIMB))
-    s.part(f'hand_{q}', f'fore_{q}', (0, 7, 0), (-1.1, -.4, -1.4, 2, 3, 3, ash(3.2)))
+    s.part(f'hand_{q}', f'fore_{q}', (0, 7, 0), (-1.1, -.4, -1.4, 2, 3, 3, ash(2.3)))
     s.part(f'thigh_{q}', 'body', (1.9 * k, .4, 0), (-1.9, 0, -2, 4, 10, 4, LIMB))
     s.part(f'shin_{q}', f'thigh_{q}', (0, 9.6, 0), (-1.5, -1, -1.6, 3, 10, 3, LIMB), (-1.3, 1, .6, 3, 4, 1, LIMB))
-    s.part(f'foot_{q}', f'shin_{q}', (0, 8.4, 0), (-1.5, -.2, -3.8, 3, 2, 5, ash(3.2)))
+    s.part(f'foot_{q}', f'shin_{q}', (0, 8.4, 0), (-1.5, -.2, -3.8, 3, 2, 5, ash(2.3)))
 
 R = Limbs(s, {
     'left': ('arm_left', 'fore_left', 'hand_left', 7.6, 7, (.6, -.3, -1), False), 'right': ('arm_right', 'fore_right', 'hand_right', 7.6, 7, (-.6, -.3, -1), False),
