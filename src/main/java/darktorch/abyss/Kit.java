@@ -354,12 +354,21 @@ final class Kit {
 
     /** The same, turned any way at all, and as bright as if it were its own light. */
     Kit lit(double x, double y, double z, String block, Quaternionf turned, double sx, double sy, double sz) {
+        return lit(x, y, z, block, turned, sx, sy, sz, "");
+    }
+
+    /** And with a name to find it by, if it's to be moved: it glides to wherever it's put. */
+    Kit lit(double x, double y, double z, String block, Quaternionf turned, double sx, double sy, double sz, String name) {
         BlockState b = states(block)[0];
         Quaternionf q = new Quaternionf().rotationY((float) Math.toRadians(-90 * s.turn)).mul(turned);
         Vector3f back = q.transform(new Vector3f((float) sx, (float) sy, (float) sz).mul(-0.5f));
         figures.add(() -> s.b.figure("minecraft:block_display", at(x, y, z), t -> {
             t.store("block_state", BlockState.CODEC, b);
             t.store("brightness", net.minecraft.util.Brightness.CODEC, net.minecraft.util.Brightness.FULL_BRIGHT);
+            if (!name.isEmpty()) {
+                t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(name));
+                t.putInt("teleport_duration", 6);
+            }
             t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(back, q, new Vector3f((float) sx, (float) sy, (float) sz), new Quaternionf()));
         }));
         return this;

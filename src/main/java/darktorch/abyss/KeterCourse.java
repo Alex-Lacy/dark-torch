@@ -1,7 +1,9 @@
 package darktorch.abyss;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Where Keter's Run goes. Only the map's own numbers, so that it can be asked of land that isn't there yet. */
 final class KeterCourse {
@@ -16,6 +18,44 @@ final class KeterCourse {
         List<double[]> marks = of(map, s, LEAST, MOST, 0.2);
         // Where the land is thin it goes further, and may double back.
         return marks.size() >= 3 ? marks : of(map, s, 40, 170, -0.5);
+    }
+
+    /** No course goes further from its start than this. */
+    private static final int REACH = MARKS * 170;
+
+    /** Whether some course goes to an island. Starts are looked for once in every square of the floor, and kept with the map. */
+    static boolean marked(AbyssMap map, AbyssMap.Island i) {
+        if (i.slab() != AbyssMap.KETER || i.kind() != AbyssMap.Kind.ISLET || i.form().odd()) return false;
+        long x = (long) Math.floor(i.x() / REACH), z = (long) Math.floor(i.z() / REACH);
+        for (long cx = x - 1; cx <= x + 1; cx++) for (long cz = z - 1; cz <= z + 1; cz++) {
+            long ax = cx, az = cz;
+            if (map.courses.computeIfAbsent(AbyssMap.mix(map.seed(), cx, 341, cz), k -> from(map, ax, az)).contains(i.hash())) return true;
+        }
+        return false;
+    }
+
+    /** The islands that the courses starting in one square go to. */
+    private static Set<Long> from(AbyssMap map, long cx, long cz) {
+        Set<Long> all = new HashSet<>();
+        for (AbyssMap.Island i : map.islands(AbyssMap.KETER, cx * REACH, cz * REACH, (cx + 1) * REACH, (cz + 1) * REACH, Slabs.MIN_Y, Slabs.MAX_Y)) {
+            if (i.find() < 0 || !Finds.ALL.get(i.find()).name().equals("keter_run")) continue;
+            List<double[]> marks = of(map, Spots.of(i).getFirst());
+            // A start with less than three does nothing.
+            if (marks.size() >= 3) for (double[] m : marks) for (AbyssMap.Island o : map.islands(AbyssMap.KETER, m[0] - 1, m[2] - 1, m[0] + 1, m[2] + 1, m[1] - 3, m[1] + 3)) if (o.x() == m[0] && o.z() == m[2]) all.add(o.hash());
+        }
+        return all;
+    }
+
+    /** Where on such an island its shard stands: a step off the middle, if there's level ground there. */
+    static double[] shard(AbyssMap.Island i) {
+        int y = AbyssMap.column(i, i.x(), i.z())[0], from = (int) (AbyssMap.unit(i.hash(), 342) * 4);
+        for (int n = 0; n < 4; n++) {
+            int way = from + n & 3;
+            double x = i.x() + (way == 0 ? 2 : way == 1 ? -2 : 0), z = i.z() + (way == 2 ? 2 : way == 3 ? -2 : 0);
+            int[] c = AbyssMap.column(i, x, z);
+            if (c != null && Math.abs(c[0] - y) <= 1) return new double[] {x, c[0], z};
+        }
+        return new double[] {i.x(), y, i.z()};
     }
 
     private static List<double[]> of(AbyssMap map, Spots.Spot s, double nearest, double furthest, double onward) {
