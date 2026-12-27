@@ -35,9 +35,9 @@ final class ArgusBody {
     }
 
     static final Played.Look<Argus> LOOK = new Played.Look<Argus>("binah/argus", ArgusModel::createBodyLayer).sized(1.05, 1.3)
-            .stands(ArgusAnimations.IDLE, ArgusAnimations.MOVE, 1)
+            .stands(ArgusAnimations.IDLE, ArgusAnimations.MOVE, 1).strides(2.4).hips("body", "chest")
             .on(Act.CROOKS, s -> s.more[5] == Side.BACK.ordinal(), ArgusAnimations.CROOK_BACK, Argus.CROOK, 1.22).on(Act.CROOKS, s -> s.more[5] == Side.FRONT.ordinal(), ArgusAnimations.CROOK, Argus.CROOK, 1.22).on(Act.CROOKS, ArgusAnimations.CROOK_SIDE, Argus.CROOK, 1.08)
-            .on(Act.LEANS, ArgusAnimations.CROOK, 1, 1.34, 24, 1.6).on(Act.REGARDS, ArgusAnimations.REGARD, 12, 0.9, 24, 1.5, Argus.REGARD, 2.1).on(Act.DRIVES, ArgusAnimations.DRIVE, 10, 0.62, Argus.DRIVE, 1.2)
+            .on(Act.LEANS, ArgusAnimations.CROOK, 1, 1.34, 24, 1.6).on(Act.REGARDS, ArgusAnimations.REGARD, 12, 0.9, 24, 1.5, Argus.REGARD, 2.1).on(Act.DRIVES, s -> s.last == null || s.age < Argus.DRIVE + Argus.FOLLOWS, ArgusAnimations.DRIVE, 10, 0.62, Argus.DRIVE, 1.2)
             .on(Act.HUSHES, ArgusAnimations.SILENCE).on(Act.CLAPS, ArgusAnimations.DRIVE, Argus.CLAP - 8, 0.8, Argus.CLAP, 1.2).on(Act.NODS, s -> s.age < 28, ArgusAnimations.NOD).on(Act.NODS, ArgusAnimations.SLEEP)
             .on(Act.SLEEPS, ArgusAnimations.SLEEP).on(Act.ENDS, ArgusAnimations.DEATH, 24, 0.6, 60, 1.5, Argus.END - 30, 3)
             .reads((e, s) -> {

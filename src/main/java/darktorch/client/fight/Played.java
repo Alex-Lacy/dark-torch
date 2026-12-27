@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -30,6 +31,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -53,7 +55,9 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         final ModelLayerLocation layer;
         private final Map<Enum<?>, List<Move>> acts = new HashMap<>();
         private @Nullable AnimationDefinition idle, walk, laterIdle, laterWalk, death;
-        private float size = 1, shadow = 1, pace = 1;
+        private float size = 1, shadow = 1, pace = 1, stride, pivotTurn = 60;
+        private @Nullable AnimationDefinition pivot;
+        private @Nullable String hips, chest;
         private int dies = 40;
         private @Nullable BiConsumer<T, FightState> reads;
         private @Nullable Shape shape;
@@ -86,6 +90,26 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             this.idle = idle;
             this.walk = walk;
             this.pace = (float) pace;
+            return this;
+        }
+
+        /** Its feet keep to the ground: how many blocks it goes for each round of its walk. */
+        Look<T> strides(double blocks) {
+            stride = (float) blocks;
+            return this;
+        }
+
+        /** How it steps round where it stands, and how many degrees each round of that takes it to its right. */
+        Look<T> pivots(AnimationDefinition pivot, double degrees) {
+            this.pivot = pivot;
+            pivotTurn = (float) degrees;
+            return this;
+        }
+
+        /** For one that walks without looking where it's going: {@code hips} turn the way it goes, and {@code chest} stays as it was. */
+        Look<T> hips(String hips, String chest) {
+            this.hips = hips;
+            this.chest = chest;
             return this;
         }
 
@@ -180,6 +204,89 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
 
     private static final List<Look<?>> LOOKS = new ArrayList<>();
 
+    /** How one boss stood when it was last drawn, and how its feet have gone. */
+    static final class Last {
+        /** Ticks to get from one movement into the next. */
+        private static final float BLEND = 5;
+        private @Nullable Object doing;
+        private float age, since;
+        private float @Nullable [] shown, from;
+        private double time = -1, x, z, walked, turned;
+        private float yaw, going, turning, hips;
+
+        /** Where its feet have got to since it was last drawn. */
+        private void goes(Fight<?> e, float partial, float bodyRot, Look<?> look) {
+            double now = e.tickCount + partial, dt = now - time;
+            Vec3 at = e.getPosition(partial);
+            double dx = at.x - x, dz = at.z - z, gone = Math.hypot(dx, dz);
+            float round = Mth.wrapDegrees(bodyRot - yaw);
+            if (dt == 0) return;
+            time = now;
+            x = at.x;
+            z = at.z;
+            yaw = bodyRot;
+            // It was put somewhere else, or it's a long time since anybody looked.
+            if (dt < 0 || dt > 10 || gone > 2 * dt) return;
+            float soon = (float) Math.min(1, dt * 0.35);
+            going += (Mth.clamp((float) (gone / dt) * 16, 0, 1) - going) * soon;
+            turning += (Mth.clamp(Math.abs(round) / (float) dt * 0.7f, 0, 1) - turning) * soon;
+            turned += round / look.pivotTurn;
+            if (gone < 0.002 * dt) return;
+            float way = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - bodyRot);
+            // More behind it than beside it, and it walks backward.
+            boolean back = Math.abs(way) > (look.hips == null || hips * way > 0 ? 100 : 80);
+            walked += (back ? -gone : gone) / look.stride;
+            if (look.hips != null) hips += (Mth.clamp(back ? Mth.wrapDegrees(way + 180) : way, -75, 75) - hips) * soon;
+        }
+
+        /** Whether it's on its way somewhere. */
+        boolean walks() {
+            return going > 0.4f;
+        }
+
+        /** Eases the parts from how they were when its movement changed. */
+        private void eases(List<ModelPart> all, @Nullable Object does, float into, float now) {
+            if (shown != null && (does != doing || does != null && into < age - 1)) {
+                from = shown.clone();
+                since = now;
+            }
+            if (shown == null) shown = new float[all.size() * 9];
+            doing = does;
+            age = into;
+            float t = Mth.clamp((now - since) / BLEND, 0, 1), w = t * t * (3 - 2 * t);
+            if (w >= 1) from = null;
+            int k = 0;
+            for (ModelPart p : all) {
+                if (from != null) {
+                    p.x = Mth.lerp(w, from[k], p.x);
+                    p.y = Mth.lerp(w, from[k + 1], p.y);
+                    p.z = Mth.lerp(w, from[k + 2], p.z);
+                    p.xRot = turns(w, from[k + 3], p.xRot);
+                    p.yRot = turns(w, from[k + 4], p.yRot);
+                    p.zRot = turns(w, from[k + 5], p.zRot);
+                    p.xScale = Mth.lerp(w, from[k + 6], p.xScale);
+                    p.yScale = Mth.lerp(w, from[k + 7], p.yScale);
+                    p.zScale = Mth.lerp(w, from[k + 8], p.zScale);
+                }
+                shown[k++] = p.x;
+                shown[k++] = p.y;
+                shown[k++] = p.z;
+                shown[k++] = p.xRot;
+                shown[k++] = p.yRot;
+                shown[k++] = p.zRot;
+                shown[k++] = p.xScale;
+                shown[k++] = p.yScale;
+                shown[k++] = p.zScale;
+            }
+        }
+
+        /** The short way round. */
+        private static float turns(float w, float from, float to) {
+            float by = (float) Math.IEEEremainder(to - from, Math.PI * 2);
+            return to - by * (1 - w);
+        }
+    }
+
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         for (Look<?> l : LOOKS) event.registerLayerDefinition(l.layer, l.made);
     }
@@ -189,6 +296,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private final Map<AnimationDefinition, KeyframeAnimation> baked = new HashMap<>();
         private final Function<String, ModelPart> parts;
         private final @Nullable Shape over;
+        private final List<ModelPart> all;
 
         Body(ModelPart root, Look<?> look) {
             this(root, look, null);
@@ -199,6 +307,20 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             this.look = look;
             this.over = over;
             parts = root.createPartLookup();
+            all = root.getAllParts();
+        }
+
+        /** Its feet: walking, stepping round, or neither. */
+        private void steps(FightState s, @Nullable AnimationDefinition idle, @Nullable AnimationDefinition walk) {
+            Last l = s.last;
+            float goes = walk == null ? 0 : l.going, turns = look.pivot == null ? 0 : l.turning * (1 - goes);
+            if (idle != null) play(idle, s.ageInTicks / 20, 1 - goes - turns);
+            if (goes > 0) play(walk, Mth.positiveModulo(l.walked, 1) * walk.lengthInSeconds(), goes);
+            if (turns > 0) play(look.pivot, Mth.positiveModulo(l.turned, 1) * look.pivot.lengthInSeconds(), turns);
+            if (look.hips == null) return;
+            float by = l.hips * goes * Mth.DEG_TO_RAD;
+            parts.apply(look.hips).yRot += by;
+            parts.apply(look.chest).yRot -= by;
         }
 
         private void play(AnimationDefinition what, double seconds, float much) {
@@ -222,21 +344,27 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         @Override
         public void setupAnim(FightState s) {
             super.setupAnim(s);
+            Object does = null;
             if (look.poses != null) play(look.poses.apply(s), 0, 1);
-            else if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
-            else {
+            else if (s.dying >= 0 && look.death != null) {
+                play(look.death, s.dying * look.death.lengthInSeconds(), 1);
+                does = look.death;
+            } else {
                 Move m = look.move(s);
-                float in = m == null ? 0 : Math.min(1, s.age / 3);
                 boolean later = s.form > 0 && look.laterIdle != null;
                 AnimationDefinition idle = later ? look.laterIdle : look.idle, walk = later ? look.laterWalk : look.walk;
-                if (in < 1 && idle != null) {
+                if (m != null) play(m.what, at(m.marks, s.age), 1);
+                else if (look.stride > 0) steps(s, idle, walk);
+                else if (idle != null) {
                     float going = walk == null ? 0 : Mth.clamp(s.walkAnimationSpeed * 2.5f, 0, 1);
-                    play(idle, s.ageInTicks / 20, (1 - going) * (1 - in));
-                    if (going > 0) play(walk, s.walkAnimationPos * 0.1 * look.pace, going * (1 - in));
+                    play(idle, s.ageInTicks / 20, 1 - going);
+                    if (going > 0) play(walk, s.walkAnimationPos * 0.1 * look.pace, going);
                 }
-                if (m != null) play(m.what, at(m.marks, s.age), in);
-                if (look.also != null && look.alsoOnly != null && look.alsoOnly.test(s)) play(look.also, s.ageInTicks / 20, in);
+                if (look.also != null && look.alsoOnly != null && look.alsoOnly.test(s)) play(look.also, s.ageInTicks / 20, Math.min(1, s.age / 3));
+                does = m;
             }
+            // It never jumps from one movement to the next.
+            if (look.poses == null && s.last != null) s.last.eases(all, does, s.age, s.ageInTicks);
             if (look.shape != null) look.shape.of(parts, s);
             if (over != null) over.of(parts, s);
         }
@@ -244,6 +372,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
 
     private final Look<T> look;
     private final Identifier skin;
+    private final Map<T, Last> lasts = new WeakHashMap<>();
 
     Played(EntityRendererProvider.Context context, Look<T> look) {
         super(context, new Body(context.bakeLayer(look.layer), look), look.shadow);
@@ -283,6 +412,8 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         super.extractRenderState(e, s, partial);
         s.read(e, partial, look.dies);
         s.hasRedOverlay = e.hurtTime > 0;
+        s.last = lasts.computeIfAbsent(e, k -> new Last());
+        if (look.stride > 0) s.last.goes(e, partial, s.bodyRot, look);
         if (look.reads != null) look.reads.accept(e, s);
     }
 
