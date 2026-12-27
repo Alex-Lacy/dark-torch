@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -24,13 +25,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -65,7 +67,17 @@ public final class StarRules {
     static void register(IEventBus modBus, IEventBus gameBus) {
         ATTACHMENTS.register(modBus);
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, StarRules::placed);
-        gameBus.addListener(StarRules::died);
+        // Last of all, once whatever else a player had on them has been added.
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, StarRules::died);
+        gameBus.addListener((net.neoforged.neoforge.event.level.PistonEvent.Post e) -> {
+            if (e.getLevel() instanceof ServerLevel level && inChokmah(level, e.getPos())) pushed(level, e.getPos(), e.getPistonMoveType().isExtend ? e.getDirection() : e.getDirection().getOpposite());
+        });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (e.getEntity() instanceof FallingBlockEntity f && e.getLevel() instanceof ServerLevel level && inChokmah(level, f.blockPosition())) falls(level, f);
+        });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
+            if (e.getEntity() instanceof FallingBlockEntity f && e.getLevel() instanceof ServerLevel level && inChokmah(level, f.blockPosition())) landed(level, f);
+        });
     }
 
     static void clear() {
@@ -74,15 +86,25 @@ public final class StarRules {
 
     // ---- The clock ----
 
-    /** How far on the stars have been set, for as long as the world lasts. */
+    /** How far on the stars have been set, for as long as the world lasts, and when count began to be kept in it of what they swallow. */
     private static final class Almanac extends SavedData {
-        private static final Codec<Almanac> CODEC = Codec.LONG.xmap(Almanac::new, a -> a.on).fieldOf("on").codec();
-        private static final SavedDataType<Almanac> TYPE = new SavedDataType<>(DarkTorchMod.id("chokmah_stars"), () -> new Almanac(0), CODEC);
-        private long on;
+        private static final Codec<Almanac> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.LONG.fieldOf("on").forGetter(a -> a.on), Codec.LONG.optionalFieldOf("since", -1L).forGetter(a -> a.since)).apply(i, Almanac::new));
+        private static final SavedDataType<Almanac> TYPE = new SavedDataType<>(DarkTorchMod.id("chokmah_stars"), () -> new Almanac(0, -1), CODEC);
+        private long on, since;
 
-        private Almanac(long on) {
+        private Almanac(long on, long since) {
             this.on = on;
+            this.since = since;
         }
+    }
+
+    private static long since(ServerLevel abyss) {
+        Almanac a = abyss.getDataStorage().computeIfAbsent(Almanac.TYPE);
+        if (a.since < 0) {
+            a.since = abyss.getGameTime();
+            a.setDirty();
+        }
+        return a.since;
     }
 
     static long set(@Nullable ServerLevel abyss) {
@@ -139,9 +161,10 @@ public final class StarRules {
         }
     }
 
-    /** Whoever is in a fight of its own, and what was stood here with the land, was here before the star and will be after it. */
-    private static boolean spared(Entity e) {
-        return e instanceof darktorch.fight.Fight<?> || e instanceof ArmorStand a && !a.showBasePlate() || e instanceof Mob m && m.isPersistenceRequired();
+    /** Whoever is in a fight of its own, what was stood here with the land, and the Eleventh, who can't be harmed. Everything else takes its chances, name tag or not. */
+    public static boolean spared(Entity e) {
+        return e instanceof darktorch.fight.Fight<?> || e instanceof darktorch.abyss.mob.GreaterOphan || e instanceof ArmorStand a && !a.showBasePlate()
+                || e instanceof darktorch.abyss.mob.ChokmahMobs.GreyZombie z && z.reads() || e instanceof darktorch.companion.Eleventh;
     }
 
     /** Twice a second for everything near a star. Fire resistance (or being fireproof) keeps you safe, as it does in lava. */
@@ -208,7 +231,7 @@ public final class StarRules {
     // ---- The pull ----
 
     /** On what somebody had when they died. */
-    private static final String DROPPED = "darktorch_died_with";
+    public static final String DROPPED = "darktorch_died_with";
 
     private static void died(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (event.getEntity() instanceof Player) event.getDrops().forEach(i -> i.getPersistentData().putBoolean(DROPPED, true));
@@ -256,6 +279,63 @@ public final class StarRules {
 
     private static final Map<UUID, Long> WARNED = new HashMap<>();
 
+    private static boolean inChokmah(ServerLevel level, BlockPos p) {
+        return level.dimension() == Abyss.LEVEL && Slabs.slabAt(p.getX(), p.getZ()) == AbyssMap.CHOKMAH;
+    }
+
+    /** Whether it's known that a player put down what's here. */
+    public static boolean counted(ServerLevel level, BlockPos p) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+        Built had = chunk == null ? null : chunk.getExistingDataOrNull(BUILT);
+        return had != null && had.at.contains(p.asLong());
+    }
+
+    public static void count(ServerLevel level, BlockPos p) {
+        LevelChunk chunk = level.getChunkAt(p);
+        Built had = chunk.getExistingDataOrNull(BUILT);
+        Set<Long> now = had == null ? new HashSet<>() : new HashSet<>(had.at);
+        now.add(p.asLong());
+        // With nothing here until now, only what a star does from now on matters.
+        chunk.setData(BUILT, new Built(now, now.size() == 1 ? level.getGameTime() : had.looked));
+    }
+
+    private static void uncount(ServerLevel level, BlockPos p) {
+        LevelChunk chunk = level.getChunkAt(p);
+        Built had = chunk.getExistingDataOrNull(BUILT);
+        Set<Long> now = new HashSet<>(had.at);
+        now.remove(p.asLong());
+        chunk.setData(BUILT, new Built(now, had.looked));
+    }
+
+    /** What a piston has just begun to move is still theirs where it ends up. */
+    public static void pushed(ServerLevel level, BlockPos piston, Direction way) {
+        List<BlockPos> moved = new ArrayList<>();
+        // It can move 12 blocks, and slime takes them sideways too.
+        for (int x = piston.getX() - 14 >> 4; x <= piston.getX() + 14 >> 4; x++) for (int z = piston.getZ() - 14 >> 4; z <= piston.getZ() + 14 >> 4; z++) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+            Built built = chunk == null ? null : chunk.getExistingDataOrNull(BUILT);
+            if (built != null) for (long l : built.at) {
+                BlockPos p = BlockPos.of(l);
+                if (p.closerThan(piston, 20) && level.getBlockEntity(p.relative(way)) instanceof PistonMovingBlockEntity m && !m.isSourcePiston() && m.getMovementDirection() == way) moved.add(p);
+            }
+        }
+        for (BlockPos p : moved) uncount(level, p);
+        for (BlockPos p : moved) count(level, p.relative(way));
+    }
+
+    /** On a block that falls, if it was theirs. */
+    private static final String THEIRS = "darktorch_built";
+
+    public static void falls(ServerLevel level, FallingBlockEntity f) {
+        if (!counted(level, f.blockPosition())) return;
+        uncount(level, f.blockPosition());
+        f.getPersistentData().putBoolean(THEIRS, true);
+    }
+
+    public static void landed(ServerLevel level, FallingBlockEntity f) {
+        if (f.getPersistentData().getBooleanOr(THEIRS, false) && level.isLoaded(f.blockPosition()) && level.getBlockState(f.blockPosition()).is(f.getBlockState().getBlock())) count(level, f.blockPosition());
+    }
+
     private static void placed(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || !(event.getEntity() instanceof Player p) || Slabs.slabAt(event.getPos().getX(), event.getPos().getZ()) != AbyssMap.CHOKMAH) return;
         AbyssMap map = AbyssLight.map(level);
@@ -265,13 +345,7 @@ public final class StarRules {
         List<BlockPos> all = new ArrayList<>(List.of(event.getPos()));
         if (event instanceof BlockEvent.EntityMultiPlaceEvent many) many.getReplacedBlockSnapshots().forEach(b -> all.add(b.getPos()));
         long time = level.getGameTime();
-        for (BlockPos at : all) {
-            LevelChunk chunk = level.getChunkAt(at);
-            Built had = chunk.getExistingDataOrNull(BUILT);
-            Set<Long> now = had == null ? new HashSet<>() : new HashSet<>(had.at);
-            now.add(at.asLong());
-            chunk.setData(BUILT, new Built(now, had == null ? time : had.looked));
-        }
+        for (BlockPos at : all) count(level, at);
         long left = StarLife.until(map, s, new Vec3(s.x(), s.y(), s.z()).distanceTo(v), time);
         Long warned = WARNED.get(p.getUUID());
         if (left < 0 || warned != null && time - warned < 5 * 1200 && time >= warned || !(p instanceof ServerPlayer sp)) return;
@@ -288,29 +362,28 @@ public final class StarRules {
             LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
             if (chunk == null) continue;
             Built built = chunk.getExistingDataOrNull(BUILT);
-            if (built != null) {
-                // More than one star can reach a chunk, and it's looked at for all of them at once.
-                double mx = Slabs.virtualX(chunk.getPos().getMiddleBlockX()), mz = Slabs.virtualZ(chunk.getPos().getMiddleBlockZ());
-                List<Vec3> stars = new ArrayList<>();
-                List<Double> most = new ArrayList<>();
-                for (AbyssMap.Star o : map.stars(AbyssMap.CHOKMAH, mx - 80, middle.y - 400, mz - 80, mx + 80, middle.y + 400, mz + 80)) {
-                    stars.add(real(o.x(), o.y(), o.z()));
-                    most.add(StarLife.most(map, o, built.looked, time));
-                }
-                Set<Long> left = new HashSet<>(built.at);
-                for (long l : built.at) {
-                    BlockPos p = BlockPos.of(l);
-                    if (chunk.getBlockState(p).isAir()) left.remove(l);
-                    else for (int k = 0; k < stars.size(); k++) if (Vec3.atCenterOf(p).distanceTo(stars.get(k)) <= most.get(k)) {
-                        take(level, p);
-                        left.remove(l);
-                        break;
-                    }
-                }
-                if (left.isEmpty()) chunk.removeData(BUILT);
-                else chunk.setData(BUILT, new Built(left, time));
+            // What was here before count was kept is held against all the stars have done since then, once, and from then on against what they do.
+            long looked = built == null ? since(level) : built.looked;
+            if (built != null && built.at.isEmpty() && time - looked < 1200) {
+                if (now > 5) brought(level, chunk, middle, now);
+                continue;
             }
-            if (now > 5) brought(level, chunk, middle, now);
+            // More than one star can reach a chunk, and it's looked at for all of them at once.
+            double mx = Slabs.virtualX(chunk.getPos().getMiddleBlockX()), mz = Slabs.virtualZ(chunk.getPos().getMiddleBlockZ());
+            Set<Long> left = built == null ? new HashSet<>() : new HashSet<>(built.at);
+            for (AbyssMap.Star o : map.stars(AbyssMap.CHOKMAH, mx - 80, middle.y - 400, mz - 80, mx + 80, middle.y + 400, mz + 80)) {
+                Vec3 at = real(o.x(), o.y(), o.z());
+                double most = StarLife.most(map, o, looked, time);
+                left.removeIf(l -> {
+                    BlockPos p = BlockPos.of(l);
+                    if (chunk.getBlockState(p).isAir()) return true;
+                    if (Vec3.atCenterOf(p).distanceTo(at) > most) return false;
+                    take(level, p);
+                    return true;
+                });
+                if (most > 5) brought(level, chunk, at, most);
+            }
+            chunk.setData(BUILT, new Built(left, time));
         }
     }
 
