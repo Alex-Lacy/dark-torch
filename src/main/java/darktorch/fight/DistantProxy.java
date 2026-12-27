@@ -301,7 +301,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                 }
                 default -> {}
             }
-            int state = (s.way == Way.HELD ? 2 : s.dark ? 2 : s.way == Way.FALLS ? 3 : 0) | Math.max(0, (int) Math.round((s.shown.getY() - home.y) * 4)) << 3;
+            int state = (s.dark ? 2 : s.way == Way.FALLS || s == kept && s.way == Way.HELD ? 3 : 0) | Math.max(0, (int) Math.round((s.shown.getY() - home.y) * 4)) << 3;
             if (s.shown.state() != state) s.shown.state(state);
         }
     }
@@ -363,7 +363,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         s.shown.discard();
         sound(SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.5f);
         sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 3, 0.5f);
-        level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 40, 0.2, 0.4, 0.2, 0.15);
+        level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 18, 0.2, 0.4, 0.2, 0.12);
         if (act() == Act.KNEELS) {
             act(Act.FOLDS);
             return;
@@ -1035,6 +1035,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             aim = p == null ? way() : p.position().subtract(position()).multiply(1, 0, 1).normalize();
             if (aim.lengthSqr() < 0.5) aim = way();
             kept.way = Way.HELD;
+            kept.shown.ties(this);
         }
         if (since > 20) {
             Vec3 to = position().add(aim.scale(1.8)).add(0, 1.1 + 0.08 * Math.sin(tickCount * 0.1), 0), left = to.subtract(kept.shown.position());

@@ -53,10 +53,12 @@ final class ProxyBody {
         // It comes from the hand it's held out in: his right is level, and his left points down.
         boolean down = s.count < 0, bites = (s.state & 1024) != 0;
         double run = (s.state & 1023) / 8.0, high = down ? 0.35 : 1.4, w = bites ? 0.07 : 0.035;
-        r.bright(true).turn(-s.bossYaw - (down ? -90 : 90)).tint(bites ? 0xFFE6E9EE : 0xE0D4DCEA);
+        r.bright(true).turn(-s.bossYaw - (down ? -90 : 90)).tint(down ? bites ? 0xFF7FB2FF : 0xE088B4F0 : bites ? 0xFFF2F2EE : 0xE0D8D8D8);
         if (down) r.push().move(0, 0.9, 0.55).nod(33).box(GLOW, -w, -w, 0, w, w, 1).pop();
         r.box(GLOW, -w, high - w, down ? 1.35 : 0.7, w, high + w, run);
-        if (bites) r.tint(0x38C8CCD4).box(GLOW, -w * 3, high - w * 3, down ? 1.35 : 0.7, w * 3, high + w * 3, run);
+        // The low one lights the floor under it, so there's no taking one for the other.
+        if (down) r.tint(bites ? 0x705090FF : 0x305090FF).box(GLOW, -0.35, 0.02, 1.35, 0.35, 0.04, run);
+        if (bites) r.tint(down ? 0x385090FF : 0x38C8CCD4).box(GLOW, -w * 3, high - w * 3, down ? 1.35 : 0.7, w * 3, high + w * 3, run);
         r.plain();
     }
 }
