@@ -312,7 +312,7 @@ final class ChokmahSights {
         for (int side = -1; side <= 1; side += 2) k.box(side * 6, 0, -1, side * 6, 1, 1, BRICK).col(side * 6, 0, 2, 11, LOG).set(side * 5, 10, 0, "starwood_stairs[facing=" + (side > 0 ? "east" : "west") + ",half=top]");
         k.box(-7, 12, 0, 7, 12, 0, "starwood_log[axis=x]").box(-5, 11, 0, 5, 11, 0, "air").set(-5, 11, 0, "starwood_stairs[facing=west,half=top]").set(5, 11, 0, "starwood_stairs[facing=east,half=top]").set(0, 11, 0, CHASED);
         double[] wide = {3.9, 3.4, 3.1, 2.9, 2.6, 1.7};
-        String hot = "waxed_copper_block";
+        String hot = "orange_terracotta";
         for (int y = 5; y <= 10; y++) {
             double r = wide[y - 5];
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
@@ -326,7 +326,7 @@ final class ChokmahSights {
             double d = AbyssMap.hypot(x, z), run = (x - 0.6) * 1.4 + k.s.roll(x, z, 431) * 2.5;
             if (d <= 3.9 && d >= 2.6 && x > 0) k.col(x, z, Math.max(1, 5 - (int) Math.round(run)), 4, hot);
         }
-        k.patch(3, 0.6, 3.2, 1, hot).patch(3, 0.6, 1.6, 1, "magma_block|waxed_copper_block");
+        k.patch(3, 0.6, 3.2, 1, hot).patch(3, 0.6, 1.6, 1, "magma_block|orange_terracotta");
         rod(k, 0, 10, 0, -0.6, 4.8, 0, 0.3, "polished_blackstone");
         k.loose(-0.7, 4.4, 0, "polished_blackstone", 0, 0, 0, 1.2, 1.2, 1.2);
     }
