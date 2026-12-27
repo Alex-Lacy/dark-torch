@@ -4,6 +4,7 @@ import darktorch.client.DistantProxyAnimations;
 import darktorch.client.DistantProxyModel;
 import darktorch.fight.DistantProxy;
 import darktorch.fight.DistantProxy.Act;
+import net.minecraft.util.Mth;
 
 /** What was in the Astrologer: which movement goes with what it's doing, and the two lines out of its hands. */
 final class ProxyBody {
@@ -34,6 +35,15 @@ final class ProxyBody {
         if (s.kind.equals("star")) {
             // They go by at arm's length here, so they're smaller, and there's no haze round them to hide it behind.
             AstrologerBody.star(r, s, 0.7f);
+            return;
+        }
+        if (s.kind.equals("wave")) {
+            // What the ebb sends out, as wide as it has got: 3 blocks to begin with, and half a block more a tick.
+            double out = 3 + s.age * 0.5, w = out * Math.tan(Math.toRadians(3.75)) + 0.01;
+            int a = (int) Mth.clamp((18 - out) * 60, 0, 200);
+            r.bright(true);
+            for (int k = 0; k < 48; k++) r.push().turn(k * 7.5f).tint(a / 3 << 24 | 0xC8CCD4).box(GLOW, -w, 0, out - 0.45, w, 0.5, out - 0.1).tint(a << 24 | 0xF4F6FF).box(GLOW, -w, 0, out - 0.1, w, 0.55, out).pop();
+            r.plain();
             return;
         }
         if (!s.kind.equals("line")) {

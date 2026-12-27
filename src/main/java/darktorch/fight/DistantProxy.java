@@ -88,7 +88,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     /** The one that has come down between it and them, fast to it by a thread: it wants only a blow. */
     private @Nullable Star ripe;
     private final Prop[] houses = new Prop[12];
-    private @Nullable Prop studs, cup, level, low;
+    private @Nullable Prop studs, cup, level, low, wave;
     private final Map<BlockPos, BlockState> sunk = new HashMap<>();
     private final List<ItemStack> took = new ArrayList<>();
     private final Map<UUID, Integer> touched = new HashMap<>();
@@ -269,18 +269,16 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                     boolean end = act() == Act.KNEELS || act() == Act.FOLDS;
                     double far = s == kept ? 0.4 : s.far + (out ? 4 : 0), up = s == kept ? 8.5 : s.up + (out ? 6 : 0) + 0.25 * Math.sin(tickCount * 0.05 + s.far * 3);
                     double soon = act() == Act.RISES ? Math.max(0, since - 30) * 0.003 : 0.18;
-                    s.out += Mth.clamp(far - s.out, -soon, soon);
-                    s.high += Mth.clamp(up - s.high, -soon, soon);
-                    ServerPlayer by = s == ripe ? nearest(level) : null;
+                    ServerPlayer by = s == ripe && !end ? nearest(level) : null;
                     if (by != null) {
                         // It comes round to their side, down to where a sword is, and strains there.
                         Vec3 off = by.position().subtract(position());
                         far = Mth.clamp(off.horizontalDistance() - 2, 2.2, 5);
                         up = 0.75 + 0.06 * Math.sin(tickCount * 1.3);
-                        s.out += Mth.clamp(far - s.out, -0.12, 0.12);
-                        s.high += Mth.clamp(up - s.high, -0.12, 0.12);
                         s.angle += Mth.clamp(Math.IEEEremainder(Math.atan2(off.z, off.x) - s.angle, Math.PI * 2), -0.05, 0.05);
                     } else if (!end) s.angle += number("orbit", 0.11) / Math.max(4, s.out);
+                    s.out += Mth.clamp(far - s.out, -soon, soon);
+                    s.high += Mth.clamp(up - s.high, -soon, soon);
                     Vec3 at = position().multiply(1, 0, 1).add(Math.cos(s.angle) * s.out, home.y + s.high, Math.sin(s.angle) * s.out), off = at.subtract(home).multiply(1, 0, 1);
                     // They keep inside the wall.
                     if (off.length() > 15) at = home.add(off.normalize().scale(15)).add(0, s.high, 0);
@@ -380,8 +378,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private void drops(ServerLevel level) {
         if (held != null) round(held);
         held = null;
-        for (Prop p : new Prop[] {this.level, low}) if (p != null) p.discard();
-        this.level = low = null;
+        for (Prop p : new Prop[] {this.level, low, wave}) if (p != null) p.discard();
+        this.level = low = wave = null;
         entityData.set(PULL, 0f);
     }
 
@@ -731,6 +729,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             spits(level, 0.5);
             sound(SoundEvents.WARDEN_SONIC_BOOM, 2, 0.6f);
             Blows.ripple(level, position(), 16, 0.9);
+            // It runs along the floor, no higher than they can jump.
+            wave = Prop.put(level, this, "wave", position(), 0, 0.05, 0.05);
         }
         double far = 3 + (since - EBB) * 0.5;
         if (far < 17) for (ServerPlayer p : level.players()) {
@@ -738,11 +738,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             if (!Blows.fair(p) || !in(p) || Math.abs(d - far) > 0.5 || p.getY() > home.y + 0.6 || covered(p.position())) continue;
             if (hit(level, p, number("ebb", 3), false)) Blows.push(p, p.position().subtract(position()), 0.9, 0.35);
         }
-        // It runs along the floor, thick enough to see all of it, and no higher than they can jump.
-        for (int k = 0; k < 40 && far < 17; k++) {
-            double g = k * Math.PI / 20;
-            level.sendParticles(new DustParticleOptions(0xE8ECF4, 2.4f), getX() + Math.cos(g) * far, home.y + 0.25, getZ() + Math.sin(g) * far, 1, 0.05, 0.08, 0.05, 0);
-        }
+        if (far >= 17 && wave != null) wave.discard();
         if (since >= EBB + 30) rests(24);
     }
 
