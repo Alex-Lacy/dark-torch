@@ -1,7 +1,7 @@
 """
 Draws the Lesser Proxy of the Distant One: a player's shape in neutron matter. Under everything it is one bright mass, folded the way matter
-folds when it's pressed that hard, in knots, then strands, then sheets, the further down. Over that is a crust. At first it is whole, one dull
-grey, with no face. Each skin from _1 to _4 has lost more of it, and what's left takes the colours of a player's hair, shirt, trousers and shoes.
+folds when it's pressed that hard, in knots, then strands, then sheets, the further down. Over that is a crust. At first it is whole, one pale
+ash grey, paler than any wall it stands against, with no face, and light in a few hair cracks. Each skin from _1 to _4 has lost more of it, and what's left takes the colours of a player's hair, shirt, trousers and shoes.
 Run from the repository: python3 tools/draw_distant_proxy.py. The boxes are in client/DistantProxyModel.java.
 """
 from pathlib import Path
@@ -13,11 +13,11 @@ HAIR = ["07060f", "100e1e", "1b1830", "2a2648"]
 SHIRT = ["06222e", "0b3644", "124f5e", "1e6f7c"]
 TROUSERS = ["0e0b30", "17134a", "221d66", "332d86"]
 SHOES = ["14161e", "20242f", "303644", "465062"]
-PLAIN = ["3a3c42", "4d5057", "5b5f67", "71757e"]
+PLAIN = ["666a76", "898e9a", "a0a6b2", "c0c6d2"]
 STAGES = 4
 skin, glow = Image.new("RGBA", (64, 64)), Image.new("RGBA", (64, 64))
 # Where there's crust when it's whole, and at which point each piece of it has gone, or taken colour.
-whole, goes = {}, {}
+whole, goes, hairs = {}, {}, set()
 
 
 def put(x, y, c, lit=False):
@@ -84,6 +84,8 @@ def plain(u, v, w, h, d, seed):
                 if side == "bottom": t = 0
                 whole[x0 + x, y0 + y] = PLAIN[t]
                 goes[x0 + x, y0 + y] = min(0.99, max(0.02, 0.5 + 1.25 * (smooth(s + x, y, seed + 60) - 0.5)))
+                # A few cracks the width of a hair, which are there from the start: but none in what will be its face.
+                if side not in ("top", "bottom") and (u, side) != (32, "front") and abs(smooth(s + x, y, seed + 80, 4) - 0.5) < 0.035: hairs.add((x0 + x, y0 + y))
 
 
 def crust(u, v, w, h, d, ramp, covers, seed):
@@ -189,7 +191,7 @@ for x, at in (1, 0.3), (2, 0.3), (5, 0.55), (6, 0.55): goes[40 + x, 8 + 4] = at
 for stage in range(STAGES + 1):
     out, light = skin.copy(), glow.copy()
     for (x, y), c in whole.items():
-        if stage / STAGES <= goes[x, y]: out.putpixel((x, y), (*bytes.fromhex(c), 255))
+        if stage / STAGES <= goes[x, y]: out.putpixel((x, y), (0, 0, 0, 0) if (x, y) in hairs else (*bytes.fromhex(c), 255))
     name = f"distant_proxy_{stage}" if stage else "distant_proxy"
     out.save(OUT / f"{name}.png")
     light.save(OUT / f"{name}_glow.png")
