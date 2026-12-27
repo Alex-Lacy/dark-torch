@@ -10,6 +10,16 @@ import top.theillusivec4.curios.api.SlotContext;
 public final class CuriosCompat {
     private CuriosCompat() {}
 
+    /** Hooks up what only matters with Curios installed. */
+    public static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        gameBus.addListener(CuriosCompat::dropRules);
+    }
+
+    /** The Scrip stays on its wearer when they die, as it does in the mod's own places. */
+    static void dropRules(top.theillusivec4.curios.api.event.DropRulesEvent event) {
+        event.addOverride(s -> s.is(darktorch.relic.Relics.SCRIP.get()), top.theillusivec4.curios.api.common.DropRule.ALWAYS_KEEP);
+    }
+
     public static boolean wears(LivingEntity entity, Item item) {
         var inventory = CuriosApi.getCuriosInventoryOrNull(entity);
         return inventory != null && inventory.isEquipped(item);

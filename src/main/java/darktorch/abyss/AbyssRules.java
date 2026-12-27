@@ -81,12 +81,13 @@ public final class AbyssRules {
         for (Entity e : level.getAllEntities()) {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
-            else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
+            else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity || e instanceof net.minecraft.world.entity.vehicle.VehicleEntity)) burning.add(e);
             // Decorations (displays, frames, paintings) never burn, steam or move, and they're most of what's there.
             else if (slab == AbyssMap.GEVURAH && !(e instanceof net.minecraft.world.entity.Display) && !(e instanceof net.minecraft.world.entity.decoration.HangingEntity)) hot.add(e);
             if (slab > AbyssMap.KETER && slab < AbyssMap.FLOORS && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
-        for (Entity e : burning) burn(level, map, e, time);
+        StarRules.tick(level, map);
+        for (Entity e : burning) StarRules.burn(level, map, e, time);
         for (Entity e : hot) {
             Gevurah.touch(level, map, e);
             if (e instanceof Mob m && time % 2 == 0) Gevurah.wreathe(level, m);
@@ -123,29 +124,6 @@ public final class AbyssRules {
             BlockState s = level.getBlockState(q);
             if (s.getBlock() instanceof EmberSeedBlock && q.distToCenterSqr(p.position()) <= (WAKE + 0.5) * (WAKE + 0.5)) EmberSeedBlock.wake(level, q.immutable(), s);
         }
-    }
-
-    // ---- Stars ----
-
-    /** Twice a second for everything near a star. Fire resistance (or being fireproof) keeps you safe, as it does in lava. */
-    private static void burn(ServerLevel level, AbyssMap map, Entity e, long time) {
-        double x = Slabs.virtualX((long) Math.floor(e.getX())) + e.getX() - Math.floor(e.getX()), z = Slabs.virtualZ((long) Math.floor(e.getZ())) + e.getZ() - Math.floor(e.getZ());
-        double y = e.getY() + e.getBbHeight() * 0.5;
-        AbyssMap.Star star = map.nearestStar(AbyssMap.CHOKMAH, x, y, z, AbyssMap.FLARE);
-        if (star == null || e.fireImmune()) return;
-        double d = Math.sqrt(Math.pow(star.x() - x, 2) + Math.pow(star.y() - y, 2) + Math.pow(star.z() - z, 2));
-        if (d > (star.flare(time) >= 1f ? AbyssMap.FLARE : AbyssMap.BURN)) return;
-        if (e instanceof ItemEntity item) {
-            if (item.getItem().canBeHurtBy(level.damageSources().inFire())) {
-                level.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 0.2, e.getZ(), 6, 0.1, 0.1, 0.1, 0.02);
-                darktorch.relic.RelicRegister.vanished(item);
-                e.discard();
-            }
-            return;
-        }
-        e.igniteForSeconds(4);
-        if (d <= star.r() + 1.5) e.hurtServer(level, level.damageSources().lava(), 4f);
-        else if (time % 20 == 0) e.hurtServer(level, level.damageSources().inFire(), 1f);
     }
 
     // ---- In and out ----

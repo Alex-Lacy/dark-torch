@@ -1,0 +1,25 @@
+{
+ "values": [
+  "#minecraft:shulker_boxes",
+  "minecraft:ender_chest",
+  "minecraft:respawn_anchor",
+  "minecraft:hopper",
+  "minecraft:dispenser",
+  "minecraft:dropper",
+  "minecraft:crafter",
+  "minecraft:piston",
+  "minecraft:sticky_piston",
+  "minecraft:observer",
+  "minecraft:repeater",
+  "minecraft:comparator",
+  "minecraft:brewing_stand",
+  "minecraft:enchanting_table",
+  "minecraft:jukebox",
+  "minecraft:smoker",
+  "minecraft:blast_furnace",
+  "minecraft:sponge",
+  "minecraft:wet_sponge",
+  "minecraft:lodestone",
+  "minecraft:conduit"
+ ]
+}
