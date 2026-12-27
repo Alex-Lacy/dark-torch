@@ -42,7 +42,7 @@ public final class OgsMeasure {
 
     /** Returns whether it swelled. */
     public static boolean swell(ServerPlayer by, LivingEntity e) {
-        if (!e.isAlive() || !(e.level() instanceof ServerLevel level) || ClarentItem.great(e) || ClarentItem.huge(e)) return false;
+        if (!e.isAlive() || !(e.level() instanceof ServerLevel level) || ClarentItem.great(e)) return false;
         if (e instanceof Player other && !by.canHarmPlayer(other)) return false;
         var scale = e.getAttribute(Attributes.SCALE);
         if (scale == null) return false;
