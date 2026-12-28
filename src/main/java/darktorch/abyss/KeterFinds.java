@@ -9,7 +9,18 @@ import net.minecraft.core.Direction;
 final class KeterFinds {
     private KeterFinds() {}
 
-    private static final String BRICK = "crownstone_bricks", POLISHED = "polished_crownstone", HALO = "halo_stone", SCRIPT = "inscribed_halo_stone", VANE = "white_wool|white_wool|calcite";
+    private static final String BRICK = "crownstone_bricks", POLISHED = "polished_crownstone", HALO = "halo_stone", SCRIPT = "inscribed_halo_stone", WOOD = "crownwood_planks", ASH = "pale_ash", VANE = "white_wool|white_wool|calcite";
+
+    /** A feather as tall as it's told, standing or lying: a curved shaft with a vane to each side that narrows to its tip. */
+    private static void feather(Kit k, double x, double y, double z, double leanX, double leanZ, double up, double length, double wide) {
+        double side = Math.hypot(leanX, leanZ), ax = side < 0.01 ? 1 : -leanZ / side, az = side < 0.01 ? 0 : leanX / side;
+        for (double t = 0; t <= length; t += 0.5) {
+            double q = t / length, px = x + leanX * t + leanX * q * t * 0.3, py = y + up * t - (up > 0 ? q * q * length * 0.12 : 0), pz = z + leanZ * t + leanZ * q * t * 0.3;
+            double w = q < 0.16 ? 0 : wide * Math.sin(Math.min(1, (q - 0.16) / 0.5) * Math.PI / 2) * Math.sqrt(Math.max(0, 1 - Math.pow(q, 5)));
+            for (double e = -w; e <= w; e += 0.5) k.set((int) Math.round(px + ax * e), (int) Math.round(py - Math.abs(e) * 0.25), (int) Math.round(pz + az * e), Math.abs(e) < 0.4 ? "bone_block[axis=y]" : VANE);
+            if (w == 0) k.set((int) Math.round(px), (int) Math.round(py), (int) Math.round(pz), "bone_block[axis=y]");
+        }
+    }
 
     /** How wide a bell is so far down from its crown, ten and a half blocks to its lip. */
     private static double bell(double t) {
@@ -20,10 +31,15 @@ final class KeterFinds {
     static void all() {
         // ---- The Drifts ----
         whole("keter_kneeling", KeterSights::kneeling);
-        whole("keter_toy", KeterSights::toy);
-        whole("keter_burned_book", KeterSights::burnedBook);
-        whole("keter_staff", KeterSights::staff);
-        whole("keter_sandal", KeterSights::sandal);
+        whole("keter_toy", k -> {
+            // A wheel on a stick, small enough for a child, on the biggest dune there is.
+            for (int r = 6, y = 1; r > 1; r -= 2, y++) k.patch(0, 0, r, y, "packed_ash|pale_ash[layers=8]");
+            k.loose(0, 4.4, 0, WOOD, 20, 0, 24, 0.1, 1.4, 0.1).loose(0.32, 5.1, 0.1, WOOD, 20, 0, 0, 0.1, 0.6, 0.6).loose(0.32, 5.1, 0.1, "gold_block", 20, 0, 0, 0.16, 0.16, 0.16);
+        });
+        whole("keter_burned_book", k -> k.disc(0, 0, 2.4, 0, POLISHED).set(0, 1, 0, "chiseled_crownstone").loose(0, 2.08, 0, "black_wool", 15, 0, 0, 0.7, 0.12, 0.5).loose(0, 2.16, 0, "white_wool", 15, 0, 0, 0.56, 0.06, 0.42)
+                .strew(4, 0.12, "ash_lichen[down=true]").sign(1, 1, 1, "pale_oak_sign[rotation=14]", "burned_line", 2));
+        whole("keter_staff", k -> k.patch(0, 0, 3, 1, "pale_ash[layers=5]|pale_ash[layers=8]").loose(0, 2.6, 0, WOOD, 0, 6, 9, 0.14, 3.2, 0.14).loose(0.24, 4.25, 0.1, WOOD, 0, 0, 60, 0.13, 0.6, 0.13).loose(-0.1, 4.45, 0.1, WOOD, 0, 0, -40, 0.13, 0.5, 0.13));
+        whole("keter_sandal", k -> k.disc(0, 0, 3.4, 1, "pale_ash[layers=2]").loose(0.4, 1.32, 0, "stripped_oak_wood", 25, 0, 0, 0.36, 0.08, 0.86).loose(0.4, 1.46, -0.12, "brown_wool", 25, 0, 0, 0.4, 0.2, 0.1).loose(0.44, 1.44, 0.2, "brown_wool", 25, 0, 0, 0.4, 0.16, 0.08));
         add("keter_far_prints", k -> {
             // They come from the middle and don't come back.
             k.disc(0, 0, 2, 0, POLISHED).disc(0, 0, 1, 1, "crownstone_brick_slab");
@@ -34,8 +50,13 @@ final class KeterFinds {
         });
 
         // ---- The Thorn Brake ----
-        whole("keter_harp", KeterSights::harp);
-        whole("keter_white_cloth", KeterSights::whiteCloth);
+        whole("keter_harp", k -> {
+            // It hangs on a thorn, and has one string left.
+            k.bar(-4, 0, 0, -1, 8, 0, 1, "crownwood_log[axis=y]").bar(-1, 8, 0, 4, 9, 0, 0.5, "crownwood_log[axis=x]").set(3, 10, 0, "crownwood_thorn[facing=up]").set(5, 9, 0, "crownwood_thorn[facing=east]").set(-3, 5, 1, "crownwood_thorn[facing=south]");
+            k.loose(3, 7.7, 0, "gold_block", 0, 0, 0, 0.18, 2.4, 0.18).loose(4.1, 8.7, 0, "gold_block", 0, 0, -72, 0.18, 2.3, 0.18).loose(3.9, 7.2, 0, "gold_block", 0, 0, 52, 0.2, 2.5, 0.2).loose(3.7, 7.8, 0, "white_concrete", 0, 0, 0, 0.03, 1.5, 0.03);
+        });
+        whole("keter_white_cloth", k -> k.bar(0, 0, 0, 1, 7, 1, 1, "crownwood_log[axis=y]").bar(1, 7, 1, 2, 10, 2, 0, "crownwood_log[axis=y]").set(2, 11, 2, "crownwood_thorn[facing=up]").set(1, 5, -1, "crownwood_thorn[facing=north]").set(3, 7, 1, "crownwood_thorn[facing=east]").set(-1, 4, 0, "crownwood_thorn[facing=west]")
+                .loose(2.6, 10.2, 2, "white_wool", 10, 0, -18, 1.4, 0.9, 0.05).loose(3.6, 9.7, 2.1, "white_wool", 24, 0, -34, 0.9, 0.6, 0.05));
         whole("keter_ash_nest", k -> {
             for (int j = 0; j < 9; j++) {
                 double a = j * Math.PI * 2 / 9;
@@ -49,8 +70,6 @@ final class KeterFinds {
             for (int y = 2; y < 14; y += 2) k.box(1, y, 0, 2, y, 0, y == 8 ? "|" : "crownwood_log[axis=x]").set(1, y + 1, 0, "|crownwood_thorn[facing=up]").set(-1, y, 0, "|crownwood_thorn[facing=west]").set(4, y, 0, "|crownwood_thorn[facing=east]");
             k.set(0, 17, 0, "crownwood_thorn[facing=up]").set(3, 15, 0, "crownwood_thorn[facing=up]");
         });
-        whole("keter_small_crown", KeterSights::smallCrown);
-
         // ---- The Shard Field ----
         whole("keter_lone_door", k -> {
             // Trampled on one side, and untouched on the other.
@@ -78,17 +97,33 @@ final class KeterFinds {
         whole("keter_dark_glyph", k -> k.disc(0, 0, 4.4, 0, HALO).ring(0, 0, 2.3, 3.4, 0, SCRIPT).disc(0, 0, 1.4, 0, "gilded_tiles").set(-5, 1, 0, BRICK).set(5, 1, 0, BRICK).set(0, 1, 5, BRICK).set(0, 1, -5, BRICK).set(-5, 2, 0, "candle[candles=1]").set(5, 2, 0, "candle[candles=3]").set(0, 2, 5, "candle[candles=2]").set(0, 2, -5, "candle[candles=4]"));
 
         // ---- The Feather Fall ----
-        whole("keter_wings", KeterSights::wings);
-        whole("keter_quill", KeterSights::quill);
+        whole("keter_wings", k -> {
+            // Folded, and laid out as if somebody meant to come back for them.
+            for (int side = -1; side <= 1; side += 2) {
+                for (int j = 0; j < 6; j++) feather(k, side * (1.6 + j * 0.9), 1 + j % 2, -6 + j * 0.8, side * (0.05 + j * 0.05), 0.95, 0, 13 - j * 1.5, 1.1);
+                k.bar(side * 1.5, 2, -6, side * 7, 2, -3, 1.1, VANE);
+            }
+        });
+        whole("keter_quill", k -> {
+            feather(k, 0, 1, 0, 0.22, 0.05, 0.95, 12, 1.6);
+            k.col(0, 0, 0, 2, "black_concrete").patch(0, 0, 2.6, 0, "black_concrete|black_concrete|crownstone").set(-2, 0, 3, "black_concrete").set(-3, 0, 4, "black_concrete");
+        });
         add("keter_down_bed", k -> {
             k.ring(0, 0, 4.2, 6, 1, VANE).ring(0, 0, 4.8, 5.8, 2, VANE + "|").disc(0, 0, 4.1, 1, "white_carpet").disc(0.8, 0.4, 2.4, 1, "air").disc(0.8, 0.4, 2.4, 0, "white_wool").strew(7.5, 0.1, "pinion");
         });
-        whole("keter_bowl_feather", KeterSights::bowlFeather);
-        whole("keter_wing_bone", KeterSights::wingBone);
-        whole("keter_feather_heap", KeterSights::featherHeap);
+        whole("keter_bowl_feather", k -> {
+            k.disc(0, 0, 3.4, 0, POLISHED).disc(0, 0, 1.5, 1, HALO).ring(0, 0, 1.1, 2.3, 2, "halo_stone_slab[type=bottom]");
+            feather(k, 0, 2, 0, 0.02, 0.05, 1, 6, 0.9);
+        });
+        whole("keter_wing_bone", k -> k.bar(-7, 1, 0, 0, 3, -3, 1.1, "bone_block[axis=x]").bar(0, 3, -3, 7, 1, 1, 0.9, "bone_block[axis=x]").ball(0, 3, -3, 1.8, 1.7, 1.8, "bone_block[axis=y]").ball(-7, 1, 0, 1.6, 1.6, 1.6, "bone_block[axis=y]")
+                .bar(7, 1, 1, 9, 1, 4, 0, "bone_block[axis=z]").bar(7, 1, 1, 10, 1, 2, 0, "bone_block[axis=x]").strew(8, 0.05, "pinion"));
+        whole("keter_feather_heap", k -> {
+            // Swept together, as if for burning.
+            for (int j = 0; j < 7; j++) feather(k, Math.cos(j * 0.9) * 2.6, 1, Math.sin(j * 0.9) * 2.6, -Math.cos(j * 0.9) * 0.45, -Math.sin(j * 0.9) * 0.45, 0.85, 7, 0.9);
+            k.disc(0, 0, 2.4, 1, VANE).ring(0, 0, 5.4, 6.2, 1, "|crownstone").loose(5.6, 1.9, -1, WOOD, 0, 28, 0, 0.12, 2.4, 0.12).loose(5.6, 0.95, -1.6, "hay_block", 0, 28, 0, 0.7, 0.5, 0.2);
+        });
 
         // ---- The Court ----
-        whole("keter_outward_thrones", KeterSights::outwardThrones);
         whole("keter_censer", KeterSights::censer);
         whole("keter_fallen_bell", k -> {
             // As big as a house. It came straight down out of its frame and sank to the lip, and split from the lip up, wide enough to walk in by.

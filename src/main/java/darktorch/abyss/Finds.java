@@ -27,10 +27,10 @@ public final class Finds {
     /** By country, or by floor for those that can be anywhere; a number after a name is its level ground, if it isn't 6. */
     private static final String[][] LISTS = {
             {"keter_drifts", "kneeling toy burned_book staff sandal far_prints"},
-            {"keter_thorn_brake", "harp 7 white_cloth ash_nest 7 gold_drop thorn_ladder small_crown"},
+            {"keter_thorn_brake", "harp 7 white_cloth ash_nest 7 gold_drop thorn_ladder"},
             {"keter_shard_field", "lone_door sundial gouged shard_table crossed_shards 7 dark_glyph"},
             {"keter_feather_fall", "wings 8 quill down_bed bowl_feather wing_bone 8 feather_heap 7"},
-            {"keter_court", "outward_thrones 9 censer fallen_bell 9 trumpet 11 sky_well half_stair 7"},
+            {"keter_court", "censer fallen_bell 9 trumpet 11 sky_well half_stair 7"},
             {"keter", "arch 7 waymark rest fallen_pillar 11"},
             {"malkuth_black_plains", "plough scarecrow door 7 mound 7 stones 7 charcoal bone_cart dead_orchard 8"},
             {"malkuth_russet_desert", "milestone machine 7 dry_well egg packs 7 wind_arch 7 dry_boat signpost"},
@@ -38,7 +38,7 @@ public final class Finds {
             {"malkuth_citrine_highland", "cairn den 6 small_throne last_stand set_table burned_crown cell beacon"},
             {"daat", "laid_table made_bed open_door lit_window coat cradle chimney desks 8 well own_grave boat stair 7"},
             {"chokmah_starfields", "dead_star 7 crater 8 rope_ladder great_ball 10 broken_ball shepherds_staff shy_ring 7 framing_stone childs_stars star_bucket pressed_bed 9 comet_trail 7"},
-            {"chokmah", "orrery 9 great_lens floor_chart 8 lit_desk telescope 7 feather_scale hourglass same_book chalk 7 abacus spectacles 9"},
+            {"chokmah", "great_lens floor_chart 8 lit_desk telescope 7 feather_scale hourglass same_book chalk 7 abacus spectacles 9"},
             {"chokmah_burning", "glass_tree 7 burned_shadow melted_bell 7 bloom_line fused_armour glass_prints"},
             {"chokmah_wheelyard", "fallen_eye 8 weeping_rim 9 wheel_eggs 7 axle 7 one_open 7 groove 9 great_feather 8 eye_bed spoke_bridge 9 mended_wheel 7"},
             {"chokmah", "arch 7 waymark rest fallen_pillar 11"},
@@ -177,12 +177,16 @@ public final class Finds {
         return Kit.look(i.hash());
     }
 
+    /** Those that two times in three give up their turn to something else. */
+    private static final java.util.Set<String> RARE = java.util.Set.of("keter_censer");
+
     /** Which of its country's finds an island has. They're dealt out over the cells in turn, so that no two alike are near each other. */
     static int pick(Countries c, long ix, int row, long iz, double r) {
         int[] all = IN.get(c);
         if (all.length == 0) return -1;
         int step = all.length > 8 ? all.length * 5 / 13 : 2;
-        int f = all[(int) Math.floorMod(ix + iz * step + row * 3L, (long) all.length)];
+        int at = (int) Math.floorMod(ix + iz * step + row * 3L, (long) all.length), f = all[at];
+        if (RARE.contains(ALL.get(f).name) && Math.floorMod(ix * 31 + iz * 17 + row * 7L, 3L) != 0) f = all[(at + all.length / 2) % all.length];
         return ALL.get(f).level > r * 0.6 ? -1 : f;
     }
 
