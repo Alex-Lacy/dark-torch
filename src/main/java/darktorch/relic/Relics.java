@@ -144,6 +144,8 @@ public final class Relics {
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> BRIEF_SALT_STONE = saltStone("brief_salt_stone", true);
     /** The Hinderer's relic: won from it once for each player, found nowhere else, so not unique to the server. */
     public static final DeferredItem<RelicItem> HINDERING_STEP = relic("hindering_step", Grade.ASSIAH, false);
+    /** Thaumiel's, from the chest at the end of Keter's second trail (relics/round-2026-12-28-a.md section 2). */
+    public static final DeferredItem<RelicItem> FOLLOWED_STEPS = relic("followed_steps", Grade.YETZIRAH, false);
     /** The Concordancer's, one win in four (relics/round-2026-12-28-c.md section 4, form D). */
     public static final DeferredItem<ReadingGlass> READING_GLASS = item("reading_glass", ReadingGlass::new, p -> p.stacksTo(1));
     /** A wheel-mite's, one in fifty: a husk ring that helps a little with mining (round c section 8). */

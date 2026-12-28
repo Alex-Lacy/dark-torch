@@ -101,6 +101,8 @@ public class PaleAshBlock extends FallingBlock {
             server.playSound(null, pos, SoundEvents.POWDER_SNOW_BREAK, SoundSource.BLOCKS, 0.8f, 0.5f);
         }
         if (state.getValue(PRINT) == Print.FRESH || state.getValue(PRINT) == Print.BARE) return;
+        // Followed Steps: a wearer being carried leaves no prints of their own, not even here.
+        if (darktorch.relic.FollowedSteps.carried(entity)) return;
         level.setBlock(pos, printed(state, Print.FRESH, entity.getKnownMovement().x, entity.getKnownMovement().z), Block.UPDATE_CLIENTS);
         puff(server, pos, state, 3);
     }

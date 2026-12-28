@@ -933,6 +933,12 @@ public final class Watcher extends Fight<Watcher.Act> {
     }
 
     /** Whether a cast is one of somebody still here, with nothing in it. */
+    /** Whether a Watcher is following this player now. */
+    public static boolean follows(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.player.Player p) {
+        if (level.dimension() != darktorch.abyss.Abyss.LEVEL) return false;
+        return !level.getEntitiesOfClass(Watcher.class, p.getBoundingBox().inflate(160), w -> p.getUUID().equals(w.sitter)).isEmpty();
+    }
+
     public static boolean empty(Level level, BlockPos foot) {
         for (Fight<?> f : Arena.ABOUT) if (f instanceof Watcher w && w.level() == level && w.casts.contains(foot)) return true;
         return false;
