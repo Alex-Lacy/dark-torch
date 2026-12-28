@@ -172,6 +172,12 @@ public final class FollowedSteps {
             event.setResult(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
     }
 
+    /** For tests: a tick, with its every-few-ticks checks due. */
+    public static void tickForTest(ServerPlayer p) {
+        p.tickCount = 0;
+        tick(p);
+    }
+
     /** For tests: how many of their own prints are kept. */
     public static int prints(Player p) {
         Trail t = TRAILS.get(p.getUUID());

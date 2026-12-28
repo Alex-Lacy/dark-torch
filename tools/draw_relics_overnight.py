@@ -1,4 +1,4 @@
-"""First drafts, drawn by Claude, of three relics built on 28 December: the Reading-Glass, the Wheel-mite and the Moon, a fragment.
+"""First drafts, drawn by Claude, of three relics built on 28 December: the Reading-Glass, the Wheel-mite and the Moon, a fragment; and Followed Steps.
 NEEDS ASTRA REVIEW (art/needs-astra-review.md). Run with Python and Pillow from the repository's root."""
 
 import math
@@ -111,7 +111,28 @@ def moon_fragment():
     save('moon_fragment', cells, '18181c')
 
 
+def followed_steps():
+    """Two pairs of footprints in pale ash going up the tile: a small pair on the left, and beside it a larger pair, fainter."""
+    cells = {}
+    ash, shade, faint, faint_shade = 'e6e2d6', 'b9b4a6', 'cfcabd', 'a09b8e'
+
+    def sole(cx, cy, length, width, light, dark):
+        for x in range(16):
+            for y in range(16):
+                dx, dy = (x - cx) / width, (y - cy) / length
+                # a narrow oval, wider at the ball of the foot (top) than the heel
+                if dx * dx * (1.25 if dy > 0 else 1) + dy * dy <= 1 and not (-.15 < dy < .05):
+                    cells[x, y] = dark if dx > .35 or dy > .7 else light
+
+    sole(2.5, 11, 2.6, 1.2, ash, shade)
+    sole(4.5, 5, 2.6, 1.2, ash, shade)
+    sole(9.5, 10.5, 3.4, 1.6, faint, faint_shade)
+    sole(12.5, 4, 3.4, 1.6, faint, faint_shade)
+    save('followed_steps', cells, '4a463e')
+
+
 if __name__ == '__main__':
     reading_glass()
     wheel_mite()
     moon_fragment()
+    followed_steps()

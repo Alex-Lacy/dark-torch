@@ -75,6 +75,7 @@ final class RelicGameTests {
         add(event, env, "scrip_keeps_the_first_slot", RelicGameTests::scrip);
         add(event, env, "unspent_charge_comes_back", RelicGameTests::unspentCharge);
         add(event, env, "hindering_step_raises_walls", RelicGameTests::hinderingStep);
+        add(event, env, "followed_steps_prints_quickens_and_carries", RelicGameTests::followedSteps);
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
@@ -1101,6 +1102,61 @@ final class RelicGameTests {
         check(helper, p.getInventory().countItem(Relics.UNSPENT_CHARGE.get()) == had + 1, "then it's in its owner's pack");
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Relics.UNSPENT_CHARGE.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
         helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
+    }
+
+    /** Followed Steps: prints only when worn and walking, quick and silent back along old prints, and carried once when brought low. */
+    static void followedSteps(GameTestHelper helper, ServerPlayer p) {
+        var FS = Relics.FOLLOWED_STEPS.get();
+        Vec3 stand = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+        p.snapTo(stand.x, stand.y, stand.z, 0, 0);
+        p.setOnGround(true);
+        double base = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED), faster = base + p.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 0.3;
+        darktorch.relic.FollowedSteps.tickForTest(p);
+        p.snapTo(stand.x + 1, stand.y, stand.z, 0, 0);
+        darktorch.relic.FollowedSteps.tickForTest(p);
+        check(helper, darktorch.relic.FollowedSteps.prints(p) == 0, "no prints unless worn");
+        wear(helper, p, FS);
+        try {
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            p.snapTo(stand.x, stand.y, stand.z, 0, 0);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            check(helper, darktorch.relic.FollowedSteps.prints(p) == 1, "a step leaves a print: " + darktorch.relic.FollowedSteps.prints(p));
+            p.snapTo(stand.x + 0.3, stand.y, stand.z, 0, 0);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            check(helper, darktorch.relic.FollowedSteps.prints(p) == 1, "standing about leaves none");
+            p.setOnGround(false);
+            p.snapTo(stand.x + 1.5, stand.y + 1, stand.z, 0, 0);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            check(helper, darktorch.relic.FollowedSteps.prints(p) == 1, "nor jumping or flying");
+            p.setOnGround(true);
+            // Back on its own prints, a minute old: quick and unheard. On fresh ones it is nothing.
+            p.snapTo(stand.x, stand.y, stand.z, 0, 0);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            check(helper, !darktorch.relic.FollowedSteps.quick(p), "prints a moment old don't count");
+            darktorch.relic.FollowedSteps.walked(p, p.position(), 20 * 60);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            double quick = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            check(helper, darktorch.relic.FollowedSteps.quick(p) && p.isSilent() && Math.abs(quick - faster) < 1e-6, "on old prints, 30% quicker and silent: " + base + " to " + quick);
+            p.snapTo(stand.x + 1.5, stand.y, stand.z + 1, 0, 0);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            check(helper, !darktorch.relic.FollowedSteps.quick(p) && !p.isSilent(), "off them, as before");
+            // Brought low: carried for a while, unslowed, steady and quick; and not twice without being well between.
+            p.setHealth(4);
+            check(helper, darktorch.relic.FollowedSteps.carry(p) && darktorch.relic.FollowedSteps.carried(p), "brought below 3 hearts, carried");
+            check(helper, !darktorch.relic.FollowedSteps.carry(p), "not twice at once");
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 100, 2));
+            check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "nothing slows the carried");
+            int before = darktorch.relic.FollowedSteps.prints(p);
+            p.snapTo(stand.x, stand.y, stand.z + 1, 0, 0);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+            check(helper, darktorch.relic.FollowedSteps.prints(p) == before, "carried, they leave no prints of their own");
+            check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) >= 1, "and nothing throws them");
+            check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - faster) < 1e-6, "and they're 30% quicker, no more");
+        } finally {
+            Relics.takeOff(p, FS);
+            darktorch.relic.FollowedSteps.tickForTest(p);
+        }
+        check(helper, !p.isSilent() && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) < 1 && Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - base) < 1e-6, "taken off, all as it was");
     }
 
     static void hinderingStep(GameTestHelper helper, ServerPlayer p) {
