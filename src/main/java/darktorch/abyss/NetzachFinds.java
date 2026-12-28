@@ -43,6 +43,5 @@ final class NetzachFinds {
 
         // ---- Anywhere ----
         add("netzach_rest", k -> k.rest(LOG, "green_wool").strew(5, 0.3, GREEN));
-        whole("netzach_fallen_pillar", k -> k.fallen("travertine_pillar", "chiseled_travertine").strew(9, 0.3, GREEN));
     }
 }

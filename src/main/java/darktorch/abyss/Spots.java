@@ -39,10 +39,10 @@ public final class Spots {
             Map.entry("chesed_open_tent", "bread_shelter picnic lamb shepherds_pipe"), Map.entry("chesed_rain_cistern", "rain_barrel umbrella filled_boots"), Map.entry("chesed_almshouses", "bread_shelter rain_barrel bee_hollow picnic"),
             Map.entry("chesed_frozen_hospice", "sled coat_cairn ice_pilgrim iced_bell"), Map.entry("chesed_frozen_mill", "sled fishing_hole snow_figure frozen_fall"), Map.entry("chesed_tithe_barn", "tithe_cairn loaf_scale tax_table poor_box"),
             Map.entry("chesed_boundary_ring", "hand_stone proclamation sleeping_deer"),
-            Map.entry("gevurah_city_of_refuge", "caught_ram stake charcoal_tree brand"), Map.entry("gevurah_ordeal", "brand stake scorched_ring melted_pot"), Map.entry("gevurah_gibbet_row", "open_pillory ajar_cage whipping_post"),
+            Map.entry("gevurah_city_of_refuge", "caught_ram stake charcoal_tree brand"), Map.entry("gevurah_ordeal", "brand stake scorched_ring"), Map.entry("gevurah_gibbet_row", "open_pillory ajar_cage whipping_post"),
             Map.entry("gevurah_watch_tower", "ram_horn war_drum split_shields"), Map.entry("gevurah_great_forge", "great_bellows quench_trough whetstone smiths_apron half_sword"), Map.entry("gevurah_armoury", "blade_rack whetstone half_sword heart_scale"),
-            Map.entry("tiferet_quarry", "mallet feet no_face gold_vein turned_away"), Map.entry("tiferet_hunters_lodge", "true_sundial statues_lantern drum_table"), Map.entry("tiferet_cairn", "stone_pillow peeled_rods antlers"),
-            Map.entry("tiferet_covered_well", "hung_bow goat_glove wreath swing"),
+            Map.entry("tiferet_quarry", "mallet feet no_face gold_vein"), Map.entry("tiferet_hunters_lodge", "true_sundial statues_lantern drum_table"), Map.entry("tiferet_cairn", "stone_pillow antlers"),
+            Map.entry("tiferet_covered_well", "hung_bow wreath swing"),
             Map.entry("netzach_vineyard", "treaders_boots crowned_scarecrow last_bunch broken_cart"), Map.entry("netzach_feast_hall", "spilled_amphora one_place split_cask pan_pipes cup_wall"),
             Map.entry("netzach_triumphal_arch", "wreath_pile bare_standard chariot_wheel drum"), Map.entry("netzach_stone_tents", "spear_helmet tent_pegs boot_row drum sword_cross"),
             Map.entry("yesod_shepherds_fold", "black_sheep stuck_crook hares_form moon_trough"), Map.entry("yesod_bell_buoy", "lone_anchor shells_in_order ballast tide_gauge"),
@@ -165,6 +165,13 @@ public final class Spots {
     static double clear(Island i, double x, double z) {
         double least = Double.MAX_VALUE;
         for (Spot s : of(i)) least = Math.min(least, s.to(x, z) - s.level());
+        return least;
+    }
+
+    /** The same, for the small things only: those that lie on the ground rather than being built into it. */
+    static double clearOfSmall(Island i, double x, double z) {
+        double least = Double.MAX_VALUE;
+        for (Spot s : of(i)) if (Finds.ALL.get(s.find()).level() <= 7) least = Math.min(least, s.to(x, z) - s.level());
         return least;
     }
 

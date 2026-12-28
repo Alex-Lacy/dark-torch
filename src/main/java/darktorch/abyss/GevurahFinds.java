@@ -51,6 +51,5 @@ final class GevurahFinds {
 
         // ---- Anywhere ----
         add("gevurah_rest", k -> k.rest(LOG, "red_wool"));
-        whole("gevurah_fallen_pillar", k -> k.fallen("wrathstone_pillar", "chiseled_wrathstone"));
     }
 }

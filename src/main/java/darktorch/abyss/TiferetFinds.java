@@ -39,7 +39,6 @@ final class TiferetFinds {
         groves();
         fords();
         whole("tiferet_rest", k -> k.rest(BARE, "yellow_wool"));
-        whole("tiferet_fallen_pillar", k -> k.fallen("bethel_pillar", "chiseled_bethel_stone"));
     }
 
     // ---- The open floor: the Marble ----
