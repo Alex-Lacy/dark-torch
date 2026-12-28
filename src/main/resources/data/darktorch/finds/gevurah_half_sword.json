@@ -1,0 +1,21 @@
+{
+  "size": 2,
+  "look": [0,1.86,0],
+  "do": [
+    ["set", 0, 0, 0, "emberwood_log"],
+    ["set", -1, 0, 0, "cinders"],
+    ["set", -1, 0, 1, "slag"],
+    ["set", 0, 0, 1, "cinders"],
+    ["set", 1, 0, 0, "cracked_wrathstone"],
+    ["set", 0, 1, 0, "chipped_anvil[facing=east]"],
+    ["loose", -0.13, 2.036, 0, "iron_block", -9, 0, 0, 0.84, 0.073, 0.165],
+    ["loose", -0.61, 2.041, 0.076, "polished_andesite", -9, 0, 0, 0.17, 0.082, 0.117],
+    ["loose", 0.47, 2.045, -0.095, "polished_andesite", -9, 0, 0, 0.38, 0.09, 0.21],
+    ["loose", 0.76, 2.045, -0.14, "netherite_block", -9, 0, 0, 0.23, 0.09, 0.077],
+    ["loose", 0.49, 2.088, -0.097, "polished_andesite", -9, 0, 0, 0.078, 0.11, 0.42],
+    ["loose", -0.84, 1.052, 0.63, "stripped_dark_oak_wood", 28, 0, 0, 0.64, 0.095, 0.09],
+    ["loose", -1.08, 1.109, 0.5, "polished_andesite", 28, 0, 0, 0.19, 0.22, 0.4],
+    ["loose", -1.08, 1.11, 0.5, "netherite_block", 28, 0, 0, 0.2, 0.23, 0.115],
+    ["show", 0.52, 1.021, 0.43, "iron_nugget", 0, 90, 0, 0.25]
+  ]
+}

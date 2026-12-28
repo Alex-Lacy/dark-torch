@@ -1,0 +1,21 @@
+{
+  "size": 2,
+  "look": [
+    0.33,
+    2.06,
+    0
+  ],
+  "do": [
+    ["set", 0, 0, 0, "wrath_grit"],
+    ["set", -1, 0, 0, "slag"],
+    ["set", 0, 0, 1, "cinders"],
+    ["set", 1, 0, 0, "cracked_wrathstone"],
+    ["set", 0, 1, 0, "pillory[facing=north]"],
+    ["loose", 0.555, 2.06, 0, "netherite_block", 0, 0, 0, 0.23, 0.068, 0.22],
+    ["loose", 0.765, 1.868, 0.08, "raw_iron_block", 0, 0, 0, 0.287, 0.236, 0.153],
+    ["loose", 0.65, 2.1205, 0.08, "light_gray_concrete", 0, 0, 90, 0.307, 0.048, 0.048],
+    ["loose", 0.7525, 2.265, 0.08, "light_gray_concrete", 0, 0, 0, 0.223, 0.048, 0.048],
+    ["loose", 0.855, 2.1885, 0.08, "light_gray_concrete", 0, 0, -90, 0.171, 0.048, 0.048],
+    ["show", 0.38, 1.04, 0.74, "tripwire_hook", 38, 90, 0, 0.66]
+  ]
+}

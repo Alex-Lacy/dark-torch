@@ -1,0 +1,20 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    2.76,
+    0
+  ],
+  "tall": 5,
+  "do": [
+    ["set", -1, 0, 0, "cracked_wrathstone"],
+    ["set", 0, 0, 0, "cinders"],
+    ["set", 1, 0, 0, "wrath_grit"],
+    ["set", -1, 0, -1, "slag"],
+    ["col", -1, 0, 1, 3, "wrathstone_wall"],
+    ["box", -1, 4, 0, 0, 4, 0, "emberwood_slab"],
+    ["set", 0, 2, 0, "gibbet_cage[facing=south]"],
+    ["loose", 0, 4.25, 0, "netherite_block", 0, 0, 0, 0.23, 0.56, 1.05],
+    ["show", 0.74, 1.041, 0.43, "leather_boots", -32, 90, 0, 0.74]
+  ]
+}

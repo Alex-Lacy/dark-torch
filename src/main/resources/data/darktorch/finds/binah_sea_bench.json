@@ -1,0 +1,18 @@
+{
+  "size": 2,
+  "look": [0, 1.55, 0],
+  "do": [
+    ["set", -1, 1, 0, "ebonwood_stairs[facing=north]"],
+    ["set", 0, 1, 0, "ebonwood_stairs[facing=north]"],
+    ["set", 1, 1, 0, "ebonwood_stairs[facing=north]"],
+    ["loose", -1.43, 1.38, 0.32, "tidewood", 0, 0, 0, 0.12, 0.8, 0.12],
+    ["loose", -1.43, 1.8, 0.08, "tidewood[axis=x]", 0, 0, 0, 0.14, 0.1, 0.79],
+    ["loose", 1.43, 1.38, 0.32, "tidewood", 0, 0, 0, 0.12, 0.8, 0.12],
+    ["loose", 1.43, 1.8, 0.08, "tidewood[axis=x]", 0, 0, 0, 0.14, 0.1, 0.79],
+    ["loose", 0, 2.045, -0.24, "tidewood[axis=x]", 0, 0, 0, 3, 0.1, 0.22],
+    ["loose", -0.92, 1.53, 0.26, "light_gray_wool", 0, 0, 0, 0.34, 0.06, 0.53],
+    ["loose", -0.92, 1.32, 0.52, "light_gray_wool", 0, 0, 0, 0.34, 0.43, 0.06],
+    ["loose", -0.92, 1.17, 0.555, "gray_wool", 0, 0, 0, 0.34, 0.055, 0.018],
+    ["set", 0, 0, 1, "gravesoil"]
+  ]
+}

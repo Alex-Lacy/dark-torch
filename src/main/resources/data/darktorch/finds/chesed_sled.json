@@ -1,0 +1,30 @@
+{
+  "size": 3,
+  "look": [0, 1.76, 0],
+  "ground": "snow_block",
+  "do": [
+    ["set", -1, 1, -1, "snow[layers=2]"],
+    ["set", 1, 1, 0, "snow[layers=1]"],
+    ["loose", -0.41, 1.08, 0, "stripped_spruce_wood", 0, 0, 0, 0.11, 0.16, 2.65],
+    ["loose", -0.41, 1.205, 1.45, "stripped_spruce_wood", 0, -41, 0, 0.11, 0.16, 0.45],
+    ["loose", -0.41, 1.24, -0.79, "stripped_dark_oak_wood", 0, 0, 0, 0.128, 0.29, 0.16],
+    ["loose", -0.41, 1.24, 0.79, "stripped_dark_oak_wood", 0, 0, 0, 0.128, 0.29, 0.16],
+    ["loose", 0.41, 1.08, 0, "stripped_spruce_wood", 0, 0, 0, 0.11, 0.16, 2.65],
+    ["loose", 0.41, 1.205, 1.45, "stripped_spruce_wood", 0, -41, 0, 0.11, 0.16, 0.45],
+    ["loose", 0.41, 1.24, -0.79, "stripped_dark_oak_wood", 0, 0, 0, 0.128, 0.29, 0.16],
+    ["loose", 0.41, 1.24, 0.79, "stripped_dark_oak_wood", 0, 0, 0, 0.128, 0.29, 0.16],
+    ["loose", 0, 1.38, 0, "stripped_oak_wood", 0, 0, 0, 1.18, 0.16, 2.31],
+    ["loose", 0, 1.91, -0.51, "barrel[facing=south]", 0, 0, 0, 0.92, 0.91, 0.98],
+    ["loose", 0, 1.74, 0.53, "brown_wool", 0, 0, 0, 1, 0.57, 0.96],
+    ["loose", 0.04, 2.14, 0.51, "light_gray_wool", 0, 0, 0, 0.83, 0.24, 0.84],
+    ["loose", -0.55, 1.855, -0.5, "stripped_oak_wood", 0, 0, 0, 0.055, 1.05, 0.066],
+    ["loose", 0.55, 1.855, -0.5, "stripped_oak_wood", 0, 0, 0, 0.055, 1.05, 0.066],
+    ["loose", 0, 2.38, -0.5, "stripped_oak_wood", 0, 0, 0, 1.15, 0.05, 0.064],
+    ["loose", -0.55, 1.805, 0.53, "stripped_oak_wood", 0, 0, 0, 0.055, 0.95, 0.066],
+    ["loose", 0.55, 1.805, 0.53, "stripped_oak_wood", 0, 0, 0, 0.055, 0.95, 0.066],
+    ["loose", 0, 2.28, 0.53, "stripped_oak_wood", 0, 0, 0, 1.15, 0.05, 0.064],
+    ["loose", -0.2952, 1.2, 1.935, "stripped_oak_wood", -14.35, 20, 0, 0.045, 0.044, 0.99],
+    ["loose", 0.2952, 1.2, 1.935, "stripped_oak_wood", 14.35, 20, 0, 0.045, 0.044, 0.99],
+    ["loose", 0, 1.035, 2.39, "stripped_spruce_wood", 11, 0, 0, 0.45, 0.069, 0.08]
+  ]
+}

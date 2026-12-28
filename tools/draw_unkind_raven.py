@@ -53,7 +53,7 @@ eye = [
     "wieiw",
     "0www0",
 ]
-colors = dict(l="383f41", w="e2dfc7", i="84a2b1", e="436078", p="020509")
+colors = dict(l="383f41", w="8d9088", i="7f9fb0", e="436078", p="020509")
 
 
 def paint(name, side, x, y, w, h):
@@ -107,8 +107,8 @@ for part, (u, v, a, b, c) in nets.items():
                 pixel = bytes.fromhex(paint(part, face, i, j, width, height))
                 pos = u + dx + i, v + dy + j
                 skin.putpixel(pos, tuple(pixel))
-                if part == "eye" and face in ("west", "east") and eye[j][i] in "wie":
-                    # Half clear: the eyes should be seen first, not light the bird.
+                if part == "eye" and face in ("west", "east") and eye[j][i] in "ie":
+                    # Only the iris, and half clear: the eyes should be seen first, not light the bird.
                     glow.putpixel(pos, (*pixel[:3], 110))
 
 OUT.mkdir(parents=True, exist_ok=True)
