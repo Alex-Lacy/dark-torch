@@ -46,7 +46,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Keter's three things to do, picked by AL on 26 December (abyss-design-round-6, section 1: the first, third and fifth). Nothing alive has a part in
- * them and none can hurt anyone. The Run is a race against whoever won it last, in ash, who waits on their marks beside the start. The Ring Made Whole is a broken halo that closes from one
+ * them and none can hurt anyone. The Run is a race against the footprints of whoever won it last. There's never anybody in them. The Ring Made Whole is a broken halo that closes from one
  * place only. The Pool Remembers shows a ruin whole, with one thing in it that the ruin hasn't got.
  */
 public final class KeterGames {
@@ -245,34 +245,49 @@ public final class KeterGames {
         List<Vec3> pace;
         final List<Vec3> own = new ArrayList<>();
         int time = -60, next;
-        AshRunner runner;
-        /** Where that waited, and when this race was last looked at: whoever has been away from Keter isn't racing. */
-        Vec3 marks0;
+        /** When this race was last looked at: whoever has been away from Keter isn't racing. */
         long seen;
-        /** How far it's above its trail, to be on the ground and not in it. */
-        double lift;
-        /** And how far from the needle, which stands where its trail stops. */
-        Vec3 aside = Vec3.ZERO;
+        /** How far to the side of its trail it sets off from, whether it's standing, and how many steps it has taken. */
+        Vec3 aside;
+        boolean stands;
+        Vec3 way = new Vec3(0, 0, 1);
+        int steps;
         /** The needle that stands on the next mark, which only whoever is racing has been told of. */
         net.minecraft.world.entity.@Nullable Entity needle;
     }
 
     private static final Map<UUID, Race> RACES = new HashMap<>();
 
-    /** A start somebody is near, and what waits there on their screen: nothing, if the start does nothing. */
+    /** A start somebody is near, and what's to be seen there on their screen: nothing, if the start does nothing. */
     private static final class Waiting {
         long course, seen;
-        List<Vec3> marks;
-        @Nullable AshRunner runner;
+        List<Vec3> marks, pace;
+        Vec3 off, aside, glass;
+        /** The pair somebody set off from, and the empty one beside it. */
+        final List<Display.ItemDisplay> pairs = new ArrayList<>();
+        /** Where in the trail it leaves its place: whoever won may have been slow to. */
+        int time, goes;
     }
 
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
-    /** From how far off the runner is seen, and how far from the middle of the disc it has its place, which leaves the middle for you. */
-    private static final double SEEN = 72, BESIDE = 1.9;
+    /** From how far off the start is laid out, and how far from the middle of the disc the other sets off, which leaves the middle for you. */
+    private static final double SEEN = 60, BESIDE = 1.7;
+    /** By a start the steps set off again and again, so many of them each time, so many ticks apart. */
+    private static final int AGAIN = 130, SETS_OFF = 15;
+
+    /** A footprint that's on one player's screen and not in the world, until a time. */
+    private record Step(Display.ItemDisplay print, long until) {}
+
+    private static final Map<UUID, java.util.ArrayDeque<Step>> STEPS = new HashMap<>();
+    /** How long a print stays: long enough in a race to be followed by whoever is well behind. */
+    private static final int STAYS = 160, STAYS_BY_START = 55;
+    /** Slower than this and it's standing, in blocks a second. */
+    private static final double STANDS = 0.6;
 
     static void clear() {
         RACES.clear();
         WAITING.clear();
+        STEPS.clear();
         LOOKED.clear();
     }
 
@@ -297,7 +312,7 @@ public final class KeterGames {
         return KeterCourse.of(map, s).stream().map(m -> new Vec3(m[0], m[1], m[2])).toList();
     }
 
-    /** Has a runner wait at the nearest start, if there's one about, and takes away the one that waited at another. */
+    /** Lays the nearest start out, if there's one about, and clears away another's. */
     private static void waits(ServerLevel level, AbyssMap map, ServerPlayer p, Vec3 v, Vec3 off) {
         long now = level.getGameTime();
         Waiting w = WAITING.get(p.getUUID());
@@ -321,14 +336,17 @@ public final class KeterGames {
             w = new Waiting();
             w.course = best.hash();
             w.marks = marks(map, best);
+            w.off = off;
+            w.glass = at(best, off, -4, 4, -4);
             WAITING.put(p.getUUID(), w);
             if (w.marks.size() >= 3) {
                 sweep(level, best, off);
-                w.runner = new AshRunner(AshRunner.TYPE.get(), level);
                 Vec3 on = at(best, off, 0, 1, 0), way = w.marks.getFirst().add(off).subtract(on).multiply(1, 0, 1).normalize();
-                Vec3 to = on.subtract(new Vec3(way.z, 0, -way.x).scale(BESIDE));
-                w.runner.snapTo(to.x, to.y, to.z, yaw(way), 0);
-                tell(p, w.runner);
+                w.aside = new Vec3(way.z, 0, -way.x).scale(-BESIDE);
+                w.pace = pace(level, best, w.marks);
+                while (w.goes + 1 < w.pace.size() && w.pace.get(w.goes + 1).distanceTo(w.pace.getFirst()) < 0.5) w.goes++;
+                pair(level, p, w.pairs, "ash_step", on.add(w.aside), way);
+                pair(level, p, w.pairs, "empty_step", on, way);
             }
         }
         w.seen = now;
@@ -336,7 +354,92 @@ public final class KeterGames {
 
     private static void forget(ServerPlayer p) {
         Waiting w = WAITING.remove(p.getUUID());
-        if (w != null && w.runner != null) p.connection.send(new ClientboundRemoveEntitiesPacket(w.runner.getId()));
+        if (w != null) gone(p, w.pairs);
+    }
+
+    private static void gone(ServerPlayer p, List<Display.ItemDisplay> prints) {
+        if (!prints.isEmpty()) p.connection.send(new ClientboundRemoveEntitiesPacket(prints.stream().mapToInt(net.minecraft.world.entity.Entity::getId).toArray()));
+        prints.clear();
+    }
+
+    /** Now and then the steps go off from beside the empty pair, the way the course goes, with nobody in them. */
+    private static void setsOff(ServerLevel level, ServerPlayer p, Waiting w) {
+        if (w.pace == null) return;
+        int n = w.time++ % (AGAIN / EVERY), at = w.goes + n;
+        if (n >= SETS_OFF || at + 1 >= w.pace.size()) return;
+        Vec3 from = w.pace.get(at).add(w.off), to = w.pace.get(at + 1).add(w.off), way = to.subtract(from);
+        if (way.horizontalDistance() > 0.05) step(level, p, to.add(w.aside.scale(Math.max(0, 1 - n / 8.0))), way, n % 2 == 0, STAYS_BY_START);
+        // And a little runs through the great glass for as long as they do.
+        Vec3 glass = w.glass;
+        for (int k = 0; k < 2; k++) level.sendParticles(p, ParticleTypes.WHITE_ASH, true, false, glass.x, glass.y, glass.z, 6, 0.05, 0.4, 0.05, 0);
+    }
+
+    /** Two prints side by side, where somebody stood. */
+    private static void pair(ServerLevel level, ServerPlayer p, List<Display.ItemDisplay> into, String what, Vec3 at, Vec3 way) {
+        for (boolean left : new boolean[] {true, false}) into.add(print(level, p, what, at, way, left, 0.42));
+    }
+
+    private static Display.ItemDisplay print(ServerLevel level, ServerPlayer p, String what, Vec3 at, Vec3 way, boolean left, double apart) {
+        Vec3 dir = way.multiply(1, 0, 1).normalize(), to = onGround(level, at.add(new Vec3(dir.z, 0, -dir.x).scale(left ? apart : -apart)));
+        Display.ItemDisplay d = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+        net.minecraft.world.item.ItemStack looks = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER);
+        looks.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, DarkTorchMod.id(what + (left ? "_left" : "_right")));
+        CompoundTag t = new CompoundTag();
+        t.store("item", net.minecraft.world.item.ItemStack.CODEC, level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), looks);
+        t.store("transformation", Transformation.EXTENDED_CODEC, new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.4f), new Quaternionf()));
+        t.putFloat("view_range", 5);
+        d.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), t));
+        // One a hair over the other, for where they overlap.
+        d.snapTo(to.x, to.y + (left ? 0.02 : 0.026), to.z, yaw(dir), 0);
+        tell(p, d);
+        return d;
+    }
+
+    /** A print that comes down with a breath of ash, which is what's seen of it from far off, and goes again. */
+    private static void step(ServerLevel level, ServerPlayer p, Vec3 at, Vec3 way, boolean left, int stays) {
+        Display.ItemDisplay d = print(level, p, "ash_step", at, way, left, 0.26);
+        STEPS.computeIfAbsent(p.getUUID(), u -> new java.util.ArrayDeque<>()).add(new Step(d, level.getGameTime() + stays));
+        Vec3 on = d.position();
+        level.sendParticles(p, SHED, true, true, on.x, on.y + 0.25, on.z, 14, 0.3, 0.16, 0.3, 0);
+        level.sendParticles(p, ParticleTypes.ASH, true, false, on.x, on.y + 0.4, on.z, 8, 0.3, 0.3, 0.3, 0);
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.POWDER_SNOW_STEP), SoundSource.AMBIENT, on.x, on.y, on.z, 1.6f, left ? 0.75f : 0.85f, level.getRandom().nextLong()));
+    }
+
+    /** Takes away the prints that have been there long enough, or all of them. */
+    private static void fade(ServerLevel level, ServerPlayer p, boolean all) {
+        var steps = STEPS.get(p.getUUID());
+        if (steps == null) return;
+        List<Display.ItemDisplay> old = new ArrayList<>();
+        // A race's stay for longer than those by a start, so they don't go in the order they came.
+        steps.removeIf(s -> {
+            boolean goes = all || level.getGameTime() >= s.until || level.getGameTime() < s.until - STAYS;
+            if (goes) old.add(s.print);
+            return goes;
+        });
+        if (!all) for (var d : old) level.sendParticles(p, ParticleTypes.ASH, false, false, d.getX(), d.getY() + 0.1, d.getZ(), 5, 0.2, 0.05, 0.2, 0);
+        gone(p, old);
+        if (steps.isEmpty()) STEPS.remove(p.getUUID());
+    }
+
+    /** The top of the ground at a place that's in it or not far over it, or the place itself: over a gap, the prints go on in the air. */
+    private static Vec3 onGround(ServerLevel level, Vec3 at) {
+        BlockPos b = BlockPos.containing(at.add(0, 0.1, 0));
+        if (!level.isLoaded(b)) return at;
+        boolean in = top(level, b) > 0;
+        for (int k = 0; k < 16; k++) {
+            double top = top(level, b), over = in ? top(level, b.above()) : 0;
+            if (top > 0 && over <= 0) return new Vec3(at.x, b.getY() + top, at.z);
+            b = in ? b.above() : b.below();
+        }
+        return at;
+    }
+
+    /** How much of a block there is to stand on, as it looks and not as it's walked on: one sinks into ash. */
+    private static double top(ServerLevel level, BlockPos b) {
+        BlockState s = level.getBlockState(b);
+        if (!(s.getBlock() instanceof PaleAshBlock) && s.getCollisionShape(level, b).isEmpty()) return 0;
+        var shape = s.getShape(level, b);
+        return shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
     }
 
     /** The first starts that were made lie under ash. */
@@ -352,7 +455,7 @@ public final class KeterGames {
 
     /** Puts something on one player's screen that isn't in the world. */
     private static void tell(ServerPlayer p, net.minecraft.world.entity.Entity e) {
-        p.connection.send(new ClientboundAddEntityPacket(e, 0, e.blockPosition()));
+        p.connection.send(new ClientboundAddEntityPacket(e.getId(), e.getUUID(), e.getX(), e.getY(), e.getZ(), e.getXRot(), e.getYRot(), e.getType(), 0, Vec3.ZERO, e.getYHeadRot()));
         tellMore(p, e, e.getEntityData().getNonDefaultValues());
     }
 
@@ -360,27 +463,27 @@ public final class KeterGames {
         if (data != null) p.connection.send(new ClientboundSetEntityDataPacket(e.getId(), data));
     }
 
-    private static void does(ServerPlayer p, AshRunner r, AshRunner.Does d) {
-        if (r.set(d)) tellMore(p, r, r.getEntityData().packDirty());
+    /** The trail of whoever won a course last, or of nobody. */
+    private static List<Vec3> pace(ServerLevel level, Spots.Spot s, List<Vec3> marks) {
+        List<Vec3> won = Won.of(level).trails.get(s.hash());
+        return won != null ? won : first(new Vec3(s.x(), s.y() + 1, s.z()), marks);
     }
 
     private static void begin(ServerLevel level, AbyssMap map, ServerPlayer p, Spots.Spot s, Vec3 off) {
         if (p.position().subtract(at(s, off, 0, 1, 0)).horizontalDistance() > 1.6 || Math.abs(p.getY() - s.y() - 1) > 1.5) return;
-        // Nobody races before they've seen who against.
+        // Nobody races before they've seen what against.
         Waiting w = WAITING.get(p.getUUID());
-        if (w == null || w.course != s.hash() || w.runner == null) return;
-        WAITING.remove(p.getUUID());
-        List<Vec3> marks = w.marks;
+        if (w == null || w.course != s.hash() || w.pace == null) return;
+        forget(p);
+        fade(level, p, true);
         Race r = new Race();
         r.course = s.hash();
         r.off = off;
         r.glass = at(s, off, -4, 4, -4);
         r.from = at(s, off, 0, 1, 0);
-        r.marks = marks;
-        List<Vec3> won = Won.of(level).trails.get(r.course);
-        r.pace = won != null ? won : first(new Vec3(s.x(), s.y() + 1, s.z()), marks);
-        r.runner = w.runner;
-        r.marks0 = w.runner.position();
+        r.marks = w.marks;
+        r.pace = w.pace;
+        r.aside = w.aside;
         r.seen = level.getGameTime();
         RACES.put(p.getUUID(), r);
     }
@@ -393,17 +496,19 @@ public final class KeterGames {
         r.seen = level.getGameTime();
         int time = r.time++;
         Vec3 mark = r.marks.get(r.next).add(r.off);
-        if (r.needle == null) needle(level, p, r, mark);
+        if (r.needle == null) {
+            needle(level, p, r, mark);
+            stand(level, p, r, r.from.add(r.aside), mark.subtract(r.from));
+        }
         if (time < 0) {
             // Three notes, and then it's away. Whoever steps off before that isn't racing.
             if (time % 20 == 0) play(level, p.position(), SoundEvents.NOTE_BLOCK_BELL.value(), 1, 0.8f);
-            if (time >= -40) does(p, r.runner, AshRunner.Does.SETS);
             if (p.position().subtract(r.glass).horizontalDistance() > 9) end(p, r);
             return;
         }
         if (time == 0) play(level, p.position(), SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f, 1.6f);
         if (time % 3 == 0 && p.position().distanceTo(r.glass) < 48) level.sendParticles(p, ParticleTypes.WHITE_ASH, true, false, r.glass.x, r.glass.y, r.glass.z, 6, 0.05, 0.4, 0.05, 0);
-        // Whoever comes back to the stone is starting again, and it's waiting there for whoever has given up and come back.
+        // Whoever comes back to the stone is starting again, and it's laid out again for whoever has given up and come back.
         double back = p.position().distanceTo(r.from);
         r.away |= back > 6;
         r.gone |= back > 25;
@@ -418,13 +523,11 @@ public final class KeterGames {
                 // The ash has run out. The stone is there to be stood on again.
                 play(level, p.position(), SoundEvents.SAND_FALL, 1.5f, 0.6f);
                 play(level, p.position(), SoundEvents.NOTE_BLOCK_BELL.value(), 1, 0.5f);
-                falls(level, p, r);
                 end(p, r);
                 return;
             }
             tread(level, p, r, n);
         }
-        runs(level, p, r, time);
         if (p.position().subtract(mark).horizontalDistance() > TOUCH || Math.abs(p.getY() - mark.y) > 5) return;
         play(level, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 2, 0.8f + r.next * 0.15f);
         level.sendParticles(ParticleTypes.END_ROD, mark.x, mark.y + 1, mark.z, 24, 0.6, 1, 0.6, 0.08);
@@ -432,7 +535,6 @@ public final class KeterGames {
             needle(level, p, r, r.marks.get(r.next).add(r.off));
             return;
         }
-        falls(level, p, r);
         end(p, r);
         play(level, p.position(), SoundEvents.BELL_RESONATE, 2, 1.5f);
         Won won = Won.of(level);
@@ -441,66 +543,25 @@ public final class KeterGames {
         won.setDirty();
     }
 
-    /** Faster than this and it isn't running, it's flying; slower than this and it's there. In blocks a second. */
-    private static final double FLIES = 9.5, STANDS = 0.6;
-
-    /** How far up it is from a place in the ground to the top of it, or nothing if that's a long way: a course that nobody has won goes straight. */
-    private static double above(ServerLevel level, Vec3 to) {
-        BlockPos b = BlockPos.containing(to);
-        if (!level.isLoaded(b)) return 0;
-        double top = to.y;
-        for (int k = 0; k < 16; k++, b = b.above()) {
-            var shape = level.getBlockState(b).getCollisionShape(level, b);
-            if (shape.isEmpty()) return Math.max(0, top - to.y);
-            top = b.getY() + shape.max(Direction.Axis.Y);
-            if (top <= to.y) return 0;
-        }
-        return 0;
-    }
-
-    /** Takes the runner on to where it is now. */
-    private static void runs(ServerLevel level, ServerPlayer p, Race r, int time) {
-        int n = Math.min(time / EVERY, r.pace.size() - 1), next = Math.min(n + 1, r.pace.size() - 1);
-        Vec3 a = r.pace.get(n), b = r.pace.get(next), way = b.subtract(a);
-        double fast = way.length() * 20 / EVERY;
-        // It comes in from beside you, over the first two seconds.
-        Vec3 to = a.lerp(b, (time % EVERY + 1) / (double) EVERY).add(r.off).add(r.marks0.subtract(r.from).scale(Math.max(0, 1 - time / 40.0)));
-        boolean stands = fast < STANDS;
-        Vec3 you = p.position().subtract(to).multiply(1, 0, 1);
-        r.aside = r.aside.lerp(stands ? you.normalize().yRot(0.9f).scale(1.9) : Vec3.ZERO, 0.14);
-        to = to.add(r.aside);
-        // Up in time for what comes next, too.
-        double up = Math.max(above(level, to), above(level, b.add(r.off).add(r.aside)));
-        r.lift += (up - r.lift) * (up > r.lift ? 0.5 : 0.12);
-        to = to.add(0, r.lift, 0);
-        if (stands) way = p.position().subtract(to);
-        float turn = way.horizontalDistance() < 0.02 ? r.runner.getYRot() : r.runner.getYRot() + net.minecraft.util.Mth.wrapDegrees(yaw(way) - r.runner.getYRot()) * 0.35f;
-        r.runner.setPos(to);
-        r.runner.setYRot(turn);
-        does(p, r.runner, stands ? AshRunner.Does.BECKONS : fast > FLIES ? AshRunner.Does.FLIES : AshRunner.Does.RUNS);
-        p.connection.send(net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket.of(r.runner));
-    }
-
-    /** It comes to pieces where it is. */
-    private static void falls(ServerLevel level, ServerPlayer p, Race r) {
-        Vec3 at = r.runner.position();
-        level.sendParticles(p, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, AbyssBlocks.PACKED_ASH.get().defaultBlockState()), true, false, at.x, at.y + 0.9, at.z, 50, 0.25, 0.5, 0.25, 0);
-        level.sendParticles(p, SHED, true, true, at.x, at.y + 0.9, at.z, 40, 0.25, 0.5, 0.25, 0);
-    }
-
-    /** The other's step: a print where there's ash under it, and a breath of ash where there's nothing. */
+    /** The other's next step, on the ground or in the air over a gap. Where it has stopped it stands, until it goes on. */
     private static void tread(ServerLevel level, ServerPlayer p, Race r, int n) {
-        Vec3 at = r.pace.get(n).add(r.off), from = r.pace.get(Math.max(0, n - 1)).add(r.off);
-        // What comes off it as it goes, unless it's in your face.
-        if (at.distanceTo(p.position()) > 2.5) level.sendParticles(p, SHED, true, true, from.x, from.y + 0.8, from.z, 4, 0.2, 0.45, 0.2, 0);
-        level.sendParticles(p, ParticleTypes.ASH, true, false, at.x, at.y + 0.9, at.z, 10, 0.25, 0.5, 0.25, 0);
-        BlockPos b = BlockPos.containing(at);
-        for (int k = 0; k < 3 && level.isLoaded(b); k++, b = b.below()) {
-            BlockState s = level.getBlockState(b);
-            if (!(s.getBlock() instanceof PaleAshBlock) || level.getBlockState(b.above()).getBlock() instanceof PaleAshBlock) continue;
-            level.setBlock(b, PaleAshBlock.printed(s, PaleAshBlock.Print.FRESH, at.x - from.x, at.z - from.z), Block.UPDATE_CLIENTS);
+        Vec3 from = r.pace.get(Math.max(0, n - 1)), to = r.pace.get(n), way = to.subtract(from);
+        // It comes in from beside you, over the first two seconds.
+        Vec3 off = r.off.add(r.aside.scale(Math.max(0, 1 - n / 8.0)));
+        if (way.length() * 20 / EVERY < STANDS || way.horizontalDistance() < 0.05) {
+            if (n > 0 && !r.stands) stand(level, p, r, to.add(off), r.way);
+            r.stands = true;
             return;
         }
+        r.stands = false;
+        r.way = way;
+        // In a long leap there are more of them, or they'd be too far apart to be a trail.
+        int more = Math.clamp((int) Math.ceil(way.length() / 2.4), 1, 4);
+        for (int k = 1; k <= more; k++) step(level, p, from.lerp(to, k / (double) more).add(off), way, r.steps++ % 2 == 0, STAYS);
+    }
+
+    private static void stand(ServerLevel level, ServerPlayer p, Race r, Vec3 at, Vec3 way) {
+        for (boolean left : new boolean[] {true, false}) step(level, p, at, way, left, STAYS);
     }
 
     private static void prize(ServerLevel level, BlockPos mark, ServerPlayer p) {
@@ -541,7 +602,6 @@ public final class KeterGames {
 
     private static void end(ServerPlayer p, Race r) {
         lift(p, r);
-        p.connection.send(new ClientboundRemoveEntitiesPacket(r.runner.getId()));
         RACES.remove(p.getUUID());
     }
 
@@ -564,6 +624,7 @@ public final class KeterGames {
 
     /** Called every tick for everyone in Keter. */
     static void tick(ServerLevel level, AbyssMap map, ServerPlayer p) {
+        fade(level, p, false);
         Race r = RACES.get(p.getUUID());
         if (r != null) {
             race(level, p, r);
@@ -572,6 +633,8 @@ public final class KeterGames {
         if ((level.getGameTime() + p.getId()) % 5 != 0) return;
         Vec3 v = Slabs.virtual(p.position()), off = p.position().subtract(v);
         if ((level.getGameTime() + p.getId()) % 10 == 0) waits(level, map, p, v, off);
+        Waiting w = WAITING.get(p.getUUID());
+        if (w != null) setsOff(level, p, w);
         for (AbyssMap.Island i : map.islands(AbyssMap.KETER, v.x - 30, v.z - 30, v.x + 30, v.z + 30, v.y - 20, v.y + 20)) {
             if (i.find() < 0) continue;
             Spots.Spot s = Spots.of(i).getFirst();
