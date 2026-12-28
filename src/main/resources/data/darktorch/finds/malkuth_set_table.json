@@ -1,0 +1,20 @@
+{
+  "size": 2, "look": [0, 2, 0], "ground": "black_earth",
+  "do": [
+    ["set", 0, 0, 0, "coarse_dirt"],
+    ["set", -1, 0, 0, "coarse_dirt"],
+    ["set", -1, 0, -1, "coarse_dirt"],
+    ["set", 0, 1, 0, "spruce_fence"],
+    ["set", 0, 2, 0, "spruce_trapdoor"],
+    ["set", -1, 1, 0, "spruce_stairs[facing=west]"],
+    ["loose", 0.04, 2.202, 0.025, "light_gray_wool", 4, 0, 0, 0.67, 0.016, 0.73],
+    ["loose", -0.112, 2.232, 0.017, "bone_block", 13, 0, 0, 0.37, 0.046, 0.37],
+    ["loose", -0.112, 2.257, 0.017, "light_gray_wool", 13, 0, 0, 0.265, 0.01, 0.265],
+    ["loose", 0.23, 2.298, -0.21, "stripped_spruce_wood", 0, 0, 0, 0.15, 0.18, 0.15],
+    ["loose", 0.23, 2.39, -0.21, "black_earth", 0, 0, 0, 0.11, 0.01, 0.11],
+    ["loose", -0.1, 2.222, 0.28, "gray_wool", -6, 0, 0, 0.32, 0.024, 0.035],
+    ["loose", 0.18, 2.214, 0.14, "gray_concrete_powder", 19, 0, 0, 0.094, 0.01, 0.056],
+    ["loose", 0.08, 2.214, -0.28, "gray_concrete_powder", 19, 0, 0, 0.094, 0.01, 0.056],
+    ["loose", -0.29, 2.214, 0.32, "gray_concrete_powder", 19, 0, 0, 0.094, 0.01, 0.056]
+  ]
+}

@@ -68,6 +68,18 @@ class AbyssMapTest {
         for (AbyssMap.Kind k : AbyssMap.Kind.values()) if (k != AbyssMap.Kind.ARRIVAL) assertTrue(found.getOrDefault(k, 0) >= 3, k + ": " + found.get(k));
     }
 
+    /** AL, 28 December: Lift Ophanim "rarely in some of the widest gaps". One or two on a whole fall through the floor, not one in every gap. */
+    @Test
+    void wheelsHangInFewGaps() {
+        int cells = 0, wheels = 0;
+        for (int cx = -14; cx < 14; cx++) for (int cz = -14; cz < 14; cz++) for (int cy = Slabs.landMinY(AbyssMap.CHOKMAH) / 64; cy < Slabs.LAND_MAX_Y / 64; cy++) {
+            cells++;
+            if (WideGaps.in(MAP, cx, cy, cz) != null) wheels++;
+        }
+        System.out.println("Lift Ophanim: " + wheels + " in " + cells + " cubes");
+        assertTrue(wheels > cells / 400 && wheels < cells / 40, wheels + " in " + cells);
+    }
+
     /**
      * AL's rule: whoever steps off an island meets land within about 100 blocks, wherever they step off. Half of all falls are far shorter,
      * and what is over 150 is the clear air round a star or a Heart, or past the end of an island with an odd shape.

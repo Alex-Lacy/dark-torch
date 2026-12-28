@@ -75,11 +75,12 @@ def pupil(living):
         r, a = math.hypot(x, y), math.atan2(y, x)
         if not living:
             return pick(DEAD, .3 if r < 3.4 else 2.3 + .5 * sin(a * 9) if r < 6.4 else .6 if r < 7.3 else 1.6 + .8 * p.noise(p.X, 0, p.Z, 2))
-        # The slit isn't quite straight, and has a second, shorter one beside it.
-        if abs(x - .6 * sin(y * .5)) < 1.2 and abs(y) < 5.6 or abs(x - 3) < .6 and abs(y + 1) < 1.6: return (12, 15, 24)
-        if r < 6.4: return pick(IRIS, 2.7 - .35 * abs(r - 4) + .8 * cos(a * 11 + r * .4)), True
-        if r < 7.4: return pick(IRIS, .3), True
-        return ((206, 150, 136), True) if abs(sin(a * 4.5 + r * .3)) < .12 else (pick(LIGHT, 3.9 - .5 * (r > 10)), True)
+        # One clean slit, one spark in it, and an iris in plain rings: it's seen for a moment, by somebody falling.
+        if 1.5 < x < 3.2 and -4.2 < y < -2.2: return LIGHT[4], True
+        if (x / 1.9) ** 2 + (y / 5.4) ** 2 < 1: return (8, 10, 18)
+        if r < 6.9: return IRIS[3 if (x / 3.1) ** 2 + (y / 6.4) ** 2 < 1 else 2 if r < 5.2 else 1], True
+        if r < 8: return IRIS[0]
+        return LIGHT[3 if r < 9.4 else 2 if r < 10.6 else 1], True
     return at
 
 
@@ -87,9 +88,11 @@ def small(p):
     """An eye in the rim, which looks at whoever is inside the wheel."""
     if p.face != 'back': return pick(IVORY, 2)
     x = abs(p.x - (p.w - 1) / 2)
-    if x < .8 and p.y in (1, 2): return (14, 18, 28)
-    if x < 2: return pick(IRIS, 3 - p.y * .3), True
-    return pick(LIGHT, 3.4 - .4 * p.y), True
+    # An almond, with its corners in shadow.
+    if x > 3 or x > 2 and p.y in (0, 3): return SHADE[0]
+    if x < 1 and p.y in (1, 2): return (8, 10, 18)
+    if x < 2: return IRIS[1 if p.y in (0, 3) else 2], True
+    return LIGHT[2], True
 
 
 def lid(p):

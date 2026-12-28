@@ -1,0 +1,29 @@
+{
+  "size": 3, "look": [0.45, 1.36, 0], "ground": "garden_turf",
+  "do": [
+    ["set", 1, -1, 0, "palace_marble"],
+    ["set", 1, 0, 1, "garden_turf"],
+    ["set", 0, 0, 0, "garden_turf"],
+    ["set", 2, -1, 0, "palace_marble"],
+    ["set", 2, 0, 1, "garden_turf"],
+    ["set", 3, 0, 0, "garden_turf"],
+    ["set", 2, -1, -1, "palace_marble"],
+    ["set", 2, 0, -2, "garden_turf"],
+    ["set", 3, 0, -1, "garden_turf"],
+    ["set", 1, 0, -1, "garden_turf"],
+    ["set", 1, 0, 0, "water"],
+    ["set", 2, 0, 0, "water"],
+    ["set", 2, 0, -1, "water"],
+    ["set", -1, 1, 0, "olive_slab"],
+    ["loose", 0.735, 1.3945, 0, "stripped_oak_wood", 0, 0, 20.999, 2.0287, 0.056, 0.056],
+    ["loose", -0.014, 1.107, 0, "stripped_spruce_wood", 0, 0, 20.9987, 0.4242, 0.077, 0.077],
+    ["loose", 0.207, 1.095, 0.04, "olive_planks", 0, 0, 26, 0.135, 0.135, 0.066],
+    ["loose", 1.682, 1.353, 0, "white_wool", 0, 0, 0, 0.012, 0.818, 0.012],
+    ["loose", 1.682, 0.917, 0, "pink_terracotta", 0, 0, 0, 0.098, 0.109, 0.098],
+    ["loose", 1.682, 0.968, 0, "white_wool", 0, 0, 0, 0.102, 0.034, 0.102],
+    ["set", 1, 1, -1, "oxeye_daisy"],
+    ["loose", 0.39, 1.131, 0, "olive_planks", 0, 0, 0, 0.049, 0.262, 0.052],
+    ["loose", 0.39, 1.245, -0.052, "olive_planks", 0, -19, 0, 0.048, 0.099, 0.032],
+    ["loose", 0.39, 1.245, 0.052, "olive_planks", 0, 19, 0, 0.048, 0.099, 0.032]
+  ]
+}

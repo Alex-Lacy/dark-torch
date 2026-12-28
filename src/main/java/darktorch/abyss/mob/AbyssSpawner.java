@@ -42,7 +42,7 @@ public final class AbyssSpawner {
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        FallCatch.tick(level, map, player);
+        LiftOphans.tick(level, map, player);
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach) && !(m instanceof YesodMobs.Crab) && !(m instanceof net.minecraft.world.entity.monster.Shulker) && darktorch.abyss.Bodies.of(m) == null);
@@ -57,7 +57,7 @@ public final class AbyssSpawner {
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
-        if (slab == AbyssMap.CHOKMAH && at.y < Slabs.LAND_MAX_Y - Slabs.floorDepth(slab) / 3.0) wheels(level, map, at, r, near, wheels);
+        if (wheels && slab == AbyssMap.CHOKMAH && at.y < Slabs.LAND_MAX_Y - Slabs.floorDepth(slab) / 3.0) wheels(level, map, at, r);
         boolean small = closeBy(map, slab, at);
         for (int tries = 0; tries < 8; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = small ? NEAR_SMALL + r.nextDouble() * (FAR_SMALL - NEAR_SMALL) : NEAR + r.nextDouble() * (FAR - NEAR);
@@ -115,25 +115,17 @@ public final class AbyssSpawner {
         }
     }
 
-    /** Lower down there are more that pull, in a hundred, over and above the rest, and half as many to lift as pull in all; and twice that where the wheels are. */
+    /** Lower down there are more that pull, in two hundred, over and above the rest; and twice that where the wheels are. */
     private static final int WHEELS_LOW = 7;
 
-    /** Lower in Chokmah, more Pull Ophanim, and Lift Ophanim out over the drops. */
-    private static void wheels(ServerLevel level, AbyssMap map, Vec3 at, RandomSource r, java.util.List<Mob> near, boolean room) {
-        if (r.nextInt(100) >= WHEELS_LOW * (country(map, AbyssMap.CHOKMAH, BlockPos.containing(at)) == Countries.CHOKMAH_WHEELYARD ? 2 : 1)) return;
-        boolean lift = r.nextBoolean();
-        if (lift ? near.stream().filter(m -> m instanceof LiftOphan).count() >= 2 : !room) return;
+    /** Lower in Chokmah, more Pull Ophanim. */
+    private static void wheels(ServerLevel level, AbyssMap map, Vec3 at, RandomSource r) {
+        if (r.nextInt(200) >= WHEELS_LOW * (country(map, AbyssMap.CHOKMAH, BlockPos.containing(at)) == Countries.CHOKMAH_WHEELYARD ? 2 : 1)) return;
         double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
         Vec3 to = at.add(Math.cos(a) * d, r.nextInt(17) - 12, Math.sin(a) * d);
-        if (!FallCatch.open(level, map, to) || !clear(map, BlockPos.containing(to))) return;
-        if (!lift) {
-            LesserOphan o = ChokmahMobs.LESSER_OPHAN.get().spawn(level, BlockPos.containing(to), EntitySpawnReason.NATURAL);
-            if (o != null) o.setKind(LesserOphan.Kind.PULL);
-            return;
-        }
-        // It lies over a drop, not over somebody's path.
-        for (int k = 2; k < 24; k += 2) if (!open(level, BlockPos.containing(to).below(k))) return;
-        ChokmahMobs.LIFT_OPHAN.get().spawn(level, BlockPos.containing(to), EntitySpawnReason.NATURAL);
+        if (!LiftOphans.open(level, map, to) || !clear(map, BlockPos.containing(to))) return;
+        LesserOphan o = ChokmahMobs.LESSER_OPHAN.get().spawn(level, BlockPos.containing(to), EntitySpawnReason.NATURAL);
+        if (o != null) o.setKind(LesserOphan.Kind.PULL);
     }
 
     /**
@@ -203,7 +195,7 @@ public final class AbyssSpawner {
         return k < 32 ? ChokmahMobs.ZOMBIE.get() : k < 56 ? ChokmahMobs.SKELETON.get() : k < 72 ? ChokmahMobs.SPIDER.get() : k < 82 ? ChokmahMobs.CREEPER.get() : ChokmahMobs.LESSER_OPHAN.get();
     }
 
-    private static boolean clear(AbyssMap map, BlockPos pos) {
+    static boolean clear(AbyssMap map, BlockPos pos) {
         double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
         int slab = Slabs.slabAt(pos.getX(), pos.getZ());
         return lamp(map, slab, x, pos.getY(), z, LAMP_CLEAR) == null && (slab != AbyssMap.CHOKMAH || !darktorch.abyss.StarLife.burns(map, x, pos.getY(), z, 4));
