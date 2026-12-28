@@ -265,6 +265,7 @@ final class AstrologerTests {
                 check(helper, hole, "it leaves a hole");
                 var loot = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(a.homeAt(), a.homeAt()).inflate(20));
                 check(helper, !loot.isEmpty(), "and what he had is beside it, not down it");
+                check(helper, loot.stream().anyMatch(i -> i.getItem().is(darktorch.relic.Relics.MAZZAROTH_ASTROLABE.get())), "and his Astrolabe with it, every time");
                 done(helper, a, p);
                 return;
             }

@@ -80,7 +80,7 @@ public final class RelicLoot {
             new Relic(Relics.OWLS_EYE, Grade.YETZIRAH, Floor.CHOKMAH, false),
             new Relic(Relics.ARIADNES_THREAD, Grade.ASSIAH, Floor.CHOKMAH, false),
             new Relic(Relics.CAUGHT_STAR, Grade.YETZIRAH, Floor.CHOKMAH, true),
-            new Relic(Relics.MAZZAROTH_ASTROLABE, Grade.YETZIRAH, Floor.CHOKMAH, true),
+            // The Mazzaroth Astrolabe is in no chest: it is the Astrologer's certain prize (relics/round-2026-12-28-c.md section 6).
             // To move to the Greater Ophan when its signature drop is ruled (section 33).
             new Relic(Relics.GRAEAES_EYE, Grade.YETZIRAH, Floor.CHOKMAH, true),
             new Relic(Relics.MOURNERS_VEIL, Grade.ASSIAH, Floor.BINAH, false),

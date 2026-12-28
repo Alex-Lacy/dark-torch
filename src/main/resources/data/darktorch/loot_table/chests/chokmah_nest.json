@@ -107,14 +107,6 @@
      "modifier": {
       "type": "darktorch:claim_relic"
      }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "darktorch:mazzaroth_astrolabe",
-     "weight": 1,
-     "modifier": {
-      "type": "darktorch:claim_relic"
-     }
     }
    ]
   },
