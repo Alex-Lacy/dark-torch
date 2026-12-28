@@ -54,8 +54,6 @@ final class TiferetFinds {
         marble();
         groves();
         fords();
-        whole("tiferet_arch", k -> k.arch(BRICK, "chiseled_bethel_stone", "bethel_brick_stairs").strew(7, 0.25, "short_grass|poppy"));
-        whole("tiferet_waymark", k -> k.waymark(POLISHED, "bethel_pillar[axis=y]", "gilded_tiles", WOOD).set(0, 9, 0, "lantern"));
         whole("tiferet_rest", k -> k.rest(BARE, "yellow_wool"));
         whole("tiferet_fallen_pillar", k -> k.fallen("bethel_pillar", "chiseled_bethel_stone"));
     }

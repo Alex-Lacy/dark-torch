@@ -101,7 +101,6 @@ final class KeterFinds {
             k.bar(-3, 1, -1, 0, 1, 1, 0, "bellmetal").ball(1, 1.5, 1.8, 1.2, 1.2, 1.2, "banded_bellmetal").set(8, 1, 3, "bellmetal_slab").set(7, 1, -4, "bellmetal").set(8, 1, -4, "bellmetal_slab");
             k.patch(-5, 4, 4, 1, "|pale_ash[layers=5]|pale_ash[layers=3]").chest(-3, 1, 1, Direction.EAST);
         });
-        whole("keter_trumpet", Instruments::trumpet);
         whole("keter_sky_well", k -> {
             // It goes down through the island to open sky.
             k.ring(0, 0, 2.3, 3.4, 1, BRICK).ring(0, 0, 2.3, 3.4, 0, BRICK).ring(0, 0, 2.3, 3.4, 2, "crownstone_brick_slab");

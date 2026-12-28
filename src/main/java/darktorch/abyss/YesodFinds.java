@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 final class YesodFinds {
     private YesodFinds() {}
 
-    private static final String BRICK = "violet_bricks", STONE = "polished_violet_rock", WALL = "whitewash", LOG = "birch_log", WOOD = "birch_planks", WET = "gravel|violet_silt|gravel", IVORY = "ivory";
+    private static final String BRICK = "violet_bricks", STONE = "polished_violet_rock", LOG = "birch_log", WOOD = "birch_planks", WET = "gravel|violet_silt|gravel", IVORY = "ivory";
 
     static void all() {
         // ---- The High ----
@@ -118,8 +118,6 @@ final class YesodFinds {
         whole("yesod_nobodys_farm", k -> k.box(-3, 0, -3, 3, 0, 3, IVORY).box(-3, 1, -3, 3, 3, 3, "white_concrete").box(-2, 1, -2, 2, 3, 2, "air").box(-3, 4, -3, 3, 4, 3, "birch_slab").box(-2, 4, -2, 2, 4, 2, IVORY).box(0, 1, 3, 0, 2, 3, "air").set(-2, 2, 3, "glass_pane").set(2, 2, 3, "glass_pane").set(-2, 1, -2, "white_bed[part=head,facing=north]").set(-2, 1, -1, "white_bed[part=foot,facing=north]").set(2, 1, -2, "birch_fence").set(2, 2, -2, "white_candle[candles=1,lit=true]").set(1, 1, -2, "birch_stairs[facing=west]").set(2, 1, 1, "flower_pot").chest(0, 1, -2, Direction.SOUTH));
 
         // ---- Anywhere ----
-        whole("yesod_arch", k -> k.arch(BRICK, "whitewash", "violet_brick_stairs").set(0, 14, 0, "moon_dial"));
-        whole("yesod_waymark", k -> k.waymark(STONE, "violet_brick_wall", "moon_dial", WOOD));
         add("yesod_rest", k -> k.rest(LOG, "white_wool"));
         whole("yesod_fallen_pillar", k -> k.fallen("quartz_pillar", STONE));
     }

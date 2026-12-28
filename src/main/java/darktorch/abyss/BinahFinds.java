@@ -9,13 +9,7 @@ import net.minecraft.core.Direction;
 final class BinahFinds {
     private BinahFinds() {}
 
-    private static final String BRICK = "nightstone_bricks", STONE = "nightstone", MARAH = "marahstone_bricks", SOIL = "gravesoil", WOOD = "ebonwood_planks", LOG = "ebonwood_log";
-
-    /** A grave: the stone at its head, and soil to its feet, away from the stone. */
-    private static void grave(Kit k, int x, int z, int length) {
-        k.set(x, 1, z, "headstone[facing=south]").set(x, 0, z, STONE);
-        for (int j = 1; j <= length; j++) k.set(x, 0, z + j, SOIL);
-    }
+    private static final String BRICK = "nightstone_bricks", STONE = "nightstone", SOIL = "gravesoil", WOOD = "ebonwood_planks", LOG = "ebonwood_log";
 
     private static void willow(Kit k, int h, double r) {
         k.bar(0, 0, 0, 1, h, 1, 0.9, LOG + "[axis=y]");
@@ -29,38 +23,6 @@ final class BinahFinds {
 
     static void all() {
         // ---- The Yards ----
-        whole("binah_fresh_flowers", k -> {
-            grave(k, 0, -1, 3);
-            k.set(0, 1, 1, "poppy").set(1, 1, -1, "potted_red_tulip").set(-1, 1, -1, "potted_white_tulip").set(0, 1, 2, "white_tulip");
-        });
-        whole("binah_open_grave", k -> {
-            // Your size.
-            k.box(0, -1, 0, 0, 0, 1, "air").set(0, -2, 0, SOIL).set(0, -2, 1, SOIL).set(0, 1, -1, "headstone[facing=south]").patch(3, 0, 1.6, 1, SOIL).set(3, 2, 0, SOIL)
-                    .show(1.4, 1.5, 1, "iron_shovel", 90, 0, 135, 1);
-        });
-        whole("binah_empty_plinth", k -> {
-            k.disc(0, 0, 3, 0, BRICK).box(-1, 1, -1, 1, 1, 1, "polished_nightstone").box(0, 2, 0, 0, 2, 0, "chiseled_nightstone");
-            for (int z = 3; z < 12; z++) k.set(z % 2, 0, z, "soul_soil");
-        });
-        whole("binah_two_candles", k -> k.disc(0, 0, 2.4, 0, BRICK).set(-1, 1, 0, "polished_nightstone").set(1, 1, 0, "polished_nightstone").set(-1, 2, 0, "black_candle[candles=1]").set(1, 2, 0, "black_candle[candles=1,lit=true]").set(0, 1, 2, "ebonwood_stairs[facing=south]"));
-        whole("binah_lead_sundial", k -> k.disc(0, 0, 3.4, 0, "polished_tuff").ring(0, 0, 2.6, 3.4, 0, "chiseled_tuff").col(0, 0, 1, 1, "tuff_brick_wall").loose(0, 2.05, 0, "polished_tuff", 0, 0, 0, 1.3, 0.12, 1.3).loose(0, 2.35, 0.1, "polished_deepslate", 0, 40, 0, 0.06, 0.8, 0.4));
-        whole("binah_small_stones", k -> {
-            // In order of height.
-            k.box(-6, 0, 0, 6, 0, 0, STONE).box(-6, 0, 1, 6, 0, 2, SOIL);
-            for (int j = 0; j < 6; j++) k.loose(-5 + j * 2, 1 + 0.25 + j * 0.13, 0, "polished_nightstone", 0, 0, j == 4 ? 7 : 0, 0.5 + j * 0.05, 0.5 + j * 0.26, 0.2).set(-5 + j * 2, 1, 1, j == 0 ? "asphodel" : "");
-        });
-        whole("binah_wreath_gate", k -> {
-            k.box(-4, 1, 0, -2, 2, 0, "mourning_iron_fence").box(2, 1, 0, 4, 2, 0, "mourning_iron_fence").col(-1, 0, 0, 3, BRICK).col(1, 0, 0, 3, BRICK).set(-1, 4, 0, "marah_lamp").set(1, 4, 0, "marah_lamp").set(0, 1, 0, "ebonwood_fence_gate[facing=south]").set(0, 2, 0, "ebonwood_fence_gate[facing=south]");
-            for (int j = 0; j < 8; j++) k.loose(Math.cos(j * 0.785) * 0.3, 2.3 + Math.sin(j * 0.785) * 0.3, 0.2, "dark_oak_leaves", 0, 0, 45 * j, 0.24, 0.16, 0.14);
-        });
-        whole("binah_bell_grave", k -> {
-            // The string goes down into it. In case.
-            grave(k, 0, -1, 3);
-            k.col(1, 0, 1, 2, "ebonwood_fence").box(0, 3, 0, 1, 3, 0, "ebonwood_fence").set(0, 2, 0, "bell[attachment=ceiling,facing=east]").loose(0, 1.4, 0, "white_wool", 0, 0, 0, 0.04, 1, 0.04);
-        });
-        whole("binah_masons_stone", k -> k.disc(0, 0, 3, 0, BRICK).loose(0, 1.5, 0, "polished_nightstone", 8, 0, 0, 1.4, 1, 0.4).set(2, 1, 1, "stonecutter").show(-1, 1.06, 1.2, "iron_pickaxe", 60, 90, 0, 0.8).sign(0, 1, 1, "dark_oak_sign[rotation=0]", "half_name", 2).barrel(-2, 1, -1));
-        whole("binah_folded_coat", k -> k.set(-1, 1, 0, "ebonwood_stairs[facing=south]").set(0, 1, 0, "ebonwood_stairs[facing=south]").set(1, 1, 0, "ebonwood_stairs[facing=south]").loose(1, 1.62, 0.1, "black_wool", 10, 0, 0, 0.7, 0.16, 0.6).loose(1, 1.76, 0.12, "black_wool", 16, 0, 0, 0.6, 0.12, 0.5).box(-2, 0, 0, 2, 0, 2, BRICK).box(3, 1, 0, 3, 3, 0, "ebonwood_fence").set(3, 4, 0, "marah_lamp"));
-        whole("binah_veiled_one", k -> k.disc(0, 0, 3.4, 0, BRICK).ring(0, 0, 2.5, 3.4, 0, MARAH).box(0, 1, 0, 0, 1, 0, "chiseled_nightstone").set(0, 2, 0, "mourner[facing=south]").strew(6, 0.2, "asphodel"));
         whole("binah_yew_seat", k -> {
             k.bar(0, 0, 0, 0, 8, 0, 1.6, LOG + "[axis=y]").ball(0, 9, 0, 5.4, 3.4, 5.4, "dark_oak_leaves[persistent=true]").ball(0, 7, 0, 6, 1.4, 6, "dark_oak_leaves[persistent=true]|").box(-1, 1, 2, 1, 2, 2, "air").set(0, 1, 1, "air").set(0, 2, 1, "air").set(0, 1, 0, "ebonwood_stairs[facing=north]").set(0, 2, 0, "air");
         });
@@ -106,32 +68,7 @@ final class BinahFinds {
         whole("binah_driftwood", k -> k.bar(-6, 1, -1, 4, 2, 1, 0.8, "bone_block[axis=x]").bar(1, 1, 0, 3, 6, -3, 0, "bone_block[axis=y]").bar(3, 6, -3, 6, 7, -3, 0, "bone_block[axis=x]").bar(-3, 1, 0, -5, 4, 3, 0, "bone_block[axis=y]").patch(0, 0, 6, 0, "black_sand"));
 
         // ---- The Weeping ----
-        whole("binah_worn_cup", k -> {
-            for (int y = 0; y < 12; y++) k.disc(-2 + y * 0.18, 0, 2.6 - y * 0.19, y, y < 3 ? STONE : "obsidian|nightstone|crying_obsidian");
-            k.bar(0, 11, 0, 3, 12, 0, 0, STONE).set(3, 11, 0, "pointed_dripstone[vertical_direction=down,thickness=tip]").set(3, 1, 0, "polished_nightstone").set(3, 2, 0, "water_cauldron[level=3]");
-        });
-        whole("binah_stone_child", k -> k.disc(0, 0, 2, 0, MARAH).loose(0, 1.5, 0, "marahstone", 0, 0, 0, 0.5, 0.9, 0.36).loose(0, 2.15, 0.12, "marahstone", 0, 25, 0, 0.42, 0.42, 0.42).loose(0.32, 1.5, 0.12, "marahstone", 0, -50, 0, 0.14, 0.6, 0.14).loose(-0.32, 1.5, 0.12, "marahstone", 0, -50, 0, 0.14, 0.6, 0.14).strew(4, 0.1, "asphodel"));
-        whole("binah_caught_veil", k -> {
-            k.bar(0, 0, 0, 1, 9, 0, 0.8, LOG + "[axis=y]").bar(1, 7, 0, 5, 10, 1, 0, LOG + "[axis=x]").bar(1, 8, 0, -3, 11, -2, 0, LOG + "[axis=x]").bar(1, 5, 0, 2, 7, 4, 0, LOG + "[axis=z]");
-            k.loose(4.3, 8.4, 1, "black_wool", 15, 0, 0, 1.6, 2.2, 0.05).loose(4.9, 7, 1.2, "black_wool", 15, 14, 0, 0.9, 1.6, 0.05);
-        });
-        whole("binah_hooded_ring", k -> {
-            for (int j = 0; j < 9; j++) {
-                double a = j * Math.PI * 2 / 9;
-                int x = (int) Math.round(Math.cos(a) * 6), z = (int) Math.round(Math.sin(a) * 6), h = 3 + j * 7 % 3;
-                k.col(x, z, 0, h, "nightstone|polished_nightstone").set(x, h + 1, z, "nightstone_slab").set((int) Math.round(Math.cos(a) * 5), h, (int) Math.round(Math.sin(a) * 5), "nightstone_slab[type=top]");
-            }
-            k.disc(0, 0, 1.4, 0, "crying_obsidian|obsidian");
-        });
-        whole("binah_cradle", k -> k.loose(0, 1.45, 0, WOOD, 0, 0, 8, 0.9, 0.1, 1.5).loose(-0.5, 1.7, 0, WOOD, 0, 0, 20, 0.08, 0.6, 1.5).loose(0.5, 1.7, 0, WOOD, 0, 0, -6, 0.08, 0.6, 1.5).loose(0, 1.85, -0.75, WOOD, 0, 0, 8, 1, 0.9, 0.08).loose(0, 1.7, 0.75, WOOD, 0, 0, 8, 1, 0.55, 0.08).loose(0, 1.15, -0.55, LOG, 0, 0, 8, 1.2, 0.12, 0.12).loose(0, 1.15, 0.55, LOG, 0, 0, 8, 1.2, 0.12, 0.12).loose(0, 1.56, 0.1, "white_wool", 0, 0, 8, 0.8, 0.12, 1.2).set(2, 1, 0, "ebonwood_stairs[facing=east]"));
         whole("binah_lamp_niche", k -> k.ball(0, 2, -2, 4.4, 5.6, 2.4, "nightstone|nightstone|obsidian").box(0, 2, -1, 0, 3, 1, "air").set(0, 2, -1, "black_candle[candles=1]").box(0, 1, 0, 0, 1, 1, "polished_nightstone").set(0, 2, 0, "air").set(0, 2, 1, "black_candle[candles=2]"));
-        whole("binah_hair_harp", k -> {
-            k.disc(0, 0, 2, 0, BRICK).loose(-0.8, 2.4, 0, LOG, 0, 0, 8, 0.24, 3, 0.24).loose(0.2, 3.9, 0, LOG, 0, 0, -78, 0.2, 2.2, 0.2).loose(0.2, 2.2, 0, LOG, 0, 0, -36, 0.26, 3.2, 0.26);
-            for (int j = 0; j < 7; j++) k.loose(-0.6 + j * 0.24, 3.65 - (2.2 - j * 0.22) / 2, 0, j == 4 ? "air" : "orange_terracotta", 0, 0, 0, 0.02, 2.2 - j * 0.22, 0.02);
-        });
-        whole("binah_turned_mirror", k -> k.box(-2, 0, -1, 2, 0, 1, BRICK).box(-2, 1, -1, 2, 4, -1, BRICK).set(2, 4, -1, "nightstone_brick_slab").loose(0, 2.4, -0.38, WOOD, 0, 6, 0, 1.4, 2.4, 0.1).loose(0, 2.4, -0.45, "glass", 0, 6, 0, 1.2, 2.2, 0.06).loose(0, 2.6, -0.3, LOG, 0, 6, 0, 1.4, 0.1, 0.08).loose(0, 1.8, -0.24, LOG, 0, 6, 0, 1.4, 0.1, 0.08));
-        whole("binah_shroud_loom", k -> k.disc(0, 0, 3, 0, BRICK).col(-1, 0, 1, 4, "stripped_ebonwood_log[axis=y]").col(1, 0, 1, 4, "stripped_ebonwood_log[axis=y]").set(0, 4, 0, "stripped_ebonwood_log[axis=x]").set(0, 1, 0, "stripped_ebonwood_log[axis=x]").loose(0, 3.4, 0.05, "white_wool", 0, 0, 0, 1, 1.1, 0.04)
-                .loose(-0.35, 2.4, 0.05, "white_wool", 0, 0, 0, 0.03, 1, 0.03).loose(-0.05, 2.4, 0.05, "white_wool", 0, 0, 0, 0.03, 1, 0.03).loose(0.3, 2.4, 0.05, "white_wool", 0, 0, 0, 0.03, 1, 0.03).set(0, 1, 2, "ebonwood_stairs[facing=south]").show(0.9, 1.06, 1.4, "string", 10, 90, 0, 0.7).show(0.7, 1.08, 1.8, "string", 80, 90, 0, 0.7));
         whole("binah_spire_room", k -> {
             // Bare, but for the chair.
             for (int y = 0; y < 17; y++) k.disc(0, 0, 4.4 - y * 0.23, y, "nightstone|nightstone|obsidian|crying_obsidian");
@@ -144,8 +81,6 @@ final class BinahFinds {
             for (int j = 0; j < 40; j++) k.loose(-6 + j % 10 * 1.3 + j / 10 * 0.2, 1.8 + j / 10 * 0.75, 0.51, "marahstone", 0, 0, 0, 0.5 + j * 7 % 5 * 0.12, 0.07, 0.03);
             k.set(-3, 1, 1, "black_candle[candles=3,lit=true]").set(4, 1, 1, "black_candle[candles=1]").set(1, 1, 1, "asphodel");
         });
-        whole("binah_arch", k -> k.arch(BRICK, "chiseled_nightstone", "nightstone_brick_stairs").loose(-1.5, 8.6, 0.2, "black_wool", 6, 0, 3, 2.6, 5, 0.06).loose(0.6, 9.6, 0.1, "black_wool", -8, 0, -4, 1.4, 3, 0.06));
-        whole("binah_waymark", k -> k.waymark("polished_nightstone", "nightstone_brick_wall", "marah_lamp", "pale_oak_planks").loose(0, 3.4, 0.36, "black_wool", 0, 0, 4, 0.7, 2.2, 0.06));
         whole("binah_well", Wells::shallow);
         add("binah_rest", k -> k.rest(LOG, "black_wool"));
         whole("binah_fallen_pillar", k -> k.fallen("nightstone_pillar", "chiseled_nightstone"));

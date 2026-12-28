@@ -1,0 +1,14 @@
+{
+  "size": 2,
+  "look": [0, 1.4, 0],
+  "do": [
+    ["box", 0, 0, -1, 0, 0, 1, "gravesoil"],
+    ["set", 0, 1, -1, "headstone[facing=south,shape=0]"],
+    ["set", -1, 0, 0, "gravesoil"],
+    ["show", -0.12, 1.065, -0.28, "oxeye_daisy", -24, 84, 0, 0.86],
+    ["show", 0.13, 1.065, -0.19, "pink_tulip", -58, 84, 0, 0.86],
+    ["show", 0.02, 1.065, 0.02, "azure_bluet", -37, 84, 0, 0.86],
+    ["loose", 0, 1.09, 0.13, "light_gray_wool", 0, 0, 0, 0.23, 0.065, 0.09],
+    ["show", 0.41, 1.03, 0.92, "oxeye_daisy", 79, 90, 0, 0.55]
+  ]
+}

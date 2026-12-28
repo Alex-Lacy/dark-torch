@@ -403,45 +403,7 @@ final class Kit {
         return this;
     }
 
-    // ---- The four that every floor has, in its own dress ----
-
-    /**
-     * A round arch as tall as a gatehouse, standing by itself, with a few of its stones gone from one shoulder and lying where they fell. The middle of
-     * its curve is at (0, 7, 0), and the underside of its crown at y 11.
-     */
-    Kit arch(String stone, String trim, String stair) {
-        for (int side = -1; side <= 1; side += 2) {
-            box(side * 3, 0, -2, side * 6, 0, 2, stone).box(side * 4, 1, -1, side * 5, 7, 1, stone);
-            // Its foot, and the ledge that the curve stands on.
-            for (int y = 1; y <= 7; y += 6) {
-                String half = y == 1 ? "" : ",half=top";
-                box(side * 4, y, -1, side * 5, y, 1, trim).box(side * 4, y, 2, side * 5, y, 2, stair + "[facing=north" + half + "]").box(side * 4, y, -2, side * 5, y, -2, stair + "[facing=south" + half + "]");
-                box(side * 6, y, -1, side * 6, y, 1, stair + "[facing=" + (side < 0 ? "east" : "west") + half + "]").box(side * 3, y, -1, side * 3, y, 1, stair + "[facing=" + (side < 0 ? "west" : "east") + half + "]");
-            }
-        }
-        for (int x = -6; x <= 6; x++) for (int y = 8; y <= 13; y++) {
-            double d = AbyssMap.hypot(x, y - 7), a = Math.toDegrees(Math.atan2(y - 7, x));
-            if (d < 3.6 || d > 5.7 || a > 45 && a < 62) continue;
-            // The stone at the top of it stands proud of the rest.
-            boolean key = Math.abs(x) < 1;
-            box(x, y, key ? -2 : -1, x, y, key ? 2 : 1, key || Math.floorMod((int) Math.floor(a / 18), 4) == 0 ? trim : stone);
-        }
-        loose(2.5, 1.5, 2.4, stone, 24, 0, 12, 1.5, 1.1, 1.8).loose(4.2, 1.35, 4, trim, -38, 14, 0, 1.2, 1, 1.4).loose(0.6, 1.3, 4.4, stone, 62, 0, -16, 1.1, 0.8, 1.2);
-        return set(2, 1, -4, stone).set(3, 1, -4, stair + "[facing=west]");
-    }
-
-    /** A post at a crossing of nothing, as tall as three men, with boards that point three ways. A fourth has dropped off it. */
-    Kit waymark(String stone, String post, String light, String wood) {
-        disc(0, 0, 2.5, 0, stone).box(-1, 1, -1, 1, 1, 1, stone).col(0, 0, 2, 7, post).set(0, 8, 0, light);
-        board(0, 7.3, 0, 12, 0, 3.3, wood).board(0, 6.3, 0, 158, 0, 2.9, wood).board(0, 5.3, 0, 74, 7, 2.6, wood);
-        return board(1.9, 1.75, 1.9, 205, -30, 2.4, wood);
-    }
-
-    /** One board of a waymark, from a place out the way it points: which way (0 is east, 90 is south), how far it droops, and how long. */
-    Kit board(double x, double y, double z, double yaw, double droop, double length, String wood) {
-        double c = Math.cos(Math.toRadians(yaw)) * Math.cos(Math.toRadians(droop)), s = Math.sin(Math.toRadians(yaw)) * Math.cos(Math.toRadians(droop)), down = Math.sin(Math.toRadians(droop)), tall = 0.8, tip = tall / Math.sqrt(2);
-        return loose(x + c * length / 2, y - down * length / 2, z + s * length / 2, wood, yaw, 0, -droop, length, tall, 0.2).loose(x + c * length, y - down * length, z + s * length, wood, yaw, 0, 45 - droop, tip, tip, 0.196);
-    }
+    // ---- What every floor has, in its own dress ----
 
     /** Where somebody stopped for a night: a dead fire, somewhere to sit, and what they left. */
     Kit rest(String log, String cloth) {
