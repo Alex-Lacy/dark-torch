@@ -1162,7 +1162,10 @@ public class Astrologer extends Fight<Astrologer.Act> {
     void over(ServerLevel level) {
         // To the side of the hole, or it would go straight down it.
         BlockPos hole = BlockPos.containing(heir == null ? home : new Vec3(heir.getX(), home.y - 0.5, heir.getZ()));
-        spills(level, "chokmah_observatory", VoidHoleBlock.beside(level, hole).add(0, 0.8, 0), 2);
+        Vec3 beside = VoidHoleBlock.beside(level, hole);
+        spills(level, "chokmah_observatory", beside.add(0, 0.8, 0), 2);
+        // What he's worth comes out where he is.
+        setPos(beside);
         heir = null;
         beaten(level);
         discard();

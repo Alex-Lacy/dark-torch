@@ -25,7 +25,7 @@ public class VoidHoleBlock extends Block {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity e, InsideBlockEffectApplier effects, boolean precise) {
-        if (level.isClientSide() || e.isSpectator() || e instanceof Fight<?> || e instanceof Prop || e.isPassenger() || e.getY() > pos.getY() + IN) return;
+        if (level.isClientSide() || e.isSpectator() || e instanceof Fight<?> || e instanceof Prop || e instanceof net.minecraft.world.entity.ExperienceOrb || e.isPassenger() || e.getY() > pos.getY() + IN) return;
         // Where the void starts to hurt.
         e.teleportTo(pos.getX() + 0.5, level.getMinY() - 66, pos.getZ() + 0.5);
     }

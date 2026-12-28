@@ -48,7 +48,7 @@ final class DistantProxyLayer extends RenderLayer<FightState, Played.Body> {
         Shaders.light(collector, pose, (p, vc) -> {
             float close = Math.max(pull, laden);
             ring(p, vc, tilt, Mth.lerp(close, 1.25f, 0.72f), Mth.lerp(close, 0.55f, 1.5f) * out, t * Mth.lerp(close, 0.09f, 0.3f), out * Mth.lerp(laden, Math.max(0.6f, pull), 0.4f));
-            for (int k = 0; k < RAYS && laden < 1; k++) ray(p, vc, k, t, out * (1 - laden));
+            for (int k = 0; k < RAYS && laden < 1; k++) ray(p, vc, k, t, out * (1 - laden) * (1 + 2.5f * s.more[4]));
         });
         pose.popPose();
     }

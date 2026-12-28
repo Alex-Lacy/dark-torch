@@ -24,12 +24,14 @@ final class ProxyBody {
             .reads((e, s) -> {
                 s.more[0] = e.out();
                 s.more[1] = e.pull();
-                s.more[2] = e.act() == Act.LADEN ? 1 : 0;
+                s.more[2] = Mth.clamp(1 - e.shine(), 0, 1);
+                // How far over its brightest, while it flares.
+                s.more[4] = Mth.clamp(e.shine() - 1, 0, 1);
                 s.more[3] = e.cracked();
                 // It's only hurt when it shows it.
                 if (e.act() != Act.LADEN) s.hasRedOverlay = false;
                 // It shines except while it is laden.
-                s.lightCoords = DragonBody.lit(s.lightCoords, e.act() == Act.LADEN ? 6 : 15);
+                s.lightCoords = DragonBody.lit(s.lightCoords, Math.round(Mth.lerp(Mth.clamp(e.shine(), 0, 1), 6, 15)));
             }).skins(DistantProxyLayer::skin).layer(DistantProxyLayer::new);
 
     static void prop(Rig r, FightRenderers.PropState s) {
