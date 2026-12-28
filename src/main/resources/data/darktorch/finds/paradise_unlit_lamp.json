@@ -1,0 +1,19 @@
+{
+  "size": 2, "look": [0, 1.86, 0], "ground": "garden_turf",
+  "do": [
+    ["set", 0, 1, 0, "olive_fence"],
+    ["set", 0, 2, 0, "white_candle[lit=false]"],
+    ["loose", 0, 2.03, 0, "olive_planks", 0, 0, 0, 0.48, 0.063, 0.48],
+    ["loose", -0.198, 2.331, -0.198, "stripped_oak_wood", 0, 0, 0, 0.044, 0.577, 0.044],
+    ["loose", -0.198, 2.331, 0.198, "stripped_oak_wood", 0, 0, 0, 0.044, 0.577, 0.044],
+    ["loose", 0, 2.325, -0.198, "white_stained_glass", 0, 0, 0, 0.356, 0.54, 0.016],
+    ["loose", -0.198, 2.325, 0, "white_stained_glass", 0, 0, 0, 0.016, 0.54, 0.356],
+    ["loose", 0.198, 2.331, -0.198, "stripped_oak_wood", 0, 0, 0, 0.044, 0.577, 0.044],
+    ["loose", 0.198, 2.331, 0.198, "stripped_oak_wood", 0, 0, 0, 0.044, 0.577, 0.044],
+    ["loose", 0, 2.325, 0.198, "white_stained_glass", 0, 0, 0, 0.356, 0.54, 0.016],
+    ["loose", 0.198, 2.325, 0, "white_stained_glass", 0, 0, 0, 0.016, 0.54, 0.356],
+    ["loose", 0, 2.63, 0, "olive_planks", 0, 0, 0, 0.504, 0.071, 0.504],
+    ["loose", 0, 2.707, 0, "clean_marble", 0, 0, 0, 0.327, 0.084, 0.327],
+    ["set", -1, 1, 0, "white_tulip"]
+  ]
+}

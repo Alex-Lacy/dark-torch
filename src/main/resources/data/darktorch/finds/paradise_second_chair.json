@@ -1,0 +1,13 @@
+{
+  "size": 2, "look": [0, 1.58, 0], "ground": "garden_turf",
+  "do": [
+    ["set", -1, 1, 0, "olive_stairs[facing=north]"],
+    ["set", -1, 2, 0, "spruce_trapdoor[open=true,facing=south]"],
+    ["loose", -1, 1.544, 0.245, "white_wool", 0, 0, 0, 0.87, 0.088, 0.45],
+    ["set", 1, 1, 0, "oak_stairs[facing=north]"],
+    ["set", 1, 2, 0, "oak_trapdoor[open=true,facing=south]"],
+    ["loose", 1, 1.544, 0.245, "white_wool", 0, 0, 0, 0.87, 0.088, 0.45],
+    ["set", 0, 1, -1, "oxeye_daisy"],
+    ["show", 1, 1.624, 0.25, "pink_tulip", 52, 90, 0, 0.47]
+  ]
+}
