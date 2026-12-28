@@ -185,12 +185,21 @@ final class NetzachGameTests {
                 + (r.isAlive() ? "alive" : "dead") + ", they're at " + helper.relativeVec(p.position()) + (p.isAlive() ? "" : " dead")));
     }
 
+    /** What every flock near it is doing, for when it isn't what it should be. */
+    private static String flocks(GameTestHelper helper, Mob near) {
+        return helper.getLevel().getEntitiesOfClass(darktorch.fight.Unkindness.class, near.getBoundingBox().inflate(64)).stream()
+                .map(u -> u.act() + " for " + u.since() + ", " + u.alive() + " of them, at " + u.position() + ", into " + (u.host() == null ? null : helper.getLevel().getEntity(u.host()))).toList().toString();
+    }
+
     /** With somewhere to go, the flock goes there. */
     private static void moves(GameTestHelper helper) {
+        // Tests share their ground, and one of the dead from an earlier one, up and wandering, may be nearer than the one meant for it.
+        ServerLevel level = helper.getLevel();
+        for (Mob m : level.getEntitiesOfClass(Mob.class, helper.getBounds().inflate(64), m -> Bodies.of(m) != null || m instanceof darktorch.fight.Unkindness)) m.discard();
         Mob from = body(helper, new BlockPos(0, 1, 0)), to = body(helper, new BlockPos(2, 1, 2));
         darktorch.fight.Unkindness.burst(helper.getLevel(), UUID.randomUUID(), from, null);
         helper.succeedWhen(() -> {
-            check(helper, Bodies.of(to).ridden(), "it should be in the other one");
+            check(helper, Bodies.of(to).ridden(), "it should be in the other one: " + to.isRemoved() + " " + flocks(helper, to));
             check(helper, to.getMaxHealth() == 17.5, "it should be stronger for it: " + to.getMaxHealth());
             helper.getLevel().getEntitiesOfClass(darktorch.fight.Unkindness.class, to.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
         });
