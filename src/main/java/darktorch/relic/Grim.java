@@ -93,7 +93,7 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
         return kept(p).getBooleanOr(HAS, false);
     }
 
-    static void has(Player p, boolean has) {
+    public static void has(Player p, boolean has) {
         CompoundTag t = kept(p);
         t.putBoolean(HAS, has);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, t);
@@ -187,18 +187,22 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
             keeps.clear();
             if (level.dimension() == darktorch.abyss.Abyss.LEVEL) darktorch.abyss.TheLost.died(level.getServer(), null, left);
         }
-        if (owner != null && level.getPlayerByUUID(owner) instanceof Player p) has(p, false);
-        else if (owner != null) FREED.add(owner);
+        // Told at once wherever they are, or when they next come back, even after the server has been killed.
+        if (owner != null && level.getServer().getPlayerList().getPlayer(owner) instanceof Player p) has(p, false);
+        else if (owner != null) RelicMemory.of(level.getServer()).free(owner);
         act(LEAVE);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, getX(), getY() + 0.6, getZ(), 16, 0.4, 0.4, 0.4, 0.01);
         discard();
     }
 
-    /** Owners who were away when their dog went home: told when they come back. */
-    static final java.util.Set<UUID> FREED = new java.util.HashSet<>();
+    /** Owners who were away when their dog went home are told when they come back (RelicMemory, saved with the world). */
+    public static void joins(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && RelicMemory.of(p.level().getServer()).told(p.getUUID())) has(p, false);
+    }
 
-    static void joins(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
-        if (FREED.remove(event.getEntity().getUUID())) has(event.getEntity(), false);
+    /** For tests: as if the dog went home while they were away. */
+    public static void wentHome(net.minecraft.server.MinecraftServer server, UUID owner) {
+        RelicMemory.of(server).free(owner);
     }
 
     /** It can't be hurt. Where fighting is allowed, three blows drive it off. */
@@ -254,10 +258,5 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
         for (ItemEntity e : event.getDrops()) things.add(e.getItem().copy());
         event.getDrops().clear();
         g.guard(p.level(), p.position(), things);
-    }
-
-    /** When the server stops: nothing of this world is carried into the next one. */
-    static void forgetWorld() {
-        FREED.clear();
     }
 }
