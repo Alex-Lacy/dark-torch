@@ -186,6 +186,8 @@ final class AstrologerTests {
                 check(helper, b.act() != DistantProxy.Act.RISES || b.left() == 1, "nor is it");
                 if (b.act() == DistantProxy.Act.RISES) return;
                 from[0] = t;
+                // It flares as it stands up. See flare().
+                p.clearFire();
             }
             p.hurtTime = 0;
             then.at(a, was[0], p, t - from[0]);
@@ -222,6 +224,31 @@ final class AstrologerTests {
         });
     }
 
+    /** From above it's a hole, and whoever drops in is under the bottom of the world. Beside it, and on it before it opens, they're all right. */
+    static void hole(GameTestHelper helper) {
+        ring(helper, FightMobs.ASTROLOGER.get(), 19, (a, p, t) -> {
+            ServerLevel level = helper.getLevel();
+            var o = net.minecraft.core.BlockPos.containing(a.homeAt()).below().offset(5, 0, 5);
+            Vec3 over = Vec3.atBottomCenterOf(o.above());
+            if (t == 2) {
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                at(p, over);
+                darktorch.fight.VoidHoleBlock.opens(level, o);
+                check(helper, p.position().subtract(over).horizontalDistance() > 1 && p.getY() > o.getY() + 0.9, "whoever's standing there is moved off it: " + p.position().subtract(over));
+                level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, over.x, over.y + 0.5, over.z, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK), 0, 0, 0));
+            }
+            if (t < 30) return;
+            if (t == 30) {
+                check(helper, p.getY() > o.getY(), "beside it is safe");
+                check(helper, level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(over, over).inflate(1.5), i -> i.getItem().is(net.minecraft.world.item.Items.STICK)).isEmpty(), "a stick dropped in is gone");
+                at(p, over.add(0, -0.8, 0));
+                level.getBlockState(o).entityInside(level, o, p, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+                check(helper, p.getY() < level.getMinY() - 64, "and somebody in it is under the world: " + p.getY());
+                done(helper, a, p);
+            }
+        });
+    }
+
     /** Ten of them and not a blow, and it's on its knees; and then the last one ends it. Hardly any left, or all of them, it can be done. */
     static void starves(GameTestHelper helper) {
         int[] fed = {0, 0};
@@ -234,8 +261,10 @@ final class AstrologerTests {
                 check(helper, fed[0] >= 10, "ten of them: " + fed[0]);
                 var o = net.minecraft.core.BlockPos.containing(a.homeAt()).below();
                 boolean hole = false;
-                for (var q : net.minecraft.core.BlockPos.betweenClosed(o.offset(-16, 0, -16), o.offset(16, 0, 16))) hole |= helper.getLevel().getBlockState(q).is(FightMobs.WEIGHTS_END.get());
+                for (var q : net.minecraft.core.BlockPos.betweenClosed(o.offset(-16, 0, -16), o.offset(16, 0, 16))) hole |= helper.getLevel().getBlockState(q).is(FightMobs.VOID_HOLE.get());
                 check(helper, hole, "it leaves a hole");
+                var loot = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(a.homeAt(), a.homeAt()).inflate(20));
+                check(helper, !loot.isEmpty(), "and what he had is beside it, not down it");
                 done(helper, a, p);
                 return;
             }
@@ -255,18 +284,38 @@ final class AstrologerTests {
         });
     }
 
-    /** Everything loose goes to it, him first; and whoever stands by a wall stays. What it took it gives back. */
+    /** The floor under the chart, which there isn't any of here. */
+    private static void bed(GameTestHelper helper, Astrologer a) {
+        var m = net.minecraft.core.BlockPos.containing(a.homeAt()).below(2);
+        for (var q : net.minecraft.core.BlockPos.betweenClosed(m.offset(-17, 0, -17), m.offset(17, 0, 17))) helper.getLevel().setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+    }
+
+    private static int gaps(GameTestHelper helper, Astrologer a) {
+        int n = 0;
+        var m = net.minecraft.core.BlockPos.containing(a.homeAt()).below();
+        for (var q : net.minecraft.core.BlockPos.betweenClosed(m.offset(-16, 0, -16), m.offset(16, 0, 16))) if (Math.hypot(q.getX() - m.getX(), q.getZ() - m.getZ()) < 15.5 && helper.getLevel().getBlockState(q).isAir()) n++;
+        return n;
+    }
+
+    private static net.minecraft.world.entity.item.ItemEntity lies(GameTestHelper helper, Vec3 at, net.minecraft.world.item.Item what) {
+        var i = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y + 0.2, at.z, new ItemStack(what, 3));
+        i.setNeverPickUp();
+        helper.getLevel().addFreshEntity(i);
+        return i;
+    }
+
+    private static int count(GameTestHelper helper, Astrologer a, net.minecraft.world.item.Item what) {
+        return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(a.homeAt(), a.homeAt()).inflate(18), i -> i.getItem().is(what)).stream().mapToInt(i -> i.getItem().getCount()).sum();
+    }
+
+    /** The tide takes him first, and whoever isn't by a wall, and tiles out of the floor. When it's over the floor's whole. */
     static void tide(GameTestHelper helper) {
-        net.minecraft.world.entity.item.ItemEntity[] lost = {null};
         rises(helper, 3, (a, b, p, t) -> {
-            var level = helper.getLevel();
             if (t == 0) {
+                bed(helper, a);
                 b.does("TIDE");
                 b.setPos(a.homeAt());
                 at(p, way(a, 90, 15.4));
-                lost[0] = new net.minecraft.world.entity.item.ItemEntity(level, a.homeAt().x + 5, a.homeAt().y + 0.2, a.homeAt().z - 4, new ItemStack(Items.DIAMOND, 3));
-                lost[0].setNeverPickUp();
-                level.addFreshEntity(lost[0]);
             }
             if (t == 80) {
                 check(helper, p.getDeltaMovement().horizontalDistance() < 0.05, "nothing pulls at whoever's by the wall");
@@ -277,15 +326,80 @@ final class AstrologerTests {
                 check(helper, p.getDeltaMovement().horizontalDistance() > 0.1 && p.getDeltaMovement().dot(to) > 0, "it pulls whoever isn't: " + p.getDeltaMovement());
                 at(p, way(a, 90, 15.4));
             }
-            if (t == 125) {
-                check(helper, a.taken() > 0, "he should have gone into it");
-                check(helper, lost[0].isRemoved(), "and so should what lay there");
-                b.does("EBB");
+            if (t < 125) return;
+            check(helper, a.taken() > 0, "he should have gone into it");
+            int n = gaps(helper, a);
+            check(helper, n >= 4 && n <= 8, "it should have torn a few tiles out: " + n);
+            b.discard();
+            check(helper, gaps(helper, a) == 0, "and they're back once it's gone: " + gaps(helper, a));
+            done(helper, a, p);
+        });
+    }
+
+    /** What lies about goes to it with no tide at all, and is gone; but not what somebody died with, nor what there's only one of. */
+    static void eats(GameTestHelper helper) {
+        net.minecraft.world.entity.projectile.arrow.Arrow[] shot = {null};
+        float[] had = {0};
+        rises(helper, 3, (a, b, p, t) -> {
+            var level = helper.getLevel();
+            at(p, way(a, 90, 14));
+            p.clearFire();
+            b.does("LADEN");
+            if (t == 0) {
+                b.setPos(a.homeAt());
+                lies(helper, a.homeAt().add(3, 0, -2), Items.DIAMOND);
+                var died = List.of(lies(helper, a.homeAt().add(-3, 0, -2), Items.EMERALD));
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(p, p.damageSources().generic(), new ArrayList<>(died), true));
+                lies(helper, a.homeAt().add(0, 0, 3), darktorch.relic.Relics.RING_OF_POLYCRATES.get());
             }
-            if (t < 175) return;
-            int n = 0;
-            for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, b.getBoundingBox().inflate(17))) if (i.getItem().is(Items.DIAMOND)) n += i.getItem().getCount();
-            check(helper, n == 3, "and it's given back: " + n);
+            if (t == 5) {
+                had[0] = b.left();
+                // Past it, not at it.
+                shot[0] = new net.minecraft.world.entity.projectile.arrow.Arrow(level, p, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+                Vec3 from = a.homeAt().add(1.1, 1, 6);
+                shot[0].snapTo(from.x, from.y, from.z);
+                shot[0].setDeltaMovement(0, 0.05, -1.2);
+                level.addFreshEntity(shot[0]);
+            }
+            if (t == 30) {
+                check(helper, shot[0].isRemoved(), "it should have had the arrow: " + shot[0].position().subtract(b.position()));
+                check(helper, b.left() == had[0], "and not been hurt by it: " + had[0] + " to " + b.left());
+            }
+            if (t < 140) return;
+            check(helper, count(helper, a, Items.DIAMOND) + count(helper, a, Items.EMERALD) == 0, "all of it should be gone: " + count(helper, a, Items.DIAMOND) + ", " + count(helper, a, Items.EMERALD));
+            b.discard();
+            check(helper, count(helper, a, Items.DIAMOND) == 0, "for good");
+            check(helper, count(helper, a, Items.EMERALD) == 3, "but not what somebody died with: " + count(helper, a, Items.EMERALD));
+            check(helper, count(helper, a, darktorch.relic.Relics.RING_OF_POLYCRATES.get()) > 0, "nor the only one there is");
+            done(helper, a, p);
+        });
+    }
+
+    /** It goes dark when it's fed; and when its light comes back it burns whoever it can see, and nobody behind a wall. */
+    static void flare(GameTestHelper helper) {
+        float[] least = {1};
+        rises(helper, 3, (a, b, p, t) -> {
+            var level = helper.getLevel();
+            if (t == 0) {
+                check(helper, b.shine() > 0.9, "it should be shining: " + b.shine());
+                b.setPos(a.homeAt());
+                b.does("LADEN");
+            }
+            b.setPos(a.homeAt());
+            at(p, way(a, 90, 9));
+            least[0] = Math.min(least[0], b.shine());
+            if (b.act() == DistantProxy.Act.LADEN) {
+                p.clearFire();
+                return;
+            }
+            check(helper, least[0] == 0, "it should have gone right out: " + least[0]);
+            check(helper, p.isOnFire() && b.shine() > 1, "it can see them: " + b.shine());
+            p.clearFire();
+            // A wall between them.
+            var w = net.minecraft.core.BlockPos.containing(way(a, 90, 6));
+            for (var q : net.minecraft.core.BlockPos.betweenClosed(w.offset(-3, 0, -1), w.offset(3, 3, 1))) level.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            b.does("FLARE");
+            check(helper, !p.isOnFire(), "and now it can't");
             done(helper, a, p);
         });
     }

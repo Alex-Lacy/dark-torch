@@ -66,6 +66,7 @@ final class FightGameTests {
         add(event, "unicorn_charge_takes_what_you_have", BayTests::charge);
         add(event, "hinderer_ignores_a_glance", HindererTests::glance);
         add(event, "hinderer_fooled_three_times_gives_up", HindererTests::fooled);
+        add(event, "hinderer_turns_into_what_it_gives", HindererTests::shrinks);
         add(event, "hinderer_learns_once", HindererTests::trusts);
         add(event, "hinderer_stays_while_stood_on", HindererTests::stood);
         add(event, "kine_sixty_sheaves_hold_one_two_minutes", KineTests::sixty);
@@ -161,7 +162,10 @@ final class FightGameTests {
         add(event, "astrologer_every_gap_has_room", AstrologerTests::gaps);
         add(event, "astrologer_heir_is_fed", AstrologerTests::feeds);
         add(event, "astrologer_heir_ends_on_the_last_star", AstrologerTests::starves);
+        add(event, "astrologer_hole_goes_under_the_world", AstrologerTests::hole);
         add(event, "astrologer_heir_pulls_everything_loose", AstrologerTests::tide);
+        add(event, "astrologer_heir_eats_what_lies_about", AstrologerTests::eats);
+        add(event, "astrologer_heir_burns_what_it_sees", AstrologerTests::flare);
         add(event, "astrologer_heir_throws_where_they_were", AstrologerTests::thrown);
         add(event, "astrologer_heir_stamps_the_floor_down", AstrologerTests::stamps);
         add(event, "astrologer_heir_never_thrice", AstrologerTests::thrice);

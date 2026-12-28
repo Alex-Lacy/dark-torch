@@ -31,6 +31,7 @@ public final class Fights {
         Keeper.register(gameBus);
         Obelus.register(gameBus);
         Hinderer.register(gameBus);
+        DistantProxy.register(gameBus);
         LeanKine.register(gameBus);
         Seat.register(gameBus);
         Tally.register(gameBus);

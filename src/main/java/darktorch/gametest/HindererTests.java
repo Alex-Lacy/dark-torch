@@ -7,12 +7,15 @@ import static darktorch.gametest.FightGameTests.ring;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Hinderer;
 import darktorch.fight.Hinderer.Act;
+import darktorch.fight.OncePerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -65,10 +68,42 @@ final class HindererTests {
         });
     }
 
+    /** They've had what it turns into before, so it only goes away. */
     static void fooled(GameTestHelper helper) {
+        fools(helper, false);
+    }
+
+    /** The first time ever, it turns into it, and it's theirs and nobody else's. */
+    static void shrinks(GameTestHelper helper) {
+        fools(helper, true);
+    }
+
+    private static void fools(GameTestHelper helper, boolean first) {
         int[] at = {0, 0, 0};
         ring(helper, FightMobs.HINDERER.get(), 24, (h, p, t) -> {
-            if (t == 0) chests(helper.getLevel(), h);
+            if (t == 0) {
+                chests(helper.getLevel(), h);
+                h.stands = Items.DIAMOND;
+                {
+                    boolean once = OncePerPlayer.gives(p, "hindering_step") && !OncePerPlayer.gives(p, "hindering_step");
+                    OncePerPlayer.forgets(p, "hindering_step");
+                    check(helper, once && !OncePerPlayer.had(p, "hindering_step"), "once is once, till it's forgotten");
+                    if (!first) OncePerPlayer.gives(p, "hindering_step");
+                }
+            }
+            if (at[1] == 3 && first) {
+                check(helper, h.act() == Act.SHUTS, "it shouldn't leave: " + h.act());
+                check(helper, t - at[0] < 120, "it never shrank: " + h.getScale());
+                if (!h.isRemoved()) {
+                    check(helper, !OncePerPlayer.had(p, "hindering_step"), "they haven't had it till it's there");
+                    return;
+                }
+                var left = helper.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBoundingBox().inflate(3), i -> i.getItem().is(Items.DIAMOND));
+                check(helper, left.size() == 1 && OncePerPlayer.had(p, "hindering_step"), "one of them, where it sat: " + left.size());
+                left.getFirst().discard();
+                done(helper, h, p);
+                return;
+            }
             if (at[1] == 3) {
                 check(helper, Hinderer.leftAlone(p), "three times should be enough");
                 if (h.act() == Act.LEAVES) done(helper, h, p);
