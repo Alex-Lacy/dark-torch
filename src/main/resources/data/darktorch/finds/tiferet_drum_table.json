@@ -1,0 +1,20 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.83,
+    0
+  ],
+  "do": [
+    ["set", 0, 0, 0, "travertine"],
+    ["set", -1, 0, 0, "travertine"],
+    ["set", -1, 0, 1, "travertine"],
+    ["set", 0, 1, 0, "bethel_pillar[axis=y]"],
+    ["set", -1, 1, 0, "bethel_pillar[axis=x]"],
+    ["set", 0, 1, -1, "heartwood_stairs[facing=north]"],
+    ["loose", -0.12, 2.02, 0.08, "white_wool", 11, 0, 0, 0.55, 0.04, 0.69],
+    ["show", -0.13, 2.07, 0.1, "bread", 25, 90, 0, 0.56],
+    ["loose", 0.298, 2.5, -0.29, "flower_pot", 0, 0, 0, 1, 1, 1],
+    ["set", 1, 1, 0, "stone_button[face=floor]"]
+  ]
+}
