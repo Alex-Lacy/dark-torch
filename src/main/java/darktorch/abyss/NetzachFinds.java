@@ -8,25 +8,17 @@ import static darktorch.abyss.FindSites.whole;
 final class NetzachFinds {
     private NetzachFinds() {}
 
-    private static final String BRICK = "travertine_bricks", STONE = "polished_travertine", MOSS = "dry_moss|withered_soil|dry_moss", LOG = "laurelwood_log", WOOD = "laurelwood_planks", LEAF = "bramble_hedge", GREEN = "dead_rose|briar|", BRONZE = "waxed_weathered_copper";
+    private static final String BRICK = "travertine_bricks", STONE = "polished_travertine", LOG = "laurelwood_log", WOOD = "laurelwood_planks", LEAF = "bramble_hedge", GREEN = "dead_rose|briar|", BRONZE = "waxed_weathered_copper";
 
     static void all() {
         // ---- The Garden ----
-        whole("netzach_ivy_sundial", k -> k.disc(0, 0, 3.4, 0, STONE).ring(0, 0, 2.4, 3.4, 0, MOSS).col(0, 0, 1, 1, "travertine_brick_wall").loose(0, 2.05, 0, "polished_travertine", 0, 0, 0, 1.4, 0.12, 1.4).loose(0, 2.4, 0.1, BRONZE, 0, 40, 0, 0.06, 0.9, 0.4).loose(0.2, 2, 0.3, "bramble_hedge", 0, 0, 0, 1, 0.5, 1).loose(-0.4, 1.4, 0, "bramble_hedge", 20, 0, 0, 0.8, 1, 0.7).strew(4, 0.4, GREEN));
-        whole("netzach_nest_hands", k -> k.disc(0, 0, 2.4, 0, BRICK).set(0, 1, 0, "chiseled_travertine").loose(0, 2.9, 0, "calcite", 0, 0, 0, 0.7, 1.8, 0.45).loose(0, 4.1, 0, "calcite", 0, 14, 0, 0.5, 0.55, 0.5).loose(-0.35, 3, 0.45, "calcite", 0, -72, 8, 0.2, 1, 0.22).loose(0.35, 3, 0.45, "calcite", 0, -72, -8, 0.2, 1, 0.22).loose(0, 3.22, 0.95, "hay_block", 20, 0, 0, 0.66, 0.24, 0.66).strew(5, 0.3, GREEN));
-        whole("netzach_split_bench", k -> k.box(-3, 0, -1, 3, 0, 1, BRICK).set(-2, 1, 0, "travertine_brick_stairs[facing=south]").set(-1, 1, 0, "travertine_brick_stairs[facing=south]").set(1, 1, 0, "travertine_brick_stairs[facing=south]").set(3, 1, 0, "travertine_brick_stairs[facing=south]").bar(0, 0, -5, 0, 2, 0, 0.6, "laurelwood_log").bar(0, 2, 0, 1, 0, 4, 0, "laurelwood_log").set(2, 1, 0, "travertine_brick_slab").strew(5, 0.3, GREEN));
         whole("netzach_no_wall_gate", k -> k.col(-2, 0, 0, 5, BRICK).col(2, 0, 0, 5, BRICK).set(-2, 6, 0, "chiseled_travertine").set(2, 6, 0, "chiseled_travertine").box(-1, 1, 0, 1, 4, 0, "iron_bars").box(0, 1, 0, 0, 3, 0, "air").box(-1, 5, 0, 1, 5, 0, "iron_bars").box(-1, 0, -5, 1, 0, 5, "gravel|dry_moss|travertine").set(-2, 4, 1, LEAF).set(-2, 3, 1, LEAF).set(2, 5, -1, LEAF).set(3, 5, 0, LEAF));
-        whole("netzach_grown_barrow", k -> k.loose(0, 1.7, 0, WOOD, 0, 0, 0, 1.1, 0.1, 1.4).loose(-0.55, 1.95, 0, WOOD, 0, 0, 14, 0.08, 0.6, 1.4).loose(0.55, 1.95, 0, WOOD, 0, 0, -14, 0.08, 0.6, 1.4).loose(0, 1.95, 0.7, WOOD, 0, 20, 0, 1.2, 0.6, 0.08).loose(0, 1.35, 1, "iron_block", 0, 0, 0, 0.12, 0.7, 0.7).loose(0, 1.35, 1, "iron_block", 0, 45, 0, 0.12, 0.7, 0.7).loose(-0.4, 1.7, -1.1, WOOD, 0, 90, 0, 0.09, 1.7, 0.09).loose(0.4, 1.7, -1.1, WOOD, 0, 90, 0, 0.09, 1.7, 0.09).col(0, 0, 1, 1, LOG + "[axis=y]").col(0, 0, 2, 5, LOG + "[axis=y]").ball(0, 6, 0, 2, 1.5, 2, "bramble_hedge|").strew(5, 0.4, GREEN));
-        whole("netzach_potted_helmet", k -> k.set(0, 1, 0, "chiseled_travertine").loose(0, 2.4, 0, "iron_block", 0, 0, 0, 0.8, 0.7, 0.86).loose(0, 2.8, -0.02, "iron_block", 0, 0, 0, 0.56, 0.2, 0.6).loose(0, 3.2, 0, "dead_bush", 20, 0, 0, 0.7, 0.8, 0.7).strew(4, 0.3, GREEN));
-        whole("netzach_skull_rose", k -> k.disc(0, 0, 1.6, 0, "dry_moss").set(0, 1, 0, "skeleton_skull[rotation=1]").loose(0.05, 1.7, 0, "green_wool", 0, 0, 12, 0.06, 0.8, 0.06).loose(-0.05, 2.15, 0, "red_wool", 20, 0, 12, 0.34, 0.26, 0.34).loose(-0.05, 2.25, 0, "red_wool", 60, 0, 12, 0.24, 0.24, 0.24).loose(0.2, 1.75, 0.05, "green_wool", 0, 0, -50, 0.05, 0.3, 0.16).strew(4, 0.35, "dead_rose|short_grass"));
-        whole("netzach_birdbath", k -> k.disc(0, 0, 2, 0, STONE).col(0, 0, 1, 1, "travertine_pillar[axis=y]").set(0, 2, 0, "travertine_brick_wall").loose(0, 3.1, 0, "polished_travertine", 0, 0, 0, 1.7, 0.16, 1.7).loose(0, 3.25, 0.8, "polished_travertine", 0, 0, 0, 1.7, 0.16, 0.12).loose(0, 3.25, -0.8, "polished_travertine", 0, 0, 0, 1.7, 0.16, 0.12).loose(0.8, 3.25, 0, "polished_travertine", 0, 0, 0, 0.12, 0.16, 1.7).loose(-0.8, 3.25, 0, "polished_travertine", 0, 0, 0, 0.12, 0.16, 1.7).loose(0, 3.5, 0, "dead_bush", 0, 0, 0, 0.7, 0.7, 0.7).strew(4, 0.4, GREEN));
         add("netzach_shaggy_topiary", k -> {
             // It was a horse. It's becoming something else.
             k.ball(0, 5, 0, 4, 2, 1.7, LEAF).bar(3, 6, 0, 5, 10, 0, 1.2, LEAF).bar(5, 10, 0, 7, 9, 0, 1, LEAF).col(-3, -1, 1, 4, LEAF).col(-3, 1, 1, 4, LEAF).col(2, -1, 1, 4, LEAF).col(2, 1, 1, 4, LEAF).bar(-4, 6, 0, -6, 2, 0, 0, LEAF);
             for (int j = 0; j < 14; j++) k.set((int) (k.roll(20 + j) * 11) - 5, 4 + (int) (k.roll(40 + j) * 6), (int) (k.roll(60 + j) * 5) - 2, LEAF);
             k.disc(0, 0, 4, 0, "gravel|dry_moss").strew(6, 0.3, GREEN);
         });
-        whole("netzach_laid_tools", k -> k.box(-3, 0, 0, 3, 0, 1, STONE).show(-2.4, 1.06, 0.3, "iron_hoe", 0, 90, 0, 1).show(-1.3, 1.06, 0.3, "iron_shovel", 0, 90, 0, 1).show(-0.2, 1.06, 0.3, "shears", 0, 90, 0, 0.8).show(0.9, 1.06, 0.3, "bucket", 0, 90, 0, 0.7).show(2, 1.06, 0.3, "wheat_seeds", 0, 90, 0, 0.6).set(0, 1, -2, "composter[level=6]").barrel(1, 1, -2).strew(5, 0.3, GREEN));
 
         // ---- The Vintage ----
         add("netzach_split_cask", k -> {
@@ -36,39 +28,7 @@ final class NetzachFinds {
             }
             k.box(0, 4, -1, 0, 5, 1, "air").bar(0, 1, 0, 0, 7, 1, 0, "laurelwood_log").ball(0, 8, 1, 2, 1, 2, LEAF).patch(0, 3, 2.6, 0, "purple_terracotta|podzol");
         });
-        whole("netzach_broken_cart", k -> {
-            k.loose(0, 1.9, 0, WOOD, 0, 0, -9, 1.7, 0.14, 3).loose(-0.85, 2.3, 0, WOOD, 0, 0, -9, 0.1, 0.7, 3).loose(0.85, 2, 0, WOOD, 0, 0, -9, 0.1, 0.7, 3);
-            for (int j = 0; j < 4; j++) k.loose(-1.1, 1.7, 0.4, LOG, 0, 45 * j, -9, 0.16, 1.6, 0.16);
-            for (int j = 0; j < 4; j++) k.loose(2.2, 1.12, 1, LOG, 45 * j, 90, 0, 0.16, 1.6, 0.16);
-            k.loose(0.2, 2.5, 0.7, "hay_block", 10, 0, -9, 0.8, 0.8, 0.8).loose(-0.3, 2.6, -0.5, "hay_block", 40, 0, -9, 0.8, 0.8, 0.8).loose(0.2, 2.95, 0.7, "purple_wool", 10, 0, -9, 0.6, 0.2, 0.6).loose(-0.3, 3.05, -0.5, "purple_wool", 40, 0, -9, 0.6, 0.2, 0.6).loose(0, 1.6, 2.6, LOG, 0, 78, 0, 0.12, 2.4, 0.12).barrel(-3, 1, 0).patch(0, 0, 4, 0, "coarse_dirt|podzol");
-        });
-        whole("netzach_cup_wall", k -> {
-            k.box(-4, 1, 0, 4, 1, 0, BRICK).box(-4, 2, 0, 4, 2, 0, "travertine_brick_slab");
-            for (int j = 0; j < 8; j++) k.loose(-3.5 + j, 2.66, 0, "waxed_copper_block", 0, j == 5 ? 90 : 0, 0, 0.22, 0.3, 0.22);
-            k.set(-4, 1, 1, "dead_vine").patch(0, 1, 3, 0, "podzol|coarse_dirt").strew(5, 0.25, GREEN);
-        });
-        whole("netzach_crowned_scarecrow", k -> k.patch(0, 0, 5, 0, "farmland|coarse_dirt").loose(0, 2.4, 0, LOG, 0, 0, 0, 0.18, 2.8, 0.18).loose(0, 3, 0, LOG, 0, 0, 0, 2.4, 0.16, 0.16).loose(0, 2.8, 0, "purple_wool", 0, 0, 0, 1, 1.3, 0.5).loose(-0.8, 2.95, 0, "purple_wool", 0, 0, 6, 0.9, 0.4, 0.4).loose(0.8, 2.95, 0, "purple_wool", 0, 0, -6, 0.9, 0.4, 0.4).loose(0, 3.85, 0, "hay_block", 0, 8, 5, 0.66, 0.66, 0.66).loose(0, 4.2, 0, "bramble_hedge", 0, 8, 5, 0.9, 0.22, 0.9).loose(0.36, 4.1, 0.36, "purple_wool", 0, 0, 0, 0.18, 0.24, 0.18));
-        whole("netzach_spilled_amphora", k -> {
-            double[] w = {0.5, 0.9, 1.15, 1.2, 1, 0.7, 0.4, 0.4, 0.6};
-            for (int j = 0; j < w.length; j++) k.loose(-1.4 + j * 0.32, 1.6 - Math.max(0, j - 4) * 0.03, 0, j == 3 ? "black_terracotta" : "orange_terracotta", 0, 0, -3, 0.33, w[j], w[j]);
-            k.patch(4, 0, 2.6, 0, "purple_terracotta|podzol|purple_terracotta").strew(2, 0, "air").set(4, 1, 0, "poppy");
-        });
-        whole("netzach_one_place", k -> {
-            for (int x = -4; x <= 4; x += 4) k.set(x, 1, 0, "laurelwood_fence");
-            k.box(-5, 2, 0, 5, 2, 0, "laurelwood_slab[type=bottom]").show(0, 2.56, 0, "bowl", 0, 90, 0, 0.6).loose(0.5, 2.7, -0.1, "waxed_copper_block", 0, 0, 0, 0.22, 0.34, 0.22).show(-0.5, 2.56, 0, "bread", 80, 90, 0, 0.6).set(0, 1, 1, "laurelwood_stairs[facing=south]").set(3, 2, 0, "laurelwood_slab").strew(6, 0.25, GREEN);
-        });
-        whole("netzach_treaders_boots", k -> {
-            k.disc(0, 0, 2.4, 0, STONE).ring(0, 0, 1.6, 2.4, 1, "laurelwood_slab|laurelwood_slab").disc(0, 0, 1.5, 0, "purple_terracotta");
-            for (int s = 0; s < 2; s++) k.loose(3.4 + s * 0.4, 1.1, 0.2, "brown_wool", 12, 0, 0, 0.24, 0.18, 0.56).loose(3.4 + s * 0.4, 1.36, 0, "purple_wool", 12, 0, 0, 0.24, 0.44, 0.22);
-        });
         whole("netzach_dance_ring", k -> k.disc(0, 0, 9, 0, "dry_moss|withered_soil").ring(0, 0, 6, 7.6, 0, "coarse_dirt|podzol|rooted_dirt").col(0, 0, 1, 6, LOG + "[axis=y]").ball(0, 7, 0, 1.4, 1, 1.4, LEAF).loose(0.9, 5, 0, "purple_wool", 0, 0, 20, 0.12, 3.6, 0.03).loose(-0.9, 5, 0.3, "yellow_wool", 0, 0, -24, 0.12, 3.6, 0.03).loose(0.2, 5, 0.9, "red_wool", 90, 0, 22, 0.12, 3.6, 0.03));
-        whole("netzach_pan_pipes", k -> {
-            k.ball(0, 0, 0, 2.6, 2.4, 2, "travertine|moss_block");
-            for (int j = 0; j < 6; j++) k.loose(-0.35 + j * 0.14, 2.56, 0.1 - j * 0.05, "bamboo_planks", 0, 90, 0, 0.12, 0.9 - j * 0.11, 0.12);
-            k.loose(0, 2.6, -0.2, "brown_wool", 0, 0, 0, 0.9, 0.05, 0.12).strew(5, 0.3, GREEN);
-        });
-        whole("netzach_stone_reveller", k -> k.disc(0, 0, 2.6, 0, MOSS).loose(0, 1.3, 0, "calcite", 20, 0, 0, 0.7, 0.45, 1.7).loose(0.38, 1.5, 1, "calcite", 40, 0, 0, 0.5, 0.5, 0.5).loose(0.5, 1.8, 1.1, "bramble_hedge", 40, 0, 0, 0.66, 0.16, 0.66).loose(-0.5, 1.2, 0.5, "calcite", 70, 90, 0, 0.2, 0.9, 0.2).loose(-1, 1.16, 0.8, "waxed_copper_block", 0, 90, 30, 0.24, 0.34, 0.24).loose(-0.4, 1.2, -1.2, "calcite", 25, 90, 0, 0.24, 1.1, 0.26).loose(0.1, 1.2, -1.2, "calcite", 5, 90, 0, 0.24, 1.1, 0.26).patch(-1, 1, 1.2, 0, "purple_terracotta").strew(5, 0.3, GREEN));
-        whole("netzach_last_bunch", k -> k.patch(0, 0, 4, 0, "coarse_dirt|podzol").loose(0, 2.2, 0, LOG, 0, 0, 3, 0.16, 2.6, 0.16).loose(0.1, 3.1, 0.1, "bramble_hedge", 10, 0, 0, 1.1, 0.5, 0.9).loose(0.3, 2.7, 0.35, "purple_wool", 0, 0, 0, 0.3, 0.24, 0.3).loose(0.3, 2.5, 0.35, "purple_wool", 30, 0, 0, 0.24, 0.24, 0.24).loose(0.3, 2.3, 0.35, "purple_wool", 0, 0, 0, 0.13, 0.2, 0.13));
 
         // ---- The Field of Victory ----
         whole("netzach_spear_helmet", k -> k.disc(0, 0, 2, 0, "coarse_dirt|dry_moss").loose(0, 2.5, 0, WOOD, 0, 0, 5, 0.1, 3.2, 0.1).show(-0.15, 4.2, 0, "golden_helmet", 0, 0, 0, 1).loose(-0.4, 3.6, 0, "red_wool", 10, 0, 0, 0.5, 0.9, 0.03).strew(5, 0.3, "tall_dry_grass|short_dry_grass"));

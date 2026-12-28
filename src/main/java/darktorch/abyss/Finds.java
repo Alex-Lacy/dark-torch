@@ -59,7 +59,7 @@ public final class Finds {
             {"tiferet_black_country", "twelve_stones one_sandal ferry_rope 8 struggle 7 torn_coat laid_ladder stopped_well stones_end 8 fish_trap face_to_face limping_trail 8 buried_gods"},
             {"tiferet", "arch waymark rest fallen_pillar 11"},
             {"netzach_garden", "ivy_sundial nest_hands split_bench no_wall_gate 7 grown_barrow potted_helmet skull_rose birdbath shaggy_topiary 7 laid_tools"},
-            {"netzach_vintage", "split_cask broken_cart cup_wall crowned_scarecrow spilled_amphora one_place 7 treaders_boots dance_ring 9 pan_pipes stone_reveller last_bunch"},
+            {"netzach_vintage", "split_cask broken_cart cup_wall crowned_scarecrow spilled_amphora one_place treaders_boots dance_ring 9 pan_pipes stone_reveller last_bunch"},
             {"netzach_victory", "spear_helmet shield_tree 7 chariot_wheel boot_row 7 bare_standard wreath_pile sword_cross bone_horse 7 drum victory_column 10 tent_pegs one_leaf 7"},
             {"netzach", "arch waymark rest fallen_pillar 11"},
             {"hod_reading_wing", "card_hall choir scriptorium chapter_room book_ossuary side_chapel reading_ring bindery sorting_hall tube_junction dead_letters sealing_room postmaster parcel_cage press_room drying_loft"},
