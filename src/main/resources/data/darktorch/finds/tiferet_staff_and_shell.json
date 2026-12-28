@@ -1,0 +1,20 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.82,
+    0
+  ],
+  "do": [
+    ["set", 0, 0, 0, "sun_moss"],
+    ["set", 1, 0, 0, "sun_moss"],
+    ["set", 0, 0, -1, "sun_moss"],
+    ["set", 0, 1, 0, "travertine_stairs[facing=north]"],
+    ["set", -1, 1, 0, "travertine_slab"],
+    ["loose", 0.54, 1.99, -0.13, "stripped_heartwood_log", 0, 0, 14, 0.105, 2.13, 0.105],
+    ["loose", 0.333, 2.82, -0.13, "brown_wool", 0, 0, 14, 0.14, 0.36, 0.14],
+    ["loose", 0.27, 3.08, -0.13, "heartwood_log", 0, 0, 14, 0.185, 0.21, 0.185],
+    ["loose", 0.774, 1.055, -0.13, "iron_block", 0, 0, 14, 0.12, 0.14, 0.12],
+    ["show", -0.04, 1.53, 0.245, "nautilus_shell", -25, 90, 0, 0.57]
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "size": 2,
+  "look": [0, 1.361, 0.75],
+  "do": [
+    ["set", 0, 0, 0, "travertine_bricks"],
+    ["set", 0, 0, 1, "travertine_bricks"],
+    ["set", -1, 0, 1, "travertine_bricks"],
+    ["set", 1, 0, 0, "travertine_bricks"],
+    ["set", 0, 1, 0, "wine_vat[holds=2,ripe=false]"],
+    ["loose", -0.277, 1.026, 0.919, "black_terracotta", 13, 0, 0, 0.208, 0.056, 0.39],
+    ["loose", -0.277, 1.102, 0.919, "brown_terracotta", 13, 0, 0, 0.204, 0.119, 0.369],
+    ["loose", -0.26, 1.229, 0.847, "brown_terracotta", 13, 0, 0, 0.185, 0.31, 0.21],
+    ["loose", -0.26, 1.378, 0.847, "stripped_spruce_wood", 13, 0, 0, 0.211, 0.089, 0.242],
+    ["loose", -0.26, 1.423, 0.847, "coal_block", 13, 0, 0, 0.154, 0.01, 0.174],
+    ["loose", 0.117, 1.026, 1.044, "black_terracotta", -19, 0, 0, 0.208, 0.056, 0.39],
+    ["loose", 0.117, 1.102, 1.044, "brown_terracotta", -19, 0, 0, 0.204, 0.119, 0.369],
+    ["loose", 0.093, 1.229, 0.974, "brown_terracotta", -19, 0, 0, 0.185, 0.31, 0.21],
+    ["loose", 0.093, 1.378, 0.974, "stripped_spruce_wood", -19, 0, 0, 0.211, 0.089, 0.242],
+    ["loose", 0.093, 1.423, 0.974, "coal_block", -19, 0, 0, 0.154, 0.01, 0.174],
+    ["loose", 0.614, 1.049, 0.801, "nether_bricks", 18, 0, 8, 0.104, 0.102, 0.1],
+    ["loose", 0.78, 1.049, 0.644, "nether_bricks", 18, 0, 8, 0.104, 0.102, 0.1],
+    ["loose", 0.88, 1.049, 0.757, "nether_bricks", 18, 0, 8, 0.104, 0.102, 0.1]
+  ]
+}

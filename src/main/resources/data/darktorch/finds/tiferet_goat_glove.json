@@ -1,0 +1,23 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    2,
+    0
+  ],
+  "ground": "sun_moss",
+  "do": [
+    ["set", 0, 1, 0, "heartwood_log[axis=x]"],
+    ["set", -1, 1, 0, "fallen_gold_leaves[facing=east,thick=1]"],
+    ["set", 0, 1, -1, "fallen_gold_leaves[facing=east,thick=1]"],
+    ["loose", 0, 2.071, -0.183, "white_wool", 0, 0, 0, 0.365, 0.14, 0.15],
+    ["loose", 0, 2.056, -0.017, "stripped_birch_wood", 0, 0, 0, 0.295, 0.11, 0.235],
+    ["loose", -0.117, 2.047, 0.143, "stripped_birch_wood", 7.5, 0, 0, 0.066, 0.094, 0.12],
+    ["loose", -0.039, 2.047, 0.168, "stripped_birch_wood", 2.5, 0, 0, 0.066, 0.094, 0.17],
+    ["loose", 0.039, 2.047, 0.183, "stripped_birch_wood", -2.5, 0, 0, 0.066, 0.094, 0.2],
+    ["loose", 0.117, 2.047, 0.1715, "stripped_birch_wood", -7.5, 0, 0, 0.066, 0.094, 0.177],
+    ["loose", 0.186, 2.05, 0.06, "stripped_birch_wood", -36, 0, 0, 0.085, 0.1, 0.194],
+    ["loose", 0, 2.111, -0.098, "brown_wool", 0, 0, 0, 0.31, 0.036, 0.046],
+    ["show", -0.77, 1.035, 0.35, "shears", -15, 90, 0, 0.57]
+  ]
+}
