@@ -1,0 +1,18 @@
+{
+  "size": 2,
+  "look": [0,1.55,0.24],
+  "do": [
+    ["set", 0, 0, 0, "cinders"],
+    ["set", 0, 0, 1, "wrath_grit"],
+    ["set", -1, 0, 1, "cinders"],
+    ["set", 1, 0, 0, "slag"],
+    ["set", 1, 0, 1, "cracked_wrathstone"],
+    ["set", 0, 1, 0, "grindstone[face=floor,facing=south]"],
+    ["set", 0, 1, 1, "emberwood_slab"],
+    ["set", 1, 1, 0, "wrathstone_brick_slab"],
+    ["show", 0.98, 1.527, 0.01, "iron_sword", 12, 90, 0, 0.8],
+    ["loose", -0.48, 1.62, 0.04, "stripped_dark_oak_wood", 0, 0, 0, 0.3, 0.09, 0.09],
+    ["loose", -0.62, 1.48, 0.04, "polished_andesite", 0, 0, 0, 0.068, 0.35, 0.072],
+    ["loose", -0.74, 1.335, 0.04, "stripped_dark_oak_wood", 0, 0, 0, 0.29, 0.085, 0.085]
+  ]
+}

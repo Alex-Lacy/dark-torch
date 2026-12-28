@@ -52,7 +52,7 @@ public final class Finds {
             {"chesed", "cloud_rope low_cloud 7 wishing_well arch waymark rest fallen_pillar 11"},
             {"gevurah_cinder", "brand lava_door 8 stake caught_ram charcoal_tree 7 scorched_ring 7 melted_pot flow_sword shed_skin vent_chain"},
             {"gevurah_swords", "open_pillory ajar_cage two_swords split_shields helmet_row ram_horn war_drum judges_seat duel_ground whipping_post"},
-            {"gevurah_works", "half_sword whetstone heart_scale great_bellows 8 great_mould 9 blade_rack 8 quench_trough cracked_bell 7 one_gold_link 7 smiths_apron"},
+            {"gevurah_works", "half_sword whetstone heart_scale great_bellows 8 great_mould 9 blade_rack quench_trough cracked_bell one_gold_link smiths_apron"},
             {"gevurah", "arch waymark rest fallen_pillar 11"},
             {"tiferet_open_floor", "no_face mallet mosaic 7 feet turned_away gold_vein 7 drum_table true_sundial staff_and_shell fools_gold statues_lantern level_scales"},
             {"tiferet_lit_country", "hung_bow red_stew goat_glove one_stump 11 antlers swing 7 wreath peeled_rods stone_pillow snare hounds_collar tree_door 7"},

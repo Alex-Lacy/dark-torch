@@ -1,0 +1,29 @@
+{
+  "size": 2,
+  "look": [0,2.13,0],
+  "tall": 2,
+  "do": [
+    ["set", 0, 0, 0, "polished_wrathstone"],
+    ["set", -1, 0, 0, "cinders"],
+    ["set", 1, 0, 0, "cinders"],
+    ["set", 0, 0, -1, "cracked_wrathstone"],
+    ["set", 0, 0, 1, "slag"],
+    ["set", -1, 0, 1, "wrath_grit"],
+    ["set", 0, 1, 0, "wrathstone_brick_wall"],
+    ["loose", 0, 2.38, 0, "netherite_block", 0, 0, 0, 0.108, 0.88, 0.108],
+    ["loose", 0, 2.79, 0, "polished_andesite", 0, 0, -7, 2.04, 0.08, 0.09],
+    ["loose", 0, 2.79, 0, "exposed_copper", 0, 0, 45, 0.16, 0.16, 0.17],
+    ["loose", -0.89, 1.969, 0, "netherite_block", 0, 0, 0, 0.64, 0.075, 0.61],
+    ["loose", -0.89, 2.009, 0, "polished_andesite", 0, 0, 0, 0.55, 0.025, 0.52],
+    ["loose", -0.89, 2.459, -0.143, "polished_andesite", 0, 18, 0, 0.029, 0.94, 0.029],
+    ["loose", -0.89, 2.459, 0.143, "polished_andesite", 0, -18, 0, 0.029, 0.94, 0.029],
+    ["loose", 0.89, 1.751, 0, "netherite_block", 0, 0, 0, 0.64, 0.075, 0.61],
+    ["loose", 0.89, 1.791, 0, "polished_andesite", 0, 0, 0, 0.55, 0.025, 0.52],
+    ["loose", 0.89, 2.241, -0.143, "polished_andesite", 0, 18, 0, 0.029, 0.94, 0.029],
+    ["loose", 0.89, 2.241, 0.143, "polished_andesite", 0, -18, 0, 0.029, 0.94, 0.029],
+    ["show", 0.89, 1.93, 0, "feather", -20, 54, 0, 0.66],
+    ["loose", -0.89, 2.176, 0, "nether_wart_block", 0, 0, 45, 0.227, 0.227, 0.185],
+    ["loose", -0.98, 2.262, 0, "nether_wart_block", 0, 0, 45, 0.143, 0.143, 0.18],
+    ["loose", -0.8, 2.262, 0, "nether_wart_block", 0, 0, 45, 0.143, 0.143, 0.18]
+  ]
+}
