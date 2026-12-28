@@ -1,0 +1,24 @@
+{
+  "size": 2,
+  "look": [0, 1.4, 0], "ground": "packed_ash",
+  "do": [
+    ["set", -1, 1, 0, "pale_ash[layers=2]"],
+    ["set", -1, 1, -1, "pale_ash[layers=3]"],
+    ["set", 0, 1, -1, "pale_ash[layers=2]"],
+    ["set", 1, 1, -1, "pale_ash[layers=1]"],
+    ["set", 0, 1, 0, "pale_ash[layers=1]"],
+    ["loose", 0, 1.38, 0, "stripped_oak_wood", 0, 0, 0, 0.52, 0.21, 0.19],
+    ["loose", 0.21, 1.54, 0, "stripped_oak_wood", 0, 0, -17, 0.15, 0.36, 0.16],
+    ["loose", 0.32, 1.71, 0, "stripped_oak_wood", 0, 0, -12, 0.27, 0.135, 0.15],
+    ["loose", 0.15, 1.61, 0, "stripped_spruce_wood", 0, 0, -17, 0.065, 0.31, 0.17],
+    ["loose", -0.3, 1.32, 0, "stripped_spruce_wood", 0, 0, -28, 0.074, 0.26, 0.07],
+    ["loose", 0.22, 1.8, -0.05, "stripped_oak_wood", 0, 0, 0, 0.05, 0.1, 0.04],
+    ["loose", 0.29, 1.738, -0.077, "black_concrete_powder", 0, 0, 0, 0.033, 0.033, 0.01],
+    ["loose", -0.18, 1.22, -0.11, "stripped_spruce_wood", 0, 0, 9, 0.19, 0.19, 0.065],
+    ["loose", 0.18, 1.22, -0.11, "stripped_spruce_wood", 0, 0, 9, 0.19, 0.19, 0.065],
+    ["loose", 0.22, 1.8, 0.05, "stripped_oak_wood", 0, 0, 0, 0.05, 0.1, 0.04],
+    ["loose", 0.29, 1.738, 0.077, "black_concrete_powder", 0, 0, 0, 0.033, 0.033, 0.01],
+    ["loose", -0.18, 1.22, 0.11, "stripped_spruce_wood", 0, 0, 9, 0.19, 0.19, 0.065],
+    ["loose", 0.18, 1.22, 0.11, "stripped_spruce_wood", 0, 0, 9, 0.19, 0.19, 0.065]
+  ]
+}
