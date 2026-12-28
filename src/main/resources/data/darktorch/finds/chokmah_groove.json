@@ -1,0 +1,15 @@
+{
+  "size": 4,
+  "ground": "sagestone",
+  "look": [0, 1.05, 0],
+  "do": [
+    ["ring", 0, 0, 2.66, 3.7, 0, "sagestone_slab[type=bottom]"],
+    ["set", 3, 0, 1, "polished_sagestone"],
+    ["set", 2, 0, 2, "sagestone_stairs[facing=east]"],
+    ["set", -3, 0, -1, "sagestone_stairs[facing=west]"],
+    ["set", -1, 0, -3, "polished_sagestone"],
+    ["set", 1, 0, -2, "polished_sagestone"],
+    ["set", -2, 0, 1, "polished_sagestone"],
+    ["set", 0, 0, 4, "polished_sagestone"]
+  ]
+}
