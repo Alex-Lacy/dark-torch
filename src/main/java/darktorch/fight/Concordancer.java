@@ -859,7 +859,12 @@ public class Concordancer extends Fight<Concordancer.Act> {
     protected void gone(ServerLevel level) {
         super.gone(level);
         spills(level, "chokmah_stacks", position().add(0, 0.6, 0), 2);
+        // The Reading-Glass, one win in four for each who fought (round c section 4; balance/relics/29).
+        for (ServerPlayer p : fighters(level))
+            if (Chance.wins(p, "reading_glass", GLASS_ONE_IN)) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() + 0.6, getZ(), new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.READING_GLASS.get()), 0, 0.2, 0));
     }
+
+    public static final int GLASS_ONE_IN = 4;
 
     @Override
     public void remove(RemovalReason reason) {

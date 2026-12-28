@@ -1,5 +1,28 @@
 {
  "type": "minecraft:entity",
  "random_sequence": "darktorch:entities/wheel_mite",
- "pools": []
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:wheel_mite",
+     "weight": 1
+    }
+   ],
+   "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:killed_by_player"
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.02
+     }
+    ]
+   }
+  }
+ ]
 }

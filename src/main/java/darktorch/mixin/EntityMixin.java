@@ -15,6 +15,13 @@ abstract class EntityMixin {
         if ((Object) this instanceof Player p && (darktorch.relic.ShoesOfPeace.unheard(p) || darktorch.relic.HodRelics.glory(p))) cir.setReturnValue(true);
     }
 
+    /** The Reading-Glass: on its wearer's screen, nothing beyond 24 blocks is outlined. Before the Wedjat, which it overrules. */
+    @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
+    private void darktorch$readingGlass(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self.level().isClientSide() && darktorch.relic.ReadingGlass.blurred(self)) cir.setReturnValue(false);
+    }
+
     /** The Wedjat: on its wearer's screen, and on the screens of those it outlines, the outline shows through walls. */
     @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
     private void darktorch$wedjat(CallbackInfoReturnable<Boolean> cir) {

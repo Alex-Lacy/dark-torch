@@ -1164,6 +1164,8 @@ public class Astrologer extends Fight<Astrologer.Act> {
         BlockPos hole = BlockPos.containing(heir == null ? home : new Vec3(heir.getX(), home.y - 0.5, heir.getZ()));
         Vec3 beside = VoidHoleBlock.beside(level, hole);
         spills(level, "chokmah_observatory", beside.add(0, 0.8, 0), 2);
+        // His prize, every time and not one in the world (AL, 28 Dec): the Mazzaroth Astrolabe.
+        level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, beside.x, beside.y + 0.8, beside.z, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.MAZZAROTH_ASTROLABE.get()), 0, 0.2, 0));
         // What he's worth comes out where he is.
         setPos(beside);
         heir = null;
