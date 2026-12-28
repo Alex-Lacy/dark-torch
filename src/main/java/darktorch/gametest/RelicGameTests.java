@@ -72,6 +72,7 @@ final class RelicGameTests {
         add(event, env, "ogs_measure_swells_what_you_strike", RelicGameTests::ogsMeasure);
         add(event, env, "scrip_keeps_the_first_slot", RelicGameTests::scrip);
         add(event, env, "unspent_charge_comes_back", RelicGameTests::unspentCharge);
+        add(event, env, "hindering_step_raises_walls", RelicGameTests::hinderingStep);
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
@@ -935,6 +936,53 @@ final class RelicGameTests {
         check(helper, p.getInventory().countItem(Relics.UNSPENT_CHARGE.get()) == had + 1, "then it's in its owner's pack");
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Relics.UNSPENT_CHARGE.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
         helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
+    }
+
+    static void hinderingStep(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.HinderingStep.forget(p);
+        // Ground under a row three wide at x 0, and room two high over it; whatever was there is put back after.
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.LinkedHashMap<>();
+        for (int z = 0; z < 3; z++) for (int y = 0; y < 3; y++) {
+            BlockPos at = helper.absolutePos(new BlockPos(0, y, z));
+            was.put(at, level.getBlockState(at));
+            level.setBlock(at, (y == 0 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2 | 16);
+        }
+        Vec3 stand = helper.absoluteVec(new Vec3(2.5, 1, 1.5));
+        p.snapTo(stand.x, stand.y, stand.z, 0, 0);
+        Vec3 east = new Vec3(1, 0, 0);
+        try {
+            check(helper, darktorch.relic.HinderingStep.raise(level, p, east), "running east, a wall rises behind");
+            int walls = 0;
+            for (int z = 0; z < 3; z++) for (int y = 1; y <= 2; y++) {
+                BlockPos at = helper.absolutePos(new BlockPos(0, y, z));
+                if (level.getBlockState(at).is(Relics.HINDERING_WALL.get()) && level.getBlockTicks().hasScheduledTick(at, Relics.HINDERING_WALL.get())) walls++;
+            }
+            check(helper, walls == 6, "three wide and two high, each to crumble: " + walls);
+            check(helper, Relics.HINDERING_WALL.get().defaultBlockState().getDestroySpeed(level, BlockPos.ZERO) < 0.7f, "broken by hand in about a second");
+            // It never replaces a block: the wall where it stands leaves no room for another.
+            check(helper, !darktorch.relic.HinderingStep.raise(level, p, east), "no wall into a space that isn't empty");
+            for (int z = 0; z < 3; z++) for (int y = 1; y <= 2; y++) level.setBlock(helper.absolutePos(new BlockPos(0, y, z)), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+            // Not over the void: a column with nothing under it, and there's no wall at all.
+            level.setBlock(helper.absolutePos(new BlockPos(0, 0, 2)), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+            check(helper, !darktorch.relic.HinderingStep.raise(level, p, east), "no wall unless all three columns stand on ground");
+            level.setBlock(helper.absolutePos(new BlockPos(0, 0, 2)), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2 | 16);
+            // Not where a creature stands.
+            var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(0, 1, 1));
+            check(helper, !darktorch.relic.HinderingStep.raise(level, p, east), "no wall where a creature stands");
+            z.discard();
+            // Four at most at once.
+            darktorch.relic.HinderingStep.forget(p);
+            int rose = 0;
+            for (int i = 0; i < 6; i++) {
+                for (int zz = 0; zz < 3; zz++) for (int y = 1; y <= 2; y++) level.setBlock(helper.absolutePos(new BlockPos(0, y, zz)), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                if (darktorch.relic.HinderingStep.raise(level, p, east)) rose++;
+            }
+            check(helper, rose == darktorch.relic.HinderingStep.AT_ONCE, "no more than four stand at once: " + rose);
+        } finally {
+            darktorch.relic.HinderingStep.forget(p);
+            was.forEach((at, stood) -> level.setBlock(at, stood, 2 | 16));
+        }
     }
 
     static void choir(GameTestHelper helper, ServerPlayer p) {
