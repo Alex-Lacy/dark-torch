@@ -1,4 +1,4 @@
-"""The Concordancer and the Hinderer, who are Chokmah's; Ladon and the Unkindness, who are Netzach's."""
+"""The Hinderer, who is Chokmah's; Ladon and the Unkindness, who are Netzach's."""
 from sculpt import *
 
 GREY = hexes('26282e 3a3d45 53575f 6f747c 8e939a afb4b8 d0d3d2')
@@ -10,46 +10,6 @@ STARS = [(60, 90, 140), (130, 170, 220), (214, 234, 255)]
 
 none = lambda *names: {n: {'s': (0.01, 0.01, 0.01)} for n in names}
 robe = cloth(GREY, folds=1.4, torn=2)
-# ---- The Concordancer ----
-c = Sculpt('Concordancer', 'chokmah/concordancer', seed=111, note='He has read you already.')
-c.part('body', None, (0, 24, 0))
-c.part('robe', 'body', (0, -20, 0), (-6, -2, -4, 12, 14, 9, robe), (-7, 8, -5, 14, 12, 11, robe), (-8, 16, -6, 16, 4, 13, robe), (-6, 18, 6, 12, 2, 7, robe))
-c.part('chest', 'robe', (0, -1, 0), (-6, -16, -3, 12, 17, 7, robe), (-8, -17, -3.5, 16, 7, 8, cloth(GREY, base=3.6, folds=1)), (-2, -10, -4, 4, 20, 1, cloth(PAPER, folds=0.4, base=2)), rot=(20, 0, 0))
-for i, y in enumerate((-8, -4, 0, 4)): c.paint('chest', 2, 'front', 0, 1 + i * 5, ['x.xx', 'xx.x'], {'x': INK[2]})
-c.part('neck', 'chest', (0, -16, 0), (-2, -6, -2, 4, 8, 4, skin(SKIN)), rot=(16, 0, 0))
-c.part('head', 'neck', (0, -5, -1), (-4, -10, -5, 8, 10, 8, skin(SKIN)), (-4.5, -11, -4, 9, 4, 8, cloth(GREY, base=4)), (-1, -5, -7, 2, 4, 2, skin(SKIN)), (-3, -1, -5.5, 6, 11, 2, fur(GREY[3:], ragged=4)), rot=(-20, 0, 0))
-# Where his eyes were there are two lids, sewn with a stitch of ink. The one he has is in the glass.
-c.paint('head', 0, 'front', 0, 4, ['.ss..ss.', '#x##x##x', '........'], {'s': SKIN[0], '#': SKIN[1], 'x': INK[0]})
-for side, k in (('left', 1), ('right', -1)):
-    c.part(f'arm_{side}', 'chest', (7.5 * k, -14, 0), (-2, -2, -2, 4, 15, 4, robe), (-3, 4, -3, 6, 10, 7, robe), rot=(-26, 0, -8 * k))
-    c.part(f'fore_{side}', f'arm_{side}', (0, 12, 0), (-1.5, 0, -1.5, 3, 13, 3, skin(SKIN)), (-3, -1, -2.5, 6, 9, 6, robe), rot=(-44, 0, 6 * k))
-    c.part(f'hand_{side}', f'fore_{side}', (0, 13, 0), (-2, 0, -1, 4, 4, 2, skin(SKIN)), *[(-2 + j * 1.35, 4, -0.5, 1, 5 - (j == 0), 1, skin(SKIN)) for j in range(3)])
-c.part('glass', 'hand_left', (0, 3, -1), (-0.5, -2, -0.5, 1, 7, 1, metal(BRASS)), (-4, -10, -0.5, 8, 1, 1, metal(BRASS)), (-4, -3, -0.5, 8, 1, 1, metal(BRASS)), (-5, -9, -0.5, 1, 6, 1, metal(BRASS)), (4, -9, -0.5, 1, 6, 1, metal(BRASS)), (-4, -9, -0.2, 8, 6, 0.5, lit(flat((206, 224, 240)))), rot=(-60, 0, 0))
-for side in ('front', 'back'): c.paint('glass', 5, side, 0, 0, ['..bbbb..', '.bwwwwb.', 'bwwkkwwb', 'bwwkkwwb', '.bwwwwb.', '..bbbb..'], {'b': STARS[0], 'w': (238, 246, 255), 'k': INK[0]}, 'bw')
-c.part('quill', 'hand_right', (0, 4, -1), (-0.5, -26, -0.5, 1, 40, 1, horn(PAPER)), (-2.5, -26, 0, 5, 26, 0.4, feathers(GREY[3:], w=2, h=3)), (-0.5, 13, -0.5, 1, 4, 1, flat(INK[0])), rot=(-20, 0, 0))
-c.part('book', 'robe', (-7, 0, -2), (-1.5, 0, -4, 3, 10, 8, cloth(hexes('2a1b20 3d272d 57383f 6f4a51'), folds=0.3)), (-1, 0.5, -4.5, 2, 9, 1, flat(PAPER[2])), rot=(0, 0, 8))
-c.part('page', 'chest', (0, -4, -8), (-4, -5, 0, 8, 10, 0.4, lambda p: INK[2] if 0 < p.x < p.w - 1 and p.y % 2 and (p.x * 5 + p.y * 3) % 7 else PAPER[3]))
-arm = lambda l=0, r=0, lb=0, rb=0, lo=0, ro=0: {'arm_left': (-l, 0, -lo), 'arm_right': (-r, 0, ro), 'fore_left': (-lb, 0, 0), 'fore_right': (-rb, 0, 0)}
-c.move('IDLE', 5, [(0, arm()), (1.2, {'chest': (2, 0, 0), 'head': (4, -10, 0), **arm(4, 0, 6)}), (2.5, {'head': (0, 14, 0), 'glass': (0, 20, 0), 'chest': (0, 0, 0), **arm(10, 0, 4)}), (3.7, {'chest': (2, 0, 0), 'head': (6, 0, 4), **arm(0, 4)}), (5, {**arm(), 'glass': (0, 0, 0), 'head': (0, 0, 0)})], loop=True)
-c.move('MOVE', 1.6, [(1.6 * i / 8, {'body': {'p': (0, 0.5 + 0.5 * math.cos(math.pi * i / 2), 0)}, 'robe': (3, 5 * math.sin(math.pi * i / 4), 0), 'chest': (2, -5 * math.sin(math.pi * i / 4), 0), **arm(8 * math.sin(math.pi * i / 4), -8 * math.sin(math.pi * i / 4))}) for i in range(9)], loop=True)
-# The glass runs down the page, and then he does what you were going to do, with the pen.
-read = {'chest': (6, 0, 0), 'neck': (14, 0, 0), 'head': (14, 0, 0), 'page': {'s': (1, 1, 1)}}
-c.move('READS', 1.5, [(0, none('page')), (0.15, read), (0.3, {**read, **arm(26, 0, 50, 0, -10), 'glass': (40, 0, 0)}), (0.75, {**read, **arm(18, 0, 34, 0, -10)}), (0.95, {**read, **arm(26, 0, 50, 0, -10)}), (1.35, {**read, **arm(16, 0, 30, 0, -10)}), (1.5, {**none('page'), **arm(10, 0, 10)})], ends=True)
-c.move('MIME_BLADE', 1.5, [(0.4, {**arm(0, 130, 0, 10, 0, 20), 'chest': (-10, 20, 0)}), (0.7, {**arm(0, 144, 0, 20, 0, 24)}), (0.85, {**arm(0, 30, 0, 0, 0, -20), 'chest': (10, -24, 0)}), (1.1, arm(0, 20, 0, 0, 0, -26))])
-c.move('MIME_SHOT', 1.5, [(0.4, {**arm(64, 50, -44, 60, 0, 30), 'chest': (-16, -40, 0), 'head': (0, 40, 0)}), (0.85, {**arm(64, 40, -44, 90, 0, 60)}), (0.95, {**arm(64, 30, -44, 50, 0, 80)}), (1.2, arm(60, 30, -40, 50, 0, 70))])
-c.move('MIME_GUARD', 1.5, [(0.35, {**arm(50, 40, 60, 60, -20, 0), 'robe': (0, 0, 0), 'chest': (10, 20, 0)}), (0.8, {**arm(56, 44, 70, 64, -26, 0), 'chest': (14, 24, 0)}), (0.9, {'chest': (4, 24, 0), 'body': {'p': (0, 0, 3)}}), (1.2, {'chest': (12, 20, 0), 'body': {'p': (0, 0, 0)}})])
-c.move('MIME_LEAP', 1.5, [(0.35, {'body': {'p': (0, -2, 0)}, 'chest': (16, 0, 0), **arm(-20, -20)}), (0.6, {'body': {'p': (0, 9, 0)}, 'chest': (-10, 0, 0), **arm(100, 100, -20, -20, 20, 20)}), (0.85, {'body': {'p': (0, 0, 0)}, 'chest': (14, 0, 0), **arm(10, 10)})])
-c.move('MIME_MEAL', 1.5, [(0.35, {**arm(0, 44, 0, 90, 0, -16), 'head': (10, 0, 0)}), *[(0.5 + i * 0.15, {**arm(0, 46 if i % 2 else 40, 0, 96 if i % 2 else 84, 0, -16), 'head': (4 if i % 2 else 12, 0, 0)}) for i in range(6)]])
-c.move('MIME_WING', 1.5, [(0.3, arm(-10, -10, -40, -40, 80, 80)), (0.6, {**arm(-10, -10, -40, -40, 110, 110), 'body': {'p': (0, 2, 0)}}), (0.85, {**arm(-10, -10, -40, -40, 60, 60), 'body': {'p': (0, 0, 0)}}), (1.1, arm(-10, -10, -40, -40, 105, 105))])
-c.move('SHELF_MARK', 1.8, [(0.4, {**arm(0, 20, 0, 60, 0, 10), 'chest': (0, -20, 0)}), (1.15, {**arm(0, 96, 0, -40, 0, 30), 'chest': (-6, 10, 0), 'head': (-8, -20, 0)}), (1.25, {**arm(0, 70, 0, -44, 0, 10), 'chest': (4, 16, 0)}), (1.5, arm(0, 60, 0, -30))])
-c.move('LEANS', 2.6, [(0.5, {'body': {'r': (0, 0, -14), 'p': (0, 0, 0)}, **arm(80, 0, -30, 0, 60)}), (1.9, {'body': {'r': (0, 0, -20), 'p': (0, 0, 0)}, **arm(84, 0, -36, 0, 70), 'head': (0, 0, 10)}), (2.05, {'body': {'r': (0, 0, -26), 'p': (0, 0, 0)}}), (2.3, {'body': {'r': (0, 0, -8), 'p': (0, 0, 0)}})])
-c.move('PEN', 1.5, [(0.3, {**arm(20, -30, 0, 60, 0, 0), 'chest': (-4, -34, 0), 'head': (0, 30, 0), 'quill': (-70, 0, 0)}), (0.76, {**arm(24, -46, 0, 74, 0, 0), 'chest': (-6, -44, 0), 'quill': (-70, 0, 0)}), (0.86, {**arm(-10, 74, 0, -44, 0, -6), 'chest': (20, 30, 0), 'head': (0, -26, 0), 'quill': (-70, 0, 0), 'body': {'p': (0, 0, -6)}}), (1.1, {**arm(-10, 60, 0, -34), 'body': {'p': (0, 0, -5)}})])
-c.move('MARGIN', 1.7, [(0.35, {**arm(10, 60, 0, 0, 0, 30), 'quill': (20, 0, 0), 'chest': (10, -20, 0)}), (0.95, {**arm(10, 30, 0, -20, 0, 40), 'quill': (40, 0, 0), 'chest': (26, -34, 0)}), (1.15, {**arm(10, 40, 0, -30, 0, -40), 'chest': (26, 34, 0)}), (1.4, {'chest': (16, 20, 0)})])
-c.move('REFUTED', 3, [(0, none('page')), (0.15, {'chest': (-26, 0, 8), 'head': (-24, 0, 0), **arm(100, 90, 20, 20, 40, 40), 'body': {'p': (0, 0, 4)}, 'page': {'s': (1, 1, 1), 'p': (0, 4, -3)}}), (0.6, {'chest': (20, 0, -8), **arm(50, 30, -20, -20, 30, 20), 'page': {'s': (1, 1, 1), 'p': (4, -8, -8), 'r': (60, 40, 0)}}), (1.2, {'chest': (36, 14, 0), **arm(40, 60, -20, -30, 0, 0), 'page': {'s': (1, 1, 1), 'p': (-3, -20, -9), 'r': (80, -30, 0)}}), (1.3, none('page')), (1.9, {'chest': (38, -16, 0), **arm(60, 40, -30, -20)}), (2.6, {'chest': (12, 0, 0), **arm(20, 20, 60, 60, -20, -20)}), (3, none('page'))])
-c.move('DEATH', 3, [(0.4, {'chest': (-12, 0, 0), 'head': (-20, 0, 0), **arm(20, 20)}), (1.2, {**arm(30, 10, 60, 0, -14), 'chest': (16, 0, 0), 'head': (20, 0, 0)}), (2.0, {'robe': {'s': (1.15, 0.55, 1.15), 'p': (0, -9, 0)}, 'chest': (34, 0, 0), 'head': (24, 0, 0)}), (3, {'robe': {'s': (1.4, 0.2, 1.4), 'p': (0, -16, 0)}, 'chest': (64, 0, 0), 'head': (30, 0, 0), **arm(-20, -20, 0, 0, 40, 40), **none('page')})], ends=True)
-for name, *_, tr in c.moves:
-    if name not in ('READS', 'REFUTED'): tr[('page', 's')] = [(0.0, .01, .01, .01)]
-
 # ---- The Hinderer: a quarter of a broken wheel, with one eye, that gets in the way ----
 IRON = hexes('17161a 242228 35323a 4a464f 625e68 7f7b84')
 RUST = hexes('2a1712 41231a 5b3322 74452b 8f5d3b')
@@ -217,6 +177,6 @@ u = Sculpt('RavenRuff', 'netzach/raven_ruff', seed=115, note='Black feathers at 
 u.part('body', None, (0, 24, 0))
 u.part('collar', 'body', (0, -24, 0), *[(8 * math.sin(math.radians(i * 45)) - 2, -2, 6 * math.cos(math.radians(i * 45)) - 1, 4, 6, 2, plume) for i in range(8)], (-5, -1, -3, 10, 3, 6, plume))
 for side, k in (('left', 1), ('right', -1)): u.part(f'cuff_{side}', 'body', (6 * k, -14, 0), (-3, -1, -3, 6, 3, 6, plume), (-3.5, 1, -3.5, 7, 2, 7, fur(FEATHER, ragged=2)))
-for q in (c, r): q.settle(but=('IDLE', 'MOVE', 'STOOP', 'CLING', 'CARRY') if q is r else ())
+r.settle(but=('IDLE', 'MOVE', 'STOOP', 'CLING', 'CARRY'))
 h.settle(stick=('IDLE', 'MOVE', 'SETTLES'))
-MADE = [c, h, l, r, u]
+MADE = [h, l, r, u]
