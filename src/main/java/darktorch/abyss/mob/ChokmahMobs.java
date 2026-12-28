@@ -101,7 +101,7 @@ public final class ChokmahMobs {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(ChokmahMobs::attributes);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> FallCatch.forget());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> LiftOphans.forget());
         GreaterOphans.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
     }
 
