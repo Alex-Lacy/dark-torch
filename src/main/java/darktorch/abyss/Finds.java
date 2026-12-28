@@ -27,11 +27,11 @@ public final class Finds {
     /** By country, or by floor for those that can be anywhere; a number after a name is its level ground, if it isn't 6. */
     private static final String[][] LISTS = {
             {"keter_drifts", "kneeling toy burned_book staff sandal far_prints"},
-            {"keter_thorn_brake", "harp 7 white_cloth ash_nest 7 gold_drop thorn_ladder"},
+            {"keter_thorn_brake", "harp white_cloth ash_nest 7 gold_drop thorn_ladder"},
             {"keter_shard_field", "lone_door sundial gouged shard_table crossed_shards 7 dark_glyph"},
-            {"keter_feather_fall", "wings 8 quill down_bed bowl_feather wing_bone 8 feather_heap 7"},
-            {"keter_court", "censer fallen_bell 9 trumpet 11 sky_well half_stair 7"},
-            {"keter", "arch 7 waymark rest fallen_pillar 11"},
+            {"keter_feather_fall", "wings quill down_bed bowl_feather wing_bone feather_heap"},
+            {"keter_court", "outward_chairs censer fallen_bell 9 trumpet 11 sky_well half_stair 7"},
+            {"keter", "arch waymark rest fallen_pillar 11"},
             {"malkuth_black_plains", "plough scarecrow door 7 mound 7 stones 7 charcoal bone_cart dead_orchard 8"},
             {"malkuth_russet_desert", "milestone machine 7 dry_well egg packs 7 wind_arch 7 dry_boat signpost"},
             {"malkuth_olive_fen", "causeway 8 lamp_post snakeskin 9 seep shoe steps 7 drowned_tree 8 eel_traps"},
@@ -175,6 +175,13 @@ public final class Finds {
     /** Which of its two looks the find on an island has. */
     public static int look(AbyssMap.Island i) {
         return Kit.look(i.hash());
+    }
+
+    /** Those that hang in the open air with no island under them. */
+    private static final java.util.Set<String> ADRIFT = java.util.Set.of("chokmah_dead_star", "chokmah_great_ball");
+
+    static boolean adrift(int find) {
+        return ADRIFT.contains(ALL.get(find).name);
     }
 
     /** Those that two times in three give up their turn to something else. */

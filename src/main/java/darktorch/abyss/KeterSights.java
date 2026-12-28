@@ -1,5 +1,7 @@
 package darktorch.abyss;
 
+import net.minecraft.core.Direction;
+
 /**
  * Those of Keter's finds that are one thing by itself on an island. The ground here is nearly white, so each of them has something dark or something
  * coloured in it, and is big enough to be known from the next island over. First drafts by Opus: they need Astra's review.
@@ -11,7 +13,7 @@ final class KeterSights {
 
     /** Whoever this was, they burned where they knelt, and the light behind their head has set hard. */
     static void kneeling(Kit k) {
-        k.disc(0, 0, 4.4, 0, "packed_ash").ring(0, 0, 3.6, 5.2, 1, ASH + "|").disc(0, 0, 1, 1, "smooth_basalt");
+        k.chest(0, 1, 5, Direction.SOUTH).disc(0, 0, 4.4, 0, "packed_ash").ring(0, 0, 3.6, 5.2, 1, ASH + "|").disc(0, 0, 1, 1, "smooth_basalt");
         Model m = new Model(k, 0, 1, 0, 0, 0, 0, 6.6);
         Model.kneeling(m, 13, "smooth_basalt", "light_gray_concrete", "polished_basalt[axis=y]");
         // Where it still glows.

@@ -30,7 +30,7 @@ final class ChokmahFinds {
         // ---- The Starfields ----
         whole("chokmah_dead_star", k -> {
             // Burned out, and hollow.
-            k.ball(0, 4, 0, 5.4, 5.4, 5.4, "scorched_sagestone|scorched_sagestone|blackstone|star_glass").ball(0, 4, 0, 3.6, 3.6, 3.6, "air").patch(0, 0, 7, 0, "scorched_sagestone").box(-1, 1, 3, 1, 3, 6, "air").disc(0, 0, 3.4, 0, "scorched_sagestone").set(0, 0, 0, "magma_block").chest(0, 1, -2, Direction.SOUTH);
+            k.ball(0, 4, 0, 5.4, 5.4, 5.4, "scorched_sagestone|scorched_sagestone|blackstone|star_glass").ball(0, 4, 0, 3.6, 3.6, 3.6, "air").box(-1, 1, 3, 1, 3, 6, "air").disc(0, 0, 3.4, 0, "scorched_sagestone").set(0, 0, 0, "magma_block").chest(0, 1, -2, Direction.SOUTH);
         });
         add("chokmah_crater", k -> {
             for (int d = 0; d < 4; d++) k.disc(0, 0, 7.4 - d * 1.7, 0 - d, "air").ring(0, 0, 5.6 - d * 1.7, 7.4 - d * 1.7, -1 - d, "star_glass|scorched_sagestone");
@@ -42,9 +42,8 @@ final class ChokmahFinds {
             k.set(0, 1, 0, STAR).set(0, 1, 2, STAR).strew(5, 0.35, "stargrass");
         });
         whole("chokmah_great_ball", k -> {
-            // What a beetle was rolling, and something in it.
+            // What a beetle was rolling, and something in it. It rolled off the edge long ago, and never came down.
             k.ball(0, 4, 0, 4.4, 4.2, 4.4, "star_dust|star_dust|starry_sagestone|gravel").ball(0, 4, 0, 1.4, 1.2, 1.4, "air").box(-1, 3, 1, 0, 4, 5, "air").set(0, 3, 0, "star_dust").chest(0, 4, 0, Direction.SOUTH);
-            for (int z = 4; z > -14; z--) k.set(-1, 0, z - 6, "sagestone").set(0, 0, z - 6, "gravel|sagestone").set(1, 0, z - 6, "sagestone");
         });
         whole("chokmah_broken_ball", k -> k.ball(0, 2, 0, 3.6, 3, 3.6, "star_dust|starry_sagestone").ball(0.8, 3, 1, 3, 2.8, 3, "air").strew(6, 0.07, "gravel|star_dust"));
         whole("chokmah_shepherds_staff", ChokmahSights::staff);

@@ -29,6 +29,12 @@ final class LadonBody {
             p.apply("apple_" + k).visible = s.more[16 + k] > 0;
             if (s.is(Act.CLOSES) || up <= 0) continue;
             float eased = up * up * (3 - 2 * up);
+            // Asleep they lie turned along the coils. Awake they face the way that head looks out.
+            for (String of : new String[] {"neck_" + k, "neck_b_" + k, "head_" + k}) {
+                ModelPart part = p.apply(of);
+                part.yRot = Mth.lerp(eased, part.yRot, part.getInitialPose().yRot());
+                part.zRot = Mth.lerp(eased, part.zRot, part.getInitialPose().zRot());
+            }
             p.apply("neck_" + k).xRot -= 34 * Mth.DEG_TO_RAD * eased;
             p.apply("neck_b_" + k).xRot += 10 * Mth.DEG_TO_RAD * eased;
             p.apply("neck_b_" + k).yRot += aside * 0.7f;

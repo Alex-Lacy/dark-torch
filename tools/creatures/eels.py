@@ -1,4 +1,4 @@
-"""Yesod's two long bodies. The Blind Hunter is the tide's, built at half size: the game doubles it. The Eel-mother is as she is."""
+"""Yesod's Blind Hunter, the tide's, built at half size: the game doubles it."""
 from sculpt import *
 
 BACK = hexes('0b0e14 141a23 1e2733 2b3746 3c4b5d 536577 72869a')
@@ -121,57 +121,5 @@ s.move('FOULED', 6, [(0, {}), (0.4, {**loop_, 'jaw': (40, 0, 0), 'head': (-20, 0
 s.move('MOURN', 4, [(0, {}), (0.8, {**lift(-8, -4, 8, 8), 'head': (6, 0, 10), **shut}), (1.6, {**lift(-9, -4, 8, 9), 'head': (8, -10, 14)}), (2.6, {**lift(-9, -4, 8, 9), 'head': (8, 12, 12)}), (3.3, {**lift(-8, -4, 8, 8), 'head': (6, 0, 10)})])
 s.move('DEATH', 5, [(0, {}), (0.4, {**lift(-22, -26, -20, -4), 'jaw': (56, 0, 0), **wide}), (1.2, {**lift(-20, -24, -16, 2), 'head': (-10, 24, 0), 'jaw': (40, 0, 0)}), (1.9, {**lift(-16, -18, -6, 6), 'head': (-10, -20, 0), 'jaw': (52, 0, 0)}), (2.6, {**lift(-4, 0, 6, 2), 'middle': (0, 0, 60)}), (3.6, {**lift(0, 0, 0, 0), 'middle': (0, 0, 172), 'jaw': (30, 0, 0), **shut, **{f'back_{i}': (0, 7, 0) for i in range(1, B + 1)}}), (5, {**lift(0, 0, 0, 0), 'middle': (0, 0, 178), 'jaw': (22, 0, 0), 'frill_left': (0, -18, 0), 'frill_right': (0, 18, 0), **{f'back_{i}': (0, 6, 0) for i in range(1, B + 1)}, 'head': (0, 0, 0)})], ends=True)
 
-# ---- The Eel-mother ----
-m = Sculpt('EelMother', 'yesod/eel_mother', seed=52, note='She wants the egg back.')
-MF, MB = 3, 8
-
-
-def ribbon(i, w, h, d):
-    """One fin, all the way along and thin as cloth, black with a pale edge."""
-    k = 1 if i > -3 else 0.6
-    tall = round(11 * k)
-    edge = ray(FIN, torn=3, every=4)
-    return [(-0.5, -h / 2 - tall, -d / 2, 1, tall + 1, d, lambda p: PALE[2] if p.y < 1 and p.face in ('left', 'right') and edge(p) else edge(p))]
-
-
-neck, tail = eel(m, MF + MB + 1, MF, 34, 40, 42, 1.6, False, ribbon)
-m.part('head', neck, (0, 0, -42), (-16, -15, -20, 32, 18, 22, slick), (-19, -10, -24, 38, 13, 20, slick), (-17, -8, -34, 34, 11, 12, slick), (-12, -6, -40, 24, 9, 7, slick), (-17, 2, -36, 34, 2, 34, skin(FLESH, base=1)))
-for side, k in (('left', 1), ('right', -1)):
-    m.part(f'eye_{side}', 'head', (17.6 * k, -7, -26), (-1.5, -3, -3, 3, 6, 6, flat((226, 232, 226))))
-    m.paint(f'eye_{side}', 0, side if k < 0 else 'left', 0, 0, ['.kkkk.', 'kwwwwk', 'kw##wk', 'kw##wk', 'kwwwwk', '.kkkk.'], {'k': BACK[0], 'w': (214, 224, 214), '#': (10, 14, 18)})
-# Wider than she is.
-m.part('jaw', 'head', (0, 4, 0), (-22, 0, -30, 44, 9, 32, slick), (-19, 0, -39, 38, 7, 10, slick), (-20, -1, -36, 40, 2, 36, skin(FLESH, base=2)))
-for i in range(9):
-    x = -16 + i * 4
-    m.part(f'tooth_{i}', 'head', (x, 3, -36 if 1 < i < 7 else -31), (-0.5, 0, -0.5, 1, 8 if i % 2 else 5, 1, horn(JAW, base=2)), rot=(12, 0, 0))
-    m.part(f'fang_{i}', 'jaw', (x * 1.12, 0, -36 if 1 < i < 7 else -32), (-0.5, -8 if i % 2 else -5, -0.5, 1, 8 if i % 2 else 5, 1, horn(JAW, base=2)), rot=(-12, 0, 0))
-# A second pair of jaws, pale, that wait in her throat.
-m.part('inner', 'head', (0, 2, -4), (-6, -4, -16, 12, 4, 18, skin(FLESH[2:] + PALE[1:4], base=4)), (-4, -5, -20, 8, 4, 6, skin(PALE, base=2)), *[(x, -1, -20, 1, 4, 1, flat(JAW[3])) for x in (-4, -1, 2)])
-m.part('inner_jaw', 'inner', (0, 0, 0), (-6, 0, -16, 12, 3, 18, skin(FLESH[2:] + PALE[1:4], base=4)), (-4, 0, -20, 8, 3, 6, skin(PALE, base=2)), *[(x, -2, -20, 1, 3, 1, flat(JAW[3])) for x in (-3, 0, 3)])
-m.part('egg', 'head', (0, 4, -26), *ball((0, 0, 0), 18, 20, 18, 4, stone(hexes('8b93a0 a9b1bb c3cad0 dbe0e2 f0f2f0'), rough=0.5)))
-m.part('tip', tail, (0, 0, 42), (-0.5, -9, 0, 1, 18, 26, ray(FIN, torn=5, every=4)), (-2, -2, -3, 4, 4, 18, slick))
-none = {'egg': {'s': (0.01, 0.01, 0.01)}}
-swim(m, 'IDLE', 5, MF, MB, 10, 1.5, egg=lambda t: none['egg'], jaw=lambda t: (5 + 3 * math.sin(6.283 * t), 0, 0))
-swim(m, 'MOVE', 1.8, MF, MB, 18, 2, egg=lambda t: none['egg'], jaw=lambda t: (4, 0, 0))
-up3 = lambda a, b, c: {'front_1': (a, 0, 0), 'front_2': (b, 0, 0), 'front_3': (c, 0, 0)}
-m.move('LUNGE', 3.4, [(0, none), (0.4, {**up3(-18, 10, 24), 'front_2': (10, 20, 0), 'body': {'p': (0, 0, 20)}}), (0.86, {**up3(-26, 14, 30), 'front_2': (14, 28, 0), 'body': {'p': (0, 0, 34)}, 'jaw': (14, 0, 0)}), (0.98, {**up3(-8, 2, 8), 'body': {'p': (0, 0, -34)}, 'jaw': (58, 0, 0), 'head': (-16, 0, 0)}), (1.08, {'jaw': (24, 0, 0), 'head': (0, 0, 0)}), (1.5, {'jaw': (30, 0, 0), 'head': (0, 0, 8)}), (1.95, {'jaw': (40, 0, 0), 'head': (-6, 0, -6), 'inner': {'p': (0, 0, -4)}, 'inner_jaw': (6, 0, 0)}),
-                      (2.05, {'inner': {'p': (0, 0, -30)}, 'inner_jaw': (40, 0, 0), 'jaw': (54, 0, 0)}), (2.15, {'inner': {'p': (0, 0, -30)}, 'inner_jaw': (4, 0, 0)}), (2.4, {'inner': {'p': (0, 0, -8)}, 'body': {'p': (0, 0, 24)}, **up3(-10, 0, 10)}), (2.8, {'inner': {'p': (0, 0, 0)}, 'inner_jaw': (0, 0, 0), 'jaw': (6, 0, 0)})])
-held = {'egg': {'s': (1, 1, 1)}, 'jaw': (34, 0, 0), 'head': (-10, 0, 0)}
-m.move('FETCH', 2.4, [(0, none), (0.5, {**up3(-14, 14, 22), 'jaw': (44, 0, 0), 'head': (4, 0, 0), **none}), (0.8, {**up3(-10, 14, 26), **held}), (1.4, {**up3(-22, -12, 18), **held}), (2.4, {**up3(-20, -10, 16), **held})], ends=True)
-swim(m, 'CARRY', 2.6, MF, MB, 14, 2, egg=lambda t: held['egg'], jaw=lambda t: (34, 0, 0), head=lambda t: (-10, 0, 0))
-# Bodily out of the mist, one bend at a time.
-swim(m, 'CRAWL', 3, MF, MB, 24, 5, egg=lambda t: none['egg'], jaw=lambda t: (14, 0, 0), head=lambda t: (-8, 0, 0))
-back = lambda a, b=0, first=1, last=MB: {f'back_{i}': (a, b, 0) for i in range(first, last + 1)}
-m.move('TAIL', 2, [(0, none), (0.4, back(8)), (0.76, {**back(4), **back(24, 0, 5)}), (0.9, {**back(16), **back(-4, 0, 6)}), (1.05, back(12)), (1.5, back(2))])
-m.move('COIL', 4, [(0, {**none, **{f'front_{i}': (0, -26, 0) for i in (1, 2)}, 'front_3': (0, 30, 0), 'head': (4, 26, 0), **back(0, 40)}), (1, {'body': {'p': (0, 0, -6)}, 'head': (10, 22, 0), 'jaw': (12, 0, 0)}), (1.4, {'body': {'p': (0, 0, 2)}}), (2.4, {'body': {'p': (0, 0, -7)}, 'head': (4, 30, 0), 'jaw': (4, 0, 0)}), (2.8, {'body': {'p': (0, 0, 2)}}), (4, {**none, **{f'front_{i}': (0, -26, 0) for i in (1, 2)}, 'front_3': (0, 30, 0), 'head': (4, 26, 0), **back(0, 40), 'body': {'p': (0, 0, 0)}, 'jaw': (0, 0, 0)})], loop=True)
-zig = lambda a: {**{f'front_{i}': (0, a if i % 2 else -a, 0) for i in range(1, MF + 1)}, **{f'back_{i}': (0, a if i % 2 else -a, 0) for i in range(1, MB + 1)}}
-m.move('SLIDE', 4, [(0, held), (0.5, {**zig(46), **held}), (1.15, {**zig(66), **held, 'body': {'p': (0, 0, 24)}}), (1.3, {**zig(8), 'body': {'p': (0, 0, -40)}, **held}), (1.5, {**zig(0), 'body': {'p': (0, 0, -50)}}), (3.4, {**zig(3), 'body': {'p': (0, 0, -46)}, 'head': (-6, 0, 10), 'egg': held['egg'], 'jaw': (34, 0, 0)}), (4, held)])
-# Round you, and her head to her tail.
-m.move('RING', 3, [(0, held), (0.7, {'front_1': (0, -24, 0), 'front_2': (0, -26, 0), 'front_3': (0, -28, 0), **back(0, 26), **held}), (1.95, {'front_1': (0, -31, 0), 'front_2': (0, -31, 0), 'front_3': (0, -31, 0), 'head': (0, -20, 0), **back(0, 31), 'egg': held['egg'], 'jaw': (34, 0, 0)}), (2.1, {'front_1': (0, -40, 0), 'front_2': (0, -40, 0), 'front_3': (0, -40, 0), **back(0, 41)}), (2.5, {'front_1': (0, -24, 0), 'front_2': (0, -24, 0), 'front_3': (0, -24, 0), **back(0, 26)}), (3, held)])
-m.move('DROP', 1.4, [(0, held), (0.1, {**up3(-20, -14, -14), 'jaw': (60, 0, 0), 'head': (-26, 0, 0), 'egg': {'s': (1, 1, 1)}}), (0.16, none), (0.6, {**up3(-12, -8, -4), 'jaw': (30, 0, 0), 'head': (0, 20, 0)}), (1.0, {'head': (10, -14, 0), 'jaw': (12, 0, 0)}), (1.4, none)])
-m.move('DEATH', 4, [(0, none), (0.4, {**up3(-20, -16, -8), 'jaw': (56, 0, 0)}), (1.1, {**up3(-14, -10, 4), 'jaw': (30, 0, 0), 'head': (0, 24, 0), **back(0, 14)}), (1.8, {**up3(-16, -8, 6), 'jaw': (44, 0, 0), 'head': (0, -20, 0), **back(0, -10)}), (2.7, {**up3(0, 0, 0), 'head': (0, 0, 14), 'jaw': (14, 0, 0), 'middle': (0, 0, 18), **back(0, 12)}), (4, {**none, **up3(0, 0, 0), 'head': (0, 0, 20), 'jaw': (10, 0, 0), 'middle': (0, 0, 24), **back(0, 11)})], ends=True)
-for name, *_, tracks in m.moves:
-    if ('egg', 's') not in tracks: tracks[('egg', 's')] = [(0.0, 0.01, 0.01, 0.01)]
-m.settle()
 s.settle(but=('STRIKE', 'BREACH', 'IDLE', 'MOVE'))
-MADE = [s, m]
+MADE = [s]
