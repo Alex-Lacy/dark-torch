@@ -20,22 +20,6 @@ final class TiferetFinds {
         }
     }
 
-    /** A robed angel in stone with its wings shut, 2.4 high for a size of 1, facing south for a yaw of 0. {@code arm} is how far its right arm is lifted, in degrees. */
-    private static void statue(Kit k, double x, double y, double z, double yaw, double size, String robe, boolean head, double arm) {
-        String skin = robe.equals(STONE) ? "smooth_sandstone" : robe, trim = robe.equals(STONE) ? "gilded_tiles" : robe;
-        Figure f = new Figure(k, x, y, z, yaw, size);
-        // The robe: wide at the hem, in folds, and drawn in at a girdle.
-        f.box(0, 0.14, 0, 0.86, 0.28, 0.66, 0, 0, robe).box(0, 0.5, 0, 0.72, 0.5, 0.54, 0, 0, robe).box(0, 0.94, 0, 0.6, 0.44, 0.42, 0, 0, robe).box(0, 1.18, 0, 0.62, 0.08, 0.44, 0, 0, trim);
-        for (int j = -2; j <= 2; j++) f.box(j * 0.15, 0.6, 0.27 - Math.abs(j) * 0.02, 0.06, 0.98, 0.09, -5, 0, skin);
-        f.box(0, 1.46, 0, 0.62, 0.5, 0.38, 0, 0, robe).box(0, 1.52, 0.18, 0.2, 0.42, 0.06, 0, 0, skin).box(0, 1.72, 0, 0.76, 0.14, 0.36, 0, 0, robe);
-        for (int side = -1; side <= 1; side += 2) {
-            double lift = side < 0 ? arm : 12, up = Math.toRadians(lift), sx = side * 0.4;
-            f.box(sx, 1.68 - Math.cos(up) * 0.22, Math.sin(up) * 0.22, 0.24, 0.5, 0.26, -lift, 0, robe).box(sx, 1.68 - Math.cos(up) * 0.56, Math.sin(up) * 0.56, 0.16, 0.36, 0.17, -lift, 0, skin);
-            for (int q = 0; q < 4; q++) f.box(side * (0.16 + q * 0.11), 1.28 - q * 0.05 + (q == 3 ? 0.12 : 0), -0.27 - q * 0.03, 0.13, 1.5 - q * 0.24, 0.07, 5, -side * (3 + q * 4), q % 2 == 0 ? skin : robe);
-        }
-        if (head) f.box(0, 1.86, 0, 0.18, 0.14, 0.18, 0, 0, skin).box(0, 2.1, 0.02, 0.34, 0.38, 0.34, 8, 0, skin).box(0, 2.18, -0.05, 0.4, 0.34, 0.34, 8, 0, robe).box(0, 2.31, 0.02, 0.4, 0.06, 0.42, 8, 0, trim);
-    }
-
     /** An oak of the groves: how high its trunk is, and how wide its leaves. */
     private static void oak(Kit k, int x, int z, int high, double wide) {
         k.ball(x, high + 1, z, wide, wide * 0.62, wide, LEAF + "|" + LEAF + "|" + LEAF + "|").col(x, z, 0, high, LOG + "[axis=y]").set(x + 1, 1, z, LOG + "[axis=x]|").set(x, 1, z - 1, LOG + "[axis=z]|");
@@ -112,13 +96,6 @@ final class TiferetFinds {
     // ---- The black country: the Fords ----
 
     private static void fords() {
-        whole("tiferet_twelve_stones", k -> {
-            // One for each of them, carried up out of the river bed.
-            k.patch(0, 0, 4, 0, MUD);
-            double[][] at = {{-1, 0, -0.6}, {0, 0, -0.9}, {1, 0, -0.5}, {-1.1, 0, 0.5}, {0, 0, 0.6}, {1.1, 0, 0.5}, {-0.5, 0.8, -0.4}, {0.55, 0.8, -0.3}, {0, 0.8, 0.5}, {-0.3, 1.55, 0}, {0.4, 1.55, 0.1}, {0, 2.2, 0}};
-            for (int j = 0; j < 12; j++) k.loose(at[j][0], 1.4 + at[j][1], at[j][2], j % 3 == 1 ? "cobblestone" : STONE, j * 41, j * 3 % 8, j * 5 % 9, 0.95 - at[j][1] * 0.12, 0.75, 0.85 - at[j][1] * 0.1);
-        });
-        whole("tiferet_one_sandal", k -> k.patch(0, 0, 4, 0, MUD).patch(0, 0, 2.6, 0, "water").patch(0, 0, 2, -1, "gravel").loose(0.4, 0.98, 0.2, "brown_terracotta", 30, 0, 6, 0.34, 0.07, 0.8).loose(0.4, 1.08, 0, "brown_wool", 30, 0, 6, 0.4, 0.14, 0.08).loose(0.52, 1.08, 0.3, "brown_wool", 30, 0, 6, 0.4, 0.14, 0.08).strew(4.4, 0.2, "dead_bush"));
         whole("tiferet_ferry_rope", k -> {
             k.patch(0, 0, 6, 0, MUD).box(-6, 0, -2, 6, 0, 2, "water").box(-6, -1, -2, 6, -1, 2, "gravel").col(0, -4, 1, 3, BARE + "[axis=y]").col(0, 4, 1, 3, BARE + "[axis=y]");
             for (int j = 0; j < 9; j++) k.loose(0, 3.2 - Math.sin(j * Math.PI / 8) * 1, -3.6 + j * 0.9, "brown_wool", 0, Math.cos(j * Math.PI / 8) * 22, 0, 0.1, 0.1, 1);
@@ -134,27 +111,9 @@ final class TiferetFinds {
             for (int j = 0; j < 26; j++) k.loose(Math.cos(j * 0.242) * 5.6, 1.12, Math.sin(j * 0.242) * 5.6, "hay_block", -j * 13.9 + 90, 84, 0, 0.12, 1.5, 0.12);
             k.show(1.8, 1.06, -1, "feather", 60, 90, 0, 0.9);
         });
-        whole("tiferet_torn_coat", k -> {
-            k.patch(0, 0, 3, 0, MUD).col(-1, 0, 1, 2, "heartwood_fence");
-            String[] c = {"red_wool", "yellow_wool", "blue_wool", "green_wool", "purple_wool", "orange_wool", "white_wool", "light_blue_wool"};
-            for (int j = 0; j < 8; j++) k.loose(-0.6 + j * 0.27, 1.06 + (j == 0 ? 0.3 : 0), 0.1 * (j % 3), c[j], 6, 0, j == 0 ? 50 : 0, 0.28, 0.07, 1.9 - Math.abs(j - 3) * 0.24 - (j == 5 ? 0.7 : 0));
-            k.loose(0.2, 1.06, -1.15, "blue_wool", 40, 0, 0, 0.9, 0.07, 0.3).loose(0.5, 1.11, 0.5, "red_concrete_powder", 25, 0, 0, 0.7, 0.03, 0.5);
-        });
-        whole("tiferet_laid_ladder", k -> {
-            k.patch(0, 0, 5, 0, STONE + "|" + POLISHED + "|gravel");
-            for (int side = -1; side <= 1; side += 2) k.loose(0, 1.2, side * 0.6, "gold_block", 8, 0, 90, 0.2, 9, 0.2);
-            for (int j = 0; j < 11; j++) if (j != 7) k.loose(-4 + j * 0.8, 1.2, (-4 + j * 0.8) * Math.tan(Math.toRadians(8)), "gilded_tiles", 8, 0, 0, 0.16, 0.14, 1.2);
-        });
-        whole("tiferet_stopped_well", k -> k.patch(0, 0, 4, 0, STONE + "|gravel|" + MUD).ring(0, 0, 1.1, 2.3, 1, BRICK).disc(0, 0, 1.05, 0, "water").disc(0, 0, 1.05, -1, "water").loose(0.2, 2.45, 0.1, STONE, 12, 0, 3, 3.6, 0.9, 3.5).loose(0.3, 3, 0.2, BRICK, 30, 0, 3, 2.4, 0.3, 2.5).set(3, 1, 1, "water_cauldron[level=1]").set(3, 1, 0, "cauldron"));
         whole("tiferet_stones_end", k -> {
             k.patch(0, 0, 6.6, 0, "water").patch(0, 0, 5.4, -1, "gravel").disc(0, 0, 1.5, -1, "black_concrete");
             for (int j = 0; j < 5; j++) k.set(-6 + j * 2 - (j == 4 ? 1 : 0), 0, j % 2, POLISHED);
-        });
-        whole("tiferet_fish_trap", k -> {
-            k.patch(0, 0, 3.6, 0, "water").patch(0, 0, 3, -1, "gravel");
-            for (int j = 0; j < 10; j++) k.loose(0.1, 1.25 + Math.sin(j * Math.PI / 5) * 0.42, Math.cos(j * Math.PI / 5) * 0.42, "hay_block", 0, 0, 90, 0.07, 2, 0.07);
-            for (int j = 0; j < 4; j++) for (int q = 0; q < 8; q++) k.loose(-0.8 + j * 0.6, 1.25 + Math.sin(q * Math.PI / 4) * 0.46, Math.cos(q * Math.PI / 4) * 0.46, BARE, 0, 90 - q * 45, 0, 0.08, 0.06, 0.38);
-            k.show(0.1, 1.2, 0, "cod", 90, 0, 45, 0.7).loose(1.6, 1.1, 0.7, "white_wool", 30, 0, 0, 1.6, 0.05, 0.05).col(3, 1, 0, 2, "heartwood_fence");
         });
         whole("tiferet_face_to_face", k -> {
             k.patch(0, 0, 3.6, 0, MUD);
@@ -164,14 +123,6 @@ final class TiferetFinds {
             k.box(-1, 0, -7, 1, 0, 7, MUD).patch(0, 6, 2.4, 0, MUD);
             prints(k, 0, 6.4, 21);
             k.loose(0.7, 1.05, -6.6, BARE, 30, 90, 0, 0.1, 1.7, 0.1);
-        });
-        whole("tiferet_buried_gods", k -> {
-            // Under the oak at Shechem: every foreign god they had, and the rings out of their ears.
-            k.patch(0, 0, 4.4, 0, "coarse_dirt|dirt|" + MUD).ball(0, 0, 2, 1.6, 1.2, 1.4, "air").disc(0, 2, 1.8, -2, "dirt").col(0, -2, 0, 6, "dead_heartwood_log[axis=y]").bar(0, 6, -2, 4, 9, -3, 0, "dead_heartwood_log").bar(0, 5, -2, -3, 8, -1, 0, "dead_heartwood_log").bar(0, 6, -2, 0, 10, -4, 0, "dead_heartwood_log");
-            statue(k, -0.5, -0.9, 2, 30, 0.34, "gold_block", true, 60);
-            statue(k, 0.4, -0.95, 2.3, 200, 0.3, "terracotta", true, 10);
-            statue(k, 0.1, -0.9, 1.4, 100, 0.36, "oxidized_copper", false, 80);
-            for (int j = 0; j < 9; j++) k.show(-0.7 + j * 37 % 11 * 0.13, -0.85, 1.5 + j * 23 % 7 * 0.15, "gold_nugget", j * 50, 90, 0, 0.34);
         });
     }
 }

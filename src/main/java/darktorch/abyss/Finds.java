@@ -56,7 +56,7 @@ public final class Finds {
             {"gevurah", "arch waymark rest fallen_pillar 11"},
             {"tiferet_open_floor", "no_face mallet mosaic 7 feet turned_away gold_vein 7 drum_table true_sundial staff_and_shell fools_gold statues_lantern level_scales"},
             {"tiferet_lit_country", "hung_bow red_stew goat_glove one_stump 11 antlers swing 7 wreath peeled_rods stone_pillow snare hounds_collar tree_door 7"},
-            {"tiferet_black_country", "twelve_stones one_sandal ferry_rope 8 struggle 7 torn_coat laid_ladder 7 stopped_well stones_end 8 fish_trap face_to_face limping_trail 8 buried_gods"},
+            {"tiferet_black_country", "twelve_stones one_sandal ferry_rope 8 struggle 7 torn_coat laid_ladder stopped_well stones_end 8 fish_trap face_to_face limping_trail 8 buried_gods"},
             {"tiferet", "arch waymark rest fallen_pillar 11"},
             {"netzach_garden", "ivy_sundial nest_hands split_bench no_wall_gate 7 grown_barrow potted_helmet skull_rose birdbath shaggy_topiary 7 laid_tools"},
             {"netzach_vintage", "split_cask broken_cart cup_wall crowned_scarecrow spilled_amphora one_place 7 treaders_boots dance_ring 9 pan_pipes stone_reveller last_bunch"},
