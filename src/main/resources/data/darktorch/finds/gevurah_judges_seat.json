@@ -1,0 +1,20 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.61,
+    0
+  ],
+  "do": [
+    ["set", 0, 0, 0, "wrath_grit"],
+    ["set", 0, 0, 1, "slag"],
+    ["set", -1, 0, 0, "cinders"],
+    ["set", 1, 0, -1, "cracked_wrathstone"],
+    ["set", 0, 1, 0, "dark_oak_stairs[facing=north]"],
+    ["set", 0, 2, 0, "spruce_trapdoor[open=true,facing=south]"],
+    ["loose", 0, 1.56, 0.244, "emberwood_planks", 0, 0, 0, 0.86, 0.12, 0.47],
+    ["loose", -0.035, 1.676, 0.285, "stripped_dark_oak_wood", -26.0296, 0, 0, 0.4965, 0.066, 0.066],
+    ["loose", 0.16, 1.701, 0.18, "stripped_spruce_wood", -31, 0, 0, 0.16, 0.16, 0.329],
+    ["loose", 0.16, 1.701, 0.18, "stripped_dark_oak_wood", -31, 0, 0, 0.169, 0.173, 0.089]
+  ]
+}
