@@ -134,5 +134,5 @@ def followed_steps():
 if __name__ == '__main__':
     reading_glass()
     wheel_mite()
-    moon_fragment()
+    # moon_fragment() is Astra's now (PR 271): don't draw over it.
     followed_steps()
