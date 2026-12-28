@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -25,7 +26,11 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -45,16 +50,19 @@ import org.jspecify.annotations.Nullable;
 /**
  * A quarter of a broken wheel, with an eye in it. It never hurts anyone. Look at a door, a chest, a lectern or a creature for two seconds and
  * it rolls over and sits in front of it, and there's no moving it; so look at the wrong one, and use the right one with a glance. Fooled
- * three times by somebody, it gives them up for a day.
+ * three times by somebody, it gives them up for a day; and the first time that ever happens to them, it shrinks down into the Hindering Step,
+ * which is theirs.
  *
  * <p>It has the shape of a fight and none of the rest: no bar, no health, and nobody ever joins it.
  */
 public class Hinderer extends Fight<Hinderer.Act> {
     public enum Act { ROCKS, ROLLS, SETTLES, SITS, LEANS, SHUTS, LEAVES }
 
-    public static final int STARE = 40, GLANCE = 10, SETTLE = 12, LEAN = 14, STAYS = 160, FOOLED = 200, SHUT = 40, LIDS = 3;
+    public static final int STARE = 40, GLANCE = 10, SETTLE = 12, LEAN = 14, STAYS = 160, FOOLED = 200, SHUT = 40, SHRINK = 30, LIDS = 3;
     private static final double SEES = 24, WALL = 3;
-    private static final String DONE = "darktorch_hinderer_done";
+    private static final String DONE = "darktorch_hinderer_done", STEP = "hindering_step";
+    /** What it turns into for the tests, while there's no relic of that name. */
+    public @Nullable Item stands;
     private static final EntityDataAccessor<Integer> EYE_ON = SynchedEntityData.defineId(Hinderer.class, EntityDataSerializers.INT), TAKEN = SynchedEntityData.defineId(Hinderer.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> EYE_AT = SynchedEntityData.defineId(Hinderer.class, EntityDataSerializers.BLOCK_POS);
 
@@ -76,6 +84,8 @@ public class Hinderer extends Fight<Hinderer.Act> {
     /** Who brought it there, and how long ago it settled. */
     private @Nullable UUID by;
     private int settled, stays, nobody, stuck;
+    /** Whoever it's about to belong to. */
+    private @Nullable UUID wins;
     private Vec3 goal = Vec3.ZERO, faces = Vec3.ZERO;
     private final ArrayDeque<Vec3> road = new ArrayDeque<>();
 
@@ -240,7 +250,8 @@ public class Hinderer extends Fight<Hinderer.Act> {
             }
             case SHUTS -> {
                 stand();
-                if (since < SHUT || stoodOn(level)) return;
+                if (since < SHUT || wins == null && stoodOn(level)) return;
+                if (wins != null && shrinks(level)) return;
                 ServerPlayer p = by == null ? null : (ServerPlayer) level.getPlayerByUUID(by);
                 Vec3 from = p == null ? position().subtract(way()) : p.position();
                 sits = null;
@@ -249,6 +260,36 @@ public class Hinderer extends Fight<Hinderer.Act> {
                 act(Act.LEAVES);
             }
         }
+    }
+
+    private @Nullable Item prize() {
+        return stands != null ? stands : BuiltInRegistries.ITEM.getOptional(darktorch.DarkTorchMod.id(STEP)).orElse(null);
+    }
+
+    /** Down to nothing, and what's left is for them alone. Returns false if they've gone, and it only leaves. */
+    private boolean shrinks(ServerLevel level) {
+        Item prize = prize();
+        if (prize == null || !(level.getPlayerByUUID(wins) instanceof ServerPlayer p)) {
+            wins = null;
+            getAttribute(Attributes.SCALE).setBaseValue(1);
+            return false;
+        }
+        int into = since - SHUT;
+        if (into % 6 == 0) sound(SoundEvents.CHAIN_STEP, 1.2f, 0.6f + into * 0.04f);
+        getAttribute(Attributes.SCALE).setBaseValue(Math.max(0.12, 1 - into / (double) SHRINK));
+        if (into < SHRINK) return true;
+        if (OncePerPlayer.gives(p, STEP)) {
+            ItemEntity it = new ItemEntity(level, getX(), getY() + 0.1, getZ(), new ItemStack(prize), 0, 0, 0);
+            it.setTarget(wins);
+            it.setUnlimitedLifetime();
+            it.setPickUpDelay(20);
+            level.addFreshEntity(it);
+        }
+        sound(SoundEvents.CHAIN_PLACE, 1.2f, 1.9f);
+        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 1.4f);
+        away(level);
+        discard();
+        return true;
     }
 
     private boolean stoodOn(ServerLevel level) {
@@ -441,6 +482,7 @@ public class Hinderer extends Fight<Hinderer.Act> {
         p.getPersistentData().putLong(DONE, p.level().getGameTime() + 24_000);
         p.sendOverlayMessage(Component.translatable("message.darktorch.hinderer.done"));
         net.minecraft.world.entity.ExperienceOrb.award(p.level(), p.position(), ticks("experience", 30));
+        wins = prize() != null && !OncePerPlayer.had(p, STEP) ? p.getUUID() : null;
         act(Act.SHUTS);
     }
 

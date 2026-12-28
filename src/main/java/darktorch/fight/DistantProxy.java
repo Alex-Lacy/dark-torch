@@ -27,9 +27,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.item.BlockItem;
@@ -47,16 +50,18 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What was in the Astrologer (bosses/chokmah-astrologer-story-and-star.md): the size and shape of a player, and the heaviest thing in the
- * Abyss. Blades ring off it. It's fed instead: a lit star that's struck out of its orbit falls into it, and it can't bear many. It's the
- * second half of his fight, so his body holds its place, and puts everything back if everybody goes.
+ * Abyss. It shines, and blades ring off it, and whatever's loose or in the air goes into it. It's fed instead: a lit star that's struck out of
+ * its orbit falls into it, its light goes out, and it can be hurt; and when that comes back it sets alight everything it can see. It's the second
+ * half of his fight, so his body holds its place, and puts everything back if everybody goes.
  */
 public class DistantProxy extends Fight<DistantProxy.Act> {
     public enum Act { STANDS, RISES, WALKS, GATHERS, TIDE, EBB, THROWS, LOBS, HANDS, STAMPS, HUNGERS, LADEN, KNEELS, FOLDS }
 
-    public static final int RISE = 90, LEANS = 60, TIDE = 110, EBB = 40, HOLDS = 12, THROW = 36, LOB = 26, SWEEP = 30, ROUND = 160, STAMP = 30, EATS = 30, FOLD = 40, NOTHING = 60, GONE = 84;
+    public static final int RISE = 90, LEANS = 60, TIDE = 110, EBB = 40, HOLDS = 12, THROW = 36, LOB = 26, SWEEP = 30, ROUND = 160, STAMP = 30, EATS = 30, FOLD = 40, NOTHING = 60, GONE = 84, GUTTERS = 10, KINDLES = 40;
     private static final double WIDE = 16.5, CHART = 13.5, LEVEL = 1.4, LOW = 0.35;
 
-    private static final EntityDataAccessor<Float> OUT = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), PULL = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), CRACKED = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> OUT = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), PULL = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), CRACKED = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT), SHINE = SynchedEntityData.defineId(DistantProxy.class, EntityDataSerializers.FLOAT);
+    private static final String DIED = "darktorch_died_with";
 
     /** Where one of his stars is now: going round it, on its way into it, in its hand, thrown, or lying where it broke. */
     private enum Way { ROUND, FALLS, HELD, FLIES, LIES, EATEN }
@@ -90,10 +95,14 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private final Prop[] houses = new Prop[12];
     private @Nullable Prop studs, cup, level, low, wave;
     private final Map<BlockPos, BlockState> sunk = new HashMap<>();
+    /** The tiles it has torn out for good, or until it's over, and what's on its way through the air. */
+    private final Map<BlockPos, BlockState> torn = new HashMap<>();
+    private final List<Prop> rubble = new ArrayList<>();
+    /** What it gives back at the end: what somebody dropped by dying, and what there's only one of. */
     private final List<ItemStack> took = new ArrayList<>();
     private final Map<UUID, Integer> touched = new HashMap<>();
     private @Nullable Act last;
-    private int watched, restUntil, tideRest, hungerRest, dark, moves, moved, sunkUntil, spin = 1, snaps, eatRest, running;
+    private int watched, restUntil, tideRest, hungerRest, dark, moves, moved, sunkUntil, spin = 1, snaps, flared, running;
     private boolean tided, swallowed, snapped, taught;
     private double blown;
     private Vec3 aim = Vec3.ZERO;
@@ -105,7 +114,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(OUT, 1f).define(PULL, 0f).define(CRACKED, 0f);
+        builder.define(OUT, 1f).define(PULL, 0f).define(CRACKED, 0f).define(SHINE, 0f);
     }
 
     /** How far out of him it is, from 0 to 1. */
@@ -121,6 +130,11 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     /** How far its crust has gone, from 0 to 1: more with every star it has had. */
     public float cracked() {
         return entityData.get(CRACKED);
+    }
+
+    /** How bright it is, from 0 to 1, and up to 2 while it flares. It's only out while it can't bear what it has had. */
+    public float shine() {
+        return entityData.get(SHINE);
     }
 
     /** It climbs out of him, with everybody he was fighting and all of his sky. */
@@ -206,6 +220,10 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
         if (act() == Act.RISES || act() == Act.KNEELS || act() == Act.FOLDS) return false;
+        if (source.getDirectEntity() instanceof Projectile a) {
+            swallows(level, a);
+            return false;
+        }
         ServerPlayer by = source.getEntity() instanceof ServerPlayer p ? p : null;
         boolean struck = by != null && source.getDirectEntity() == by;
         ItemStack with = struck ? by.getMainHandItem() : ItemStack.EMPTY;
@@ -482,10 +500,12 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         sky(level);
         Light light = brightest(level);
         dark = light == null ? dark + 1 : 0;
+        arrives();
         if (!sunk.isEmpty() && tickCount >= sunkUntil) mends(level);
         bends(level);
         douses(level);
-        snatches(level);
+        pulls(level);
+        shines(level);
         if (left() <= floor() + 0.001f && act() != Act.KNEELS && act() != Act.FOLDS && act() != Act.RISES) {
             drops(level);
             act(Act.KNEELS);
@@ -510,7 +530,10 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             case LADEN -> {
                 stand();
                 if (since % 20 == 1) sound(SoundEvents.WARDEN_HEARTBEAT, 2, 0.5f);
+                // Its light's coming back, and there's time to get behind something.
+                if (since == ticks("laden", 120) - KINDLES) sound(SoundEvents.BEACON_ACTIVATE, 4, 1.4f);
                 if (since < ticks("laden", 120)) return;
+                flares(level);
                 restUntil = tickCount + ticks("rests", 200);
                 rests(16);
             }
@@ -632,7 +655,122 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             sound(SoundEvents.WARDEN_HEARTBEAT, 4, 0.5f);
             Blows.ripple(level, position(), 9, 0.5);
         }
-        if (since >= RISE) rests(10);
+        if (since < RISE) return;
+        flares(level);
+        rests(10);
+    }
+
+    // ---- Its light ----
+
+    private void shines(ServerLevel level) {
+        double to = switch (act()) {
+            case RISES -> out();
+            case LADEN -> Math.max(1 - since / (double) GUTTERS, 1 - (ticks("laden", 120) - since) / (double) KINDLES);
+            case KNEELS -> 0.25;
+            case FOLDS -> 0;
+            default -> 1;
+        };
+        float now = shine() + (float) Mth.clamp(Math.clamp(to, 0, 1) - shine(), -0.1, 0.1);
+        if (now != shine()) entityData.set(SHINE, now);
+        int every = ticks("flare_every", 0);
+        if (every > 0 && shine() == 1 && act() != Act.RISES && tickCount - flared >= every) flares(level);
+    }
+
+    /** Whatever it can see in the hall is set alight. The arcs throw shadows, and whoever's in one isn't. */
+    private void flares(ServerLevel level) {
+        flared = tickCount;
+        // Brighter than it ever is otherwise, for half a second.
+        entityData.set(SHINE, 2f);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(home.add(0, 7, 0), 36, 20, 36), this::in)) {
+            if (e == this || e == body || e instanceof Fight<?> || e instanceof Player p && !Blows.fair(p) || covered(e.position())) continue;
+            e.igniteForSeconds((float) number("flare", 5));
+        }
+        sound(SoundEvents.FIRECHARGE_USE, 4, 0.5f);
+        sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 4, 1.6f);
+        Blows.ripple(level, position(), 14, 0.3);
+        for (int k = 0; k < 60; k++) {
+            double g = k * Math.PI / 30;
+            level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1, getZ(), 0, Math.cos(g), 0.02, Math.sin(g), 0.9);
+        }
+    }
+
+    // ---- What goes into it ----
+
+    /** Whatever lies about goes to it, all the time, and it's gone. */
+    private void pulls(ServerLevel level) {
+        if (act() == Act.RISES || act() == Act.KNEELS || act() == Act.FOLDS) return;
+        boolean tide = act() == Act.TIDE && since < TIDE;
+        double fast = tide ? since < LEANS ? 0.08 : 0.24 : number("pull", 0.06);
+        for (ItemEntity i : loose(level)) {
+            draws(i, fast);
+            if (i.position().subtract(position()).horizontalDistance() < (tide ? 1.5 : 0.9)) swallows(level, i);
+        }
+    }
+
+    private void swallows(ServerLevel level, ItemEntity i) {
+        if (i.isRemoved()) return;
+        ItemStack s = i.getItem();
+        if (i.getPersistentData().getBooleanOr(DIED, false) || s.getItem() instanceof darktorch.relic.RelicItem r && r.unique) took.add(s.copy());
+        i.discard();
+        swallowed = true;
+        sound(SoundEvents.ITEM_PICKUP, 0.8f, 0.4f);
+        level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 3, 0.1, 0.2, 0.1, 0.03);
+    }
+
+    /** Nothing that's shot at it, or past it, comes out the other side. Only a trident's kept for whoever threw it. */
+    private void swallows(ServerLevel level, Projectile a) {
+        if (a.isRemoved()) return;
+        if (a instanceof ThrownTrident t && t.pickup == AbstractArrow.Pickup.ALLOWED) took.add(t.getPickupItemStackOrigin().copy());
+        a.discard();
+        sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.2f, 0.5f);
+        level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 3, 0.1, 0.2, 0.1, 0.03);
+    }
+
+    /** What somebody has by them when they die isn't lost to it. */
+    static void register(net.neoforged.bus.api.IEventBus bus) {
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            for (Fight<?> f : new ArrayList<>(Arena.ABOUT)) if (f instanceof DistantProxy d && !d.isRemoved() && d.level() == p.level() && d.home != null && d.in(p)) for (ItemEntity i : e.getDrops()) i.getPersistentData().putBoolean(DIED, true);
+        });
+    }
+
+    /** One tile of the chart, and a piece of the dome. The one leaves a hole a block deep. */
+    private void tears(ServerLevel level) {
+        BlockPos o = BlockPos.containing(home);
+        for (int k = 0; k < 12; k++) {
+            double g = random.nextDouble() * Math.PI * 2, r = 5 + random.nextDouble() * 10;
+            BlockPos p = o.offset((int) Math.round(Math.cos(g) * r), -1, (int) Math.round(Math.sin(g) * r));
+            BlockState s = level.getBlockState(p);
+            if (torn.size() >= ticks("torn_most", 40) || !tile(level, p, s) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(p.above()).inflate(0.3, 0, 0.3)).isEmpty()) continue;
+            torn.put(p, s);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.playSound(null, p, SoundEvents.DEEPSLATE_TILES_BREAK, SoundSource.HOSTILE, 2, 0.6f);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 8, 0.4, 0.1, 0.4, 0.1);
+            comes(level, Vec3.atBottomCenterOf(p), 1.2);
+            break;
+        }
+        double g = random.nextDouble() * Math.PI * 2, r = 4 + random.nextDouble() * 9;
+        comes(level, home.add(Math.cos(g) * r, Astrologer.dome(r) - 2, Math.sin(g) * r), 0);
+    }
+
+    /** Only the chart itself, and nothing that something else is standing on. */
+    private static boolean tile(ServerLevel level, BlockPos p, BlockState s) {
+        return !s.isAir() && s.isCollisionShapeFullBlock(level, p) && level.getBlockState(p.above()).isAir() && level.getBlockState(p.below()).isCollisionShapeFullBlock(level, p.below());
+    }
+
+    private void comes(ServerLevel level, Vec3 from, double arc) {
+        Prop p = Prop.put(level, this, "rubble", from, random.nextInt(360), 0.05, 0.05).state(random.nextInt(3));
+        p.fly(position().add(0, 0.7, 0), 16, arc);
+        rubble.add(p);
+    }
+
+    private void arrives() {
+        rubble.removeIf(p -> {
+            if (!p.isRemoved() && p.flying()) return false;
+            p.discard();
+            swallowed = true;
+            return true;
+        });
     }
 
     private void walks(ServerLevel level, @Nullable Light light) {
@@ -667,7 +805,6 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         }
         if (since < LEANS) {
             if (since % 12 == 0) sound(SoundEvents.DEEPSLATE_PLACE, 2, 0.5f + since * 0.004f);
-            for (ItemEntity i : loose(level)) draws(i, 0.03);
             return;
         }
         if (since == LEANS) {
@@ -676,14 +813,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         }
         if (since < TIDE) {
             if (since % 8 == 0) sound(SoundEvents.WARDEN_HEARTBEAT, 3, 0.6f);
-            for (ItemEntity i : loose(level)) {
-                draws(i, 0.24);
-                if (i.position().subtract(position()).horizontalDistance() < 1.5) {
-                    took.add(i.getItem().copy());
-                    i.discard();
-                    swallowed = true;
-                }
-            }
+            if (since % 5 == 0 && since < TIDE - 16) tears(level);
             if (body != null && body.slides(position(), 0.2)) swallowed = true;
             for (ServerPlayer p : level.players()) if (Blows.fair(p) && in(p)) {
                 Entity e = p.getRootVehicle();
@@ -724,7 +854,13 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         if (since < EBB) return;
         if (since == EBB) {
             swallowed = false;
-            spits(level, 0.5);
+            // Only what it tore up. It keeps what was theirs.
+            for (int k = 0; k < 14; k++) {
+                double g = (k + random.nextDouble()) * Math.PI / 7;
+                Prop p = Prop.put(level, this, "rubble", position().add(0, 0.7, 0), random.nextInt(360), 0.05, 0.05).state(random.nextInt(3));
+                p.fly(home.add(Math.cos(g) * 15, 0, Math.sin(g) * 15), 24, 2);
+                rubble.add(p);
+            }
             sound(SoundEvents.WARDEN_SONIC_BOOM, 2, 0.6f);
             Blows.ripple(level, position(), 16, 0.9);
             // It runs along the floor, no higher than they can jump.
@@ -740,11 +876,11 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         if (since >= EBB + 30) rests(24);
     }
 
-    /** Everything it took, back out. Nobody loses anything to it for good. */
+    /** What it kept for somebody, back out. */
     private void spits(ServerLevel level, double fast) {
         for (ItemStack s : took) {
             double g = random.nextDouble() * Math.PI * 2;
-            ItemEntity i = new ItemEntity(level, getX(), getY() + 1, getZ(), s, Math.cos(g) * fast, 0.3, Math.sin(g) * fast);
+            ItemEntity i = new ItemEntity(level, getX() + Math.cos(g) * 1.2, getY() + 1, getZ() + Math.sin(g) * 1.2, s, Math.cos(g) * fast, 0.3, Math.sin(g) * fast);
             i.setPickUpDelay(10);
             i.setExtendedLifetime();
             level.addFreshEntity(i);
@@ -752,33 +888,18 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         took.clear();
     }
 
-    /** Whatever's in the air near it goes a little its way, and a pearl goes all of it. */
+    /** Whatever's in the air near it goes its way, and in. One that meets a star first has struck the star. */
     private void bends(ServerLevel level) {
         for (Projectile a : level.getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(9, 7, 9))) {
             Vec3 to = getBoundingBox().getCenter().subtract(a.position());
+            if (to.length() < 1.6 && act() != Act.RISES && act() != Act.FOLDS) {
+                swallows(level, a);
+                continue;
+            }
             if (a.onGround() || a.getDeltaMovement().lengthSqr() < 0.01 || a instanceof AbstractThrownPotion || to.length() < 1) continue;
             boolean pearl = a instanceof ThrownEnderpearl;
             a.setDeltaMovement(a.getDeltaMovement().scale(pearl ? 0.8 : 1).add(to.normalize().scale(pearl ? 0.3 : 0.5 / Math.max(2, to.length()))));
             a.syncVelocity = true;
-        }
-    }
-
-    /** What's eaten near it slides out of the hand. It's only dropped: the next tide takes it, or they pick it up again. */
-    private void snatches(ServerLevel level) {
-        if (tickCount < eatRest || act() == Act.RISES || act() == Act.LADEN || act() == Act.KNEELS || act() == Act.FOLDS) return;
-        for (ServerPlayer p : fighters(level)) if (p.distanceTo(this) < 4 && p.getTicksUsingItem() > 6 && (eats(p) || p.getUseItem().is(Items.POTION))) {
-            InteractionHand hand = p.getUsedItemHand();
-            ItemStack all = p.getItemInHand(hand).copy();
-            p.stopUsingItem();
-            p.setItemInHand(hand, ItemStack.EMPTY);
-            Vec3 way = position().subtract(p.position()).normalize().scale(0.2);
-            ItemEntity i = new ItemEntity(level, p.getX(), p.getEyeY() - 0.3, p.getZ(), all, way.x, 0.1, way.z);
-            i.setPickUpDelay(30);
-            i.setExtendedLifetime();
-            level.addFreshEntity(i);
-            level.playSound(null, p.blockPosition(), SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.HOSTILE, 1.5f, 0.5f);
-            eatRest = tickCount + 100;
-            return;
         }
     }
 
@@ -974,8 +1095,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             if (r < 4.5 || r > WIDE - 1 || Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(z, x)) - mid)) > 45) continue;
             BlockPos p = o.offset(x, -1, z);
             BlockState s = level.getBlockState(p);
-            // Only the chart itself, and nothing that something else is standing on.
-            if (s.isAir() || !s.isCollisionShapeFullBlock(level, p) || !level.getBlockState(p.above()).isAir() || !level.getBlockState(p.below()).isCollisionShapeFullBlock(level, p.below())) continue;
+            if (!tile(level, p, s)) continue;
             sunk.put(p, s);
             level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             if (random.nextInt(4) == 0) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 6, 0.4, 0.1, 0.4, 0.1);
@@ -985,13 +1105,17 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     private void mends(ServerLevel level) {
         if (sunk.isEmpty()) return;
+        lifts(level, sunk);
+        level.playSound(null, BlockPos.containing(home), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 3, 0.5f);
+    }
+
+    private void lifts(ServerLevel level, Map<BlockPos, BlockState> down) {
         // Whoever's down there comes up with it.
-        for (Entity e : level.getEntitiesOfClass(Entity.class, AABB.ofSize(home, 36, 4, 36), e -> !(e instanceof Prop) && e.getY() < home.y - 0.01 && sunk.containsKey(e.blockPosition())))
+        for (Entity e : level.getEntitiesOfClass(Entity.class, AABB.ofSize(home, 36, 4, 36), e -> !(e instanceof Prop) && e.getY() < home.y - 0.01 && down.containsKey(e.blockPosition())))
             if (e instanceof ServerPlayer p) p.teleportTo(p.getX(), home.y, p.getZ());
             else e.setPos(e.getX(), home.y, e.getZ());
-        sunk.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
-        sunk.clear();
-        level.playSound(null, BlockPos.containing(home), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 3, 0.5f);
+        down.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        down.clear();
     }
 
     // ---- With no light on the chart ----
@@ -1060,7 +1184,11 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 4, 0.5f);
             Blows.ripple(level, position(), 16, 1.2);
             BlockPos at = BlockPos.containing(getX(), home.y - 0.5, getZ());
-            if (body != null) level.setBlock(at, FightMobs.WEIGHTS_END.get().defaultBlockState(), 3);
+            lifts(level, torn);
+            if (body != null) {
+                if (number("hole", 1) > 0) VoidHoleBlock.opens(level, at);
+                else level.setBlock(at, FightMobs.WEIGHTS_END.get().defaultBlockState(), 3);
+            }
             spits(level, 0.2);
         }
         if (since > NOTHING && since < NOTHING + 22) {
@@ -1088,13 +1216,17 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     /** How dark the hall is with it in it: as many blocks less to see by. */
     int gloom() {
-        return act() == Act.FOLDS && since < NOTHING ? Astrologer.STARS : Astrologer.STARS - lit();
+        if (act() == Act.FOLDS && since < NOTHING) return Astrologer.STARS;
+        // The hall goes dim with it.
+        return Math.min(Astrologer.STARS, Astrologer.STARS - lit() + (act() == Act.LADEN ? (int) Math.round((1 - shine()) * number("gutters", 8)) : 0));
     }
 
     @Override
     public void remove(RemovalReason reason) {
         if (level() instanceof ServerLevel level) {
             mends(level);
+            lifts(level, torn);
+            rubble.forEach(Entity::discard);
             spits(level, 0.1);
             for (Star s : stars) s.shown.discard();
             Arrays.stream(houses).filter(h -> h != null).forEach(Entity::discard);
@@ -1122,6 +1254,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
                 int n = 0;
                 for (Star s : stars) if (s != kept && n++ < 9) s.dark = true;
             }
+            case "FLARE" -> flares(level);
             case "LURCH" -> {
                 does("HANDS");
                 snapped = true;

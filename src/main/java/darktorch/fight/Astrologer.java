@@ -1160,8 +1160,9 @@ public class Astrologer extends Fight<Astrologer.Act> {
 
     /** It's over, both halves of it. */
     void over(ServerLevel level) {
-        BlockPos hole = BlockPos.containing(heir == null ? home : heir.position());
-        spills(level, "chokmah_observatory", Vec3.atBottomCenterOf(hole).add(0, 0.8, 0), 2);
+        // To the side of the hole, or it would go straight down it.
+        BlockPos hole = BlockPos.containing(heir == null ? home : new Vec3(heir.getX(), home.y - 0.5, heir.getZ()));
+        spills(level, "chokmah_observatory", VoidHoleBlock.beside(level, hole).add(0, 0.8, 0), 2);
         heir = null;
         beaten(level);
         discard();

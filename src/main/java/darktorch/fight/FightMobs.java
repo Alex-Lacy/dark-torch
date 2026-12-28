@@ -51,6 +51,8 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<DistantProxy>> DISTANT_PROXY = eggless("distant_proxy", DistantProxy::new, 0.6f, 1.8f);
     /** Where it went: a hole in the chart a hand wide, that goes down for ever. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> WEIGHTS_END = AbyssBlocks.bare("weights_end", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().noOcclusion().sound(net.minecraft.world.level.block.SoundType.DEEPSLATE_TILES));
+    /** The same a block wide, and it can be fallen into. Which of the two it leaves is up to "hole" in its numbers. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<VoidHoleBlock> VOID_HOLE = AbyssBlocks.bare("void_hole", VoidHoleBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().noCollision().noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).sound(net.minecraft.world.level.block.SoundType.DEEPSLATE_TILES));
     public static final DeferredHolder<EntityType<?>, EntityType<GreatBeetle>> GREAT_BEETLE = boss("great_beetle", GreatBeetle::new, 4.4f, 3.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<FeltDark>> FELT_DARK = boss("felt_dark", FeltDark::new, 2.6f, 3.9f);
     public static final DeferredHolder<EntityType<?>, EntityType<Coverer>> COVERER = boss("coverer", Coverer::new, 1.6f, 3.2f);

@@ -13,7 +13,7 @@ final class ProxyBody {
     /** Its look has to be known of before the game asks what shapes there are. */
     static void load() {}
 
-    private static final String GLOW = "white_concrete";
+    private static final String GLOW = "white_concrete", TILE = "darktorch:abyss/polished_sagestone", STONE = "darktorch:abyss/sagestone";
 
     static final Played.Look<DistantProxy> LOOK = new Played.Look<DistantProxy>("chokmah/distant_proxy", DistantProxyModel::createBodyLayer).sized(0.9375, 0.5)
             .stands(DistantProxyAnimations.STANDS, DistantProxyAnimations.WALKS, 1).strides(2.56)
@@ -35,6 +35,12 @@ final class ProxyBody {
         if (s.kind.equals("star")) {
             // They go by at arm's length here, so they're smaller, and there's no haze round them to hide it behind.
             AstrologerBody.star(r, s, 0.7f);
+            return;
+        }
+        if (s.kind.equals("rubble")) {
+            // A tile of the chart, or a lump of the dome.
+            double w = 0.9 - s.state * 0.2;
+            r.push().move(0, 0.4, 0).turn(s.age * 13 + s.yaw).nod(s.age * 19).round(s.state == 0 ? TILE : STONE, w, s.state == 0 ? 0.5 : w, w).pop();
             return;
         }
         if (s.kind.equals("wave")) {
