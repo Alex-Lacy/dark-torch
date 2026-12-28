@@ -89,6 +89,7 @@ public class Executioner extends Monster {
     /** Only for how he looks, on the client. */
     private int shown, lastAction, swung;
     private float lastAge;
+    private boolean doubled;
     private long nextAttack;
     private boolean judging;
     /** The attack the blood on the blade is for. */
@@ -141,6 +142,8 @@ public class Executioner extends Monster {
     public float lastActionAge() { return lastAge; }
     /** What the blow was that he is following through. */
     public int swung() { return swung; }
+    /** For the client: the axe sticks from the second blow of a double, not from a single chop. */
+    public boolean doubled() { return doubled; }
     public List<Line> lines() { return List.copyOf(lines); }
     public int grooves() { return groove.size(); }
     @Nullable public Shackles shackles() { return shackles; }
@@ -166,6 +169,7 @@ public class Executioner extends Monster {
         lastAge = tickCount - actionStart;
         shown = action();
         if (shown != SWUNG && shown != WALK) swung = shown;
+        if (shown == STUCK) doubled = lastAction == REDOUBLE;
         actionStart = tickCount;
     }
 

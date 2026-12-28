@@ -132,9 +132,9 @@ public final class BailiffClient {
     /** His movements, blended one into the next. */
     static final class Moves extends BailiffModel {
         /** Ticks: a blend; how long he takes to get up from the stake; and one stride's worth of his walk, for the ground he covers. */
-        private static final float BLEND = 3, RISE = 6, STRIDE = 1.67f;
+        private static final float BLEND = 3, RISE = 6, HAULED = 26 - Bailiff.HAUL_WARN, STRIDE = 1.67f;
         private final ModelPart root, tether, mask, post;
-        private final KeyframeAnimation idle, walk, hurl, drag, stake, cudgel, flinch, death;
+        private final KeyframeAnimation idle, walk, hurl, drag, haul, stake, cudgel, flinch, death;
 
         Moves(ModelPart root) {
             super(root);
@@ -147,6 +147,7 @@ public final class BailiffClient {
             walk = BailiffAnimations.WALK.bake(root);
             hurl = BailiffAnimations.THROW.bake(root);
             drag = BailiffAnimations.DRAG.bake(root);
+            haul = BailiffAnimations.HAUL.bake(root);
             stake = BailiffAnimations.STAKE.bake(root);
             cudgel = BailiffAnimations.CUDGEL.bake(root);
             flinch = BailiffAnimations.FLINCH.bake(root);
@@ -164,11 +165,13 @@ public final class BailiffClient {
             OfficerState s = (OfficerState) state;
             int now = s.action, last = s.last;
             float age = s.age, lastAge = s.lastAge + s.age;
-            if (now == Bailiff.WALK && last == Bailiff.KNEELING) {
-                if (age < RISE) {
+            // He gets up from the stake, and lets the chain go after a haul, before he walks again.
+            float ends = last == Bailiff.KNEELING ? RISE : last == Bailiff.HAULING ? HAULED : 0;
+            if (now == Bailiff.WALK && ends > 0) {
+                if (age < ends) {
                     now = last;
                     age = lastAge;
-                } else age -= RISE;
+                } else age -= ends;
             }
             // The throw is one movement from the whirl to the reach after it, and so is the blow of the cudgel.
             float in = Mth.clamp(s.dying / BLEND, 0, 1), k = now == last || last == Bailiff.WHIRLING && now == Bailiff.THROWN || last == Bailiff.HALTING && now == Bailiff.SWINGING ? 1 : Mth.clamp(age / BLEND, 0, 1);
@@ -190,8 +193,7 @@ public final class BailiffClient {
                 case Bailiff.WHIRLING -> at(hurl, age, weight);
                 case Bailiff.THROWN -> at(hurl, age + Bailiff.WHIRL, weight);
                 case Bailiff.DRAGGING -> at(drag, s.ageInTicks, weight);
-                // The haul borrows the drag's two-handed pull for now (Art: side-on, the chain wrapped once round his forearm).
-                case Bailiff.HAULING -> at(drag, s.ageInTicks, weight);
+                case Bailiff.HAULING -> at(haul, age, weight);
                 case Bailiff.KNEELING -> at(stake, age, weight);
                 case Bailiff.HALTING -> at(cudgel, age, weight);
                 case Bailiff.SWINGING -> at(cudgel, age + Bailiff.HALT, weight);

@@ -75,7 +75,7 @@ public final class KingClient {
         private static final float BLEND = 5;
         private final ModelPart storm;
         private final boolean thin;
-        private final KeyframeAnimation sit, rise, idle, walk, sweep, stormy;
+        private final KeyframeAnimation sit, rise, idle, walk, sweep, highSweep, stormy;
         private final KeyframeAnimation reckon, anoint, demand, bow, still, stride, ground, summon, kneel;
 
         Moves(ModelPart root, boolean thin) {
@@ -88,6 +88,7 @@ public final class KingClient {
             walk = bake(root, KingOfTithesAnimations.WALK);
             sweep = bake(root, KingOfTithesAnimations.SWEEP);
             stormy = bake(root, KingOfTithesAnimations.STORM);
+            highSweep = bake(root, KingOfTithesFightAnimations.HIGH_SWEEP);
             reckon = bake(root, KingOfTithesFightAnimations.RECKON);
             anoint = bake(root, KingOfTithesFightAnimations.ANOINT);
             demand = bake(root, KingOfTithesFightAnimations.DEMAND);
@@ -128,8 +129,8 @@ public final class KingClient {
                 case KingOfTithes.GATHER, KingOfTithes.SEATED -> at(sit, s.ageInTicks, weight);
                 case KingOfTithes.RISE -> at(rise, age, weight);
                 case KingOfTithes.WALKING, KingOfTithes.TO_THRONE -> at(walk, s.walkTime, weight);
-                // The high sweep borrows the low one's movement for now (Art: the sceptre level with his crown).
-                case KingOfTithes.SWEEPING, KingOfTithes.HIGH_SWEEP -> at(sweep, age, weight);
+                case KingOfTithes.SWEEPING -> at(sweep, age, weight);
+                case KingOfTithes.HIGH_SWEEP -> at(highSweep, age, weight);
                 case KingOfTithes.RECKONING -> at(reckon, age, weight);
                 case KingOfTithes.ANOINTING -> at(anoint, age, weight);
                 case KingOfTithes.DEMANDING -> at(demand, age, weight);
