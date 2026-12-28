@@ -251,7 +251,8 @@ final class RelicGameTests {
     }
 
     private static void chance(GameTestHelper helper, ServerPlayer p) {
-        p.getPersistentData().putInt("darktorch_misses_test", 7);
+        while (darktorch.fight.Chance.missed(p, "test") < 7) if (darktorch.fight.Chance.wins(p, "test", 1000)) continue;
+        check(helper, p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getIntOr("darktorch_misses_test", 0) == 7, "the count should be kept with what survives death");
         check(helper, darktorch.fight.Chance.wins(p, "test", 4), "the eighth win in a row without it should give it");
         check(helper, darktorch.fight.Chance.missed(p, "test") == 0, "and start the count again");
         int got = 0;

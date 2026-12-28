@@ -13,9 +13,16 @@ public final class Chance {
         return "darktorch_misses_" + what;
     }
 
+    /** Kept through death, with what the player keeps (as OncePerPlayer is). */
+    private static net.minecraft.nbt.CompoundTag data(ServerPlayer p) {
+        var all = p.getPersistentData();
+        if (!all.contains(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG)) all.put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, new net.minecraft.nbt.CompoundTag());
+        return all.getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+    }
+
     /** Whether this win gives it. */
     public static boolean wins(ServerPlayer p, String what, int oneIn) {
-        var data = p.getPersistentData();
+        var data = data(p);
         int missed = data.getIntOr(key(what), 0);
         if (missed + 1 >= 2 * oneIn || p.getRandom().nextInt(oneIn) == 0) {
             data.remove(key(what));
@@ -26,6 +33,6 @@ public final class Chance {
     }
 
     public static int missed(ServerPlayer p, String what) {
-        return p.getPersistentData().getIntOr(key(what), 0);
+        return data(p).getIntOr(key(what), 0);
     }
 }
