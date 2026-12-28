@@ -174,6 +174,8 @@ final class RelicEvents {
         bus.addListener(UnspentCharge::hurt);
         bus.addListener(UnspentCharge::tick);
         bus.addListener(UnspentCharge::stopping);
+        bus.addListener(FollowedSteps::struck);
+        bus.addListener(FollowedSteps::unslowed);
         bus.addListener(GauntletItem::stopping);
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> MileAMinute.clear());
         bus.addListener(RelicEvents::stopped);
@@ -250,6 +252,7 @@ final class RelicEvents {
         Battery.tick(p);
         MustardSeed.tick(p);
         HinderingStep.tick(p);
+        FollowedSteps.tick(p);
         Scrip.tick(p);
         CarpsTail.tick(p);
         GoldenChain.tick(p);

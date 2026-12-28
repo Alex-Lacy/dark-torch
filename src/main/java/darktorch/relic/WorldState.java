@@ -6,6 +6,7 @@ public final class WorldState {
 
     public static void forget() {
         RedDeath.forgetWorld();
+        FollowedSteps.forgetWorld();
         Sleepwalker.forgetWorld();
         Ouroboros.forgetWorld();
         SecondHand.forgetWorld();
