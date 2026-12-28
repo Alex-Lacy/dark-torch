@@ -147,6 +147,7 @@ final class RelicGameTests {
         add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
         add(event, env, "gauntlet_gives_back_what_was_set_down", RelicGameTests::gauntletGives);
+        add(event, env, "gauntlet_gives_back_once", RelicGameTests::gauntletOnce);
         add(event, env, "charge_and_grim_news_are_kept_with_the_world", RelicGameTests::keptWithTheWorld);
         add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
@@ -266,6 +267,43 @@ final class RelicGameTests {
     }
 
     /** A block set down inside a duel is given back when the ring ends, a relic block too; a shulker box broken inside spills what it held. */
+    /** A bed comes back as one bed, a slab set on a slab as one slab, and a Charge set down and broken again inside drops as it would anywhere. */
+    private static void gauntletOnce(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        BlockPos foot = helper.absolutePos(new BlockPos(0, 1, 0)), head = foot.south(), slab = helper.absolutePos(new BlockPos(2, 1, 0)), charge = helper.absolutePos(new BlockPos(2, 1, 1));
+        var bottom = Blocks.STONE_SLAB.defaultBlockState();
+        level.setBlock(slab, bottom, 3);
+        var duel = darktorch.relic.GauntletItem.challenge(p, z);
+        try {
+            var bed = Blocks.STRAW_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            duel.setDown(foot, Blocks.AIR.defaultBlockState());
+            duel.setDown(head, Blocks.AIR.defaultBlockState());
+            level.setBlock(foot, bed, 18);
+            level.setBlock(head, bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD), 18);
+            duel.setDown(slab, bottom);
+            level.setBlock(slab, bottom.setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE), 3);
+            duel.setDown(charge, Blocks.AIR.defaultBlockState());
+            level.setBlock(charge, Relics.UNSPENT_CHARGE_BLOCK.get().defaultBlockState(), 3);
+            level.destroyBlock(charge, true, p);
+            var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2));
+            check(helper, dropped.stream().anyMatch(i -> i.getItem().is(Relics.UNSPENT_CHARGE.get())), "a Charge set down and broken inside should drop: " + dropped);
+            dropped.forEach(Entity::discard);
+            darktorch.relic.GauntletItem.end(duel);
+            var given = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2));
+            int beds = given.stream().filter(i -> i.getItem().is(net.minecraft.world.item.Items.STRAW_BED)).mapToInt(i -> i.getItem().getCount()).sum();
+            int slabs = given.stream().filter(i -> i.getItem().is(net.minecraft.world.item.Items.STONE_SLAB)).mapToInt(i -> i.getItem().getCount()).sum();
+            check(helper, beds == 1 && level.getBlockState(foot).isAir() && level.getBlockState(head).isAir(), "one bed given back, not " + beds);
+            check(helper, slabs == 1 && level.getBlockState(slab).equals(bottom), "one slab given back and the old one put back, not " + slabs);
+            check(helper, given.stream().noneMatch(i -> i.getItem().is(Relics.UNSPENT_CHARGE.get())), "and no second Charge: " + given);
+        } finally {
+            if (duel.on()) darktorch.relic.GauntletItem.end(duel);
+            for (BlockPos at : List.of(head, foot, slab, charge)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+            for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2))) i.discard();
+            z.discard();
+        }
+    }
+
     private static void gauntletGives(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
