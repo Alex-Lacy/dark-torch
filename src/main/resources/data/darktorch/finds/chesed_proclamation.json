@@ -1,0 +1,26 @@
+{
+  "size": 3,
+  "look": [0, 2.22, 0],
+  "do": [
+    ["set", -1, 0, 0, "dark_loam"],
+    ["set", 0, 0, 0, "dark_loam"],
+    ["set", 1, 0, 1, "dark_loam"],
+    ["set", -1, 1, 0, "mercywood_fence"],
+    ["set", -1, 2, 0, "mercywood_fence"],
+    ["set", 1, 1, 0, "mercywood_fence"],
+    ["set", 1, 2, 0, "mercywood_fence"],
+    ["loose", 0, 2.342, 0, "stripped_spruce_wood", 0, 0, 0, 2.21, 1.14, 0.139],
+    ["loose", 0, 1.791, 0, "stripped_dark_oak_wood", 0, 0, 0, 2.483, 0.131, 0.268],
+    ["loose", 0, 2.914, 0, "stripped_dark_oak_wood", 0, 0, 0, 2.483, 0.131, 0.268],
+    ["loose", -0.52, 2.44, 0.089, "mushroom_stem", 0, 0, 8, 0.48, 0.56, 0.028],
+    ["loose", -0.52, 2.6304, 0.118, "polished_deepslate", 0, 0, 0, 0.049, 0.049, 0.025],
+    ["loose", 0.11, 2.55, 0.089, "mushroom_stem", 0, 0, -4, 0.42, 0.298, 0.028],
+    ["loose", 0.11, 2.65132, 0.118, "polished_deepslate", 0, 0, 0, 0.049, 0.049, 0.025],
+    ["loose", 0.574, 2.306, 0.089, "mushroom_stem", 0, 0, -9, 0.293, 0.66, 0.028],
+    ["loose", 0.574, 2.5304, 0.118, "polished_deepslate", 0, 0, 0, 0.049, 0.049, 0.025],
+    ["loose", -0.268, 2.014, 0.089, "mushroom_stem", 0, 0, 0, 0.289, 0.124, 0.028],
+    ["loose", -0.268, 2.05616, 0.118, "polished_deepslate", 0, 0, 0, 0.049, 0.049, 0.025],
+    ["show", 0.73, 1.024, 0.86, "paper", 31, 90, 0, 0.58],
+    ["set", -1, 1, 1, "dew_moss_carpet"]
+  ]
+}

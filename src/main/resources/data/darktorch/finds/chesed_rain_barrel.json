@@ -1,0 +1,19 @@
+{
+  "size": 3,
+  "look": [0, 1.95, 0],
+  "do": [
+    ["set", 0, 0, 0, "dark_loam"],
+    ["set", 0, 0, 1, "dark_loam"],
+    ["set", -1, 0, 0, "dark_loam"],
+    ["set", 1, 0, -1, "dark_loam"],
+    ["set", 0, 1, 0, "barrel[facing=up,open=true]"],
+    ["set", -1, 1, 0, "mercywood_fence"],
+    ["set", -1, 2, 0, "mercywood_fence"],
+    ["loose", -0.51, 2.98, 0, "stripped_spruce_wood", 0, 0, -9, 1.64, 0.09, 0.42],
+    ["loose", -0.51, 3.08, -0.19, "stripped_spruce_wood", 0, 0, -9, 1.65, 0.13, 0.06],
+    ["loose", -0.51, 3.08, 0.19, "stripped_spruce_wood", 0, 0, -9, 1.65, 0.13, 0.06],
+    ["loose", 0, 1.19, 0.54, "polished_deepslate", 0, 0, 0, 0.14, 0.13, 0.18],
+    ["set", 1, 1, -1, "dew_moss_carpet"],
+    ["show", 0.55, 1.03, 0.94, "bowl", 24, 90, 0, 0.55]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "size": 3,
+  "look": [0, 1.84, 0],
+  "do": [
+    ["set", -1, 0, 0, "dark_loam"],
+    ["set", 0, 0, 0, "dark_loam"],
+    ["set", 1, 0, 0, "dark_loam"],
+    ["set", 0, 0, -1, "dark_loam"],
+    ["set", 0, 0, 1, "dark_loam"],
+    ["set", -1, 1, 0, "spruce_fence"],
+    ["set", 1, 1, 0, "spruce_fence"],
+    ["loose", 0, 1.68, 0, "stripped_oak_wood", 0, 0, 0, 2.324, 0.215, 0.209],
+    ["loose", 0, 2.14, 0, "stripped_oak_wood", 0, 0, 0, 2.324, 0.215, 0.209],
+    ["loose", -0.931, 1.91, 0, "stripped_spruce_wood", 0, 0, 0, 0.454, 0.245, 0.201],
+    ["loose", -0.403, 1.91, 0, "stripped_spruce_wood", 0, 0, 0, 0.313, 0.245, 0.201],
+    ["loose", 0.403, 1.91, 0, "stripped_spruce_wood", 0, 0, 0, 0.313, 0.245, 0.201],
+    ["loose", 0.931, 1.91, 0, "stripped_spruce_wood", 0, 0, 0, 0.454, 0.245, 0.201],
+    ["loose", -0.63, 1.816, 0, "stripped_oak_wood", 0, 0, 0, 0.157, 0.067, 0.196],
+    ["loose", -0.63, 2.004, 0, "stripped_oak_wood", 0, 0, 0, 0.157, 0.067, 0.196],
+    ["loose", 0.63, 1.816, 0, "stripped_oak_wood", 0, 0, 0, 0.157, 0.067, 0.196],
+    ["loose", 0.63, 2.004, 0, "stripped_oak_wood", 0, 0, 0, 0.157, 0.067, 0.196],
+    ["loose", -1, 1.919, 0, "polished_deepslate", 0, 0, 0, 0.13, 0.71, 0.267],
+    ["loose", -1, 1.69, 0.139, "andesite", 0, 0, 0, 0.079, 0.079, 0.038],
+    ["loose", -1, 2.14, 0.139, "andesite", 0, 0, 0, 0.079, 0.079, 0.038],
+    ["loose", 1, 1.919, 0, "polished_deepslate", 0, 0, 0, 0.13, 0.71, 0.267],
+    ["loose", 1, 1.69, 0.139, "andesite", 0, 0, 0, 0.079, 0.079, 0.038],
+    ["loose", 1, 2.14, 0.139, "andesite", 0, 0, 0, 0.079, 0.079, 0.038],
+    ["set", 0, 1, -1, "mercywood_slab"],
+    ["show", -0.82, 1.027, 0.97, "leather_boots", 49, 90, 0, 0.45]
+  ]
+}

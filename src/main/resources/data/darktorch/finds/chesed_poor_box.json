@@ -1,0 +1,23 @@
+{
+  "size": 3,
+  "look": [0, 2.32, 0],
+  "do": [
+    ["set", 0, 1, 0, "mercystone_wall"],
+    ["set", -1, 1, 0, "dew_moss_carpet"],
+    ["set", 0, 0, 0, "gravel"],
+    ["set", 1, 0, 0, "gravel"],
+    ["set", 0, 0, -1, "gravel"],
+    ["loose", 0, 2.29, 0, "stripped_spruce_wood", 0, 0, 0, 0.836, 0.599, 0.65],
+    ["loose", 0, 2.61, 0, "stripped_dark_oak_wood", 0, 0, 0, 0.91, 0.097, 0.697],
+    ["loose", 0, 2.661, 0, "black_wool", 0, 0, 0, 0.34, 0.008, 0.052],
+    ["loose", -0.343, 2.302, 0, "polished_deepslate", 0, 0, 0, 0.066, 0.63, 0.67],
+    ["loose", 0.343, 2.302, 0, "polished_deepslate", 0, 0, 0, 0.066, 0.63, 0.67],
+    ["loose", 0, 2.48, 0.361, "polished_deepslate", 0, 0, 0, 0.09, 0.318, 0.061],
+    ["loose", -0.071, 2.41, 0.403, "iron_block", 0, 0, 0, 0.037, 0.158, 0.034],
+    ["loose", 0.071, 2.41, 0.403, "iron_block", 0, 0, 0, 0.037, 0.158, 0.034],
+    ["loose", 0, 2.49, 0.403, "iron_block", 0, 0, 0, 0.178, 0.038, 0.034],
+    ["loose", 0, 2.307, 0.407, "exposed_copper", 0, 0, 0, 0.237, 0.183, 0.095],
+    ["loose", 0, 2.322, 0.459, "polished_deepslate", 0, 0, 0, 0.044, 0.087, 0.018],
+    ["show", 0.64, 1.022, 0.47, "iron_nugget", 38, 90, 0, 0.32]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "size": 3,
+  "look": [0, 1.61, 0],
+  "ground": "snow_block",
+  "do": [
+    ["set", -1, 1, 0, "mercystone_wall"],
+    ["set", 1, 1, 0, "mercystone_wall"],
+    ["loose", 0, 2.06, 0, "stripped_spruce_wood", 0, 0, 0, 2.43, 0.2, 0.31],
+    ["loose", 0, 1.9, 0, "polished_deepslate", 0, 0, 0, 0.1, 0.3, 0.11],
+    ["loose", 0, 1.72, 0, "exposed_copper", 0, 0, 0, 0.39, 0.21, 0.39],
+    ["loose", 0, 1.54, 0, "exposed_copper", 0, 0, 0, 0.54, 0.19, 0.54],
+    ["loose", 0, 1.41, 0, "exposed_copper", 0, 0, 0, 0.72, 0.105, 0.72],
+    ["loose", 0, 1.31, 0, "polished_deepslate", 0, 0, 0, 0.148, 0.16, 0.14],
+    ["loose", 0, 1.53, 0, "light_blue_stained_glass", 7, 0, 0, 0.87, 1.06, 0.88],
+    ["loose", -0.48, 1.37, 0.13, "ice", 0, 0, 8, 0.3, 0.77, 0.62],
+    ["set", -1, 1, 1, "snow[layers=1]"],
+    ["set", 0, 1, -1, "snow[layers=3]"]
+  ]
+}

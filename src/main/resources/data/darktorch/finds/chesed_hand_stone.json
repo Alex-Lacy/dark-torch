@@ -1,0 +1,20 @@
+{
+  "size": 3,
+  "look": [0, 2.32, 0],
+  "do": [
+    ["set", 0, 0, 0, "gravel"],
+    ["set", -1, 0, 0, "gravel"],
+    ["set", 1, 0, 1, "gravel"],
+    ["set", 0, 1, 0, "mossy_mercystone_bricks"],
+    ["set", 0, 2, 0, "polished_mercystone"],
+    ["set", -1, 1, 0, "mercystone_slab"],
+    ["set", 1, 1, 0, "dew_moss_carpet"],
+    ["loose", 0, 2.31, 0.505, "palace_marble", 0, 0, 0, 0.46, 0.4, 0.048],
+    ["loose", 0, 2.085, 0.505, "palace_marble", 0, 0, 0, 0.28, 0.17, 0.043],
+    ["loose", -0.205, 2.63, 0.505, "palace_marble", 0, 0, 9, 0.097, 0.28, 0.044],
+    ["loose", -0.07, 2.685, 0.505, "palace_marble", 0, 0, 3, 0.097, 0.39, 0.044],
+    ["loose", 0.065, 2.667, 0.505, "palace_marble", 0, 0, -2, 0.097, 0.354, 0.044],
+    ["loose", 0.202, 2.605, 0.505, "palace_marble", 0, 0, -10, 0.097, 0.23, 0.044],
+    ["loose", -0.314, 2.36, 0.502, "palace_marble", 0, 0, 41, 0.121, 0.339, 0.047]
+  ]
+}
