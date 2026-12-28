@@ -1,0 +1,25 @@
+{
+  "size": 3,
+  "look": [
+    0,
+    1.48,
+    0
+  ],
+  "do": [
+    ["set", -2, 0, -2, "basalt"],
+    ["set", -1, 0, -2, "slag"],
+    ["set", -1, 0, -1, "basalt"],
+    ["set", 0, 0, -1, "slag"],
+    ["set", 0, 0, 0, "basalt"],
+    ["set", 1, 0, 0, "slag"],
+    ["set", 1, 0, 1, "basalt"],
+    ["set", 1, 0, 2, "slag"],
+    ["set", 2, 0, 2, "basalt"],
+    ["set", -1, 0, 0, "blackstone"],
+    ["set", 0, 0, 1, "basalt"],
+    ["set", 2, 0, 1, "cracked_wrathstone"],
+    ["loose", 0.1, 1.09, 0, "smooth_basalt", -34, 0, 0, 0.86, 0.26, 1.55],
+    ["loose", 0.48, 1.04, 0.58, "blackstone", -28, 0, 0, 0.57, 0.16, 1.37],
+    ["show", -0.21, 1.56, 0, "iron_sword", 15, 0, 244, 1.4]
+  ]
+}

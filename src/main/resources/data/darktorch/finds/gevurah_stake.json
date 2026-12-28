@@ -1,0 +1,33 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.95,
+    0
+  ],
+  "do": [
+    ["disc", 0, 0, 1.5, 0, "cinders"],
+    ["set", 0, 0, 0, "coal_block"],
+    ["set", -1, 0, 1, "slag"],
+    ["set", 1, 0, -1, "basalt"],
+    ["set", 2, 0, 0, "cinders"],
+    ["set", -1, 0, -2, "cinders"],
+    ["col", 0, 0, 1, 2, "emberwood_fence"],
+    ["loose", 0.86, 1, 0, "gravel", 0, 0, 0, 0.51, 0.08, 0.51],
+    ["loose", 0.67, 1, 0.3868, "light_gray_concrete_powder", 30, 0, 0, 0.4502, 0.14, 0.51],
+    ["loose", 0.4055, 1, 0.7024, "light_gray_concrete_powder", 60, 0, 0, 0.3259, 0.2, 0.51],
+    ["loose", 0, 1, 0.9185, "light_gray_concrete_powder", 90, 0, 0, 0.2513, 0.08, 0.51],
+    ["loose", -0.4711, 1, 0.8159, "gravel", 120, 0, 0, 0.295, 0.14, 0.51],
+    ["loose", -0.7345, 1, 0.424, "light_gray_concrete_powder", 150, 0, 0, 0.4169, 0.2, 0.51],
+    ["loose", -0.7711, 1, 0, "light_gray_concrete_powder", 180, 0, 0, 0.5048, 0.08, 0.51],
+    ["loose", -0.7114, 1, -0.4107, "light_gray_concrete_powder", 210, 0, 0, 0.478, 0.14, 0.51],
+    ["loose", -0.4635, 1, -0.8029, "gravel", 240, 0, 0, 0.3611, 0.2, 0.51],
+    ["loose", 0, 1, -0.9366, "light_gray_concrete_powder", 270, 0, 0, 0.2616, 0.08, 0.51],
+    ["loose", 0.4182, 1, -0.7243, "light_gray_concrete_powder", 300, 0, 0, 0.2709, 0.14, 0.51],
+    ["loose", 0.6669, 1, -0.385, "light_gray_concrete_powder", 330, 0, 0, 0.3806, 0.2, 0.51],
+    ["loose", 0, 1.28, 0, "coal_block", 0, 0, 0, 0.31, 0.56, 0.31],
+    ["loose", 0, 2.58, 0, "netherite_block", 0, 0, 0, 0.3, 0.11, 0.3],
+    ["loose", 0, 2.76, 0, "netherite_block", 0, 0, 0, 0.3, 0.07, 0.3],
+    ["show", 0.55, 1.06, 1.32, "lead", 24, 90, 0, 0.65]
+  ]
+}

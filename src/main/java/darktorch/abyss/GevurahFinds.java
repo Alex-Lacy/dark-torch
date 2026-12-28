@@ -11,14 +11,6 @@ final class GevurahFinds {
 
     private static final String BRICK = "wrathstone_bricks", STONE = "wrathstone", POLISHED = "polished_wrathstone", LOG = "emberwood_log", WOOD = "emberwood_planks", ASHES = "cinders|wrath_grit|cinders";
 
-    /** A sword standing in the ground, as tall as a person. */
-    private static void sword(Kit k, double x, double y, double z, double yaw, double lean, double size, String blade) {
-        double t = Math.toRadians(lean), dx = -Math.sin(t) * Math.cos(Math.toRadians(yaw)), dz = -Math.sin(t) * Math.sin(Math.toRadians(yaw)), dy = Math.cos(t);
-        k.loose(x + dx * size * 0.5, y + dy * size * 0.5, z + dz * size * 0.5, blade, yaw, 0, lean, 0.26 * size / 2, size, 0.06)
-                .loose(x + dx * size, y + dy * size, z + dz * size, "gold_block", yaw, 0, lean, 0.8 * size / 2, 0.12, 0.14)
-                .loose(x + dx * size * 1.18, y + dy * size * 1.18, z + dz * size * 1.18, "brown_wool", yaw, 0, lean, 0.12, size * 0.32, 0.12).loose(x + dx * size * 1.37, y + dy * size * 1.37, z + dz * size * 1.37, "gold_block", yaw, 0, lean, 0.18, 0.18, 0.18);
-    }
-
     static void all() {
         // ---- Cinder ----
         whole("gevurah_brand", k -> {
@@ -28,11 +20,6 @@ final class GevurahFinds {
         whole("gevurah_lava_door", k -> {
             k.ball(0, 3, -3, 7, 8, 4.4, "wrathstone|blackstone|basalt").box(-1, 9, 0, 1, 10, 2, "air").box(-1, 1, -4, 1, 3, 0, "air").box(-1, 0, -4, 1, 0, 1, BRICK).box(-1, 8, 1, 1, 8, 1, "lava").box(-2, 0, 1, 2, 0, 3, "blackstone").box(-1, 0, 2, 1, 0, 2, "lava").box(-1, 1, 1, 1, 7, 1, "lava[level=8]").set(0, 1, -1, "iron_bars").set(1, 2, -4, "shroomlight").chest(0, 1, -4, Direction.SOUTH);
         });
-        whole("gevurah_stake", k -> k.disc(0, 0, 3.6, 0, "blackstone").ring(0, 0, 1.6, 3.4, 1, "pale_ash[layers=2]|pale_ash[layers=3]|cinders").col(0, 0, 1, 5, "stripped_emberwood_log[axis=y]").loose(0, 3, 0, "iron_chain", 0, 0, 90, 1.4, 1.2, 1.4).loose(0.7, 1.12, 0.5, "coal_block", 20, 0, 0, 0.7, 0.2, 0.2).loose(-0.6, 1.12, 0.7, "coal_block", 80, 0, 0, 0.8, 0.2, 0.2));
-        whole("gevurah_caught_ram", k -> {
-            // By its horns. There is nobody here with a knife, and nothing to lay it on.
-            k.ball(0, 1.6, -2, 2.8, 2, 1.8, "nether_brick_fence|crimson_hyphae|air|nether_brick_fence").patch(0, 0, 4, 0, ASHES).mob(0, 1, 1, "darktorch:ash_ram");
-        });
         add("gevurah_charcoal_tree", k -> k.bar(0, 0, 0, 1, 7, 0, 1.2, "coal_block|blackstone|coal_block").bar(1, 7, 0, 5, 12, 2, 0, "coal_block").bar(1, 6, 0, -4, 10, -1, 0, "coal_block").bar(1, 7, 0, 1, 13, -3, 0, "coal_block").bar(5, 12, 2, 7, 13, 1, 0, "coal_block").bar(-4, 10, -1, -5, 13, 0, 0, "coal_block").patch(0, 0, 5, 0, ASHES).set(0, 2, 1, "magma_block").set(1, 5, -1, "magma_block"));
         whole("gevurah_scorched_ring", k -> {
             // Something walked in a circle until it stopped being here.
@@ -40,52 +27,13 @@ final class GevurahFinds {
             for (int j = 0; j < 22; j++) k.loose(Math.cos(j * Math.PI / 11) * (5.4 + j % 2 * 0.8), 1.015, Math.sin(j * Math.PI / 11) * (5.4 + j % 2 * 0.8), "black_concrete", j * 180.0 / 11, 0, 0, 0.3, 0.03, 0.62);
             k.patch(0, 0, 1.4, 0, "magma_block|blackstone");
         });
-        whole("gevurah_melted_pot", k -> k.patch(0, 0, 3.6, 0, "blackstone|magma_block|blackstone").loose(0, 1.16, 0, "black_concrete", 10, 0, 0, 2, 0.32, 1.5).loose(0.2, 1.4, 0.1, "black_concrete", 30, 6, 10, 1.1, 0.7, 1.1).loose(0.22, 1.7, 0.1, "magma_block", 30, 6, 10, 0.8, 0.14, 0.8).loose(-0.9, 1.4, 0.4, "iron_block", 0, 40, 60, 0.1, 0.9, 0.1));
-        whole("gevurah_flow_sword", k -> {
-            k.bar(-7, 0, -4, 0, 0, 0, 2.2, "blackstone|basalt|magma_block").bar(0, 0, 0, 6, 0, 5, 1.7, "blackstone|basalt");
-            sword(k, 0, 1.4, 0, 30, 14, 2.2, "iron_block");
-        });
-        whole("gevurah_shed_skin", k -> {
-            for (int j = 0; j < 12; j++) k.loose(-3 + j * 0.55, 1.18, Math.sin(j * 0.7) * 1.1, j % 3 == 0 ? "orange_stained_glass" : "yellow_stained_glass", -40 * Math.cos(j * 0.7), 0, 0, 0.66, 0.34 - Math.abs(j - 7) * 0.03, 0.8 - Math.abs(j - 7) * 0.09);
-            k.loose(3.7, 1.24, 0.7, "orange_stained_glass", 10, 0, 0, 0.9, 0.44, 0.8).patch(0, 0, 4.4, 0, ASHES);
-        });
-        whole("gevurah_vent_chain", k -> {
-            // Whatever is on the other end is still pulling.
-            k.ring(0, 0, 1.5, 3.2, 1, "blackstone|basalt|").disc(0, 0, 1.45, 0, "air").disc(0, 0, 1.45, -1, "air").disc(0, 0, 1.45, -2, "air").disc(0, 0, 1.45, -3, "air").disc(0, 0, 1.45, -4, "lava").col(0, 0, -3, 4, "iron_chain[axis=y]").box(-3, 5, 0, 3, 5, 0, "stripped_emberwood_log[axis=x]").col(-3, 0, 1, 4, LOG + "[axis=y]").col(3, 0, 1, 4, LOG + "[axis=y]");
-        });
 
         // ---- The Field of Swords ----
-        whole("gevurah_open_pillory", k -> k.disc(0, 0, 2.4, 0, STONE).set(0, 1, 0, "pillory").show(0.8, 1.06, 1, "iron_nugget", 0, 90, 0, 0.7).show(0.5, 1.06, 1.4, "iron_chain", 70, 90, 0, 0.7));
-        whole("gevurah_ajar_cage", k -> k.disc(0, 0, 2, 0, STONE).col(-2, 0, 1, 7, LOG + "[axis=y]").box(-1, 7, 0, 1, 7, 0, LOG + "[axis=x]").set(-1, 6, 0, "emberwood_fence").set(1, 6, 0, "iron_chain[axis=y]").set(1, 5, 0, "iron_chain[axis=y]").set(1, 4, 0, "gibbet_cage").show(1, 1.06, 1, "bone", 30, 90, 0, 0.8));
-        whole("gevurah_two_swords", k -> {
-            // One is in the stone. The other's stone is empty.
-            k.disc(0, 0, 4, 0, "wrath_grit").ball(-2, 1, 0, 1.4, 1.2, 1.2, STONE).ball(2, 1, 0, 1.4, 1.2, 1.2, STONE).loose(2, 2.02, 0, "black_concrete", 10, 0, 0, 0.3, 0.05, 0.12);
-            sword(k, -2, 1.9, 0, 5, 4, 1.9, "iron_block");
-        });
-        whole("gevurah_split_shields", k -> {
-            k.patch(0, 0, 3.6, 0, ASHES);
-            String[] c = {"red_wool", "emberwood_planks", "iron_block", "black_wool", "emberwood_planks", "yellow_wool"};
-            for (int j = 0; j < 16; j++) k.loose(Math.cos(j * 2.4) * (1.9 - j * 0.09), 1.15 + j * 0.11, Math.sin(j * 2.4) * (1.9 - j * 0.09), c[j % 6], j * 67, 78 - j % 5 * 9, j * 31, 0.85, j % 3 == 0 ? 0.6 : 1.2, 0.1);
-        });
-        whole("gevurah_helmet_row", k -> {
-            String[] h = {"iron_helmet", "golden_helmet", "chainmail_helmet", "iron_helmet", "leather_helmet", "iron_helmet", "chainmail_helmet"};
-            for (int j = 0; j < 7; j++) k.loose(-6 + j * 2, 2.3, 0, WOOD, 0, 0, j * 37 % 9 - 4, 0.1, 2.8, 0.1).show(-6 + j * 2 - Math.toRadians(j * 37 % 9 - 4) * 1.5, 3.8, 0, h[j], 0, 0, 0, 0.9);
-        });
-        whole("gevurah_ram_horn", k -> {
-            k.disc(0, 0, 1.6, 0, POLISHED).set(0, 1, 0, "chiseled_wrathstone");
-            for (int j = 0; j < 10; j++) k.loose(-0.6 + Math.sin(j * 0.28) * 1.1, 2.12 + (1 - Math.cos(j * 0.28)) * 0.5, 0, j % 4 == 3 ? "gold_block" : "bone_block", 0, 0, 90 + Math.toDegrees(j * 0.2), 0.12 + j * 0.022, 0.32, 0.12 + j * 0.022);
-        });
         whole("gevurah_war_drum", k -> {
             k.disc(0, 0, 3, 0, STONE).ring(0, 0, 0, 1.6, 1, "red_wool").disc(0, 0, 1.6, 2, "red_wool").disc(0, 0, 1.6, 3, "white_wool");
             for (int j = 0; j < 8; j++) k.loose(Math.cos(j * 0.785) * 1.62, 2.5, Math.sin(j * 0.785) * 1.62, "gold_block", -45 * j, 0, 0, 0.08, 3, 0.2);
             k.loose(0.5, 4.1, 0.3, WOOD, 40, 0, 88, 0.12, 1.3, 0.12).loose(-0.3, 4.1, -0.4, WOOD, 120, 0, 88, 0.12, 1.3, 0.12);
         });
-        whole("gevurah_judges_seat", k -> k.box(-2, 0, -2, 2, 0, 3, POLISHED).box(-2, 1, -2, 2, 1, 0, BRICK).box(-2, 1, 1, 2, 1, 1, "wrathstone_brick_stairs[facing=north]").box(-1, 2, -2, 1, 5, -2, BRICK).set(0, 6, -2, "chiseled_wrathstone").set(0, 2, -1, "wrathstone_brick_stairs[facing=north]").box(-1, 2, 0, 1, 2, 0, "emberwood_slab[type=top]").loose(0.5, 3.12, 0, LOG, 20, 0, 90, 0.24, 0.42, 0.24).loose(0.75, 3.1, 0.35, WOOD, 20, 90, 0, 0.08, 0.7, 0.08));
-        whole("gevurah_duel_ground", k -> {
-            k.disc(0, 0, 7, 0, "wrath_grit").ring(0, 0, 6.3, 7.3, 1, "wrathstone_slab|");
-            k.loose(0, 1.05, 0, "iron_block", 30, 90, 0, 0.2, 2, 0.05).loose(0, 1.09, 0, "iron_block", -40, 90, 0, 0.2, 2, 0.05).loose(-0.5, 1.07, -0.85, "gold_block", 30, 90, 0, 0.66, 0.1, 0.12).loose(0.62, 1.1, -0.78, "gold_block", -40, 90, 0, 0.66, 0.1, 0.12).set(-4, 1, 0, "crimson_roots").set(4, 1, 1, "crimson_roots").patch(3, 1, 1.2, 0, "red_concrete_powder");
-        });
-        whole("gevurah_whipping_post", k -> k.disc(0, 0, 3, 0, STONE).col(0, 0, 1, 2, "stripped_emberwood_log[axis=y]").loose(0, 3.6, 0, "stripped_emberwood_log", 0, 0, 0, 0.8, 1.2, 0.8).set(0, 5, 0, "stripped_emberwood_log[axis=y]").set(0, 4, 0, "air").loose(0.5, 4.9, 0, "iron_block", 0, 0, 0, 0.1, 0.3, 0.3).loose(-0.5, 4.9, 0, "iron_block", 0, 0, 0, 0.1, 0.3, 0.3).patch(1, 0, 1.4, 0, "red_concrete_powder|wrath_grit"));
 
         // ---- The Works ----
         whole("gevurah_half_sword", k -> k.disc(0, 0, 3, 0, BRICK).set(0, 1, 0, LOG + "[axis=y]").set(0, 2, 0, "anvil[facing=east]").loose(0.1, 3.06, 0, "magma_block", 0, 0, 90, 0.22, 1.4, 0.08).loose(-0.9, 3.05, 0, "iron_block", 0, 0, 90, 0.1, 0.6, 0.08).set(2, 1, 1, "water_cauldron[level=3]").show(1.2, 1.06, 1.6, "iron_shovel", 50, 90, 0, 0.8).set(-2, 1, 0, "blast_furnace[facing=east,lit=true]").barrel(-2, 1, 1));
