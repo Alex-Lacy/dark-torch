@@ -1,0 +1,25 @@
+{
+  "size": 1,
+  "tall": 4,
+  "look": [0, 3.4, 0],
+  "do": [
+    ["set", 0, 1, 0, "sagestone_wall"],
+    ["set", 0, 2, 0, "starwood_fence"],
+    ["loose", 0, 4.43, 0, "polished_sagestone", 0, 0, 0, 0.398, 0.13, 0.174],
+    ["loose", 0.37, 4.331, 0, "polished_sagestone", 0, 0, -30, 0.398, 0.13, 0.17],
+    ["loose", 0.641, 4.06, 0, "polished_sagestone", 0, 0, -60, 0.398, 0.13, 0.174],
+    ["loose", 0.74, 3.69, 0, "polished_sagestone", 0, 0, -90, 0.398, 0.13, 0.17],
+    ["loose", 0.641, 3.32, 0, "polished_sagestone", 0, 0, -120, 0.398, 0.13, 0.174],
+    ["loose", 0.37, 3.049, 0, "polished_sagestone", 0, 0, -150, 0.398, 0.13, 0.17],
+    ["loose", 0, 2.95, 0, "polished_sagestone", 0, 0, -180, 0.398, 0.13, 0.174],
+    ["loose", -0.37, 3.049, 0, "polished_sagestone", 0, 0, -210, 0.398, 0.13, 0.17],
+    ["loose", -0.641, 3.32, 0, "polished_sagestone", 0, 0, -240, 0.398, 0.13, 0.174],
+    ["loose", -0.74, 3.69, 0, "polished_sagestone", 0, 0, -270, 0.398, 0.13, 0.17],
+    ["loose", -0.641, 4.06, 0, "polished_sagestone", 0, 0, -300, 0.398, 0.13, 0.174],
+    ["loose", -0.61, 3.4, 0, "starwood_planks", 0, 0, 25, 1.42, 0.13, 0.14],
+    ["loose", -1.18, 3.1399999999999997, 0, "polished_sagestone", 0, 0, 70, 0.29, 0.29, 0.22],
+    ["loose", 0.61, 3.98, 0, "starwood_planks", 0, 0, 25, 1.42, 0.13, 0.14],
+    ["loose", 1.18, 4.24, 0, "polished_sagestone", 0, 0, 70, 0.29, 0.29, 0.22],
+    ["loose", 0, 3.69, 0, "polished_sagestone", 0, 0, 0, 0.23, 0.23, 0.35]
+  ]
+}
