@@ -8,7 +8,7 @@ import java.util.function.Function;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
-/** The Glutton. Its belly is as big as what's in it, and its neck goes wherever it's reaching. */
+/** The Glutton. Its belly is as big as what's in it, and its rags with it, and its neck goes wherever it's reaching. */
 final class GluttonBody {
     private GluttonBody() {}
 
@@ -33,12 +33,10 @@ final class GluttonBody {
 
     private static void shape(Function<String, ModelPart> p, FightState s) {
         float big = (float) Glutton.belly(s.more[0]);
-        ModelPart belly = p.apply("belly"), rags = p.apply("rags"), chest = p.apply("chest");
+        ModelPart belly = p.apply("belly"), chest = p.apply("chest");
         belly.xScale *= big;
         belly.yScale *= big;
         belly.zScale *= big;
-        rags.xScale *= big;
-        rags.zScale *= big;
         chest.y += 57 * (1 - big);
         for (String side : new String[] {"leg_left", "leg_right"}) {
             p.apply(side).x *= big;
