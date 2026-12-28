@@ -1,0 +1,26 @@
+{
+  "size": 2,
+  "look": [0, 1.9, 0],
+  "do": [
+    ["set", -1, 1, 0, "doubt_fence"],
+    ["set", -2, 1, 0, "doubt_brick_stairs[facing=west]"],
+    ["loose", -1, 2.09, 0, "doubt_pale", 0, 0, 0, 0.52, 0.045, 0.52],
+    ["loose", -1, 2.118, 0, "doubt_stone", 0, 0, 0, 0.39, 0.015, 0.39],
+    ["loose", -0.67, 2.21, 0.31, "doubt_pale", 0, 0, 0, 0.17, 0.29, 0.17],
+    ["loose", -0.67, 2.358, 0.31, "doubt_dark", 0, 0, 0, 0.13, 0.01, 0.13],
+    ["loose", -1, 2.082, 0.36, "doubt_pale", 0, 0, 0, 0.43, 0.03, 0.045],
+    ["set", 1, 1, 0, "doubt_fence"],
+    ["set", 2, 1, 0, "doubt_brick_stairs[facing=west]"],
+    ["loose", 1, 2.09, 0, "doubt_pale", 0, 0, 0, 0.52, 0.045, 0.52],
+    ["loose", 1, 2.118, 0, "doubt_stone", 0, 0, 0, 0.39, 0.015, 0.39],
+    ["loose", 0.67, 2.21, 0.31, "doubt_pale", 0, 0, 0, 0.17, 0.29, 0.17],
+    ["loose", 0.67, 2.358, 0.31, "doubt_dark", 0, 0, 0, 0.13, 0.01, 0.13],
+    ["loose", 1, 2.082, 0.36, "doubt_pale", 0, 0, 0, 0.43, 0.03, 0.045],
+    ["set", -1, 2, 0, "doubt_carpet"],
+    ["set", 1, 2, 0, "doubt_carpet"],
+    ["loose", 0, 2.0313, 0, "doubt_dark", 0, 0, 0, 1, 0.0625, 1],
+    ["loose", 0, 2.5625, 0, "doubt_candle", 0, 0, 0, 1, 1, 1],
+    ["set", -2, 0, 1, "doubt_stone"],
+    ["set", 1, 0, 0, "doubt_dark"]
+  ]
+}
