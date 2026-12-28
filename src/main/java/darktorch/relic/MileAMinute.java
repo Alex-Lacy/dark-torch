@@ -173,8 +173,9 @@ public final class MileAMinute extends RelicItem {
         }
     }
 
-    /** For the game's own end. */
+    /** For the game's own end, while its world can still be written: every vine dries and is scheduled to go, as at a growth's natural end. */
     public static void clear() {
+        for (Growth g : GROWING) g.dies();
         GROWING.clear();
     }
 

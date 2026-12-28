@@ -210,4 +210,9 @@ public final class CrownOfTheWood extends RelicItem {
         if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof Mob m && stale(level, m.getItemBySlot(EquipmentSlot.HEAD)))
             m.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        CHALLENGES.clear();
+    }
 }

@@ -245,4 +245,9 @@ public final class ClarentItem extends RelicItem {
             s.set(Relics.HOLD.get(), new Hold(dead.getUUID(), java.util.Optional.of(killer.getUUID()), h == null ? System.currentTimeMillis() : h.fed()));
         }
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        BESIDE.clear();
+    }
 }

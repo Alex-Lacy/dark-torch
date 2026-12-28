@@ -29,7 +29,7 @@ public final class SecondHand {
     /** While an echo falls, its own blows aren't echoed. */
     private static boolean falling;
 
-    static boolean pending(Player p) {
+    public static boolean pending(Player p) {
         for (Echo e : ECHOES) if (e.by.equals(p.getUUID())) return true;
         return false;
     }
@@ -87,5 +87,10 @@ public final class SecondHand {
             if (e.level == level.dimension()) n += fall(level, e);
         }
         return n;
+    }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        ECHOES.clear();
     }
 }

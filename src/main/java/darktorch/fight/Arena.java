@@ -125,6 +125,8 @@ public final class Arena {
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             WORKS.clear();
             ABOUT.clear();
+            AtBay.forgetWorld();
+            Glutton.forgetWorld();
         });
         bus.addListener((BreakBlockEvent e) -> {
             for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, e.getLevel(), e.getPos()) && f.gives(e.getPos())) return;

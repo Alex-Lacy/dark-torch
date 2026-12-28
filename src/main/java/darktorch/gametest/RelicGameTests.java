@@ -150,6 +150,51 @@ final class RelicGameTests {
         add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
         add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
         add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
+        // Alone in its own batch, since it forgets what every relic is keeping.
+        add(event, event.registerEnvironment(DarkTorchMod.id("relics_worlds_apart")), "keep_nothing_into_the_next_world", RelicGameTests::worldsApart);
+    }
+
+    /** What relics keep in memory goes with the server that stops: a mark, a hiding, a debt, an echo, a cloud, a bell, shut wings, a duel's changed blocks and a growing vine. */
+    private static void worldsApart(GameTestHelper helper, ServerPlayer p) {
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        darktorch.relic.RedDeath.mark(level, p);
+        darktorch.relic.Sleepwalker.walk(p);
+        Relics.putOn(p, new net.minecraft.world.item.ItemStack(Relics.OUROBOROS.get()));
+        darktorch.relic.Ouroboros.took(p, 4);
+        darktorch.relic.SecondHand.remember(p, p.position(), 2);
+        darktorch.relic.HodRelics.open(level, p);
+        darktorch.relic.HodRelics.ring(level, p);
+        darktorch.relic.Wings.close(p, 200);
+        check(helper, darktorch.relic.RedDeath.marked(p), "the mark should be kept while the world runs");
+        check(helper, darktorch.relic.Sleepwalker.hidden(p), "the hiding should be kept while the world runs");
+        check(helper, darktorch.relic.Ouroboros.owed(p) != 0, "the debt should be kept while the world runs");
+        check(helper, darktorch.relic.SecondHand.pending(p), "the echo should be kept while the world runs");
+        check(helper, darktorch.relic.HodRelics.about(p), "the cloud and bell should be kept while the world runs");
+        check(helper, darktorch.relic.Wings.closed(p), "shut wings should stay shut while the world runs");
+        // A duel that changed a block, and a vine just sown.
+        BlockPos stone = helper.absolutePos(new BlockPos(0, 1, 0));
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        var duel = darktorch.relic.GauntletItem.challenge(p, z);
+        duel.remember(stone, Blocks.STONE.defaultBlockState());
+        level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+        BlockPos sown = helper.absolutePos(new BlockPos(1, 1, 0));
+        var g = darktorch.relic.MileAMinute.start(level, p, sown, p.position().add(0, 3, 0));
+        check(helper, g != null && level.getBlockState(sown).is(Relics.KUDZU.get()), "a vine should grow");
+        // The server stopping, while its world can still be written: the duel ends and puts its block back, and the vine dries to go.
+        darktorch.relic.GauntletItem.endAll();
+        darktorch.relic.MileAMinute.clear();
+        check(helper, level.getBlockState(stone).is(Blocks.STONE) && !duel.on() && darktorch.relic.GauntletItem.of(p) == null, "the duel should end and put its block back");
+        check(helper, level.getBlockState(sown).getValue(darktorch.relic.MileAMinute.Kudzu.DRY) && level.getBlockTicks().hasScheduledTick(sown, Relics.KUDZU.get()), "the vine should dry and be due to go");
+        // And once it has stopped, nothing is carried into the next world.
+        darktorch.relic.WorldState.forget();
+        check(helper, !darktorch.relic.RedDeath.marked(p), "the mark should not reach another world, where it would keep them from healing");
+        check(helper, !darktorch.relic.Sleepwalker.hidden(p), "the hiding should not reach another world, where creatures would ignore them");
+        check(helper, darktorch.relic.Ouroboros.owed(p) == 0, "the debt should not reach another world");
+        check(helper, !darktorch.relic.SecondHand.pending(p), "the echo should not fall in another world");
+        check(helper, !darktorch.relic.HodRelics.about(p), "the cloud and bell should not reach another world");
+        check(helper, !darktorch.relic.Wings.closed(p), "shut wings should not stay shut in another world");
+        z.discard();
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {

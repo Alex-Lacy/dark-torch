@@ -89,4 +89,9 @@ public final class RedDeath {
         e.hurtServer(level, level.damageSources().magic(), drip);
         level.sendParticles(new DustParticleOptions(0x9A0E12, 1f), e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 6, 0.25, 0.3, 0.25, 0);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        MARKED.clear();
+    }
 }
