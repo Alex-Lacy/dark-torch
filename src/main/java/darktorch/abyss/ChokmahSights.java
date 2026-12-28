@@ -1,6 +1,5 @@
 package darktorch.abyss;
 
-import static darktorch.abyss.Instruments.rod;
 
 import net.minecraft.core.Direction;
 
@@ -10,6 +9,17 @@ import net.minecraft.core.Direction;
  */
 final class ChokmahSights {
     private ChokmahSights() {}
+
+    /** A straight rod between any two places, in lengths short enough that nothing on it looks stretched. */
+    private static void rod(Kit k, double x0, double y0, double z0, double x1, double y1, double z1, double thick, String of) {
+        double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double pitch = Math.toDegrees(Math.acos(dy / len)), yaw = Math.toDegrees(Math.atan2(-dx, dz));
+        int n = Math.max(1, (int) Math.round(len / (of.startsWith("iron_chain") ? 1 : 2.2)));
+        for (int j = 0; j < n; j++) {
+            double t = (j + 0.5) / n;
+            k.loose(x0 + dx * t, y0 + dy * t, z0 + dz * t, of, yaw, pitch, 0, thick, len / n, thick);
+        }
+    }
 
     private static final String BRICK = "sagestone_bricks", POLISHED = "polished_sagestone", CARVED = "chiseled_sagestone", SCORCHED = "scorched_sagestone", LOG = "starwood_log[axis=y]",
             BRASS = "heralds_brass", CHASED = "chased_heralds_brass", BLACK = "black_concrete";

@@ -1,0 +1,17 @@
+{
+  "size": 2,
+  "ground": "scorched_sagestone",
+  "look": [0, 1.86, 0],
+  "do": [
+    ["set", 0, 0, 0, "burnt_sagestone"],
+    ["set", -1, 0, 0, "burnt_sagestone"],
+    ["stand", 0, 1, 0, 17, true, "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots"],
+    ["loose", -0.15, 1.15, 0, "iron_block", 17, 0, 0, 0.25, 0.33, 0.35],
+    ["loose", -0.24, 1.06, -0.15, "iron_block", 17, 0, 0, 0.46, 0.14, 0.73],
+    ["loose", 0.15, 1.15, 0, "iron_block", 17, 0, 0, 0.25, 0.33, 0.35],
+    ["loose", 0.24, 1.06, 0.15, "iron_block", 17, 0, 0, 0.46, 0.14, 0.73],
+    ["loose", -0.5, 1.036, 0.26, "iron_block", -29, 0, 0, 0.46, 0.09, 0.24],
+    ["loose", 0.45, 1.022, 0.58, "iron_block", 0, 0, 0, 0.17, 0.06, 0.17],
+    ["show", -0.92, 1.039, 0.76, "iron_sword", 71, 90, 0, 1.22]
+  ]
+}

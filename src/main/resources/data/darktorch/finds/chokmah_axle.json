@@ -1,0 +1,21 @@
+{
+  "size": 2,
+  "tall": 6,
+  "ground": "sagestone",
+  "look": [0, 3.25, 0],
+  "do": [
+    ["set", 0, 0, 0, "wheelwork"],
+    ["set", -1, 0, 0, "polished_sagestone"],
+    ["set", 0, 0, -1, "polished_sagestone"],
+    ["set", 1, 0, 0, "sagestone_slab[type=bottom]"],
+    ["set", -1, 1, 0, "sagestone_stairs[facing=east]"],
+    ["set", 0, 1, 1, "sagestone_slab"],
+    ["loose", 0.6403, 3.2295, 0, "wheelwork", 0, 0, -16, 0.61, 5, 0.61],
+    ["loose", 0.1766, 1.615, 0, "wheelwork", 0, 0, -16, 1.19, 0.4, 1.19],
+    ["loose", 0.2429, 1.8457, 0, "armillary_ring", 0, 0, -16, 1.02, 0.13, 1.02],
+    ["loose", 1.0267, 4.5749, 0, "wheelwork", 0, 0, -16, 1.08, 0.45, 1.08],
+    ["loose", 1.1123, 4.8728, 0, "armillary_ring", 0, 0, -16, 0.85, 0.15, 0.85],
+    ["loose", 1.2392, 5.3149, 0, "wheelwork", 0, 0, -16, 0.44, 0.92, 0.44],
+    ["loose", 1.27, 5.42, 0, "wheelwork", 0, 0, -16, 0.18, 0.18, 1.23]
+  ]
+}

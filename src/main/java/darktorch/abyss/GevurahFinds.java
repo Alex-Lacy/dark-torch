@@ -129,8 +129,6 @@ final class GevurahFinds {
         whole("gevurah_smiths_apron", k -> k.disc(0, 0, 2, 0, BRICK).col(0, -1, 1, 4, LOG + "[axis=y]").loose(0, 4.2, -0.35, "iron_block", 0, 0, 0, 0.1, 0.1, 0.4).loose(0, 3.1, -0.4, "brown_wool", 0, 0, 2, 0.9, 1.7, 0.08).loose(0, 4.02, -0.42, "brown_wool", 0, 0, 2, 0.5, 0.4, 0.08).loose(0.2, 2.7, -0.34, "brown_terracotta", 0, 0, 2, 0.5, 0.4, 0.06).set(1, 1, 0, "barrel[facing=up]").show(1, 2.06, 0, "iron_ingot", 30, 90, 0, 0.6));
 
         // ---- Anywhere ----
-        whole("gevurah_arch", k -> k.arch(BRICK, "chiseled_wrathstone", "wrathstone_brick_stairs").col(0, 0, 5, 10, "iron_chain[axis=y]").set(0, 4, 0, "gibbet_cage"));
-        whole("gevurah_waymark", k -> k.waymark(POLISHED, "wrathstone_brick_wall", "campfire[lit=true]", "emberwood_planks").loose(0, 2.6, 0, "iron_chain", 0, 0, 90, 1.6, 1.1, 1.6));
         add("gevurah_rest", k -> k.rest(LOG, "red_wool"));
         whole("gevurah_fallen_pillar", k -> k.fallen("wrathstone_pillar", "chiseled_wrathstone"));
     }

@@ -1,0 +1,21 @@
+{
+  "size": 2,
+  "look": [0, 1.9, 0],
+  "ground": "nightstone",
+  "do": [
+    ["box", -1, 1, -1, 1, 2, -1, "marahstone"],
+    ["set", -1, 3, -1, "nightstone_slab"],
+    ["set", 1, 1, -1, "marahstone_bricks"],
+    ["set", 1, 0, 0, "cracked_nightstone_bricks"],
+    ["loose", 0, 1.88, -0.22, "light_blue_stained_glass", 0, -13, 0, 0.87, 1.69, 0.066],
+    ["loose", 0, 1.89, -0.145, "ebonwood_planks", 0, -13, 0, 0.86, 1.7, 0.08],
+    ["loose", -0.47, 1.9, -0.18, "stripped_dark_oak_wood", 0, -13, 0, 0.115, 1.81, 0.176],
+    ["loose", 0, 1.07, 0.011, "stripped_dark_oak_wood", 0, -13, 0, 0.91, 0.13, 0.18],
+    ["loose", -0.33, 2.2, -0.158, "lead_sheet", 0, 0, 0, 0.074, 0.074, 0.13],
+    ["loose", -0.165, 2.34, -0.17, "light_gray_wool", 0, -13, 40, 0.45, 0.019, 0.024],
+    ["loose", 0.47, 1.9, -0.18, "stripped_dark_oak_wood", 0, -13, 0, 0.115, 1.81, 0.176],
+    ["loose", 0, 2.73, -0.371, "stripped_dark_oak_wood", 0, -13, 0, 0.91, 0.13, 0.18],
+    ["loose", 0.33, 2.2, -0.158, "lead_sheet", 0, 0, 0, 0.074, 0.074, 0.13],
+    ["loose", 0.165, 2.34, -0.17, "light_gray_wool", 0, -13, -40, 0.45, 0.019, 0.024]
+  ]
+}

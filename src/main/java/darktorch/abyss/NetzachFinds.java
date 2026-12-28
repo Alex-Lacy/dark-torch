@@ -8,11 +8,7 @@ import static darktorch.abyss.FindSites.whole;
 final class NetzachFinds {
     private NetzachFinds() {}
 
-    private static final String BRICK = "travertine_bricks", STONE = "polished_travertine", MOSS = "dry_moss|withered_soil|dry_moss", LOG = "laurelwood_log", WOOD = "laurelwood_planks", LEAF = "bramble_hedge", HEDGE = "bramble_hedge", GREEN = "dead_rose|briar|", BRONZE = "waxed_weathered_copper";
-
-    private static void vine(Kit k, int x, int z, int y0, int y1) {
-        k.col(x, z, y0, y1, "dead_vine|dead_vine|");
-    }
+    private static final String BRICK = "travertine_bricks", STONE = "polished_travertine", MOSS = "dry_moss|withered_soil|dry_moss", LOG = "laurelwood_log", WOOD = "laurelwood_planks", LEAF = "bramble_hedge", GREEN = "dead_rose|briar|", BRONZE = "waxed_weathered_copper";
 
     static void all() {
         // ---- The Garden ----
@@ -118,13 +114,6 @@ final class NetzachFinds {
         add("netzach_one_leaf", k -> k.bar(0, 0, 0, 1, 4, 0, 1.1, "olive_log[axis=y]").bar(1, 4, 0, 4, 8, 2, 0, "olive_log[axis=y]").bar(1, 4, 0, -2, 8, -1, 0, "olive_log[axis=y]").bar(1, 4, 0, 1, 9, -3, 0, "olive_log[axis=y]").bar(4, 8, 2, 6, 9, 1, 0, "olive_log[axis=x]").loose(-2.4, 8.7, -0.6, "olive_leaves", 20, 0, 30, 0.5, 0.4, 0.5).ring(0, 0, 4, 5, 1, "|travertine_slab|"));
 
         // ---- Anywhere ----
-        whole("netzach_arch", k -> {
-            k.arch(BRICK, "chiseled_travertine", "travertine_brick_stairs");
-            k.box(-6, 3, -1, -6, 6, 1, LEAF + "|" + LEAF + "|").box(-6, 9, -1, -4, 12, 1, LEAF + "|").box(5, 2, 2, 5, 5, 2, LEAF).box(-2, 13, -1, 1, 13, 1, LEAF + "|").strew(7, 0.4, GREEN);
-            vine(k, -1, 0, 5, 10);
-            vine(k, 1, 0, 8, 10);
-        });
-        whole("netzach_waymark", k -> k.waymark(STONE, "travertine_brick_wall", LEAF, "laurelwood_planks").set(0, 3, 1, LEAF).set(1, 2, 0, LEAF).strew(4, 0.4, GREEN));
         add("netzach_rest", k -> k.rest(LOG, "green_wool").strew(5, 0.3, GREEN));
         whole("netzach_fallen_pillar", k -> k.fallen("travertine_pillar", "chiseled_travertine").strew(9, 0.3, GREEN));
     }

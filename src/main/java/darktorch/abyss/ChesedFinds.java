@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 final class ChesedFinds {
     private ChesedFinds() {}
 
-    private static final String BRICK = "mercystone_bricks", MARBLE = "polished_palace_marble", LOG = "mercywood_log", WOOD = "mercywood_planks", LEAF = "oak_leaves[persistent=true]", ICE = "packed_ice", SNOW = "snow_block";
+    private static final String BRICK = "mercystone_bricks", MARBLE = "polished_palace_marble", LOG = "mercywood_log", WOOD = "mercywood_planks", LEAF = "oak_leaves[persistent=true]", SNOW = "snow_block";
 
     static void tree(Kit k, int x, int z, int h, double r, String log, String leaf) {
         k.bar(x, 0, z, x, h, z, h > 6 ? 0.9 : 0, log + "[axis=y]").ball(x, h + 1, z, r, r * 0.7, r, leaf).ball(x + r * 0.5, h, z - r * 0.3, r * 0.6, r * 0.5, r * 0.6, leaf);
@@ -142,8 +142,6 @@ final class ChesedFinds {
         whole("chesed_wishing_well", k -> {
             k.ring(0, 0, 1.5, 2.5, 1, BRICK).ring(0, 0, 1.5, 2.5, 0, BRICK).disc(0, 0, 1.45, 0, "water").disc(0, 0, 1.45, -1, "water").disc(0, 0, 1.45, -2, "gold_block|mercystone_bricks|mercystone_bricks").col(-2, 0, 2, 4, "mercywood_fence").col(2, 0, 2, 4, "mercywood_fence").box(-3, 5, -1, 3, 5, 1, "mercywood_slab").box(-2, 5, 0, 2, 5, 0, WOOD).col(0, 0, 3, 4, "iron_chain[axis=y]");
         });
-        whole("chesed_arch", k -> k.arch(BRICK, "chiseled_mercystone", "mercystone_brick_stairs").box(-5, 3, 2, -4, 6, 2, LEAF + "|" + LEAF + "|").box(-5, 11, -1, -3, 12, 1, LEAF + "|").box(-6, 8, 0, -6, 9, 1, LEAF + "|").set(0, 10, 0, "raindrop_lamp"));
-        whole("chesed_waymark", k -> k.waymark("polished_mercystone", "mercystone_brick_wall", "raindrop_lamp", "mercywood_planks"));
         add("chesed_rest", k -> k.rest(LOG, "light_blue_wool"));
         whole("chesed_fallen_pillar", k -> k.fallen("mercystone_pillar", "chiseled_mercystone"));
     }
