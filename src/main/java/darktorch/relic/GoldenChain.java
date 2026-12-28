@@ -60,6 +60,19 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
     }
 
+    /**
+     * How far down a slab's floor is, counted in floors: Malkuth's three slabs (the two empty ones over it and its own) are one floor, the
+     * next below Yesod (Balance, 28 Dec). So from Malkuth three floors reach Netzach, and climbing to Yesod is one veil.
+     */
+    public static int floor(int slab) {
+        return Math.min(slab, darktorch.abyss.AbyssMap.FALL);
+    }
+
+    /** The slab whose veil is passed climbing out of a floor. */
+    private static int slab(int floor) {
+        return floor >= darktorch.abyss.AbyssMap.FALL ? darktorch.abyss.AbyssMap.MALKUTH : floor;
+    }
+
     static int slabOf(Vec3 at) {
         return Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
     }
@@ -94,7 +107,7 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
     @Override
     public boolean hold(ServerPlayer p, ItemStack stack) {
         BlockPos at = staple(stack);
-        int here = slabOf(p.position()), there = at == null ? -1 : slabOf(Vec3.atCenterOf(at));
+        int here = floor(slabOf(p.position())), there = at == null ? -1 : floor(slabOf(Vec3.atCenterOf(at)));
         if (at == null || p.level().dimension() != Abyss.LEVEL || there >= here || here - there > FLOORS) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 1, 1.4f);
             return false;
@@ -144,7 +157,7 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
 
     /** Straight up to the staple, with whatever stands near; every veil passed costs what climbing it would, all at once. */
     public static void haul(ServerLevel level, ServerPlayer p, BlockPos to) {
-        int from = slabOf(p.position()), up = slabOf(Vec3.atCenterOf(to));
+        int from = floor(slabOf(p.position())), up = floor(slabOf(Vec3.atCenterOf(to)));
         List<Entity> with = level.getEntities(p, p.getBoundingBox().inflate(WITH), e -> e.isAlive() && !e.isSpectator() && e.getVehicle() == null && (!(e instanceof Player o) || o.isShiftKeyDown()));
         Vec3 dest = Vec3.atBottomCenterOf(to.above());
         Vec3 mine = p.position();
@@ -155,8 +168,8 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
         }
         level.playSound(null, to, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 1.4f, 0.6f);
         for (int floor = from; floor > up; floor--) {
-            if (!p.isCreative()) AbyssRules.charge(p, floor);
-            for (Entity e : with) if (e instanceof ServerPlayer o && !o.isCreative()) AbyssRules.charge(o, floor);
+            if (!p.isCreative()) AbyssRules.charge(p, slab(floor));
+            for (Entity e : with) if (e instanceof ServerPlayer o && !o.isCreative()) AbyssRules.charge(o, slab(floor));
         }
     }
 

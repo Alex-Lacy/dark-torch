@@ -485,6 +485,11 @@ final class RelicGameTests {
     }
 
     static void goldenChain(GameTestHelper helper, ServerPlayer p) {
+        // Malkuth's three slabs are one floor, the next below Yesod: three floors up from it is Netzach.
+        check(helper, darktorch.relic.GoldenChain.floor(darktorch.abyss.AbyssMap.MALKUTH) - darktorch.relic.GoldenChain.floor(darktorch.abyss.AbyssMap.YESOD) == 1
+                && darktorch.relic.GoldenChain.floor(darktorch.abyss.AbyssMap.FALL) == darktorch.relic.GoldenChain.floor(darktorch.abyss.AbyssMap.MALKUTH)
+                && darktorch.relic.GoldenChain.floor(darktorch.abyss.AbyssMap.MALKUTH) - darktorch.relic.GoldenChain.floor(darktorch.abyss.AbyssMap.NETZACH) == darktorch.relic.GoldenChain.FLOORS,
+                "Malkuth counts as one floor below Yesod");
         var level = helper.getLevel();
         java.util.List<ItemStack> grid = new java.util.ArrayList<>(java.util.List.of(new ItemStack(Relics.GOLDEN_LINK_CHESED.get()), new ItemStack(Relics.GOLDEN_LINK_GEVURAH.get()), new ItemStack(Relics.GOLDEN_LINK_TIFERET.get()), new ItemStack(Relics.GOLDEN_LINK_YESOD.get())));
         var made = level.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, net.minecraft.world.item.crafting.CraftingInput.of(2, 2, grid), level)
