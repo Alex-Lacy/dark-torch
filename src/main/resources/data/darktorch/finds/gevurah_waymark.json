@@ -1,0 +1,19 @@
+{
+  "size": 1,
+  "tall": 4,
+  "look": [0, 2.95, 0],
+  "do": [
+    ["set", 0, 1, 0, "wrathstone_bricks"],
+    ["set", 0, 2, 0, "cracked_wrathstone"],
+    ["set", 0, 3, 0, "polished_wrathstone"],
+    ["set", 0, 4, 0, "wrathstone_brick_wall"],
+    ["set", 0, 1, -1, "wrathstone_brick_stairs[facing=south]"],
+    ["set", 0, 1, 1, "wrathstone_brick_stairs[facing=north]"],
+    ["loose", -0.81, 3.51, 0, "stripped_emberwood_log[axis=x]", 0, 0, 0, 0.83, 0.29, 0.44],
+    ["loose", -1.17, 3.37, 0, "polished_wrathstone", 0, 0, -36, 0.55, 0.18, 0.5],
+    ["loose", -1.17, 3.65, 0, "polished_wrathstone", 0, 0, 36, 0.55, 0.18, 0.5],
+    ["loose", 0.81, 2.76, 0, "stripped_emberwood_log[axis=x]", 0, 0, 0, 0.83, 0.29, 0.44],
+    ["loose", 1.17, 2.62, 0, "polished_wrathstone", 0, 0, 36, 0.55, 0.18, 0.5],
+    ["loose", 1.17, 2.9, 0, "polished_wrathstone", 0, 0, -36, 0.55, 0.18, 0.5]
+  ]
+}
