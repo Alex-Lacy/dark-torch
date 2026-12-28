@@ -1,0 +1,29 @@
+{
+  "size": 3,
+  "look": [1, 2, 0],
+  "do": [
+    ["set", -2, 0, 0, "withered_soil"],
+    ["set", -2, 0, -1, "withered_soil"],
+    ["set", -1, 0, 0, "withered_soil"],
+    ["set", 1, 0, 1, "withered_soil"],
+    ["set", 2, 0, 1, "withered_soil"],
+    ["set", 2, 0, 0, "withered_soil"],
+    ["set", -1, 1, 0, "laurelwood_slab[type=top]"],
+    ["set", 0, 1, 0, "laurelwood_slab[type=top]"],
+    ["set", 1, 1, 0, "laurelwood_slab[type=top]"],
+    ["set", -2, 1, 0, "laurelwood_stairs[half=top,facing=west]"],
+    ["set", 2, 1, 0, "laurelwood_stairs[half=top,facing=east]"],
+    ["set", 1, 1, 1, "spruce_stairs[facing=south]"],
+    ["set", -1, 2, 0, "candle[candles=2]"],
+    ["loose", 1, 2.013, 0, "green_wool", 0, 0, 0, 0.964, 0.029, 1.026],
+    ["loose", 1, 2.048, 0.076, "calcite", 7, 0, 0, 0.448, 0.043, 0.448],
+    ["loose", 1, 2.077, 0.076, "polished_travertine", 7, 0, 0, 0.351, 0.021, 0.351],
+    ["show", 1, 2.109, 0.077, "bread", 13, 90, 0, 0.293],
+    ["loose", 1.28, 2.05, -0.268, "brown_terracotta", 0, 0, 0, 0.149, 0.044, 0.149],
+    ["loose", 1.28, 2.122, -0.268, "brown_terracotta", 0, 0, 0, 0.071, 0.112, 0.071],
+    ["loose", 1.28, 2.22, -0.268, "brown_terracotta", 0, 0, 0, 0.19, 0.133, 0.19],
+    ["loose", 1.28, 2.288, -0.268, "black_terracotta", 0, 0, 0, 0.146, 0.009, 0.146],
+    ["loose", 0.683, 2.048, 0.096, "iron_block", 0, 0, 0, 0.053, 0.022, 0.271],
+    ["loose", 0.683, 2.057, 0.281, "dark_oak_planks", 0, 0, 0, 0.058, 0.042, 0.108]
+  ]
+}
