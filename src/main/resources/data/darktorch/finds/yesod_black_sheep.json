@@ -1,0 +1,38 @@
+{
+  "size": 3,
+  "look": [
+    0,
+    1.7,
+    0
+  ],
+  "do": [
+    ["set", -2, 1, -1, "birch_fence[east=true,south=true]"],
+    ["set", -1, 1, -1, "birch_fence[east=true,west=true]"],
+    ["set", 0, 1, -1, "birch_fence[east=true,west=true]"],
+    ["set", 1, 1, -1, "birch_fence[east=true,west=true]"],
+    ["set", 2, 1, -1, "birch_fence[south=true,west=true]"],
+    ["set", -2, 1, 0, "birch_fence[north=true,south=true]"],
+    ["set", 2, 1, 0, "birch_fence[north=true,south=true]"],
+    ["set", -2, 1, 1, "birch_fence[north=true,east=true]"],
+    ["set", -1, 1, 1, "birch_fence[west=true]"],
+    ["set", 2, 1, 1, "birch_fence[north=true,west=true]"],
+    ["set", 1, 1, 1, "birch_fence[east=true]"],
+    ["set", 0, 1, 1, "birch_fence_gate[open=true,facing=south]"],
+    ["loose", 0, 1.81, 0, "black_wool", 90, 0, 0, 1.15, 0.78, 0.81],
+    ["loose", 0.23, 1.24, -0.39, "gray_terracotta", 90, 0, 0, 0.21, 0.48, 0.21],
+    ["loose", -0.23, 1.24, -0.39, "gray_terracotta", 90, 0, 0, 0.21, 0.48, 0.21],
+    ["loose", 0.305, 2.11, 0.59, "black_wool", 90, 0, 0, 0.17, 0.18, 0.17],
+    ["loose", 0.155, 2.045, 0.839, "white_wool", 90, 0, 0, 0.025, 0.096, 0.106],
+    ["loose", 0.13, 2.04, 0.857, "black_wool", 90, 0, 0, 0.023, 0.075, 0.05],
+    ["loose", 0.23, 1.24, 0.39, "gray_terracotta", 90, 0, 0, 0.21, 0.48, 0.21],
+    ["loose", -0.23, 1.24, 0.39, "gray_terracotta", 90, 0, 0, 0.21, 0.48, 0.21],
+    ["loose", -0.305, 2.11, 0.59, "black_wool", 90, 0, 0, 0.17, 0.18, 0.17],
+    ["loose", -0.155, 2.045, 0.839, "white_wool", 90, 0, 0, 0.025, 0.096, 0.106],
+    ["loose", -0.13, 2.04, 0.857, "black_wool", 90, 0, 0, 0.023, 0.075, 0.05],
+    ["loose", 0, 1.99, 0.61, "gray_wool", 90, 0, 0, 0.45, 0.48, 0.49],
+    ["loose", 0, 2.23, 0.575, "black_wool", 90, 0, 0, 0.48, 0.14, 0.54],
+    ["loose", 0, 1.895, 0.827, "brown_terracotta", 90, 0, 0, 0.14, 0.15, 0.29],
+    ["loose", 0, 1.8, -0.58, "black_wool", 90, 0, 0, 0.19, 0.33, 0.22],
+    ["show", -0.91, 1.04, 0.13, "wheat", 11, 90, 0, 0.63]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "size": 1,
+  "look": [
+    0,
+    1.24,
+    0
+  ],
+  "ground": "violet_silt|gravel",
+  "do": [
+    ["loose", 0, 1.035, 0.07, "blackstone", 0, 0, 0, 0.33, 0.07, 0.55],
+    ["loose", 0, 1.13, 0.07, "brown_terracotta", 0, 0, 0, 0.318, 0.15, 0.54],
+    ["loose", 0, 1.29, -0.043, "brown_terracotta", 0, 0, 0, 0.31, 0.32, 0.314],
+    ["loose", 0, 1.44, -0.043, "stripped_dark_oak_wood", 0, 0, 0, 0.36, 0.106, 0.36],
+    ["loose", 0, 1.494, -0.043, "black_concrete", 0, 0, 0, 0.249, 0.01, 0.249],
+    ["loose", 0, 1.25, 0.12, "stripped_birch_wood", 0, 0, 0, 0.18, 0.026, 0.026],
+    ["loose", 0, 1.32, 0.12, "stripped_birch_wood", 0, 0, 0, 0.18, 0.026, 0.026],
+    ["loose", 0, 1.39, 0.12, "stripped_birch_wood", 0, 0, 0, 0.18, 0.026, 0.026]
+  ]
+}

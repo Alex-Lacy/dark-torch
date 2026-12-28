@@ -1,0 +1,18 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    2.51,
+    0
+  ],
+  "ground": "violet_silt|gravel",
+  "do": [
+    ["set", 0, 0, 0, "prismarine"],
+    ["col", 0, 0, 1, 3, "spruce_fence"],
+    ["loose", 0.41, 3.77, 0, "stripped_birch_wood", 0, 0, 0, 1.54, 0.16, 0.17],
+    ["set", 1, 3, 0, "iron_chain"],
+    ["set", 1, 2, 0, "lantern[hanging=true]"],
+    ["loose", 0, 2.32, 0, "white_wool", 0, 0, 0, 0.31, 0.18, 0.31],
+    ["loose", 0, 2.02, 0, "white_wool", 0, 0, 0, 0.31, 0.085, 0.31]
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "size": 3,
+  "look": [
+    0,
+    1.36,
+    0
+  ],
+  "tall": 6,
+  "do": [
+    ["set", -2, 1, 0, "birch_trapdoor[half=bottom]"],
+    ["set", -1, 1, 0, "birch_trapdoor[half=bottom]"],
+    ["set", 0, 1, 0, "birch_trapdoor[half=bottom]"],
+    ["set", 1, 1, 0, "birch_trapdoor[half=bottom]"],
+    ["set", -2, 1, 1, "white_carpet"],
+    ["set", -1, 1, 1, "white_carpet"],
+    ["set", 0, 1, 1, "white_carpet"],
+    ["loose", -0.15, 1.13, 0.48, "stripped_birch_wood", 0, 0, 0, 5.39, 0.24, 0.22],
+    ["loose", -2, 1.08, 0.53, "stripped_birch_wood", 0, 0, 0, 0.095, 0.105, 2.01],
+    ["loose", -1, 1.08, 0.53, "stripped_birch_wood", 0, 0, 0, 0.095, 0.105, 2.01],
+    ["loose", 0, 1.08, 0.53, "stripped_birch_wood", 0, 0, 0, 0.095, 0.105, 2.01],
+    ["loose", 1, 1.08, 0.53, "stripped_birch_wood", 0, 0, 0, 0.095, 0.105, 2.01],
+    ["loose", 0.88, 1.06, 0.98, "white_wool", 9, 0, 0, 0.72, 0.09, 0.94],
+    ["loose", 1.37, 1.15, 0.79, "white_wool", 18, -14, 0, 0.37, 0.09, 0.69],
+    ["loose", 0.67, 1.85, 0.92, "stripped_dark_oak_wood", 0, 17, -29, 0.115, 2.12, 0.115],
+    ["loose", 0.19, 1.11, 0.68, "polished_andesite", 0, 17, -29, 0.19, 0.42, 0.19],
+    ["loose", 1.22, 2.69, 1.17, "stripped_birch_wood", 0, 12, -37, 0.055, 0.23, 0.08],
+    ["loose", 1.63, 1.07, -0.87, "stripped_dark_oak_wood", 19, 0, 0, 1.4, 0.14, 0.14],
+    ["loose", 1.28, 1.19, -0.99, "iron_block", 19, 0, 0, 0.08, 0.38, 0.38]
+  ]
+}
