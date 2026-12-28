@@ -1,0 +1,18 @@
+{
+  "size": 2,
+  "look": [0, 2.38, 0], "ground": "packed_ash",
+  "do": [
+    ["set", 0, 1, 0, "pale_ash[layers=3]"],
+    ["set", 1, 1, 0, "pale_ash[layers=2]"],
+    ["set", 2, 1, 0, "pale_ash[layers=1]"],
+    ["set", -1, 1, 0, "pale_ash[layers=4]"],
+    ["set", -1, 1, 1, "pale_ash[layers=2]"],
+    ["set", 0, 1, 1, "pale_ash[layers=1]"],
+    ["loose", 0, 2.2, 0, "stripped_spruce_wood", 0, 0, -4, 0.094, 2.38, 0.094],
+    ["loose", 0.19, 3.39, 0, "stripped_spruce_wood", 0, 0, 14, 0.29, 0.1, 0.1],
+    ["loose", 0.34, 3.34, 0, "stripped_spruce_wood", 0, 0, 18, 0.09, 0.21, 0.09],
+    ["loose", 0.065, 3.08, 0, "gray_wool", 0, 0, -4, 0.126, 0.39, 0.126],
+    ["loose", 0.0541, 2.924, 0, "crownwood_planks", 0, 0, -4, 0.135, 0.04, 0.135],
+    ["loose", 0.0751, 3.224, 0, "crownwood_planks", 0, 0, -4, 0.135, 0.04, 0.135]
+  ]
+}

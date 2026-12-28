@@ -28,7 +28,7 @@ public final class Spots {
 
     /** What goes well beside what, where it isn't simply something else from the same country. Those in {@link #ONLY} are never anywhere else. */
     private static final Map<String, String> FRIENDS = Map.ofEntries(
-            Map.entry("keter_throne_ring", "kneeling half_stair censer"), Map.entry("keter_near_whole_ring", "crossed_shards gouged sundial dark_glyph"), Map.entry("keter_great_crown", "gold_drop white_cloth"),
+            Map.entry("keter_throne_ring", "outward_chairs kneeling half_stair censer"), Map.entry("keter_near_whole_ring", "crossed_shards gouged sundial dark_glyph"), Map.entry("keter_great_crown", "gold_drop white_cloth"),
             Map.entry("chokmah_observatory", "telescope feather_scale star_bucket framing_stone abacus"), Map.entry("chokmah_standing_ring", "framing_stone shepherds_staff pressed_bed"),
             Map.entry("chokmah_chart_court", "feather_scale lit_desk abacus chalk"), Map.entry("chokmah_burnt_library", "burned_shadow same_book glass_prints fused_armour"), Map.entry("chokmah_glass_crater", "glass_prints glass_tree melted_bell"),
             Map.entry("chokmah_great_orrery", "feather_scale axle mended_wheel great_feather"), Map.entry("chokmah_wheel_hub", "axle mended_wheel eye_bed"), Map.entry("chokmah_scholars_cell", "feather_scale telescope chalk spectacles abacus"),

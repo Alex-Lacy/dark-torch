@@ -24,7 +24,12 @@ class SpotsTest {
                     assertTrue(!all.isEmpty() && all.getFirst().find() == i.find(), "an island with nothing on it that says it has something");
                     finds++;
                     if (all.size() > 1) company++;
-                    if (all.getFirst().to(i.x(), i.z()) < i.r() * 0.25) inMiddle++;
+                    if (!Finds.adrift(i.find()) && all.getFirst().to(i.x(), i.z()) < i.r() * 0.25) inMiddle++;
+                }
+                // Some float with no land at all, and by themselves.
+                if (i.find() >= 0 && Finds.adrift(i.find())) {
+                    assertTrue(all.size() == 1 && AbyssMap.column(i, i.x(), i.z()) == null, "a floating find with land under it");
+                    continue;
                 }
                 for (int a = 0; a < all.size(); a++) {
                     Spots.Spot s = all.get(a);

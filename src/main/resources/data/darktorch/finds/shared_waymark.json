@@ -1,0 +1,32 @@
+{
+  "size": 2,
+  "look": [0, 2.923, 0],
+  "dress": {
+    "keter": {"stone": "crownstone_brick", "block": "crownstone_bricks", "trim": "polished_crownstone", "wood": "crownwood"},
+    "chokmah": {"stone": "sagestone_brick", "block": "sagestone_bricks", "trim": "polished_sagestone", "wood": "starwood"},
+    "binah": {"stone": "nightstone_brick", "block": "nightstone_bricks", "trim": "polished_nightstone", "wood": "ebonwood"},
+    "chesed": {"stone": "mercystone_brick", "block": "mercystone_bricks", "trim": "polished_mercystone", "wood": "mercywood"},
+    "gevurah": {"stone": "wrathstone_brick", "block": "wrathstone_bricks", "trim": "polished_wrathstone", "wood": "emberwood"},
+    "tiferet": {"stone": "bethel_brick", "block": "bethel_bricks", "trim": "polished_bethel_stone", "wood": "heartwood"},
+    "netzach": {"stone": "travertine_brick", "block": "travertine_bricks", "trim": "polished_travertine", "wood": "laurelwood"},
+    "yesod": {"stone": "violet_brick", "block": "violet_bricks", "trim": "polished_violet_rock", "wood": "birch"}
+  },
+  "tall": 4,
+  "do": [
+    ["col", 0, 0, 1, 3, "$wood_fence"],
+    ["set", 0, 0, 0, "$trim"],
+    ["set", -1, 1, 0, "$stone_slab"],
+    ["loose", 0.416, 3.603, 0.168, "$wood_planks", 0, 0, 0, 1.312, 0.313, 0.108],
+    ["loose", 1.108, 3.511, 0.168, "$wood_planks", 0, 0, 41, 0.329, 0.148, 0.117],
+    ["loose", 1.108, 3.695, 0.168, "$wood_planks", 0, 0, -41, 0.329, 0.148, 0.099],
+    ["loose", -0.0, 3.603, 0.237, "$trim", 0, 0, 0, 0.077, 0.078, 0.054],
+    ["loose", -0.416, 3.135, -0.168, "$wood_planks", 180, 0, 0, 1.312, 0.313, 0.108],
+    ["loose", -1.108, 3.043, -0.168, "$wood_planks", 180, 0, 41, 0.329, 0.148, 0.117],
+    ["loose", -1.108, 3.227, -0.168, "$wood_planks", 180, 0, -41, 0.329, 0.148, 0.099],
+    ["loose", -0.0, 3.135, -0.237, "$trim", 180, 0, 0, 0.077, 0.078, 0.054],
+    ["loose", 0.168, 2.673, -0.416, "$wood_planks", -90, 0, 0, 1.312, 0.313, 0.108],
+    ["loose", 0.168, 2.581, -1.108, "$wood_planks", -90, 0, 41, 0.329, 0.148, 0.117],
+    ["loose", 0.168, 2.765, -1.108, "$wood_planks", -90, 0, -41, 0.329, 0.148, 0.099],
+    ["loose", 0.237, 2.673, 0.0, "$trim", -90, 0, 0, 0.077, 0.078, 0.054]
+  ]
+}
