@@ -1,0 +1,25 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.51,
+    0
+  ],
+  "ground": "sun_moss",
+  "do": [
+    ["set", -1, 1, -1, "campfire[lit=false]"],
+    ["set", -1, 0, -1, "packed_mud"],
+    ["set", -1, 0, 0, "packed_mud"],
+    ["set", 0, 0, -1, "packed_mud"],
+    ["set", 0, 1, 0, "heartwood_slab"],
+    ["loose", -0.15, 1.57, 0, "terracotta", 12, 0, 0, 0.37, 0.14, 0.37],
+    ["loose", -0.15, 1.68, 0, "terracotta", 12, 0, 0, 0.52, 0.14, 0.52],
+    ["loose", -0.15, 1.754, 0, "red_terracotta", 12, 0, 0, 0.435, 0.015, 0.435],
+    ["loose", -0.24, 1.77, 0.07, "brown_mushroom_block", 33, 0, 0, 0.058, 0.032, 0.055],
+    ["loose", -0.04, 1.77, 0.02, "brown_mushroom_block", 33, 0, 0, 0.058, 0.032, 0.055],
+    ["loose", -0.19, 1.77, -0.1, "brown_mushroom_block", 33, 0, 0, 0.058, 0.032, 0.055],
+    ["loose", 0.284, 1.53, 0.08, "white_wool", -7, 0, 0, 0.25, 0.06, 0.55],
+    ["loose", 0.28, 1.573, 0.08, "red_terracotta", 18, 0, 0, 0.114, 0.035, 0.12],
+    ["show", 0.92, 1.035, 0.34, "bow", 18, 90, 0, 0.88]
+  ]
+}

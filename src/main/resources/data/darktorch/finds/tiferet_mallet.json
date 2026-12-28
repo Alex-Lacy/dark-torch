@@ -1,0 +1,23 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.48,
+    0
+  ],
+  "do": [
+    ["set", 0, 0, 0, "packed_mud"],
+    ["set", 1, 0, 0, "packed_mud"],
+    ["set", 0, 0, -1, "packed_mud"],
+    ["set", 0, 1, 0, "polished_bethel_stone_stairs[facing=north]"],
+    ["loose", 0.05, 1.61, 0.24, "heartwood_log", 0, 0, -12, 0.31, 0.31, 0.39],
+    ["loose", 0.55, 1.72, 0.24, "stripped_heartwood_log", 0, 0, 12, 0.91, 0.09, 0.105],
+    ["loose", 0.94, 1.804, 0.24, "heartwood_log", 0, 0, 12, 0.2, 0.12, 0.125],
+    ["loose", 0.6, 1.0496, 0.3, "polished_bethel_stone", 60.0, 11, 14, 0.16, 0.1216, 0.128],
+    ["loose", 0.78, 1.0744, 0.43, "polished_bethel_stone", 78.0, 11, 14, 0.24, 0.1824, 0.192],
+    ["loose", 0.97, 1.0341, 0.28, "polished_bethel_stone", 97.0, 11, 14, 0.11, 0.0836, 0.088],
+    ["loose", 0.55, 1.031, -0.1, "polished_bethel_stone", 55.0, 11, 14, 0.1, 0.076, 0.08],
+    ["loose", 0.36, 1.0465, 0.65, "polished_bethel_stone", 36.0, 11, 14, 0.15, 0.114, 0.12],
+    ["loose", -0.28, 1.0279, 0.62, "polished_bethel_stone", -28.0, 11, 14, 0.09, 0.0684, 0.072]
+  ]
+}

@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-/** The Lesser Proxy of the Distant One: a player's own body in a player's own layout, in bright matter under a cracked iron crust. */
+/** The Lesser Proxy of the Distant One: a player's own body in a player's own layout, in bright matter, with room round it for a crust, which it has none of now. */
 public final class DistantProxyModel {
     private DistantProxyModel() {}
 

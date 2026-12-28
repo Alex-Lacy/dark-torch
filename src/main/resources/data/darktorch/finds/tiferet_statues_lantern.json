@@ -1,0 +1,42 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    2.24,
+    0
+  ],
+  "tall": 2.7,
+  "do": [
+    ["set", 0, 0, 0, "sun_moss"],
+    ["set", 0, 0, 1, "sun_moss"],
+    ["set", -1, 0, 1, "sun_moss"],
+    ["set", -1, 0, 0, "sun_moss"],
+    ["set", 0, 1, 0, "bethel_brick_wall"],
+    ["loose", -0.18, 1.1, 0.065, "polished_bethel_stone", 0, 0, 0, 0.29, 0.2, 0.52],
+    ["loose", -0.19, 1.62, 0.0, "bethel_stone", 0, 0, -4, 0.33, 1.04, 0.45],
+    ["loose", 0.18, 1.1, 0.195, "polished_bethel_stone", 0, 0, 0, 0.29, 0.2, 0.52],
+    ["loose", 0.19, 1.62, 0.0, "bethel_stone", 0, 0, 4, 0.33, 1.04, 0.45],
+    ["loose", 0.0, 2.36, 0.0, "polished_bethel_stone", 0, 0, 0, 0.72, 0.88, 0.48],
+    ["loose", 0.0, 2.06, 0.0, "travertine", 0, 0, 0, 0.76, 0.1, 0.51],
+    ["loose", 0.0, 2.77, 0.0, "bethel_stone", 0, 0, 0, 0.34, 0.26, 0.33],
+    ["loose", 0.0, 3.1, 0.04, "polished_bethel_stone", 0, 0, 0, 0.57, 0.58, 0.54],
+    ["loose", 0.0, 3.26, -0.07, "bethel_stone", 0, 0, 0, 0.62, 0.35, 0.51],
+    ["loose", 0.0, 3, -0.21, "bethel_stone", 0, 0, 0, 0.62, 0.4, 0.23],
+    ["loose", 0.0, 3.17, 0.303, "bethel_stone", 0, 0, 0, 0.57, 0.09, 0.09],
+    ["loose", 0.0, 3.06, 0.34, "polished_bethel_stone", 0, 0, 0, 0.105, 0.17, 0.12],
+    ["loose", -0.46, 2.61, 0.43, "bethel_stone", 0, -5, 0, 0.26, 0.25, 1.03],
+    ["loose", -0.46, 2.66, 0.98, "polished_bethel_stone", 0, 0, 0, 0.21, 0.24, 0.24],
+    ["loose", 0.46, 2.38, 0.0, "bethel_stone", 0, 0, 0, 0.23, 0.75, 0.29],
+    ["loose", 0.45, 1.92, 0.08, "polished_bethel_stone", 0, -24, 0, 0.19, 0.26, 0.21],
+    ["loose", -0.46, 2.43, 0.98, "iron_chain", 0, 0, 0, 0.86, 0.36, 0.86],
+    ["loose", -0.46, 1.99, 0.98, "gray_stained_glass", 0, 0, 0, 0.34, 0.4, 0.34],
+    ["loose", -0.46, 1.76, 0.98, "polished_blackstone", 0, 0, 0, 0.44, 0.08, 0.44],
+    ["loose", -0.46, 2.22, 0.98, "polished_blackstone", 0, 0, 0, 0.44, 0.09, 0.44],
+    ["loose", -0.46, 2.3, 0.98, "polished_blackstone", 0, 0, 0, 0.24, 0.09, 0.24],
+    ["loose", -0.63, 1.99, 0.81, "polished_blackstone", 0, 0, 0, 0.045, 0.4, 0.045],
+    ["loose", -0.63, 1.99, 1.15, "polished_blackstone", 0, 0, 0, 0.045, 0.4, 0.045],
+    ["loose", -0.29, 1.99, 0.81, "polished_blackstone", 0, 0, 0, 0.045, 0.4, 0.045],
+    ["loose", -0.29, 1.99, 1.15, "polished_blackstone", 0, 0, 0, 0.045, 0.4, 0.045],
+    ["loose", -0.46, 2.29, 0.98, "candle[lit=false]", 0, 0, 0, 1, 1, 1]
+  ]
+}

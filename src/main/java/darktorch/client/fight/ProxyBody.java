@@ -28,7 +28,8 @@ final class ProxyBody {
                 s.more[3] = e.cracked();
                 // It's only hurt when it shows it.
                 if (e.act() != Act.LADEN) s.hasRedOverlay = false;
-                s.lightCoords = DragonBody.lit(s.lightCoords, 12);
+                // It shines except while it is laden.
+                s.lightCoords = DragonBody.lit(s.lightCoords, e.act() == Act.LADEN ? 6 : 15);
             }).skins(DistantProxyLayer::skin).layer(DistantProxyLayer::new);
 
     static void prop(Rig r, FightRenderers.PropState s) {
