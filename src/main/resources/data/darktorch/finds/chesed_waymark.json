@@ -1,0 +1,18 @@
+{
+  "size": 1,
+  "tall": 3,
+  "look": [0, 2.9, 0],
+  "do": [
+    ["set", 0, 1, 0, "mossy_mercystone_bricks"],
+    ["set", 0, 2, 0, "mercystone_wall"],
+    ["loose", 0, 3.04, 0, "polished_mercystone", 0, 0, 0, 2.58, 0.15, 0.44],
+    ["loose", 0, 3.18, -0.21, "mercywood_planks", 0, 0, 0, 2.6, 0.21, 0.1],
+    ["loose", -1.27, 3, 0, "polished_mercystone", 0, 0, 45, 0.29, 0.29, 0.46],
+    ["loose", 0, 3.18, 0.21, "mercywood_planks", 0, 0, 0, 2.6, 0.21, 0.1],
+    ["loose", 1.27, 3, 0, "polished_mercystone", 0, 0, 45, 0.29, 0.29, 0.46],
+    ["loose", 0, 2.44, 0.75, "polished_mercystone", 90, 0, 0, 1.08, 0.15, 0.44],
+    ["loose", -0.21, 2.58, 0.74, "mercywood_planks", 90, 0, 0, 1.12, 0.21, 0.1],
+    ["loose", 0.21, 2.58, 0.52, "mercywood_planks", 90, 0, 0, 0.68, 0.21, 0.1],
+    ["loose", 0, 2.4, 1.27, "polished_mercystone", 90, 0, 45, 0.29, 0.29, 0.46]
+  ]
+}

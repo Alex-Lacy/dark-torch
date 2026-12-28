@@ -1,0 +1,25 @@
+{
+  "size": 3,
+  "tall": 8,
+  "look": [1.5, 5, 0],
+  "do": [
+    ["set", -2, 1, 0, "polished_crownstone"],
+    ["col", -2, 0, 2, 5, "crownstone_pillar"],
+    ["set", -2, 6, 0, "crownstone_stairs[facing=east]"],
+    ["set", -1, 5, 0, "crownstone_stairs[facing=west,half=top]"],
+    ["set", -1, 6, 0, "polished_crownstone"],
+    ["col", -1, 0, 7, 8, "crownstone_wall"],
+    ["set", -2, 1, -1, "crownstone_stairs[facing=south]"],
+    ["set", -2, 1, 1, "crownstone_stairs[facing=north]"],
+    ["set", 2, 1, 0, "polished_crownstone"],
+    ["col", 2, 0, 2, 5, "crownstone_pillar"],
+    ["set", 2, 6, 0, "crownstone_stairs[facing=west]"],
+    ["set", 1, 5, 0, "crownstone_stairs[facing=east,half=top]"],
+    ["set", 1, 6, 0, "polished_crownstone"],
+    ["col", 1, 0, 7, 7, "crownstone_wall"],
+    ["set", 2, 1, -1, "crownstone_stairs[facing=south]"],
+    ["set", 2, 1, 1, "crownstone_stairs[facing=north]"],
+    ["set", 3, 1, 1, "crownstone_slab"],
+    ["set", 2, 0, 2, "polished_crownstone"]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "size": 1,
+  "tall": 3,
+  "look": [0, 2.45, 0],
+  "do": [
+    ["set", 0, 1, 0, "nightstone_bricks"],
+    ["set", 0, 2, 0, "polished_nightstone"],
+    ["set", 0, 3, 0, "nightstone_brick_slab"],
+    ["loose", -0.84, 2.74, 0, "ebonwood_planks", 0, 0, 0, 0.78, 0.36, 0.46],
+    ["loose", -1.16, 2.74, 0, "polished_nightstone", 0, 0, 45, 0.46, 0.46, 0.48],
+    ["loose", 0.84, 2.18, 0, "ebonwood_planks", 0, 0, -12, 0.78, 0.36, 0.46],
+    ["loose", 1.16, 2.11, 0, "polished_nightstone", 0, 0, 33, 0.46, 0.46, 0.48]
+  ]
+}
