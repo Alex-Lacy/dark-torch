@@ -43,7 +43,7 @@ public final class Finds {
             {"chokmah_wheelyard", "fallen_eye weeping_rim wheel_eggs axle one_open 7 groove great_feather eye_bed spoke_bridge 9 mended_wheel"},
             {"chokmah", "arch waymark rest fallen_pillar 11"},
             {"binah_yards", "fresh_flowers open_grave empty_plinth two_candles lead_sundial small_stones wreath_gate bell_grave masons_stone folded_coat veiled_one yew_seat 8"},
-            {"binah_shore", "sea_bench upturned_boat 7 landing_bell 7 widows_walk 7 left_lantern washed_trunk shoes upright_oar coin_net bottle driftwood 7 sunk_boats 8 cut_mooring"},
+            {"binah_shore", "sea_bench upturned_boat landing_bell widows_walk 7 left_lantern washed_trunk shoes upright_oar coin_net bottle driftwood 7 sunk_boats cut_mooring"},
             {"binah_weeping", "worn_cup stone_child caught_veil hooded_ring cradle lamp_niche hair_harp turned_mirror shroud_loom spire_room 7"},
             {"binah", "well name_wall 8 arch waymark rest fallen_pillar 11"},
             {"chesed_meadow", "rain_barrel umbrella bread_shelter lamb stone_hand 7 bee_hollow 7 oak_swing 7 picnic caught_kite 7 filled_boots shepherds_pipe rainbows_end 7 keel_mark 10"},
