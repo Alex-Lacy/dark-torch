@@ -1,0 +1,16 @@
+{
+  "size": 2,
+  "look": [0, 1.55, 0],
+  "do": [
+    ["box", 0, 0, -1, 0, 0, 1, "gravesoil"],
+    ["set", 0, 1, -1, "headstone[facing=south,shape=3]"],
+    ["set", -1, 1, 0, "ebonwood_fence"],
+    ["loose", -1, 2.09, 0, "stripped_dark_oak_wood", 0, 0, 0, 0.18, 0.23, 0.18],
+    ["loose", -0.5, 2.24, 0, "stripped_dark_oak_wood", 0, 0, 0, 1.2, 0.115, 0.12],
+    ["loose", 0, 2.12, 0, "lead_sheet", 0, 0, 0, 0.11, 0.2, 0.11],
+    ["loose", 0, 1.98, 0, "iron_block", 0, 0, 0, 0.25, 0.23, 0.25],
+    ["loose", 0, 1.85, 0, "lead_sheet", 0, 0, 0, 0.36, 0.08, 0.36],
+    ["loose", 0, 1.41, 0, "light_gray_wool", 0, 0, 0, 0.026, 0.82, 0.026],
+    ["loose", 0, 1.014, 0, "black_wool", 0, 0, 0, 0.14, 0.03, 0.14]
+  ]
+}
