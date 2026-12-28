@@ -1,0 +1,16 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.08,
+    0
+  ],
+  "ground": "violet_silt|gravel",
+  "do": [
+    ["show", -1, 1.0077, 0, "nautilus_shell", 24, 90, 0, 0.25],
+    ["show", -0.68, 1.0121, 0, "nautilus_shell", 24, 90, 0, 0.39],
+    ["show", -0.23, 1.0167, 0, "nautilus_shell", 24, 90, 0, 0.54],
+    ["show", 0.35, 1.022, 0, "nautilus_shell", 24, 90, 0, 0.71],
+    ["show", 1.09, 1.0279, 0, "nautilus_shell", 24, 90, 0, 0.9]
+  ]
+}
