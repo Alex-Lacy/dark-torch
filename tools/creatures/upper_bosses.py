@@ -1,4 +1,4 @@
-"""The Hinderer, who is Chokmah's; Ladon and the Unkindness, who are Netzach's."""
+"""Netzach's: Ladon and the Unkindness."""
 from sculpt import *
 
 GREY = hexes('26282e 3a3d45 53575f 6f747c 8e939a afb4b8 d0d3d2')
@@ -10,57 +10,6 @@ STARS = [(60, 90, 140), (130, 170, 220), (214, 234, 255)]
 
 none = lambda *names: {n: {'s': (0.01, 0.01, 0.01)} for n in names}
 robe = cloth(GREY, folds=1.4, torn=2)
-# ---- The Hinderer: a quarter of a broken wheel, with one eye, that gets in the way ----
-IRON = hexes('17161a 242228 35323a 4a464f 625e68 7f7b84')
-RUST = hexes('2a1712 41231a 5b3322 74452b 8f5d3b')
-rim = iron(IRON, rust=RUST, worn=0.7)
-h = Sculpt('Hinderer', 'chokmah/hinderer', seed=112, note='A broken arc of wheelwork. It lies in the way.')
-h.part('body', None, (0, 24, 0))
-R, N = 52, 7
-h.part('arc', 'body', (0, -4, 0))
-for i in range(N):
-    a = math.radians(-54 + 108 * i / (N - 1))
-    # Set on its back like a rocker, thick at the middle and broken off at both ends.
-    x, y = R * math.sin(a), -R * (1 - math.cos(a)) * 1.0
-    w = 18
-    bits = [(-w / 2, -9, -7, w, 11, 14, rim), (-w / 2 + 1, -11, -5, w - 2, 3, 10, metal(BRASS, base=1.4, stain=RUST)), (-w / 2, -5, -8, w, 4, 16, iron(IRON, worn=1.6))]
-    if i % 2 == 0: bits += [(-2, -20 if i not in (0, 6) else -14, -2, 4, 11, 4, iron(IRON, rust=RUST))]
-    if i in (0, N - 1): bits += [(-w / 2 + (-3 if i == 0 else w - 1), -7 + j * 3, -5 + j * 3, 4, 3, 4, rim) for j in range(3)]
-    h.part(f'length_{i}', 'arc', (x, y, 0), *bits, rot=(0, 0, -math.degrees(a)))
-    for j in range(2): h.paint(f'length_{i}', 0, 'front', 3 + j * 9, 3, ['.b.', 'bwb', '.b.'], {'b': BRASS[4], 'w': BRASS[6]})
-h.part('socket', 'arc', (0, -18, 0), (-10, -10, -6, 20, 20, 12, rim), (-8, -12, -5, 16, 24, 10, metal(BRASS, base=1.4, stain=RUST)))
-# A collar of brass round the hole, eight-sided, and the ball bulging out of it.
-bezel = metal(BRASS, base=3.4, stain=RUST)
-h.part('bezel', 'socket', (0, 0, -6), (-5.5, -11, -3, 11, 3, 4, bezel), (-5.5, 8, -3, 11, 3, 4, bezel), (-11, -5.5, -3, 3, 11, 4, bezel), (8, -5.5, -3, 3, 11, 4, bezel), *[(x, y, -2.6, 4, 4, 3.6, bezel) for x in (-9, 5) for y in (-9, 5)])
-
-
-def ball(p):
-    """The white of it, yellowing toward the back, with veins that come round from there and give out."""
-    x, y = p.x - p.w / 2 + 0.5, p.y - p.h / 2 + 0.5
-    if p.face != 'front': return (176, 150, 142)
-    d, a = math.hypot(x, y), math.atan2(y, x)
-    if d > 4.6 and abs(math.sin(a * 3.5 + math.sin(d * 1.1) * 0.5)) < 0.05 + 0.05 * (d - 4.6): return (190, 70, 66)
-    return (240, 238, 234) if d < 6 else (226, 214, 204) if d < 7.4 else (200, 176, 164)
-
-
-h.part('eye', 'socket', (0, 0, -3), (-8, -5, -3.4, 16, 10, 7, ball), (-5, -8, -3.4, 10, 16, 7, ball), (-7, -7, -3.8, 14, 14, 7, ball), (-5, -5, -4.8, 10, 10, 2, flat((236, 234, 230), 3)), (-3, -3, -5.4, 6, 6, 1, flat(INK[0])))
-IRIS = {'o': (24, 40, 84), 'b': (44, 126, 214), 'c': (120, 200, 255), 'g': BRASS[5], 'k': INK[0], 'w': (255, 255, 255)}
-# Blue, spoked like a wheel, with a thin ring of brass next the black.
-h.paint('eye', 3, 'front', 0, 0, ['..oooooo..', '.obcbbcbo.', 'obbcbbcbbo', 'occgggggco', 'obbgkkgbbo', 'obbgkkgbbo', 'ocggggggco', 'obbcbbcbbo', '.obcbbcbo.', '..oooooo..'], IRIS, 'bcg')
-h.paint('eye', 4, 'front', 0, 0, ['.gggg.', 'gkkkkg', 'gkwkkg', 'gkkkkg', 'gkkkkg', '.gggg.'], IRIS, 'gw')
-for n, y in (('lid_top', -8), ('lid_low', 8)): h.part(n, 'socket', (0, y, -8), (-8.5, -1 if y < 0 else -8, -1, 17, 9, 2, iron(IRON, rust=RUST, base=2)), rot=(-86 if y < 0 else 86, 0, 0))
-for i in range(4): h.part(f'chain_{i}', 'length_0' if i == 0 else f'chain_{i - 1}', (-8, -2, 4) if i == 0 else (0, 6, 0), (-1.5, 0, -0.5, 3, 7, 1, iron(IRON)), (-0.5, 0, -1.5, 1, 7, 3, iron(IRON)), rot=(0, 0, 40 if i == 0 else -10))
-eye = lambda y=0, x=0, lid=0: {'eye': {'p': (0, 0, 0), 'r': (x, y, 0)}, 'lid_top': (lid, 0, 0), 'lid_low': (-lid, 0, 0)}
-roll = lambda a: {'body': {'r': (0, 0, a), 'p': (-a * 0.9, 0, 0)}}
-h.move('IDLE', 5, [(0, {**roll(0), **eye()}), (1.2, {**roll(5), **eye(14)}), (2.5, {**roll(0), **eye(0, 10)}), (2.6, eye(0, 10, 84)), (2.75, eye(0, 6)), (3.8, {**roll(-5), **eye(-14)}), (5, {**roll(0), **eye()})], loop=True)
-h.move('MOVE', 2.4, [(2.4 * i / 8, {'body': {'r': (0, 0, 45.0 * i), 'p': (0, 30, 0)}, **eye()}) for i in range(9)], loop=True)
-h.move('SETTLED', 5, [(0, {**roll(0), **eye()}), (2.4, {**roll(1), **eye(6)}), (2.5, eye(6, 0, 84)), (2.65, eye(6)), (5, {**roll(0), **eye()})], loop=True)
-h.move('SETTLES', 1.6, [(0, {**roll(26)}), (0.3, roll(-18)), (0.6, roll(12)), (0.85, roll(-7)), (1.1, roll(4)), (1.3, roll(-2))])
-h.move('TAKES_IN', 2, [(0, eye()), (0.3, {**eye(0, 0, 20)}), (1.8, {**eye(28, 0, 34)}), (2, eye(28))], ends=True)
-h.move('LEANS', 1.4, [(0.3, {'body': {'r': (-6, 0, 0), 'p': (0, 0, 3)}}), (0.6, {'body': {'r': (14, 0, 0), 'p': (0, 0, -8)}, **eye(0, 0, 40)}), (1.0, {'body': {'r': (8, 0, 0), 'p': (0, 0, -5)}})])
-h.move('FOOLED', 2, [(0.2, {**eye(-30, 0), **roll(-8)}), (0.4, eye(30)), (0.6, eye(-30)), (0.8, eye(30)), (1.1, {**eye(0, 20, 50), **roll(6)}), (1.6, eye(0, 24, 60))])
-h.move('DEATH', 2.4, [(0.3, eye(0, 0, -6)), (1.4, {**eye(0, 10, 60), **roll(4)}), (2.4, {**eye(0, 14, 88), **roll(0)})], ends=True)
-
 # ---- Ladon: eight sleepers round one dead tree ----
 SILVER = hexes('2a3036 414951 5d6770 7d8890 a0abb0 c4cccd e2e6e3')
 DEAD = hexes('26201c 3a312b 53473e 6e6054 8a7a6b')
@@ -178,5 +127,4 @@ u.part('body', None, (0, 24, 0))
 u.part('collar', 'body', (0, -24, 0), *[(8 * math.sin(math.radians(i * 45)) - 2, -2, 6 * math.cos(math.radians(i * 45)) - 1, 4, 6, 2, plume) for i in range(8)], (-5, -1, -3, 10, 3, 6, plume))
 for side, k in (('left', 1), ('right', -1)): u.part(f'cuff_{side}', 'body', (6 * k, -14, 0), (-3, -1, -3, 6, 3, 6, plume), (-3.5, 1, -3.5, 7, 2, 7, fur(FEATHER, ragged=2)))
 r.settle(but=('IDLE', 'MOVE', 'STOOP', 'CLING', 'CARRY'))
-h.settle(stick=('IDLE', 'MOVE', 'SETTLES'))
-MADE = [h, l, r, u]
+MADE = [l, r, u]

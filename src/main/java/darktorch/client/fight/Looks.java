@@ -47,7 +47,7 @@ final class Looks {
             .on(Hinderer.Act.LEANS, HindererAnimations.LEANS, Hinderer.LEAN, 1.4).on(Hinderer.Act.SHUTS, HindererAnimations.FOOLED, Hinderer.SHUT, 2)
             .reads(Arc::read).shape((p, s) -> {
                 ModelPart eye = p.apply("eye");
-                eye.yRot += Mth.clamp(s.more[0], -0.8f, 0.8f) * 0.7f;
+                eye.yRot -= Mth.clamp(s.more[0], -0.8f, 0.8f) * 0.7f;
                 eye.xRot -= Mth.clamp(s.more[1], -0.8f, 0.8f) * 0.7f;
                 // A third for each time it's been fooled.
                 float lid = s.more[3] * 86 * Mth.DEG_TO_RAD;
