@@ -84,7 +84,12 @@ final class HindererTests {
             if (t == 0) {
                 chests(helper.getLevel(), h);
                 h.stands = Items.DIAMOND;
-                if (!first) check(helper, OncePerPlayer.gives(p, "hindering_step") && !OncePerPlayer.gives(p, "hindering_step"), "once is once");
+                {
+                    boolean once = OncePerPlayer.gives(p, "hindering_step") && !OncePerPlayer.gives(p, "hindering_step");
+                    OncePerPlayer.forgets(p, "hindering_step");
+                    check(helper, once && !OncePerPlayer.had(p, "hindering_step"), "once is once, till it's forgotten");
+                    if (!first) OncePerPlayer.gives(p, "hindering_step");
+                }
             }
             if (at[1] == 3 && first) {
                 check(helper, h.act() == Act.SHUTS, "it shouldn't leave: " + h.act());

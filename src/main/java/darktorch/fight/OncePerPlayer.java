@@ -22,4 +22,9 @@ public final class OncePerPlayer {
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
         return true;
     }
+
+    /** As if they'd never had it, so that it can be theirs again. */
+    public static void forgets(Player p, String what) {
+        p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG).getCompoundOrEmpty(KEY).remove(what);
+    }
 }

@@ -1110,6 +1110,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     }
 
     private void lifts(ServerLevel level, Map<BlockPos, BlockState> down) {
+        if (down.isEmpty()) return;
         // Whoever's down there comes up with it.
         for (Entity e : level.getEntitiesOfClass(Entity.class, AABB.ofSize(home, 36, 4, 36), e -> !(e instanceof Prop) && e.getY() < home.y - 0.01 && down.containsKey(e.blockPosition())))
             if (e instanceof ServerPlayer p) p.teleportTo(p.getX(), home.y, p.getZ());
