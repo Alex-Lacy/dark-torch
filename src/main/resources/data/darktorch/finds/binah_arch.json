@@ -1,0 +1,23 @@
+{
+  "size": 3,
+  "tall": 4,
+  "look": [0, 3, 0],
+  "do": [
+    ["box", -2, 1, -1, -2, 3, 1, "nightstone_bricks"],
+    ["col", -1, 0, 1, 2, "polished_nightstone"],
+    ["box", -1, 3, -1, -1, 3, 1, "nightstone_brick_stairs[facing=west,half=top]"],
+    ["box", -3, 1, -1, -3, 1, 1, "nightstone_bricks"],
+    ["box", -3, 2, -1, -3, 2, 1, "nightstone_brick_stairs[facing=east]"],
+    ["box", 2, 1, -1, 2, 3, 1, "nightstone_bricks"],
+    ["col", 1, 0, 1, 2, "polished_nightstone"],
+    ["box", 1, 3, -1, 1, 3, 1, "nightstone_brick_stairs[facing=east,half=top]"],
+    ["box", 3, 1, -1, 3, 1, 1, "nightstone_bricks"],
+    ["box", 3, 2, -1, 3, 2, 1, "nightstone_brick_stairs[facing=west]"],
+    ["box", -2, 4, -1, 2, 4, 1, "polished_nightstone"],
+    ["box", 0, 3, -1, 0, 3, 1, "cracked_nightstone_bricks"],
+    ["set", 2, 4, 1, "nightstone_brick_slab"],
+    ["set", 3, 2, 1, "nightstone_brick_slab"],
+    ["set", 2, 1, 2, "nightstone_brick_stairs[facing=north]"],
+    ["set", 1, 0, 1, "nightstone_bricks"]
+  ]
+}

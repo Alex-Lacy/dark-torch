@@ -43,7 +43,7 @@ final class HodFinds {
 
     /** The small scenes that aren't an ordinary desk's depth out from the wall. At 0 their back is the room's own wall. */
     private static final Map<String, Integer> OUT = Map.ofEntries(Map.entry("one_gap", 0), Map.entry("two_clocks", 0), Map.entry("false_door", 0), Map.entry("bricked_window", 0), Map.entry("mouse_hole", 0), Map.entry("pinned_moth", 0), Map.entry("key_on_nail", 0),
-            Map.entry("chair_to_wall", 1), Map.entry("bookmould", 1), Map.entry("book_lift", 1), Map.entry("umbrella_stand", 1), Map.entry("tube_capsule", 2), Map.entry("fallen_shelf", 2), Map.entry("left_hat", 2), Map.entry("book_tower", 2), Map.entry("stopped_broom", 5), Map.entry("measuring_tape", 7));
+            Map.entry("chair_to_wall", 1), Map.entry("bookmould", 1), Map.entry("book_lift", 1), Map.entry("umbrella_stand", 1), Map.entry("fallen_shelf", 2), Map.entry("left_hat", 2), Map.entry("book_tower", 2), Map.entry("stopped_broom", 5), Map.entry("measuring_tape", 7));
 
     /** How far out from a wall one of these stands, or -1 for what fills its room. */
     static int out(int find) {
