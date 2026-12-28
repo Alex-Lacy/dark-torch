@@ -1,0 +1,32 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.2,
+    0
+  ],
+  "do": [
+    ["set", 0, 0, 0, "sun_moss"],
+    ["set", 1, 0, 0, "sun_moss"],
+    ["set", -1, 0, -1, "sun_moss"],
+    ["set", 0, 0, 1, "sun_moss"],
+    ["set", -1, 1, 0, "fallen_gold_leaves[facing=east,thick=1]"],
+    ["loose", -0.31, 1.11, 0.14, "polished_bethel_stone", 0, 0, 0, 0.35, 0.22, 0.56],
+    ["loose", -0.31, 1.28, 0.02, "bethel_stone", 0, 0, 0, 0.31, 0.39, 0.32],
+    ["loose", -0.25, 1.46, 0.0, "bethel_stone", 8, 0, 18, 0.18, 0.13, 0.27],
+    ["loose", -0.164, 1.07, 0.46, "polished_bethel_stone", 0, 0, 0, 0.067, 0.14, 0.18],
+    ["loose", -0.237, 1.07, 0.441, "polished_bethel_stone", 0, 0, 0, 0.067, 0.128, 0.18],
+    ["loose", -0.31, 1.07, 0.422, "polished_bethel_stone", 0, 0, 0, 0.067, 0.116, 0.18],
+    ["loose", -0.383, 1.07, 0.403, "polished_bethel_stone", 0, 0, 0, 0.067, 0.104, 0.18],
+    ["loose", -0.456, 1.07, 0.384, "polished_bethel_stone", 0, 0, 0, 0.067, 0.092, 0.18],
+    ["loose", 0.31, 1.11, -0.14, "polished_bethel_stone", 0, 0, 0, 0.35, 0.22, 0.56],
+    ["loose", 0.31, 1.28, -0.26, "bethel_stone", 0, 0, 0, 0.31, 0.28, 0.32],
+    ["loose", 0.37, 1.4, -0.28, "bethel_stone", 8, 0, 18, 0.18, 0.13, 0.27],
+    ["loose", 0.164, 1.07, 0.18, "polished_bethel_stone", 0, 0, 0, 0.067, 0.14, 0.18],
+    ["loose", 0.237, 1.07, 0.161, "polished_bethel_stone", 0, 0, 0, 0.067, 0.128, 0.18],
+    ["loose", 0.31, 1.07, 0.142, "polished_bethel_stone", 0, 0, 0, 0.067, 0.116, 0.18],
+    ["loose", 0.383, 1.07, 0.123, "polished_bethel_stone", 0, 0, 0, 0.067, 0.104, 0.18],
+    ["loose", 0.456, 1.07, 0.104, "polished_bethel_stone", 0, 0, 0, 0.067, 0.092, 0.18],
+    ["loose", 0.78, 1.08, 0.27, "bethel_stone", 28, 0, 15, 0.23, 0.18, 0.19]
+  ]
+}
