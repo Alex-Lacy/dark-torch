@@ -23,8 +23,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Whoever is raced against on one of Keter's courses ({@link KeterGames}): a figure of ash. It's never in the world. Each player is told of their
- * own, waiting on its marks by a start and then running ahead of them, so that two can race at once without seeing each other's.
+ * A figure of ash that waits on its marks, runs, flies and beckons. It was made for Keter's courses, where there's to be nobody (AL, 28 December), and
+ * is kept for another place: nothing puts one anywhere yet. It's never in the world, only on the screen of whoever is told of it.
  */
 public final class AshRunner extends Entity {
     static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
