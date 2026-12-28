@@ -5,14 +5,22 @@ import static darktorch.gametest.FightGameTests.done;
 import static darktorch.gametest.FightGameTests.ring;
 import static darktorch.gametest.FightGameTests.wound;
 
+import darktorch.ModBlocks;
 import darktorch.fight.FightMobs;
 import darktorch.fight.GreatBeetle;
 import darktorch.fight.GreatBeetle.Act;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent;
 
 /** The Great Beetle: the ground runs to the light. */
 final class BeetleTests {
@@ -62,6 +70,40 @@ final class BeetleTests {
             p.setOnGround(true);
             p.setDeltaMovement(v.x * 0.546, 0, v.z * 0.546);
         });
+    }
+
+    /** Somebody can put one down, the ground goes by it, and they can have it back. Nothing else can be put there. */
+    static void sun(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 31, (b, p, t) -> {
+            if (t < 2) return;
+            begins(b, p, t);
+            if (t < 4) return;
+            ServerLevel level = helper.getLevel();
+            p.setGameMode(GameType.SURVIVAL);
+            check(helper, !puts(level, p, BlockPos.containing(b.homeAt()).offset(10, 0, 0), Blocks.TORCH), "its ground shouldn't take a torch");
+            // One side and then the other, so that no star's to thank for both.
+            for (int side : new int[]{1, -1}) {
+                BlockPos at = BlockPos.containing(b.homeAt()).offset(10 * side, 0, 0);
+                check(helper, puts(level, p, at, ModBlocks.MICRO_SUN.get()), "its ground should take a little sun");
+                b.looksUp();
+                check(helper, b.runsTo().x * side > 0.99, "the ground should run to it: " + b.runsTo());
+                at(p, Vec3.atBottomCenterOf(at).add(-side * 2, 0, 0));
+                p.gameMode.destroyBlock(at);
+                check(helper, level.isEmptyBlock(at), "whoever put it there should be able to have it back");
+            }
+            BlockPos under = BlockPos.containing(b.homeAt()).offset(8, -1, 0);
+            p.gameMode.destroyBlock(under);
+            check(helper, !level.isEmptyBlock(under), "but not the ground");
+            done(helper, b, p);
+        });
+    }
+
+    private static boolean puts(ServerLevel level, ServerPlayer p, BlockPos at, Block what) {
+        level.setBlock(at, what.defaultBlockState(), 3);
+        var put = new EntityPlaceEvent(BlockSnapshot.create(level.dimension(), level, at), Blocks.AIR.defaultBlockState(), p);
+        NeoForge.EVENT_BUS.post(put);
+        if (put.isCanceled()) level.removeBlock(at, false);
+        return !put.isCanceled();
     }
 
     static void rift(GameTestHelper helper) {

@@ -126,7 +126,10 @@ public final class Arena {
             WORKS.clear();
             ABOUT.clear();
         });
-        bus.addListener((BreakBlockEvent e) -> stops(e, e.getLevel(), e.getPos(), e.getPlayer()));
+        bus.addListener((BreakBlockEvent e) -> {
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, e.getLevel(), e.getPos()) && f.gives(e.getPos())) return;
+            stops(e, e.getLevel(), e.getPos(), e.getPlayer());
+        });
         bus.addListener((BlockEvent.EntityPlaceEvent e) -> {
             for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, e.getLevel(), e.getPos()) && f.lets(e.getPos())) return;
             stops(e, e.getLevel(), e.getPos(), e.getEntity());

@@ -107,6 +107,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return false;
     }
 
+    /** Whether somebody may take away a block that's there, because it's theirs and not the ground's. */
+    protected boolean gives(BlockPos p) {
+        return false;
+    }
+
     /** Somebody has used their hand on a block of its own. Returns whether that's all that comes of it. */
     protected boolean touched(ServerLevel level, ServerPlayer by, BlockPos p) {
         return false;
