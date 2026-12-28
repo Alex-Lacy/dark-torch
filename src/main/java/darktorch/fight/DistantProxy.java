@@ -767,8 +767,9 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     private void arrives() {
         rubble.removeIf(p -> {
             if (!p.isRemoved() && p.flying()) return false;
+            // What the ebb threw out comes down by the wall, and isn't swallowed.
+            if (p.position().subtract(position()).horizontalDistance() < 2) swallowed = true;
             p.discard();
-            swallowed = true;
             return true;
         });
     }

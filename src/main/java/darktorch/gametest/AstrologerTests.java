@@ -510,4 +510,33 @@ final class AstrologerTests {
             done(helper, a, p);
         });
     }
+
+    /** The last of them dies and comes back later. Nothing there ran in the meantime, and it's all to do again. */
+    static void stoodStill(GameTestHelper helper) {
+        rises(helper, 5, (a, b, p, t) -> {
+            if (t == 0) {
+                a.stoodStill(700);
+                b.stoodStill(700);
+                return;
+            }
+            check(helper, t < 5, "they've come back to the middle of it: " + a.act());
+            if (a.act() != Act.STANDS) return;
+            check(helper, b.isRemoved() && a.left() == 1 && a.form() == 0 && !a.joined(p), "all as it was");
+            done(helper, a, p);
+        });
+    }
+
+    /** What it throws out in the ebb isn't what it swallows, or it would never do anything else. */
+    static void ebbs(GameTestHelper helper) {
+        int[] ebbs = {0, 0};
+        rises(helper, 9, (a, b, p, t) -> {
+            p.setHealth(p.getMaxHealth());
+            if (t == 0) b.does("EBB");
+            boolean now = b.act() == DistantProxy.Act.EBB;
+            if (now && ebbs[1] == 0) ebbs[0]++;
+            ebbs[1] = now ? 1 : 0;
+            check(helper, ebbs[0] < 2, "it ebbed again, with nothing in it");
+            if (t > 420) done(helper, a, p);
+        });
+    }
 }
