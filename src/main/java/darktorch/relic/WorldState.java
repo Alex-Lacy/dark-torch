@@ -16,7 +16,6 @@ public final class WorldState {
         GoldenChain.forgetWorld();
         VotiveCandle.forgetWorld();
         KeptHeartBlock.forgetWorld();
-        Grim.forgetWorld();
         SootJarItem.forgetWorld();
         ClarentItem.forgetWorld();
         Divider.forgetWorld();

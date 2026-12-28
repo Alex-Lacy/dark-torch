@@ -24,6 +24,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import java.util.List;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -143,6 +145,8 @@ final class RelicGameTests {
         add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
         add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
+        add(event, env, "gauntlet_gives_back_what_was_set_down", RelicGameTests::gauntletGives);
+        add(event, env, "charge_and_grim_news_are_kept_with_the_world", RelicGameTests::keptWithTheWorld);
         add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
         add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
@@ -195,6 +199,59 @@ final class RelicGameTests {
         check(helper, !darktorch.relic.HodRelics.about(p), "the cloud and bell should not reach another world");
         check(helper, !darktorch.relic.Wings.closed(p), "shut wings should not stay shut in another world");
         z.discard();
+    }
+
+    /** A block set down inside a duel is given back when the ring ends, a relic block too; a shulker box broken inside spills what it held. */
+    private static void gauntletGives(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        var duel = darktorch.relic.GauntletItem.challenge(p, z);
+        BlockPos stone = helper.absolutePos(new BlockPos(0, 1, 0)), charge = helper.absolutePos(new BlockPos(2, 1, 0)), box = helper.absolutePos(new BlockPos(0, 1, 2));
+        try {
+            duel.remember(stone, Blocks.AIR.defaultBlockState());
+            level.setBlock(stone, Blocks.COBBLESTONE.defaultBlockState(), 3);
+            duel.remember(charge, Blocks.AIR.defaultBlockState());
+            level.setBlock(charge, Relics.UNSPENT_CHARGE_BLOCK.get().defaultBlockState(), 3);
+            // A box that stood there before the duel, full, broken inside it.
+            level.setBlock(box, Blocks.SHULKER_BOX.defaultBlockState(), 3);
+            ((net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity) level.getBlockEntity(box)).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+            duel.remember(box, level.getBlockState(box));
+            level.destroyBlock(box, true, p);
+            var spilled = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(box).inflate(2));
+            check(helper, spilled.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.DIAMOND) && i.getItem().getCount() == 5), "the box's diamonds should spill: " + spilled);
+            check(helper, spilled.stream().noneMatch(i -> i.getItem().is(net.minecraft.world.item.Items.SHULKER_BOX)), "but not the box, which comes back");
+            darktorch.relic.GauntletItem.end(duel);
+            var given = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2));
+            check(helper, level.getBlockState(stone).isAir() && given.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.COBBLESTONE)), "the cobblestone set down should be given back");
+            check(helper, level.getBlockState(charge).isAir() && given.stream().anyMatch(i -> i.getItem().is(Relics.UNSPENT_CHARGE.get())), "and the Charge, not lost: " + given);
+            check(helper, level.getBlockState(box).is(Blocks.SHULKER_BOX), "the box is put back where it stood");
+            given.forEach(Entity::discard);
+        } finally {
+            if (duel.on()) darktorch.relic.GauntletItem.end(duel);
+            for (BlockPos at : List.of(stone, charge, box)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2))) i.discard();
+            z.discard();
+        }
+    }
+
+    /** A charge that has gone off, and a Grim's going home while its owner was away, are kept with the world, not in memory. */
+    private static void keptWithTheWorld(GameTestHelper helper, ServerPlayer p) {
+        var server = helper.getLevel().getServer();
+        var memory = darktorch.relic.RelicMemory.of(server);
+        int before = memory.owed();
+        darktorch.relic.UnspentCharge.gone(helper.getLevel(), java.util.UUID.randomUUID(), p.getUUID(), p.position());
+        check(helper, darktorch.relic.RelicMemory.of(server).owed() == before + 1 && memory.isDirty(), "the owed charge should be in the world's saved data");
+        var c = new darktorch.relic.RelicMemory.Charge(java.util.Optional.of(p.getUUID()), helper.getLevel().dimension(), p.position(), 1234);
+        var again = darktorch.relic.RelicMemory.Charge.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, c).flatMap(t -> darktorch.relic.RelicMemory.Charge.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t)).getOrThrow();
+        check(helper, again.equals(c), "and come back the same when read: " + again);
+        // It's handed back at once, as its owner is here.
+        darktorch.relic.UnspentCharge.back(server, true);
+        check(helper, darktorch.relic.RelicMemory.of(server).owed() == before && p.getInventory().contains(new net.minecraft.world.item.ItemStack(Relics.UNSPENT_CHARGE.get())), "then handed back");
+        darktorch.relic.Grim.has(p, true);
+        darktorch.relic.Grim.wentHome(server, p.getUUID());
+        check(helper, darktorch.relic.RelicMemory.of(server).waitsToTell(p.getUUID()), "the dog's going home should be kept for them");
+        darktorch.relic.Grim.joins(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
+        check(helper, !darktorch.relic.Grim.hasOne(p) && !darktorch.relic.RelicMemory.of(server).waitsToTell(p.getUUID()), "and told when they come back, so they may tame another");
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -971,9 +1028,9 @@ final class RelicGameTests {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Relics.UNSPENT_CHARGE.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
         helper.setBlock(at, Relics.UNSPENT_CHARGE_BLOCK.get());
         tnt.discard();
-        int before = darktorch.relic.UnspentCharge.owed();
+        int before = darktorch.relic.UnspentCharge.owed(helper.getLevel().getServer());
         darktorch.relic.UnspentCharge.gone(level, tnt.getUUID(), p.getUUID(), p.position());
-        check(helper, darktorch.relic.UnspentCharge.owed() == before + 1, "gone off, it's owed back");
+        check(helper, darktorch.relic.UnspentCharge.owed(helper.getLevel().getServer()) == before + 1, "gone off, it's owed back");
         int had = p.getInventory().countItem(Relics.UNSPENT_CHARGE.get());
         darktorch.relic.UnspentCharge.back(level.getServer(), false);
         check(helper, p.getInventory().countItem(Relics.UNSPENT_CHARGE.get()) == had, "not before the minute is out");
