@@ -28,11 +28,11 @@ public final class Spots {
 
     /** What goes well beside what, where it isn't simply something else from the same country. Those in {@link #ONLY} are never anywhere else. */
     private static final Map<String, String> FRIENDS = Map.ofEntries(
-            Map.entry("keter_throne_ring", "outward_thrones kneeling half_stair censer"), Map.entry("keter_near_whole_ring", "crossed_shards gouged sundial dark_glyph"), Map.entry("keter_great_crown", "small_crown gold_drop white_cloth"),
+            Map.entry("keter_throne_ring", "kneeling half_stair censer"), Map.entry("keter_near_whole_ring", "crossed_shards gouged sundial dark_glyph"), Map.entry("keter_great_crown", "gold_drop white_cloth"),
             Map.entry("chokmah_observatory", "telescope feather_scale star_bucket framing_stone abacus"), Map.entry("chokmah_standing_ring", "framing_stone shepherds_staff pressed_bed"),
             Map.entry("chokmah_chart_court", "feather_scale lit_desk abacus chalk"), Map.entry("chokmah_burnt_library", "burned_shadow same_book glass_prints fused_armour"), Map.entry("chokmah_glass_crater", "glass_prints glass_tree melted_bell"),
             Map.entry("chokmah_great_orrery", "feather_scale axle mended_wheel great_feather"), Map.entry("chokmah_wheel_hub", "axle mended_wheel eye_bed"), Map.entry("chokmah_scholars_cell", "feather_scale telescope chalk spectacles abacus"),
-            Map.entry("chokmah_ladder_tower", "telescope rope_ladder star_bucket"), Map.entry("chokmah_lit_desk", "spectacles same_book feather_scale chalk"), Map.entry("chokmah_orrery", "abacus chalk feather_scale"),
+            Map.entry("chokmah_ladder_tower", "telescope rope_ladder star_bucket"), Map.entry("chokmah_lit_desk", "spectacles same_book feather_scale chalk"),
             Map.entry("binah_lych_gate", "bell_grave fresh_flowers small_stones folded_coat"), Map.entry("binah_sextons_hut", "open_grave masons_stone empty_plinth lead_sundial"), Map.entry("binah_columbarium", "two_candles fresh_flowers veiled_one small_stones"),
             Map.entry("binah_wake_house", "two_candles folded_coat wreath_gate yew_seat"), Map.entry("binah_drowned_colonnade", "washed_trunk driftwood coin_net bottle"), Map.entry("binah_boat_shed", "upturned_boat upright_oar cut_mooring coin_net"),
             Map.entry("binah_weepers_cloister", "stone_child lamp_niche turned_mirror worn_cup"),
