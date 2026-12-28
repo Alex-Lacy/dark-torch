@@ -29,26 +29,46 @@ def field(x, y, w, h, base, depth):
             skin.putpixel((x+i, y+j), tint(base, shade - int(depth*j/h)))
 
 
-field(0, 0, 224, 99, (207, 208, 194), 64)
-# Broken horizontal creases follow the sag of the lower folds.
-for _ in range(94):
-    x, y = rng.randrange(207), rng.randrange(42, 95)
-    length = rng.randrange(2, 13)
-    for i in range(length):
-        p = x+i, y+int(i > length*0.7)
-        draw.point(p, tint(skin.getpixel(p)[:3], -23))
-        if i < length//2:
-            draw.point((x+i, y+1), tint(skin.getpixel(p)[:3], 35))
+# The front of every lobe maps the midline to u=99 and the pivot to v=100.
+# Sides share the gradient. Leave the top of the atlas for bone and ash.
+field(0, 0, 256, 110, (151, 151, 141), 0)
+for y in range(110):
+    for x in range(256):
+        strain = max(0, 1 - abs(y-77)/25)
+        shadow = min(1, max(0, (y-83)/20))
+        noise = skin.getpixel((x, y))[0] - 151
+        shade = noise - int(58*shadow) - 18*int(y in (96, 97, 103))
+        color = (145 + int(32*strain), 145 + int(19*strain - 12*shadow),
+                 139 - int(5*strain + 7*shadow))
+        draw.point((x, y), tint(color, shade))
 
-field(0, 100, 181, 50, (48, 54, 53), 24)
+# Fine branches run towards the collar from the pulled stitches.
+for path in (
+    [(88, 82), (87, 77), (83, 74), (83, 69), (87, 65), (87, 60), (93, 54), (93, 49)],
+    [(83, 70), (79, 68), (78, 64), (74, 62)],
+    [(96, 81), (96, 76), (93, 72), (94, 68)],
+    [(106, 82), (107, 76), (112, 71), (112, 66), (109, 62), (110, 57), (105, 51)],
+    [(112, 69), (118, 64), (118, 60)],
+    [(109, 62), (105, 59), (105, 55)],
+):
+    draw.line(path, (140, 121, 103), width=3)
+    draw.line(path, (93, 78, 70))
+
+for _ in range(115):
+    x, y = rng.randrange(240), rng.randrange(86, 107)
+    for i in range(rng.randrange(2, 13)):
+        p = x+i, y+int(i > 6)
+        draw.point(p, tint(skin.getpixel(p)[:3], -21))
+
+field(0, 111, 181, 39, (48, 54, 53), 24)
 for _ in range(155):
-    x, y = rng.randrange(180), rng.randrange(100, 144)
+    x, y = rng.randrange(180), rng.randrange(111, 144)
     draw.line((x, y, x, y+rng.randrange(1, 7)), rng.choice(["#161b1c", "#414543"]))
 field(0, 151, 96, 44, (150, 134, 124), 42)
 for x in (183, 205, 227):
-    field(x, 100, 16, 26, (210, 208, 188), 39)
-    draw.line((x+4, 104, x+4, 125), "#998e80")
-    draw.line((x+6, 104, x+6, 125), "#dfd7bd")
+    field(x, 120, 16, 26, (174, 171, 150), 39)
+    draw.line((x+4, 124, x+4, 145), "#998e80")
+    draw.line((x+6, 124, x+6, 145), "#bdb599")
 
 field(100, 155, 54, 24, (226, 224, 205), 37)
 field(160, 155, 40, 13, (74, 50, 45), 30)
@@ -89,6 +109,11 @@ for u, w, h in ((0, 14, 12), (60, 10, 16)):
                     min(4, int(radius*4 + rng.random()*0.8))]
                 for canvas in (skin, glow):
                     ImageDraw.Draw(canvas).point((x+i, y+j), color)
+
+# Discoloured nail plates on the three short toes of each foot.
+field(101, 130, 24, 13, (157, 135, 120), 47)
+draw.rectangle((109, 139, 112, 142), "#57473d")
+draw.rectangle((110, 139, 111, 140), "#baaa8c")
 
 skin.save(out / "glutton.png")
 glow.save(out / "glutton_glow.png")

@@ -3009,6 +3009,14 @@ public final class GluttonAnimations {
                 size(2.62F, 0.993F, 1.016F, 0.995F),
                 size(2.98F, 0.986F, 1.032F, 0.99F),
                 size(3.4F, 1F, 1F, 1F)))
+            .addAnimation("rags", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(1.4F, 1F, 1F, 1F),
+                size(1.7F, 0.94F, 1F, 1F),
+                size(1.97F, 1F, 1F, 1F),
+                size(2.25F, 0.93F, 1F, 1F),
+                size(2.4F, 1F, 1F, 1F),
+                size(3.4F, 1F, 1F, 1F)))
             .addAnimation("rags", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 turn(0F, 0F, 0F, 0F),
                 turn(0.55F, -0.6F, 0.48F, -1.76F),
