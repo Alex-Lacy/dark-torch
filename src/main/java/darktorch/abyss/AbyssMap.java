@@ -737,14 +737,22 @@ public final class AbyssMap {
             double blend = Math.clamp((d - level) / 5, 0, 1);
             top = (i.y + 0.5) * (1 - blend) + top * blend;
         }
-        for (Spots.Spot s : spots) {
+        // Each pulls the land to its own height, and only as far as the others let it, so that one's edge never tilts what another stands on.
+        double wild = top;
+        double[] rest = new double[spots.size()];
+        for (int n = 0; n < rest.length; n++) {
+            Spots.Spot s = spots.get(n);
             // Off the middle, the level ground has a ragged edge and runs out slowly, so that it isn't a plate.
             boolean loose = s.x() != i.x || s.z() != i.z;
             double off = s.to(x, z) + (loose ? (noise(i.hash + 8, x / 4, z / 4) - 0.3) * 2.5 : 0), wide = loose ? 8 : 5;
-            if (off >= s.level() + wide) continue;
             double blend = Math.clamp((off - s.level()) / wide, 0, 1);
-            if (loose) blend = blend * blend * (3 - 2 * blend);
-            top = (s.y() + 0.5) * (1 - blend) + top * blend;
+            rest[n] = loose ? blend * blend * (3 - 2 * blend) : blend;
+        }
+        for (int n = 0; n < rest.length; n++) {
+            if (rest[n] >= 1) continue;
+            double pull = 1 - rest[n];
+            for (int o = 0; o < rest.length; o++) if (o != n) pull *= rest[o];
+            top += (spots.get(n).y() + 0.5 - wild) * pull;
         }
         int hi = (int) Math.floor(top), lo = (int) Math.floor(top - Math.max((i.kind == Kind.POOL || i.kind == Kind.CINDER || i.kind == Kind.VENT) && d < 8 || i.kind == Kind.SLAG && d < 22 ? 6 : 1, under));
         return new int[] {hi, lo};
