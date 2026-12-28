@@ -211,10 +211,19 @@ public final class GauntletItem extends RelicItem {
         }
     }
 
-    /** Ends a duel and puts back every block that was changed inside it. */
+    /** Ends a duel and puts back every block that was changed inside it. Whatever was set down inside is given back where it stands, not lost. */
     public static void end(Duel d) {
         DUELS.remove(d);
-        for (var e : d.was.entrySet()) d.level.setBlock(e.getKey(), e.getValue(), 3);
+        for (var e : d.was.entrySet()) {
+            BlockPos pos = e.getKey();
+            BlockState now = d.level.getBlockState(pos);
+            if (!now.isAir() && now != e.getValue()) {
+                var drops = net.minecraft.world.level.block.Block.getDrops(now, d.level, pos, d.level.getBlockEntity(pos));
+                if (drops.isEmpty() && now.getBlock().asItem() != net.minecraft.world.item.Items.AIR) drops = List.of(new net.minecraft.world.item.ItemStack(now.getBlock().asItem()));
+                for (net.minecraft.world.item.ItemStack s : drops) net.minecraft.world.level.block.Block.popResource(d.level, pos, s);
+            }
+            d.level.setBlock(pos, e.getValue(), 3);
+        }
         d.level.playSound(null, BlockPos.containing(d.centre), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.5f, 0.8f);
     }
 
@@ -233,9 +242,12 @@ public final class GauntletItem extends RelicItem {
         for (BlockPos pos : event.getAffectedBlocks()) if (at(event.getLevel(), pos) instanceof Duel d) d.was.putIfAbsent(pos.immutable(), event.getLevel().getBlockState(pos));
     }
 
-    /** What's broken inside will be back, so it drops nothing. */
+    /** What's broken inside will be back, so it drops nothing; but what a shulker box held is spilled, or the box would come back empty and it would be gone. */
     static void drops(BlockDropsEvent event) {
-        if (at(event.getLevel(), event.getPos()) != null) event.setCanceled(true);
+        if (at(event.getLevel(), event.getPos()) == null) return;
+        if (event.getBlockEntity() instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity box)
+            net.minecraft.world.Containers.dropContents(event.getLevel(), event.getPos(), box);
+        event.setCanceled(true);
     }
 
     static void teleport(EntityTeleportEvent event) {

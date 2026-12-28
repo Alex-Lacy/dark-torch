@@ -90,8 +90,6 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
     private record Lit(@Nullable UUID owner) {}
     /** On the primed TNT itself, so that it is still a charge, and still its owner's, after the world is saved and opened again. */
     static final String CHARGE = "darktorch_unspent_charge";
-    private record Owed(@Nullable UUID owner, ResourceKey<Level> where, Vec3 at, long due) {}
-    private static final List<Owed> OWED = new ArrayList<>();
 
     @Override
     public boolean onCaughtFire(BlockState state, Level world, BlockPos pos, net.minecraft.core.@Nullable Direction face, @Nullable LivingEntity igniter, ItemStack ignitionItem) {
@@ -157,43 +155,47 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
         if (owner == null || !owner.canHarmPlayer(other)) event.setCanceled(true);
     }
 
-    /** It went off: in 60 seconds it's back. */
+    /** It went off: in 60 seconds it's back. Kept with the world, so that a server killed before then still owes it. */
     public static void gone(ServerLevel level, UUID tnt, @Nullable UUID owner, Vec3 at) {
-        OWED.add(new Owed(owner, level.dimension(), at, level.getGameTime() + BACK));
+        RelicMemory.of(level.getServer()).owe(new RelicMemory.Charge(java.util.Optional.ofNullable(owner), level.dimension(), at, level.getGameTime() + BACK));
     }
 
     static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
-        if (OWED.isEmpty() || event.getServer().getTickCount() % 10 != 0) return;
+        if (event.getServer().getTickCount() % 10 != 0 || RelicMemory.of(event.getServer()).charges.isEmpty()) return;
         back(event.getServer(), false);
     }
 
     /** Hands back what's due; {@code all}: everything, due or not, as the server stops. */
     public static void back(MinecraftServer server, boolean all) {
-        for (Iterator<Owed> it = OWED.iterator(); it.hasNext(); ) {
-            Owed o = it.next();
-            ServerLevel level = server.getLevel(o.where);
+        RelicMemory memory = RelicMemory.of(server);
+        for (Iterator<RelicMemory.Charge> it = memory.charges.iterator(); it.hasNext(); ) {
+            RelicMemory.Charge o = it.next();
+            ServerLevel level = server.getLevel(o.where());
             if (level == null) {
                 it.remove();
+                memory.setDirty();
                 continue;
             }
-            if (!all && level.getGameTime() < o.due) continue;
-            ServerPlayer owner = o.owner == null ? null : server.getPlayerList().getPlayer(o.owner);
+            if (!all && level.getGameTime() < o.due()) continue;
+            ServerPlayer owner = o.owner().map(u -> server.getPlayerList().getPlayer(u)).orElse(null);
             ItemStack charge = new ItemStack(Relics.UNSPENT_CHARGE.get());
-            if (owner != null && owner.level() == level && owner.position().distanceTo(o.at) <= COMES) {
+            Vec3 at = o.at();
+            if (owner != null && owner.level() == level && owner.position().distanceTo(at) <= COMES) {
                 handBack(owner, charge);
-            } else if (level.isLoaded(BlockPos.containing(o.at))) {
-                level.addFreshEntity(new ItemEntity(level, o.at.x, o.at.y, o.at.z, charge));
-                heard(level, o.at);
+            } else if (level.isLoaded(BlockPos.containing(at))) {
+                level.addFreshEntity(new ItemEntity(level, at.x, at.y, at.z, charge));
+                heard(level, at);
             } else if (owner != null) {
                 // Where it went off isn't there to drop into: it goes to its owner, wherever they are.
                 handBack(owner, charge);
             } else if (all) {
                 // The server is stopping with nobody to give it to: the place is loaded to drop it there, and saved with it.
-                BlockPos at = BlockPos.containing(o.at);
-                level.getChunk(at.getX() >> 4, at.getZ() >> 4);
-                level.addFreshEntity(new ItemEntity(level, o.at.x, o.at.y, o.at.z, charge));
+                BlockPos pos = BlockPos.containing(at);
+                level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+                level.addFreshEntity(new ItemEntity(level, at.x, at.y, at.z, charge));
             } else continue;
             it.remove();
+            memory.setDirty();
         }
     }
 
@@ -213,11 +215,10 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
 
     static void stopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         back(event.getServer(), true);
-        OWED.clear();
     }
 
     /** For tests. */
-    public static int owed() {
-        return OWED.size();
+    public static int owed(MinecraftServer server) {
+        return RelicMemory.of(server).owed();
     }
 }
