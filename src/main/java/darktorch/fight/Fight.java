@@ -72,7 +72,9 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     private float lately;
     private int latelyFor, empty, stoppedCd;
     private int most = 1;
-    /** When it last looked who was there. The land stops when the last of them dies or goes, and it with it, so it has to work out how long that was. */
+    /** Nothing runs near it for this long, in ticks, unless everybody who was there has died or gone a long way. Then it's all to do again. */
+    private static final int STILL = 100;
+    /** When it last looked who was there. The land stops with the last of them gone, and it with it, so it can't count for itself how long that is. */
     private long looked = -1;
     protected @Nullable UUID lastStruckBy;
 
@@ -348,7 +350,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     private void crowd(ServerLevel level) {
         long now = level.getGameTime(), away = looked < 0 ? 0 : now - looked;
         looked = now;
-        if (away > 1 && empty + away >= ticks("forgets", 200) && !joined.isEmpty()) {
+        if (away >= STILL && !joined.isEmpty()) {
             forgets(level);
             return;
         }
