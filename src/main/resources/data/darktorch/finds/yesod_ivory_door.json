@@ -1,0 +1,19 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    2,
+    0
+  ],
+  "ground": "ivory",
+  "do": [
+    ["set", 0, 1, 0, "pale_oak_door[half=lower,facing=north,open=true,hinge=left]"],
+    ["set", 0, 2, 0, "pale_oak_door[half=upper,facing=north,open=true,hinge=left]"],
+    ["loose", -0.609, 2, 0, "ivory", 0, 0, 0, 0.22, 2, 0.31],
+    ["loose", -0.609, 1.14, 0, "whitewash", 0, 0, 0, 0.263, 0.28, 0.36],
+    ["loose", 0.609, 2, 0, "ivory", 0, 0, 0, 0.22, 2, 0.31],
+    ["loose", 0.609, 1.14, 0, "whitewash", 0, 0, 0, 0.263, 0.28, 0.36],
+    ["loose", 0, 3.12, 0, "ivory", 0, 0, 0, 1.56, 0.24, 0.35],
+    ["loose", 0, 1.025, 0.67, "light_gray_wool", 0, 0, 0, 0.96, 0.05, 0.56]
+  ]
+}

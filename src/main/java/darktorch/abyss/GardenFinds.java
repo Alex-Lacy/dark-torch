@@ -14,16 +14,7 @@ final class GardenFinds {
             for (int y = 1; y <= 5; y++) k.set(0, y, 1, "ladder[facing=south]");
             k.show(1.6, 1.05, 1.8, "apple", 20, 90, 0, 0.5).show(2.2, 1.05, 1.2, "apple", 80, 90, 0, 0.5);
         });
-        whole("paradise_half_basket", k -> {
-            k.set(0, 1, 0, "composter[level=4]");
-            for (int n = 0; n < 5; n++) k.show(0.35 * Math.cos(n * 1.3), 1.72, 0.35 * Math.sin(n * 1.3), "apple", n * 70, 70, 0, 0.45);
-            k.show(1.3, 1.05, 0.5, "apple", 30, 90, 0, 0.45);
-        });
-        whole("paradise_pruning_hook", k -> k.col(0, 0, 1, 3, LOG).set(0, 3, 1, "tripwire_hook[facing=south]").show(0, 2.6, 0.75, "iron_hoe", 0, 0, 200, 0.9).set(1, 1, 0, "short_grass|"));
-        whole("paradise_sandals", k -> k.box(-1, 1, -1, 1, 1, 0, "olive_slab").show(-0.2, 1.1, 1.2, "leather_boots", 10, 90, 0, 0.55).show(0.7, 1.55, -0.4, "white_dye", 40, 90, 0, 0.35));
         // It's always full.
-        whole("paradise_full_cup", k -> k.set(0, 1, 0, "palace_marble_pillar").set(0, 2, 0, "water_cauldron[level=3]").show(1.4, 1.05, 0.4, "bowl", 30, 90, 0, 0.5));
-        whole("paradise_second_chair", k -> k.box(-1, 1, 0, 1, 1, 0, "olive_slab[type=top]").set(0, 1, 2, "olive_stairs[facing=south]").set(0, 1, -2, "olive_stairs[facing=north]").set(0, 2, 0, "potted_oxeye_daisy").show(0.9, 2.03, 0, "bread", 20, 90, 0, 0.5).show(-0.9, 2.03, 0, "bread", 70, 90, 0, 0.5));
         whole("paradise_carved_name", k -> {
             tree(k, 0, 0, 5);
             k.sign(0, 2, 1, "oak_wall_sign[facing=south]", "carved_name", 2);
@@ -33,40 +24,15 @@ final class GardenFinds {
             k.box(-2, 6, 0, 3, 6, 0, LOG + "[axis=x]").col(0, 0, 3, 5, "iron_chain").col(2, 0, 3, 5, "iron_chain").box(0, 2, 0, 2, 2, 0, "olive_slab[type=top]");
         });
         // It's always noon.
-        whole("paradise_true_sundial", k -> k.disc(0, 0, 2.6, 0, CUT).ring(0, 0, 2.7, 3.5, 0, STONE).set(0, 1, 0, "end_rod[facing=up]").loose(0, 1.04, -0.9, "gold_block", 0, 0, 0, 0.12, 0.06, 1.2).set(3, 1, 0, "stone_button[face=floor]").set(-3, 1, 0, "stone_button[face=floor]").set(0, 1, 3, "stone_button[face=floor]").set(0, 1, -3, "stone_button[face=floor]"));
-        whole("paradise_unlit_lamp", k -> k.col(0, 0, 1, 3, "olive_fence").set(0, 4, 0, "redstone_lamp[lit=false]").set(1, 1, 0, "lily_of_the_valley").set(-1, 1, 1, "lily_of_the_valley"));
-        whole("paradise_strung_harp", k -> {
-            k.box(-1, 1, 0, 2, 1, 0, WOOD).col(-1, 0, 2, 5, LOG).bar(-1, 6, 0, 2, 4, 0, 0.5, LOG + "[axis=x]");
-            for (int n = 0; n < 6; n++) k.loose(-0.3 + n * 0.42, 3.1 + 0.6 - n * 0.14, 0, "gold_block", 0, 0, 0, 0.035, 3.4 - n * 0.36, 0.035);
-            k.set(0, 1, 2, "olive_stairs[facing=south]");
-        });
         whole("paradise_little_bell", k -> k.col(-1, 0, 1, 3, "olive_fence").col(1, 0, 1, 3, "olive_fence").box(-1, 4, 0, 1, 4, 0, LOG + "[axis=x]").set(0, 3, 0, "bell[attachment=ceiling]"));
         whole("paradise_hive", k -> {
             tree(k, 0, 0, 5);
             k.set(0, 2, 1, "garden_hive[facing=south]").strew(5, 0.35, "dandelion|poppy|cornflower|oxeye_daisy|allium");
         });
-        whole("paradise_bird_bath", k -> k.set(0, 0, 0, CUT).set(0, 1, 0, "palace_marble_pillar").box(-1, 2, -1, 1, 2, 1, "palace_marble_slab[type=top]").set(0, 2, 0, "water_cauldron[level=3]").show(1.2, 3.05, 0.6, "feather", 40, 90, 0, 0.4));
         // The one from Keter, mended.
-        whole("paradise_mended_wheel", k -> {
-            k.set(0, 0, 0, CUT);
-            for (int n = 0; n < 8; n++) k.loose(Math.cos(n * Math.PI / 4) * 0.62, 1.8 + Math.sin(n * Math.PI / 4) * 0.62, 0, n == 3 ? "gold_block" : WOOD, 0, 0, n * 45 + 90, 0.54, 0.12, 0.12);
-            for (int n = 0; n < 2; n++) k.loose(0, 1.8, 0, WOOD, 0, 0, n * 90, 1.2, 0.07, 0.07);
-            k.loose(0.45, 1.4, 0.5, "olive_log", 0, 30, 20, 0.07, 1.1, 0.07);
-        });
-        whole("paradise_open_book", k -> {
-            k.box(-1, 1, -1, 1, 1, 0, "olive_stairs[facing=north]").set(0, 1, 2, "lectern[facing=south]");
-            k.show(0, 2.2, 2, "writable_book", 0, 60, 0, 0.7);
-        });
-        whole("paradise_sheaf", k -> k.set(0, 1, 0, "hay_block[axis=y]").set(0, 2, 0, "hay_block[axis=y]").set(1, 1, 0, "hay_block[axis=x]").show(1.2, 2.05, 0.1, "iron_hoe", 60, 90, 0, 0.8).strew(4, 0.3, "wheat[age=7]|wheat[age=6]|"));
         // They're yours, from the first time.
         whole("paradise_own_footprints", k -> {
             for (int n = 0; n < 7; n++) k.loose((n % 2 == 0 ? 0.22 : -0.22) + 0.4 * Math.sin(n * 0.5), 1.012, 4 - n * 1.2, "garden_loam", 8, 0, 0, 0.26, 0.02, 0.5);
-        });
-        whole("paradise_fishing_rod", k -> k.set(0, 1, 0, "olive_stairs[facing=north]").set(1, 1, 0, "olive_fence").show(1, 2.3, 0.1, "fishing_rod", 90, 0, -20, 1).set(-1, 1, 0, "water_cauldron[level=2]"));
-        whole("paradise_flower_crown", k -> {
-            k.set(0, 1, 0, "palace_marble_pillar").set(0, 2, 0, "palace_marble_slab[type=bottom]");
-            String[] f = {"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "pink_tulip", "white_tulip", "blue_orchid"};
-            for (int n = 0; n < 8; n++) k.show(0.28 * Math.cos(n * Math.PI / 4), 2.56, 0.28 * Math.sin(n * Math.PI / 4), f[n], n * 45, 90, 0, 0.3);
         });
 
         // ---- Built ----

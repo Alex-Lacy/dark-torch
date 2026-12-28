@@ -1,0 +1,12 @@
+{
+  "size": 2, "look": [0, 2.7, 0], "ground": "black_earth",
+  "do": [
+    ["set", 0, 1, 0, "kingdomstone_brick_wall"],
+    ["set", 0, 2, 0, "olive_fence"],
+    ["set", 0, 3, 0, "dead_street_lamp"],
+    ["set", 0, 0, 0, "cracked_kingdomstone_bricks"],
+    ["set", -1, 0, 0, "cracked_kingdomstone_bricks"],
+    ["set", -1, 1, 0, "kingdomstone_brick_slab"],
+    ["loose", 0, 4.045, 0, "stripped_spruce_wood", 0, 0, 0, 1.13, 0.09, 1.13]
+  ]
+}

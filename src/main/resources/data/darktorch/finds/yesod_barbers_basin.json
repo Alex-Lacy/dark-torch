@@ -1,0 +1,23 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.85,
+    0
+  ],
+  "do": [
+    ["set", 0, 1, 0, "birch_fence"],
+    ["set", -1, 0, 0, "violet_rock"],
+    ["loose", 0, 2.052, 0, "stripped_bamboo_block", 0, 0, 0, 0.56, 0.11, 0.45],
+    ["loose", -0.32, 2.14, 0, "stripped_bamboo_block", 0, 0, 19, 0.09, 0.22, 0.53],
+    ["loose", 0, 2.14, -0.245, "stripped_bamboo_block", 0, -17, 0, 0.6, 0.22, 0.08],
+    ["loose", -0.42, 2.245, 0, "stripped_bamboo_block", 0, 0, 0, 0.18, 0.045, 0.68],
+    ["loose", 0, 2.245, -0.32, "stripped_bamboo_block", 0, 0, 0, 0.7, 0.045, 0.13],
+    ["loose", 0.32, 2.14, 0, "stripped_bamboo_block", 0, 0, -19, 0.09, 0.22, 0.53],
+    ["loose", 0, 2.14, 0.245, "stripped_bamboo_block", 0, 17, 0, 0.6, 0.22, 0.08],
+    ["loose", 0.42, 2.245, 0, "stripped_bamboo_block", 0, 0, 0, 0.18, 0.045, 0.68],
+    ["loose", 0, 2.245, 0.32, "stripped_bamboo_block", 0, 0, 0, 0.7, 0.045, 0.13],
+    ["loose", 0, 2.145, 0, "light_blue_stained_glass", 0, 0, 0, 0.56, 0.035, 0.44],
+    ["show", 0.5, 1.035, 0.31, "shears", -30, 90, 0, 0.59]
+  ]
+}
