@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Thaumiel in Keter: now and then a second line of footprints comes along beside yours, made by nothing. It keeps step, takes one more when you stop,
  * and after a while turns aside. It waits for whoever follows, comes back for whoever doesn't, ends at the edge of an island and goes on from the next, and it ends at a chest nobody has
- * opened. Its feet are bare, which yours never are. Whoever has the Hollow Crown is let alone.
+ * opened. Its feet are bare, which yours never are. Whoever makes it is kind, and isn't the Watcher, which walks behind and never beside: so whoever has
+ * the Hollow Crown is let alone.
  */
 public final class SecondTrail {
     private SecondTrail() {}

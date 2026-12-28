@@ -184,12 +184,9 @@ final class WatcherBody {
         r.bright(true).tint(gold(0.24f + 0.76f * gold));
     }
 
-    /** Round a shard: as far as its light would go, beating, when it should be struck; and as far as it does, once it has been. The stone itself is {@link RingingShardRenderer}'s. */
+    /** Round a shard that has been struck: as far as its light goes. The stone itself is {@link RingingShardRenderer}'s. */
     private static void shard(Rig r, FightRenderers.PropState s) {
-        if (s.state == 4) {
-            float beats = 0.72f + 0.28f * Mth.sin(s.age * 0.9f);
-            for (int k = 0; k < 40; k++) r.push().turn(k * 9).move(0, 0, 4.7 + 0.3 * beats).bright(true).tint(gold(beats)).box(LIGHT, -0.2, 0.02, -0.03, 0.2, 0.026, 0.03).plain().pop();
-        } else if (s.state == 1) {
+        if (s.state == 1) {
             float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 104) / 16, 0, 1);
             for (int k = 0; k < 40; k++) r.push().turn(k * 9 + s.age * 0.6f).move(0, 0, 5 * t).bright(true).tint(gold(0.35f + 0.65f * left)).box(LIGHT, -0.22, 0.02, -0.05, 0.22, 0.028, 0.05).plain().pop();
         }

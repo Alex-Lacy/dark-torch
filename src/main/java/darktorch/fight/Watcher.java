@@ -249,20 +249,14 @@ public final class Watcher extends Fight<Watcher.Act> {
         if (tickCount % 5 == 0) rims(level, false);
         for (int k = 0; k < shards.size(); k++) {
             Prop s = shards.get(k);
-            // A shard has a little light in it while it's by, and a good deal once it's where a blow would show it.
             double off = s.position().subtract(position()).horizontalDistance();
             if (whole(s) && free > 0 && act() == Act.FOLLOWS && held <= 0 && off < number("light", 5) - 0.6) {
-                // The first few ring for them, as one did when it came.
+                // The first it passes rings by itself, and that's all anybody is told of them.
                 free--;
                 rings(level, s);
-            } else if (whole(s)) {
-                s.state(act() == Act.WAITS || act() == Act.SHOWS || off > number("hums", 8) ? 0 : off > number("light", 5) - 0.4 ? 3 : 4);
-                // It trembles, to be struck.
-                if (s.state() == 4 && act() == Act.FOLLOWS && tickCount % 14 == 0) level.playSound(null, s.getX(), s.getY() + 2, s.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 0.6f, 1.4f);
-            }
-            else if (s.state() == 1) {
+            } else if (s.state() == 1) {
                 if (--s.until <= 0) s.state(2).until = s.count;
-            } else if (--s.until <= 0 && !tired.contains(k)) s.state(0);
+            } else if (!whole(s) && --s.until <= 0 && !tired.contains(k)) s.state(0);
         }
         if (act() == Act.WAITS) {
             waits(level);
@@ -331,7 +325,7 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     /** Whether a shard has a ring in it. */
     private static boolean whole(Prop s) {
-        return s.state() == 0 || s.state() > 2;
+        return s.state() == 0;
     }
 
     private @Nullable ServerPlayer sitter(ServerLevel level) {
@@ -374,9 +368,6 @@ public final class Watcher extends Fight<Watcher.Act> {
     private boolean shownOnce, learned;
     /** How many shards will still ring without being struck. */
     private int free;
-    /** Whether anybody has rung one themselves. Until they have, it stands a while in reach of each it comes to. */
-    private boolean rang;
-    private int stands;
 
     /** It comes up to the throne, is shown by one shard on its way, and stands in the last pool until they get up. */
     private void shows(ServerLevel level) {
@@ -530,21 +521,12 @@ public final class Watcher extends Fight<Watcher.Act> {
         return was == null ? position() : was.at;
     }
 
-    /** Whether there's a shard here that would show it at a blow. */
-    private boolean ready() {
-        for (Prop s : shards) if (s.state() == 4) return true;
-        return false;
-    }
-
     private void follows(ServerLevel level, ServerPlayer p) {
         if (left() <= least() + 0.001f) {
             changes(level);
             return;
         }
         double gap = head() - walked, means = least(behind());
-        if (!rang && free <= 0 && ready()) {
-            if (++stands < ticks("stands", 120)) return;
-        } else stands = 0;
         if (held > 0 && gap < number("lead", 14)) return;
         held = 0;
         double by = gap > means ? Math.max(pace * 1.25, 0.3) : pace > 0.04 ? pace * 0.8 : gap > least(6 - impatient()) ? 0.2 : 0;
@@ -813,7 +795,6 @@ public final class Watcher extends Fight<Watcher.Act> {
         if (act() != Act.WAITS && act() != Act.SHOWS) {
             join(p);
             free = 0;
-            rang = true;
         }
         rungAt = tickCount;
         rings(level, what);
@@ -1109,8 +1090,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         sitter = sitting = null;
         entityData.set(NEAR, 0);
         walked = touches = held = spared = hungry = showing = went = 0;
-        shownOnce = learned = rang = pooled = doomed = false;
-        stands = 0;
+        shownOnce = learned = pooled = doomed = false;
         struckIn = -1;
         had = 1;
         tired.clear();
@@ -1194,10 +1174,7 @@ public final class Watcher extends Fight<Watcher.Act> {
                 if (p != null) takes(level, p, 1);
             }
             case "REACHES" -> reachCd = 0;
-            case "TAUGHT" -> {
-                free = 0;
-                rang = true;
-            }
+            case "TAUGHT" -> free = 0;
             case "CAUGHT" -> {
                 shown = 60;
                 had = left();
