@@ -127,6 +127,8 @@ public final class TiferetRelics {
         double strength = (boss ? 0.25 : 1) * Math.min(0.45, 2.4 / d);
         e.setDeltaMovement(e.getDeltaMovement().scale(0.8).add(to.normalize().scale(strength)));
         e.needsSync = true;
+        // A player's own game must be told too, or the hole never pulls them on their screen.
+        if (e instanceof Player) e.syncVelocity = true;
         e.fallDistance = 0;
         if (e instanceof LivingEntity l) {
             if (l instanceof Player) l.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));

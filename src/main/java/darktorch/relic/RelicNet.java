@@ -127,6 +127,7 @@ public final class RelicNet {
         });
         VesselNet.payloads(event);
         Divider.payloads(net);
+        MoonFragment.payloads(net);
         net.playToClient(Chests.TYPE, Chests.CODEC, (m, c) -> chests.accept(m.at));
         net.playToClient(Burst.TYPE, Burst.CODEC, (m, c) -> burst.accept(m));
     }
