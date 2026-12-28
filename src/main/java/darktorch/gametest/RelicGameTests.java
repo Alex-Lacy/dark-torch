@@ -154,6 +154,10 @@ final class RelicGameTests {
         add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
         add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
         add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
+        add(event, env, "astrolabe_is_only_the_astrologers", RelicGameTests::astrolabe);
+        add(event, env, "wheel_mite_mines_a_little", RelicGameTests::wheelMite);
+        add(event, env, "reading_glass_counts_and_grows", RelicGameTests::readingGlass);
+        add(event, env, "chance_is_certain_by_twice_its_odds", RelicGameTests::chance);
         // Alone in its own batch, since it forgets what every relic is keeping.
         add(event, event.registerEnvironment(DarkTorchMod.id("relics_worlds_apart")), "keep_nothing_into_the_next_world", RelicGameTests::worldsApart);
     }
@@ -199,6 +203,65 @@ final class RelicGameTests {
         check(helper, !darktorch.relic.HodRelics.about(p), "the cloud and bell should not reach another world");
         check(helper, !darktorch.relic.Wings.closed(p), "shut wings should not stay shut in another world");
         z.discard();
+    }
+
+    /** The Astrolabe is in no chest now, and anyone may have one. (The Astrologer's drop is checked in astrologer_heir_ends_on_the_last_star.) */
+    private static void astrolabe(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        check(helper, !((darktorch.relic.RelicItem) Relics.MAZZAROTH_ASTROLABE.get()).unique, "it should not be unique");
+        check(helper, darktorch.relic.RelicLoot.RELICS.stream().noneMatch(r -> r.item() == Relics.MAZZAROTH_ASTROLABE), "no chest pool should give it");
+        var with = new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position()).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        for (String chest : new String[] {"chokmah_observatory", "chokmah_nest"}) {
+            var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("chests/" + chest)));
+            for (int k = 0; k < 300; k++) for (var s : table.getRandomItems(with)) check(helper, !s.is(Relics.MAZZAROTH_ASTROLABE.get()), "the " + chest + " should not hold it");
+        }
+    }
+
+    private static void wheelMite(GameTestHelper helper, ServerPlayer p) {
+        var speed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_BREAK_SPEED);
+        double was = speed.getValue();
+        Relics.putOn(p, new net.minecraft.world.item.ItemStack(Relics.WHEEL_MITE.get()));
+        darktorch.relic.WheelMite.mines(p);
+        check(helper, Math.abs(speed.getValue() - was * 1.03) < 1e-6, "it should mine 3% faster: " + was + " to " + speed.getValue());
+        check(helper, ((darktorch.relic.RelicItem) Relics.WHEEL_MITE.get()).grade == darktorch.relic.Grade.HUSK, "it should be a husk");
+        Relics.takeOff(p, Relics.WHEEL_MITE.get());
+        darktorch.relic.WheelMite.mines(p);
+        check(helper, Math.abs(speed.getValue() - was) < 1e-6, "and no faster once it is off: " + speed.getValue());
+    }
+
+    private static void readingGlass(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var glass = new net.minecraft.world.item.ItemStack(Relics.READING_GLASS.get());
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        for (int k = 0; k < 25; k++) darktorch.relic.ReadingGlass.counts(glass, a);
+        check(helper, darktorch.relic.ReadingGlass.kills(glass, a) == 25 && Math.abs(darktorch.relic.ReadingGlass.more(glass, a) - 0.02) < 1e-9, "25 zombies should be 2% more: " + darktorch.relic.ReadingGlass.more(glass, a));
+        check(helper, darktorch.relic.ReadingGlass.more(glass, p) == 0, "players are not a kind");
+        for (int k = 0; k < 2000; k++) darktorch.relic.ReadingGlass.counts(glass, a);
+        check(helper, Math.abs(darktorch.relic.ReadingGlass.more(glass, a) - 0.2) < 1e-9, "never more than 20%");
+        // A blow without the glass and the same blow with it, on two zombies alike.
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(0, 1, 2));
+        a.hurtServer(level, level.damageSources().playerAttack(p), 5);
+        float plain = a.getMaxHealth() - a.getHealth();
+        Relics.putOn(p, glass);
+        b.hurtServer(level, level.damageSources().playerAttack(p), 5);
+        float more = b.getMaxHealth() - b.getHealth();
+        check(helper, plain > 0 && Math.abs(more - plain * 1.2f) < 1e-3, "it should strike a fifth harder: " + plain + " then " + more);
+        // A kill counts, on the glass worn.
+        b.damageCooldownTime = 0;
+        b.hurtServer(level, level.damageSources().playerAttack(p), 1000);
+        var worn = Relics.worn(p).stream().filter(s -> s.is(Relics.READING_GLASS.get())).findFirst().orElseThrow();
+        check(helper, darktorch.relic.ReadingGlass.kills(worn, b) == 2026, "the kill should be counted on the glass: " + darktorch.relic.ReadingGlass.kills(worn, b));
+        a.discard();
+    }
+
+    private static void chance(GameTestHelper helper, ServerPlayer p) {
+        while (darktorch.fight.Chance.missed(p, "test") < 7) if (darktorch.fight.Chance.wins(p, "test", 1000)) continue;
+        check(helper, p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getIntOr("darktorch_misses_test", 0) == 7, "the count should be kept with what survives death");
+        check(helper, darktorch.fight.Chance.wins(p, "test", 4), "the eighth win in a row without it should give it");
+        check(helper, darktorch.fight.Chance.missed(p, "test") == 0, "and start the count again");
+        int got = 0;
+        for (int k = 0; k < 4000; k++) if (darktorch.fight.Chance.wins(p, "test", 4)) got++;
+        check(helper, got > 1000 && got < 1400, "about one in four, a little more for the luck: " + got);
     }
 
     /** A block set down inside a duel is given back when the ring ends, a relic block too; a shulker box broken inside spills what it held. */

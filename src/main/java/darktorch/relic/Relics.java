@@ -56,6 +56,8 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** What a Reading-Glass has counted. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ReadingGlass.Count>> COUNTED = COMPONENTS.registerComponentType("counted", b -> b.persistent(ReadingGlass.Count.CODEC).networkSynchronized(ReadingGlass.Count.STREAM));
     /** The Breastplate of Judgment's stones are dark. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> DULL = COMPONENTS.registerComponentType("dull", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     /** The colour of the Coat of Many Colours: the kind of harm it last met. */
@@ -144,6 +146,10 @@ public final class Relics {
     public static final DeferredItem<RelicItem> HINDERING_STEP = relic("hindering_step", Grade.ASSIAH, false);
     /** Thaumiel's, from the chest at the end of Keter's second trail (relics/round-2026-12-28-a.md section 2). */
     public static final DeferredItem<RelicItem> FOLLOWED_STEPS = relic("followed_steps", Grade.YETZIRAH, false);
+    /** The Concordancer's, one win in four (relics/round-2026-12-28-c.md section 4, form D). */
+    public static final DeferredItem<ReadingGlass> READING_GLASS = item("reading_glass", ReadingGlass::new, p -> p.stacksTo(1));
+    /** A wheel-mite's, one in fifty: a husk ring that helps a little with mining (round c section 8). */
+    public static final DeferredItem<RelicItem> WHEEL_MITE = relic("wheel_mite", Grade.HUSK, false);
     /** The Hindering Step's wall: Chokmah's wheel stone, broken by hand in a second, gone in 8 seconds, dropping nothing. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> HINDERING_WALL = darktorch.ModBlocks.BLOCKS.register("hindering_wall", key -> new SaltStoneBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))

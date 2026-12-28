@@ -23,7 +23,7 @@ public final class AstrolabeItem extends RelicItem {
     private static final double REACH = 1000;
 
     AstrolabeItem(Properties properties) {
-        super(properties, Grade.YETZIRAH, true);
+        super(properties, Grade.YETZIRAH, false);
     }
 
     @Override

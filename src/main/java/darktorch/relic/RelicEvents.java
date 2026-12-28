@@ -176,6 +176,8 @@ final class RelicEvents {
         bus.addListener(UnspentCharge::stopping);
         bus.addListener(FollowedSteps::struck);
         bus.addListener(FollowedSteps::unslowed);
+        bus.addListener(ReadingGlass::killed);
+        bus.addListener(ReadingGlass::hurt);
         bus.addListener(GauntletItem::stopping);
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> MileAMinute.clear());
         bus.addListener(RelicEvents::stopped);
@@ -264,6 +266,7 @@ final class RelicEvents {
         Beak.breathes(p);
         MalkuthRelics.figLeaf(p);
         MalkuthRelics.rivers(p);
+        WheelMite.mines(p);
         GevurahRelics.alukah(p);
         CrownOfTithes.owed(p);
         LittleArk.heavy(p);
