@@ -221,6 +221,7 @@ final class RelicGameTests {
         sitter.setOrderedToSit(true);
         var boss = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WARDEN, new BlockPos(-5, 1, 1));
         var beyond = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 16));
+        var stand = helper.spawn(net.minecraft.world.entity.EntityTypes.ARMOR_STAND, new BlockPos(-4, 1, 5));
         var flier = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PHANTOM, new BlockPos(6, 5, 6));
         flier.setNoGravity(true);
         ServerPlayer other = player(helper);
@@ -228,7 +229,7 @@ final class RelicGameTests {
         other.setOnGround(true);
         other.setDeltaMovement(Vec3.ZERO);
         try {
-            double w = far(walker, p), i = far(item, p), d = far(pet, p), s = far(sitter, p), b = far(boss, p), y = far(beyond, p), f = far(flier, p);
+            double w = far(walker, p), i = far(item, p), d = far(pet, p), s = far(sitter, p), b = far(boss, p), y = far(beyond, p), f = far(flier, p), a = far(stand, p);
             flier.setDeltaMovement(new Vec3(0.4, 0, 0));
             darktorch.relic.MoonFragment.draws(level, p);
             check(helper, flier.getDeltaMovement().length() < 0.11, "a flier keeps a quarter of its steering: " + flier.getDeltaMovement());
@@ -242,6 +243,7 @@ final class RelicGameTests {
             check(helper, Math.abs(far(sitter, p) - s) < 1e-6, "a pet told to sit stays");
             check(helper, Math.abs(far(boss, p) - b) < 1e-6, "a boss is spared");
             check(helper, Math.abs(far(beyond, p) - y) < 1e-6, "past 12 blocks nothing moves");
+            check(helper, Math.abs(far(stand, p) - a) < 1e-6, "an armour stand is not a creature, and stays");
             // Inside the plot, where nothing is in the way: it comes in and stops about 1.5 blocks off.
             walker.snapTo(helper.absoluteVec(new Vec3(0.2, 1, 0.2)));
             for (int t = 0; t < 400; t++) darktorch.relic.MoonFragment.draws(level, p);
@@ -249,7 +251,7 @@ final class RelicGameTests {
             check(helper, walker.getHealth() == walker.getMaxHealth() && walker.fallDistance == 0, "it does no harm");
         } finally {
             level.getServer().getPlayerList().remove(other);
-            for (Entity e : List.of(walker, item, pet, sitter, boss, beyond, flier)) e.discard();
+            for (Entity e : List.of(walker, item, pet, sitter, boss, beyond, flier, stand)) e.discard();
         }
     }
 
@@ -269,14 +271,19 @@ final class RelicGameTests {
         var wide = shoot.apply(3.5, null);
         var boss = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WARDEN, new BlockPos(-6, 1, -3));
         var bosses = shoot.apply(1.5, boss);
+        // In the corner of the box searched, but 14 blocks off, coming straight at them.
+        var far = new net.minecraft.world.entity.projectile.arrow.Arrow(level, mid.x - 10, mid.y, mid.z - 10, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        far.setDeltaMovement(new Vec3(2, 0, 2.3));
+        level.addFreshEntity(far);
         try {
             darktorch.relic.MoonFragment.draws(level, p);
             Vec3 to = mid.subtract(near.position()).normalize(), v = near.getDeltaMovement();
             check(helper, v.normalize().dot(to) > 0.999 && Math.abs(v.length() - 2) < 1e-6, "a near miss bends onto them: " + v);
             check(helper, wide.getDeltaMovement().equals(new Vec3(2, 0, 0)), "a wide one flies straight: " + wide.getDeltaMovement());
             check(helper, bosses.getDeltaMovement().equals(new Vec3(2, 0, 0)), "a boss's flies straight");
+            check(helper, far.getDeltaMovement().equals(new Vec3(2, 0, 2.3)), "and one still past 12 blocks is not touched");
         } finally {
-            for (Entity e : List.of(near, wide, boss, bosses)) e.discard();
+            for (Entity e : List.of(near, wide, boss, bosses, far)) e.discard();
         }
     }
 

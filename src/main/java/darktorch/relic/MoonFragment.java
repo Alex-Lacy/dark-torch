@@ -43,6 +43,7 @@ public final class MoonFragment {
 
     public static boolean spared(Entity e) {
         if (e instanceof LivingEntity l && (ClarentItem.great(l) || l instanceof darktorch.fight.Fight<?>)) return true;
+        if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) return true;
         if (e instanceof TamableAnimal t && t.isOrderedToSit()) return true;
         if (e instanceof Leashable l && l.isLeashed()) return true;
         return e.isPassenger() || e.isVehicle() || e.isSpectator() || e instanceof Player q && q.getAbilities().instabuild;
@@ -64,7 +65,7 @@ public final class MoonFragment {
         int n = 0;
         for (Entity e : near) {
             if (e instanceof Projectile shot) {
-                if (bends(p, at, shot)) n++;
+                if (shot.position().distanceTo(at) < REACH && bends(p, at, shot)) n++;
                 continue;
             }
             if (spared(e) || !level.mayInteract(p, e.blockPosition())) continue;
@@ -77,11 +78,12 @@ public final class MoonFragment {
             Vec3 step = way.normalize().scale(s);
             boolean flies = e instanceof Mob m && !m.onGround() && (m.isNoGravity() || m.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation);
             if (flies) e.setDeltaMovement(e.getDeltaMovement().scale(STEERS));
-            if (e instanceof Player) {
-                // A player moves themselves, so the pull goes on their speed, as much as their friction takes off again.
-                double keeps = e.onGround() ? 0.6 * 0.91 : 0.91;
-                e.setDeltaMovement(e.getDeltaMovement().add(step.scale(1 - keeps)));
-                e.needsSync = true;
+            if (e instanceof ServerPlayer q) {
+                // A player moves themselves, on their own screen: the pull is added to their speed there, as much as their friction takes off again.
+                double keeps = q.onGround() ? 0.6 * 0.91 : 0.91;
+                Vec3 add = step.scale(1 - keeps);
+                q.setDeltaMovement(q.getDeltaMovement().add(add));
+                RelicNet.send(q, new Pull(add));
             } else e.move(MoverType.SELF, step);
             e.resetFallDistance();
             n++;
@@ -107,6 +109,21 @@ public final class MoonFragment {
         return true;
     }
 
+    /** To a pulled player's own game: add this to your speed. */
+    public record Pull(Vec3 by) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+        public static final Type<Pull> TYPE = new Type<>(darktorch.DarkTorchMod.id("moon_pull"));
+        static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Pull> CODEC = net.minecraft.network.codec.StreamCodec.composite(Vec3.STREAM_CODEC, Pull::by, Pull::new);
+
+        @Override
+        public Type<Pull> type() {
+            return TYPE;
+        }
+    }
+
+    static void payloads(net.neoforged.neoforge.network.registration.PayloadRegistrar net) {
+        net.playToClient(Pull.TYPE, Pull.CODEC, (m, c) -> c.player().addDeltaMovement(m.by()));
+    }
+
     /** Dust drawn in from the edge, faster near the middle. */
     static void dust(ServerLevel level, ServerPlayer p, Vec3 at) {
         var r = p.getRandom();
@@ -115,7 +132,7 @@ public final class MoonFragment {
             Vec3 from = at.add(Math.cos(a) * d, up, Math.sin(a) * d);
             Vec3 in = at.subtract(from).normalize().scale(0.15 + pull(d) * 2);
             // A count of 0 makes the offsets the speed.
-            level.sendParticles(ParticleTypes.WHITE_ASH, from.x, from.y, from.z, 0, in.x, in.y, in.z, 1);
+            level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 0, in.x, in.y, in.z, 1);
         }
     }
 }
