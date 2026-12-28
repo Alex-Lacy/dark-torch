@@ -1,0 +1,28 @@
+{
+  "size": 2,
+  "look": [0.51, 1.43, 0],
+  "do": [
+    ["set", 0, 1, 0, "ebonwood_fence"],
+    ["loose", 0, 1.98, 0, "barnacled_tidewood", 0, 0, 0, 0.47, 0.17, 0.47],
+    ["loose", 0, 1.58, -0.165, "stripped_spruce_wood", 0, 0, 0, 0.39, 0.09, 0.085],
+    ["loose", -0.165, 1.58, 0, "stripped_spruce_wood", 0, 0, 0, 0.085, 0.09, 0.27],
+    ["loose", 0, 1.58, 0.165, "stripped_spruce_wood", 0, 0, 0, 0.39, 0.09, 0.085],
+    ["loose", 0.165, 1.58, 0, "stripped_spruce_wood", 0, 0, 0, 0.085, 0.09, 0.27],
+    ["loose", 0, 1.68, -0.165, "stripped_spruce_wood", 0, 0, 0, 0.39, 0.09, 0.085],
+    ["loose", -0.165, 1.68, 0, "stripped_spruce_wood", 0, 0, 0, 0.085, 0.09, 0.27],
+    ["loose", 0, 1.68, 0.165, "stripped_spruce_wood", 0, 0, 0, 0.39, 0.09, 0.085],
+    ["loose", 0.165, 1.68, 0, "stripped_spruce_wood", 0, 0, 0, 0.085, 0.09, 0.27],
+    ["loose", 0, 1.78, -0.165, "stripped_spruce_wood", 0, 0, 0, 0.39, 0.09, 0.085],
+    ["loose", -0.165, 1.78, 0, "stripped_spruce_wood", 0, 0, 0, 0.085, 0.09, 0.27],
+    ["loose", 0, 1.78, 0.165, "stripped_spruce_wood", 0, 0, 0, 0.39, 0.09, 0.085],
+    ["loose", 0.165, 1.78, 0, "stripped_spruce_wood", 0, 0, 0, 0.085, 0.09, 0.27],
+    ["loose", 0.45, 1.338, 0.17, "stripped_spruce_wood", 0, 0, -36, 0.85, 0.083, 0.083],
+    ["loose", 0.934, 1.044, 0.213, "stripped_spruce_wood", 15, 0, 0, 0.34, 0.082, 0.083],
+    ["loose", 1.13, 1.03, 0.24, "light_gray_wool", -16, 0, 0, 0.136, 0.03, 0.028],
+    ["loose", 1.116, 1.03, 0.3, "light_gray_wool", 44, 0, 0, 0.12, 0.03, 0.031],
+    ["loose", 1.83, 1.04, -0.12, "stripped_spruce_wood", -24, 0, 0, 0.72, 0.08, 0.08],
+    ["loose", 1.46, 1.028, 0.035, "light_gray_wool", -12, 0, 0, 0.12, 0.03, 0.034],
+    ["loose", 1.48, 1.028, 0.07, "light_gray_wool", -51, 0, 0, 0.14, 0.03, 0.03],
+    ["set", 0, 0, 0, "nightstone"]
+  ]
+}
