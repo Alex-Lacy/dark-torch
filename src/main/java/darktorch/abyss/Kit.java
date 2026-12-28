@@ -246,10 +246,13 @@ final class Kit {
         return this;
     }
 
-    /** A chest set down on open ground near the middle, facing it, wherever there turns out to be room. */
+    /**
+     * A chest set down on open ground, facing the middle, wherever there turns out to be room: a few steps off if it can be, since a chest is as big as
+     * most finds and stands in front of them, and close by if not.
+     */
     void tuck(String table) {
-        for (int t = 0; t < 60; t++) {
-            double a = roll(500 + t) * Math.PI * 2, r = 2.4 + t * 0.06;
+        for (int t = 0; t < 120; t++) {
+            double a = roll(500 + t) * Math.PI * 2, r = t < 60 ? 4.4 + t * 0.025 : 2.4 + (t - 60) * 0.06;
             int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
             BlockState under = laid(x, 0, z);
             if (ground(x, z) != 0 || laid(x, 1, z) != null || laid(x, 2, z) != null || under != null && !under.isSolid()) continue;
