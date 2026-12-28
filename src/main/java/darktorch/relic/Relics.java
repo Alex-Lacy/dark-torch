@@ -144,6 +144,8 @@ public final class Relics {
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> BRIEF_SALT_STONE = saltStone("brief_salt_stone", true);
     /** The Hinderer's relic: won from it once for each player, found nowhere else, so not unique to the server. */
     public static final DeferredItem<RelicItem> HINDERING_STEP = relic("hindering_step", Grade.ASSIAH, false);
+    /** The Moon, a fragment (relics/round-2026-12-28-b.md): everything near its wearer falls toward them. */
+    public static final DeferredItem<RelicItem> MOON_FRAGMENT = relic("moon_fragment", Grade.BRIAH, true);
     /** The Concordancer's, one win in four (relics/round-2026-12-28-c.md section 4, form D). */
     public static final DeferredItem<ReadingGlass> READING_GLASS = item("reading_glass", ReadingGlass::new, p -> p.stacksTo(1));
     /** A wheel-mite's, one in fifty: a husk ring that helps a little with mining (round c section 8). */

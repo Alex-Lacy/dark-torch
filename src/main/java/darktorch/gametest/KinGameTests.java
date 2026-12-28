@@ -285,6 +285,8 @@ final class KinGameTests {
         helper.startSequence().thenIdle(20)
                 .thenWaitUntil(() -> check(helper, it.act() == 0, "it should be sitting, not " + it.act() + " " + it.way()))
                 .thenExecute(() -> {
+                    // Its first flight can end on ground past the plot's edge that never ticks, where nothing it does would happen; it's set back on its log.
+                    if (!helper.getLevel().isPositionEntityTicking(it.blockPosition())) it.snapTo(helper.absoluteVec(new Vec3(0.5, 6, 0.5)));
                     sat[0] = it.position();
                     p[0] = player(helper, 0, 0);
                     p[0].snapTo(it.position().add(2, 0, 0));

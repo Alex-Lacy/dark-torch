@@ -174,6 +174,7 @@ final class RelicEvents {
         bus.addListener(UnspentCharge::hurt);
         bus.addListener(UnspentCharge::tick);
         bus.addListener(UnspentCharge::stopping);
+        bus.addListener(MoonFragment::tick);
         bus.addListener(ReadingGlass::killed);
         bus.addListener(ReadingGlass::hurt);
         bus.addListener(GauntletItem::stopping);
