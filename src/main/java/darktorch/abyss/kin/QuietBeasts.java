@@ -25,12 +25,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -39,9 +41,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.Animal;
@@ -105,7 +109,7 @@ public final class QuietBeasts {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
-        event.put(GREY_OWL.get(), beast(6, 0.2));
+        event.put(GREY_OWL.get(), GreyOwl.attributes());
         event.put(GLIMMER_BEETLE.get(), beast(2, 0.12));
         event.put(WHEEL_MITE.get(), beast(8, 0.18));
         event.put(SIN_EATER.get(), beast(30, 0.12));
@@ -280,71 +284,7 @@ public final class QuietBeasts {
 
     // ---- Chokmah ----
 
-    /** Two steady points on a bough, and they're always toward you. Come closer and it goes, and you hear nothing. */
-    public static class GreyOwl extends Winged {
-        public static final int LIFT = 1, FLY = 2;
-
-        public GreyOwl(EntityType<? extends Animal> type, Level level) {
-            super(type, level);
-        }
-
-        @Override
-        public int dies() {
-            return 20;
-        }
-
-        @Override
-        public int getMaxHeadYRot() {
-            return 160;
-        }
-
-        @Override
-        public int getHeadRotSpeed() {
-            return 14;
-        }
-
-        @Override
-        protected void step(ServerLevel level) {
-            Player p = level.getNearestPlayer(this, 40);
-            switch (act()) {
-                case LIFT -> {
-                    if (at >= 14) act(FLY);
-                }
-                case FLY -> {
-                    if (perch == null) perch = somewhere(level, position(), 12, 30, 20);
-                    if (perch == null) to(position().add(0, 0.5, 0), 0.2);
-                    else if (sit(0.42)) act(0);
-                }
-                default -> {
-                    if (perch == null) {
-                        perch = somewhere(level, position(), 0, 12, 14);
-                        if (perch != null) act(FLY);
-                    }
-                    if (p == null) return;
-                    getLookControl().setLookAt(p, 14, 40);
-                    if (p.distanceToSqr(this) < 64 && !p.isCrouching() || p.distanceToSqr(this) < 9) flush();
-                }
-            }
-        }
-
-        private void flush() {
-            perch = null;
-            act(LIFT);
-        }
-
-        @Override
-        public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-            if (act() == 0) flush();
-            return super.hurtServer(level, source, amount);
-        }
-
-        @Override
-        protected @Nullable SoundEvent getAmbientSound() {
-            return null;
-        }
-    }
-
-    /** One speck in a field of them, and it moves. It keeps clear of an Ember Seed, which is worth knowing. Give it stargrass and it'll roll you a ball with a star in it. */
+    /** One speck in a field of them, and it moves. It keeps clear of an Ember Seed, which is worth knowing. Give it stargrass and it'll roll you a ball with a star in it. Two that have had leaves breed. */
     public static class GlimmerBeetle extends Quiet {
         public static final int ROLL = 1;
         private static final int ROLLS = 200, AGAIN = 6000;
@@ -357,6 +297,18 @@ public final class QuietBeasts {
         @Override
         protected void registerGoals() {
             stroll(this, 1);
+            goals().addGoal(2, new BreedGoal(this, 1.2));
+            goals().addGoal(3, new TemptGoal(this, 1.2, this::isFood, false));
+        }
+
+        @Override
+        public boolean isFood(ItemStack stack) {
+            return stack.is(ItemTags.LEAVES);
+        }
+
+        @Override
+        public @Nullable GlimmerBeetle getBreedOffspring(ServerLevel level, AgeableMob other) {
+            return GLIMMER_BEETLE.get().create(level, EntitySpawnReason.BREEDING);
         }
 
         @Override
@@ -393,7 +345,7 @@ public final class QuietBeasts {
             ItemStack held = player.getItemInHand(hand);
             if (!held.is(AbyssBlocks.STARGRASS.get().asItem())) return super.mobInteract(player, hand);
             if (level().isClientSide()) return InteractionResult.SUCCESS;
-            if (full > 0 || act() == ROLL) return InteractionResult.PASS;
+            if (full > 0 || act() == ROLL || isBaby()) return InteractionResult.PASS;
             held.consume(1, player);
             full = AGAIN;
             act(ROLL);

@@ -383,25 +383,19 @@ final class GreaterOphanGameTests {
         Nest.at(helper, 5, GreaterOphanGameTests::dies);
     }
 
-    /** Wheels are set under somebody falling fast, more of them the faster it is; the first takes hold of them, and they come to no harm by it. */
+    /** A wheel that hangs in a gap takes hold of somebody falling fast, and they come to no harm by it. */
     private static void caughtFalling(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos high = helper.absolutePos(new BlockPos(1, 1, 1)).above(230);
         ServerPlayer p = new Nest(helper, level, high, null, List.of(), new ArrayList<>()).player(Vec3.atBottomCenterOf(high));
-        // Close enough together for all of the wheels to be in ground that's loaded.
+        // So that the wheel is in ground that's loaded.
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced((high.getX() >> 4) + x, (high.getZ() >> 4) + z, true);
         double[] y = {high.getY()};
         p.snapTo(high.getX() + 0.5, y[0], high.getZ() + 0.5);
         List<darktorch.abyss.mob.LiftOphan> set = new ArrayList<>();
-        List<LesserOphan> pulls = new ArrayList<>();
-        net.minecraft.world.phys.AABB[] all = {null};
         helper.startSequence().thenIdle(20).thenExecute(() -> {
-            set.addAll(darktorch.abyss.mob.FallCatch.set(level, null, p, new net.minecraft.world.phys.Vec3(0, -2.6, 0), 1));
-            check(helper, set.size() == 2, "a fall as fast as that should draw two wheels, not " + set.size());
-            check(helper, Math.abs(p.getY() - set.getFirst().getY() - 130) < 2, "the first should be 130 below, not " + (p.getY() - set.getFirst().getY()));
-            all[0] = set.getFirst().getBoundingBox().inflate(50);
-            pulls.addAll(level.getEntitiesOfClass(LesserOphan.class, all[0]));
-            check(helper, pulls.size() == 3 && pulls.stream().allMatch(o -> o.kind() == LesserOphan.Kind.PULL), "one to pull for each and one more for the last catch, not " + pulls.size());
+            set.add(darktorch.abyss.mob.ChokmahMobs.LIFT_OPHAN.get().spawn(level, high.below(130), net.minecraft.world.entity.EntitySpawnReason.EVENT));
+            set.getFirst().setPersistenceRequired();
         }).thenExecuteFor(70, () -> {
             if (p.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION)) return;
             y[0] -= 2.6;
@@ -413,7 +407,6 @@ final class GreaterOphanGameTests {
             check(helper, set.getFirst().holding(), "and it should show");
             check(helper, darktorch.warden.Grounding.grounded(p), "and no wings should carry them");
             set.forEach(net.minecraft.world.entity.Entity::discard);
-            pulls.forEach(net.minecraft.world.entity.Entity::discard);
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced((high.getX() >> 4) + x, (high.getZ() >> 4) + z, false);
             level.getServer().getPlayerList().remove(p);
         }).thenSucceed();

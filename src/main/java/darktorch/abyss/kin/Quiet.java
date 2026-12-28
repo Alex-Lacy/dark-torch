@@ -88,6 +88,19 @@ public abstract class Quiet extends Animal implements Acting {
         return null;
     }
 
+    /** What somebody has fed or bred is theirs to come back to. */
+    @Override
+    public void setInLove(net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player player) {
+        super.setInLove(player);
+        setPersistenceRequired();
+    }
+
+    @Override
+    public void finalizeSpawnChildFromBreeding(ServerLevel level, Animal partner, net.minecraft.world.entity.@org.jspecify.annotations.Nullable AgeableMob young) {
+        super.finalizeSpawnChildFromBreeding(level, partner, young);
+        if (young != null) young.setPersistenceRequired();
+    }
+
     @Override
     public boolean removeWhenFarAway(double distance) {
         return !hasCustomName() && !isLeashed();

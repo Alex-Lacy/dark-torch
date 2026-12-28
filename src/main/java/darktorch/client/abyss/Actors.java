@@ -298,7 +298,9 @@ public final class Actors {
 
         @Override
         protected void scale(State s, PoseStack pose) {
-            pose.scale(part.size, part.size, part.size);
+            // The young are drawn with the grown one's model.
+            float size = part.size * s.ageScale;
+            pose.scale(size, size, size);
         }
 
         @Override
