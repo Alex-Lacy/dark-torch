@@ -148,4 +148,9 @@ public final class Sleepwalker extends PathfinderMob {
             return walk(p) != null;
         }
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        HIDDEN.clear();
+    }
 }

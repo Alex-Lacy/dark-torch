@@ -324,8 +324,19 @@ public final class HodRelics {
         level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, b.at.x, b.at.y, b.at.z, bell));
     }
 
+    /** Whether someone's gas or bell is still about. */
+    public static boolean about(Player by) {
+        return CLOUDS.stream().anyMatch(c -> c.by.equals(by.getUUID())) || BELLS.stream().anyMatch(b -> b.by.equals(by.getUUID()));
+    }
+
     /** For tests: a bell rung here now. */
     public static Bell bellAt(ServerLevel level, Player by) {
         return new Bell(level.dimension(), by.position(), level.getGameTime(), by.getUUID());
+    }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        CLOUDS.clear();
+        BELLS.clear();
     }
 }

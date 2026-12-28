@@ -174,8 +174,16 @@ final class RelicEvents {
         bus.addListener(UnspentCharge::hurt);
         bus.addListener(UnspentCharge::tick);
         bus.addListener(UnspentCharge::stopping);
+        bus.addListener(GauntletItem::stopping);
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> MileAMinute.clear());
+        bus.addListener(RelicEvents::stopped);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
+    }
+
+    /** When the server stops: whatever a relic keeps in memory belongs to that world, and none of it reaches the next one opened. */
+    static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        WorldState.forget();
     }
 
     /** The relics a player's three keys work, in the order they're worn. */

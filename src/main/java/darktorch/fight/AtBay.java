@@ -570,4 +570,9 @@ public class AtBay extends Fight<AtBay.Act> {
         at = foe((ServerLevel) level());
         super.does(what);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        CLEAN.clear();
+    }
 }

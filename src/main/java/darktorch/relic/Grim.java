@@ -255,4 +255,9 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
         event.getDrops().clear();
         g.guard(p.level(), p.position(), things);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        FREED.clear();
+    }
 }

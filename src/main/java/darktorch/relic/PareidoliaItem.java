@@ -308,4 +308,8 @@ public final class PareidoliaItem extends RelicItem {
         if (t != null) t.putInt("grown", ticks);
     }
 
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        WALKED.clear();
+    }
 }

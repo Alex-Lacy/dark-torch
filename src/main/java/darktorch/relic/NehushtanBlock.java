@@ -150,4 +150,9 @@ public final class NehushtanBlock extends BaseEntityBlock {
             return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().closerToCenterThan(at, 1.5);
         }
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        STANDING.clear();
+    }
 }

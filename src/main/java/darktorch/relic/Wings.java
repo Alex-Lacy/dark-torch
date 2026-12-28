@@ -82,4 +82,10 @@ public final class Wings {
         SHUT.remove(e.getUUID());
         OPENED.remove(e.getUUID());
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        SHUT.clear();
+        OPENED.clear();
+    }
 }
