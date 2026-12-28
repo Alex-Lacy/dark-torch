@@ -17,7 +17,7 @@ final class FindSites {
      * About a third of the kinds that had no chest, by AL's word of 26 December, a sixth in Keter (floor-changes.md, R1): the ones where somebody might have
      * put something by. Those one meets often have it half the time. Their supplies are small.
      */
-    static final java.util.Set<String> OFTEN = names("keter: rest quill", "chokmah: rest lit_desk telescope hourglass same_book great_lens chalk waymark axle", "binah: rest well waymark name_wall masons_stone",
+    static final java.util.Set<String> OFTEN = names("keter: rest quill", "chokmah: rest lit_desk hourglass same_book great_lens chalk waymark axle", "binah: rest well waymark name_wall masons_stone",
             "chesed: rest wayside_shelter wishing_well waymark cloud_rope", "gevurah: rest waymark blade_rack judges_seat duel_ground quench_trough great_mould ajar_cage",
             "tiferet: rest waymark staff_and_shell bell_tower quarry level_scales no_face", "netzach: rest vineyard triumphal_arch waymark", "yesod: rest waymark",
             "hod: tea_for_two night_cot stopped_broom fallen_shelf last_reader key_on_nail"),
@@ -86,6 +86,11 @@ final class FindSites {
         MalkuthFinds.all();
         GardenFinds.all();
         Works.all();
+        // One that has been drawn in a file stands in for the one written here.
+        for (Finds.Find f : Finds.ALL) {
+            Consumer<Kit> drawn = DrawnFinds.of(f.name());
+            if (drawn != null) BUILD.put(f.name(), new Build(drawn, true));
+        }
     }
 
     static boolean known(String name) {

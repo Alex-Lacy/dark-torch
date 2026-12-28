@@ -177,6 +177,13 @@ public final class Finds {
         return Kit.look(i.hash());
     }
 
+    /** Those that hang in the open air with no island under them. */
+    private static final java.util.Set<String> ADRIFT = java.util.Set.of("chokmah_dead_star", "chokmah_great_ball");
+
+    static boolean adrift(int find) {
+        return ADRIFT.contains(ALL.get(find).name);
+    }
+
     /** Those that two times in three give up their turn to something else. */
     private static final java.util.Set<String> RARE = java.util.Set.of("keter_censer");
 

@@ -645,7 +645,7 @@ public final class AbyssMap {
     private static int[] workOut(Island i, double x, double z, double level, List<Spots.Spot> spots) {
         double dx = x - i.x, dz = z - i.z;
         double d = Math.sqrt(dx * dx + dz * dz);
-        if (d > i.r * 1.3 + 1) return null;
+        if (d > i.r * 1.3 + 1 || i.find >= 0 && Finds.adrift(i.find)) return null;
         if (i.form.odd()) return OddShapes.column(i, x, z);
         // A ragged outline: the radius wanders with the direction, more on bigger islands.
         double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;

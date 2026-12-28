@@ -89,7 +89,7 @@ public final class Spots {
         List<Spot> all = new ArrayList<>();
         if (i.find() >= 0) {
             double level = Finds.ALL.get(i.find()).level();
-            boolean alone = MIDDLE.contains(i) || WHOLE.contains(Finds.ALL.get(i.find()).name());
+            boolean alone = MIDDLE.contains(i) || Finds.adrift(i.find()) || WHOLE.contains(Finds.ALL.get(i.find()).name());
             Spot first = on(i.slab()) && !alone ? place(i, i.find(), i.hash(), 0, all) : new Spot(i.find(), i.x(), (int) Math.floor(i.y()), i.z(), level, i.hash());
             if (first == null) return all;
             all.add(first);

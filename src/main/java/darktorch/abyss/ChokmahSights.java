@@ -2,6 +2,8 @@ package darktorch.abyss;
 
 import static darktorch.abyss.Instruments.rod;
 
+import net.minecraft.core.Direction;
+
 /**
  * Those of Chokmah's finds that are one large thing by itself on an island. Each has to be known for what it is from the next island over, so
  * each is one shape against the sky, in a colour that the grey ground hasn't got.
@@ -61,6 +63,7 @@ final class ChokmahSights {
         rod(k, 0, y0 + (y1 - y0) * 1.02, z0 + (z1 - z0) * 1.02, 0, y0 + (y1 - y0) * 1.035, z0 + (z1 - z0) * 1.035, 1.9, "light_blue_concrete");
         for (int side = -1; side <= 1; side += 2) rod(k, side * 1, 5.4, -1, side * 1, 8, -1.6, 0.4, BRASS);
         rod(k, -1.3, 7.7, -1.5, 1.3, 7.7, -1.5, 0.5, CHASED);
+        k.chest(3, 1, 5, Direction.WEST);
         // Its keeper, on the stool still.
         k.set(0, 1, 6, "starwood_stairs[facing=south]");
         k.show(0, 3.05, 5.25, "minecraft:skeleton_skull", 180, 0, 0, 1.1);
