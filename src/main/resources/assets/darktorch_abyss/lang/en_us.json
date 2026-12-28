@@ -637,6 +637,8 @@
  "entity.darktorch.lesser_ophan": "Lesser Ophan",
  "entity.darktorch.ash_runner": "Ash Runner",
  "entity.darktorch.lift_ophan": "Lift Ophan",
+ "message.darktorch.owl.stays": "%s will stay here",
+ "message.darktorch.owl.comes": "%s will follow you",
  "entity.darktorch.light_door": "Door",
  "entity.darktorch.locust_swarm": "Locusts",
  "entity.darktorch.malach": "Malach",

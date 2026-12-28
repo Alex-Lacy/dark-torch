@@ -198,6 +198,9 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    // The compiler runs in a process of its own, with 512 MB unless told otherwise. The mod has outgrown that.
+    options.fork = true
+    options.forkOptions.memoryMaximumSize = '2g'
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.

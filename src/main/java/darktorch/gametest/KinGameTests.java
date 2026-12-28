@@ -69,6 +69,9 @@ final class KinGameTests {
         add(event, env, "owl_leaves_when_you_come", 800, KinGameTests::owl);
         add(event, env, "wheel_mite_mends_a_wheel", KinGameTests::mend);
         add(event, env, "beetle_rolls_for_stargrass", KinGameTests::roll);
+        add(event, env, "tame_owl_strikes_what_flies", 600, KinGameTests::owlFights);
+        add(event, env, "tame_owl_comes_or_stays", 300, KinGameTests::owlComes);
+        add(event, env, "beetles_and_owls_breed", 800, KinGameTests::breeds);
         add(event, env, "sin_eater_takes_one", KinGameTests::sins);
         add(event, env, "black_dog_walks_beside", KinGameTests::dog);
         add(event, env, "ivory_kick_lands_late", KinGameTests::ivory);
@@ -289,6 +292,64 @@ final class KinGameTests {
                 .thenWaitUntil(() -> check(helper, it.position().distanceTo(sat[0]) > 5, "it should have gone: " + it.act() + " " + it.way() + (helper.getLevel().isPositionEntityTicking(it.blockPosition()) ? "" : ", where nothing ticks")))
                 .thenExecute(() -> p[0].discard())
                 .thenSucceed();
+    }
+
+    /** One that's somebody's goes for what they've hit, though it's up in the air. */
+    private static void owlFights(GameTestHelper helper) {
+        floor(helper, 10);
+        ServerPlayer p = player(helper, 0, 0);
+        var it = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(2, 1, 0));
+        it.own(p);
+        var phantom = helper.spawn(net.minecraft.world.entity.EntityTypes.PHANTOM, new BlockPos(5, 9, 3));
+        phantom.setNoAi(true);
+        phantom.setPersistenceRequired();
+        phantom.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        check(helper, it.owned() && it.getMaxHealth() == 24, "it should be theirs");
+        helper.runAfterDelay(10, () -> p.setLastHurtMob(phantom));
+        helper.succeedWhen(() -> {
+            check(helper, phantom.getHealth() <= phantom.getMaxHealth() - 8, "it should have struck it twice by now: " + phantom.getHealth() + ", " + it.act() + " " + it.way());
+            p.discard();
+        });
+    }
+
+    /** Told to stay it stays, and otherwise it comes along. */
+    private static void owlComes(GameTestHelper helper) {
+        floor(helper, 14);
+        ServerPlayer p = player(helper, -12, 0);
+        var stays = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(-12, 1, 3));
+        var comes = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(-12, 1, -3));
+        stays.own(p);
+        comes.own(p);
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            stays.mobInteract(p, InteractionHand.MAIN_HAND);
+            check(helper, stays.stays() && !comes.stays(), "the one should have been told to stay");
+            p.snapTo(helper.absoluteVec(new Vec3(12.5, 1, 0.5)));
+        }).thenIdle(100).thenExecute(() -> {
+            check(helper, comes.distanceTo(p) < 11, "it should have come along: " + comes.distanceTo(p) + ", " + comes.way());
+            check(helper, stays.distanceTo(p) > 16, "and the other should have stayed: " + stays.distanceTo(p));
+            p.discard();
+        }).thenSucceed();
+    }
+
+    private static void breeds(GameTestHelper helper) {
+        floor(helper, 10);
+        ServerPlayer p = player(helper, 0, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_LEAVES, 2));
+        for (int x = -1; x <= 1; x += 2) put(helper, QuietBeasts.GLIMMER_BEETLE.get(), x, 2).mobInteract(p, InteractionHand.MAIN_HAND);
+        check(helper, p.getMainHandItem().isEmpty(), "each should have had its leaf");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.STAR_SPECK.get(), 2));
+        for (int x = -1; x <= 1; x += 2) {
+            var owl = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(x * 3, 1, -4));
+            owl.own(p);
+            owl.mobInteract(p, InteractionHand.MAIN_HAND);
+        }
+        var round = net.minecraft.world.phys.AABB.ofSize(p.position(), 30, 20, 30);
+        helper.succeedWhen(() -> {
+            check(helper, helper.getLevel().getEntitiesOfClass(QuietBeasts.GlimmerBeetle.class, round, b -> b.isBaby() && b.isPersistenceRequired()).size() == 1, "there should be a young beetle, and it should be there to stay");
+            var young = helper.getLevel().getEntitiesOfClass(darktorch.abyss.kin.GreyOwl.class, round, o -> o.isBaby());
+            check(helper, young.size() == 1 && young.getFirst().getOwner() == p, "there should be a young owl of theirs");
+            p.discard();
+        });
     }
 
     private static void mend(GameTestHelper helper) {
