@@ -172,6 +172,8 @@ final class FightGameTests {
         add(event, "astrologer_no_blow_takes_much", AstrologerTests::blows);
         add(event, "astrologer_nor_off_him", AstrologerTests::struck);
         add(event, "astrologer_comes_back_whole", AstrologerTests::leaves);
+        add(event, "astrologer_forgets_while_nothing_runs", AstrologerTests::stoodStill);
+        add(event, "astrologer_heir_ebbs_once", AstrologerTests::ebbs);
         add(event, "felt_dark_is_smoke_in_lamplight", FeltDarkTests::hood);
         add(event, "felt_dark_puts_a_lamp_out", FeltDarkTests::snuffs);
         add(event, "felt_dark_bends_over_a_covered_lamp", FeltDarkTests::covered);
