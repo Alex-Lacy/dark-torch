@@ -164,6 +164,7 @@ final class RelicEvents {
         bus.addListener(MustardSeed::knocked);
         bus.addListener(OgsMeasure::struck);
         bus.addListener(OgsMeasure::tick);
+        bus.addListener(HinderingStep::stopped);
         bus.addListener(OgsMeasure::stopped);
         bus.addListener(Scrip::hurtEvent);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Scrip::diedEvent);
@@ -240,6 +241,7 @@ final class RelicEvents {
         BrassChoir.tick(p);
         Battery.tick(p);
         MustardSeed.tick(p);
+        HinderingStep.tick(p);
         Scrip.tick(p);
         CarpsTail.tick(p);
         GoldenChain.tick(p);
