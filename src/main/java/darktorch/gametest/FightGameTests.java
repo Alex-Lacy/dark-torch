@@ -282,6 +282,7 @@ final class FightGameTests {
         add(event, "knight_calls_a_foul", KnightTests::fouls);
         add(event, "knight_is_beaten_in_three", KnightTests::won);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
+        add(event, "beetle_goes_by_a_little_sun", BeetleTests::sun);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);
         add(event, "beetle_can_be_stopped_mending", BeetleTests::mend);

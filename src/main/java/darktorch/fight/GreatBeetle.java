@@ -157,6 +157,17 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
         return off.horizontalDistance() < 29 && off.y > -14 && off.y < 7;
     }
 
+    /** A little sun's the one thing that can be put down here, since it goes by it, and whoever did can have it back. */
+    @Override
+    protected boolean lets(BlockPos p) {
+        return level().getBlockState(p).is(ModBlocks.MICRO_SUN.get());
+    }
+
+    @Override
+    protected boolean gives(BlockPos p) {
+        return lets(p);
+    }
+
     private boolean on(Entity p) {
         Vec3 off = p.position().subtract(home);
         return off.horizontalDistance() < CROWN + 0.5 && off.y > -1.6 && off.y < 1.4;
@@ -845,6 +856,11 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
     /** Which way the ground's running. */
     public Vec3 runsTo() {
         return towards();
+    }
+
+    /** Has it look for the brightest light now. */
+    public void looksUp() {
+        light = brightest((ServerLevel) level());
     }
 
     public void sees(Vec3 at) {
