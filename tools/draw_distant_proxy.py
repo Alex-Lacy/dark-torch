@@ -1,23 +1,18 @@
 """
-Draws the Lesser Proxy of the Distant One: a player's shape in neutron matter. Under everything it is one bright mass, folded the way matter
-folds when it's pressed that hard, in knots, then strands, then sheets, the further down. Over that is a crust. At first it is whole, one pale
-ash grey, paler than any wall it stands against, with no face, and light in a few hair cracks. Each skin from _1 to _4 has lost more of it, and what's left takes the colours of a player's hair, shirt, trousers and shoes.
+Draws the Lesser Proxy of the Distant One: a player's shape in neutron matter, all light. It is folded the way matter folds when it's pressed
+that hard: in knots, then strands, then sheets, the further down. Its eyes are two holes. distant_proxy.png is how it climbs out, and _1 to _4
+have more and more dark seams in them. The _dull ones are the same with the light gone in, for while it is laden.
 Run from the repository: python3 tools/draw_distant_proxy.py. The boxes are in client/DistantProxyModel.java.
 """
 from pathlib import Path
 from PIL import Image
 
 OUT = Path("src/main/resources/assets/darktorch/textures/entity/chokmah")
-MASS = ["5a9cf0", "9ccbff", "cfeaff", "f0faff", "ffffff"]
-HAIR = ["07060f", "100e1e", "1b1830", "2a2648"]
-SHIRT = ["06222e", "0b3644", "124f5e", "1e6f7c"]
-TROUSERS = ["0e0b30", "17134a", "221d66", "332d86"]
-SHOES = ["14161e", "20242f", "303644", "465062"]
-PLAIN = ["666a76", "898e9a", "a0a6b2", "c0c6d2"]
+MASS = ["8fbdf2", "bcdcff", "dceeff", "f2f9ff", "ffffff"]
+DULL = ["3c3f49", "4c505b", "5c606c", "6e727e"]
+SEAM = (16, 24, 62, 255)
 STAGES = 4
 skin, glow = Image.new("RGBA", (64, 64)), Image.new("RGBA", (64, 64))
-# Where there's crust when it's whole, and at which point each piece of it has gone, or taken colour.
-whole, goes, hairs = {}, {}, set()
 
 
 def put(x, y, c, lit=False):
@@ -73,44 +68,6 @@ def smooth(a, b, seed, size=2.6):
     return (n(i, j) * (1 - f) + n(i + 1, j) * f) * (1 - g) + (n(i, j + 1) * (1 - f) + n(i + 1, j + 1) * f) * g
 
 
-def plain(u, v, w, h, d, seed):
-    for side, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
-        s = starts(w, d)[side]
-        for y in range(fh):
-            for x in range(fw):
-                n = noise(s + x, y, seed + 40)
-                t = 2 if n > 0.8 else 0 if n < 0.12 else 1
-                if side == "top" or y == 0 and side != "bottom": t = 3 if n > 0.3 else 2
-                if side == "bottom": t = 0
-                whole[x0 + x, y0 + y] = PLAIN[t]
-                goes[x0 + x, y0 + y] = min(0.99, max(0.02, 0.5 + 1.25 * (smooth(s + x, y, seed + 60) - 0.5)))
-                # A few cracks the width of a hair, which are there from the start: but none in what will be its face.
-                if side not in ("top", "bottom") and (u, side) != (32, "front") and abs(smooth(s + x, y, seed + 80, 4) - 0.5) < 0.035: hairs.add((x0 + x, y0 + y))
-
-
-def crust(u, v, w, h, d, ramp, covers, seed):
-    """Plates of it over that. covers(side, x, y, fw, fh) says where there are any; along a crack its edge is lit from below."""
-    for side, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
-        s = starts(w, d)[side]
-        on = lambda x, y: covers(side, x, y, fw, fh) if 0 <= x < fw and 0 <= y < fh else None
-        for y in range(fh):
-            for x in range(fw):
-                if not on(x, y): continue
-                t = 2 if noise(s + x, y, seed) > 0.72 else 1
-                up, left, down, right = on(x, y - 1), on(x - 1, y), on(x, y + 1), on(x + 1, y)
-                if up is False or up is None and side not in ("top", "bottom"): t = 3
-                elif left is False: t = 2
-                elif down is False or right is False: t = 0
-                if side == "top": t = min(3, t + 1)
-                if side == "bottom": t = 0
-                put(x0 + x, y0 + y, ramp[t])
-
-
-def cracked(rows):
-    """A face from a drawing: '#' is crust, '.' is where it's gone."""
-    return lambda x, y: rows[y][x] == "#"
-
-
 # ---- The body under it ----
 mass(0, 0, 8, 8, 8, KNOTS, 1)
 mass(16, 16, 8, 12, 4, STRANDS, 2)
@@ -139,59 +96,31 @@ for x in 2, 5:
     skin.putpixel((8 + x, 12), (2, 1, 8, 255))
     glow.putpixel((8 + x, 12), (0, 0, 0, 0))
 
-# ---- The crust over it ----
-HEAD = dict(
-    front=cracked(["########", "##.#####", "#......#"] + ["........"] * 5),
-    right=cracked(["########", "#####.##", "####.###", "###..##.", "##......", "##......", "#.......", "........"]),
-    left=cracked(["########", "##.#####", "##..####", ".##..###", "......##", "......##", ".......#", "........"]),
-    back=cracked(["########", "###.####", "##..####", "###.##.#", "####..##", "###.####", "##....##", "........"]),
-    top=cracked(["########", "####.###", "###..###", "##.#####", "#.######", "####..##", "########", "#######."]), bottom=lambda x, y: False)
-crust(32, 0, 8, 8, 8, HAIR, lambda side, x, y, w, h: HEAD[side](x, y), 11)
-BODY = dict(
-    front=["##....##", "###..###", "####.###", "###.####", "###..###", "####.###", "##.#####", "#..#####", "##.##.##", "#####.##", "########", ".##.##.#"],
-    back=["###..###", "########", "####.###", "###.####", "##..####", "###.####", "####.###", "####..##", "###.####", "########", "########", "#.##.##."],
-    right=["####", "####", "##.#", "#.##", "####", "####", "####", "#.##", "##.#", "####", "####", ".##."], left=["####", "####", "####", "##.#", "#..#", "####", "####", "####", ".###", "#.##", "####", "#.##"],
-    top=["########"] * 4, bottom=["........"] * 4)
-crust(16, 32, 8, 12, 4, SHIRT, lambda side, x, y, w, h: BODY[side][y][x] == "#", 12)
-
-
-def sleeve(ragged):
-    return lambda side, x, y, w, h: side == "top" or side != "bottom" and y < ragged[(starts(4, 4)[side] + x) % 16] and not (y == 2 and (starts(4, 4)[side] + x) % 7 == 3)
-
-
-crust(40, 32, 4, 12, 4, SHIRT, sleeve([4, 4, 3, 4, 5, 4, 4, 3, 4, 4, 5, 4, 3, 4, 4, 4]), 13)
-crust(48, 48, 4, 12, 4, SHIRT, sleeve([4, 3, 4, 4, 4, 5, 4, 4, 3, 4, 4, 4, 5, 4, 3, 4]), 14)
-
-
-def leg(crack):
-    def covers(side, x, y, w, h):
-        if side in ("top", "bottom"): return True
-        a = starts(4, 4)[side] + x
-        return y != 9 and (a - crack[y]) % 8 != 0
-    return covers
-
-
-def shoe(covers):
-    return lambda side, x, y, w, h: covers(side, x, y, w, h) and (side == "bottom" or side != "top" and y >= 10)
-
-
-def trouser(covers):
-    return lambda side, x, y, w, h: covers(side, x, y, w, h) and (side == "top" or side != "bottom" and y < 10)
-
-
-for (u, v), crack, seed in (((0, 32), [5, 5, 6, 6, 7, 6, 5, 5, 4, 4, 9, 9], 15), ((0, 48), [6, 5, 5, 4, 5, 6, 6, 7, 7, 6, 11, 11], 16)):
-    crust(u, v, 4, 12, 4, TROUSERS, trouser(leg(crack)), seed)
-    crust(u, v, 4, 12, 4, SHOES, shoe(leg(crack)), seed)
-
-for box, seed in (((32, 0, 8, 8, 8), 11), ((16, 32, 8, 12, 4), 12), ((40, 32, 4, 12, 4), 13), ((48, 48, 4, 12, 4), 14), ((0, 32, 4, 12, 4), 15), ((0, 48, 4, 12, 4), 16)):
-    plain(*box, seed)
-# Its eyes open one after the other, before the rest of its face is there.
-for x, at in (1, 0.3), (2, 0.3), (5, 0.55), (6, 0.55): goes[40 + x, 8 + 4] = at
-
+# ---- The two ways it's seen ----
+# Shining, it is all light. Laden with what it has swallowed, the light has gone in and what's left is dull and dark at the seams.
+# The seams are in the same places in both, and there are more of them at each stage.
+WIDE = [0, 0.02, 0.034, 0.05, 0.07]
+BOXES = (((0, 0, 8, 8, 8), 11), ((16, 16, 8, 12, 4), 12), ((40, 16, 4, 12, 4), 13), ((32, 48, 4, 12, 4), 14), ((0, 16, 4, 12, 4), 15), ((16, 48, 4, 12, 4), 16))
 for stage in range(STAGES + 1):
-    out, light = skin.copy(), glow.copy()
-    for (x, y), c in whole.items():
-        if stage / STAGES <= goes[x, y]: out.putpixel((x, y), (0, 0, 0, 0) if (x, y) in hairs else (*bytes.fromhex(c), 255))
-    name = f"distant_proxy_{stage}" if stage else "distant_proxy"
-    out.save(OUT / f"{name}.png")
-    light.save(OUT / f"{name}_glow.png")
+    bright, light, dull = skin.copy(), glow.copy(), Image.new("RGBA", (64, 64))
+    for (u, v, w, h, d), seed in BOXES:
+        for side, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
+            s = starts(w, d)[side]
+            for y in range(fh):
+                for x in range(fw):
+                    at, n = (x0 + x, y0 + y), noise(s + x, y, seed + 40)
+                    off = abs(smooth(s + x, y, seed + 80, 3.4) - 0.5)
+                    eye = (u, v, side) == (0, 0, "front") and y == 4 and x in (1, 2, 5, 6)
+                    if eye: dull.putpixel(at, (2, 1, 8, 255)); continue
+                    if off < WIDE[stage]:
+                        bright.putpixel(at, SEAM)
+                        light.putpixel(at, (0, 0, 0, 0))
+                    # What shape there is under it can still be made out.
+                    t = max(0, min(3, MASS.index("%02x%02x%02x" % skin.getpixel(at)[:3]) - 1 + (n > 0.8) - (n < 0.2)))
+                    c = "0d0f16" if off < max(0.03, WIDE[stage] + 0.012) else DULL[t]
+                    dull.putpixel(at, (*bytes.fromhex(c), 255))
+    name = f"_{stage}" if stage else ""
+    bright.save(OUT / f"distant_proxy{name}.png")
+    light.save(OUT / f"distant_proxy{name}_glow.png")
+    dull.save(OUT / f"distant_proxy_dull{name}.png")
+    Image.new("RGBA", (64, 64)).save(OUT / f"distant_proxy_dull{name}_glow.png")

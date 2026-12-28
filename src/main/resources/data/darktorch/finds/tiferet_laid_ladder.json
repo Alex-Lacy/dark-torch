@@ -1,0 +1,28 @@
+{
+  "size": 2,
+  "look": [0, 1.1, 0],
+  "do": [
+    ["set", 0, 0, 0, "mud"],
+    ["set", 1, 0, 0, "packed_mud"],
+    ["set", -1, 0, 0, "mud"],
+    ["set", 2, 0, 0, "rooted_dirt"],
+    ["set", -2, 0, 0, "packed_mud"],
+    ["set", -1, 0, 1, "clay"],
+    ["set", 0, 0, 1, "mud"],
+    ["set", 1, 0, -1, "mud"],
+    ["set", 2, 0, -1, "packed_mud"],
+    ["loose", 0, 1.07, -0.34, "stripped_oak_wood", 0, 0, 0, 4.45, 0.14, 0.123],
+    ["loose", 0, 1.07, 0.34, "stripped_oak_wood", 0, 0, 0, 4.45, 0.14, 0.123],
+    ["loose", -1.84, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", -1.38, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", -0.92, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", -0.46, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", 0.0, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", 0.46, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", 0.92, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", 1.84, 1.075, 0, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.67],
+    ["loose", 1.38, 1.063, -0.21, "stripped_heartwood_log", 0, 0, 0, 0.102, 0.105, 0.22],
+    ["loose", 1.22, 1.045, 0.59, "stripped_heartwood_log", 39, 0, 0, 0.105, 0.101, 0.45],
+    ["set", 2, 1, -1, "fallen_gold_leaves"]
+  ]
+}

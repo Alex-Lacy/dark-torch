@@ -1,0 +1,160 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "all": "darktorch:block/abyss/sagestone",
+  "wall": "darktorch:block/abyss/void_hole_wall",
+  "dark": "darktorch:block/abyss/void_hole_dark",
+  "particle": "darktorch:block/abyss/sagestone"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#all",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#all",
+     "cullface": "south"
+    },
+    "east": {
+     "texture": "#all",
+     "cullface": "east"
+    },
+    "west": {
+     "texture": "#all",
+     "cullface": "west"
+    },
+    "down": {
+     "texture": "#all",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0.02
+   ],
+   "to": [
+    16,
+    16,
+    0.02
+   ],
+   "shade": false,
+   "faces": {
+    "south": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    15.98
+   ],
+   "to": [
+    16,
+    16,
+    15.98
+   ],
+   "shade": false,
+   "faces": {
+    "north": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.02,
+    0,
+    0
+   ],
+   "to": [
+    0.02,
+    16,
+    16
+   ],
+   "shade": false,
+   "faces": {
+    "east": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    15.98,
+    0,
+    0
+   ],
+   "to": [
+    15.98,
+    16,
+    16
+   ],
+   "shade": false,
+   "faces": {
+    "west": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0.02,
+    0
+   ],
+   "to": [
+    16,
+    0.02,
+    16
+   ],
+   "shade": false,
+   "faces": {
+    "up": {
+     "texture": "#dark"
+    }
+   }
+  }
+ ]
+}

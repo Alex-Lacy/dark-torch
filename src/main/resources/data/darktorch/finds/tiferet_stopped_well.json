@@ -1,0 +1,30 @@
+{
+  "size": 2,
+  "look": [0, 1.87, 0],
+  "do": [
+    ["set", -2, 0, 0, "packed_mud"],
+    ["set", -2, 0, 1, "mud"],
+    ["set", 1, 0, 2, "mud"],
+    ["set", 0, 0, 2, "packed_mud"],
+    ["set", -1, 0, -1, "travertine_bricks"],
+    ["set", -1, 1, -1, "travertine_brick_slab"],
+    ["set", -1, 0, 0, "travertine_bricks"],
+    ["set", -1, 1, 0, "travertine_brick_stairs[facing=east]"],
+    ["set", -1, 0, 1, "travertine_bricks"],
+    ["set", -1, 1, 1, "travertine_brick_slab"],
+    ["set", 0, 0, -1, "travertine_bricks"],
+    ["set", 0, 1, -1, "travertine_brick_stairs[facing=south]"],
+    ["set", 0, 0, 1, "travertine_bricks"],
+    ["set", 0, 1, 1, "travertine_brick_stairs[facing=north]"],
+    ["set", 1, 0, -1, "travertine_bricks"],
+    ["set", 1, 1, -1, "travertine_brick_slab"],
+    ["set", 1, 0, 0, "travertine_bricks"],
+    ["set", 1, 1, 0, "travertine_brick_stairs[facing=west]"],
+    ["set", 1, 0, 1, "travertine_bricks"],
+    ["set", 1, 1, 1, "travertine_brick_slab"],
+    ["set", 0, 0, 0, "air"],
+    ["loose", -0.17, 2.284, -0.09, "andesite", 12, 0, 0, 1.74, 0.57, 1.58],
+    ["set", -1, 1, 1, "travertine_slab"],
+    ["show", 0.98, 1.53, 0.99, "bucket", -32, 90, 0, 0.61]
+  ]
+}

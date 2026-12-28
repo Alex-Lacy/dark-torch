@@ -1,0 +1,20 @@
+{
+  "size": 2,
+  "look": [
+    0,
+    1.2,
+    -0.44
+  ],
+  "ground": "sun_moss",
+  "do": [
+    ["set", 0, 1, -1, "polished_bethel_stone_slab"],
+    ["set", 0, 1, 0, "brown_carpet"],
+    ["set", 0, 1, 1, "brown_carpet"],
+    ["loose", 0.07, 1.124, 0.86, "brown_wool", 9, 0, 0, 1.04, 0.13, 0.83],
+    ["loose", 0.11, 1.193, 0.56, "light_gray_wool", 9, 0, 0, 1.05, 0.04, 0.105],
+    ["loose", 0.795, 1.052, 0.02, "stripped_heartwood_log", 9, 0, 0, 0.105, 0.105, 2.08],
+    ["show", -0.83, 1.034, 0.67, "leather_boots", 23, 90, 0, 0.62],
+    ["set", -1, 1, -1, "fallen_gold_leaves[facing=east,thick=1]"],
+    ["set", 1, 1, 1, "fallen_gold_leaves[facing=east,thick=1]"]
+  ]
+}

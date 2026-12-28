@@ -321,26 +321,11 @@ final class HodFinds {
     // ---- The little scenes ----
 
     private static void scenes() {
-        whole("hod_warm_cup", k -> desk(k, -2, 0).set(-1, 2, 0, LAMP).loose(0.2, 2.13, 0.1, "white_terracotta", 0, 0, 0, 0.24, 0.26, 0.24).loose(0.2, 2.25, 0.1, "brown_terracotta", 0, 0, 0, 0.18, 0.04, 0.18).show(-0.3, 2.04, 0.2, "book", 20, 90, 0, 0.5).set(0, 1, 1, stair("south")));
         whole("hod_one_gap", k -> k.box(-3, 1, 0, 3, 4, 0, "archive_shelf").set(1, 4, 0, "archive_shelf_empty").col(1, 1, 1, 4, "ladder[facing=south]").show(2.2, 1.05, 2, "book", 40, 90, 0, 0.6));
-        whole("hod_rattling_book", k -> k.set(0, 1, 0, LEAD).loose(0, 2.12, 0, "brown_terracotta", 14, 0, 0, 0.6, 0.22, 0.8).loose(0, 2.12, 0, "iron_block", 14, 0, 0, 0.12, 0.27, 0.86).loose(0, 2.12, 0, "iron_block", 14, 0, 0, 0.66, 0.27, 0.12).set(-1, 1, 0, CHAIN).set(1, 1, 0, CHAIN));
-        whole("hod_wastepaper", k -> desk(k, -2, -1).set(2, 1, 1, "composter[level=6]").strew(4, 0.3, PAPER).show(1.4, 1.05, 2, "map", 30, 90, 0, 0.5));
         whole("hod_two_clocks", k -> k.box(-2, 1, 0, 2, 4, 0, WAINSCOT).loose(-1, 3, 0.55, "white_terracotta", 0, 0, 0, 0.9, 0.9, 0.1).show(-1, 3, 0.64, "clock", 0, 0, 0, 0.9).loose(1, 3, 0.55, "white_terracotta", 0, 0, 0, 0.9, 0.9, 0.1).show(1, 3, 0.64, "clock", 0, 0, 48, 0.9));
-        whole("hod_spectacles", k -> desk(k, -2, 0).loose(-0.4, 2.1, 0, "light_blue_stained_glass", 10, 0, 0, 0.18, 0.18, 0.03).loose(-0.12, 2.1, -0.05, "light_blue_stained_glass", 10, 0, 0, 0.18, 0.18, 0.03).loose(-0.26, 2.12, 0.02, "gold_block", 10, 0, 0, 0.12, 0.03, 0.03));
-        whole("hod_spilled_ink", k -> desk(k, -2, 0).loose(0.1, 2.1, 0, "black_terracotta", 0, 0, 90, 0.18, 0.24, 0.18).loose(0.5, 2.01, 0.1, "black_concrete", 20, 0, 0, 0.7, 0.02, 0.5).loose(1, 1.02, 0.9, "black_concrete", 50, 0, 0, 0.9, 0.03, 0.7).loose(1.5, 1.02, 1.5, "black_concrete", 10, 0, 0, 0.5, 0.03, 0.4));
         whole("hod_chair_to_wall", k -> k.box(-2, 2, -1, 2, 4, -1, "hall_plaster").box(-2, 1, -1, 2, 1, -1, WAINSCOT).set(0, 1, 0, stair("south")).strew(2, 0.1, PAPER));
         whole("hod_false_door", k -> k.box(-2, 1, 0, 2, 1, 0, WAINSCOT).box(-2, 2, 0, 2, 4, 0, "hall_plaster").box(-1, 1, 0, -1, 3, 0, POST).box(1, 1, 0, 1, 3, 0, POST).set(0, 1, 0, "dark_oak_door[facing=north,half=lower]").set(0, 2, 0, "dark_oak_door[facing=north,half=upper]").set(0, 3, 0, WOOD).box(-1, 1, -1, 1, 3, -1, "hall_plaster"));
-        whole("hod_tube_capsule", k -> k.col(0, -1, 2, 5, BRASS).set(0, 1, -1, WOOD).set(0, 2, -1, "hall_brass[axis=z]").loose(0.1, 1.14, 0.4, "gold_block", 30, 90, 0, 0.24, 0.6, 0.24).show(0.6, 1.05, 0.9, "paper", 50, 90, 0, 0.5));
-        whole("hod_pressed_flower", k -> desk(k, -2, 0).loose(-0.4, 2.06, 0, "white_terracotta", 8, 0, 0, 0.9, 0.06, 0.6).loose(-0.4, 2.1, 0, "brown_terracotta", 8, 0, 0, 0.05, 0.04, 0.62).show(-0.62, 2.11, 0, "poppy", 30, 90, 0, 0.4));
-        whole("hod_city_seal", k -> desk(k, -2, 0).loose(-0.2, 2.04, 0, "white_terracotta", -6, 0, 0, 0.6, 0.03, 0.8).loose(0, 2.08, 0.2, "red_concrete", 0, 0, 0, 0.2, 0.05, 0.2).loose(0, 2.12, 0.2, "gold_block", 45, 0, 0, 0.1, 0.03, 0.1).set(1, 2, 0, "red_candle[candles=1]"));
-        whole("hod_judges_wig", k -> k.set(0, 1, 0, POST).loose(0, 2.3, 0, WOOD, 0, 0, 0, 0.3, 0.6, 0.3).loose(0, 2.62, -0.05, "white_wool", 0, 0, 0, 0.56, 0.32, 0.56).loose(-0.28, 2.36, -0.05, "white_wool", 0, 0, 0, 0.16, 0.6, 0.4).loose(0.28, 2.36, -0.05, "white_wool", 0, 0, 0, 0.16, 0.6, 0.4));
-        whole("hod_half_globe", k -> k.set(0, 1, 0, FENCE).loose(0, 2.55, 0, "white_terracotta", 20, 0, 0, 0.7, 0.7, 0.7).loose(0, 2.72, 0, "blue_terracotta", 20, 0, 0, 0.73, 0.38, 0.73).loose(0, 2.55, 0, "gold_block", 20, 0, 24, 0.06, 1.1, 0.06));
         whole("hod_stub_count", k -> desk(k, -2, 0).set(-1, 2, 0, "candle[candles=4]").set(0, 2, 0, "candle[candles=4]").set(1, 1, -1, "candle[candles=4]").set(2, 1, -1, "candle[candles=3]").set(-1, 1, -1, "candle[candles=4]").set(0, 1, -1, "candle[candles=4]").set(-3, 1, 1, "candle[candles=2,lit=true]"));
-        whole("hod_backward_type", k -> {
-            table(k, -2, 2, 0);
-            for (int j = 0; j < 9; j++) k.loose(-0.9 + j * 0.2, 2.08, 0, j == 6 ? "hallwood_planks" : "iron_block", 0, 0, 0, 0.15, j == 6 ? 0.04 : 0.16, 0.24);
-            k.set(-2, 1, -1, DRAWERS).set(2, 1, -1, DRAWERS);
-        });
         whole("hod_bricked_window", k -> k.box(-3, 1, 0, 3, 4, 0, WAINSCOT).box(-1, 2, 0, 1, 4, 0, "stone_bricks|cracked_stone_bricks|stone_bricks").box(-2, 2, 0, -2, 4, 0, POST).box(2, 2, 0, 2, 4, 0, POST).set(1, 4, 0, "hall_window[lit=true]").box(-1, 1, 1, 1, 1, 1, stair("north")));
         whole("hod_last_reader", k -> table(k, -2, 2, -1).set(0, 2, -1, "reading_lamp[lit=true]").set(0, 1, 0, SEAT).stand(0, 1.1, 0.1, 180, true, "minecraft:skeleton_skull", "minecraft:leather_chestplate", "", "", "minecraft:book").show(-1, 2.05, -1, "book", 10, 90, 0, 0.6));
         whole("hod_book_lift", k -> k.box(-1, 1, -1, 1, 5, 1, WAINSCOT).col(0, 0, 1, 5, "air").box(0, 1, 1, 0, 3, 1, "air").set(0, 1, 0, SLAB).col(0, 0, 3, 5, CHAIN).set(0, 2, 0, "archive_shelf").set(1, 3, 2, "air"));
@@ -352,33 +337,10 @@ final class HodFinds {
             k.loose(0, 3.27, 0, "black_concrete", 10, 0, 0, 0.22, 0.04, 0.22).show(0.9, 1.05, 0.6, "paper", 25, 90, 0, 0.6).strew(3, 0.2, PAPER);
         });
         whole("hod_drip_bucket", k -> k.set(0, 1, 0, "water_cauldron[level=3]").loose(0, 4.96, 0, "brown_terracotta", 20, 0, 0, 1.4, 0.06, 1.1).set(1, 1, 1, PAPER).set(-1, 1, 1, "cauldron"));
-        whole("hod_chess_game", k -> {
-            table(k, -1, 1, 0).set(0, 1, 1, stair("south")).set(0, 1, -1, stair("north"));
-            k.loose(0, 2.03, 0, "white_terracotta", 0, 0, 0, 0.9, 0.06, 0.9).loose(-0.2, 2.18, 0.1, "black_concrete", 0, 0, 0, 0.12, 0.26, 0.12).loose(0.1, 2.14, -0.2, "white_concrete", 0, 0, 0, 0.12, 0.2, 0.12).loose(0.32, 2.1, 0.3, "white_concrete", 0, 0, 90, 0.12, 0.26, 0.12);
-        });
-        whole("hod_mouse_hole", k -> k.box(-2, 1, 0, 2, 3, 0, WAINSCOT).loose(0, 1.18, 0.5, "black_concrete", 0, 0, 0, 0.4, 0.36, 0.04).show(0.5, 1.05, 1, "bread", 20, 90, 0, 0.3).loose(-0.6, 1.05, 0.9, "white_wool", 40, 0, 0, 0.16, 0.08, 0.26));
-        whole("hod_stopped_broom", k -> {
-            for (int x = -4; x <= 0; x++) for (int z = -3; z <= 3; z++) k.set(x, 1, z, x == 0 ? "loose_paper" : "");
-            k.set(1, 1, 0, POST).loose(0.35, 1.9, 0.5, "stripped_oak_wood", 0, 0, -14, 0.08, 1.7, 0.08).loose(0.12, 1.15, 0.5, "hay_block", 0, 0, -14, 0.5, 0.36, 0.2);
-        });
-        whole("hod_umbrella_stand", k -> k.set(0, 1, 0, "cauldron").loose(0.1, 2.1, 0, "black_wool", 0, 6, 8, 0.16, 1.1, 0.16).loose(-0.2, 2, 0.1, "red_wool", 0, -8, -6, 0.16, 1, 0.16).loose(0.02, 2.76, 0.06, WOOD, 0, 6, 8, 0.05, 0.4, 0.05).set(2, 1, 0, "air"));
-        whole("hod_left_hat", k -> k.col(0, 0, 1, 2, FENCE).set(0, 3, 0, FENCE).loose(0, 4.06, 0, "black_wool", 8, 0, 6, 0.7, 0.06, 0.7).loose(0, 4.24, 0, "black_wool", 8, 0, 6, 0.4, 0.34, 0.4).loose(0.3, 2.6, 0.2, "brown_wool", 0, 0, 4, 0.5, 1.4, 0.3));
-        whole("hod_tea_for_two", k -> {
-            table(k, -1, 1, 0).set(-2, 1, 0, stair("west")).set(2, 1, 0, stair("east")).set(0, 2, 0, "white_carpet");
-            for (int side = -1; side <= 1; side += 2) k.loose(side * 0.7, 2.2, 0, "white_terracotta", 0, 0, 0, 0.2, 0.2, 0.2);
-            k.loose(0, 2.26, 0, "light_blue_terracotta", 0, 0, 0, 0.36, 0.34, 0.36);
-        });
         whole("hod_book_tower", k -> k.col(0, 0, 1, 4, "archive_shelf_worn").set(1, 1, 0, "archive_shelf_worn").set(0, 1, 1, OLD).loose(0.1, 5.2, 0, "red_terracotta", 30, 0, 0, 0.7, 0.2, 0.5).loose(0, 5.4, 0, "blue_terracotta", 70, 0, 0, 0.6, 0.18, 0.46).set(2, 1, 1, stair("south")).strew(3, 0.15, PAPER));
-        whole("hod_pinned_moth", k -> k.box(-1, 1, 0, 1, 3, 0, WAINSCOT).loose(0, 2.6, 0.54, "white_terracotta", 0, 0, 0, 1.4, 1, 0.06).loose(-0.24, 2.64, 0.6, "orange_wool", 0, 0, 22, 0.44, 0.32, 0.03).loose(0.24, 2.64, 0.6, "orange_wool", 0, 0, -22, 0.44, 0.32, 0.03).loose(0, 2.56, 0.62, "brown_wool", 0, 0, 0, 0.08, 0.46, 0.06));
-        whole("hod_half_letter", k -> desk(k, -2, 0).set(-1, 2, 0, LAMP).show(0.1, 2.05, 0.1, "paper", 10, 90, 0, 0.7).show(0.5, 2.1, 0, "feather", 60, 90, 0, 0.6).strew(3, 0.12, PAPER));
-        whole("hod_key_on_nail", k -> k.box(-2, 1, 0, 2, 1, 0, WAINSCOT).box(-2, 2, 0, 2, 4, 0, "hall_plaster").loose(0, 3.1, 0.54, "iron_block", 0, 0, 0, 0.06, 0.06, 0.12).show(0, 2.8, 0.58, "trial_key", 0, 0, 45, 0.6));
         whole("hod_fallen_shelf", k -> k.box(-3, 1, 0, 2, 1, 1, "archive_shelf_empty|archive_shelf_worn").box(-3, 2, 0, -1, 2, 0, "archive_shelf_empty").strew(5, 0.35, PAPER).show(1, 1.05, 2.4, "book", 40, 90, 0, 0.6).show(-1.4, 1.05, 2.8, "book", 130, 90, 0, 0.6));
         whole("hod_night_cot", k -> k.set(0, 1, 0, "brown_bed[facing=north,part=foot]").set(0, 1, -1, "brown_bed[facing=north,part=head]").set(1, 1, -1, WOOD).set(1, 2, -1, "candle[candles=1,lit=true]").box(-2, 1, -2, 2, 2, -2, BOOKS).show(1, 1.05, 0.6, "book", 20, 90, 0, 0.5));
         whole("hod_bookmould", k -> k.box(-2, 1, 0, 2, 3, 0, OLD).set(-1, 4, 0, "brown_mushroom").set(1, 4, 0, "red_mushroom").set(-2, 1, 1, "brown_mushroom").set(1, 1, 1, "moss_carpet").set(0, 1, 1, "brown_mushroom").strew(3, 0.25, "moss_carpet|brown_mushroom|"));
-        whole("hod_measuring_tape", k -> {
-            // It goes out of the door, and it's still taut.
-            k.loose(0, 1.2, 0, "gold_block", 0, 0, 0, 0.4, 0.4, 0.3).loose(0, 1.05, 3, "yellow_wool", 0, 0, 0, 0.12, 0.02, 6).show(0.6, 1.05, 0.2, "paper", 20, 90, 0, 0.5);
-        });
         whole("hod_stopped_wall", k -> k.box(-3, 1, 0, 3, 1, 0, "stone_bricks").box(-3, 2, 0, 1, 2, 0, "stone_bricks").box(-3, 3, 0, -1, 3, 0, "stone_bricks").set(2, 1, 1, "stone_bricks").set(3, 1, 1, "stone_bricks").set(1, 1, 2, "cauldron").show(0.8, 1.05, 1.2, "iron_shovel", 50, 90, 0, 0.7).box(-2, 1, -1, 2, 1, -1, "air"));
     }
 }
