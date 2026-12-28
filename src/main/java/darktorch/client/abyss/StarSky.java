@@ -160,7 +160,10 @@ public final class StarSky {
                 ball(p, core, 14, 24, time * 0.05, (i, j) -> 0.9 + 0.1 * Math.sin(i * 1.7 + j * 2.3 + time * 0.6), 0xFFFFFF);
             }
             case NEUTRON -> ball(p, r, 12, 20, time * 0.004, (i, j) -> 1, mix(0xDCEBFF, 0xFFB452, StarLife.failing(n)));
-            case INERT, DUST -> cinder(p, s, r, n, time);
+            case INERT, DUST -> {
+                cinder(p, s, r, n, time);
+                grains(p, s, r, n, time);
+            }
             default -> {}
         }
         return true;
@@ -245,6 +248,44 @@ public final class StarSky {
             int c = mix(fire(heat), skin(p, s, i, j, bands, around, down, round, spin, r, 0, time), part(lit, 0, 0.35));
             double a = Math.PI * 2 * j / around + spin, b = Math.PI * 2 * (j + 1) / around + spin, d0 = Math.PI * i / bands, d1 = Math.PI * (i + 1) / bands;
             for (double[] v : new double[][] {on(d0, a, r), on(d0, b, r), on(d1, b, r), on(d1, a, r)}) p.at(v[0], v[1], v[2], c, 1);
+        }
+    }
+
+    /** How often a grain sets out for the cinder, how long it takes to get there, and how many times the cinder's own size away it begins. */
+    private static final double SETS_OUT = 80, WINDS = 400, OFF = 12;
+
+    /** Square grains that wind in on the cinder one after another, from when it begins to cool until it catches: something's always still happening there. */
+    private static void grains(Place p, AbyssMap.Star s, double r, StarLife.Now n, double time) {
+        double lit = caught(n), left = 1 - part(lit, 0, 0.3), since = n.in() + (n.is(Stage.DUST) ? Stage.INERT.length : 0);
+        if (left <= 0) return;
+        double[][] axes = axes(s.hash());
+        // As big as a piece of the cinder's own skin, and never too small to see as a square.
+        double size = Math.max(r * 0.5, p.d * 0.017) * left;
+        // Darker to begin with once there's bright dust behind them.
+        int cold = mix(0xBC6047, 0x5E2014, part(gathered(n), 0.3, 0.6));
+        for (long k = (long) Math.floor(time / SETS_OUT); k * SETS_OUT > time - WINDS; k--) {
+            double gone = time - k * SETS_OUT, t = gone / WINDS;
+            if (gone > since) break;
+            long h = s.hash() + 9000 + k * 131;
+            double far = lerp(r, r * OFF, Math.pow(1 - t, 1.3)) * (1 + 2.5 * lit), round = unit(h, 1) * Math.PI * 2 + Math.PI * 2 * (0.5 * t + 1.6 * t * t * t);
+            double[] at = on(axes, Math.cos(round) * far, Math.sin(round) * far, (unit(h, 2) - 0.5) * 0.35 * far);
+            // Square to the disc, and tumbling slowly.
+            double turn = time * 0.03 + unit(h, 3) * 6;
+            double[][] own = {on(axes, Math.cos(turn), Math.sin(turn), 0), on(axes, -Math.sin(turn), Math.cos(turn), 0), axes[2]};
+            cube(p, at, own, size * 0.5 * part(t, 0, 0.08), mix(cold, 0xFFBC68, t), 1);
+        }
+    }
+
+    /** A cube, by its middle, its own three directions and half its width, with the sides that are turned from you left out. */
+    private static void cube(Place p, double[] at, double[][] own, double half, int c, double a) {
+        double[] eye = {p.x / p.k, p.y / p.k, p.z / p.k};
+        for (int n = 0; n < 3; n++) for (int side = -1; side <= 1; side += 2) {
+            double[] out = own[n], u = own[(n + 1) % 3], w = own[(n + 2) % 3], mid = new double[3];
+            double faces = 0;
+            for (int j = 0; j < 3; j++) faces += ((mid[j] = at[j] + out[j] * half * side) + eye[j]) * out[j] * side;
+            if (faces >= 0) continue;
+            int shade = mix(0, c, n == 0 ? 0.8 : n == 1 ? 0.68 : 1);
+            for (int[] q : new int[][] {{-1, -1}, {-1, 1}, {1, 1}, {1, -1}}) p.at(mid[0] + (u[0] * q[0] + w[0] * q[1]) * half, mid[1] + (u[1] * q[0] + w[1] * q[1]) * half, mid[2] + (u[2] * q[0] + w[2] * q[1]) * half, shade, a);
         }
     }
 
@@ -488,6 +529,7 @@ public final class StarSky {
             was = now;
             now = spare;
         }
+        edge(p, s, r, 1 - part(in, StarLife.BLOWN, StarLife.BLOWN + 120));
         for (int k = 0; k < 70; k++) {
             double[] way = on(Math.acos(2 * unit(s.hash(), 1500 + k) - 1), unit(s.hash(), 1700 + k) * Math.PI * 2, 1);
             double far = r * (0.75 + 0.35 * unit(s.hash(), 1900 + k)), near = far * lerp(0.15, 0.7, part(in, 0, 200));
@@ -497,6 +539,28 @@ public final class StarSky {
             // Soft-edged, and drawn out to a point.
             p.beam(new double[] {way[0] * near, way[1] * near, way[2] * near}, head, 0.1, wide, c, 0, left);
             p.beam(head, new double[] {way[0] * far, way[1] * far, way[2] * far}, wide, 0.05, c, left, 0.7 * left);
+        }
+    }
+
+    /** Where the blast has got to: broken arcs of square cells that ride on the front of its shell, one cell deep. */
+    private static void edge(Place p, AbyssMap.Star s, double r, double left) {
+        if (left <= 0) return;
+        double cell = Math.PI / 80;
+        double[][] axes = axes(s.hash());
+        // Along rows round its axis, so that no two cross and it's plainly one ball.
+        for (int row = 1; row < 12; row++) for (int k = 0; k < 3; k++) {
+            long h = s.hash() + 11000 + row * 131 + k * 977;
+            double down = Math.PI * (row + 0.5 * (unit(h, 1) - 0.5)) / 12, step = cell / Math.sin(down);
+            int cells = 5 + (int) (unit(h, 2) * 11 * Math.sin(down));
+            for (int i = 0; i < cells; i++) {
+                if (unit(h, 10 + i) < 0.18) continue;
+                double turn = (k + 0.7 * unit(h, 3)) * Math.PI * 2 / 3 + i * step;
+                double[] out = on(axes, Math.sin(down) * Math.cos(turn), Math.sin(down) * Math.sin(turn), Math.cos(down)), on = on(axes, -Math.sin(turn), Math.cos(turn), 0);
+                double dx = p.x / p.k + out[0] * r, dy = p.y / p.k + out[1] * r, dz = p.z / p.k + out[2] * r;
+                // Not a wall of light across the eyes of whoever it goes past.
+                double near = part(Math.sqrt(dx * dx + dy * dy + dz * dz), 10, 50);
+                cube(p, new double[] {out[0] * r, out[1] * r, out[2] * r}, new double[][] {on, AbyssSky.cross(out, on), out}, r * cell * 0.46, 0xBFEAFF, 0.5 * left * near);
+            }
         }
     }
 
