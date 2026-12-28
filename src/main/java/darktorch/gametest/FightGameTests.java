@@ -100,6 +100,7 @@ final class FightGameTests {
         add(event, "face_sinks_and_mends", FaceTests::sinks);
         add(event, "watcher_comes_to_the_crowned", WatcherTests::sits);
         add(event, "watcher_is_caught_in_a_shards_light", WatcherTests::caught);
+        add(event, "watcher_rings_one_shard_and_waits_by_none", WatcherTests::teaches);
         add(event, "watcher_takes_the_shorter_way", WatcherTests::crosses);
         add(event, "watcher_takes_their_last_hearts", WatcherTests::takes);
         add(event, "watcher_leaves_holes", WatcherTests::crumbles);

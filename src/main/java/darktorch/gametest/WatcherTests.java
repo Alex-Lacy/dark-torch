@@ -109,6 +109,29 @@ final class WatcherTests {
         });
     }
 
+    /** One shard rings by itself, the first it passes. After that none does, and it doesn't stand about by any of them. */
+    static void teaches(GameTestHelper helper) {
+        int[] rung = {0, 0, 0};
+        Vec3[] was = {null};
+        court(helper, (b, p, t) -> {
+            if (t < 1) return;
+            round(b, p, 0, 2, 4.6, t);
+            if (t == 1) b.begins(helper.getLevel());
+            if (t < 2) return;
+            boolean lit = b.shards().stream().anyMatch(s -> s.state() == 1);
+            if (lit && rung[1] == 0) rung[0]++;
+            rung[1] = lit ? 1 : 0;
+            check(helper, b.shards().stream().allMatch(s -> s.state() < 3), "none of them should call to be struck");
+            // How long it stands still with nothing holding it.
+            rung[2] = b.act() == Act.FOLLOWS && b.position().equals(was[0]) && b.gap() > 20 ? rung[2] + 1 : 0;
+            check(helper, rung[2] < 60, "it stood waiting by a shard");
+            was[0] = b.position();
+            if (t < 700) return;
+            check(helper, rung[0] == 1, "one should have rung by itself, and only one: " + rung[0]);
+            done(helper, b, p);
+        });
+    }
+
     /** Whoever crosses the way they went gives it all of the loop. */
     static void crosses(GameTestHelper helper) {
         double[] gap = {0};
