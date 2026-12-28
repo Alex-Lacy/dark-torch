@@ -75,11 +75,19 @@ def pupil(living):
         r, a = math.hypot(x, y), math.atan2(y, x)
         if not living:
             return pick(DEAD, .3 if r < 3.4 else 2.3 + .5 * sin(a * 9) if r < 6.4 else .6 if r < 7.3 else 1.6 + .8 * p.noise(p.X, 0, p.Z, 2))
-        # One clean slit, one spark in it, and an iris in plain rings: it's seen for a moment, by somebody falling.
-        if 1.5 < x < 3.2 and -4.2 < y < -2.2: return LIGHT[4], True
-        if (x / 1.9) ** 2 + (y / 5.4) ** 2 < 1: return (8, 10, 18)
-        if r < 6.9: return IRIS[3 if (x / 3.1) ** 2 + (y / 6.4) ** 2 < 1 else 2 if r < 5.2 else 1], True
-        if r < 8: return IRIS[0]
+        # A star reflected across the pupil, with a smaller glint opposite.
+        if (x in (1.5, 2.5) and -4 <= y <= -1) or (y == -2.5 and 0 < x < 4):
+            return LIGHT[4], True
+        if x == -2.5 and y == 2.5: return LIGHT[3], True
+        if (x / 2.4) ** 2 + (y / 5.1) ** 2 < 1: return (6, 13, 26)
+        # Pool the light in the lower crescent. Short rays echo the twelve rim eyes.
+        if r < 7:
+            ray = cos(12 * a)
+            if (x / 3.5) ** 2 + (y / 6.1) ** 2 < 1: return IRIS[3], True
+            if r < 5.2 + .7 * ray + .18 * y:
+                return ((100, 182, 219) if y < 1 else (161, 226, 244)), True
+            return ((46, 83, 128) if y < 0 else IRIS[1]), True
+        if r < 8: return (20, 37, 61)
         return LIGHT[3 if r < 9.4 else 2 if r < 10.6 else 1], True
     return at
 
@@ -88,11 +96,13 @@ def small(p):
     """An eye in the rim, which looks at whoever is inside the wheel."""
     if p.face != 'back': return pick(IVORY, 2)
     x = abs(p.x - (p.w - 1) / 2)
-    # An almond, with its corners in shadow.
+    # Dark lid above, reflected sky below the pupil.
     if x > 3 or x > 2 and p.y in (0, 3): return SHADE[0]
-    if x < 1 and p.y in (1, 2): return (8, 10, 18)
-    if x < 2: return IRIS[1 if p.y in (0, 3) else 2], True
-    return LIGHT[2], True
+    if p.y == 0: return IRIS[0]
+    if x < 1 and p.y < 3: return (6, 13, 26)
+    if x < 1: return IRIS[3], True
+    if x < 2: return IRIS[1 if p.y == 3 else 2], True
+    return LIGHT[4], True
 
 
 def lid(p):

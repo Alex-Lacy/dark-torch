@@ -53,12 +53,12 @@ public final class AccuserClient {
     /** His movements, blended one into the next. */
     static final class Moves extends AccuserModel {
         /** Ticks: a blend; how long three of his movements run, past the end of what they show; and one stride's worth of his walk, for the ground he covers. */
-        private static final float BLEND = 3, SWORN = 20, STAMP = 24, SWEEP = 24, STRIDE = 1.67f;
+        private static final float BLEND = 3, SWORN = 20, STAMP = 24, HURL = 28, SWEEP = 24, STRIDE = 1.67f;
         /** When, into opening the scroll and into holding it, the iron leaves his hand, the scroll falls open, and it is rolled again. */
         private static final float PLANTED = 6, OPENED = 8, ROLLED = 19;
         private final ModelPart rolled, open, iron, planted, head;
         private final ModelPart[] seals = new ModelPart[Accuser.MOST_LINES];
-        private final KeyframeAnimation enter, idle, walk, opening, line, hold, sworn, stamp, sweep, flinch, death;
+        private final KeyframeAnimation enter, idle, walk, opening, line, hold, sworn, stamp, hurl, sweep, flinch, death;
 
         Moves(ModelPart root) {
             super(root);
@@ -76,6 +76,7 @@ public final class AccuserClient {
             hold = AccuserAnimations.HOLD.bake(root);
             sworn = AccuserAnimations.SWORN.bake(root);
             stamp = AccuserAnimations.STAMP.bake(root);
+            hurl = AccuserAnimations.THROW.bake(root);
             sweep = AccuserAnimations.CONTEMPT.bake(root);
             flinch = AccuserAnimations.FLINCH.bake(root);
             death = AccuserAnimations.DEATH.bake(root);
@@ -86,6 +87,7 @@ public final class AccuserClient {
             return switch (action) {
                 case Accuser.SWEARING -> SWORN;
                 case Accuser.STAMPING -> STAMP;
+                case Accuser.THROWING -> HURL;
                 case Accuser.SWEEPING -> SWEEP - Accuser.SWING;
                 default -> 0;
             };
@@ -130,8 +132,7 @@ public final class AccuserClient {
                 case Accuser.HOLDING -> at(hold, age, weight);
                 case Accuser.SWEARING -> at(sworn, age, weight);
                 case Accuser.STAMPING -> at(stamp, age, weight);
-                // The thrown brand, for now: the stamp's draw, the iron back over his shoulder, without the plunge (Art to make its own).
-                case Accuser.THROWING -> at(stamp, Math.min(age, Accuser.THROW) * 12.4f / Accuser.THROW, weight);
+                case Accuser.THROWING -> at(hurl, age, weight);
                 case Accuser.TIPPING -> at(sweep, age, weight);
                 case Accuser.SWEEPING -> at(sweep, age + Accuser.SWING, weight);
                 default -> {

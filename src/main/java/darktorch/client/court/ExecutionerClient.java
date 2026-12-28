@@ -55,15 +55,18 @@ public final class ExecutionerClient {
     static final class HeadsmanState extends LivingEntityRenderState {
         int action, last, swung, form;
         float age, lastAge, yaw, walk, walkTime, dying, lookYaw, lookPitch;
-        boolean lit;
+        boolean lit, doubled;
     }
 
     /** His movements, blended one into the next. */
     static final class Moves extends ExecutionerModel {
         /** Ticks: a blend, when he lets go of the axe as he kneels, and one stride's worth of his walk for the ground he covers. */
         private static final float BLEND = 3, LETS_GO = 12, STRIDE = 1.9f;
+        /** What goes all the way round with him in his full turn: each hangs from the root by itself. */
+        private static final String[] ROUND = {"trunk", "haft", "handLeft", "armLeft", "foreLeft", "footLeft", "thighLeft", "shinLeft", "handRight", "armRight", "foreRight", "footRight", "thighRight", "shinRight"};
+        private final ModelPart[] round = new ModelPart[ROUND.length];
         private final ModelPart head, axe, edge, kindle, laid, burning;
-        private final KeyframeAnimation enter, idle, walk, drag, chop, reap, rising, heel, summon, blood, step, block, kneel, wait, crumble;
+        private final KeyframeAnimation enter, idle, walk, drag, chop, reap, rising, heel, summon, blood, step, block, kneel, wait, crumble, twice, turn;
 
         Moves(ModelPart root) {
             super(root);
@@ -88,6 +91,9 @@ public final class ExecutionerClient {
             kneel = ExecutionerAnimations.KNEEL.bake(root);
             wait = ExecutionerAnimations.WAIT.bake(root);
             crumble = ExecutionerAnimations.CRUMBLE.bake(root);
+            twice = ExecutionerAnimations.DOUBLE.bake(root);
+            turn = ExecutionerAnimations.TURN.bake(root);
+            for (int i = 0; i < round.length; i++) round[i] = root.getChild(ROUND[i]);
         }
 
         @Override
@@ -115,13 +121,14 @@ public final class ExecutionerClient {
         }
 
         private static boolean one(HeadsmanState s) {
-            return s.action == s.last || s.action == Executioner.STUCK || s.action == Executioner.SWUNG || s.action == Executioner.BITTEN;
+            return s.action == s.last || s.action == Executioner.STUCK || s.action == Executioner.REDOUBLE || s.action == Executioner.SWUNG || s.action == Executioner.BITTEN;
         }
 
         /** How long the end of a blow still runs once he is free to walk. */
         private static float left(int swing) {
             return switch (swing) {
-                case Executioner.REAP, Executioner.RISING, Executioner.TURNING -> 10;
+                case Executioner.TURNING -> 18;
+                case Executioner.REAP, Executioner.RISING -> 10;
                 case Executioner.HEEL -> 6;
                 default -> 4;
             };
@@ -131,11 +138,15 @@ public final class ExecutionerClient {
             if (weight <= 0) return;
             switch (action) {
                 case Executioner.ENTERING -> at(enter, age, weight);
-                case Executioner.CHOP, Executioner.DOUBLE -> at(chop, age, weight);
-                // The second blow of a double: the chop again, timed to fall when it does.
-                case Executioner.REDOUBLE -> at(chop, age + Executioner.CHOP_WARN - Executioner.AGAIN, weight);
-                case Executioner.TURNING -> at(reap, age, weight);
-                case Executioner.STUCK -> at(chop, age + Executioner.CHOP_WARN, weight);
+                case Executioner.CHOP -> at(chop, age, weight);
+                // Both blows of a double, and the axe stuck after them, are one movement.
+                case Executioner.DOUBLE -> at(twice, age, weight);
+                case Executioner.REDOUBLE -> at(twice, age + Executioner.CHOP_WARN, weight);
+                case Executioner.STUCK -> {
+                    if (s.doubled) at(twice, age + Executioner.CHOP_WARN + Executioner.AGAIN, weight);
+                    else at(chop, age + Executioner.CHOP_WARN, weight);
+                }
+                case Executioner.TURNING -> at(turn, age, weight);
                 case Executioner.REAP -> at(reap, age, weight);
                 case Executioner.RISING -> at(rising, age, weight);
                 case Executioner.HEEL -> at(heel, age, weight);
@@ -151,7 +162,12 @@ public final class ExecutionerClient {
                 case Executioner.SENTENCED -> at(crumble, age, weight);
                 case Executioner.SWUNG -> {
                     switch (s.swung) {
-                        case Executioner.REAP, Executioner.TURNING -> at(reap, age + Executioner.REAP_WARN, weight);
+                        case Executioner.REAP -> at(reap, age + Executioner.REAP_WARN, weight);
+                        case Executioner.TURNING -> {
+                            at(turn, age + Executioner.REAP_WARN, weight);
+                            // He ends a whole turn on from where he began. Without this, fading into his walk would spin him all the way back.
+                            for (ModelPart p : round) p.yRot += Mth.TWO_PI * weight;
+                        }
                         case Executioner.RISING -> at(rising, age + Executioner.RISING_WARN, weight);
                         case Executioner.HEEL -> at(heel, age + Executioner.HEEL_WARN, weight);
                         case Executioner.SUMMONING -> at(summon, age + Executioner.SUMMON_WARN, weight);
@@ -193,6 +209,7 @@ public final class ExecutionerClient {
             s.action = e.action();
             s.last = e.lastAction();
             s.swung = e.swung();
+            s.doubled = e.doubled();
             s.form = e.form();
             s.lit = e.lit();
             s.age = e.actionAge(partial);
