@@ -243,4 +243,14 @@ public final class GauntletItem extends RelicItem {
         Duel d = of(e);
         if (d != null || at(e.level(), BlockPos.containing(event.getTarget())) != null) event.setCanceled(true);
     }
+
+    /** When the server stops, while its world can still be written: every duel ends and puts its blocks back. */
+    public static void stopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        endAll();
+    }
+
+    public static void endAll() {
+        for (Duel d : new ArrayList<>(DUELS)) end(d);
+        DUELS.clear();
+    }
 }

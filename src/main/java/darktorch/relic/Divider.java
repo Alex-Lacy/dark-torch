@@ -234,4 +234,10 @@ public final class Divider {
     public static boolean divided(Mob m) {
         return m.getPersistentData().contains(MARK);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        HELD.clear();
+        LAYING.clear();
+    }
 }

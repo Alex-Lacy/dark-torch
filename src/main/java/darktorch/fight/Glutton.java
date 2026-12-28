@@ -885,4 +885,9 @@ public class Glutton extends Fight<Glutton.Act> {
     public void has(ItemStack what) {
         keep(what);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        CAME.clear();
+    }
 }

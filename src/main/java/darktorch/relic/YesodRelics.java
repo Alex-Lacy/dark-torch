@@ -217,4 +217,9 @@ public final class YesodRelics {
     static void staysBought(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
         if (bought(event.getEntity()) && event.getNewAboutToBeSetTarget() instanceof Player) event.setCanceled(true);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        HARMED.clear();
+    }
 }

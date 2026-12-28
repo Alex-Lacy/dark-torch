@@ -240,4 +240,9 @@ public final class KeptHeartBlock extends BaseEntityBlock {
         p.level().sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.getX(), p.getY() + 1, p.getZ(), 12, 0.4, 0.5, 0.4, 0.1);
         p.level().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2f, 0.5f);
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        KEPT.clear();
+    }
 }

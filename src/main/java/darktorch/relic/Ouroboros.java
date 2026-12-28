@@ -83,4 +83,9 @@ public final class Ouroboros {
     static void forget(ServerPlayer p) {
         OWED.remove(p.getUUID());
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        OWED.clear();
+    }
 }

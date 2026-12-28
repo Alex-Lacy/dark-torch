@@ -177,4 +177,9 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
     public static void stapled(ItemStack s, BlockPos at) {
         staple(s, at, slabOf(Vec3.atCenterOf(at)));
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        HAULS.clear();
+    }
 }

@@ -291,4 +291,9 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
         int wings = held(p, Shape.WINGS);
         if (wings > 0 && !p.onGround()) hold(p, Shape.WINGS, wings - (int) Math.ceil(damage * 2));
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        TRAILS.clear();
+    }
 }

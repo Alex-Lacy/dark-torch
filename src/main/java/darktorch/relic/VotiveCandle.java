@@ -115,4 +115,9 @@ public final class VotiveCandle extends Block {
             if (l != null && l.getBlockState(old.pos()).is(Relics.VOTIVE_CANDLE_BLOCK.get())) l.removeBlock(old.pos(), false);
         }
     }
+
+    /** When the server stops: nothing of this world is carried into the next one. */
+    static void forgetWorld() {
+        LIT.clear();
+    }
 }
