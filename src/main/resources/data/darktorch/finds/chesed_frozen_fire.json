@@ -1,0 +1,23 @@
+{
+  "size": 3,
+  "look": [0, 1.6, 0],
+  "ground": "snow_block",
+  "do": [
+    ["set", 0, 0, 0, "gravel"],
+    ["set", -1, 0, 0, "gravel"],
+    ["set", 0, 1, 0, "campfire[lit=false]"],
+    ["set", 0, 1, -1, "snow[layers=2]"],
+    ["set", 1, 1, 0, "snow[layers=1]"],
+    ["loose", -0.24, 1.675, 0, "orange_stained_glass", 15, 0, 19, 0.21, 0.59, 0.19],
+    ["loose", -0.24, 1.5988, 0, "terracotta", 15, 0, 19, 0.14, 0.4071, 0.14],
+    ["loose", 0, 1.85, -0.1, "orange_stained_glass", 15, 0, -12, 0.21, 0.94, 0.19],
+    ["loose", 0, 1.7108, -0.1, "terracotta", 15, 0, -12, 0.14, 0.6486, 0.14],
+    ["loose", 0.25, 1.63, 0.12, "orange_stained_glass", 15, 0, -20, 0.21, 0.5, 0.19],
+    ["loose", 0.25, 1.57, 0.12, "terracotta", 15, 0, -20, 0.14, 0.345, 0.14],
+    ["loose", -0.06, 1.6, 0.2, "orange_stained_glass", 15, 0, 14, 0.21, 0.44, 0.19],
+    ["loose", -0.06, 1.5508, 0.2, "terracotta", 15, 0, 14, 0.14, 0.3036, 0.14],
+    ["loose", 0, 1.71, 0, "light_blue_stained_glass", -8, 0, 0, 0.89, 0.76, 0.84],
+    ["loose", 0.06, 2.15, -0.09, "light_blue_stained_glass", 7, 0, -12, 0.46, 0.53, 0.5],
+    ["show", -0.85, 1.035, 0.08, "flint_and_steel", -32, 90, 0, 0.58]
+  ]
+}

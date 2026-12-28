@@ -48,7 +48,7 @@ public final class Finds {
             {"binah", "well name_wall 8 arch waymark rest fallen_pillar 11"},
             {"chesed_meadow", "rain_barrel umbrella bread_shelter lamb stone_hand 7 bee_hollow 7 oak_swing 7 picnic caught_kite 7 filled_boots shepherds_pipe rainbows_end 7 keel_mark 10"},
             {"chesed_ice", "ice_pilgrim burning_tree 7 fulgurite_stair 7 frozen_fire sled fishing_hole snow_figure iced_bell berry_trail coat_cairn ice_window 7 frozen_fall 8"},
-            {"chesed_kings_land", "tithe_cairn tax_table hand_stone alms_bowls worn_king 7 loaf_scale poor_box debtors_stocks proclamation sleeping_deer red_fountain broken_topiary"},
+            {"chesed_kings_land", "tithe_cairn tax_table hand_stone alms_bowls worn_king loaf_scale poor_box debtors_stocks proclamation sleeping_deer red_fountain broken_topiary"},
             {"chesed", "cloud_rope low_cloud 7 wishing_well arch waymark rest fallen_pillar 11"},
             {"gevurah_cinder", "brand lava_door 8 stake caught_ram charcoal_tree 7 scorched_ring 7 melted_pot flow_sword 7 shed_skin 7 vent_chain 7"},
             {"gevurah_swords", "open_pillory ajar_cage two_swords split_shields helmet_row 8 ram_horn war_drum judges_seat 7 duel_ground 7 whipping_post"},

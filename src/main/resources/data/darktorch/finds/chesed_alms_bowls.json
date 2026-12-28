@@ -1,0 +1,32 @@
+{
+  "size": 3,
+  "look": [0, 1.58, 0],
+  "do": [
+    ["set", -1, 1, 0, "palace_marble_slab"],
+    ["set", 0, 1, 0, "palace_marble_slab"],
+    ["set", 1, 1, 0, "palace_marble_slab"],
+    ["set", -1, 1, -1, "dew_moss_carpet"],
+    ["loose", -1.11, 1.54, 0, "stripped_dark_oak_wood", 0, 0, 0, 0.35, 0.08, 0.35],
+    ["loose", -1.304, 1.63, 0, "stripped_spruce_wood", 0, 0, 21, 0.055, 0.18, 0.41],
+    ["loose", -1.11, 1.63, -0.194, "stripped_spruce_wood", 0, -21, 0, 0.45, 0.18, 0.055],
+    ["loose", -0.916, 1.63, 0, "stripped_spruce_wood", 0, 0, -21, 0.055, 0.18, 0.41],
+    ["loose", -1.11, 1.63, 0.194, "stripped_spruce_wood", 0, 21, 0, 0.45, 0.18, 0.055],
+    ["loose", -0.39, 1.54, 0.06, "stripped_dark_oak_wood", 0, 0, 0, 0.35, 0.08, 0.35],
+    ["loose", -0.584, 1.63, 0.06, "stripped_spruce_wood", 0, 0, 21, 0.055, 0.18, 0.41],
+    ["loose", -0.39, 1.63, -0.134, "stripped_spruce_wood", 0, -21, 0, 0.45, 0.18, 0.055],
+    ["loose", -0.196, 1.63, 0.06, "stripped_spruce_wood", 0, 0, -21, 0.055, 0.18, 0.41],
+    ["loose", -0.39, 1.63, 0.254, "stripped_spruce_wood", 0, 21, 0, 0.45, 0.18, 0.055],
+    ["loose", 0.31, 1.54, -0.05, "stripped_dark_oak_wood", 0, 0, 0, 0.35, 0.08, 0.35],
+    ["loose", 0.116, 1.63, -0.05, "stripped_spruce_wood", 0, 0, 21, 0.055, 0.18, 0.41],
+    ["loose", 0.31, 1.63, -0.244, "stripped_spruce_wood", 0, -21, 0, 0.45, 0.18, 0.055],
+    ["loose", 0.504, 1.63, -0.05, "stripped_spruce_wood", 0, 0, -21, 0.055, 0.18, 0.41],
+    ["loose", 0.31, 1.63, 0.144, "stripped_spruce_wood", 0, 21, 0, 0.45, 0.18, 0.055],
+    ["loose", 1.02, 1.54, 0.11, "stripped_dark_oak_wood", 0, 0, 0, 0.35, 0.08, 0.35],
+    ["loose", 0.826, 1.63, 0.11, "stripped_spruce_wood", 0, 0, 21, 0.055, 0.18, 0.41],
+    ["loose", 1.02, 1.63, -0.084, "stripped_spruce_wood", 0, -21, 0, 0.45, 0.18, 0.055],
+    ["loose", 1.214, 1.63, 0.11, "stripped_spruce_wood", 0, 0, -21, 0.055, 0.18, 0.41],
+    ["loose", 1.02, 1.63, 0.304, "stripped_spruce_wood", 0, 21, 0, 0.45, 0.18, 0.055],
+    ["loose", 0.97, 1.024, 0.85, "stripped_oak_wood", 30, 0, 0, 0.06, 0.045, 0.43],
+    ["loose", 0.85, 1.03, 1.06, "stripped_spruce_wood", 30, 0, 0, 0.138, 0.059, 0.151]
+  ]
+}
