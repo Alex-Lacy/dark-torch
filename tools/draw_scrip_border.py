@@ -1,4 +1,4 @@
-"""Draws the Scrip's stitched border, shown round the inventory slot it keeps. First draft by the Code thread. NEEDS ASTRA REVIEW.
+"""Draws the Scrip's stitched border, shown round the inventory slot it keeps.
 Run with Python and Pillow from the repository root."""
 
 from pathlib import Path
@@ -8,28 +8,28 @@ from PIL import Image
 GUI = Path('src/main/resources/assets/darktorch/textures/gui/relic')
 
 
-# Waxed linen thread run round the slot in a saddle stitch, two long and one gap, with a cross-stitch knotted at each corner.
+# Waxed linen thread run round the slot in a saddle stitch, with a short centre stitch and knotted corners.
 # 18 by 18: the slot's own 16 and its rim. The middle is left clear so whatever is kept there shows.
 def scrip_border():
-    ink = {'t': 'd9b77a', 'T': 'f2dca6', 's': '6b4a26', 'k': '2a1c10'}
-    rows = ('kTk.tT..tT..tT.kTk',
-            'TsT.ss..ss..ss.TsT',
+    ink = {'t': 'edaa52', 'T': 'fff1b6', 's': '492314', 'k': '281711'}
+    rows = ('kTk.tTT.tT.tTT.kTk',
+            'TtT.sss.ss.sss.TtT',
             'kTk............kTk',
             '..................',
             'ts..............st',
             'Ts..............sT',
-            '..................',
+            'Ts..............sT',
             '..................',
             'ts..............st',
             'Ts..............sT',
             '..................',
-            '..................',
             'ts..............st',
+            'Ts..............sT',
             'Ts..............sT',
             '..................',
             'kTk............kTk',
-            'TsT.ss..ss..ss.TsT',
-            'kTk.tT..tT..tT.kTk')
+            'TtT.sss.ss.sss.TtT',
+            'kTk.tTT.tT.tTT.kTk')
     im = Image.new('RGBA', (18, 18))
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):

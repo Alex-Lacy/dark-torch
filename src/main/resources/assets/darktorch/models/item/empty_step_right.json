@@ -6,7 +6,7 @@
  "elements": [
   {
    "from": [
-    6,
+    5,
     8,
     0
    ],
@@ -20,7 +20,7 @@
    "faces": {
     "up": {
      "uv": [
-      6,
+      5,
       0,
       10,
       1
@@ -31,12 +31,12 @@
   },
   {
    "from": [
-    5,
+    4,
     8,
     1
    ],
    "to": [
-    11,
+    12,
     8,
     2
    ],
@@ -45,9 +45,9 @@
    "faces": {
     "up": {
      "uv": [
-      5,
+      4,
       1,
-      11,
+      12,
       2
      ],
      "texture": "#print"
@@ -56,12 +56,12 @@
   },
   {
    "from": [
-    4,
+    3,
     8,
     2
    ],
    "to": [
-    6,
+    5,
     8,
     3
    ],
@@ -70,9 +70,9 @@
    "faces": {
     "up": {
      "uv": [
-      4,
+      3,
       2,
-      6,
+      5,
       3
      ],
      "texture": "#print"
@@ -86,7 +86,7 @@
     2
    ],
    "to": [
-    12,
+    13,
     8,
     3
    ],
@@ -97,7 +97,7 @@
      "uv": [
       10,
       2,
-      12,
+      13,
       3
      ],
      "texture": "#print"
@@ -106,12 +106,12 @@
   },
   {
    "from": [
-    3,
+    2,
     8,
     3
    ],
    "to": [
-    5,
+    4,
     8,
     4
    ],
@@ -120,9 +120,9 @@
    "faces": {
     "up": {
      "uv": [
+      2,
       3,
-      3,
-      5,
+      4,
       4
      ],
      "texture": "#print"
@@ -156,174 +156,24 @@
   },
   {
    "from": [
-    3,
+    2,
     8,
     4
    ],
    "to": [
-    5,
-    8,
-    5
-   ],
-   "shade": false,
-   "light_emission": 15,
-   "faces": {
-    "up": {
-     "uv": [
-      3,
-      4,
-      5,
-      5
-     ],
-     "texture": "#print"
-    }
-   }
-  },
-  {
-   "from": [
-    11,
-    8,
-    4
-   ],
-   "to": [
-    13,
-    8,
-    5
-   ],
-   "shade": false,
-   "light_emission": 15,
-   "faces": {
-    "up": {
-     "uv": [
-      11,
-      4,
-      13,
-      5
-     ],
-     "texture": "#print"
-    }
-   }
-  },
-  {
-   "from": [
-    3,
-    8,
-    5
-   ],
-   "to": [
-    5,
-    8,
-    6
-   ],
-   "shade": false,
-   "light_emission": 15,
-   "faces": {
-    "up": {
-     "uv": [
-      3,
-      5,
-      5,
-      6
-     ],
-     "texture": "#print"
-    }
-   }
-  },
-  {
-   "from": [
-    11,
-    8,
-    5
-   ],
-   "to": [
-    13,
-    8,
-    6
-   ],
-   "shade": false,
-   "light_emission": 15,
-   "faces": {
-    "up": {
-     "uv": [
-      11,
-      5,
-      13,
-      6
-     ],
-     "texture": "#print"
-    }
-   }
-  },
-  {
-   "from": [
-    3,
-    8,
-    6
-   ],
-   "to": [
-    5,
-    8,
-    7
-   ],
-   "shade": false,
-   "light_emission": 15,
-   "faces": {
-    "up": {
-     "uv": [
-      3,
-      6,
-      5,
-      7
-     ],
-     "texture": "#print"
-    }
-   }
-  },
-  {
-   "from": [
-    11,
-    8,
-    6
-   ],
-   "to": [
-    13,
-    8,
-    7
-   ],
-   "shade": false,
-   "light_emission": 15,
-   "faces": {
-    "up": {
-     "uv": [
-      11,
-      6,
-      13,
-      7
-     ],
-     "texture": "#print"
-    }
-   }
-  },
-  {
-   "from": [
     4,
     8,
-    7
-   ],
-   "to": [
-    6,
-    8,
-    8
+    5
    ],
    "shade": false,
    "light_emission": 15,
    "faces": {
     "up": {
      "uv": [
+      2,
       4,
-      7,
-      6,
-      8
+      4,
+      5
      ],
      "texture": "#print"
     }
@@ -331,13 +181,138 @@
   },
   {
    "from": [
-    10,
-    8,
-    7
-   ],
-   "to": [
     12,
     8,
+    4
+   ],
+   "to": [
+    14,
+    8,
+    5
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      12,
+      4,
+      14,
+      5
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    8,
+    5
+   ],
+   "to": [
+    4,
+    8,
+    6
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      2,
+      5,
+      4,
+      6
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    12,
+    8,
+    5
+   ],
+   "to": [
+    14,
+    8,
+    6
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      12,
+      5,
+      14,
+      6
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    8,
+    6
+   ],
+   "to": [
+    4,
+    8,
+    7
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      2,
+      6,
+      4,
+      7
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    12,
+    8,
+    6
+   ],
+   "to": [
+    14,
+    8,
+    7
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      12,
+      6,
+      14,
+      7
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    8,
+    7
+   ],
+   "to": [
+    5,
+    8,
     8
    ],
    "shade": false,
@@ -345,9 +320,34 @@
    "faces": {
     "up": {
      "uv": [
-      10,
+      3,
       7,
-      12,
+      5,
+      8
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    11,
+    8,
+    7
+   ],
+   "to": [
+    13,
+    8,
+    8
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      11,
+      7,
+      13,
       8
      ],
      "texture": "#print"
@@ -361,7 +361,7 @@
     8
    ],
    "to": [
-    11,
+    8,
     8,
     9
    ],
@@ -372,7 +372,32 @@
      "uv": [
       4,
       8,
-      11,
+      8,
+      9
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    10,
+    8,
+    8
+   ],
+   "to": [
+    12,
+    8,
+    9
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      10,
+      8,
+      12,
       9
      ],
      "texture": "#print"
@@ -386,7 +411,7 @@
     9
    ],
    "to": [
-    10,
+    9,
     8,
     10
    ],
@@ -397,7 +422,32 @@
      "uv": [
       5,
       9,
+      9,
+      10
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    10,
+    8,
+    9
+   ],
+   "to": [
+    12,
+    8,
+    10
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
       10,
+      9,
+      12,
       10
      ],
      "texture": "#print"
@@ -411,7 +461,7 @@
     10
    ],
    "to": [
-    11,
+    8,
     8,
     11
    ],
@@ -422,7 +472,32 @@
      "uv": [
       5,
       10,
-      11,
+      8,
+      11
+     ],
+     "texture": "#print"
+    }
+   }
+  },
+  {
+   "from": [
+    10,
+    8,
+    10
+   ],
+   "to": [
+    12,
+    8,
+    11
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "faces": {
+    "up": {
+     "uv": [
+      10,
+      10,
+      12,
       11
      ],
      "texture": "#print"
