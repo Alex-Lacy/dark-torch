@@ -1,0 +1,21 @@
+{
+  "size": 1,
+  "look": [0,2.15,0],
+  "do": [
+    ["set",0,1,0,"hallwood_stairs[facing=west,half=top]"],
+    ["set",1,1,0,"card_drawers"],
+    ["set",1,2,0,"reading_lamp"],
+    ["set",-1,1,0,"hallwood_slab"],
+    ["set",0,1,1,"loose_paper"],
+    ["loose",0,2.009,0,"hall_plaster",6,0,0,0.56,0.018,0.73],
+    ["loose",0.018,2.021,-0.236,"gray_terracotta",6,0,0,0.411,0.006,0.012],
+    ["loose",0.018,2.021,-0.174,"gray_terracotta",6,0,0,0.411,0.006,0.012],
+    ["loose",0.018,2.021,-0.112,"gray_terracotta",6,0,0,0.411,0.006,0.012],
+    ["loose",-0.087,2.021,-0.05,"gray_terracotta",6,0,0,0.209,0.006,0.012],
+    ["loose",0.462,2.105,-0.2,"gray_concrete",0,0,0,0.203,0.21,0.203],
+    ["loose",0.462,2.229,-0.2,"hall_brass",0,0,0,0.151,0.06,0.151],
+    ["loose",0.462,2.264,-0.2,"black_concrete",0,0,0,0.113,0.011,0.113],
+    ["show",0.192,2.055,0.194,"feather",87,90,0,0.55],
+    ["loose",0.018,2.027,0.019,"black_concrete",0,0,0,0.038,0.015,0.036]
+  ]
+}

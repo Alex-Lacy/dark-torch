@@ -1,0 +1,18 @@
+{
+  "size": 1,
+  "look": [0,2.13,0],
+  "do": [
+    ["set",0,1,0,"hall_wainscot"],
+    ["set",1,1,0,"hallwood_stairs[facing=east,half=top]"],
+    ["set",1,2,0,"red_candle[lit=true]"],
+    ["loose",-0.05,2.009,0.03,"hall_plaster",0,0,0,0.56,0.018,0.73],
+    ["loose",-0.05,2.025,-0.09,"white_terracotta",45,0,0,0.38,0.014,0.38],
+    ["loose",-0.05,2.05,0.15,"red_wool",0,0,0,0.128,0.04,0.128],
+    ["loose",-0.05,2.05,0.15,"red_terracotta",45,0,0,0.13,0.043,0.13],
+    ["loose",0.16,2.035,0.23,"red_terracotta",0,0,0,0.045,0.028,0.046],
+    ["loose",0.43,2.04,0.02,"hall_brass",0,0,0,0.19,0.08,0.19],
+    ["loose",0.43,2.18,0.02,"dark_oak_wood",0,0,0,0.08,0.24,0.08],
+    ["loose",0.43,2.32,0.02,"stripped_spruce_wood",0,0,0,0.15,0.095,0.15],
+    ["loose",0.68,2.04,0.02,"red_terracotta",24,0,0,0.075,0.08,0.44]
+  ]
+}
