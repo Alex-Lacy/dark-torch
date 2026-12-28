@@ -72,6 +72,10 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     private float lately;
     private int latelyFor, empty, stoppedCd;
     private int most = 1;
+    /** Nothing runs near it for this long, in ticks, unless everybody who was there has died or gone a long way. Then it's all to do again. */
+    private static final int STILL = 100;
+    /** When it last looked who was there. The land stops with the last of them gone, and it with it, so it can't count for itself how long that is. */
+    private long looked = -1;
     protected @Nullable UUID lastStruckBy;
 
     // ---- Client only ----
@@ -344,6 +348,12 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     }
 
     private void crowd(ServerLevel level) {
+        long now = level.getGameTime(), away = looked < 0 ? 0 : now - looked;
+        looked = now;
+        if (away >= STILL && !joined.isEmpty()) {
+            forgets(level);
+            return;
+        }
         List<ServerPlayer> all = fighters(level);
         if (all.size() > most && pool > 0) {
             most = all.size();
@@ -356,12 +366,21 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         if (barred() && tickCount % 10 == 0) for (ServerPlayer p : all) MusicNet.fight(p, song(), getId(), true, music());
         if (joined.isEmpty()) return;
         empty = all.isEmpty() ? empty + 1 : 0;
-        if (empty < ticks("forgets", 200)) return;
+        if (empty >= ticks("forgets", 200)) forgets(level);
+    }
+
+    /** They've been gone long enough that whoever comes now begins it again. */
+    private void forgets(ServerLevel level) {
         empty = 0;
         joined.clear();
         most = 1;
         health(alone);
         alone(level);
+    }
+
+    /** For the tests: as if the land had stood still under it for so long. */
+    public void stoodStill(int ticks) {
+        looked -= ticks;
     }
 
     /** Its song, or none. */

@@ -127,12 +127,12 @@ public final class MoonFragment {
     /** Dust drawn in from the edge, faster near the middle. */
     static void dust(ServerLevel level, ServerPlayer p, Vec3 at) {
         var r = p.getRandom();
-        for (int k = 0; k < 6; k++) {
+        for (int k = 0; k < 9; k++) {
             double a = r.nextDouble() * Math.PI * 2, up = (r.nextDouble() - 0.5) * 6, d = 4 + r.nextDouble() * (REACH - 4);
             Vec3 from = at.add(Math.cos(a) * d, up, Math.sin(a) * d);
             Vec3 in = at.subtract(from).normalize().scale(0.15 + pull(d) * 2);
             // A count of 0 makes the offsets the speed.
-            level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 0, in.x, in.y, in.z, 1);
+            level.sendParticles(ParticleTypes.WHITE_SMOKE, from.x, from.y, from.z, 0, in.x, in.y, in.z, 1);
         }
     }
 }

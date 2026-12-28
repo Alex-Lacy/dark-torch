@@ -1741,5 +1741,14 @@
  "item.darktorch.golden_link_yesod.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
  "item.darktorch.moon_fragment": "The Moon, a fragment",
  "item.darktorch.moon_fragment.does": "While you wear it, everything near you falls toward you. Bosses do not.",
- "item.darktorch.moon_fragment.lore": "and the third part of the sun was smitten, and the third part of the moon (Revelation 8:12)"
+ "item.darktorch.moon_fragment.lore": "and the third part of the sun was smitten, and the third part of the moon (Revelation 8:12)",
+ "item.darktorch.reading_glass": "The Reading-Glass",
+ "item.darktorch.reading_glass.does": "It keeps count of everything you have killed, and you grow better at killing it. Through it, nothing past 24 blocks is outlined or named.",
+ "item.darktorch.reading_glass.lore": "In thy book all my members were written, when as yet there was none of them. (Psalm 139:16)",
+ "item.darktorch.reading_glass.none": "Nothing counted yet.",
+ "item.darktorch.reading_glass.count": "%s: %s (+%s%%)",
+ "item.darktorch.reading_glass.more": "and %s more kinds",
+ "item.darktorch.wheel_mite": "Wheel-mite",
+ "item.darktorch.wheel_mite.does": "A wheel-mite, curled round your finger. It helps a little.",
+ "item.darktorch.wheel_mite.lore": "It is a mite."
 }

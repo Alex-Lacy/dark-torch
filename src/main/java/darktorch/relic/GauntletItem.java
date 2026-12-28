@@ -21,7 +21,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -73,6 +79,14 @@ public final class GauntletItem extends RelicItem {
         public void remember(BlockPos pos, BlockState state) {
             was.putIfAbsent(pos.immutable(), state);
         }
+
+        /** Somebody set a block down here, over what stood: it's theirs, and drops as usual if it's broken again inside. */
+        public void setDown(BlockPos pos, BlockState over) {
+            remember(pos, over);
+            setDown.add(pos.immutable());
+        }
+
+        final Set<BlockPos> setDown = new HashSet<>();
 
         public boolean on() {
             return DUELS.contains(this);
@@ -211,11 +225,61 @@ public final class GauntletItem extends RelicItem {
         }
     }
 
-    /** Ends a duel and puts back every block that was changed inside it. */
+    /** Ends a duel and puts back every block that was changed inside it. Whatever was set down inside is given back where it stands, not lost. */
     public static void end(Duel d) {
         DUELS.remove(d);
-        for (var e : d.was.entrySet()) d.level.setBlock(e.getKey(), e.getValue(), 3);
+        Set<BlockPos> given = new HashSet<>();
+        for (var e : d.was.entrySet()) {
+            BlockPos pos = e.getKey();
+            BlockState now = d.level.getBlockState(pos);
+            if (!now.isAir() && now != e.getValue() && given.add(pos)) {
+                // A bed or a door is one thing in two blocks: give it once, from whichever half drops it.
+                BlockPos other = partner(pos, now);
+                List<ItemStack> drops = new ArrayList<>(Block.getDrops(now, d.level, pos, d.level.getBlockEntity(pos)));
+                if (other != null && d.level.getBlockState(other).is(now.getBlock()) && given.add(other)) {
+                    BlockState half = d.level.getBlockState(other);
+                    if (!half.equals(d.was.get(other))) drops.addAll(Block.getDrops(half, d.level, other, d.level.getBlockEntity(other)));
+                }
+                if (drops.isEmpty() && now.getBlock().asItem() != Items.AIR) drops.add(new ItemStack(now.getBlock().asItem()));
+                // One slab set on another gives back only the one: what stood before is put back, not given too.
+                if (now.is(e.getValue().getBlock())) take(drops, Block.getDrops(e.getValue(), d.level, pos, null));
+                for (ItemStack s : drops) Block.popResource(d.level, pos, s);
+                // Lift both halves away quietly, or taking one would break the other and drop it again.
+                if (other != null && d.level.getBlockState(other).is(now.getBlock())) d.level.setBlock(other, Blocks.AIR.defaultBlockState(), QUIETLY);
+                if (other != null) d.level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
+            }
+        }
+        // Then put everything back.
+        for (var e : d.was.entrySet()) d.level.setBlock(e.getKey(), e.getValue(), Block.UPDATE_ALL);
         d.level.playSound(null, BlockPos.containing(d.centre), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.5f, 0.8f);
+    }
+
+    /** Changes a block telling no neighbour and dropping nothing. */
+    private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+
+    /** The other half of a two-block thing, or null. */
+    static BlockPos partner(BlockPos pos, BlockState state) {
+        if (state.hasProperty(BlockStateProperties.BED_PART) && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            return pos.relative(net.minecraft.world.level.block.BedBlock.getConnectedDirection(state));
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF))
+            return state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+        return null;
+    }
+
+    /** Takes each of these out of drops, as far as they go. */
+    static void take(List<ItemStack> drops, List<ItemStack> these) {
+        for (ItemStack t : these) {
+            int left = t.getCount();
+            for (ItemStack s : drops) {
+                if (left == 0) break;
+                if (!ItemStack.isSameItemSameComponents(s, t)) continue;
+                int off = Math.min(left, s.getCount());
+                s.shrink(off);
+                left -= off;
+            }
+        }
+        if (!(drops instanceof ArrayList)) return;
+        drops.removeIf(ItemStack::isEmpty);
     }
 
     // ---- What happens inside ----
@@ -225,17 +289,33 @@ public final class GauntletItem extends RelicItem {
     }
 
     static void placed(BlockEvent.EntityPlaceEvent event) {
-        if (event.getLevel() instanceof Level level && at(level, event.getPos()) instanceof Duel d)
-            d.was.putIfAbsent(event.getPos().immutable(), event.getBlockSnapshot().getState());
+        if (!(event.getLevel() instanceof Level level)) return;
+        var snapshots = event instanceof BlockEvent.EntityMultiPlaceEvent multi ? multi.getReplacedBlockSnapshots() : List.of(event.getBlockSnapshot());
+        for (var snap : snapshots) if (at(level, snap.getPos()) instanceof Duel d) d.setDown(snap.getPos(), snap.getState());
     }
 
     static void blown(ExplosionEvent.Detonate event) {
         for (BlockPos pos : event.getAffectedBlocks()) if (at(event.getLevel(), pos) instanceof Duel d) d.was.putIfAbsent(pos.immutable(), event.getLevel().getBlockState(pos));
     }
 
-    /** What's broken inside will be back, so it drops nothing. */
+    /** What's broken inside will be back, so it drops nothing; but what a shulker box held is spilled, or the box would come back empty and it would be gone. */
     static void drops(BlockDropsEvent event) {
-        if (at(event.getLevel(), event.getPos()) != null) event.setCanceled(true);
+        if (!(at(event.getLevel(), event.getPos()) instanceof Duel d)) return;
+        // What somebody set down here and then broke drops as anywhere else, less what stood before, which comes back.
+        BlockPos pos = event.getPos(), other = partner(pos, event.getState());
+        if (d.setDown.contains(pos) || other != null && d.setDown.contains(other)) {
+            BlockState before = d.was.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+            if (event.getState().is(before.getBlock())) {
+                take(event.getDrops().stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList(), Block.getDrops(before, event.getLevel(), pos, null));
+                event.getDrops().removeIf(i -> i.getItem().isEmpty());
+            }
+            // Gone now, so nothing more to give back for it; what stood before is still put back.
+            d.setDown.remove(pos);
+            return;
+        }
+        if (event.getBlockEntity() instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity box)
+            net.minecraft.world.Containers.dropContents(event.getLevel(), event.getPos(), box);
+        event.setCanceled(true);
     }
 
     static void teleport(EntityTeleportEvent event) {
