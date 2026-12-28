@@ -24,6 +24,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import java.util.List;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -150,6 +152,9 @@ final class RelicGameTests {
         add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
         add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
         add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
+        add(event, env, "moon_fragment_draws_everything_in", RelicGameTests::moon);
+        add(event, env, "moon_fragment_bends_shots", RelicGameTests::moonShots);
+        add(event, env, "moon_fragment_is_cheap_among_fifty", RelicGameTests::moonTime);
         // Alone in its own batch, since it forgets what every relic is keeping.
         add(event, event.registerEnvironment(DarkTorchMod.id("relics_worlds_apart")), "keep_nothing_into_the_next_world", RelicGameTests::worldsApart);
     }
@@ -195,6 +200,103 @@ final class RelicGameTests {
         check(helper, !darktorch.relic.HodRelics.about(p), "the cloud and bell should not reach another world");
         check(helper, !darktorch.relic.Wings.closed(p), "shut wings should not stay shut in another world");
         z.discard();
+    }
+
+    private static double far(Entity e, ServerPlayer p) {
+        return e.position().add(0, e.getBbHeight() / 2, 0).distanceTo(p.position().add(0, p.getBbHeight() / 2, 0));
+    }
+
+    /** The pull: walkers, items, pets and other players come in, fliers lose most of their steering, and bosses, sitting pets and things too far off don't move. */
+    private static void moon(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        Relics.putOn(p, new net.minecraft.world.item.ItemStack(Relics.MOON_FRAGMENT.get()));
+        check(helper, darktorch.relic.MoonFragment.pull(1) == 0 && darktorch.relic.MoonFragment.pull(12) == 0 && Math.abs(darktorch.relic.MoonFragment.pull(4) * 20 - 3.0) < 1e-9, "4.5 a second at the side, 3 at 4 blocks, nothing at 12");
+        var walker = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(7, 1, 1));
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, p.getX() - 5, p.getY() + 0.5, p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK), 0, 0, 0);
+        level.addFreshEntity(item);
+        var pet = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WOLF, new BlockPos(1, 1, 7));
+        pet.tame(p);
+        var sitter = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WOLF, new BlockPos(1, 1, -5));
+        sitter.tame(p);
+        sitter.setOrderedToSit(true);
+        var boss = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WARDEN, new BlockPos(-5, 1, 1));
+        var beyond = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 16));
+        var flier = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PHANTOM, new BlockPos(6, 5, 6));
+        flier.setNoGravity(true);
+        ServerPlayer other = player(helper);
+        other.snapTo(p.getX() + 4, p.getY(), p.getZ() + 4);
+        other.setOnGround(true);
+        other.setDeltaMovement(Vec3.ZERO);
+        try {
+            double w = far(walker, p), i = far(item, p), d = far(pet, p), s = far(sitter, p), b = far(boss, p), y = far(beyond, p), f = far(flier, p);
+            flier.setDeltaMovement(new Vec3(0.4, 0, 0));
+            darktorch.relic.MoonFragment.draws(level, p);
+            check(helper, flier.getDeltaMovement().length() < 0.11, "a flier keeps a quarter of its steering: " + flier.getDeltaMovement());
+            Vec3 pushed = other.getDeltaMovement();
+            check(helper, pushed.x < 0 && pushed.z < 0, "another player is drawn in too: " + pushed);
+            for (int t = 1; t < 40; t++) darktorch.relic.MoonFragment.draws(level, p);
+            check(helper, far(walker, p) < w - 2, "a walker comes in: " + w + " to " + far(walker, p));
+            check(helper, far(item, p) < i - 2, "an item comes in: " + i + " to " + far(item, p));
+            check(helper, far(pet, p) < d - 2, "a pet comes in: " + d + " to " + far(pet, p));
+            check(helper, far(flier, p) < f - 2, "a flier comes in: " + f + " to " + far(flier, p));
+            check(helper, Math.abs(far(sitter, p) - s) < 1e-6, "a pet told to sit stays");
+            check(helper, Math.abs(far(boss, p) - b) < 1e-6, "a boss is spared");
+            check(helper, Math.abs(far(beyond, p) - y) < 1e-6, "past 12 blocks nothing moves");
+            // Inside the plot, where nothing is in the way: it comes in and stops about 1.5 blocks off.
+            walker.snapTo(helper.absoluteVec(new Vec3(0.2, 1, 0.2)));
+            for (int t = 0; t < 400; t++) darktorch.relic.MoonFragment.draws(level, p);
+            check(helper, far(walker, p) >= 1.4 && far(walker, p) < 1.7, "it stops about 1.5 blocks off: " + far(walker, p));
+            check(helper, walker.getHealth() == walker.getMaxHealth() && walker.fallDistance == 0, "it does no harm");
+        } finally {
+            level.getServer().getPlayerList().remove(other);
+            for (Entity e : List.of(walker, item, pet, sitter, boss, beyond, flier)) e.discard();
+        }
+    }
+
+    /** A shot that would miss by 2 blocks or less bends onto the wearer; a wider one, or a boss's, flies straight. */
+    private static void moonShots(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        Relics.putOn(p, new net.minecraft.world.item.ItemStack(Relics.MOON_FRAGMENT.get()));
+        Vec3 mid = p.position().add(0, p.getBbHeight() / 2, 0);
+        java.util.function.BiFunction<Double, Entity, net.minecraft.world.entity.projectile.arrow.Arrow> shoot = (off, owner) -> {
+            var a = new net.minecraft.world.entity.projectile.arrow.Arrow(level, mid.x - 8, mid.y, mid.z + off, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            if (owner != null) a.setOwner(owner);
+            a.setDeltaMovement(new Vec3(2, 0, 0));
+            level.addFreshEntity(a);
+            return a;
+        };
+        var near = shoot.apply(1.5, null);
+        var wide = shoot.apply(3.5, null);
+        var boss = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WARDEN, new BlockPos(-6, 1, -3));
+        var bosses = shoot.apply(1.5, boss);
+        try {
+            darktorch.relic.MoonFragment.draws(level, p);
+            Vec3 to = mid.subtract(near.position()).normalize(), v = near.getDeltaMovement();
+            check(helper, v.normalize().dot(to) > 0.999 && Math.abs(v.length() - 2) < 1e-6, "a near miss bends onto them: " + v);
+            check(helper, wide.getDeltaMovement().equals(new Vec3(2, 0, 0)), "a wide one flies straight: " + wide.getDeltaMovement());
+            check(helper, bosses.getDeltaMovement().equals(new Vec3(2, 0, 0)), "a boss's flies straight");
+        } finally {
+            for (Entity e : List.of(near, wide, boss, bosses)) e.discard();
+        }
+    }
+
+    /** Fifty creatures round a wearer: what one tick of the pull costs. */
+    private static void moonTime(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        Relics.putOn(p, new net.minecraft.world.item.ItemStack(Relics.MOON_FRAGMENT.get()));
+        List<Entity> crowd = new java.util.ArrayList<>();
+        for (int k = 0; k < 50; k++) crowd.add(helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1 + (k % 10) - 5, 1, 1 + (k / 10) * 2 - 5)));
+        try {
+            for (int t = 0; t < 50; t++) darktorch.relic.MoonFragment.draws(level, p);
+            long from = System.nanoTime();
+            int moved = 0;
+            for (int t = 0; t < 200; t++) moved += darktorch.relic.MoonFragment.draws(level, p);
+            double each = (System.nanoTime() - from) / 200.0 / 1e6;
+            DarkTorchMod.LOGGER.info("The Moon, a fragment: {} ms a tick with 50 creatures round the wearer ({} moved a tick)", String.format("%.3f", each), moved / 200);
+            check(helper, each < 2, "a tick of the pull among fifty should stay under 2 ms: " + each);
+        } finally {
+            crowd.forEach(Entity::discard);
+        }
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {

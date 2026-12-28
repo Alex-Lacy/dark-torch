@@ -1738,5 +1738,8 @@
  "item.darktorch.golden_link_tiferet.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
  "item.darktorch.golden_link_yesod": "A Link of the Golden Chain (Yesod)",
  "item.darktorch.golden_link_yesod.does": "One link of four. It is warm, and it weighs more than it should.",
- "item.darktorch.golden_link_yesod.lore": "Hang me a golden chain from heaven. (after Iliad 8)"
+ "item.darktorch.golden_link_yesod.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
+ "item.darktorch.moon_fragment": "The Moon, a fragment",
+ "item.darktorch.moon_fragment.does": "While you wear it, everything near you falls toward you. Bosses do not.",
+ "item.darktorch.moon_fragment.lore": "and the third part of the sun was smitten, and the third part of the moon (Revelation 8:12)"
 }

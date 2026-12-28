@@ -142,6 +142,8 @@ public final class Relics {
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> BRIEF_SALT_STONE = saltStone("brief_salt_stone", true);
     /** The Hinderer's relic: won from it once for each player, found nowhere else, so not unique to the server. */
     public static final DeferredItem<RelicItem> HINDERING_STEP = relic("hindering_step", Grade.ASSIAH, false);
+    /** The Moon, a fragment (relics/round-2026-12-28-b.md): everything near its wearer falls toward them. */
+    public static final DeferredItem<RelicItem> MOON_FRAGMENT = relic("moon_fragment", Grade.BRIAH, true);
     /** The Hindering Step's wall: Chokmah's wheel stone, broken by hand in a second, gone in 8 seconds, dropping nothing. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> HINDERING_WALL = darktorch.ModBlocks.BLOCKS.register("hindering_wall", key -> new SaltStoneBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))

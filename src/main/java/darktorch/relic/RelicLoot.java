@@ -112,6 +112,7 @@ public final class RelicLoot {
             // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
             new Relic(Relics.MOON_BOOTS, Grade.YETZIRAH, Floor.YESOD, true),
             new Relic(Relics.COAT_OF_MANY_COLOURS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.MOON_FRAGMENT, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.SILVER_SWARM, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.PECTORAL_OF_RIGHTEOUSNESS, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.TWENTY_PIECES_OF_SILVER, Grade.ASSIAH, Floor.YESOD, false),
