@@ -121,10 +121,14 @@ public final class Finds {
 
     /**
      * Two stones like those around, one on the other, with somebody inside. AL, 29 December: "start floor binah, all floors have a rare small find". None
-     * is dealt out with the others: they turn up a seventh as often as any one other kind of small thing on their floor (Balance, relics/35).
+     * is dealt out with the others: how often is in {@link #seldom}.
      */
     private static final String STONES = "_stacked_stones";
-    private static final int SELDOM = 7;
+
+    /** They turn up once for so many of any one other kind of small thing on their floor (Balance, relics/35). Yesod and Malkuth have less to come across. Hod's are in {@link HodFinds}. */
+    static int seldom(int slab) {
+        return slab == AbyssMap.YESOD || slab == AbyssMap.MALKUTH ? 4 : 7;
+    }
 
     public static final List<Find> ALL = new ArrayList<>();
     private static final Map<Countries, int[]> BUILT = new EnumMap<>(Countries.class);
@@ -179,7 +183,7 @@ public final class Finds {
 
     /** Whether the two stones have the place of whatever small thing would be somewhere, by a number in 0..1. */
     static boolean stoned(double roll, int slab) {
-        return roll * SELDOM * KINDS[slab] < 1;
+        return roll * seldom(slab) * KINDS[slab] < 1;
     }
 
     /** What stands on one of Da'at's bare islands: one of its own twelve. */
