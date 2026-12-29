@@ -36,7 +36,18 @@ final class HidingPlaceLook {
     private static final ContextKey<HidingPlace.Stone> STONE = new ContextKey<>(DarkTorchMod.id("hiding_place"));
     private static final BlockModelRenderState BLOCK = new BlockModelRenderState();
     /** Astra's pictures: the crack on the stone's face, and the inside of the stone round it (needs Astra review in game). */
-    private static final Identifier CRACK = DarkTorchMod.id("textures/entity/relic/hiding_place_crack.png"), INSIDE = DarkTorchMod.id("textures/gui/relic/hiding_place_inside.png");
+    private static final Identifier CRACK = DarkTorchMod.id("textures/entity/relic/hiding_place_crack.png"), CRACK_ON_DARK = DarkTorchMod.id("textures/entity/relic/hiding_place_crack_dark.png"), INSIDE = DarkTorchMod.id("textures/gui/relic/hiding_place_inside.png");
+    /** How big the inside picture is drawn, against the screen's longer side: small enough that the opening is about a fifth of the screen wide (the visuals thread). */
+    private static final double SIZE = 0.4;
+
+    /** Near-black stones (shadowstone, blackstone, deepslate) get the crack with the lighter chipped edge, since the plain one can't be seen on them. */
+    private static boolean dark(BlockState of) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        int c = of.getMapColor(mc.level, net.minecraft.core.BlockPos.ZERO).col;
+        return ((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114) / 1000 < 105;
+    }
+
     /** The darkest of the inside picture, filling the screen past its edges. */
     private static final int DARK = 0xFF0C0D0D;
 
@@ -68,7 +79,7 @@ final class HidingPlaceLook {
         BLOCK.submit(pose, event.getSubmitNodeCollector(), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         // The one hairline crack, on the face that looks the way the crack does.
         int light = state.lightCoords;
-        event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(CRACK), (at, out) -> {
+        event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(dark(of) ? CRACK_ON_DARK : CRACK), (at, out) -> {
             float z = 1.002f;
             out.addVertex(at, 0, 0, z).setColor(-1).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
             out.addVertex(at, 1, 0, z).setColor(-1).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
@@ -91,7 +102,7 @@ final class HidingPlaceLook {
 
     /**
      * Rock fills the screen but for the crack, which stays where the way it faces is: look away from that and there's no light at all. The
-     * picture covers the screen when you look straight at the crack, and moves with it as you turn.
+     * picture sits round the crack and moves with it as you turn, and plain dark stone carries on to the screen's edges.
      */
     private static void inside(GuiGraphicsExtractor graphics, Minecraft mc, HidingPlace.Stone stone, float partial) {
         int w = graphics.guiWidth(), h = graphics.guiHeight();
@@ -102,7 +113,7 @@ final class HidingPlaceLook {
             return;
         }
         int cx = (int) (w / 2.0 + Math.tan(Math.toRadians(yaw)) * far), cy = (int) (h / 2.0 - Math.tan(Math.toRadians(pitch)) * far);
-        int size = Math.max(w, h), x0 = cx - size / 2, y0 = cy - size / 2, x1 = x0 + size, y1 = y0 + size;
+        int size = (int) (Math.max(w, h) * SIZE), x0 = cx - size / 2, y0 = cy - size / 2, x1 = x0 + size, y1 = y0 + size;
         graphics.blit(RenderPipelines.GUI_TEXTURED, INSIDE, x0, y0, 0, 0, size, size, size, size);
         if (y0 > 0) graphics.fill(0, 0, w, y0, DARK);
         if (y1 < h) graphics.fill(0, y1, w, h, DARK);
