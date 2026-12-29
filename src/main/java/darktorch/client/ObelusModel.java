@@ -36,7 +36,9 @@ public class ObelusModel extends EntityModel<LivingEntityRenderState> {
 
         hinge.addOrReplaceChild("face", CubeListBuilder.create()
                 .texOffs(51, 22).addBox(-3.5F, -4.0F, -1.45F, 7.0F, 8.0F, 1.0F)
-                .texOffs(68, 22).addBox(-5.0F, -2.0F, -2.05F, 10.0F, 4.0F, 1.0F),
+                .texOffs(68, 22).addBox(-5.0F, -2.0F, -2.05F, 10.0F, 4.0F, 1.0F)
+                .texOffs(110, 110).addBox(-2.5F, -21.8F, 0.2F, 5.0F, 5.0F, 3.0F)
+                .texOffs(130, 110).addBox(-2.5F, 14.4F, 6.85F, 5.0F, 5.0F, 3.0F),
                 PartPose.offset(0.0F, 0.0F, -4.0F));
 
         hinge.addOrReplaceChild("stem", CubeListBuilder.create()

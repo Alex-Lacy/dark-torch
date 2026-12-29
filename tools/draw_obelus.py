@@ -64,6 +64,8 @@ BOXES = [
     ("pin", 70, 90, 3, 3, 2),
     ("ink", 81, 90, 2, 8, 4),
     ("wet", 94, 90, 1, 5, 2),
+    ("mark", 110, 110, 5, 5, 3),
+    ("mark", 130, 110, 5, 5, 3),
 ]
 
 BRASS = "392726 644333 976139 c28a47 e5b764 ffdf91".split()
@@ -131,16 +133,27 @@ def paint(kind, x, y, w, h, face):
                     color = "200f19"
                 lit = color in ("ffab52", "fff4bc")
             if kind == "index" and face == "top":
-                # From above the legs form the bar through these two dots.
-                lit = edge >= 1 and end <= 2
-                color = "ffe692" if lit else BRASS[5] if end == 5 else IRON[1]
+                color = BRASS[5] if end == 5 else IRON[1]
+            if kind == "mark":
+                # The eye tilts these inlays clear of the hinge in DOUBT.
+                if edge == 0 and (j == h - 1 or (face == "back" and j == 3)):
+                    continue
+                lit = face in ("top", "back")
+                color = {"top": "ffe692", "back": "dcab55"}.get(face, BRASS[3])
             if metal is INK:
                 color = INK[1 if edge else 2]
-                if i == 0 or (i == w - 1 and j < 3):
-                    color = INK[4 if j % 5 else 5]
                 if kind == "slit" and broad and i == w // 2:
                     continue
-                if kind == "slit" and w == 7 and j in (1, 2) and edge == 2:
+                # Keep the slit open and catch light on just one lip.
+                if broad and kind == "slit" and w >= 5 and i == w // 2 + 1:
+                    color = "1c3544"
+                    lit = True
+                elif i == 0 and face not in ("top", "bottom"):
+                    color = "294454" if j % 5 else "42687a"
+                    if w <= 2:
+                        color = "172b37"
+                    lit = True
+                elif i == w - 1 and j < 2:
                     color = INK[4]
             skin.putpixel((x + i, y + j), int_rgba(color))
             if lit:
