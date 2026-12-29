@@ -94,6 +94,8 @@ public final class ChokmahRenderers {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(darktorch.abyss.AshRunner.TYPE.get(), AshRunnerRenderer::new);
+        // What's hit when a small find breaks has nothing to see: the find's own pieces are what's seen.
+        event.registerEntityRenderer(darktorch.abyss.FindPart.TYPE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.ZOMBIE.get(), GreyZombie::new);
         event.registerEntityRenderer(ChokmahMobs.LIDLESS.get(), Lidless::new);
         event.registerEntityRenderer(ChokmahMobs.SKELETON.get(), GreySkeleton::new);
