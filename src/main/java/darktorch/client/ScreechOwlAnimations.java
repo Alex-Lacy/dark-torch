@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/malkuth_beasts.py. Change that, not this.
+// Kept by hand here. The body it moves is ScreechOwlModel, and its pictures come from tools/draw_screech_owl.py.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
