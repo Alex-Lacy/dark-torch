@@ -1,15 +1,12 @@
 """Repaint both marble children. UV nets follow the boxes in the Java layers."""
 from pathlib import Path
-from random import Random
 
 from PIL import Image, ImageColor
 
 OUT = Path(__file__).resolve().parents[1] / "src/main/resources/assets/darktorch/textures/entity/binah"
-STONE = [ImageColor.getrgb("#" + c) for c in ("494e49", "858e80", "c0bfae", "f1ead5")]
-# The dark socket under each overhang, blank stone lids and runoff down the cheeks.
-FACE = ("1122211", "2223222", "1002001", "2332332", "2133312", "2130312", "1222221")
-CHEST = ("310013", "231132", "223322", "132231", "231132", "121321", "112211")
-CURL = ("2331", "3122", "2213", "1122")
+STONE = [ImageColor.getrgb("#" + c) for c in ("494e49", "a7a5a3", "d9d5ce", "f6f2ea")]
+MOSS = (126, 130, 101)
+MOUTH = (71, 66, 63)
 
 # Each entry gives the net's upper left corner, then width, height and depth.
 NETS = {
@@ -26,13 +23,13 @@ NETS = {
         "fold1": (42, 11, 2, 5, 4),
         "pleat1": (54, 11, 3, 4, 2),
         "face": (64, 11, 7, 7, 7),
-        "chin": (92, 11, 5, 2, 4),
-        "nose": (110, 11, 1, 2, 1),
-        "brow-1": (114, 11, 3, 1, 1),
+        "chin": (92, 11, 3, 2, 4),
+        "nose": (110, 11, 1, 1, 1),
+        "eye-1": (0, 100, 4, 3, 2),
         "lid-1": (0, 25, 3, 1, 1),
         "cheek-1": (8, 25, 2, 2, 2),
         "ear-1": (16, 25, 1, 2, 1),
-        "brow1": (20, 25, 3, 1, 1),
+        "eye1": (12, 100, 4, 3, 2),
         "lid1": (28, 25, 3, 1, 1),
         "cheek1": (36, 25, 2, 2, 2),
         "ear1": (44, 25, 1, 2, 1),
@@ -86,13 +83,13 @@ NETS = {
         "fold1": (44, 11, 2, 9, 4),
         "pleat1": (56, 11, 3, 4, 2),
         "face": (66, 11, 7, 7, 7),
-        "chin": (94, 11, 5, 2, 4),
-        "nose": (112, 11, 1, 2, 1),
-        "brow-1": (116, 11, 3, 1, 1),
+        "chin": (94, 11, 3, 2, 4),
+        "nose": (112, 11, 1, 1, 1),
+        "eye-1": (0, 100, 4, 3, 2),
         "lid-1": (0, 25, 3, 1, 1),
         "cheek-1": (8, 25, 2, 2, 2),
         "ear-1": (16, 25, 1, 2, 1),
-        "brow1": (20, 25, 3, 1, 1),
+        "eye1": (12, 100, 4, 3, 2),
         "lid1": (28, 25, 3, 1, 1),
         "cheek1": (36, 25, 2, 2, 2),
         "ear1": (44, 25, 1, 2, 1),
@@ -138,50 +135,42 @@ NETS = {
 }
 
 
-def tone(kind, side, x, y, w, h, girl, rng):
-    if kind == "face" and side == "front":
-        return int(FACE[y][x])
-    if kind == "chiton" and side == "front":
-        return int(CHEST[y][x])
-    if kind == "chin" and side == "front":
-        return int(("22022", "12321")[y][x])
+def marble(kind, side, x, y, w):
+    _, shade, body, light = STONE
     if kind in ("stone", "step"):
-        if side == "top" or y == 0:
-            return rng.choice((1, 1, 2, 2, 2))
-        return rng.choice((0, 1, 1, 1, 2))
-    if kind == "girdle":
-        return 1 if x % 3 else 2
-    if kind in ("cap", "crown", "wave", "temple", "nape", "lock", "curl", "knot", "tresses", "strand"):
-        if girl:
-            return (1, 2, 3, 2, 1, 2)[(x + y // 4) % 6]
-        return int(CURL[y % 4][x % 4])
+        if side == "top":
+            return MOSS if (x, y) in {(0, 2), (0, 3), (1, 3)} else body
+        return MOSS if y == 1 and x in (0, 1, w - 1) else shade
     if side == "bottom":
-        return 1
+        return shade
     if side == "top":
-        return 3
-    if kind in ("pleat", "fold", "skirt", "train", "drape", "chiton", "sleeve"):
-        if y == h - 1:
-            return 2 if x % 4 else 1
-        return (1, 3, 2, 2, 3, 1, 2)[(x + (h - y) // 5) % 7]
-    if kind in ("nose", "brow"):
-        return 3
-    if kind == "lid":
-        return 0
-    if kind == "cheek":
-        return 3 if y == 0 else 2
-    if kind == "ear":
-        return 1 if y == 0 else 2
-    if kind == "foot" and side == "front":
-        return 3 - x
-    if y == 0 and h > 2:
-        return rng.choice((1, 2, 2))
-    return rng.choice((2, 2, 3, 3, 3))
+        return light
+    if side == "front":
+        if kind == "lid":
+            return light
+        if kind == "face":
+            if y == 0 or (y == 4 and x in (1, 2, 4, 5)) or (y in (5, 6) and x in (1, 5)):
+                return shade
+        if kind == "chin" and x == 1 and y == 0:
+            return MOUTH
+        if kind == "eye":
+            if x in (0, 3) and y != 1:
+                return shade if y == 0 else body
+            return light
+        if kind == "nose":
+            return light
+    if kind in ("nape", "neck", "skirt", "girdle"):
+        return shade
+    if kind in ("pleat", "fold", "wave", "sleeve") and side == "front":
+        return light
+    if kind in ("train", "chiton", "drape") and side in ("left", "right"):
+        return shade
+    return body
 
 
 def draw(name):
     skin = Image.new("RGBA", (128, 128))
     glow = Image.new("RGBA", skin.size)
-    rng = Random(170)
     for label, (u, v, w, h, d) in NETS[name].items():
         kind = label.rstrip("-1")
         faces = (("top", d, 0, w, d), ("bottom", d + w, 0, w, d),
@@ -204,8 +193,7 @@ def draw(name):
                         glow.putpixel(at, color)
                         skin.putpixel(at, color)
                         continue
-                    index = tone(kind, side, x, y, width, height, name == "daughter", rng)
-                    skin.putpixel(at, STONE[index])
+                    skin.putpixel(at, marble(kind, side, x, y, width))
     skin.save(OUT / f"stone_{name}.png")
     glow.save(OUT / f"stone_{name}_glow.png")
 

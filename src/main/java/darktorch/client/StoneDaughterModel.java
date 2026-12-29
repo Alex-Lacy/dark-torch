@@ -69,8 +69,8 @@ public class StoneDaughterModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition head = torso.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(66, 11).addBox(-3.5F, -6.65F, -3.5F, 7.0F, 7.0F, 7.0F, new CubeDeformation(-0.47F))
-                        .texOffs(94, 11).addBox(-2.5F, -1.82F, -3.3F, 5.0F, 2.0F, 4.0F, new CubeDeformation(-0.22F)),
+                        .texOffs(66, 11).addBox(-3.5F, -7.14F, -3.5F, 7.0F, 7.0F, 7.0F, new CubeDeformation(-0.47F))
+                        .texOffs(94, 11).addBox(-1.5F, -1.86F, -3.49F, 3.0F, 2.0F, 4.0F, new CubeDeformation(-0.29F)),
                 PartPose.offsetAndRotation(0.0F, -7.0F, 0.0F, -0.41888F, 0.0F, 0.0F));
 
         PartDefinition veil = head.addOrReplaceChild("veil",
@@ -122,28 +122,28 @@ public class StoneDaughterModel extends EntityModel<LivingEntityRenderState> {
 
         head.addOrReplaceChild("cracks_head",
                 CubeListBuilder.create()
-                        .texOffs(92, 59).addBox(-3.5F, -6.65F, -3.5F, 7.0F, 7.0F, 7.0F, new CubeDeformation(-0.43F)),
+                        .texOffs(92, 59).addBox(-3.5F, -7.14F, -3.5F, 7.0F, 7.0F, 7.0F, new CubeDeformation(-0.43F)),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
         head.addOrReplaceChild("nose_cut",
                 CubeListBuilder.create()
-                        .texOffs(112, 11).addBox(-0.5F, -1.0F, -0.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(-0.13F)),
-                PartPose.offsetAndRotation(0.0F, -2.44F, -3.18F, -0.2094F, 0.0F, 0.0F));
+                        .texOffs(112, 11).addBox(-0.5F, -0.5F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.16F)),
+                PartPose.offsetAndRotation(0.0F, -2.03F, -3.13F, -0.2443F, 0.0F, 0.0F));
 
         head.addOrReplaceChild("brow_1_cut",
                 CubeListBuilder.create()
-                        .texOffs(116, 11).addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F, new CubeDeformation(-0.16F)),
-                PartPose.offsetAndRotation(-1.57F, -4.1F, -2.94F, 0.0F, 0.0F, -0.2094F));
+                        .texOffs(0, 100).addBox(-2.0F, -1.5F, -1.0F, 4.0F, 3.0F, 2.0F, new CubeDeformation(-0.89F)),
+                PartPose.offsetAndRotation(-1.36F, -2.91F, -3.06F, 0.0F, 0.0F, -0.0873F));
 
         head.addOrReplaceChild("lid_1_cut",
                 CubeListBuilder.create()
-                        .texOffs(0, 25).addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F, new CubeDeformation(-0.29F)),
-                PartPose.offsetAndRotation(-1.46F, -3.37F, -3.01F, 0.0F, 0.0F, -0.1222F));
+                        .texOffs(0, 25).addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F, new CubeDeformation(-0.34F)),
+                PartPose.offsetAndRotation(-1.36F, -3.55F, -3.12F, 0.3316F, 0.0F, -0.0873F));
 
         head.addOrReplaceChild("cheek_1_cut",
                 CubeListBuilder.create()
-                        .texOffs(8, 25).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.13F)),
-                PartPose.offsetAndRotation(-2.16F, -2.21F, -2.33F, 0.0F, 0.3665F, 0.0F));
+                        .texOffs(8, 25).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.16F)),
+                PartPose.offsetAndRotation(-2.13F, -1.61F, -2.21F, 0.0F, 0.384F, 0.0F));
 
         head.addOrReplaceChild("ear_1_cut",
                 CubeListBuilder.create()
@@ -152,18 +152,18 @@ public class StoneDaughterModel extends EntityModel<LivingEntityRenderState> {
 
         head.addOrReplaceChild("brow1_cut",
                 CubeListBuilder.create()
-                        .texOffs(20, 25).addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F, new CubeDeformation(-0.16F)),
-                PartPose.offsetAndRotation(1.57F, -4.1F, -2.94F, 0.0F, 0.0F, 0.2094F));
+                        .texOffs(12, 100).addBox(-2.0F, -1.5F, -1.0F, 4.0F, 3.0F, 2.0F, new CubeDeformation(-0.89F)),
+                PartPose.offsetAndRotation(1.36F, -2.91F, -3.06F, 0.0F, 0.0F, 0.0873F));
 
         head.addOrReplaceChild("lid1_cut",
                 CubeListBuilder.create()
-                        .texOffs(28, 25).addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F, new CubeDeformation(-0.29F)),
-                PartPose.offsetAndRotation(1.46F, -3.37F, -3.01F, 0.0F, 0.0F, 0.1222F));
+                        .texOffs(28, 25).addBox(-1.5F, -0.5F, -0.5F, 3.0F, 1.0F, 1.0F, new CubeDeformation(-0.34F)),
+                PartPose.offsetAndRotation(1.36F, -3.55F, -3.12F, 0.3316F, 0.0F, 0.0873F));
 
         head.addOrReplaceChild("cheek1_cut",
                 CubeListBuilder.create()
-                        .texOffs(36, 25).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.13F)),
-                PartPose.offsetAndRotation(2.16F, -2.21F, -2.33F, 0.0F, -0.3665F, 0.0F));
+                        .texOffs(36, 25).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.16F)),
+                PartPose.offsetAndRotation(2.13F, -1.61F, -2.21F, 0.0F, -0.384F, 0.0F));
 
         head.addOrReplaceChild("ear1_cut",
                 CubeListBuilder.create()
