@@ -8,21 +8,23 @@ ROOT = Path(__file__).resolve().parents[1] / "src/main"
 MODEL = ROOT / "java/darktorch/client/MoltenCalfModel.java"
 DEST = ROOT / "resources/assets/darktorch/textures/entity/hod"
 GOLD = [ImageColor.getrgb("#" + c) for c in (
-    "391b13 582916 733818 914a1c ad6223 c47e2e d9983e e9af50 "
-    "f5c565 ffd780 ffe8a2 fff5ce"
+    "6d2c04 994407 bd6205 db8406 f3a40a ffbf10 ffd222 ffdf36 "
+    "ffe652 fff080 fff8ac fffff0"
 ).split()]
 
 
 def face(im, part, index, side, u, v, w, h):
     # The reflected light follows a sloping plane across each cast face.
-    level = dict(top=9, bottom=3, front=8, back=6, left=7, right=7)[side]
+    level = dict(top=9, bottom=5, front=8, back=7, left=7, right=7)[side]
     if part == "head" and index == 0:
         level += 1
-    if part in ("belly", "neck", "tail_tip") or "tendon" in part:
+    if part in ("belly", "tail_tip") or "tendon" in part:
         level -= 1
-    if "hoof" in part or part == "jaw" or (part == "head" and index == 2):
+    if "hoof" in part:
         level -= 2
-    if part == "ring" or "flash" in part or (part == "body" and index >= 5):
+    if part == "jaw" or (part == "head" and index == 2):
+        level -= 1
+    if part == "ring" or (part == "body" and index >= 5):
         level += 2
     if part == "melt":
         level += 1
@@ -40,7 +42,13 @@ def face(im, part, index, side, u, v, w, h):
                     shade += 1
                 if a > .89 and w >= 6:
                     shade -= 1
-                if y == h - 1 and h >= 4:
+                # Reflected rim curls under the hanging folds of metal.
+                lip = ((part.endswith("_thigh") and index == 1)
+                       or (part == "belly" and index == 5)
+                       or (part == "jaw" and index == 3))
+                if lip and y == h - 2 - int(a < .2 or a > .8):
+                    shade += 5
+                elif y == h - 1 and h >= 4:
                     shade -= 2
                 elif y == 0 and h >= 4:
                     shade += 1
@@ -65,10 +73,6 @@ def face(im, part, index, side, u, v, w, h):
             im.putpixel((u+x, v+y), GOLD[max(0, min(shade, 11))])
 
     draw = ImageDraw.Draw(im)
-    if part == "head" and index == 2 and side == "front":
-        for x in (2, 11):
-            draw.rectangle((u+x, v+2, u+x+2, v+3), GOLD[1])
-            draw.line((u+x, v+4, u+x+2, v+4), GOLD[8])
     if part == "fore_left_ridge" and side == "left":
         for x, y in ((0, 2), (1, 5), (0, 9), (1, 11)):
             draw.line((u+x, v+y+5, u+x+5, v+y), GOLD[4])

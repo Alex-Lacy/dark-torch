@@ -68,8 +68,8 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(66, 88).addBox(-0.5F, 8.0F, -7.0F, 1.0F, 3.0F, 15.0F)
                         .texOffs(98, 88).addBox(4.0F, 8.0F, 3.0F, 2.0F, 11.0F, 2.0F)
                         .texOffs(106, 88).addBox(3.0F, 17.0F, 2.0F, 4.0F, 4.0F, 4.0F)
-                        .texOffs(122, 88).addBox(-7.0F, 7.0F, -7.0F, 3.0F, 7.0F, 3.0F)
-                        .texOffs(134, 88).addBox(-8.0F, 12.0F, -8.0F, 5.0F, 4.0F, 5.0F),
+                        .texOffs(300, 390).addBox(-6.5F, 7.75F, -6.5F, 13.0F, 5.0F, 13.0F)
+                        .texOffs(365, 390).addBox(-6.25F, 11.5F, -6.25F, 4.0F, 5.0F, 4.0F),
                 PartPose.offset(0F, 8F, 0F));
 
         PartDefinition neck = body.addOrReplaceChild("neck",
@@ -95,7 +95,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(8, 133).addBox(-7.0F, 0.0F, -15.0F, 14.0F, 5.0F, 16.0F)
                         .texOffs(68, 133).addBox(-3.0F, 4.0F, -12.0F, 2.0F, 7.0F, 2.0F)
                         .texOffs(76, 133).addBox(-4.0F, 10.0F, -13.0F, 4.0F, 3.0F, 4.0F)
-                        .texOffs(92, 133).addBox(3.0F, 4.0F, -9.0F, 2.0F, 4.0F, 2.0F),
+                        .texOffs(250, 390).addBox(-5.25F, 4.25F, -14.25F, 11.0F, 4.0F, 9.0F),
                 PartPose.offset(0F, 5F, -5F));
 
         head.addOrReplaceChild("horn_left",
@@ -151,7 +151,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         fore_shin_left.addOrReplaceChild("fore_shin_left_knee",
                 CubeListBuilder.create()
-                        .texOffs(0, 184).addBox(-5.5F, -6.0F, -8.0F, 11.0F, 13.0F, 13.0F),
+                        .texOffs(0, 184).addBox(-3.75F, -4.0F, -5.75F, 8.0F, 9.0F, 9.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.192F, 0.0F, 0.0F));
 
         fore_shin_left.addOrReplaceChild("fore_shin_left_cannon",
@@ -161,17 +161,17 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         fore_shin_left.addOrReplaceChild("fore_shin_left_point",
                 CubeListBuilder.create()
-                        .texOffs(76, 184).addBox(-2.0F, -3.0F, -10.0F, 6.0F, 8.0F, 4.0F),
+                        .texOffs(76, 184).addBox(-2.1F, -2.5F, -7.25F, 5.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.192F, 0.0F, 0.0F));
 
         fore_shin_left.addOrReplaceChild("fore_shin_left_flash",
-                CubeListBuilder.create()
-                        .texOffs(96, 184).addBox(0.0F, -8.0F, -5.0F, 1.0F, 14.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 13.0F, 0.0F, 0.0873F, 0.0F, 0.0F));
 
         fore_left.addOrReplaceChild("fore_left_thigh",
                 CubeListBuilder.create()
-                        .texOffs(250, 133).addBox(-5.5F, -21.0F, -8.0F, 12.0F, 31.0F, 15.0F),
+                        .texOffs(250, 133).addBox(-6.9F, -21.0F, -8.0F, 12.0F, 31.0F, 15.0F)
+                        .texOffs(0, 390).addBox(1.35F, 7.0F, -5.5F, 4.0F, 7.0F, 10.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.1222F, 0.0F, 0.0F));
 
         fore_left.addOrReplaceChild("fore_left_tendon",
@@ -181,7 +181,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         fore_left.addOrReplaceChild("fore_left_ridge",
                 CubeListBuilder.create()
-                        .texOffs(342, 133).addBox(5.0F, -16.0F, -5.0F, 2.0F, 21.0F, 7.0F),
+                        .texOffs(342, 133).addBox(3.6F, -16.0F, -5.0F, 2.0F, 21.0F, 7.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.1222F, 0.0F, 0.0F));
 
         PartDefinition hind_left = body.addOrReplaceChild("hind_left",
@@ -201,7 +201,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         hind_shin_left.addOrReplaceChild("hind_shin_left_knee",
                 CubeListBuilder.create()
-                        .texOffs(218, 184).addBox(-5.5F, -6.0F, -4.0F, 11.0F, 13.0F, 13.0F),
+                        .texOffs(218, 184).addBox(-3.75F, -4.0F, -2.75F, 8.0F, 9.0F, 9.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2269F, 0.0F, 0.0F));
 
         hind_shin_left.addOrReplaceChild("hind_shin_left_cannon",
@@ -211,27 +211,27 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         hind_shin_left.addOrReplaceChild("hind_shin_left_point",
                 CubeListBuilder.create()
-                        .texOffs(294, 184).addBox(-2.0F, -3.0F, 7.0F, 6.0F, 8.0F, 4.0F),
+                        .texOffs(294, 184).addBox(-2.4F, -2.5F, 4.75F, 5.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2269F, 0.0F, 0.0F));
 
         hind_shin_left.addOrReplaceChild("hind_shin_left_flash",
-                CubeListBuilder.create()
-                        .texOffs(314, 184).addBox(0.0F, -8.0F, 4.0F, 1.0F, 16.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 13.0F, 0.0F, -0.1047F, 0.0F, 0.0F));
 
         hind_left.addOrReplaceChild("hind_left_thigh",
                 CubeListBuilder.create()
-                        .texOffs(360, 133).addBox(-6.0F, -20.0F, -9.0F, 13.0F, 31.0F, 20.0F),
+                        .texOffs(360, 133).addBox(-7.15F, -20.0F, -9.0F, 11.0F, 31.0F, 20.0F)
+                        .texOffs(40, 390).addBox(0.45F, 7.5F, -3.5F, 4.0F, 8.0F, 13.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.2094F, 0.0F, 0.0F));
 
         hind_left.addOrReplaceChild("hind_left_tendon",
                 CubeListBuilder.create()
-                        .texOffs(426, 133).addBox(-4.0F, -7.0F, -4.0F, 9.0F, 15.0F, 11.0F),
+                        .texOffs(426, 133).addBox(-4.2F, -7.0F, -4.0F, 8.0F, 15.0F, 11.0F),
                 PartPose.offsetAndRotation(0.0F, 14.0F, 0.0F, 0.3316F, 0.0F, 0.0F));
 
         hind_left.addOrReplaceChild("hind_left_ridge",
                 CubeListBuilder.create()
-                        .texOffs(466, 133).addBox(5.25F, -16.0F, 1.0F, 2.0F, 21.0F, 8.0F),
+                        .texOffs(466, 133).addBox(2.35F, -16.0F, 1.0F, 2.0F, 21.0F, 8.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.2094F, 0.0F, 0.0F));
 
         PartDefinition fore_right = body.addOrReplaceChild("fore_right",
@@ -257,7 +257,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         fore_shin_right.addOrReplaceChild("fore_shin_right_knee",
                 CubeListBuilder.create()
-                        .texOffs(252, 211).addBox(-5.5F, -6.0F, -8.0F, 11.0F, 13.0F, 13.0F),
+                        .texOffs(252, 211).addBox(-4.25F, -4.0F, -5.75F, 8.0F, 9.0F, 9.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.192F, 0.0F, 0.0F));
 
         fore_shin_right.addOrReplaceChild("fore_shin_right_cannon",
@@ -267,17 +267,17 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         fore_shin_right.addOrReplaceChild("fore_shin_right_point",
                 CubeListBuilder.create()
-                        .texOffs(328, 211).addBox(-4.0F, -3.0F, -10.0F, 6.0F, 8.0F, 4.0F),
+                        .texOffs(328, 211).addBox(-2.9F, -2.5F, -7.25F, 5.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.192F, 0.0F, 0.0F));
 
         fore_shin_right.addOrReplaceChild("fore_shin_right_flash",
-                CubeListBuilder.create()
-                        .texOffs(348, 211).addBox(-1.0F, -8.0F, -5.0F, 1.0F, 14.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 13.0F, 0.0F, 0.0873F, 0.0F, 0.0F));
 
         fore_right.addOrReplaceChild("fore_right_thigh",
                 CubeListBuilder.create()
-                        .texOffs(16, 211).addBox(-6.5F, -21.0F, -8.0F, 12.0F, 31.0F, 15.0F),
+                        .texOffs(16, 211).addBox(-5.1F, -21.0F, -8.0F, 12.0F, 31.0F, 15.0F)
+                        .texOffs(120, 390).addBox(-5.35F, 7.0F, -5.5F, 4.0F, 7.0F, 10.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.1222F, 0.0F, 0.0F));
 
         fore_right.addOrReplaceChild("fore_right_tendon",
@@ -287,7 +287,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         fore_right.addOrReplaceChild("fore_right_ridge",
                 CubeListBuilder.create()
-                        .texOffs(108, 211).addBox(-7.0F, -16.0F, -5.0F, 2.0F, 21.0F, 7.0F),
+                        .texOffs(108, 211).addBox(-5.6F, -16.0F, -5.0F, 2.0F, 21.0F, 7.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.1222F, 0.0F, 0.0F));
 
         PartDefinition hind_right = body.addOrReplaceChild("hind_right",
@@ -307,7 +307,7 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         hind_shin_right.addOrReplaceChild("hind_shin_right_knee",
                 CubeListBuilder.create()
-                        .texOffs(0, 262).addBox(-5.5F, -6.0F, -4.0F, 11.0F, 13.0F, 13.0F),
+                        .texOffs(0, 262).addBox(-4.25F, -4.0F, -2.75F, 8.0F, 9.0F, 9.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2269F, 0.0F, 0.0F));
 
         hind_shin_right.addOrReplaceChild("hind_shin_right_cannon",
@@ -317,27 +317,27 @@ public class MoltenCalfModel extends EntityModel<LivingEntityRenderState> {
 
         hind_shin_right.addOrReplaceChild("hind_shin_right_point",
                 CubeListBuilder.create()
-                        .texOffs(76, 262).addBox(-4.0F, -3.0F, 7.0F, 6.0F, 8.0F, 4.0F),
+                        .texOffs(76, 262).addBox(-2.6F, -2.5F, 4.75F, 5.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2269F, 0.0F, 0.0F));
 
         hind_shin_right.addOrReplaceChild("hind_shin_right_flash",
-                CubeListBuilder.create()
-                        .texOffs(96, 262).addBox(-1.0F, -8.0F, 4.0F, 1.0F, 16.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 13.0F, 0.0F, -0.1047F, 0.0F, 0.0F));
 
         hind_right.addOrReplaceChild("hind_right_thigh",
                 CubeListBuilder.create()
-                        .texOffs(126, 211).addBox(-7.0F, -20.0F, -9.0F, 13.0F, 31.0F, 20.0F),
+                        .texOffs(126, 211).addBox(-3.85F, -20.0F, -9.0F, 11.0F, 31.0F, 20.0F)
+                        .texOffs(160, 390).addBox(-4.45F, 7.5F, -3.5F, 4.0F, 8.0F, 13.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.2094F, 0.0F, 0.0F));
 
         hind_right.addOrReplaceChild("hind_right_tendon",
                 CubeListBuilder.create()
-                        .texOffs(192, 211).addBox(-5.0F, -7.0F, -4.0F, 9.0F, 15.0F, 11.0F),
+                        .texOffs(192, 211).addBox(-3.8F, -7.0F, -4.0F, 8.0F, 15.0F, 11.0F),
                 PartPose.offsetAndRotation(0.0F, 14.0F, 0.0F, 0.3316F, 0.0F, 0.0F));
 
         hind_right.addOrReplaceChild("hind_right_ridge",
                 CubeListBuilder.create()
-                        .texOffs(232, 211).addBox(-7.25F, -16.0F, 1.0F, 2.0F, 21.0F, 8.0F),
+                        .texOffs(232, 211).addBox(-4.35F, -16.0F, 1.0F, 2.0F, 21.0F, 8.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.2094F, 0.0F, 0.0F));
 
         root.addOrReplaceChild("melt",
