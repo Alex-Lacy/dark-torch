@@ -171,14 +171,11 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(282, 136).addBox(-3.0F, -4.76F, -3.5F, 49.0F, 10.0F, 7.0F),
                 PartPose.offsetAndRotation(16F, 2F, 8F, 0F, -0.24435F, -0.62832F));
+        leg_2_left.addOrReplaceChild("leg_2_left_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
         leg_2_left.addOrReplaceChild("leg_2_left_cuff",
                 CubeListBuilder.create()
                         .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
                 PartPose.offsetAndRotation(44.0F, -1.0F, 0.0F, 0.0F, 0.0F, -0.1745F));
-        leg_2_left.addOrReplaceChild("leg_2_left_ridge",
-                CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
-                PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
 
         PartDefinition shin_2_left = leg_2_left.addOrReplaceChild("shin_2_left",
                 CubeListBuilder.create()
@@ -210,14 +207,11 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(282, 136).addBox(-3.0F, -4.64F, -3.5F, 49.0F, 10.0F, 7.0F),
                 PartPose.offsetAndRotation(16F, 2F, 16F, 0F, -0.62832F, -0.62832F));
+        leg_3_left.addOrReplaceChild("leg_3_left_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
         leg_3_left.addOrReplaceChild("leg_3_left_cuff",
                 CubeListBuilder.create()
                         .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
                 PartPose.offsetAndRotation(44.0F, -1.0F, 0.0F, 0.0F, 0.0F, -0.1745F));
-        leg_3_left.addOrReplaceChild("leg_3_left_ridge",
-                CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
-                PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
 
         PartDefinition shin_3_left = leg_3_left.addOrReplaceChild("shin_3_left",
                 CubeListBuilder.create()
@@ -348,14 +342,11 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(282, 136).addBox(-46.0F, -4.76F, -3.5F, 49.0F, 10.0F, 7.0F),
                 PartPose.offsetAndRotation(-16F, 2F, 8F, 0F, 0.24435F, 0.62832F));
+        leg_2_right.addOrReplaceChild("leg_2_right_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
         leg_2_right.addOrReplaceChild("leg_2_right_cuff",
                 CubeListBuilder.create()
                         .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
                 PartPose.offsetAndRotation(-44.0F, -1.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
-        leg_2_right.addOrReplaceChild("leg_2_right_ridge",
-                CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
-                PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
 
         PartDefinition shin_2_right = leg_2_right.addOrReplaceChild("shin_2_right",
                 CubeListBuilder.create()
@@ -387,14 +378,11 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(282, 136).addBox(-46.0F, -4.64F, -3.5F, 49.0F, 10.0F, 7.0F),
                 PartPose.offsetAndRotation(-16F, 2F, 16F, 0F, 0.62832F, 0.62832F));
+        leg_3_right.addOrReplaceChild("leg_3_right_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
         leg_3_right.addOrReplaceChild("leg_3_right_cuff",
                 CubeListBuilder.create()
                         .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
                 PartPose.offsetAndRotation(-44.0F, -1.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
-        leg_3_right.addOrReplaceChild("leg_3_right_ridge",
-                CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
-                PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
 
         PartDefinition shin_3_right = leg_3_right.addOrReplaceChild("shin_3_right",
                 CubeListBuilder.create()
@@ -430,65 +418,94 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition great_claw = arm.addOrReplaceChild("great_claw",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-7.0F, -15.0F, -18.0F, 16.0F, 26.0F, 20.0F),
+                        .texOffs(0, 0).addBox(-7.0F, -13.0F, -19.0F, 16.0F, 22.0F, 20.0F),
                 PartPose.offsetAndRotation(3F, 0F, -19F, 0F, 0.87266F, 0F));
-        great_claw.addOrReplaceChild("great_claw_ridge",
+        great_claw.addOrReplaceChild("great_claw_shield", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, -10.0F, -11.5F, -0.2094F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_ridge_3", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, 9.0F, -8.5F, 0.1745F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_palm", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, -6.5F, -20.5F, -0.4014F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_red", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, -15.0F, -27.5F, -0.0873F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_bone_1", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, -14.5F, -33.5F, 0.4014F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_point", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, -10.5F, -37.0F, 0.3316F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_bone", CubeListBuilder.create(), PartPose.offsetAndRotation(1.0F, -9.5F, -30.0F, 0.2094F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_ridge_2", CubeListBuilder.create(), PartPose.offsetAndRotation(-6.4F, -9.5F, -9.0F, 0.4363F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_ridge_1", CubeListBuilder.create(), PartPose.offsetAndRotation(-6.4F, -2.5F, -7.0F, 0.4363F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(-6.4F, 4.5F, -5.0F, 0.4363F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_grit",
                 CubeListBuilder.create()
-                        .texOffs(50, 172).addBox(-2.0F, -2.5F, -3.0F, 4.0F, 5.0F, 6.0F),
-                PartPose.offsetAndRotation(-6.4F, 4.5F, -5.0F, 0.4363F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_ridge_1",
+                        .texOffs(220, 29).addBox(-3.0F, -2.5F, -3.0F, 6.0F, 5.0F, 6.0F),
+                PartPose.offsetAndRotation(1.0F, -10.0F, -30.0F, 0.2094F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_grit_1",
                 CubeListBuilder.create()
-                        .texOffs(50, 172).addBox(-2.0F, -2.5F, -3.0F, 4.0F, 5.0F, 6.0F),
-                PartPose.offsetAndRotation(-6.4F, -2.5F, -7.0F, 0.4363F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_ridge_2",
+                        .texOffs(220, 29).addBox(-3.0F, -2.5F, -3.0F, 6.0F, 5.0F, 6.0F),
+                PartPose.offsetAndRotation(1.0F, -8.0F, -23.0F, -0.2094F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_hooktip",
                 CubeListBuilder.create()
-                        .texOffs(50, 172).addBox(-2.0F, -2.5F, -3.0F, 4.0F, 5.0F, 6.0F),
-                PartPose.offsetAndRotation(-6.4F, -9.5F, -9.0F, 0.4363F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_bone",
+                        .texOffs(196, 29).addBox(-3.0F, -4.0F, -3.0F, 6.0F, 8.0F, 6.0F),
+                PartPose.offsetAndRotation(1.3F, -8.0F, -37.0F, -0.2094F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_knuckle",
                 CubeListBuilder.create()
-                        .texOffs(486, 156).addBox(-3.0F, -2.5F, -3.0F, 6.0F, 5.0F, 6.0F),
-                PartPose.offsetAndRotation(1.0F, -9.5F, -30.0F, 0.2094F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_point",
+                        .texOffs(0, 135).addBox(-4.0F, -4.5F, -5.5F, 8.0F, 9.0F, 11.0F),
+                PartPose.offsetAndRotation(1.0F, -14.0F, -33.0F, 0.4189F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_finger",
                 CubeListBuilder.create()
-                        .texOffs(334, 156).addBox(-3.0F, -3.5F, -3.0F, 6.0F, 7.0F, 6.0F),
-                PartPose.offsetAndRotation(1.0F, -10.5F, -37.0F, 0.3316F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_bone_1",
+                        .texOffs(452, 36).addBox(-5.0F, -5.0F, -9.5F, 10.0F, 10.0F, 19.0F),
+                PartPose.offsetAndRotation(1.0F, -15.0F, -25.0F, -0.192F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_bridge",
                 CubeListBuilder.create()
-                        .texOffs(0, 136).addBox(-4.0F, -4.5F, -5.5F, 8.0F, 9.0F, 11.0F),
-                PartPose.offsetAndRotation(1.0F, -14.5F, -33.5F, 0.4014F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_red",
+                        .texOffs(0, 111).addBox(-7.0F, -7.0F, -5.0F, 14.0F, 14.0F, 10.0F),
+                PartPose.offsetAndRotation(1.25F, 4.0F, -16.0F, 0.3142F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_bridge_1",
                 CubeListBuilder.create()
-                        .texOffs(80, 81).addBox(-5.0F, -5.0F, -9.5F, 10.0F, 10.0F, 19.0F),
-                PartPose.offsetAndRotation(1.0F, -15.0F, -27.5F, -0.0873F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_palm",
+                        .texOffs(0, 111).addBox(-7.0F, -7.0F, -5.0F, 14.0F, 14.0F, 10.0F),
+                PartPose.offsetAndRotation(1.0F, -7.0F, -17.0F, -0.4189F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_cheek",
                 CubeListBuilder.create()
-                        .texOffs(452, 46).addBox(-6.0F, -8.5F, -6.5F, 12.0F, 17.0F, 13.0F),
-                PartPose.offsetAndRotation(1.0F, -6.5F, -20.5F, -0.4014F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_ridge_3",
+                        .texOffs(196, 0).addBox(-9.0F, -7.5F, -7.0F, 18.0F, 15.0F, 14.0F),
+                PartPose.offsetAndRotation(1.0F, -2.0F, -10.0F, -0.4712F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_cap",
                 CubeListBuilder.create()
-                        .texOffs(0, 111).addBox(-6.0F, -5.0F, -7.5F, 12.0F, 10.0F, 15.0F),
-                PartPose.offsetAndRotation(1.0F, 9.0F, -8.5F, 0.1745F, 0.0F, 0.0F));
-        great_claw.addOrReplaceChild("great_claw_shield",
+                        .texOffs(340, 176).addBox(-5.5F, -4.0F, -7.0F, 11.0F, 8.0F, 14.0F),
+                PartPose.offsetAndRotation(1.0F, 11.0F, -14.0F, 0.1571F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_cap_1",
                 CubeListBuilder.create()
-                        .texOffs(196, 0).addBox(-7.0F, -9.0F, -11.5F, 14.0F, 18.0F, 23.0F),
-                PartPose.offsetAndRotation(1.0F, -10.0F, -11.5F, -0.2094F, 0.0F, 0.0F));
+                        .texOffs(340, 176).addBox(-5.5F, -4.0F, -7.0F, 11.0F, 8.0F, 14.0F),
+                PartPose.offsetAndRotation(1.0F, -15.0F, -14.0F, -0.1571F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_edge",
+                CubeListBuilder.create()
+                        .texOffs(412, 168).addBox(-6.5F, -5.0F, -7.5F, 13.0F, 10.0F, 15.0F),
+                PartPose.offsetAndRotation(1.0F, 7.0F, -8.0F, 0.576F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_edge_1",
+                CubeListBuilder.create()
+                        .texOffs(412, 168).addBox(-6.5F, -5.0F, -7.5F, 13.0F, 10.0F, 15.0F),
+                PartPose.offsetAndRotation(1.0F, -11.0F, -8.0F, -0.576F, 0.0F, 0.0F));
+        great_claw.addOrReplaceChild("great_claw_back",
+                CubeListBuilder.create()
+                        .texOffs(318, 40).addBox(-6.0F, -7.5F, -6.5F, 12.0F, 15.0F, 13.0F),
+                PartPose.offsetAndRotation(1.0F, -2.0F, -2.0F, -0.0524F, 0.0F, 0.0F));
 
         PartDefinition thumb = great_claw.addOrReplaceChild("thumb",
                 CubeListBuilder.create()
-                        .texOffs(172, 172).addBox(-2.0F, -3.0F, -17.0F, 5.0F, 4.0F, 5.0F),
+                        .texOffs(244, 29).addBox(-2.0F, -3.0F, -10.5F, 5.0F, 4.0F, 5.0F),
                 PartPose.offsetAndRotation(1F, 5F, -15F, -0.17453F, 0F, 0F));
-        thumb.addOrReplaceChild("thumb_point",
+        thumb.addOrReplaceChild("thumb_red", CubeListBuilder.create(), PartPose.offsetAndRotation(0.8F, 4.0F, -7.5F, 0.0873F, 0.0F, 0.0F));
+        thumb.addOrReplaceChild("thumb_bone", CubeListBuilder.create(), PartPose.offsetAndRotation(0.5F, 2.0F, -18.5F, -0.2793F, 0.0F, 0.0F));
+        thumb.addOrReplaceChild("thumb_point", CubeListBuilder.create(), PartPose.offsetAndRotation(0.5F, 0.0F, -21.5F, -0.3665F, 0.0F, 0.0F));
+        thumb.addOrReplaceChild("thumb_stud",
                 CubeListBuilder.create()
-                        .texOffs(412, 156).addBox(-3.5F, -3.0F, -3.0F, 7.0F, 6.0F, 6.0F),
-                PartPose.offsetAndRotation(0.5F, 0.0F, -21.5F, -0.3665F, 0.0F, 0.0F));
-        thumb.addOrReplaceChild("thumb_bone",
+                        .texOffs(244, 29).addBox(-2.5F, -2.0F, -2.5F, 5.0F, 4.0F, 5.0F),
+                PartPose.offsetAndRotation(0.5F, -2.0F, -14.0F, -0.1571F, 0.0F, 0.0F));
+        thumb.addOrReplaceChild("thumb_hooktip",
                 CubeListBuilder.create()
-                        .texOffs(208, 136).addBox(-4.5F, -3.5F, -5.5F, 9.0F, 7.0F, 11.0F),
-                PartPose.offsetAndRotation(0.5F, 2.0F, -18.5F, -0.2793F, 0.0F, 0.0F));
-        thumb.addOrReplaceChild("thumb_red",
+                        .texOffs(196, 29).addBox(-3.0F, -4.0F, -3.0F, 6.0F, 8.0F, 6.0F),
+                PartPose.offsetAndRotation(0.6F, 0.5F, -18.0F, -0.384F, 0.0F, 0.0F));
+        thumb.addOrReplaceChild("thumb_knuckle",
                 CubeListBuilder.create()
-                        .texOffs(318, 46).addBox(-5.5F, -5.0F, -10.5F, 11.0F, 10.0F, 21.0F),
-                PartPose.offsetAndRotation(0.8F, 4.0F, -7.5F, 0.0873F, 0.0F, 0.0F));
+                        .texOffs(0, 135).addBox(-4.0F, -4.5F, -5.5F, 8.0F, 9.0F, 11.0F),
+                PartPose.offsetAndRotation(0.6F, 3.0F, -14.0F, -0.192F, 0.0F, 0.0F));
+        thumb.addOrReplaceChild("thumb_lower",
+                CubeListBuilder.create()
+                        .texOffs(80, 80).addBox(-5.5F, -5.0F, -9.0F, 11.0F, 10.0F, 18.0F),
+                PartPose.offsetAndRotation(0.4F, 4.0F, -6.0F, 0.1396F, 0.0F, 0.0F));
 
         PartDefinition little_arm = crab.addOrReplaceChild("little_arm",
                 CubeListBuilder.create()
@@ -637,34 +654,34 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(-2.0F, 0.0F, 6.0F, 0.0F, -0.5585F, 0.0F));
         PartDefinition house = body.addOrReplaceChild("house",
                 CubeListBuilder.create()
-                        .texOffs(166, 290).addBox(-22F, -16F, -42F, 44F, 5F, 88F)
-                        .texOffs(208, 184).addBox(-27F, -12F, -36F, 5F, 18F, 78F)
-                        .texOffs(0, 290).addBox(22F, -12F, -36F, 5F, 18F, 78F)
-                        .texOffs(0, 386).addBox(-15F, -14F, -52F, 30F, 18F, 12F)
-                        .texOffs(430, 290).addBox(-8F, -12F, -60F, 16F, 14F, 10F)
-                        .texOffs(84, 386).addBox(-22F, -12F, 40F, 44F, 18F, 5F)
-                        .texOffs(0, 184).addBox(-2F, -21F, -54F, 4F, 6F, 100F)
-                        .texOffs(328, 386).addBox(-27F, 4F, -36F, 54F, 2F, 4F),
+                        .texOffs(166, 306).addBox(-22F, -16F, -42F, 44F, 5F, 88F)
+                        .texOffs(208, 200).addBox(-27F, -12F, -36F, 5F, 18F, 78F)
+                        .texOffs(0, 306).addBox(22F, -12F, -36F, 5F, 18F, 78F)
+                        .texOffs(0, 402).addBox(-15F, -14F, -52F, 30F, 18F, 12F)
+                        .texOffs(430, 306).addBox(-8F, -12F, -60F, 16F, 14F, 10F)
+                        .texOffs(84, 402).addBox(-22F, -12F, 40F, 44F, 18F, 5F)
+                        .texOffs(0, 200).addBox(-2F, -21F, -54F, 4F, 6F, 100F)
+                        .texOffs(328, 402).addBox(-27F, 4F, -36F, 54F, 2F, 4F),
                 PartPose.offsetAndRotation(0F, -2F, 8F, -0.10472F, 0F, 0.12217F));
         house.addOrReplaceChild("barnacle_0",
                 CubeListBuilder.create()
-                        .texOffs(482, 290).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
-                        .texOffs(280, 386).addBox(2F, -2F, 1F, 4F, 3F, 4F),
+                        .texOffs(482, 306).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
+                        .texOffs(280, 402).addBox(2F, -2F, 1F, 4F, 3F, 4F),
                 PartPose.offset(-14F, -16F, -20F));
         house.addOrReplaceChild("barnacle_34",
                 CubeListBuilder.create()
-                        .texOffs(228, 386).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
-                        .texOffs(296, 386).addBox(2F, -2F, 1F, 4F, 3F, 4F),
+                        .texOffs(228, 402).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
+                        .texOffs(296, 402).addBox(2F, -2F, 1F, 4F, 3F, 4F),
                 PartPose.offset(6F, -16F, 14F));
         house.addOrReplaceChild("barnacle_52",
                 CubeListBuilder.create()
-                        .texOffs(254, 386).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
-                        .texOffs(312, 386).addBox(2F, -2F, 1F, 4F, 3F, 4F),
+                        .texOffs(254, 402).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
+                        .texOffs(312, 402).addBox(2F, -2F, 1F, 4F, 3F, 4F),
                 PartPose.offset(-4F, -16F, 32F));
         house.addOrReplaceChild("oar",
                 CubeListBuilder.create()
-                        .texOffs(374, 184).addBox(-1F, -1F, -34F, 2F, 2F, 60F)
-                        .texOffs(182, 386).addBox(-3F, -0.5F, -50F, 6F, 1F, 17F),
+                        .texOffs(374, 200).addBox(-1F, -1F, -34F, 2F, 2F, 60F)
+                        .texOffs(182, 402).addBox(-3F, -0.5F, -50F, 6F, 1F, 17F),
                 PartPose.offsetAndRotation(28F, -2F, 0F, 0.20944F, 0.17453F, 0F));
         return LayerDefinition.create(mesh, 512, 512);
     }
