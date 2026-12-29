@@ -16,14 +16,14 @@ LAYOUT = {
         ('clay', 84, 0, 13, 17, 14),
         ('light', 138, 0, 3, 18, 10),
         ('clay', 164, 0, 12, 15, 12),
-        ('page', 212, 0, 10, 17, 10),
+        ('page_arm_right', 212, 0, 10, 17, 10),
         ('dark', 164, 27, 18, 14, 12),
         ('dark', 84, 31, 14, 12, 14),
         ('dark', 0, 33, 9, 16, 9),
         ('clay', 36, 33, 12, 12, 12),
         ('clay', 168, 53, 5, 10, 13),
         ('wood', 224, 27, 2, 20, 2),
-        ('page', 204, 64, 14, 12, 9),
+        ('page_waist', 204, 64, 14, 12, 9),
         ('light', 92, 78, 13, 5, 14),
         ('light', 0, 58, 9, 13, 5),
         ('wood', 232, 27, 2, 16, 2),
@@ -31,17 +31,17 @@ LAYOUT = {
         ('wood', 140, 46, 4, 14, 4),
         ('dark', 168, 76, 7, 11, 7),
         ('dark', 0, 83, 11, 7, 11),
-        ('dark', 196, 85, 15, 7, 10),
-        ('page', 146, 78, 8, 15, 2),
+        ('dark_hip', 196, 85, 15, 7, 10),
+        ('page_chest', 146, 78, 8, 15, 2),
         ('dark', 44, 83, 12, 5, 12),
         ('clay', 166, 94, 7, 11, 5),
         ('wood', 240, 27, 2, 14, 2),
         ('wood', 146, 95, 4, 11, 4),
         ('wood', 92, 97, 6, 9, 6),
-        ('page', 44, 100, 11, 4, 11),
-        ('wood', 156, 46, 2, 12, 2),
-        ('wood', 28, 58, 2, 12, 2),
-        ('page', 0, 101, 16, 12, 2),
+        ('page_fore_right', 44, 100, 11, 4, 11),
+        ('wood_peg', 156, 46, 2, 12, 2),
+        ('wood_peg', 28, 58, 2, 12, 2),
+        ('page_back', 0, 101, 16, 12, 2),
         ('clay', 116, 97, 6, 8, 6),
         ('clay', 190, 102, 7, 7, 7),
         ('clay', 218, 102, 8, 6, 8),
@@ -53,24 +53,24 @@ LAYOUT = {
         ('light', 32, 115, 9, 10, 3),
         ('clay', 36, 57, 5, 7, 5),
         ('dark', 56, 57, 7, 3, 9),
-        ('page', 88, 57, 5, 7, 5),
+        ('page_arm_left', 88, 57, 5, 7, 5),
         ('dark', 108, 57, 7, 5, 7),
         ('clay', 56, 115, 7, 5, 7),
-        ('light', 190, 116, 7, 7, 4),
+        ('light_hand', 190, 116, 7, 7, 4),
         ('clay', 212, 116, 7, 6, 5),
         ('wood', 252, 0, 1, 10, 1),
-        ('light', 240, 43, 1, 8, 2),
+        ('light_hand', 240, 43, 1, 8, 2),
         ('clay', 128, 124, 8, 6, 4),
         ('clay', 236, 116, 5, 5, 5),
-        ('page', 152, 124, 6, 4, 6),
-        ('light', 246, 43, 1, 7, 2),
-        ('page', 204, 53, 7, 7, 2),
+        ('page_fore_left', 152, 124, 6, 4, 6),
+        ('light_hand', 246, 43, 1, 7, 2),
+        ('page_cheek', 204, 53, 7, 7, 2),
         ('light', 84, 126, 5, 5, 4),
-        ('light', 232, 45, 1, 6, 2),
+        ('light_hand', 232, 45, 1, 6, 2),
         ('light', 156, 60, 1, 6, 2),
         ('light', 28, 72, 3, 5, 3),
-        ('light', 248, 27, 1, 5, 2),
-        ('light', 246, 85, 2, 4, 3),
+        ('light_hand', 248, 27, 1, 5, 2),
+        ('light_hand', 246, 85, 2, 4, 3),
         ('light', 176, 123, 4, 4, 3),
         ('light', 162, 60, 1, 5, 2),
         ('light', 250, 63, 1, 5, 2),
@@ -81,120 +81,122 @@ LAYOUT = {
         ('wood', 0, 0, 2, 32, 21),
         ('clay', 46, 0, 10, 24, 25),
         ('dark', 116, 0, 32, 19, 23),
-        ('page', 116, 42, 28, 17, 20),
+        ('page_waist', 116, 42, 28, 17, 20),
         ('clay', 46, 49, 14, 19, 14),
         ('wood', 0, 53, 11, 18, 11),
-        ('dark', 102, 79, 29, 7, 21),
+        ('dark_hip', 102, 79, 29, 7, 21),
         ('clay', 202, 79, 13, 14, 14),
         ('light', 0, 82, 10, 5, 20),
         ('wood', 226, 0, 2, 22, 2),
         ('light', 212, 42, 3, 12, 12),
         ('dark', 0, 107, 11, 13, 11),
         ('dark', 44, 107, 12, 11, 12),
-        ('page', 92, 107, 12, 11, 12),
+        ('page_arm_left', 92, 107, 12, 11, 12),
         ('light', 140, 107, 15, 5, 16),
         ('clay', 202, 107, 12, 9, 12),
         ('wood', 70, 130, 11, 9, 11),
         ('dark', 70, 150, 13, 7, 13),
-        ('wood', 234, 0, 2, 17, 2),
-        ('page', 122, 150, 30, 17, 2),
-        ('page', 60, 82, 15, 17, 2),
+        ('wood_peg', 234, 0, 2, 17, 2),
+        ('page_back', 122, 150, 30, 17, 2),
+        ('page_chest', 60, 82, 15, 17, 2),
         ('clay', 186, 150, 13, 6, 13),
         ('dark', 0, 156, 14, 3, 16),
         ('dark', 122, 169, 14, 5, 14),
         ('clay', 114, 130, 12, 5, 12),
-        ('page', 178, 169, 13, 4, 13),
+        ('page_fore_left', 178, 169, 13, 4, 13),
         ('clay', 0, 131, 15, 10, 6),
         ('dark', 60, 170, 12, 10, 6),
         ('light', 226, 24, 10, 12, 3),
-        ('light', 212, 66, 7, 7, 4),
-        ('light', 242, 0, 1, 8, 2),
+        ('light_hand', 212, 66, 7, 7, 4),
+        ('light_hand', 242, 0, 1, 8, 2),
         ('light', 42, 131, 11, 7, 3),
         ('light', 234, 66, 4, 6, 4),
-        ('light', 248, 0, 1, 7, 2),
+        ('light_hand', 248, 0, 1, 7, 2),
         ('dark', 182, 137, 12, 6, 3),
         ('light', 212, 137, 13, 5, 4),
         ('light', 0, 175, 12, 5, 4),
         ('light', 162, 138, 4, 5, 4),
-        ('light', 248, 9, 1, 6, 2),
+        ('light_hand', 248, 9, 1, 6, 2),
         ('clay', 102, 49, 4, 5, 3),
-        ('light', 242, 10, 1, 5, 2),
-        ('light', 242, 17, 2, 4, 3),
+        ('light_hand', 242, 10, 1, 5, 2),
+        ('light_hand', 242, 17, 2, 4, 3),
+        ('page_arm_right', 64, 222, 12, 11, 12),
+        ('page_fore_right', 0, 222, 13, 4, 13),
     ],
     'fire': [
         ('wood', 0, 0, 2, 24, 7),
         ('wood', 18, 0, 2, 24, 7),
-        ('dark', 36, 0, 13, 15, 9),
+        ('dark_core', 36, 0, 13, 15, 9),
         ('coal', 80, 0, 11, 12, 12),
-        ('wood', 126, 0, 3, 18, 3),
-        ('wood', 138, 0, 3, 18, 3),
-        ('page', 150, 0, 8, 13, 6),
-        ('dark', 178, 0, 4, 15, 4),
-        ('dark', 194, 0, 4, 15, 4),
-        ('kiln', 210, 0, 9, 16, 2),
+        ('wood_smoke', 126, 0, 3, 18, 3),
+        ('wood_smoke', 138, 0, 3, 18, 3),
+        ('page_waist', 150, 0, 8, 13, 6),
+        ('dark_cold', 178, 0, 4, 15, 4),
+        ('dark_cold', 194, 0, 4, 15, 4),
+        ('kiln_heart', 210, 0, 9, 16, 2),
         ('ash', 232, 0, 5, 14, 3),
         ('coal', 232, 17, 2, 11, 6),
         ('ash', 210, 18, 5, 14, 3),
         ('coal', 150, 19, 2, 11, 6),
-        ('wood', 166, 19, 3, 13, 3),
-        ('light', 178, 19, 3, 12, 4),
-        ('ash', 192, 19, 4, 13, 3),
-        ('dark', 126, 21, 3, 13, 3),
-        ('wood', 138, 21, 3, 13, 3),
-        ('light', 36, 24, 3, 12, 4),
-        ('ash', 50, 24, 4, 13, 3),
-        ('dark', 64, 24, 3, 13, 3),
-        ('wood', 248, 0, 2, 13, 2),
-        ('wood', 248, 15, 2, 13, 2),
-        ('page', 76, 24, 11, 13, 2),
-        ('clay', 102, 24, 5, 10, 5),
-        ('page', 0, 31, 4, 11, 4),
-        ('clay', 16, 31, 5, 10, 5),
-        ('page', 226, 34, 4, 11, 4),
-        ('dark', 166, 35, 10, 7, 7),
-        ('clay', 200, 35, 5, 8, 6),
+        ('wood_cold', 166, 19, 3, 13, 3),
+        ('light_smoke', 178, 19, 3, 12, 4),
+        ('ash_smoke', 192, 19, 4, 13, 3),
+        ('dark_smoke', 126, 21, 3, 13, 3),
+        ('wood_cold', 138, 21, 3, 13, 3),
+        ('light_smoke', 36, 24, 3, 12, 4),
+        ('ash_smoke', 50, 24, 4, 13, 3),
+        ('dark_smoke', 64, 24, 3, 13, 3),
+        ('wood_core', 248, 0, 2, 13, 2),
+        ('wood_core', 248, 15, 2, 13, 2),
+        ('page_back', 76, 24, 11, 13, 2),
+        ('clay_cold', 102, 24, 5, 10, 5),
+        ('page_arm_left', 0, 31, 4, 11, 4),
+        ('clay_cold', 16, 31, 5, 10, 5),
+        ('page_arm_right', 226, 34, 4, 11, 4),
+        ('dark_cold', 166, 35, 10, 7, 7),
+        ('clay_rim_r', 200, 35, 3, 8, 6),
         ('wood', 226, 18, 1, 12, 2),
-        ('clay', 122, 37, 5, 8, 6),
+        ('clay_rim_l', 122, 37, 3, 8, 6),
         ('wood', 248, 30, 1, 12, 2),
-        ('ash', 150, 36, 2, 12, 2),
-        ('ash', 158, 36, 2, 12, 2),
+        ('ash_smoke', 150, 36, 2, 12, 2),
+        ('ash_smoke', 158, 36, 2, 12, 2),
         ('ash', 76, 39, 3, 10, 3),
         ('ash', 88, 39, 3, 10, 3),
-        ('clay', 100, 39, 4, 9, 4),
-        ('clay', 36, 40, 6, 7, 6),
-        ('clay', 60, 40, 4, 9, 4),
-        ('clay', 0, 46, 4, 9, 4),
-        ('clay', 166, 49, 6, 7, 6),
-        ('clay', 16, 46, 4, 9, 4),
+        ('clay_cold', 100, 39, 4, 9, 4),
+        ('clay_smoke', 36, 40, 6, 7, 6),
+        ('clay_smoke', 60, 40, 4, 9, 4),
+        ('clay_cold', 0, 46, 4, 9, 4),
+        ('clay_smoke', 166, 49, 6, 7, 6),
+        ('clay_smoke', 16, 46, 4, 9, 4),
         ('clay', 190, 49, 3, 7, 5),
         ('clay', 206, 49, 3, 7, 5),
-        ('light', 222, 49, 7, 7, 4),
-        ('dark', 116, 51, 6, 5, 6),
-        ('dark', 140, 51, 6, 5, 6),
-        ('light', 242, 34, 1, 8, 2),
-        ('clay', 76, 52, 4, 6, 4),
-        ('clay', 92, 52, 4, 6, 4),
-        ('light', 244, 44, 3, 7, 3),
-        ('light', 32, 53, 3, 7, 3),
-        ('light', 144, 37, 1, 7, 2),
+        ('light_hand', 222, 49, 7, 7, 4),
+        ('dark_smoke', 116, 51, 6, 5, 6),
+        ('dark_smoke', 140, 51, 6, 5, 6),
+        ('light_hand', 242, 34, 1, 8, 2),
+        ('clay_rim_r', 76, 52, 4, 6, 4),
+        ('clay_rim_l', 92, 52, 4, 6, 4),
+        ('light_smoke', 244, 44, 3, 7, 3),
+        ('light_smoke', 32, 53, 3, 7, 3),
+        ('light_hand', 144, 37, 1, 7, 2),
         ('kiln', 44, 53, 6, 7, 2),
-        ('light', 60, 53, 4, 5, 4),
-        ('dark', 0, 59, 6, 3, 6),
-        ('ash', 222, 60, 5, 4, 5),
-        ('light', 190, 61, 4, 5, 4),
-        ('dark', 44, 62, 6, 3, 6),
-        ('ash', 68, 62, 5, 4, 5),
-        ('light', 116, 39, 1, 6, 2),
-        ('coal', 108, 52, 1, 6, 2),
-        ('coal', 244, 54, 1, 6, 2),
-        ('light', 250, 54, 1, 5, 2),
-        ('light', 206, 61, 2, 4, 3),
-        ('coal', 88, 62, 4, 2, 5),
-        ('coal', 24, 59, 1, 5, 2),
-        ('coal', 108, 60, 1, 5, 2),
-        ('coal', 114, 62, 4, 2, 5),
-        ('coal', 216, 61, 1, 5, 2),
-        ('coal', 250, 61, 1, 5, 2),
+        ('light_cold', 60, 53, 4, 5, 4),
+        ('dark_cold', 0, 59, 6, 3, 6),
+        ('ash_smoke', 222, 60, 5, 4, 5),
+        ('light_cold', 190, 61, 4, 5, 4),
+        ('dark_cold', 44, 62, 6, 3, 6),
+        ('ash_smoke', 68, 62, 5, 4, 5),
+        ('light_hand', 116, 39, 1, 6, 2),
+        ('coal_smoke', 108, 52, 1, 6, 2),
+        ('coal_smoke', 244, 54, 1, 6, 2),
+        ('light_hand', 250, 54, 1, 5, 2),
+        ('light_hand', 206, 61, 2, 4, 3),
+        ('coal_cold', 88, 62, 4, 2, 5),
+        ('coal_smoke', 24, 59, 1, 5, 2),
+        ('coal_smoke', 108, 60, 1, 5, 2),
+        ('coal_cold', 114, 62, 4, 2, 5),
+        ('coal_smoke', 216, 61, 1, 5, 2),
+        ('coal_smoke', 250, 61, 1, 5, 2),
     ],
     'brother': [
         ('wood', 0, 0, 2, 24, 10),
@@ -203,21 +205,21 @@ LAYOUT = {
         ('light', 112, 0, 14, 13, 14),
         ('wood', 168, 0, 6, 21, 6),
         ('wood', 192, 0, 6, 21, 6),
-        ('page', 48, 27, 16, 13, 9),
+        ('page_waist', 48, 27, 16, 13, 9),
         ('light', 216, 0, 3, 15, 7),
         ('light', 236, 9, 3, 15, 7),
-        ('page', 98, 27, 17, 19, 2),
+        ('page_chest', 98, 27, 17, 19, 2),
         ('dark', 136, 27, 7, 14, 7),
-        ('page', 164, 27, 7, 14, 7),
+        ('page_arm_left', 164, 27, 7, 14, 7),
         ('dark', 192, 27, 6, 15, 6),
         ('dark', 216, 31, 7, 14, 7),
-        ('page', 0, 34, 7, 14, 7),
+        ('page_arm_right', 0, 34, 7, 14, 7),
         ('dark', 158, 48, 6, 15, 6),
         ('wood', 98, 48, 6, 12, 6),
         ('clay', 122, 48, 7, 11, 7),
         ('wood', 182, 48, 6, 12, 6),
         ('clay', 158, 69, 7, 11, 7),
-        ('dark', 28, 49, 17, 7, 10),
+        ('dark_hip', 28, 49, 17, 7, 10),
         ('light', 186, 69, 9, 11, 6),
         ('light', 216, 69, 9, 11, 6),
         ('clay', 46, 75, 8, 9, 8),
@@ -226,9 +228,9 @@ LAYOUT = {
         ('clay', 128, 75, 5, 12, 4),
         ('clay', 0, 79, 9, 7, 9),
         ('clay', 186, 86, 9, 7, 9),
-        ('wood', 244, 31, 2, 13, 2),
-        ('wood', 28, 34, 2, 13, 2),
-        ('page', 146, 87, 18, 13, 2),
+        ('wood_peg', 244, 31, 2, 13, 2),
+        ('wood_peg', 28, 34, 2, 13, 2),
+        ('page_back', 146, 87, 18, 13, 2),
         ('clay', 222, 86, 7, 8, 7),
         ('clay', 110, 91, 7, 8, 7),
         ('dark', 206, 52, 9, 3, 11),
@@ -238,22 +240,22 @@ LAYOUT = {
         ('clay', 0, 95, 7, 8, 5),
         ('clay', 222, 101, 7, 8, 5),
         ('light', 178, 102, 6, 9, 3),
-        ('page', 24, 106, 8, 4, 8),
+        ('page_fore_left', 24, 106, 8, 4, 8),
         ('light', 196, 102, 6, 9, 3),
-        ('page', 56, 106, 8, 4, 8),
-        ('light', 0, 55, 7, 7, 4),
-        ('light', 88, 106, 5, 6, 5),
-        ('light', 108, 106, 5, 6, 5),
-        ('light', 36, 34, 1, 8, 2),
-        ('light', 236, 0, 1, 7, 2),
+        ('page_fore_right', 56, 106, 8, 4, 8),
+        ('light_hand', 0, 55, 7, 7, 4),
+        ('clay', 88, 106, 5, 6, 5),
+        ('clay', 108, 106, 5, 6, 5),
+        ('light_hand', 36, 34, 1, 8, 2),
+        ('light_hand', 236, 0, 1, 7, 2),
         ('mask', 178, 114, 12, 6, 3),
         ('light', 0, 108, 7, 5, 4),
         ('light', 208, 114, 7, 5, 4),
-        ('light', 242, 0, 1, 6, 2),
+        ('light_hand', 242, 0, 1, 6, 2),
         ('light', 216, 22, 2, 6, 2),
         ('light', 224, 22, 2, 6, 2),
-        ('light', 42, 34, 1, 5, 2),
-        ('light', 246, 46, 2, 4, 3),
+        ('light_hand', 42, 34, 1, 5, 2),
+        ('light_hand', 246, 46, 2, 4, 3),
         ('light', 82, 49, 2, 4, 3),
         ('light', 230, 114, 8, 3, 4),
         ('light', 150, 48, 2, 5, 2),
@@ -417,26 +419,65 @@ PAPER = '432a22 67402d 936142 b78351 d4aa6d edcb8c f6dfa9 fff0c9'
 FLAME = '291518 532026 942c17 d23e10 fa640c ff9e18 ffe059 fffac1'
 
 
+# Each row is one course of the broken kiln wall, from soot to white heat.
+HEART = (
+    '010021000', '043032020', '054254340', '145465521',
+    '356567641', '156777655', '035777650', '045676530',
+    '003675300', '002565100', '001454000', '000352000',
+    '000241000', '000130000', '000020000', '000000000',
+)
+SOOT = '100f11 1c1819 2e211d 472d21 69402a 905534 b97446 e39c63'
+COLD = '100f11 19181a 262427 363132 453e3a 564b43 68594b 876f57'
+
+
+def torn(role, side, x, y, w, h):
+    # The breaks only expose one face of each underlying sheet.
+    chip = (0, 1, 0, -1, 0, 0, 1)[y % 7]
+    if role == 'back':
+        edge = 5 + chip + (1 if y < 4 else 0)
+        return side == 'back' and abs(2*x-w+1) <= 2*edge and y < h-1+(x % 3 == 1)
+    if role == 'cheek':
+        return True
+    if role == 'waist':
+        return side == 'back' and y < h//2+2 and x < w//2-y//2+chip
+    if role == 'chest':
+        return side == 'front' and x < w*.63-y*.85+chip and x > y-2
+    if role == 'arm_left':
+        return side == 'front' and x <= (h-y)*w//h+chip and y > 1+x//2
+    if role == 'arm_right':
+        return side == 'back' and y > h//3 and x > w-1-y*w//h+chip
+    if role == 'fore_left':
+        return side == 'back' and x < w*2//3-y+chip
+    return side == 'front' and x >= w//4+y+chip
+
+
 def paint(name):
     rng = Random(name)
     skin, glow = [Image.open(BytesIO(base64.b64decode(data))).convert('RGBA')
                   for data in INLAYS[name]]
 
-    def face(m, u, v, w, h, side):
+    def face(material, u, v, width, h, side):
+        m, _, role = material.partition('_')
+        # Keep the original sampling width on the two narrowed chest slabs.
+        # This preserves the exact ember pattern on the crown and cuffs.
+        w = 5 if role.startswith('rim') and width == 3 else width
         page = m in ('page', 'ash')
         ramp = PAPER if page else WOOD if m == 'wood' else CLAY[name]
         palette = [bytes.fromhex(c) for c in ramp.split()]
         heat = [bytes.fromhex(c) for c in FLAME.split()]
-        # Overlapping crescent impressions left by the pad of a thumb.
+        # Sample dents before cutting the paper edges.
         marks = [(rng.randrange(w), rng.randrange(h), rng.choice((2, 3, 4)))
                  for _ in range(w*h//31 + 1)]
         grain = [rng.choice((-1, 0, 0, 1)) for _ in range(w)]
+        clay = [bytes.fromhex(c) for c in CLAY[name].split()]
+        soot = [bytes.fromhex(c) for c in SOOT.split()]
+        cold = [bytes.fromhex(c) for c in COLD.split()]
         for y in range(h):
             for x in range(w):
                 color = palette
                 lit = False
                 i = {'dark': 2, 'light': 5, 'coal': 1}.get(m, 4)
-                i += (side == 'top') - (side == 'bottom')
+
                 if page:
                     i = 5 + (x < 2) - (y >= h-2) - (x == w-1)
                     if y % 3 == 1 and 0 < x < w-1 and rng.random() < .72:
@@ -458,19 +499,8 @@ def paint(name):
                         i = 2
                     lit = i >= 3
                 else:
-                    for a, b, radius in marks:
-                        dist = (x-a)**2 + 2*(y-b)**2
-                        if dist < radius**2:
-                            i -= 1
-                            if y > b and dist >= (radius-1)**2:
-                                i += 2
-                    i += rng.choice([0]*13 + [-1, 1])
-                    if x in (0, w-1) and w > 3:
-                        i -= 1
-                    if y == 0:
-                        i += 1
-                    if y == h-1:
-                        i -= 2
+                    # Advance the original grain sequence so the fixed flames stay intact.
+                    rng.randrange(15)
                     if m == 'mask' and side == 'front':
                         if y == 1 and x in (1, 2, 3, 4, 7, 8, 9, 10):
                             i = 0
@@ -487,7 +517,63 @@ def paint(name):
                         i = 0
                         if y == 1 and x in (2, 3, 8, 9):
                             color, i, lit = heat, 5, True
-                pixel = (*color[min(7, max(0, i))], 255)
+                if x >= width:
+                    continue
+                exposed = m == 'page' and torn(role, side, x, y, w, h)
+                if m == 'page' and not exposed:
+                    color, i = clay, 3 if role == 'waist' else 4
+                if role == 'waist' and name == 'brother' and not exposed:
+                    i = 4
+                if role == 'hip':
+                    i = 3 if name != 'brother' else 4
+                if role == 'peg' and y > h-5:
+                    color, i = clay, 4 if name == 'brother' else 3
+                if role == 'back' and exposed and abs(2*x-w+1) <= 8:
+                    i = 6
+                if role == 'hand':
+                    color = soot if name == 'fire' else clay
+                    i = 3 if y < h-1 else 2
+                    if name == 'brother':
+                        i = 2
+                    if side == 'back' and width == 7 and x in (0, 6):
+                        i = 2
+                if name == 'fire':
+                    if role == 'heart':
+                        color = heat
+                        i = int(HEART[y][x]) if side == 'front' else 0
+                        lit = i >= 3
+                        if i <= 1:
+                            color = soot
+                    elif role.startswith('rim'):
+                        distance = x if role == 'rim_r' else width-1-x
+                        if side == 'front':
+                            i = [0, 1, 3, 5][distance]
+                        elif side in ('left', 'right'):
+                            i = min(5, 1+x if side == 'left' else width-x)
+                        else:
+                            i = 1
+                        color = soot
+                    elif role == 'core' or (role == 'waist' and side == 'front'):
+                        color, i = soot, 1
+                    elif role == 'cold':
+                        color, i = cold, min(i, 4)
+                    elif ((role == 'smoke' and m != 'ash') or
+                          (role.startswith('arm') and not exposed)):
+                        color, i = soot, min(i, 4)
+                rgb = color[min(7, max(0, i))]
+                if not lit and m in ('light', 'clay', 'coal', 'dark', 'mask', 'page') and not exposed:
+                    # Broad flat slabs. Narrow edge lighting and one shallow
+                    # thumb sweep with a raised lip, plus an occasional pit.
+                    delta = 12 if y == 0 else -17 if y == h-1 else 0
+                    if width >= 5 and h >= 5 and 0 < y < h-1:
+                        a, b, radius = marks[0]
+                        sweep = h//3 + ((x if a%2 else w-x)+b%3)//4
+                        if a%radius < x < w-1 and y in (sweep, sweep+1):
+                            delta = -12 if y == sweep else 7
+                        if x == a and y == b:
+                            delta = -19
+                    rgb = tuple(max(0, min(255, c+delta)) for c in rgb)
+                pixel = (*rgb, 255)
                 skin.putpixel((u+x, v+y), pixel)
                 if lit:
                     glow.putpixel((u+x, v+y), pixel)

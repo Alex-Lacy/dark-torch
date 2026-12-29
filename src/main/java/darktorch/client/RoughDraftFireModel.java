@@ -32,15 +32,15 @@ public class RoughDraftFireModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(36, 0).addBox(-6.5F, -26.0F, -4.525F, 13.0F, 15.0F, 9.0F)
                         .texOffs(150, 0).addBox(-4.0F, -12.025F, -3.0F, 8.0F, 13.0F, 6.0F)
                         .texOffs(210, 0).addBox(-4.475F, -24.0F, -5.5F, 9.0F, 16.0F, 2.0F)
-                        .texOffs(232, 0).addBox(-6.525F, -29.0F, 3.5F, 5.0F, 14.0F, 3.0F)
+                        .texOffs(232, 0).addBox(-6.525F, -29.0F, 1.95F, 5.0F, 14.0F, 3.0F)
                         .texOffs(232, 17).addBox(-5.0F, -9.95F, -2.975F, 2.0F, 11.0F, 6.0F)
-                        .texOffs(210, 18).addBox(1.475F, -28.975F, 3.525F, 5.0F, 14.0F, 3.0F)
+                        .texOffs(210, 18).addBox(1.475F, -28.975F, 1.975F, 5.0F, 14.0F, 3.0F)
                         .texOffs(150, 19).addBox(3.0F, -10.05F, -3.025F, 2.0F, 11.0F, 6.0F)
                         .texOffs(248, 0).addBox(-2.975F, -12.975F, -4.45F, 2.0F, 13.0F, 2.0F)
                         .texOffs(248, 15).addBox(1.025F, -13.025F, -4.55F, 2.0F, 13.0F, 2.0F)
                         .texOffs(76, 24).addBox(-5.475F, -23.975F, 3.2F, 11.0F, 13.0F, 2.0F)
-                        .texOffs(200, 35).addBox(-7.45F, -25.975F, -6.0F, 5.0F, 8.0F, 6.0F)
-                        .texOffs(122, 37).addBox(2.55F, -26.025F, -5.975F, 5.0F, 8.0F, 6.0F)
+                        .texOffs(200, 35).addBox(-7.45F, -25.975F, -6.0F, 3.0F, 8.0F, 6.0F)
+                        .texOffs(122, 37).addBox(4.55F, -26.025F, -5.975F, 3.0F, 8.0F, 6.0F)
                         .texOffs(222, 49).addBox(-3.5F, -17.95F, 3.55F, 7.0F, 7.0F, 4.0F)
                         .texOffs(242, 34).addBox(0.4F, -25.0F, 5.075F, 1.0F, 8.0F, 2.0F)
                         .texOffs(76, 52).addBox(-6.125F, -17.025F, -6.1F, 4.0F, 6.0F, 4.0F)
@@ -52,8 +52,8 @@ public class RoughDraftFireModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -4F, 0F, 0.38397F, 0F, 0F));
         torso.addOrReplaceChild("lath",
                 CubeListBuilder.create()
-                        .texOffs(226, 18).addBox(-5.525F, -7.0F, 5.025F, 1.0F, 12.0F, 2.0F)
-                        .texOffs(248, 30).addBox(4.475F, -6.975F, 4.975F, 1.0F, 12.0F, 2.0F),
+                        .texOffs(226, 18).addBox(-5.525F, -7.0F, 3.475F, 1.0F, 12.0F, 2.0F)
+                        .texOffs(248, 30).addBox(4.475F, -6.975F, 3.425F, 1.0F, 12.0F, 2.0F),
                 PartPose.offsetAndRotation(0F, -26F, 0F, 0F, 0F, 0.069813F));
         PartDefinition head = torso.addOrReplaceChild("head",
                 CubeListBuilder.create()

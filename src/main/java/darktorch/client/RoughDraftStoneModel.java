@@ -147,7 +147,7 @@ public class RoughDraftStoneModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(46, 49).addBox(-7.025F, -10.975F, -6.975F, 14.0F, 19.0F, 14.0F)
                         .texOffs(0, 53).addBox(-5.475F, -1.975F, -5.475F, 11.0F, 18.0F, 11.0F)
                         .texOffs(212, 42).addBox(-6.06F, 1.075F, -7.05F, 3.0F, 12.0F, 12.0F)
-                        .texOffs(92, 107).addBox(-5.95F, 1.975F, -5.95F, 12.0F, 11.0F, 12.0F)
+                        .texOffs(64, 222).addBox(-5.95F, 1.975F, -5.95F, 12.0F, 11.0F, 12.0F)
                         .texOffs(140, 107).addBox(-8.475F, -11.975F, -7.975F, 15.0F, 5.0F, 16.0F)
                         .texOffs(70, 150).addBox(-6.45F, 8.05F, -6.475F, 13.0F, 7.0F, 13.0F),
                 PartPose.offsetAndRotation(-21.2F, -28F, 0F, 0F, 0F, 0.069813F));
@@ -156,7 +156,7 @@ public class RoughDraftStoneModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(0, 107).addBox(-5.45F, -0.975F, -5.45F, 11.0F, 13.0F, 11.0F)
                         .texOffs(202, 107).addBox(-5.925F, 1.1F, -5.925F, 12.0F, 9.0F, 12.0F)
                         .texOffs(122, 169).addBox(-7.075F, 11.05F, -7.075F, 14.0F, 5.0F, 14.0F)
-                        .texOffs(178, 169).addBox(-6.4F, 8.125F, -6.45F, 13.0F, 4.0F, 13.0F)
+                        .texOffs(0, 222).addBox(-6.4F, 8.125F, -6.45F, 13.0F, 4.0F, 13.0F)
                         .texOffs(42, 131).addBox(-6.6F, -0.9F, -7.475F, 11.0F, 7.0F, 3.0F)
                         .texOffs(234, 66).addBox(-2.025F, 15.025F, -7.95F, 4.0F, 6.0F, 4.0F)
                         .texOffs(162, 138).addBox(-6.15F, 14.925F, -6.85F, 4.0F, 5.0F, 4.0F)
