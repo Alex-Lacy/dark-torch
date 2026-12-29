@@ -40,7 +40,7 @@ final class YesodFinds {
             }
             k.loose(1, 7.4, 0, "brown_wool", 0, 0, 74, 0.08, 2, 0.08).chest(6, 7, 0, Direction.WEST);
         });
-        add("yesod_ballast", k -> k.ball(0, 0, 0, 3.4, 2.8, 2.6, "cobblestone|andesite|stone|gravel").ball(3, 0, 2, 1.8, 1.6, 1.6, "cobblestone|andesite").patch(0, 0, 5, 0, WET).show(-2.6, 1.06, 2, "emerald", 20, 90, 0, 0.4));
+        add("yesod_ballast", k -> k.ball(0, 0, 0, 3.4, 2.8, 2.6, "cobblestone|andesite|stone|gravel").ball(3, 0, 2, 1.8, 1.6, 1.6, "cobblestone|andesite").patch(0, 0, 5, 0, WET).show(-2.6, 1.06, 2, "flint", 20, 90, 0, 0.4));
         whole("yesod_eel_slick", k -> {
             for (int j = -22; j <= 22; j++) k.loose(j * 0.4, 1.02, Math.sin(j * 0.32) * 2.2, "light_blue_stained_glass", 0, 0, 0, 0.6, 0.03, 1.1);
             k.patch(0, 0, 7, 0, WET).show(5.4, 1.06, 1.6, "slime_ball", 0, 90, 0, 0.5);

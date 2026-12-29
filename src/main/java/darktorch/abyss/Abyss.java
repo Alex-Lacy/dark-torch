@@ -68,6 +68,7 @@ public final class Abyss {
         ChesedOil.TYPES.register(modBus);
         AshRunner.TYPES.register(modBus);
         Immured.TYPES.register(modBus);
+        FindPart.TYPES.register(modBus);
         darktorch.abyss.mob.TiferetMobs.register(modBus);
         darktorch.abyss.mob.NetzachMobs.register(modBus);
         darktorch.abyss.kin.MalkuthMobs.register(modBus);

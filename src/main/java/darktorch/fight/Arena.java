@@ -112,6 +112,13 @@ public final class Arena {
         return !f.isRemoved() && f.level() == level && f.home() != null && f.keeps(p);
     }
 
+    /** Whether a boss's arena holds a place as it is, whoever asks. */
+    public static boolean holds(Level level, BlockPos p) {
+        if (level.isClientSide()) return false;
+        for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, level, p)) return true;
+        return false;
+    }
+
     private static boolean kept(Level level, BlockPos p, Entity by) {
         if (level.isClientSide() || by instanceof Player q && q.hasInfiniteMaterials()) return false;
         for (Fight<?> f : new ArrayList<>(ABOUT)) if (holds(f, level, p)) return true;

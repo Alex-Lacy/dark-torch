@@ -35,6 +35,10 @@ final class Kit {
     private final java.util.Map<BlockPos, BlockState> laid = new java.util.LinkedHashMap<>();
     private final java.util.List<Runnable> after = new java.util.ArrayList<>();
     private final java.util.List<Runnable> figures = new java.util.ArrayList<>();
+    /** The true box of each piece that isn't a block, in the floor's coordinates, for what's hit when it's broken ({@link FindPart}). */
+    private final java.util.List<net.minecraft.world.phys.AABB> pieces = new java.util.ArrayList<>();
+    /** The find this is, if it's one that can be broken: its name and the tag every piece of it carries. */
+    private String find, mark;
     private int high;
     /** Whether this only stands beside something else, and so has nothing put away in it. */
     boolean company;
@@ -45,6 +49,41 @@ final class Kit {
         this.s = s;
         turn = Rotation.values()[s.turn];
         look = look(s.hash);
+    }
+
+    /** Which find this is: one in the table of those that break gets its parts, and each piece of it the find's tag. */
+    void find(String name) {
+        if (FindBreaks.breaks(name)) {
+            find = name;
+            mark = FindBreaks.tag(s.hash);
+        }
+    }
+
+    /** Whether anything in it isn't a block. */
+    boolean pieced() {
+        return !pieces.isEmpty();
+    }
+
+    /** Adds the find's tag to whatever tags a piece has. */
+    private void mark(CompoundTag t) {
+        if (mark == null) return;
+        java.util.List<String> tags = new java.util.ArrayList<>(t.read("Tags", com.mojang.serialization.Codec.STRING.listOf()).orElse(java.util.List.of()));
+        tags.add(mark);
+        t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), tags);
+    }
+
+    /** A piece's box from its eight corners, as it's turned. */
+    private void piece(Vec3 at, Vector3f back, Quaternionf q, double sx, double sy, double sz) {
+        double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int c = 0; c < 8; c++) {
+            Vector3f v = q.transform(new Vector3f((float) ((c & 1) * sx), (float) ((c >> 1 & 1) * sy), (float) ((c >> 2 & 1) * sz))).add(back);
+            float[] f = {v.x, v.y, v.z};
+            for (int k = 0; k < 3; k++) {
+                lo[k] = Math.min(lo[k], f[k]);
+                hi[k] = Math.max(hi[k], f[k]);
+            }
+        }
+        pieces.add(new net.minecraft.world.phys.AABB(at.x + lo[0], at.y + lo[1], at.z + lo[2], at.x + hi[0], at.y + hi[1], at.z + hi[2]));
     }
 
     static BlockState[] states(String of) {
@@ -133,7 +172,11 @@ final class Kit {
         }
         for (BlockPos p : joined) s.b.join(s.wx(p.getX(), p.getZ()), s.y + p.getY(), s.wz(p.getX(), p.getZ()));
         after.forEach(Runnable::run);
-        if (!worn) figures.forEach(Runnable::run);
+        if (!worn) {
+            if (find != null) FindBreaks.dress(this, find, s.hash);
+            figures.forEach(Runnable::run);
+            if (find != null && !s.b.doubting) FindBreaks.parts(s.b, find, s.hash, pieces);
+        }
         if (look == 1 && !worn && weeds != null) {
             if (roll(7) < 0.5) {
                 after.clear();
@@ -325,11 +368,28 @@ final class Kit {
         if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(id))) throw new IllegalArgumentException("No item " + id);
         Item what = BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
         Vec3 p = at(x, y, z);
+        pieces.add(new net.minecraft.world.phys.AABB(p, p).inflate(size / 2));
         figures.add(() -> s.b.figure("minecraft:item_display", p, t -> {
             t.store("item", ItemStack.CODEC, new ItemStack(what));
             t.putString("item_display", "fixed");
             t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new Vector3f(),
                     new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw - 90 * s.turn), (float) Math.toRadians(pitch), (float) Math.toRadians(roll)), new Vector3f((float) size), new Quaternionf()));
+            mark(t);
+        }));
+        return this;
+    }
+
+    /** A relic seen in a find, bright, and only while nobody has one ({@link FindBreaks#glows}). */
+    Kit glow(double x, double y, double z, String item, double size) {
+        Item what = BuiltInRegistries.ITEM.getValue(Identifier.parse(item));
+        Vec3 p = at(x, y, z);
+        figures.add(() -> s.b.figure("minecraft:item_display", p, t -> {
+            t.store("item", ItemStack.CODEC, new ItemStack(what));
+            t.putString("item_display", "fixed");
+            t.store("brightness", net.minecraft.util.Brightness.CODEC, net.minecraft.util.Brightness.FULL_BRIGHT);
+            t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) size), new Quaternionf()));
+            t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(FindBreaks.GLOW + item));
+            mark(t);
         }));
         return this;
     }
@@ -354,9 +414,11 @@ final class Kit {
         BlockState b = states(block)[0];
         Quaternionf q = new Quaternionf().rotationY((float) Math.toRadians(-90 * s.turn)).mul(turned);
         Vector3f back = q.transform(new Vector3f((float) sx, (float) sy, (float) sz).mul(-0.5f));
+        piece(at(x, y, z), back, q, sx, sy, sz);
         figures.add(() -> s.b.figure("minecraft:block_display", at(x, y, z), t -> {
             t.store("block_state", BlockState.CODEC, b);
             t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(back, q, new Vector3f((float) sx, (float) sy, (float) sz), new Quaternionf()));
+            mark(t);
         }));
         return this;
     }
@@ -371,6 +433,7 @@ final class Kit {
         BlockState b = states(block)[0];
         Quaternionf q = new Quaternionf().rotationY((float) Math.toRadians(-90 * s.turn)).mul(turned);
         Vector3f back = q.transform(new Vector3f((float) sx, (float) sy, (float) sz).mul(-0.5f));
+        piece(at(x, y, z), back, q, sx, sy, sz);
         figures.add(() -> s.b.figure("minecraft:block_display", at(x, y, z), t -> {
             t.store("block_state", BlockState.CODEC, b);
             t.store("brightness", net.minecraft.util.Brightness.CODEC, net.minecraft.util.Brightness.FULL_BRIGHT);
@@ -379,6 +442,7 @@ final class Kit {
                 t.putInt("teleport_duration", 6);
             }
             t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(back, q, new Vector3f((float) sx, (float) sy, (float) sz), new Quaternionf()));
+            mark(t);
         }));
         return this;
     }
@@ -387,7 +451,12 @@ final class Kit {
     Kit stand(double x, double y, double z, double yaw, boolean arms, String... worn) {
         if (s.b != null && s.b.doubting) return this;
         String[] slots = {"head", "chest", "legs", "feet", "mainhand", "offhand"};
+        Vec3 feet = at(x, y, z);
+        pieces.add(new net.minecraft.world.phys.AABB(feet.x - 0.25, feet.y, feet.z - 0.25, feet.x + 0.25, feet.y + 1.975, feet.z + 0.25));
         figures.add(() -> s.b.figure("minecraft:armor_stand", at(x, y, z), t -> {
+            // Only the find's part takes a blow: a punch would take its armour off.
+            t.putBoolean("Invulnerable", true);
+            mark(t);
             t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(Mth.wrapDegrees((float) yaw + 90 * s.turn), 0));
             t.putBoolean("ShowArms", arms);
             t.putBoolean("NoBasePlate", true);
