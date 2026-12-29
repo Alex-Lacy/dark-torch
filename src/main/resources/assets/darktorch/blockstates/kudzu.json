@@ -1,10 +1,48 @@
 {
  "variants": {
-  "dry=false": {
-   "model": "darktorch:block/relic/kudzu"
+  "axis=x,dry=false": [
+   {
+    "model": "darktorch:block/relic/kudzu"
+   },
+   {
+    "model": "darktorch:block/relic/kudzu",
+    "y": 180
+   }
+  ],
+  "axis=y,dry=false": {
+   "model": "darktorch:block/relic/kudzu_up"
   },
-  "dry=true": {
-   "model": "darktorch:block/relic/kudzu_dry"
-  }
+  "axis=z,dry=false": [
+   {
+    "model": "darktorch:block/relic/kudzu",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/relic/kudzu",
+    "y": 270
+   }
+  ],
+  "axis=x,dry=true": [
+   {
+    "model": "darktorch:block/relic/kudzu_dry"
+   },
+   {
+    "model": "darktorch:block/relic/kudzu_dry",
+    "y": 180
+   }
+  ],
+  "axis=y,dry=true": {
+   "model": "darktorch:block/relic/kudzu_dry_up"
+  },
+  "axis=z,dry=true": [
+   {
+    "model": "darktorch:block/relic/kudzu_dry",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/relic/kudzu_dry",
+    "y": 270
+   }
+  ]
  }
 }

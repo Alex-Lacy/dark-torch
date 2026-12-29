@@ -68,7 +68,7 @@ public final class MileAMinute extends RelicItem {
     public static @Nullable Growth start(ServerLevel level, Player p, BlockPos at, Vec3 to) {
         if (!room(level, p, at)) return null;
         Growth g = new Growth(level, p.getUUID(), to, level.getGameTime() + GROWS);
-        g.place(at);
+        g.place(at, p.getDirection().getAxis());
         GROWING.add(g);
         level.playSound(null, at, SoundEvents.CAVE_VINES_PLACE, SoundSource.PLAYERS, 1.4f, 0.6f);
         return g;
@@ -96,8 +96,9 @@ public final class MileAMinute extends RelicItem {
             this.ends = ends;
         }
 
-        void place(BlockPos at) {
-            level.setBlock(at, Relics.KUDZU.get().defaultBlockState(), Block.UPDATE_ALL);
+        /** The stem runs the way the vine is going. */
+        void place(BlockPos at, Direction.Axis along) {
+            level.setBlock(at, Relics.KUDZU.get().defaultBlockState().setValue(Kudzu.AXIS, along), Block.UPDATE_ALL);
             vine.add(at.immutable());
             // Should the growing be forgotten (a restart), the vine still dies on time.
             level.scheduleTick(at, Relics.KUDZU.get(), GROWS + 20);
@@ -122,7 +123,8 @@ public final class MileAMinute extends RelicItem {
                 if (w.getStepX() * d.x + w.getStepY() * d.y + w.getStepZ() * d.z < 0 && w != Direction.UP) continue;
                 BlockPos next = head.relative(w);
                 if (vine.contains(next) || p == null || !room(level, p, next)) continue;
-                place(next);
+                if (vine.size() == 1 && level.getBlockState(head).is(Relics.KUDZU.get())) level.setBlock(head, level.getBlockState(head).setValue(Kudzu.AXIS, w.getAxis()), Block.UPDATE_CLIENTS);
+                place(next, w.getAxis());
                 return true;
             }
             stuck = true;
@@ -152,6 +154,8 @@ public final class MileAMinute extends RelicItem {
                 BlockState s = level.getBlockState(b);
                 if (!s.is(Relics.KUDZU.get())) continue;
                 level.setBlock(b, s.setValue(Kudzu.DRY, true), Block.UPDATE_CLIENTS);
+                // The tick it was given as it grew comes first, and a block holds only one: left in, it would take the dry vine away in a second.
+                level.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(b));
                 level.scheduleTick(b, Relics.KUDZU.get(), DRY);
             }
         }
@@ -184,16 +188,17 @@ public final class MileAMinute extends RelicItem {
     /** Live green, or dry straw: either way you can climb it and stand on it. It burns. */
     public static final class Kudzu extends Block {
         public static final BooleanProperty DRY = BooleanProperty.create("dry");
+        public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction.Axis> AXIS = net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS;
         static final VoxelShape TOP = Block.box(0, 14, 0, 16, 16, 16), LOOK = Block.box(1, 0, 1, 15, 16, 15);
 
         public Kudzu(Properties properties) {
             super(properties);
-            registerDefaultState(defaultBlockState().setValue(DRY, false));
+            registerDefaultState(defaultBlockState().setValue(DRY, false).setValue(AXIS, Direction.Axis.X));
         }
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-            b.add(DRY);
+            b.add(DRY, AXIS);
         }
 
         @Override
