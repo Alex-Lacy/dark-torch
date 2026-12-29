@@ -18,6 +18,8 @@ import net.minecraft.world.phys.Vec3;
 public class VoidHoleBlock extends Block {
     /** How far down it something has to be before it's gone, so that it's seen to fall. */
     private static final double IN = 0.4;
+    /** On whatever has gone down one, while it's under the world. */
+    public static final String FELL = "darktorch_void_hole";
 
     public VoidHoleBlock(Properties properties) {
         super(properties);
@@ -26,7 +28,8 @@ public class VoidHoleBlock extends Block {
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity e, InsideBlockEffectApplier effects, boolean precise) {
         if (level.isClientSide() || e.isSpectator() || e instanceof Fight<?> || e instanceof Prop || e instanceof net.minecraft.world.entity.ExperienceOrb || e.isPassenger() || e.getY() > pos.getY() + IN) return;
-        // Where the void starts to hurt.
+        // Where the void starts to hurt; and marked, so that falling on below the world doesn't carry it down to the next floor.
+        e.addTag(FELL);
         e.teleportTo(pos.getX() + 0.5, level.getMinY() - 66, pos.getZ() + 0.5);
     }
 

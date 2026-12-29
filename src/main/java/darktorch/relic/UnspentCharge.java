@@ -127,6 +127,15 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
         }
     }
 
+    /** A lit charge that's gone without going off (into the void, say) is owed back as if it had. One whose fuse has run out is about to go off, and is owed then. */
+    public static void left(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof PrimedTnt t) || t.getFuse() <= 0) return;
+        var why = t.getRemovalReason();
+        if (why == null || !why.shouldDestroy()) return;
+        Lit lit = lit(t);
+        if (lit != null) gone(level, t.getUUID(), lit.owner, t.position());
+    }
+
     static void detonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         var source = event.getExplosion().getDirectSourceEntity();
@@ -178,6 +187,8 @@ public final class UnspentCharge extends TntBlock implements EntityBlock {
             }
             if (!all && level.getGameTime() < o.due()) continue;
             ServerPlayer owner = o.owner().map(u -> server.getPlayerList().getPlayer(u)).orElse(null);
+            // Not into a dead body's pack: it waits for them to be up again, unless it can be dropped where it went off.
+            if (owner != null && !owner.isAlive()) owner = null;
             ItemStack charge = new ItemStack(Relics.UNSPENT_CHARGE.get());
             Vec3 at = o.at();
             if (owner != null && owner.level() == level && owner.position().distanceTo(at) <= COMES) {

@@ -171,6 +171,7 @@ final class RelicEvents {
         bus.addListener(Scrip::cloned);
         bus.addListener(Scrip::stopped);
         bus.addListener(UnspentCharge::detonate);
+        bus.addListener(UnspentCharge::left);
         bus.addListener(UnspentCharge::hurt);
         bus.addListener(UnspentCharge::tick);
         bus.addListener(UnspentCharge::stopping);

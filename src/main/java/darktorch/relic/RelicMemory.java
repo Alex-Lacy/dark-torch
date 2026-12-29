@@ -49,7 +49,7 @@ public final class RelicMemory extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
-    void owe(Charge c) {
+    public void owe(Charge c) {
         charges.add(c);
         setDirty();
     }
