@@ -1,4 +1,4 @@
-// Base from tools/sculpt.py. Preserve the hand-edited head when regenerating.
+// Kept by hand here, with its movements in BehemothAnimations and its skin drawn over by tools/draw_behemoth_head.py.
 package darktorch.client;
 
 import net.minecraft.client.model.EntityModel;

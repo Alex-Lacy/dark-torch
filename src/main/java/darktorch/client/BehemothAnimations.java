@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/behemoth.py. Change that, not this.
+// Kept by hand here. The body it moves is BehemothModel, and its skin was last drawn over by tools/draw_behemoth_head.py.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
