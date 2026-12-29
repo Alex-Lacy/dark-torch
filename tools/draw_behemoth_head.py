@@ -73,10 +73,10 @@ hide(296, 82, 32, 8, 38)
 hide(336, 390, 35, 15, 20)
 
 # Broad upper lip, dark mouth, and the warmer inner surface visible during a roar.
-fill(82, 188, 110, 31, "685040")
-fill(82, 205, 110, 2, "795e48")
-fill(124, 267, 116, 24, "80604c")
-fill(124, 285, 116, 1, "997559")
+fill(82, 188, 110, 31, "604c3c")
+fill(82, 205, 110, 1, "705b45")
+fill(124, 267, 116, 24, "755947")
+fill(124, 285, 116, 1, "89684e")
 fill(124, 289, 116, 2, "51382e")
 fill(124, 229, 128, 35, "241719")
 fill(346, 267, 100, 30, "673b35")
@@ -88,24 +88,38 @@ for x in (145, 173):
 fill(160, 285, 4, 2, "684838")
 fill(161, 287, 2, 2, "684838")
 
-# Raised nostril pads, with a dark recess and a wet lower rim.
-fill(34, 390, 46, 22, "79604c")
-for y, inset in enumerate((3, 2, 1, 1, 1, 1, 2, 3)):
-    fill(45+inset, 402+y, 12-2*inset, 2, "a17c5a")
-    fill(45+inset, 402+y, 12-2*inset, 1, "422d24")
-    if 0 < y < 7:
-        fill(46+inset, 402+y, 10-2*inset, 1, "180f0e")
+# Continue the cheek fissures over the step onto the muzzle and its upper face.
+for side, bridge, step in ((98, 220, -1), (137, 261, 1)):
+    for i, height in enumerate((3, 3, 4, 4, 4, 3, 3, 2, 2, 2, 1, 0)):
+        if i < 4:
+            fill(bridge + step*(i-4), 412+height, 1, 1, "392f25")
+        else:
+            fill(side + step*(i-4), 205+height, 1, 1, "433528")
+    fill(side + step*3, 209, 1, 2, "433528")
+    fill(side + step*4, 211, 1, 2, "433528")
+    for i, offset in enumerate((0, 0, 1, 1, 2, 2, 2)):
+        fill((99 if step < 0 else 136) - step*offset, 197+i, 1, 1, "433528")
 
-# Each eye wraps around a corner of the socket. A single dull reflection, no glow.
-for u, edge, sign in ((0, 16, 1), (300, 10, -1)):
-    fill(u, 390, 32, 17, "5b4936")
-    for y, row in enumerate(("..aaaaaaa.", ".bbbbbbbb.", "bbccccccbb", "bcdecccccb",
-                             ".bcccccdb.", "..ffffff..", "....aa....")):
+# A shallow, outward-sloping nostril just above each corner of the lip.
+for u in (120, 152):
+    fill(u, 434, 30, 12, "66503e")
+    for y, row in enumerate(("..aaaa..", ".bbbbba.", ".ccdddb.", "..aaacc.", "........")):
         for x, key in enumerate(row):
             if key != ".":
-                colour = dict(a="897153", b="39271e", c="100d0b", d="634226",
-                              e="c1aa79", f="aa865a")[key]
-                fill(u+edge+sign*(x-4)-(sign < 0), 400+y, 1, 1, colour)
+                colour = dict(a="82684d", b="513829", c="39251b", d="332117")[key]
+                fill(u+7+(x if u == 120 else 7-x), 441+y, 1, 1, colour)
+
+# Both views see the same eye on the angled face, with one unlit reflection.
+fill(80, 434, 36, 10, "68563e")
+fill(80, 443, 36, 1, "584432")
+for u in (0, 40):
+    fill(u, 434, 36, 18, "594633")
+    for y, row in enumerate((".aaaaaa.", "abbbbbba", "bccdeccb", "bcdddccb",
+                             ".bccccb.", "..aaaa..")):
+        for x, key in enumerate(row):
+            if key != ".":
+                colour = dict(a="9b7e58", b="372418", c="110e0b", d="51351c", e="ead4a2")[key]
+                fill(u+10+(x if u == 0 else 7-x), 446+y, 1, 1, colour)
 for y in (188, 352):
     glow.paste((0, 0, 0, 0), (498, y, 512, y+9))
 
