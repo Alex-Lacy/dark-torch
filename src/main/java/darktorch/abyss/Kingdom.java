@@ -291,7 +291,7 @@ public final class Kingdom {
             int x = (int) Math.floor((cx + range(h, 1 + go * 2, 0.08, 0.92)) * PIECES), z = (int) Math.floor((cz + range(h, 2 + go * 2, 0.08, 0.92)) * PIECES);
             Ground g = ground(x, z);
             Countries c = Countries.of(AbyssMap.MALKUTH)[g.quarter.ordinal()];
-            int find = Finds.next(c, cx, cz);
+            int find = Finds.next(c, cx, cz, unit(h, 40));
             if (find < 0) continue;
             double r = Finds.ALL.get(find).level() + 1;
             if (!clear(g, x, z, r) || !sites(x - 60, z - 60, x + 60, z + 60).isEmpty()) continue;

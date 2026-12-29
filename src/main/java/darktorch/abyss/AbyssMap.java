@@ -474,7 +474,7 @@ public final class AbyssMap {
             work = Finds.building(country, unit(h, 304));
             if (work >= 0 && r < Finds.ALL.get(work).level() * 1.3) work = -1;
         }
-        int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.share(slab) ? -1 : Finds.pick(country, ix, row, iz, r);
+        int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.share(slab) ? -1 : Finds.pick(country, ix, row, iz, r, unit(h, 306));
         if (slab == DAAT) find = kind == Kind.FIND ? Finds.borrowed(unit(h, 305), r) : kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
         Kind bare = kind;
         if (find >= 0) kind = Kind.FIND;
