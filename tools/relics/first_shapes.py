@@ -174,7 +174,9 @@ for name in ('the_double', 'the_double/out'):
     def twist(s, out=out):
         if s.face in ('top', 'bottom'): return None
         a = (0, 0, 1, 2, 2, 2, 1, 0)[s.round % 8]
-        if s.y == a: return SILVER[4 if a == 0 else 1]
+        if s.y == a:
+            if out: return SILVER[4 if a < 2 else 3]
+            return SILVER[4 if a == 0 else 1]
         if not out and s.y == 2 - a: return SILVER[1 if a == 0 else 3]
     wrap(w, 'left_arm', 7.7, 3, twist)
 
@@ -192,13 +194,17 @@ w.on('body', (-3.95, 14.25, -2.95), (-1, -1, -1, 2, 2, 2, lit(flat((214, 236, 25
 # The Cage: mesh round the waist, a cable to the ground, and its tag.
 for name in ('the_cage', 'the_cage/charged'):
     w, full = Worn(name, 114), name.endswith('charged')
-    GREY = hexes('293542 566777 95a4af c6cdd3')
+    GREY = hexes('283039 495562 8999a7 c0cbd3 e2e8ec')
     def mesh(s, full=full):
-        if s.face in ('top', 'bottom'): return None
-        if s.y in (0, s.h - 1): return GREY[0]
-        if (s.round + s.y) % 4 and (s.round - s.y) % 4: return None
-        return ((190, 226, 255), True) if full and s.r.random() < .12 else GREY[2 if (s.round + s.y) % 4 else 1]
+        if s.y in (0, s.h - 1): return GREY[3 if s.y == 0 else 2]
+        # Both diagonals have the same value through the crossings.
+        x, y = s.round, s.y
+        if (x + y) % 6 and (x - y) % 6:
+            return GREY[0] if (x + y) % 6 == 1 or (x - y) % 6 == 1 else None
+        if full and (x * 3 + y * 5) % 17 < 2: return (196, 235, 255), True
+        return GREY[3]
     wrap(w, 'body', 7.4, 9, mesh, .6)
+
     w.on('body', (3.2, 11.6, 2.4), (-.5, 0, 0, 1, 25, 1, cloth(hexes('1c1e22 2e3238 444a52'), folds=.3)), over=(0, 0, 1), sway=14, rot=(12, 0, -4))
     n = w.on('body', (-3, 10.8, -3), (-2, 0, 0, 4, 6, 1, flat((240, 230, 168), 6)), over=OVER, sway=12, rot=(0, 0, 6))
     w.paint(n, 0, 'front', 0, 1, ['.##.', '.##.', '....', '.###'], {'#': (112, 98, 52)})
@@ -239,19 +245,28 @@ for name in ('garland', 'garland/wilting'):
 w = Worn('without_yoke', 117)
 YOKE = hexes('14100d 282019 41352a 5c4c3c')
 grain = wood(YOKE, along='x')
-split = wood(hexes('553921 85613a ae8859 d8b178'), along='x')
-w.on('body', (-4.5, -.55, -2.7),
-     (-10, -2, -2, 19, 4, 5, grain), (-11, -1, -1, 1, 2, 3, grain),
-     (9, -2, -1.7, 3, 1, 4, split), (9, -.8, -1, 1, 2, 3, split),
-     (9, 1, -1.5, 2, 1, 2, split), rot=(0, 0, 6), over=(0, -1, -1))
-w.on('body', (-5.5, -.55, -3.1),
-     (-4, 0, -1, 2, 9, 2, wood(YOKE)), (2, 0, -1, 2, 9, 2, wood(YOKE)),
-     (-3, 9, -.8, 6, 2, 2, grain), (-2, 11, -.6, 4, 1, 1, grain),
-     (-4, -1, 1, 2, 2, 8, wood(YOKE, along='z')), over=(0, -1, -1), rot=(0, 0, 6))
+split = wood(hexes('76452a a26a3e d29b60 f1ca8c'), along='x')
+# The beam lies across the shoulder. Expose the torn heartwood at the neck.
+w.on('body', (-4, 1.2, -2.35),
+     (-12, -2, -.6, 18, 4, 5, grain), (-13, -1, -.3, 1, 2, 4, grain),
+     (6, -2, -.4, 4, 1, 4, split), (6, -1, -.8, 2, 2, 4, split),
+     (6, 1, -.3, 5, 1, 3, split), (8, 0, -.55, 2, 1, 2, split),
+     rot=(0, 0, 21), over=(0, -.55, -1))
+
+# Bent wood follows an open arc, with the short end pulled free.
+bow = wood(YOKE)
+curve = [(-8.2, -.3), (-9.3, 3.5), (-9, 5.6), (-7.8, 7.2),
+         (-6, 8), (-4.1, 7.8), (-2.8, 6.7), (-2.2, 5.2)]
+for i, ((x, y), (u, v)) in enumerate(zip(curve, curve[1:])):
+    angle = math.degrees(math.atan2(x - u, v - y))
+    length = 2 * math.hypot(x - u, v - y)
+    w.on('body', (x, y, -2.5 - .12 * (i % 2)),
+         (-1, -.35, -1, 2, length + .7, 2, bow),
+         rot=(0, 0, angle), over=(0, -.55, -1))
 lash = cloth(ROPE, folds=.4)
-w.on('body', (-1.7, -.25, -3.6), (-1, -2.5, -.8, 2, 5, 6, lash),
+w.on('body', (-2.35, 1.85, -2.95), (-1, -2.5, -.6, 2, 5, 6, lash),
      (-.5, 2.5, 0, 1, 11, 1, lash), (-1, 13.5, -.6, 2, 2, 2, lash),
-     (-.5, 15.5, -.2, 1, 2, 1, lash), over=(0, -1, -1), sway=9, rot=(0, 0, -9))
+     (-.5, 15.5, -.2, 1, 2, 1, lash), over=(0, -.55, -1), sway=9, rot=(0, 0, -28))
 
 # Noblesse Oblige: square links from shoulder to shoulder, and a shield with nothing on it.
 w = Worn('noblesse_oblige', 118)
@@ -282,18 +297,63 @@ for name in ('the_bubble', 'the_bubble/ready'):
 # The Lodger: something under the skin of one arm; and by the third stage, its veins.
 for name in ('the_lodger', 'the_lodger/third'):
     w, third = Worn(name, 120), name.endswith('third')
-    FLESH = hexes('743d29 985334 b67142 d28d51 f1bb71 ffe0a0')
+    FLESH = hexes('a1544e b46c5c b17e68 c78f7a d8a58e e0b09a')
     def swelling(s):
-        return pick(FLESH, 3.8 + s.light - s.y * .65 - s.x * .35)
-    w.on('left_arm', (.65, 5, -2.2), (-1.5, -2, -1, 3, 5, 2, swelling),
-         (-1, -3, -.6, 2, 7, 1, swelling), (-2, -1, -.7, 4, 3, 1, swelling),
-         (-.75, -1.5, -1.4, 1, 2, 1, flat(FLESH[4])), over=OVER, beat=.14)
+        # Fade the flush into the skin at both ends.
+        edge = abs(s.X + .5) > 1 or s.face in ('left', 'right')
+        return FLESH[(3, 4, 5, 4, 3, 2, 1)[int(s.Y + 3)] - edge]
+    def flush(s):
+        if s.face != 'front': return None
+        start, end = ((2, 2), (2, 4), (1, 5), (0, 6), (0, 6),
+                      (1, 7), (1, 7), (2, 6), (3, 5), (4, 4))[s.y]
+        if start <= s.x < end:
+            return FLESH[2 if s.y < 5 else 0 if s.y == 7 else 1]
+    w.on('left_arm', (1.15, 5, -2.28),
+         (-3.5, -5, 0, 7, 10, 1, flush),
+         (-1, -3, -.3, 2, 6, 1, swelling),
+         (-2, -2, -.55, 4, 4, 1, swelling),
+         (-.8, -1.25, -.85, 2, 3, 1, swelling),
+         over=OVER, beat=.08, rot=(0, 0, -12))
     if third:
+        # Fork at the elbow, fading towards the wrist and across the chest.
+        # Unroll the front and outside faces into a single branching pattern.
+        vessels = (
+            'v......t........',
+            '.v....t.....t...',
+            '.v....v.....v...',
+            '..v..v.....v....',
+            '..v.v.....v...t.',
+            '...v.....v...t..',
+            '...v....v...v...',
+            't...v...v..v....',
+            '.t..v..vvvv.....',
+            '..t.v.v....t....',
+            '...vvv......t...',
+            '....v...........',
+            '....v...t.......',
+            '....vv.v........',
+            '...v..v.........',
+            '..v...vvv.......',
+            '.t...v...v......',
+            '.....v....v.....',
+            '....v.....v.....',
+            '...t.v...v.t....',
+            '..t...v.v...t...',
+            '......vv........',
+            '.......t........',
+        )
         def veins(s):
-            if s.face == 'front':
-                path = (0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 4, 4, 3, 3, 3, 4)
-                if s.x == path[s.y] or (s.y, s.x) in ((5, 4), (4, 5), (3, 5), (2, 6), (9, 4), (8, 3), (8, 2)):
-                    return (233, 205, 166)
-        wrap(w, 'left_arm', -1, 16, veins, .24)
-        wrap(w, 'body', 1, 4, lambda s: (233, 205, 166) if s.face == 'front' and
-             (s.x, s.y) in ((15, 1), (14, 1), (13, 2), (12, 1), (11, 0), (13, 3)) else None, .25)
+            if s.face in ('front', 'left'):
+                mark = vessels[s.y][s.round - 8]
+                return {'v': (196, 159, 146), 't': (151, 114, 105)}.get(mark)
+            n = abs(s.noise(s.X, s.Y * .55, s.Z, 3))
+            if n < .08: return (195, 161, 148)
+            if n < .12: return (158, 119, 107)
+
+        wrap(w, 'left_arm', -1.8, 23, veins, .24)
+        def throat(s):
+            if s.face == 'front' and s.x >= 9:
+                return {'v': (193, 158, 145), 't': (153, 114, 104)}.get((
+                    't..v..v', '.tv..v.', '..vvv..', '.t..vt.', '....t.v', '...t...'
+                )[s.y][s.x - 9])
+        wrap(w, 'body', .4, 6, throat, .25)
