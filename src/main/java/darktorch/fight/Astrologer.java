@@ -946,10 +946,15 @@ public class Astrologer extends Fight<Astrologer.Act> {
         }
     }
 
+    /** Whether a thrown bottle is water, and not some other potion. */
+    public static boolean water(AbstractThrownPotion t) {
+        return t.getItem().getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(net.minecraft.world.item.alchemy.Potions.WATER);
+    }
+
     /** A bottle of water thrown at a low star puts it out, and so does one on somebody's head. */
     private void douses(ServerLevel level) {
         if (tickCount % 2 == 0 && wears.isEmpty() && IntStream.range(0, STARS).noneMatch(i -> isLow[i])) return;
-        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, getBoundingBox().inflate(WIDE, 14, WIDE))) {
+        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, getBoundingBox().inflate(WIDE, 14, WIDE), Astrologer::water)) {
             Vec3 at = t.position().add(t.getDeltaMovement());
             for (int i = 0; i < STARS; i++) if (isLow[i] && !dead[i] && stars[i].position().add(0, 0.4, 0).distanceTo(at) < 1.6) {
                 puts(level, i);

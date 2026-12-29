@@ -105,6 +105,8 @@ public final class LiftOphans {
         double a = level.getRandom().nextDouble() * Math.PI * 2;
         Vec3 beside = at.add(Math.cos(a) * 11, 2, Math.sin(a) * 11);
         if (!AbyssRules.ready(level, BlockPos.containing(beside)) || !AbyssSpawner.open(level, BlockPos.containing(beside))) return;
+        // Its Pull Ophan is saved with the world and may still be here from before: one, not one more each time it comes back.
+        if (!level.getEntitiesOfClass(LesserOphan.class, new net.minecraft.world.phys.AABB(at, at).inflate(16), l -> l.kind() == LesserOphan.Kind.PULL).isEmpty()) return;
         LesserOphan pull = ChokmahMobs.LESSER_OPHAN.get().spawn(level, BlockPos.containing(beside), EntitySpawnReason.NATURAL);
         if (pull == null) return;
         pull.setKind(LesserOphan.Kind.PULL);

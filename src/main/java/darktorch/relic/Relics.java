@@ -153,7 +153,8 @@ public final class Relics {
     /** The Hindering Step's wall: Chokmah's wheel stone, broken by hand in a second, gone in 8 seconds, dropping nothing. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> HINDERING_WALL = darktorch.ModBlocks.BLOCKS.register("hindering_wall", key -> new SaltStoneBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
-                    .mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(0.66f, 3f).sound(net.minecraft.world.level.block.SoundType.NETHERITE_BLOCK).noLootTable(), true));
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(0.66f, 3f).sound(net.minecraft.world.level.block.SoundType.NETHERITE_BLOCK).noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE), true));
     public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
     public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));
     public static final DeferredItem<PareidoliaItem> PAREIDOLIA = item("pareidolia", PareidoliaItem::new, p -> p.stacksTo(1).fireResistant());

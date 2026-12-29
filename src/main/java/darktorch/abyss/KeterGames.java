@@ -539,7 +539,8 @@ public final class KeterGames {
         play(level, p.position(), SoundEvents.BELL_RESONATE, 2, 1.5f);
         Won won = Won.of(level);
         // Only the first time is there anything to be had. After that, it's whose prints they are.
-        if (won.trails.put(r.course, List.copyOf(r.own)) == null) prize(level, BlockPos.containing(mark), p);
+        // The first win counts as won only once its chest stands: with no ground for it, the next win is still the first.
+        if (won.trails.containsKey(r.course) || prize(level, BlockPos.containing(mark), p)) won.trails.put(r.course, List.copyOf(r.own));
         won.setDirty();
     }
 
@@ -564,7 +565,8 @@ public final class KeterGames {
         for (boolean left : new boolean[] {true, false}) step(level, p, at, way, left, STAYS);
     }
 
-    private static void prize(ServerLevel level, BlockPos mark, ServerPlayer p) {
+    /** A chest near the mark, on the first clear ground. Whether there was any. */
+    static boolean prize(ServerLevel level, BlockPos mark, ServerPlayer p) {
         for (int k = 0; k < 60; k++) {
             double a = k * 2.4, far = 1.5 + Math.sqrt(k) * 0.6;
             BlockPos on = SecondTrail.ground(level, mark.offset((int) Math.round(Math.cos(a) * far), 1, (int) Math.round(Math.sin(a) * far)));
@@ -575,8 +577,9 @@ public final class KeterGames {
             level.setBlock(at, AbyssBlocks.chest(AbyssMap.KETER).setValue(ChestBlock.FACING, Direction.getApproximateNearest(to.x, 0, to.z)), Block.UPDATE_ALL);
             if (level.getBlockEntity(at) instanceof RandomizableContainerBlockEntity c) c.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/keter_thorns")), level.getRandom().nextLong());
             level.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.05);
-            return;
+            return true;
         }
+        return false;
     }
 
     /** Stands a tall gold needle on a mark. It isn't in the world, only on the racer's screen, and its edge shows through whatever is in between. */
