@@ -99,6 +99,38 @@ def provisions():
 
 
 def equipment():
+    sprite("item/abyss/chashmal_shard", "542033 b33b21 f77916 ffc737 ffe983 fffff3", """
+        ..........44
+        .......444332
+        ......4322331
+        ......32443221
+        .....343225321
+        ....443335321
+        ....43355221
+        ....325521
+        ...432521
+        ..432551
+        ..32531
+        .45521
+        .331
+        41
+    """)
+    sprite("item/abyss/vault_slip", "402835 995643 cf925a eec583 ffe6aa fff9da", """
+        ....5555
+        ....5444555
+        ....544444443
+        ...5540044443
+        ...540--04443
+        ...50----0443
+        ...50----0443
+        ..5540--0443
+        ..5440--0443
+        ..540----043
+        ..5440000333
+        .554444443
+        .544443333
+        ....33333
+    """)
     sprite("item/bolt_arrow", "282046 655494 779aff 63efff fffff1 b27b45 f4cf8c", """
         ............34
         ..........343
@@ -167,6 +199,24 @@ def equipment():
 
 
 def effects():
+    sprite("mob_effect/oiled", "130f21 29243e 514869 9285ab d6cce0 fff4de", """
+        55
+        4555
+        .445555
+        ..3444455544
+        .4433344444454
+        ..3442333334443
+        .44324442233332
+        ..3322334422321
+        ...12212334211
+        ....11.112211
+        ....1...1..1
+        ...........1
+        ...15.....151
+        ...11.....141
+        ..........111
+        ...........1
+    """)
     sprite("mob_effect/anointed", "25192b 734046 c47432 ffb92d fff5a2 857497 d6c9da ef4345", """
         .......44
         .......43
@@ -306,7 +356,27 @@ def effects():
     """)
 
 
+def fish_in_bucket():
+    # Position the fish against the waterline, with no contour below it.
+    colors = "382538 c497a0 f3c8b7 fff0ce fffff0 d65769"
+    palette = [ImageColor.getrgb("#" + c) for c in colors.split()]
+    image = Image.new("RGBA", (16, 16))
+    for y, row in enumerate((
+        "...000.00.",
+        "..04440020",
+        ".044333310",
+        "0430325230",
+        "0330325220",
+        ".02325100.",
+    )):
+        for x, key in enumerate(row, 3):
+            if key != ".":
+                image.putpixel((x, y), palette[int(key)])
+    image.save(ROOT / "item/pale_fish_in_bucket.png")
+
+
 if __name__ == "__main__":
     provisions()
     equipment()
     effects()
+    fish_in_bucket()
