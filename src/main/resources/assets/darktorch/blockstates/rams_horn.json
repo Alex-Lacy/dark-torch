@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "darktorch:block/keepsake/rams_horn"
+  },
+  "facing=west": {
+   "model": "darktorch:block/keepsake/rams_horn",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "darktorch:block/keepsake/rams_horn",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "darktorch:block/keepsake/rams_horn",
+   "y": 270
+  }
+ }
+}

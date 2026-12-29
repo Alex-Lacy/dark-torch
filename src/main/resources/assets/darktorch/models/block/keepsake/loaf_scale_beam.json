@@ -1,0 +1,76 @@
+{
+ "textures": {
+  "t0": "minecraft:block/stripped_spruce_log",
+  "particle": "minecraft:block/stripped_dark_oak_log"
+ },
+ "elements": [
+  {
+   "from": [
+    0.7335,
+    9.5424,
+    7.6675
+   ],
+   "to": [
+    15.2665,
+    10.2005,
+    8.3325
+   ],
+   "faces": {
+    "down": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "north": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  }
+ ]
+}

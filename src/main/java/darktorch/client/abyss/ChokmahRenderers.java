@@ -96,6 +96,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(darktorch.abyss.AshRunner.TYPE.get(), AshRunnerRenderer::new);
         // What's hit when a small find breaks has nothing to see: the find's own pieces are what's seen.
         event.registerEntityRenderer(darktorch.abyss.FindPart.TYPE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(darktorch.abyss.KeepsakeSeat.TYPE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.ZOMBIE.get(), GreyZombie::new);
         event.registerEntityRenderer(ChokmahMobs.LIDLESS.get(), Lidless::new);
         event.registerEntityRenderer(ChokmahMobs.SKELETON.get(), GreySkeleton::new);
@@ -105,6 +106,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(ChokmahMobs.LIFT_OPHAN.get(), LiftOphanRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.GREATER_OPHAN.get(), Greater::new);
         event.registerBlockEntityRenderer(AbyssBlocks.GATE_ENTITY.get(), c -> new GateRenderer());
+        KeepsakeRenderers.register(event);
         event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());
         event.registerBlockEntityRenderer(AbyssBlocks.GREAT_SWORD.get(), c -> new GreatSwordRenderer());
     }

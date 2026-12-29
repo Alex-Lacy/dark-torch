@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "darktorch:block/keepsake/potted_helmet"
+  },
+  "facing=west": {
+   "model": "darktorch:block/keepsake/potted_helmet",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "darktorch:block/keepsake/potted_helmet",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "darktorch:block/keepsake/potted_helmet",
+   "y": 270
+  }
+ }
+}

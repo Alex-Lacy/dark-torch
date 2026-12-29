@@ -128,6 +128,11 @@ final class Kit {
         laid.remove(at);
         laid.put(at, b);
         if (!b.isAir()) high = Math.max(high, y);
+        // A keepsake's own real blocks are part of it, and go with it.
+        if (find != null && Keepsakes.takes(find, b)) {
+            Vec3 mid = at(x, y, z);
+            pieces.add(new net.minecraft.world.phys.AABB(mid.x - 0.5, mid.y, mid.z - 0.5, mid.x + 0.5, mid.y + 1, mid.z + 0.5));
+        }
         return this;
     }
 
@@ -175,7 +180,12 @@ final class Kit {
         if (!worn) {
             if (find != null) FindBreaks.dress(this, find, s.hash);
             figures.forEach(Runnable::run);
-            if (find != null && !s.b.doubting) FindBreaks.parts(s.b, find, s.hash, pieces);
+            if (find != null && !s.b.doubting) FindBreaks.parts(s.b, find, s.hash, pieces, false);
+            // In Da'at nothing is there to break, but for one: your own headstone, its stone and its candle (spec section 4).
+            else if (find != null && find.equals(FindBreaks.HEADSTONE)) {
+                Vec3 a = at(-1.5, 1, -1.5), c = at(0.5, 2.5, -0.4);
+                FindBreaks.parts(s.b, find, s.hash, java.util.List.of(new net.minecraft.world.phys.AABB(a, c)), true);
+            }
         }
         if (look == 1 && !worn && weeds != null) {
             if (roll(7) < 0.5) {

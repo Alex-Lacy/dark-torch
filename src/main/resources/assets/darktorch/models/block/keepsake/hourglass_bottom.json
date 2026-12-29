@@ -1,0 +1,76 @@
+{
+ "textures": {
+  "t0": "minecraft:block/white_concrete",
+  "particle": "darktorch:block/abyss/wheelwork"
+ },
+ "elements": [
+  {
+   "from": [
+    4.8,
+    6.4,
+    4.8
+   ],
+   "to": [
+    11.2,
+    7.424,
+    11.2
+   ],
+   "faces": {
+    "down": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "north": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#t0",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  }
+ ]
+}

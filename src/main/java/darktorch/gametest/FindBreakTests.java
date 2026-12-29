@@ -139,7 +139,7 @@ final class FindBreakTests {
         helper.succeed();
     }
 
-    /** Each breakable find, one after another in the same place: it has parts, all of it goes at once, its real blocks stay, and it pays only once. */
+    /** Each breakable find, one after another in the same place: it has parts, all of it goes at once, its real blocks stay (but for a keepsake's own), and it pays only once. */
     private static void every(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos at = new BlockPos(X, Y, Z);
@@ -160,7 +160,8 @@ final class FindBreakTests {
                     continue;
                 }
                 if (parts.size() > FindBreaks.MOST) wrong.add(name + " has " + parts.size() + " parts");
-                List<BlockState> before = blocks(level, at);
+                // A keepsake takes its own real blocks with it; every other find leaves them.
+                List<BlockState> before = blocks(level, at).stream().map(b -> darktorch.abyss.Keepsakes.takes(name, b) ? Blocks.AIR.defaultBlockState() : b).toList();
                 if (!FindBreaks.breaks(level, parts.getFirst(), null, true)) {
                     wrong.add(name + " wouldn't break");
                     continue;

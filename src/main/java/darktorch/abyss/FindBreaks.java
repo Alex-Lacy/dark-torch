@@ -97,7 +97,7 @@ public final class FindBreaks {
     /** Whether a find gets parts: breakable or a mark. The decorations wait for their blocks, and two of them for AL. */
     public static boolean breaks(String name) {
         Info i = INFO.get(name);
-        return i != null && !i.keepsake && !i.waiting;
+        return i != null && !i.waiting;
     }
 
     static String tag(long id) {
@@ -151,7 +151,10 @@ public final class FindBreaks {
     // ---- Its parts ----
 
     /** Covers a find's pieces in parts, and puts those that fall in this chunk in it. Each chunk the find touches works them out the same way. */
-    static void parts(AbyssGenerator.Builder b, String name, long id, List<AABB> pieces) {
+    /** The one find in Da'at that is really there. */
+    public static final String HEADSTONE = "daat_own_grave";
+
+    static void parts(AbyssGenerator.Builder b, String name, long id, List<AABB> pieces, boolean footless) {
         if (pieces.isEmpty()) return;
         Info info = INFO.get(name);
         AABB all = pieces.getFirst();
@@ -167,6 +170,8 @@ public final class FindBreaks {
                 t.putBoolean("Mark", info.mark);
                 t.store("Bounds", com.mojang.serialization.Codec.DOUBLE.listOf(), List.of(whole.minX - at.x, whole.minY - at.y, whole.minZ - at.z, whole.maxX - at.x, whole.maxY - at.y, whole.maxZ - at.z));
                 t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), List.of(tag));
+                // Standing on ground that isn't there, it never falls.
+                if (footless) t.putInt("Footed", 1);
             });
         }
     }
@@ -293,6 +298,12 @@ public final class FindBreaks {
         String tag = tag(part.id());
         Vec3 at = part.getBoundingBox().getCenter();
         for (Entity e : level.getEntities((Entity) null, b, e -> e.entityTags().contains(tag))) e.discard();
+        // A keepsake's own real blocks go with it, if they're still there.
+        if (Keepsakes.ofFind(part.find()) != null) {
+            AABB whole = part.bounds();
+            for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(whole.minX, whole.minY, whole.minZ), BlockPos.containing(whole.maxX - 1e-4, whole.maxY - 1e-4, whole.maxZ - 1e-4)))
+                if (whole.deflate(0.01).contains(Vec3.atCenterOf(q)) && Keepsakes.takes(part.find(), level.getBlockState(q))) level.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        }
         Info info = INFO.get(part.find());
         BlockState sound = info == null ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : sound(info);
         level.playSound(null, at.x, at.y, at.z, sound.getSoundType().getBreakSound(), SoundSource.BLOCKS, 1, 0.9f);
@@ -312,7 +323,7 @@ public final class FindBreaks {
         return true;
     }
 
-    static List<ItemStack> loot(ServerLevel level, String name, Vec3 at, @Nullable Player by) {
+    public static List<ItemStack> loot(ServerLevel level, String name, Vec3 at, @Nullable Player by) {
         LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("finds/" + name)));
         LootParams.Builder with = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at);
         if (by != null) with.withParameter(LootContextParams.THIS_ENTITY, by);

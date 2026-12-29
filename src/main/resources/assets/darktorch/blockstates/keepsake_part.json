@@ -1,0 +1,31 @@
+{
+ "variants": {
+  "part=hourglass_frame": {
+   "model": "darktorch:block/keepsake/hourglass_frame"
+  },
+  "part=hourglass_top": {
+   "model": "darktorch:block/keepsake/hourglass_top"
+  },
+  "part=hourglass_bottom": {
+   "model": "darktorch:block/keepsake/hourglass_bottom"
+  },
+  "part=hourglass_stream": {
+   "model": "darktorch:block/keepsake/hourglass_stream"
+  },
+  "part=loaf_scale_beam": {
+   "model": "darktorch:block/keepsake/loaf_scale_beam"
+  },
+  "part=loaf_scale_left": {
+   "model": "darktorch:block/keepsake/loaf_scale_left"
+  },
+  "part=loaf_scale_right": {
+   "model": "darktorch:block/keepsake/loaf_scale_right"
+  },
+  "part=half_globe_ball": {
+   "model": "darktorch:block/keepsake/half_globe_ball"
+  },
+  "part=ivory_hare_hare": {
+   "model": "darktorch:block/keepsake/ivory_hare_hare"
+  }
+ }
+}
