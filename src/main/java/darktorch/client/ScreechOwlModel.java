@@ -22,9 +22,9 @@ public class ScreechOwlModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition body = root.addOrReplaceChild("body",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-5.5F, -7.7F, -4.3F, 11.0F, 10.0F, 9.0F)
-                        .texOffs(0, 19).addBox(-4.5F, 2.15F, -3.95F, 9.0F, 5.0F, 8.0F)
+                        .texOffs(0, 19).addBox(-4.5F, 2.3F, -4.3F, 9.0F, 5.0F, 8.0F)
                         .texOffs(34, 19).addBox(-3.5F, 4.3F, -3.0F, 7.0F, 4.0F, 6.0F)
-                        .texOffs(60, 19).addBox(-4.5F, -5.9F, -5.2F, 9.0F, 8.0F, 2.0F),
+                        .texOffs(0, 42).addBox(-6.0F, -7.55F, -0.55F, 12.0F, 6.0F, 6.0F),
                 PartPose.offsetAndRotation(0.0F, 14.0F, 0.0F, 0.17453F, 0.0F, 0.0F));
 
         PartDefinition tail = body.addOrReplaceChild("tail",

@@ -11,7 +11,7 @@ palette = dict(zip("ABCDEFGHIJ", (
     "#0c0810", "#ffde92", "#7d6e68", "#4a3f42", "#211b20",
 )))
 palette.update({"p": "#463946", "s": "#302733", "m": "#655360",
-                "l": "#897480", "b": "#b29b96", "c": "#d5bfb0"})
+                "l": "#897480", "b": "#b29b96", "a": "#998791", "c": "#b5a4a9"})
 
 
 def fill(x, y, w, h, color):
@@ -46,18 +46,27 @@ pattern(29, 9,
         "ssspppppsss")
 coat(0, 19, 9, 5, 8, "p", "p", "s")
 coat(34, 19, 7, 4, 6, "s", "p", "s")
-coat(60, 19, 9, 8, 2, "b", "m", "b")
-pattern(62, 21,
-        "mbcccccbm",
-        "bcccbcccb",
-        "cmmcccmmc",
-        "ccbcccbcc",
-        "bcccmmccb",
-        "bcccbcccb",
-        "bmmbbbmmb",
-        "bbbbbbbbb")
-pattern(8, 27, "bbbbbbbbb", "bbbbbbbbb", "mbbmmmbbm", "mbbblbbbm", "pmmbbbmmp")
-pattern(40, 25, "mmbbbmm", "pmmllmp", "ppmmppp", "sppppps")
+# Plain sides on the shoulder feathers where the wings fold against them.
+coat(0, 42, 12, 6, 6, "p", "p", "p")
+pattern(24, 48,
+        "mmmmmmmmmmmm",
+        "ppmmmmmmmmpp",
+        "pppmmllmmppp",
+        "ppppmmmmpppp",
+        "pppppmmppppp")
+
+# The front faces meet at the waist. Continue the bars across the seam.
+pattern(10, 11,
+        "ppacccmpp",
+        "pmccacccm",
+        "ammcccmmc",
+        "mcacccacm",
+        "acccmmcca",
+        "pcccacccl",
+        "mmmaaammp",
+        "paaaaaaam")
+pattern(8, 27, "maaaaaaam", "paaaaaaap", "paammmaap", "pmaalaamp", "ppmaaampp")
+pattern(40, 25, "mmaaamm", "pmmllmp", "ppmmppp", "sppppps")
 coat(114, 0, 5, 7, 1, "s", "p", "C")
 for x in (115, 121):
     pattern(x, 1, "ppppp", "ppppp", "ppppp", "mspsm", "mspsm", "sspss", "CCsCC")
