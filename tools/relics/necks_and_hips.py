@@ -159,13 +159,33 @@ w.on('body', (-3.45, 11, -3.25), (-4.5, -18, -.5, 9, 15, 1, eye),
      over=OVER, sway=2, rot=(3, 0, -6))
 
 # The Sun Disc: the sun half up, and spent.
+def short_chain(w, ramp, drop):
+    def links(s):
+        return ramp[(2, 1, 3, 0)[s.y % 4]]
+    for k in (-1, 1):
+        w.on('body', (0, drop, -2.41 + k*.06), (-.5, -10, -.5, 1, 10, 1, links),
+             rot=(0, 0, k*48), over=OVER)
+        w.on('body', (k*3.6, -.12, 0), (-.5, -.5, -5.5, 1, 1, 11, links), over=(0, -.8, 0))
+        for end in (-1, 1):
+            w.on('body', (k*3.6, -.32, end*2.38), (-.8, -.5, -1, 1, 2, 2, links),
+                 over=(0, -.42, end*.72))
+    w.on('body', (0, 0, 2.25), (-7.5, -.5, -.5, 15, 1, 1, links), over=(0, -.8, 1))
+
+
 for name in ('sun_disc', 'sun_disc/spent'):
     w, spent = Worn(name, 9), name.endswith('spent')
-    necklace(w, GOLD[1:4], 5)
+    short_chain(w, GOLD, 3.35)
+
     def sun(s, spent=spent):
-        if spent: return ((200, 40, 24), True) if s.edge and s.face == 'front' and s.y < s.h - 1 else (22, 14, 16)
-        return (pick(GOLD, 2 + s.light + 2 * (s.y / max(1, s.h)) + s.r.uniform(-.3, .3)), s.face == 'front' and s.y > s.h * .4)
-    w.on('body', (0, 2.9, -2.3), (-2, 0, -1, 4, 1, 1, sun), (-4, 1, -1, 8, 1, 1, sun), (-5, 2, -1, 10, 3, 1, sun), (-5.5, 5, -1.4, 11, 1, 2, metal(GOLD) if not spent else flat((40, 20, 18), 6)), over=OVER, sway=3)
+        if spent:
+            return (213, 43, 22) if s.h == 1 or s.x in (0, s.w-1) else (23, 13, 18)
+        return (GOLD[4], True) if s.h == 3 and s.y > 0 else pick(GOLD, 2 + s.light + (s.h == 3))
+
+    w.on('body', (0, 3.15, -2.72),
+         (-2, 0, -.6, 4, 1, 1, sun), (-4, .75, -.88, 8, 1, 1, sun),
+         (-5, 1.5, -1.14, 10, 3, 2, sun),
+         (-5.5, 4.25, -1.4, 11, 1, 2, rounded(GOLD if not spent else hexes('360d12 92201b bc271b'))),
+         over=OVER, sway=3, beat=0 if spent else .035)
 
 # The Kindler's Light: a coal in a loose cage; and cold.
 for name in ('kindlers_light', 'kindlers_light/cold'):
@@ -282,8 +302,15 @@ w.paint('p0', 0, 'front', 0, 3, ['.h..', '.h..', '.h..', '.h..', 'h...'], {'h': 
 
 # The Tide Stone, half full.
 w = Worn('tide_stone', 16)
-SEA = hexes('0c1524 14233a 203552 32506f 527490')
-hung(w, (-3, 1, -1, 6, 2, 2, stone(SEA, base=2)), (-3, 5, -1, 6, 2, 2, stone(SEA, base=1.6)), (-3, 3, -1, 2, 2, 2, stone(SEA, base=2)), (1, 3, -1, 2, 2, 2, stone(SEA, base=1.6)), (-1, 4, -.5, 2, 1, 1, lit(flat((130, 214, 236), 10))))
+SEA = hexes('0b1426 172b43 294866 446c89 87abc1')
+sea = rounded(SEA)
+water = rounded(hexes('16577c 3688a9 68bfd8 b4eff2'))
+hooked(w, (-2.5, 0, -1, 5, 1, 2, sea),
+       (-3.5, .75, -1.35, 7, 1, 3, sea),
+       (-4.5, 1.45, -1.05, 3, 4, 2, sea), (1.5, 1.45, -1.05, 3, 4, 2, sea),
+       (-3.5, 5.15, -1.4, 7, 1, 3, sea), (-2.5, 5.9, -.9, 5, 1, 2, sea),
+       (-1.5, 3.55, -.55, 3, 2, 1, water), at=(-3.4, 11, -3.1))
+w.paint('p0', 7, 'front', 0, 0, ['hhh','bbb'], {'h': (168, 235, 242), 'b': (65, 169, 205)})
 
 # The Silver Swarm: a cork, a rolled lip and silver settling in blue glass.
 w = Worn('silver_swarm', 17)
