@@ -195,12 +195,38 @@ w.on('left_arm', (2.65, 3.95, -2.65),
      (-2.1, 5.35, -.95, 1, 2, 1, bevel(hexes('50630b 92b217 bbe029 f1f680 ffff98'))),
      rot=(-13, 0, -17), over=(.9, 0, -1))
 
-# The Sleepwalker: silk three times round, and a bow whose end lifts by itself.
+def wrist_wrap(w, arm, y, height, mat):
+    # Each side slides out independently to clear a sleeve of iron.
+    k = 1 if arm == 'left_arm' else -1
+    for side in (-1, 1):
+        w.on(arm, (k, y, side * 1.75), (-5, 0, -1.5, 10, height, 3, mat),
+             over=(0, 0, side))
+        w.on(arm, (k + side * 1.55, y, 0), (-1.5, .25, -4.5, 3, height, 9, mat),
+             over=(side * 1.55, 0, 0))
+        for end in (-1, 1):
+            w.on(arm, (k + side * 1.95, y, end * 1.95),
+                 (-1.5, -.25, -1.5, 3, height, 3, mat),
+                 over=(side * 1.25, 0, end))
+
+
+# The Sleepwalker. The loops lean forward off the outside corner of the wrist.
 w = Worn('sleepwalker', 71)
-SILK = hexes('3f2a66 6440a0 8f66d0 bd9cf0')
-w.on('left_arm', (0, 6, 0), (-2, 0, -4, 8, 6, 8, lambda s: None if s.face in ('top', 'bottom') or s.y % 2 else pick(SILK, 2 + s.light + s.r.uniform(-.5, .5)), {'grow': .35}))
-for t in (38, -38): w.on('left_arm', (3.4, 7, 0), (0, -1, 0 if t > 0 else -5, 1, 3, 5, cloth(SILK, folds=.6)), rot=(t, 0, 0), sway=5)
-w.on('left_arm', (3.5, 7.4, 0), (0, 0, -.5, 1, 7, 1, cloth(SILK, folds=.6)), rot=(0, 0, -46), sway=22)
+SILK = hexes('211b48 393574 5753a4 807cce b1b5ef d6ddff')
+def silk(s):
+    return pick(SILK, 2.5 + s.light + (s.y == 0) - (s.x == s.w - 1))
+
+wrist_wrap(w, 'left_arm', 6.1, 5, open_ended(lambda s: silk(s) if s.y % 2 == 0 else None))
+for k in (-1, 1):
+    # Two ribbons meet at the fold, leaving daylight through each loop.
+    w.on('left_arm', (2.6, 7.2, -2.95),
+         (min(0, k * 6), -2.5, -.5, 6, 1, 1, silk),
+         (min(0, k * 6), 1.5, -.5, 6, 1, 1, silk),
+         (k * 5.9 - .5, -2, -.8, 1, 4, 1, silk),
+         rot=(0, -32, -k * 31), over=(.85, 0, -1), sway=4)
+    w.on('left_arm', (2.6, 7.25, -2.8), (-1, 0, -.4, 2, 6 if k < 0 else 8, 1, silk),
+         rot=(-12, -32, -k * (29 if k < 0 else 58)), over=(.85, 0, -1), sway=14)
+w.on('left_arm', (2.6, 7.2, -2.75), (-1.5, -2, -1.5, 3, 4, 3, silk),
+     rot=(0, -32, 8), over=(.85, 0, -1))
 
 # Dulcinea's Favour. Pinched loops with two uneven, forked ends.
 w = Worn('dulcineas_favour', 72)
@@ -265,13 +291,27 @@ w.on('left_arm', (3.5, 6.4, 0), (0, -1, -5, 1, 2, 8, wood(WOOD, along='z')), (.6
 w.paint('p1', 1, 'left', 0, 1, ['.v.v'], {'v': (200, 110, 255)}, 'v'); w.paint('p1', 1, 'front', 0, 1, ['v.v'], {'v': (200, 110, 255)}, 'v')
 for t in (24, -24): w.on('left_arm', (3.7, 6.4, -2), (0, 0 if t > 0 else -7, -.5, 1, 7, 1, wood(WOOD)), rot=(t, 0, 0), over=(.6, 0, 0))
 w = Worn('backblast', 76)
-OLIVE = hexes('2a2f1a 414829 5a6339 76804e')
+OLIVE = hexes('202214 414524 686c31 98984d c5bf6b e1d98b')
 def tube(s):
-    if s.face in ('top', 'bottom') and .5 < s.x < s.w - 1.5 and .5 < s.y < s.h - 1.5: return (12, 10, 10)
-    return pick(OLIVE, 1.7 + s.light + .6 * s.noise(s.X, s.Y, s.Z, 4) - 1.6 * (s.y < 2 or s.y > s.h - 3) * (s.face not in ('top', 'bottom')))
-for y in (4.6, 8): band(w, 'right_arm', y, 2, open_ended(cloth(hexes('6a5c3e 8f7f58 b3a276'), folds=.3)), .4)
-w.on('right_arm', (-4.9, 1.6, 0), (-3, 0, -3, 6, 19, 6, tube), over=(-.6, 0, 0))
-tag(w, 'right_arm', (-5, 3, 1.7))
+    if s.face in ('top', 'bottom'):
+        r = max(abs(s.x - 3), abs(s.y - 3))
+        return (16, 14, 13) if r < 2 else OLIVE[0] if r < 3 else OLIVE[3]
+    return pick(OLIVE, 2 + (s.x in (1, 2)) + (s.x == 1) - (s.x == s.w - 1)
+                - (s.y == s.h - 1) + s.light)
+
+for y in (4.3, 7.6):
+    wrist_wrap(w, 'right_arm', y, 2, lambda s: pick(HIDE, 2.6 + s.light - s.y))
+    w.on('right_arm', (-1.15, y - .15, -3.6), (-3, 0, -3, 6, 2, 6, lambda s: pick(HIDE, 2.8 + s.light - s.y)),
+         over=(0, 0, -1))
+w.on('right_arm', (-1.15, 2, -3.6),
+     (-2.5, 0, -2.5, 5, 17, 5, tube),
+     (-3.5, -.7, -3.5, 7, 3, 7, tube),
+     (-3.5, 14.6, -3.5, 7, 4, 7, tube), over=(0, 0, -1))
+w.on('right_arm', (-2.05, 5.7, -3.5), (-1, -1, -4, 2, 2, 5, wood(WOOD, along='z')),
+     rot=(20, 90, 0), over=(0, 0, -1))
+paper = w.on('right_arm', (-2.05, 3, -5.25), (-1.5, 0, -.5, 3, 4, 1, flat(TAG)),
+             rot=(-12, 22, 14), sway=7, over=(0, 0, -1))
+w.paint(paper, 0, 'front', 0, 0, ['.o.', '...', 'oo.', '.o.'], {'o': HIDE[1]})
 
 # Goliath's Greaves: battered, too large, tied on with rope.
 w = Worn('goliaths_greaves', 77)
@@ -302,35 +342,103 @@ for y in (2, 8.6): band(w, 'left_leg', y, 3, open_ended(cloth(HIDE, folds=.4)), 
 
 # Feet: the Shoes of Peace, the Hindering Step, the Winged Sandals, the Moon Boots, Bare Feet.
 w = Worn('shoes_of_peace', 79)
+def kidskin(s):
+    if s.face == 'top' and s.box['size'][2] > 5: return None
+    return pick(LEATHER, 3 + s.light - (s.x == s.w - 1) - (s.y == s.h - 1))
+
+def wraps(s):
+    return pick(LEATHER, 1 + s.light + (s.y == 0) - ((s.round - s.y) % 5 == 0))
+
 for b, k in LEGS:
-    w.on(b, (0, 9.6, 0), (-4, 0, -4, 8, 5, 8, lambda s: None if s.face == 'top' else cloth(LEATHER, folds=.4, down=.5)(s), {'grow': .45}), (-3.5, 2, -5.5, 7, 3, 2, cloth(LEATHER, base=3, folds=.3, down=.4)))
-    n = w.on(b, (2.3 * k, 10, -.6), (-.5, 0, -1, 1, 4, 3, lambda s: None))
+    # Stagger overlapping soles slightly so they never share a plane at rest.
+    w.on(b, (.45 * k, 9.1 + .06 * k, .06 * k),
+         (-5, 0, -5.4, 10, 5, 11, kidskin),
+         (-4.5, 1.75, -7.5, 9, 3, 4, kidskin),
+         (-5.3, 4.6, -7.8, 11, 2, 14, wraps))
+    n = w.on(b, (2.95 * k, 8.8, -.6), (-.5, 0, -1, 1, 4, 3, flat(LEATHER[2])))
     w.paint(n, 0, 'left' if k > 0 else 'right', 0, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
-w.on('left_leg', (.4, 10.6, -2.9), (-.5, 0, 0, 1, 4, 1, cloth(hexes('a98a5c d0b484'))), rot=(0, 0, -34), sway=14)
+    for direction in (-1, 1):
+        w.on(b, (.45 * k, 9.8, -2.9 - direction * .12), (-2, -.5, -.5, 4, 1, 1, flat(LEATHER[1])),
+             rot=(0, 0, direction * 28))
+w.on('left_leg', (.5, 9.8, -3), (-.5, 0, -.5, 1, 6, 1, flat(LEATHER[1])),
+     rot=(-28, 0, -50), sway=9)
 
 w = Worn('hindering_step', 80)
+STEEL = hexes('19202d 303e53 4a6076 71899e a6bac8 d4e1df')
+def blued(s):
+    if s.face == 'front' and s.y < 3 and 1 < s.x < 8: return None
+    if s.face in ('top', 'bottom'): return None
+    return pick(STEEL, (4 if s.y in (0, 3) else 1 if s.y in (1, 7) else 2)
+                + s.light + (s.x in (1, 2)))
+
+def shard(s):
+    return pick(STEEL, 2 + s.light + (s.y == 0) + (s.x == 0) - (s.y == 2))
+
 for b, k in LEGS:
-    w.on(b, (0, 9, 0), (-4, 0, -4, 8, 6, 8, open_ended(lambda s: None if s.face == 'front' else iron(IRON, base=1.8)(s)), {'grow': .5}))
-    for i, t in enumerate((8, 34, 60)): w.on(b, (0, 9.4 + i * .5, 2.5), (-1.5 + i * .4, 0, 0, 3 - i % 2, 1, 6 - i, iron(IRON, base=2.6, rust=hexes('4a2414 71381e'))), rot=(-10 + t * -.7, 0, 0), hem=-24)
+    w.on(b, (.4 * k, 7.8 + .06 * k, .25 + .06 * k), (-5, 0, -6, 10, 8, 12, blued))
+    w.on(b, (3 * k, 9.6, 1.5), (-.5, -2, -2, 1, 4, 4, shard),
+         (-.5 + .6 * k, -1, -1, 1, 2, 2, flat(BRONZE[3])), rot=(35, 0, 0))
+    for i, angle in enumerate((55, 23, -9)):
+        length = (7, 8, 6)[i]
+        w.on(b, (1.75 * k, 8.4 + i, 2.9),
+             (-1.5, -1, 0, 3, 2, length, shard),
+             (-1, -1.6, length - 1, 2, 2, 3, shard),
+             rot=(angle, k * (24 + i * 6), 0), hem=14)
 
 w = Worn('winged_sandals', 81)
+def straps(s):
+    if s.face in ('top', 'bottom'): return None
+    if s.y in (0, 1, 9, 10) or s.face == 'front' and abs(abs(s.x - 4.5) - abs(s.y - 5)) < 1:
+        return pick(BRONZE, 2 + (s.y % 2 == 0) - (s.x == 9))
+
+def quill(s):
+    return pick(LEATHER, 3 + s.light - (s.y == 1) - (s.x == s.w - 1))
+
 for b, k in LEGS:
-    w.on(b, (0, 11.4, 0), (-4.5, 0, -5.5, 9, 1, 10, cloth(HIDE, folds=.2)))
-    w.on(b, (0, 6.6, 0), (-4, 0, -4, 8, 10, 8, lambda s: None if s.face in ('top', 'bottom') or not (s.y in (0, 8) or s.face == 'front' and (s.y - s.x) % 8 in (0,) or s.face == 'front' and (s.y + s.x) % 8 == 7) else pick(BRONZE, 2.6 + s.r.uniform(-.6, .6)), {'grow': .25}))
-    w.on(b, (2.4 * k, 9.4, 1.4), *[(-.5, -2 * j - 1, j * .5, 1, 2, 5 - j, feathers(BRONZE, base=2.4, w=2, h=2)) for j in range(3)], rot=(24, 8 * k, 0), sway=20)
+    w.on(b, (.45 * k, 6.3 + .06 * k, .06 * k),
+         (-5.4, 10, -7, 11, 2, 13, lambda s: pick(HIDE, 3 + s.light - s.y)),
+         (-5, 0, -5.4, 10, 11, 11, straps))
+    w.on(b, (3 * k, 10, 1.4), (-1, -2, -2, 2, 4, 4, metal(BRONZE)), rot=(32, 0, 0))
+    for j, angle in enumerate((58, 36, 12)):
+        w.on(b, (3.1 * k, 9.5 + j * .38, 1.5),
+             (-1, -1, 0, 2, 2, 9 - j * 2, quill),
+             (-1.25, -1.25, -.4, 2, 2, 4 - j, flat(BRONZE[3 - j % 2])),
+             rot=(angle, 31 * k, 0), sway=9)
 
 w = Worn('moon_boots', 82)
-QUILT = hexes('8f8d92 b8b6ba dcdadc f5f4f4')
+QUILT = hexes('545369 858598 a8aabb d4d3d9 ecebea fffdf5')
 def quilt(s):
-    if s.face == 'top': return None
-    return (pick(QUILT, 2.3 + s.light - ((s.y + 1) % 4 == 0) * 1.1 + .4 * s.noise(s.X, s.Y, s.Z, 3)), s.r.random() < .03)
+    if s.face == 'top' and s.box['size'][2] >= 11: return None
+    return pick(QUILT, 4 + s.light - (s.x >= s.w - 2) - (s.y == s.h - 1)
+                - (s.x == 0) + (s.x in (2, 3)))
+
+def tread(s):
+    return pick(QUILT, 2 if s.y == 0 else 0 if s.round % 4 < 2 else 1)
+
 for b, k in LEGS:
-    w.on(b, (0, 6.6, 0), (-5, 0, -5, 10, 9, 10, quilt, {'grow': .3}), (-5, 4, -7.5, 10, 5, 3, quilt), (-5.5, 9, -8, 11, 2, 14, lambda s: pick(QUILT, .3 + (s.round % 2) * .9)))
+    n = w.on(b, (.65 * k, 6.1 + .06 * k, .06 * k),
+             (-5.5, 0, -6, 11, 4, 12, quilt),
+             (-5.2, 3.6, -5.6, 10, 6, 11, quilt),
+             (-4.7, 5, -7, 9, 4, 4, quilt),
+             (-5.4, 6.6, -8.5, 11, 3, 4, quilt),
+             (-5.8, 9.3, -8.7, 12, 3, 15, tread))
+    w.paint(n, 0, 'front', 3, 0, ['.bbb.', 'badcb', 'baccb', '.aaa.'], dict(zip('abcd', QUILT)))
 
 w = Worn('bare_feet', 83)
-EARTH = hexes('54281a 7d3f28 a3593a c47a54')
-for b, k in LEGS: w.on(b, (0, 9.2, 0), (-4, 0, -4, 8, 3, 8, open_ended(lambda s: pick(EARTH, .3) if abs(s.noise(s.X, s.Y, s.Z, 2)) < .08 else pick(EARTH, 2 + s.light + .6 * s.noise(s.X, s.Y, s.Z, 3))), {'grow': .7}))
-w.paint('p1', 0, 'front', 3, 0, ['.a.', 'a.a', '.a.'], {'a': (90, 42, 26)})
+EARTH = hexes('492219 74351f 9f482c c56a40 e5935c f4bb83')
+def fired(s):
+    if s.face in ('top', 'bottom'): return None
+    if (s.round + (0, 1, 1, 2)[s.y]) % 9 == 0: return EARTH[0]
+    return pick(EARTH, 3 + s.light - s.y * .6 + .8 * s.noise(s.X, s.Y, s.Z, 3))
+
+band(w, 'left_leg', 8.8, 4, fired, 1.4)
+stamp = w.on('left_leg', (.1, 9.6, -2.9), (-2.5, -2, -1, 5, 5, 2, flat(EARTH[2])),
+             rot=(0, 0, -12))
+w.paint(stamp, 0, 'front', 0, 0, ['deeed', 'dbbbd', 'caadc', 'baedb', 'abbba'],
+        dict(zip('abcde', EARTH)))
+for i in range(4):
+    w.on('left_leg', (-.9 + i * .7, 8.7 - i * .12, -2.65),
+         (-.5, -.5, -.5, 1, 1, 1, flat(EARTH[3 + i % 2])), rot=(0, 0, 15))
 
 # The Fig Leaf, before and behind.
 w = Worn('fig_leaf', 84)
@@ -388,10 +496,16 @@ for i in range(15):
 
 # The Ouroboros, round the finger next to the thumb, its head over its tail.
 w = Worn('ouroboros', 89)
-SNAKE = hexes('2a4231 46654a 6b8a62 94ad80 c0cfa3')
-w.on('right_arm', (0, 8.6, 0), (-6, 0, -4, 8, 2, 8, open_ended(scales(SNAKE, w=2, h=2)), {'grow': .3}))
-w.on('right_arm', (-1.4, 9, -2.3), (-2, -1, -1, 4, 2, 1, scales(SNAKE, base=3.2)), (2, -.5, -.6, 1, 1, .6, flat((122, 31, 26))))
-w.paint('p1', 0, 'front', 0, 0, ['g..g'], {'g': (240, 184, 46)}, 'g')
+SNAKE = hexes('162e29 294735 476644 749563 a5bd79 d8dba0')
+def serpent(s):
+    return pick(SNAKE, 2 + s.light + (s.y == 0) + (s.x // 2 % 2))
+
+wrist_wrap(w, 'right_arm', 8.3, 2, serpent)
+jaw = w.on('right_arm', (-1.55, 8.7, -2.75),
+           (-2.5, -2, -1, 5, 4, 2, serpent), (1.8, -.6, -.6, 3, 1, 1, serpent),
+           rot=(0, 0, 9), over=(0, 0, -1))
+w.paint(jaw, 0, 'front', 0, 0, ['cdda_', 'dgdec', 'cbaaa', '_ccdb'],
+        dict(zip('abcdeg', [*SNAKE[:5], (255, 194, 56)])))
 
 # The Carp's Tail, on land: scales, and a hem like a fin.
 w = Worn('carps_tail', 90)
