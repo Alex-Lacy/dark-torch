@@ -115,3 +115,7 @@ stone(8, 16, 1, 2, 1, 3,
 
 skin.save(OUT / "grey_creeper.png")
 glow.save(OUT / "grey_creeper_glow.png")
+
+# The calmer finish goes on last.
+import runpy
+runpy.run_path(str(__import__("pathlib").Path(__file__).with_name("soft_shade") / "grey_creeper.py"))

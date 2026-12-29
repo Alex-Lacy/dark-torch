@@ -105,3 +105,7 @@ for material, u, v, w, h, d in boxes:
 
 skin.save(folder / "ash_ram.png")
 glow.save(folder / "ash_ram_glow.png")
+
+# The calmer finish goes on last.
+import runpy
+runpy.run_path(str(__import__("pathlib").Path(__file__).with_name("soft_shade") / "ash_ram.py"))

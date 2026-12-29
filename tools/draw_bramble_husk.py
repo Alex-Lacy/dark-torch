@@ -99,3 +99,7 @@ out = Path("src/main/resources/assets/darktorch/textures/entity/netzach")
 out.mkdir(parents=True, exist_ok=True)
 skin.save(out / "bramble_husk.png")
 glow.save(out / "bramble_husk_glow.png")
+
+# The calmer finish goes on last.
+import runpy
+runpy.run_path(str(__import__("pathlib").Path(__file__).with_name("soft_shade") / "bramble_husk.py"))

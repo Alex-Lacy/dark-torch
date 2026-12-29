@@ -127,3 +127,7 @@ for material, u, v, width, height, depth in boxes:
 
 skin.save(OUT / 'sin_eater.png')
 glow.save(OUT / 'sin_eater_glow.png')
+
+# The calmer finish goes on last.
+import runpy
+runpy.run_path(str(__import__("pathlib").Path(__file__).with_name("soft_shade") / "sin_eater.py"))

@@ -124,3 +124,7 @@ out = Path("src/main/resources/assets/darktorch/textures/entity/chesed")
 out.mkdir(parents=True, exist_ok=True)
 skin.save(out / "unicorn.png")
 glow.save(out / "unicorn_glow.png")
+
+# The calmer finish goes on last.
+import runpy
+runpy.run_path(str(__import__("pathlib").Path(__file__).with_name("soft_shade") / "unicorn.py"))
