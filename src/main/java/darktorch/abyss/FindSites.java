@@ -89,6 +89,7 @@ final class FindSites {
         MalkuthFinds.all();
         GardenFinds.all();
         Works.all();
+        for (int slab = 0; slab <= AbyssMap.PARADISE; slab++) if (Finds.stacked(slab) >= 0) whole(Finds.ALL.get(Finds.stacked(slab)).name(), Kit::walled);
         // One that has been drawn in a file stands in for the one written here.
         for (Finds.Find f : Finds.ALL) {
             Consumer<Kit> drawn = DrawnFinds.of(f.name());
@@ -122,6 +123,11 @@ final class FindSites {
         Kit k = new Kit(s);
         k.company = !first;
         b.build.accept(k);
+        if (find == Finds.stacked(s.i.slab())) {
+            // Nothing is left by them and nothing grows on them: they are only two stones.
+            k.placed();
+            return;
+        }
         if (first) if (FAREWELL.contains(name)) {
             if (KEPT.contains(name) || SELDOM.contains(name) || k.roll(560) < 0.5) k.tuck("binah_farewell");
         } else if (KEPT.contains(name)) k.tuck(floor + "_find");

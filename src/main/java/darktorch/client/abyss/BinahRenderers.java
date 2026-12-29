@@ -74,6 +74,7 @@ public final class BinahRenderers {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(darktorch.abyss.Immured.TYPE.get(), ImmuredRenderer::new);
         event.registerEntityRenderer(BinahMobs.ZOMBIE.get(), c -> new Walker(c, TIED, "shrouded_zombie"));
         event.registerEntityRenderer(BinahMobs.DROWNED.get(), c -> new Walker(c, SEWN, "shrouded_drowned"));
         event.registerEntityRenderer(BinahMobs.SKELETON.get(), Archer::new);

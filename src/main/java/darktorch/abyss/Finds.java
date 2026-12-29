@@ -71,6 +71,16 @@ public final class Finds {
             {"yesod_ivory_country", "empty_mirror ivory_hare ivory_door wet_well two_shadows open_bed ivory_table tusk_gate 7 prints_that_stop ivory_garden 7 nobodys_farm 7"},
             {"yesod", "arch waymark rest fallen_pillar 12"},
             {"paradise", "ladder half_basket pruning_hook sandals full_cup second_chair carved_name swing 7 true_sundial unlit_lamp strung_harp little_bell hive bird_bath mended_wheel open_book sheaf own_footprints fishing_rod flower_crown"},
+            // Dealt by themselves: see STONES.
+            {"binah", "stacked_stones"},
+            {"daat", "stacked_stones"},
+            {"chesed", "stacked_stones"},
+            {"gevurah", "stacked_stones"},
+            {"tiferet", "stacked_stones"},
+            {"netzach", "stacked_stones"},
+            {"hod", "stacked_stones"},
+            {"yesod", "stacked_stones"},
+            {"malkuth", "stacked_stones"},
     };
 
     /** The buildings: a country or a floor, then each one's name, its level ground, and how many of a thousand ordinary islands there have it. */
@@ -109,6 +119,13 @@ public final class Finds {
             {"paradise", "bright_place 13 1 garden_wall 15 1 threshing_floor 10 1 clean_press 10 1 dovecote 8 1 fig_bench 8 1"},
     };
 
+    /**
+     * Two stones like those around, one on the other, with somebody inside. AL, 29 December: "start floor binah, all floors have a rare small find". None
+     * is dealt out with the others: they turn up a seventh as often as any one other kind of small thing on their floor (Balance, relics/35).
+     */
+    private static final String STONES = "_stacked_stones";
+    private static final int SELDOM = 7;
+
     public static final List<Find> ALL = new ArrayList<>();
     private static final Map<Countries, int[]> BUILT = new EnumMap<>(Countries.class);
     private static final Map<Countries, int[]> IN = new EnumMap<>(Countries.class);
@@ -138,7 +155,7 @@ public final class Finds {
             BUILT.put(c, java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).share > 0 && (ALL.get(k).country == c || ALL.get(k).country == null && ALL.get(k).slab == c.slab)).toArray());
             // Those of the country first, then the floor's, dealt in among them.
             List<Integer> own = new ArrayList<>(), any = new ArrayList<>();
-            for (int k = 0; k < ALL.size(); k++) if (ALL.get(k).slab == c.slab && ALL.get(k).share == 0) if (Spots.only(ALL.get(k).name)) continue; else if (ALL.get(k).country == c) own.add(k); else if (ALL.get(k).country == null) any.add(k);
+            for (int k = 0; k < ALL.size(); k++) if (ALL.get(k).slab == c.slab && ALL.get(k).share == 0) if (Spots.only(ALL.get(k).name) || ALL.get(k).name.endsWith(STONES)) continue; else if (ALL.get(k).country == c) own.add(k); else if (ALL.get(k).country == null) any.add(k);
             for (int k = 0; k < any.size(); k++) own.add(Math.min(own.size(), k * 4 + 2), any.get(k));
             IN.put(c, own.stream().mapToInt(Integer::intValue).toArray());
         }
@@ -147,11 +164,27 @@ public final class Finds {
     /** The one with a storm standing round it that never moves off. */
     static final int STORMS_EYE = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).name.equals("chesed_storms_eye")).findFirst().orElseThrow();
 
-    private static final int[] DAAT = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.DAAT).toArray(),
+    private static final int[] DAAT = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.DAAT && !ALL.get(k).name.endsWith(STONES)).toArray(),
             OTHERS = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab > AbyssMap.DAAT && ALL.get(k).level >= 6.5 || ALL.get(k).slab == AbyssMap.BINAH && ALL.get(k).level >= 6.5).toArray();
+
+    /** The two stones of each floor, or -1. */
+    private static final int[] STACKED = java.util.stream.IntStream.rangeClosed(0, AbyssMap.PARADISE).map(s -> java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == s && ALL.get(k).name.endsWith(STONES)).findFirst().orElse(-1)).toArray();
+
+    static int stacked(int slab) {
+        return STACKED[slab];
+    }
+
+    /** How many kinds of small thing each floor deals out, without them. */
+    private static final int[] KINDS = java.util.stream.IntStream.rangeClosed(0, AbyssMap.PARADISE).map(s -> (int) ALL.stream().filter(f -> f.slab == s && f.share == 0 && !f.name.endsWith(STONES) && !Spots.only(f.name)).count()).toArray();
+
+    /** Whether the two stones have the place of whatever small thing would be somewhere, by a number in 0..1. */
+    static boolean stoned(double roll, int slab) {
+        return roll * SELDOM * KINDS[slab] < 1;
+    }
 
     /** What stands on one of Da'at's bare islands: one of its own twelve. */
     static int doubt(double roll) {
+        if (stoned(roll * DAAT.length % 1, AbyssMap.DAAT)) return STACKED[AbyssMap.DAAT];
         return DAAT[(int) (roll * DAAT.length)];
     }
 
@@ -188,9 +221,10 @@ public final class Finds {
     private static final java.util.Set<String> RARE = java.util.Set.of("keter_censer");
 
     /** Which of its country's finds an island has. They're dealt out over the cells in turn, so that no two alike are near each other. */
-    static int pick(Countries c, long ix, int row, long iz, double r) {
+    static int pick(Countries c, long ix, int row, long iz, double r, double roll) {
         int[] all = IN.get(c);
         if (all.length == 0) return -1;
+        if (STACKED[c.slab] >= 0 && stoned(roll, c.slab)) return STACKED[c.slab];
         int step = all.length > 8 ? all.length * 5 / 13 : 2;
         int at = (int) Math.floorMod(ix + iz * step + row * 3L, (long) all.length), f = all[at];
         if (RARE.contains(ALL.get(f).name) && Math.floorMod(ix * 31 + iz * 17 + row * 7L, 3L) != 0) f = all[(at + all.length / 2) % all.length];
@@ -198,8 +232,9 @@ public final class Finds {
     }
 
     /** Which small thing one of Malkuth's places has: dealt out in turn, so that no two alike are near each other. */
-    static int next(Countries c, long cx, long cz) {
+    static int next(Countries c, long cx, long cz, double roll) {
         int[] all = IN.get(c);
+        if (stoned(roll, c.slab)) return STACKED[c.slab];
         return all[(int) Math.floorMod(cx + cz * (all.length * 5L / 13), (long) all.length)];
     }
 

@@ -399,6 +399,44 @@ final class Kit {
         return this;
     }
 
+    /** Two stones like those around, one on the other, and somebody inside them ({@link Immured}). In Da'at only these are really there. */
+    Kit walled() {
+        after.add(() -> {
+            boolean doubting = s.b.doubting;
+            s.b.doubting = false;
+            BlockState stone = around();
+            for (int y = 1; y <= 2; y++) s.set(0, y, 0, stone);
+            s.b.figure("darktorch:immured", at(0, 1, 0), t -> {
+                t.store("stone", BlockState.CODEC, stone);
+                t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(90 * s.turn, 0));
+            });
+            s.b.doubting = doubting;
+        });
+        return this;
+    }
+
+    /** The stone the land here is made of, a little way down, or else what its floor is mostly made of. */
+    private BlockState around() {
+        int slab = s.i.slab();
+        if (slab != AbyssMap.HOD && slab != AbyssMap.DAAT) for (int y = -2; y > -14; y--) {
+            BlockState b = s.b.get(s.x, s.y + y, s.z);
+            if (b.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) && !b.is(net.minecraft.tags.BlockTags.ICE) && !b.is(Blocks.MAGMA_BLOCK) && !b.hasBlockEntity() && b.getBlock().defaultDestroyTime() > 0
+                    && b.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && !BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath().endsWith("_ore")) return b;
+        }
+        return states(switch (slab) {
+            case AbyssMap.BINAH -> "nightstone";
+            // What Da'at's false stone has the look of.
+            case AbyssMap.DAAT -> "minecraft:stone";
+            case AbyssMap.CHESED -> "mercystone";
+            case AbyssMap.GEVURAH -> "wrathstone";
+            case AbyssMap.TIFERET -> "gilt_marble";
+            case AbyssMap.NETZACH -> "minecraft:mossy_cobblestone";
+            case AbyssMap.HOD -> "hall_flagstone";
+            case AbyssMap.YESOD -> "moonstone";
+            default -> "kingdomstone";
+        })[0];
+    }
+
     /** Somebody who lives here. */
     Kit mob(int x, int y, int z, String type) {
         if (s.b != null && s.b.doubting) return this;
