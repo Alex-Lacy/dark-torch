@@ -467,6 +467,11 @@ public final class Captives extends SavedData {
     }
 
     /** Sets a full jar in an altar. Returns why not, as the end of a message's name, or null if it's done. */
+    /** How long every other altar rests after a fight: six times its length for a person given up, ten minutes at least; ten minutes after a sheep, ram or villager, however long that took, so one left on an altar can't shut every altar for hours. */
+    public static long othersRest(Lilith.Offering what, long fought) {
+        return what == Lilith.Offering.PLAYER ? Math.max(LEAST_REST, fought * 6) : LEAST_REST;
+    }
+
     public static @Nullable String sets(ServerPlayer by, ItemStack vessel, BlockPos at) {
         ServerLevel level = by.level();
         Captives all = of(level.getServer());
@@ -486,7 +491,7 @@ public final class Captives extends SavedData {
             public void of(ServerLevel in, Lilith her, Lilith.End how, @Nullable ServerPlayer caller) {
                 long over = System.currentTimeMillis();
                 all.cold.put(key(a.middle), over + DAY);
-                all.cold.put("all", over + Math.max(LEAST_REST, (over - started) * 6));
+                all.cold.put("all", over + othersRest(c.what(), over - started));
                 all.ends(in.getServer(), c, how, caller);
             }
 

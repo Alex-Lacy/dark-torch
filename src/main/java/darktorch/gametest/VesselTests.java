@@ -37,6 +37,7 @@ final class VesselTests {
 
     static void register(RegisterGameTestsEvent event) {
         FightGameTests.add(event, "vessel_mines_can_be_solved", VesselTests::mines);
+        FightGameTests.add(event, "altars_rest_fairly", VesselTests::rests);
         FightGameTests.add(event, "vessel_wicks_can_be_put_out", VesselTests::wicks);
         FightGameTests.add(event, "vessel_takes_only_who_is_near_death", VesselTests::takes);
         FightGameTests.add(event, "vessel_board_lets_them_out", VesselTests::board);
@@ -398,5 +399,15 @@ final class VesselTests {
             level.getEntities(p, new AABB(at).inflate(8), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
             ends(helper, p);
         });
+    }
+
+    /** After a person, every other altar rests six times the fight, ten minutes at least; after a sheep, ram or villager, ten minutes however long it took. */
+    private static void rests(GameTestHelper helper) {
+        long minute = 60_000, ten = 10 * minute;
+        check(helper, Captives.othersRest(Lilith.Offering.PLAYER, 20 * minute) == 120 * minute, "a person's twenty-minute fight rests the rest two hours");
+        check(helper, Captives.othersRest(Lilith.Offering.PLAYER, minute) == ten, "and a short one ten minutes");
+        for (Lilith.Offering o : new Lilith.Offering[] {Lilith.Offering.SHEEP, Lilith.Offering.RAM, Lilith.Offering.VILLAGER})
+            check(helper, Captives.othersRest(o, 20 * minute) == ten, "a " + o + " left on an altar twenty minutes rests the rest only ten");
+        helper.succeed();
     }
 }

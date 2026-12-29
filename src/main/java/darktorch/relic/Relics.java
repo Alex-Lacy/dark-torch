@@ -202,7 +202,7 @@ public final class Relics {
     public static final DeferredItem<RelicItem> PEACOCK_FEATHER = relic("peacock_feather", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> PHOENIX_FEATHER = relic("phoenix_feather", Grade.YETZIRAH, false);
     public static final DeferredItem<RelicItem> FULL_QUIVER = relic("full_quiver", Grade.YETZIRAH, true);
-    public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.ATZILUTH, true);
+    public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.YETZIRAH, true);
     public static final DeferredItem<DropOfGall> DROP_OF_GALL = item("drop_of_gall", DropOfGall::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 3.0f, -2.4f).fireResistant());
     public static final DeferredItem<OffendingEye> OFFENDING_EYE = item("offending_eye", OffendingEye::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> MOON_BOOTS = relic("moon_boots", Grade.YETZIRAH, true);
