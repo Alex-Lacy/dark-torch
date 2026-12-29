@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/molten_calf.py. Change that, not this.
+// Kept by hand here. The body it moves is MoltenCalfModel, and its pictures come from tools/draw_molten_calf.py.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
