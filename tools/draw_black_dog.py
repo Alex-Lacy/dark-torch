@@ -5,15 +5,17 @@ from random import Random
 from PIL import Image, ImageColor
 
 OUT = Path(__file__).resolve().parents[1] / "src/main/resources/assets/darktorch/textures/entity/binah"
-OUT.mkdir(parents=True, exist_ok=True)
 skin = Image.new("RGBA", (256, 256))
 glow = Image.new("RGBA", skin.size)
 rng = Random(41)
 colors = {
-    'fur': '0b1015 171e24 202831 2b3741 38454e',
-    'ruff': '121a20 1c262e 28333b 344149 42505a',
-    'coal': '06090e 10171c 141c23 1b252e 273540',
-    'ear': '151519 291f20 372b29 463932 57483c',
+    'fur': '0c0d19 14192c 212a42 303d59 425474',
+    'ruff': '101424 1b2339 2b3653 394966 53698a',
+    'coal': '050610 0a0e19 101524 191f31 27324b',
+    'ear': '201d35 322e4b 484362 565577 777ba1',
+    'rim': '212940 303e59 415574 566e91 728bb0',
+    'muzzle': '15192a 242d46 394763 4a5e7e 617899',
+    'tuft': '111627 222944 35435e 495c7c 607595',
 }
 boxes = [
     ('fur', 0, 0, 9, 9, 11),  # body
@@ -59,7 +61,7 @@ boxes = [
 ]
 
 
-def shade(mat, face, x, y, w, h):
+def shade(uv, mat, face, x, y, w, h):
     tone = (1 if face == 'top' else -1 if face == 'base' else 0)
     if y == 0:
         tone += 1
@@ -72,7 +74,7 @@ def shade(mat, face, x, y, w, h):
         if x in (1, 2, 5, 6) and y == 3:
             return '!fff4bd' if x in (2, 5) else '!ffac48'
         if y == 2 and x in (1, 6):
-            return '536067'
+            return '829ac2'
         if y in (2, 3, 4) and x not in (3, 4):
             mat = 'coal'
     if mat == 'face':
@@ -84,6 +86,19 @@ def shade(mat, face, x, y, w, h):
             tone += 1
     if mat == 'coal' and face == 'front' and w == 3 and h == 2 and y == 1:
         tone = 2 if x != 1 else -2
+    # Keep the original strand pattern. Cool the upward planes and
+    # the first row beneath them, leaving the lower coat in shadow.
+    cap = face == 'top' or (face != 'base' and y == 0)
+    if uv in ((40, 20), (202, 20)):
+        mat = 'rim' if cap else 'fur'
+    elif uv in ((30, 20), (192, 20)) and cap:
+        mat = 'rim'
+    elif uv == (234, 0):
+        mat = 'muzzle'
+    elif uv in ((48, 20), (210, 20)):
+        mat = 'tuft'
+    elif uv[1] == 0 and cap and mat in ('fur', 'ruff'):
+        mat = 'rim'
     return colors[mat].split()[max(0, min(4, 2 + tone))]
 
 
@@ -98,7 +113,7 @@ for material, u, v, width, height, depth in boxes:
     ]:
         for row in range(high):
             for col in range(wide):
-                color = shade(material, side, col, row, wide, high)
+                color = shade((u, v), material, side, col, row, wide, high)
                 if color:
                     point = (u + left + col, v + top + row)
                     skin.putpixel(point, ImageColor.getrgb('#' + color.lstrip('!')))

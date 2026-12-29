@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/grim.py. Change that, not this.
+// Kept by hand here. The body it moves is GrimModel, and its pictures come from tools/draw_grim.py.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
