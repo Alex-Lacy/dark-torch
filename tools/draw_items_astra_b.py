@@ -99,6 +99,22 @@ def provisions():
 
 
 def equipment():
+    sprite("item/abyss/chashmal_shard", "542033 b33b21 f77916 ffc737 ffe983 fffff3", """
+        ..........44
+        .......444332
+        ......4322331
+        ......32443221
+        .....343225321
+        ....443335321
+        ....43355221
+        ....325521
+        ...432521
+        ..432551
+        ..32531
+        .45521
+        .331
+        41
+    """)
     sprite("item/bolt_arrow", "282046 655494 779aff 63efff fffff1 b27b45 f4cf8c", """
         ............34
         ..........343
@@ -306,7 +322,27 @@ def effects():
     """)
 
 
+def fish_in_bucket():
+    # Position the fish against the waterline, with no contour below it.
+    colors = "382538 c497a0 f3c8b7 fff0ce fffff0 d65769"
+    palette = [ImageColor.getrgb("#" + c) for c in colors.split()]
+    image = Image.new("RGBA", (16, 16))
+    for y, row in enumerate((
+        "...000.00.",
+        "..04440020",
+        ".044333310",
+        "0430325230",
+        "0330325220",
+        ".02325100.",
+    )):
+        for x, key in enumerate(row, 3):
+            if key != ".":
+                image.putpixel((x, y), palette[int(key)])
+    image.save(ROOT / "item/pale_fish_in_bucket.png")
+
+
 if __name__ == "__main__":
     provisions()
     equipment()
     effects()
+    fish_in_bucket()

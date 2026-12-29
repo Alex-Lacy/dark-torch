@@ -5,6 +5,8 @@ and turned the way the find shows it; `set` blocks that are part of the shape co
 block across, and up to two high. Pieces that move (a globe's ball, the scale's pans) go in models of their own, drawn
 by the block's renderer, and where they turn about is written to data/darktorch/keepsakes.json.
 
+The ones marked `drawn` have models of their own, by tools/draw_keepsakes.py; everything else about them still comes from here.
+
 Run again whenever a find is redrawn:  python3 tools/keepsakes.py
 """
 import json
@@ -43,7 +45,7 @@ KEEPSAKES = {
                                      'bottom': lambda s: white(s) and s[2] < 1.6 and s[7] == 0,
                                      'stream': lambda s: white(s) and s[7] != 0}),
     'daat_own_grave': dict(block='own_headstone', sets=[(0, 1, -1), (0, 2, -1), (-1, 1, -1)], title='Your Own Headstone',
-                           leave=lambda s: s[3] > -0.3, lit=True, points={'name': [0, 1.5, -0.49]}),
+                           leave=lambda s: s[3] > -0.3, lit=True, points={'name': [0, 1.8965, -0.49]}, drawn=True),
     'chesed_loaf_scale': dict(block='loaf_scale', sets=[(0, 1, 0)], title='Loaf Scale',
                               # The weight in the right pan is something put on it; the scale starts empty and level.
                               leave=lambda s: s[4] == 'polished_deepslate' and abs(s[1] - 0.83) < 0.01 and s[8] > 0.15,
@@ -56,7 +58,7 @@ KEEPSAKES = {
     'netzach_potted_helmet': dict(block='potted_helmet', sets=[], title='Potted Helmet',
                                   # The dead sprig isn't part of it: a plant put in grows where it stood.
                                   leave=lambda s: s[4] in ('stripped_spruce_wood', 'stripped_oak_wood'), anchors={'plant': 'dirt'}),
-    'hod_half_globe': dict(block='half_globe', sets=[(0, 1, 0)], title='Half Globe',
+    'hod_half_globe': dict(block='half_globe', sets=[(0, 1, 0)], title='Half Globe', drawn=True,
                            parts={'ball': lambda s: s[2] > 2.1 and s[4] != 'stripped_spruce_wood' and not (s[4] == 'hall_brass' and abs(abs(s[1]) - 0.4) < 0.06)}),
     'yesod_ivory_hare': dict(block='ivory_hare', sets=[], title='Ivory Hare', parts={'hare': lambda s: True}),
     'malkuth_small_throne': dict(block='small_throne', sets=[], title='Small Throne', anchors={'seat': 'red_wool'}),
@@ -332,6 +334,8 @@ def build(find, spec, info):
     block = spec['block']
     _, particle = elements(variants(next((s[4] for s in steps if s[0] == 'loose' and not leave(s)), 'stone'))[0]['model'])
     for lit, groups in made.items():
+        if spec.get('drawn'):
+            continue
         suffix = '_lit' if lit else ''
         write(os.path.join(MOD, 'models', 'block', 'keepsake', block + suffix + '.json'), model_json(groups[''], fit, particle))
         for p in parts:
@@ -341,7 +345,8 @@ def build(find, spec, info):
     whole = model_json([b for g in made[False].values() for b in g], fit, particle)
     whole['display'] = gui(height * k)
     whole['parent'] = 'minecraft:block/block'
-    write(os.path.join(MOD, 'models', 'item', 'keepsake', block + '.json'), whole)
+    if not spec.get('drawn'):
+        write(os.path.join(MOD, 'models', 'item', 'keepsake', block + '.json'), whole)
     write(os.path.join(MOD, 'items', block + '.json'), {'model': {'type': 'minecraft:model', 'model': f'darktorch:item/keepsake/{block}'}})
     if tall:
         write(os.path.join(MOD, 'models', 'block', 'keepsake', block + '_upper.json'), {'textures': {'particle': particle}})
