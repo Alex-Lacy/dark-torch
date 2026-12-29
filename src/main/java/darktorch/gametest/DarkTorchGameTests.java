@@ -990,9 +990,18 @@ public final class DarkTorchGameTests {
         });
     }
 
-    /** Waits, a few ticks at a time, for the sky light at a place under the open sky. After so many tries it goes on without. */
+    /**
+     * Waits for the sky light at a place under the open sky. After so many tries it goes on without. The light engine
+     * works on a thread of its own, and the test server's ticks go by as fast as they can: forty of them were over in
+     * under a second, before it had caught up with a batch of new tests. So each try lets it finish first.
+     */
     private static void whenSkyIsIn(GameTestHelper helper, BlockPos at, int tries, Runnable then) {
-        if (tries <= 0 || helper.getLevel().getBrightness(LightLayer.SKY, at) == 15) then.run();
+        var level = helper.getLevel();
+        var light = level.getChunkSource().getLightEngine();
+        var done = light.waitForPendingTasks(at.getX() >> 4, at.getZ() >> 4);
+        light.tryScheduleUpdate();
+        level.getServer().managedBlock(done::isDone);
+        if (tries <= 0 || level.getBrightness(LightLayer.SKY, at) == 15) then.run();
         else helper.runAfterDelay(2, () -> whenSkyIsIn(helper, at, tries - 1, then));
     }
 
