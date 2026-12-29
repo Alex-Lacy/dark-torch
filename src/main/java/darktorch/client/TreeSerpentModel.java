@@ -125,10 +125,12 @@ public class TreeSerpentModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 22F, 100F));
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(28, 24).addBox(-2.5F, -1.5F, -4F, 5F, 2F, 5F)
-                        .texOffs(92, 24).addBox(-1.5F, -1.5F, -7F, 3F, 2F, 3F)
-                        .texOffs(72, 24).addBox(-2.5F, 0.5F, -4F, 5F, 1F, 5F)
-                        .texOffs(104, 24).addBox(-1.5F, 0.5F, -7F, 3F, 1F, 3F),
+                        .texOffs(0, 32).addBox(-3F, -1.4F, -4F, 6F, 1.8F, 5F)
+                        .texOffs(22, 32).addBox(-2F, -1.2F, -7F, 4F, 1.6F, 3F)
+                        .texOffs(36, 32).addBox(-3F, 0.4F, -4F, 6F, 0.3F, 5F)
+                        .texOffs(58, 32).addBox(-2F, 0.4F, -7F, 4F, 0.3F, 3F)
+                        .texOffs(72, 32).addBox(-3F, 0.7F, -4F, 6F, 0.7F, 5F)
+                        .texOffs(94, 32).addBox(-2F, 0.7F, -7F, 4F, 0.7F, 3F),
                 PartPose.offset(0F, 22F, -4F));
         head.addOrReplaceChild("tongue",
                 CubeListBuilder.create()
