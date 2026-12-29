@@ -147,6 +147,7 @@ final class RelicGameTests {
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
         add(event, env, "gauntlet_gives_back_what_was_set_down", RelicGameTests::gauntletGives);
         add(event, env, "gauntlet_gives_back_once", RelicGameTests::gauntletOnce);
+        add(event, env, "owls_stay_potions_are_water_walls_hold", RelicGameTests::smallFixes);
         add(event, event.registerEnvironment(DarkTorchMod.id("relics_gauntlet_fair")), "gauntlet_turns_shots_back_and_pays_fairly", RelicGameTests::gauntletFair);
         add(event, env, "charge_and_grim_news_are_kept_with_the_world", RelicGameTests::keptWithTheWorld);
         add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
@@ -439,6 +440,24 @@ final class RelicGameTests {
             for (var e : keep.entrySet()) level.setBlock(e.getKey(), e.getValue(), 2 | 16 | 32);
             for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(20))) i.discard();
         }
+    }
+
+    /** Co-review of 29 Dec: a Grey Owl told to stay isn't pulled by the Moon (11); only water puts out a star (12); a piston can't move a Hindering wall (15). */
+    private static void smallFixes(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var owl = helper.spawn(darktorch.abyss.kin.QuietBeasts.GREY_OWL.get(), new BlockPos(1, 1, 1));
+        try {
+            owl.own(p);
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            owl.mobInteract(p, InteractionHand.MAIN_HAND);
+            check(helper, owl.stays() && darktorch.relic.MoonFragment.spared(owl), "an owl told to stay should be spared the pull");
+        } finally {
+            owl.discard();
+        }
+        var water = new net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion(level, p, net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.SPLASH_POTION, net.minecraft.world.item.alchemy.Potions.WATER));
+        var poison = new net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion(level, p, net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.SPLASH_POTION, net.minecraft.world.item.alchemy.Potions.POISON));
+        check(helper, darktorch.fight.Astrologer.water(water) && !darktorch.fight.Astrologer.water(poison), "water puts a star out, poison doesn't");
+        check(helper, Relics.HINDERING_WALL.get().defaultBlockState().getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.IMMOVEABLE, "a piston can't move the wall");
     }
 
     /** A bed comes back as one bed, a slab set on a slab as one slab, and a Charge set down and broken again inside drops as it would anywhere. */

@@ -906,7 +906,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     private void douses(ServerLevel level) {
         if (act() == Act.FOLDS) return;
-        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, AABB.ofSize(home.add(0, 7, 0), 34, 16, 34))) {
+        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, AABB.ofSize(home.add(0, 7, 0), 34, 16, 34), Astrologer::water)) {
             Vec3 at = t.position().add(t.getDeltaMovement());
             for (Star s : stars) if (!s.dark && s != kept && s.way == Way.ROUND && s.shown.position().add(0, 0.4, 0).distanceTo(at) < 1.4) {
                 douses(level, s);

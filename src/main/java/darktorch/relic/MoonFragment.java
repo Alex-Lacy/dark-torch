@@ -45,6 +45,8 @@ public final class MoonFragment {
         if (e instanceof LivingEntity l && (ClarentItem.great(l) || l instanceof darktorch.fight.Fight<?>)) return true;
         if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) return true;
         if (e instanceof TamableAnimal t && t.isOrderedToSit()) return true;
+        // A Grey Owl told to stay, stays, as a sitting pet does.
+        if (e instanceof darktorch.abyss.kin.GreyOwl o && o.stays()) return true;
         if (e instanceof Leashable l && l.isLeashed()) return true;
         return e.isPassenger() || e.isVehicle() || e.isSpectator() || e instanceof Player q && q.getAbilities().instabuild;
     }
