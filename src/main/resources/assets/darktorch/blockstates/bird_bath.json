@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "darktorch:block/keepsake/bird_bath"
+  },
+  "facing=west": {
+   "model": "darktorch:block/keepsake/bird_bath",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "darktorch:block/keepsake/bird_bath",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "darktorch:block/keepsake/bird_bath",
+   "y": 270
+  }
+ }
+}

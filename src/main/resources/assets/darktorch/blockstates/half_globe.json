@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=south,half=lower": {
+   "model": "darktorch:block/keepsake/half_globe"
+  },
+  "facing=south,half=upper": {
+   "model": "darktorch:block/keepsake/half_globe_upper"
+  },
+  "facing=west,half=lower": {
+   "model": "darktorch:block/keepsake/half_globe",
+   "y": 90
+  },
+  "facing=west,half=upper": {
+   "model": "darktorch:block/keepsake/half_globe_upper",
+   "y": 90
+  },
+  "facing=north,half=lower": {
+   "model": "darktorch:block/keepsake/half_globe",
+   "y": 180
+  },
+  "facing=north,half=upper": {
+   "model": "darktorch:block/keepsake/half_globe_upper",
+   "y": 180
+  },
+  "facing=east,half=lower": {
+   "model": "darktorch:block/keepsake/half_globe",
+   "y": 270
+  },
+  "facing=east,half=upper": {
+   "model": "darktorch:block/keepsake/half_globe_upper",
+   "y": 270
+  }
+ }
+}

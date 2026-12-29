@@ -82,6 +82,7 @@ public final class Abyss {
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
+        Keepsakes.load();
         AbyssBlocks.register(modBus);
         Tables.register(modBus);
         modBus.addListener(AbyssNet::payloads);

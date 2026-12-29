@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=south,half=lower": {
+   "model": "darktorch:block/keepsake/hourglass"
+  },
+  "facing=south,half=upper": {
+   "model": "darktorch:block/keepsake/hourglass_upper"
+  },
+  "facing=west,half=lower": {
+   "model": "darktorch:block/keepsake/hourglass",
+   "y": 90
+  },
+  "facing=west,half=upper": {
+   "model": "darktorch:block/keepsake/hourglass_upper",
+   "y": 90
+  },
+  "facing=north,half=lower": {
+   "model": "darktorch:block/keepsake/hourglass",
+   "y": 180
+  },
+  "facing=north,half=upper": {
+   "model": "darktorch:block/keepsake/hourglass_upper",
+   "y": 180
+  },
+  "facing=east,half=lower": {
+   "model": "darktorch:block/keepsake/hourglass",
+   "y": 270
+  },
+  "facing=east,half=upper": {
+   "model": "darktorch:block/keepsake/hourglass_upper",
+   "y": 270
+  }
+ }
+}

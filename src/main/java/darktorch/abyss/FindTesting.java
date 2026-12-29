@@ -39,6 +39,11 @@ public final class FindTesting {
 
     /** Builds one, with its own ground at y, into whatever is there already. Its chunks should be loaded. */
     public static void build(ServerLevel level, BlockPos at, String name, long hash) {
+        build(level, at, name, hash, false);
+    }
+
+    /** The same, as Da'at builds: everything put down only seems to be. */
+    public static void build(ServerLevel level, BlockPos at, String name, long hash, boolean doubting) {
         int find = -1;
         for (int k = 0; k < Finds.ALL.size(); k++) if (Finds.ALL.get(k).name().equals(name)) find = k;
         if (find < 0) throw new IllegalArgumentException("No find called " + name);
@@ -62,6 +67,7 @@ public final class FindTesting {
                     }
                 }
             };
+            b.doubting = doubting;
             long vx = Slabs.virtualX(at.getX()), vz = Slabs.virtualZ(at.getZ());
             AbyssMap.Island i = new AbyssMap.Island(slab, vx + 0.5, at.getY(), vz + 0.5, 16, 9, AbyssMap.Kind.FIND, false, hash);
             FindSites.build(new AbyssSites.Site(b, i, vx, at.getY(), vz, hash, 0), find, true);
