@@ -135,6 +135,12 @@ public final class ChokmahMobs {
 
     /** Now and then one of them has found something to read, and then it wants nothing else. */
     public static class GreyZombie extends Zombie {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         private static final EntityDataAccessor<Boolean> READS = SynchedEntityData.defineId(GreyZombie.class, EntityDataSerializers.BOOLEAN);
         /** How many lines there are on scraps. */
         private static final int SCRAPS = 4;
@@ -372,6 +378,14 @@ public final class ChokmahMobs {
     }
 
     public static class GreySpider extends Spider {
+        /** Nobody rides one. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, group);
+            darktorch.abyss.mob.Riders.spider(this);
+            return out;
+        }
+
         public GreySpider(EntityType<? extends Spider> type, Level level) {
             super(type, level);
         }

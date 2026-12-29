@@ -149,6 +149,12 @@ public final class NetzachMobs {
 
     /** A zombie the hedge has grown through. Slow, and it hurts to hit it with your hand. */
     public static class BrambleHusk extends Zombie {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         public BrambleHusk(EntityType<? extends Zombie> type, Level level) {
             super(type, level);
         }
@@ -188,6 +194,12 @@ public final class NetzachMobs {
 
     /** One that's been eaten right through. There's hardly anything of it, so it's quick, and two blows end it. */
     public static class Hollow extends Zombie {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         public Hollow(EntityType<? extends Zombie> type, Level level) {
             super(type, level);
         }
