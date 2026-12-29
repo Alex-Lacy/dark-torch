@@ -1,0 +1,28 @@
+{
+  "size": 11,
+  "tall": 9,
+  "look": [0, 3, 2],
+  "do": [
+    ["box", -5, 1, -2, -5, 1, 2, "stripped_laurelwood_log[axis=z]"],
+    ["box", 3, 1, -2, 3, 1, 2, "stripped_laurelwood_log[axis=z]"],
+    ["box", -8, 2, -1, 6, 3, 1, "travertine_pillar[axis=x]"],
+    ["box", -8, 4, 0, 6, 4, 0, "travertine_pillar[axis=x]"],
+    ["box", -8, 4, -1, 6, 4, -1, "travertine_brick_stairs[facing=south]"],
+    ["box", -8, 4, 1, 6, 4, 1, "travertine_brick_stairs[facing=north]"],
+    ["box", -9, 1, -2, -8, 4, 2, "travertine"],
+    ["box", -9, 5, -2, -8, 5, 2, "polished_travertine_slab"],
+    ["box", -7, 2, -2, -7, 4, 2, "polished_travertine"],
+    ["box", -9, 1, -3, -9, 5, 3, "travertine_bricks"],
+    ["box", -9, 6, -3, -9, 6, 3, "travertine_brick_slab"],
+    ["box", -8, 1, -2, -8, 1, 2, "polished_travertine"],
+    ["box", 6, 1, -1, 8, 4, 1, "travertine"],
+    ["box", 7, 1, -2, 8, 3, -2, "travertine"],
+    ["col", 0, 2, 1, 3, "overgrown_laurelwood"],
+    ["box", 0, 4, 1, 0, 4, 2, "overgrown_laurelwood[axis=z]"],
+    ["box", 0, 5, -1, 0, 5, 1, "overgrown_laurelwood[axis=z]"],
+    ["box", 1, 4, -2, 1, 5, -1, "overgrown_laurelwood[axis=z]"],
+    ["col", 1, -2, 1, 3, "overgrown_laurelwood"],
+    ["set", -1, 1, 2, "overgrown_laurelwood[axis=x]"],
+    ["set", 0, 1, 3, "laurelwood_slab"]
+  ]
+}

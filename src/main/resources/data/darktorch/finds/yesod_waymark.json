@@ -1,0 +1,18 @@
+{
+  "size": 1,
+  "tall": 4,
+  "look": [0, 2.93, 0],
+  "do": [
+    ["set", 0, 1, 0, "violet_rock"],
+    ["set", 0, 2, 0, "violet_brick_wall"],
+    ["loose", 0, 1.72, 0, "polished_violet_rock", 0, 0, 0, 1.018, 0.118, 1.018],
+    ["loose", -0.2294, 3.0909, 0, "polished_violet_rock", 0, 0, -12.5, 0.54, 0.36, 0.38],
+    ["loose", -0.6453, 3.2848, 0, "polished_violet_rock", 0, 0, -37.5, 0.54, 0.29, 0.34],
+    ["loose", -0.9402, 3.6363, 0, "polished_violet_rock", 0, 0, -62.5, 0.54, 0.22, 0.3],
+    ["loose", -1.071, 3.9278, 0, "polished_violet_rock", 0, 0, -75, 0.24, 0.1, 0.22],
+    ["loose", 0.233, 3.0707, 0, "polished_violet_rock", 0, 0, 7.5, 0.54, 0.36, 0.38],
+    ["loose", 0.6831, 3.1913, 0, "polished_violet_rock", 0, 0, 22.5, 0.54, 0.29, 0.34],
+    ["loose", 1.0866, 3.4243, 0, "polished_violet_rock", 0, 0, 37.5, 0.54, 0.22, 0.3],
+    ["loose", 1.3339, 3.6281, 0, "polished_violet_rock", 0, 0, 45, 0.24, 0.1, 0.22]
+  ]
+}

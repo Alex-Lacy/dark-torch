@@ -95,6 +95,5 @@ final class ChesedFinds {
             k.ring(0, 0, 1.5, 2.5, 1, BRICK).ring(0, 0, 1.5, 2.5, 0, BRICK).disc(0, 0, 1.45, 0, "water").disc(0, 0, 1.45, -1, "water").disc(0, 0, 1.45, -2, "gold_block|mercystone_bricks|mercystone_bricks").col(-2, 0, 2, 4, "mercywood_fence").col(2, 0, 2, 4, "mercywood_fence").box(-3, 5, -1, 3, 5, 1, "mercywood_slab").box(-2, 5, 0, 2, 5, 0, WOOD).col(0, 0, 3, 4, "iron_chain[axis=y]");
         });
         add("chesed_rest", k -> k.rest(LOG, "light_blue_wool"));
-        whole("chesed_fallen_pillar", k -> k.fallen("mercystone_pillar", "chiseled_mercystone"));
     }
 }

@@ -40,6 +40,5 @@ final class BinahFinds {
         });
         whole("binah_well", Wells::shallow);
         add("binah_rest", k -> k.rest(LOG, "black_wool"));
-        whole("binah_fallen_pillar", k -> k.fallen("nightstone_pillar", "chiseled_nightstone"));
     }
 }

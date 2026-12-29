@@ -1,0 +1,26 @@
+{
+  "size": 11,
+  "tall": 9,
+  "look": [5, 1.6, 1.6],
+  "do": [
+    ["box", -6, 1, -1, -4, 1, 1, "polished_crownstone"],
+    ["col", -5, 0, 2, 5, "crownstone_pillar[axis=y]"],
+    ["set", -5, 6, 0, "chiseled_crownstone"],
+    ["set", -6, 6, 0, "crownstone_brick_stairs[facing=east,half=top]"],
+    ["col", -6, 0, 7, 8, "crownstone_pillar[axis=y]"],
+    ["set", -4, 6, 0, "crownstone_brick_stairs[facing=west,half=top]"],
+    ["set", -4, 7, 0, "crownstone_pillar[axis=y]"],
+    ["set", -6, 9, 0, "crownstone_brick_slab"],
+    ["set", -6, 2, 0, "crownstone_brick_stairs[facing=east]"],
+    ["set", -4, 2, 0, "crownstone_brick_stairs[facing=west]"],
+    ["box", -2, 1, 1, 4, 1, 1, "crownstone_pillar[axis=x]"],
+    ["set", -3, 1, 1, "crownstone_brick_slab"],
+    ["set", 5, 1, 1, "chiseled_crownstone"],
+    ["set", 5, 1, 0, "polished_crownstone"],
+    ["box", 6, 1, 0, 8, 1, 0, "crownstone_pillar[axis=x]"],
+    ["set", 5, 1, 2, "polished_crownstone"],
+    ["box", 6, 1, 2, 7, 1, 2, "crownstone_pillar[axis=x]"],
+    ["set", 8, 1, 3, "crownstone_brick_slab"],
+    ["set", -3, 1, 0, "crownstone_slab"]
+  ]
+}

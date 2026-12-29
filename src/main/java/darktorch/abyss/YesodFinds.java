@@ -80,6 +80,5 @@ final class YesodFinds {
 
         // ---- Anywhere ----
         add("yesod_rest", k -> k.rest(LOG, "white_wool"));
-        whole("yesod_fallen_pillar", k -> k.fallen("quartz_pillar", STONE));
     }
 }

@@ -98,6 +98,5 @@ final class ChokmahFinds {
 
         // ---- Anywhere ----
         add("chokmah_rest", k -> k.rest("starwood_log", "blue_wool"));
-        whole("chokmah_fallen_pillar", k -> k.fallen("sagestone_pillar", "chiseled_sagestone"));
     }
 }

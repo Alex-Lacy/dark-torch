@@ -679,6 +679,9 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (level > 0) deep = 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp((d - level) / 6, 0, 1);
             if (clear < 6) deep = Math.min(deep, 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp(clear / 6, 0, 1));
             if (Spots.path(i, x + 0.5, z + 0.5)) deep = Math.min(deep, 0.1 + n * 0.2);
+            // Something small lies on one even layer, the same that's drawn under it, so that it has no plate round it and no pit.
+            double small = Spots.clearOfSmall(i, x + 0.5, z + 0.5);
+            if (small < 4) deep = 0.125 + (deep - 0.125) * Math.clamp((small - 1) / 3, 0, 1);
             return (int) Math.max(0, Math.round(deep * 8));
         }
 

@@ -119,6 +119,5 @@ final class KeterFinds {
 
         // ---- Anywhere ----
         add("keter_rest", k -> k.rest("crownwood_log", "white_wool"));
-        whole("keter_fallen_pillar", k -> k.fallen("crownstone_pillar", HALO));
     }
 }
