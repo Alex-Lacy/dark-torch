@@ -25,7 +25,7 @@ public final class Wedjat {
     private Wedjat() {}
 
     public static final double SEES = 32;
-    static final int DISPUTERS_IN = 12;
+    public static final int DISPUTERS_IN = 4;
     /** On a client, the player whose screen it is; null on a server. Set by the client's setup. */
     public static Supplier<Player> viewer;
     /** Pairs of players who have already heard the chime, by their ids. Forgotten on a restart. */
@@ -60,7 +60,7 @@ public final class Wedjat {
         return p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(SEES), m -> m instanceof Enemy && m.isAlive() && m.distanceToSqr(p) <= SEES * SEES);
     }
 
-    /** The Elder Disputer, beaten, gives it 1 time in 12 while none is held. */
+    /** The Elder Disputer, beaten, gives it 1 time in 4 while none is held. */
     static void drops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getEntity() instanceof darktorch.abyss.mob.Disputer d) || !d.isElder() || !(d.level() instanceof ServerLevel level)) return;
         if (level.getRandom().nextInt(DISPUTERS_IN) != 0 || !RelicRegister.of(level).claim(Relics.WEDJAT.get())) return;

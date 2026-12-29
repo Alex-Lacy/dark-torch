@@ -848,6 +848,7 @@ final class RelicGameTests {
         var was = darktorch.relic.Wedjat.viewer;
         try {
             darktorch.relic.Wedjat.viewer = () -> p;
+            check(helper, ((darktorch.relic.RelicItem) Relics.WEDJAT.get()).grade == darktorch.relic.Grade.YETZIRAH && darktorch.relic.Wedjat.DISPUTERS_IN == 4, "Yetzirah, and an Elder Disputer gives it 1 time in 4 (AL, 26 Dec)");
             check(helper, !darktorch.relic.Wedjat.outlined(z), "without it nothing is outlined");
             wear(helper, p, Relics.WEDJAT.get());
             check(helper, darktorch.relic.Wedjat.outlined(z), "with it the zombie shows through walls");
