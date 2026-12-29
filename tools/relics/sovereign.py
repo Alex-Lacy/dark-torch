@@ -4,7 +4,7 @@ from worn import Worn
 
 GOLD = hexes('2c2020 513825 81592e ae8040 cba45a ffe49b')
 IVORY = hexes('76512f b39a61 d9c58b eee0af')
-STONE = hexes('172f32 26625f 409b8f 8acbc0')
+STONE = hexes('172f32 318277 61b8a5')
 
 
 def brass(s):
@@ -14,10 +14,12 @@ def brass(s):
         return pick(GOLD, 3.6 + stain)
     if s.face == 'bottom':
         return GOLD[1]
-    bevel = 1 if s.y == 0 or s.x == 0 else 0
+    if s.y == 0:
+        return GOLD[4] if stain > -.4 else GOLD[3]
+    bevel = 1 if s.x == 0 else 0
     if s.y == s.h - 1:
         bevel = -1
-    return pick(GOLD[:5], 2.4 + bevel + 1.6 * stain + s.light)
+    return pick(GOLD[:5], 2.65 + bevel + 1.6 * stain + s.light)
 
 
 def fracture(s):
@@ -33,44 +35,45 @@ def tooth(s):
 def turquoise(s):
     if s.face != 'front':
         return GOLD[1]
-    return STONE[int(('3302', '2022', '1201', '1101')[s.y][s.x])]
+    return STONE[int(('202', '102', '110')[s.y][s.x])]
 
 
 crown = Worn('sovereign_of_belial', 207)
-# Broad arc. The two lengths of the front lip leave a bite out of the rim.
-crown.on('head', (-3.8, -11.05, 0),
-         (-5, -2, -11, 10, 4, 3, fracture),
-         (-5, -2, 8, 10, 4, 3, brass),
-         (-5.3, -1.7, -8.5, 3, 3, 17, brass),
-         (-5.4, .6, -11.4, 6, 2, 4, brass),
-         (2.4, .6, -11.4, 3, 2, 4, fracture),
-         (-5.6, .5, -7.8, 3, 2, 16, brass),
-         (-5.4, .6, 7.5, 9, 2, 4, brass),
-         # Tall split-side finial and the shorter corner points.
-         (1.4, -7, -10.8, 3, 6, 3, brass),
-         (1.9, -9.5, -10.4, 2, 3, 2, brass),
-         (-5.2, -5.5, -10.7, 3, 4, 3, brass),
-         (-5.5, -6, -2, 3, 5, 4, brass),
-         (-5.2, -5.8, 8.3, 3, 5, 3, brass),
-         (1, -7, 8.2, 3, 6, 3, brass),
-         (-3, -3, -12.5, 4, 4, 2, turquoise),
-         (-3.5, 1.9, -10.8, 2, 3, 2, tooth),
-         (-.9, 2.1, -10.6, 1, 2, 2, tooth),
-         (1, 1.6, 8.5, 2, 3, 2, tooth),
-         rot=(0, 0, -7), over=(0, -1, 0), sway=.65, beat=.008)
+# Step the corners in from the side rail. The split changes direction
+# where it crosses the projecting lower lip of the front band.
+crown.on('head', (-2.7, -10.85, 0),
+         (-2.65, -2, -10, 6, 3, 3, fracture),
+         (-2.3, .4, -10.4, 7, 2, 3, fracture),
+         (-4, -1.8, -8.5, 3, 4, 4, brass),
+         (-4.7, -1.9, -5, 3, 4, 10, brass),
+         (-4, -1.8, 4.5, 3, 4, 4, brass),
+         (-2.85, -2, 7, 6, 4, 3, brass),
+         # Spires at the fracture, on the side and behind.
+         (.95, -6, -9.8, 3, 5, 2, brass),
+         (1.82, -8.5, -9.6, 2, 3, 1, brass),
+         (-4.5, -5, -1.5, 2, 4, 3, brass),
+         (-4.3, -6.5, -.9, 1, 2, 2, brass),
+         (.7, -5.5, 7.5, 3, 4, 2, brass),
+         (1.7, -7, 7.8, 1, 2, 1, brass),
+         (-3.8, -4.3, -8, 2, 3, 2, brass),
+         (-1.93, -2.3, -11.3, 3, 3, 2, turquoise),
+         (.9, 2, -10.1, 2, 2, 2, tooth),
+         rot=(0, 0, -5), over=(0, -1, 0), sway=.65, beat=.008)
 
-# Lighter arc. Only the stump of the innermost point remains.
-crown.on('head', (4.1, -11.85, 0),
-         (-4, -2, -11, 8, 4, 3, brass),
-         (-4, -2, 8, 8, 4, 3, brass),
-         (1.3, -1.7, -8.5, 3, 3, 17, brass),
-         (-2.9, .5, -11.4, 7, 2, 4, brass),
-         (1.6, .6, -7.8, 3, 2, 16, brass),
-         (-3.5, .5, 7.5, 8, 2, 4, brass),
-         (-3.8, -3.2, -10.7, 2, 2, 2, brass),
-         (1.1, -6.5, -10.8, 3, 5, 3, brass),
-         (1.6, -8, -10.4, 2, 2, 2, brass),
-         (1.5, -4.5, -1, 3, 4, 4, brass),
-         (1.2, -6.5, 8.3, 3, 5, 3, brass),
-         (-2, 1.9, -10.8, 2, 3, 2, tooth),
-         rot=(0, 0, 3), over=(0, -1, 0), sway=.35, beat=.013)
+# The lighter arc has lost its rear finial, leaving a short stump.
+crown.on('head', (2.7, -11.35, 0),
+         (-4.2, -2, -10, 6, 3, 3, brass),
+         (-3, .4, -10.4, 5, 2, 3, brass),
+         (1, -1.8, -8.5, 3, 4, 4, brass),
+         (1.7, -1.9, -5, 3, 4, 10, brass),
+         (1, -1.8, 4.5, 3, 4, 4, brass),
+         (-2.9, -2, 7, 5, 4, 3, brass),
+         (-3.65, -5.1, -9.8, 3, 4, 2, brass),
+         (-3.35, -7.6, -9.6, 2, 3, 1, brass),
+         (2.5, -4.8, -1.5, 2, 4, 3, brass),
+         (3.3, -6.4, -.9, 1, 2, 2, brass),
+         (-2.5, -3.3, 7.5, 2, 2, 2, brass),
+         (1.6, -4, -8, 2, 3, 2, brass),
+         (1.9, -4.7, 5.3, 2, 4, 3, brass),
+         (-1.5, 2, -10.1, 2, 2, 2, tooth),
+         rot=(0, 0, 1), over=(0, -1, 0), sway=.35, beat=.013)
