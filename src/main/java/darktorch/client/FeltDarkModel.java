@@ -225,12 +225,14 @@ public class FeltDarkModel extends EntityModel<LivingEntityRenderState> {
 
         fold_left.addOrReplaceChild("cloth51_r1",
                 CubeListBuilder.create()
-                        .texOffs(54, 0).addBox(-4.0F, -12.0F, -2.0F, 8.0F, 24.0F, 4.0F),
+                        .texOffs(168, 186).addBox(-4.0F, -7.0F, -2.0F, 8.0F, 19.0F, 4.0F)
+                        .texOffs(168, 140).addBox(-1.25F, -12.0F, -1.5F, 5.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(16.0F, -6.0F, -1.4F, -0.2094F, 0.0F, 0.2269F));
 
         fold_left.addOrReplaceChild("cloth50_r1",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-4.5F, -14.5F, -2.0F, 9.0F, 29.0F, 4.0F),
+                        .texOffs(126, 186).addBox(-4.5F, -11.5F, -2.0F, 9.0F, 26.0F, 4.0F)
+                        .texOffs(126, 140).addBox(-4.25F, -14.5F, -1.5F, 6.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(10.0F, -7.0F, -0.4F, -0.2094F, 0.0F, 0.192F));
 
         fold_left.addOrReplaceChild("cloth49_r1",
@@ -259,7 +261,8 @@ public class FeltDarkModel extends EntityModel<LivingEntityRenderState> {
 
         edge_left.addOrReplaceChild("cloth58_r1",
                 CubeListBuilder.create()
-                        .texOffs(208, 44).addBox(-3.0F, -8.0F, -1.5F, 6.0F, 16.0F, 3.0F),
+                        .texOffs(0, 218).addBox(-3.0F, -4.0F, -1.5F, 6.0F, 12.0F, 3.0F)
+                        .texOffs(0, 164).addBox(-2.75F, -8.0F, -1.0F, 4.0F, 7.0F, 2.0F),
                 PartPose.offsetAndRotation(12.0F, 2.0F, -1.0F, -0.2443F, 0.0F, 0.3316F));
 
         edge_left.addOrReplaceChild("cloth57_r1",
@@ -298,12 +301,14 @@ public class FeltDarkModel extends EntityModel<LivingEntityRenderState> {
 
         fold_right.addOrReplaceChild("cloth35_r1",
                 CubeListBuilder.create()
-                        .texOffs(54, 0).addBox(-4.0F, -12.0F, -2.0F, 8.0F, 24.0F, 4.0F),
+                        .texOffs(42, 186).addBox(-4.0F, -6.0F, -2.0F, 8.0F, 18.0F, 4.0F)
+                        .texOffs(42, 140).addBox(-3.75F, -12.0F, -1.5F, 5.0F, 9.0F, 3.0F),
                 PartPose.offsetAndRotation(-16.0F, -5.0F, 1.4F, 0.2094F, 0.0F, -0.2269F));
 
         fold_right.addOrReplaceChild("cloth34_r1",
                 CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-4.5F, -14.5F, -2.0F, 9.0F, 29.0F, 4.0F),
+                        .texOffs(0, 186).addBox(-4.5F, -10.5F, -2.0F, 9.0F, 25.0F, 4.0F)
+                        .texOffs(0, 140).addBox(-1.75F, -14.5F, -1.5F, 6.0F, 7.0F, 3.0F),
                 PartPose.offsetAndRotation(-10.0F, -6.0F, 0.4F, 0.2094F, 0.0F, -0.192F));
 
         fold_right.addOrReplaceChild("cloth33_r1",
@@ -332,7 +337,8 @@ public class FeltDarkModel extends EntityModel<LivingEntityRenderState> {
 
         edge_right.addOrReplaceChild("cloth42_r1",
                 CubeListBuilder.create()
-                        .texOffs(208, 44).addBox(-3.0F, -8.0F, -1.5F, 6.0F, 16.0F, 3.0F),
+                        .texOffs(84, 186).addBox(-3.0F, -3.0F, -1.5F, 6.0F, 11.0F, 3.0F)
+                        .texOffs(84, 140).addBox(-1.25F, -8.0F, -1.0F, 4.0F, 8.0F, 2.0F),
                 PartPose.offsetAndRotation(-12.0F, 0.0F, 1.0F, 0.2443F, 0.0F, -0.3316F));
 
         edge_right.addOrReplaceChild("cloth41_r1",

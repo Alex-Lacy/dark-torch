@@ -49,7 +49,8 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         hem.addOrReplaceChild("cloth7_r1",
                 CubeListBuilder.create()
-                        .texOffs(192, 0).addBox(-2.5F, -9.0F, -2.0F, 5.0F, 18.0F, 4.0F),
+                        .texOffs(42, 186).addBox(-2.5F, -9.0F, -2.0F, 5.0F, 12.0F, 4.0F)
+                        .texOffs(42, 140).addBox(-2.25F, 0.0F, -1.5F, 3.0F, 9.0F, 3.0F),
                 PartPose.offsetAndRotation(2.4252F, -10.0F, -6.5766F, -0.2952F, 2.7776F, 0.0311F));
 
         hem.addOrReplaceChild("cloth6_r1",
@@ -64,7 +65,8 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         hem.addOrReplaceChild("cloth4_r1",
                 CubeListBuilder.create()
-                        .texOffs(148, 0).addBox(-2.5F, -9.5F, -2.0F, 5.0F, 19.0F, 4.0F),
+                        .texOffs(0, 186).addBox(-2.5F, -9.5F, -2.0F, 5.0F, 15.0F, 4.0F)
+                        .texOffs(0, 140).addBox(-0.75F, 2.5F, -1.5F, 3.0F, 7.0F, 3.0F),
                 PartPose.offsetAndRotation(5.4269F, -9.5F, 5.3629F, 0.2407F, 0.6944F, -0.0947F));
 
         hem.addOrReplaceChild("cloth3_r1",
@@ -207,12 +209,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_0 = chest.addOrReplaceChild("flame_0",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(-0.5F, -5.15F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -3.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(-6F, -26F, -4F));
 
         flame_0.addOrReplaceChild("tip65_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(1.5F, -5.65F, -5.0F, 0.0F, 0.0F, -0.3316F));
 
         PartDefinition rib_1 = chest.addOrReplaceChild("rib_1",
@@ -232,12 +233,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_1 = chest.addOrReplaceChild("flame_1",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(-2.5F, -2.85F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(6F, -26F, -4F));
 
         flame_1.addOrReplaceChild("tip70_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-0.5F, -3.35F, -5.0F, 0.0F, 0.0F, 0.3316F));
 
         PartDefinition rib_2 = chest.addOrReplaceChild("rib_2",
@@ -257,12 +257,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_2 = chest.addOrReplaceChild("flame_2",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(-3.5F, -5.15F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -3.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(-6F, -19F, -4F));
 
         flame_2.addOrReplaceChild("tip75_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-1.5F, -5.65F, -5.0F, 0.0F, 0.0F, -0.3316F));
 
         PartDefinition rib_3 = chest.addOrReplaceChild("rib_3",
@@ -282,12 +281,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_3 = chest.addOrReplaceChild("flame_3",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(0.5F, -2.85F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(6F, -19F, -4F));
 
         flame_3.addOrReplaceChild("tip80_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(2.5F, -3.35F, -5.0F, 0.0F, 0.0F, 0.3316F));
 
         PartDefinition rib_4 = chest.addOrReplaceChild("rib_4",
@@ -307,12 +305,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_4 = chest.addOrReplaceChild("flame_4",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(-2.5F, -5.15F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -3.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(-6F, -12F, -4F));
 
         flame_4.addOrReplaceChild("tip85_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-0.5F, -5.65F, -5.0F, 0.0F, 0.0F, -0.3316F));
 
         PartDefinition rib_5 = chest.addOrReplaceChild("rib_5",
@@ -332,12 +329,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_5 = chest.addOrReplaceChild("flame_5",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(-0.5F, -2.85F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(6F, -12F, -4F));
 
         flame_5.addOrReplaceChild("tip90_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(1.5F, -3.35F, -5.0F, 0.0F, 0.0F, 0.3316F));
 
         PartDefinition rib_6 = chest.addOrReplaceChild("rib_6",
@@ -357,12 +353,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_6 = chest.addOrReplaceChild("flame_6",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(0.5F, -5.15F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -3.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(-6F, -5F, -4F));
 
         flame_6.addOrReplaceChild("tip95_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(2.5F, -5.65F, -5.0F, 0.0F, 0.0F, -0.3316F));
 
         PartDefinition rib_7 = chest.addOrReplaceChild("rib_7",
@@ -382,12 +377,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition flame_7 = chest.addOrReplaceChild("flame_7",
                 CubeListBuilder.create()
-                        .texOffs(102, 96).addBox(-3.5F, -2.85F, -6.5F, 3.0F, 4.0F, 3.0F),
+                        .texOffs(102, 96).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(6F, -5F, -4F));
 
         flame_7.addOrReplaceChild("tip100_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 95).addBox(-0.5F, -1.5F, -0.5F, 1.0F, 3.0F, 1.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-1.5F, -3.35F, -5.0F, 0.0F, 0.0F, 0.3316F));
 
         PartDefinition arm_left = chest.addOrReplaceChild("arm_left",
@@ -401,12 +395,14 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         arm_left.addOrReplaceChild("cloth49_r1",
                 CubeListBuilder.create()
-                        .texOffs(192, 0).addBox(-2.5F, -9.0F, -2.0F, 5.0F, 18.0F, 4.0F),
+                        .texOffs(84, 218).addBox(-2.5F, -9.0F, -2.0F, 5.0F, 15.0F, 4.0F)
+                        .texOffs(84, 164).addBox(-2.25F, 3.0F, -1.5F, 3.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(3.0F, 9.0F, -4.0F, 0.1571F, 0.0F, 0.2269F));
 
         arm_left.addOrReplaceChild("cloth48_r1",
                 CubeListBuilder.create()
-                        .texOffs(210, 0).addBox(-2.5F, -9.0F, -4.5F, 5.0F, 18.0F, 9.0F),
+                        .texOffs(42, 218).addBox(-2.5F, -9.0F, -4.5F, 5.0F, 12.0F, 9.0F)
+                        .texOffs(42, 164).addBox(-0.75F, 0.0F, -4.0F, 3.0F, 9.0F, 8.0F),
                 PartPose.offsetAndRotation(5.0F, 6.0F, 1.0F, 0.0F, 0.0F, -0.2094F));
 
         arm_left.addOrReplaceChild("cloth47_r1",
@@ -425,12 +421,14 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         fore_left.addOrReplaceChild("cloth54_r1",
                 CubeListBuilder.create()
-                        .texOffs(238, 21).addBox(-2.5F, -8.0F, -2.0F, 5.0F, 16.0F, 4.0F),
+                        .texOffs(168, 218).addBox(-2.5F, -8.0F, -2.0F, 5.0F, 11.0F, 4.0F)
+                        .texOffs(168, 164).addBox(-2.25F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(-3.0F, 17.0F, -4.0F, -0.1571F, 0.0F, 0.2094F));
 
         fore_left.addOrReplaceChild("cloth53_r1",
                 CubeListBuilder.create()
-                        .texOffs(166, 0).addBox(-2.5F, -9.5F, -4.0F, 5.0F, 19.0F, 8.0F),
+                        .texOffs(126, 218).addBox(-2.5F, -9.5F, -4.0F, 5.0F, 15.0F, 8.0F)
+                        .texOffs(126, 164).addBox(-0.5F, 5.5F, -3.0F, 3.0F, 4.0F, 7.0F),
                 PartPose.offsetAndRotation(4.0F, 13.0F, 2.0F, 0.0F, 0.0F, -0.2269F));
 
         fore_left.addOrReplaceChild("cloth52_r1",
@@ -488,12 +486,14 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         arm_right.addOrReplaceChild("cloth31_r1",
                 CubeListBuilder.create()
-                        .texOffs(192, 0).addBox(-2.5F, -9.0F, -2.0F, 5.0F, 18.0F, 4.0F),
+                        .texOffs(126, 186).addBox(-2.5F, -9.0F, -2.0F, 5.0F, 15.0F, 4.0F)
+                        .texOffs(126, 140).addBox(-2.25F, 3.0F, -1.5F, 3.0F, 6.0F, 3.0F),
                 PartPose.offsetAndRotation(-3.0F, 9.0F, -4.0F, 0.1571F, 0.0F, -0.2269F));
 
         arm_right.addOrReplaceChild("cloth30_r1",
                 CubeListBuilder.create()
-                        .texOffs(210, 0).addBox(-2.5F, -9.0F, -4.5F, 5.0F, 18.0F, 9.0F),
+                        .texOffs(84, 186).addBox(-2.5F, -9.0F, -4.5F, 5.0F, 13.0F, 9.0F)
+                        .texOffs(84, 140).addBox(-0.75F, 1.0F, -4.0F, 3.0F, 8.0F, 8.0F),
                 PartPose.offsetAndRotation(-5.0F, 6.0F, 1.0F, 0.0F, 0.0F, 0.2094F));
 
         arm_right.addOrReplaceChild("cloth29_r1",
@@ -512,12 +512,14 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         fore_right.addOrReplaceChild("cloth36_r1",
                 CubeListBuilder.create()
-                        .texOffs(238, 21).addBox(-2.5F, -8.0F, -2.0F, 5.0F, 16.0F, 4.0F),
+                        .texOffs(0, 218).addBox(-2.5F, -8.0F, -2.0F, 5.0F, 12.0F, 4.0F)
+                        .texOffs(0, 164).addBox(-2.25F, 1.0F, -1.5F, 3.0F, 7.0F, 3.0F),
                 PartPose.offsetAndRotation(3.0F, 17.0F, -4.0F, -0.1571F, 0.0F, -0.2094F));
 
         fore_right.addOrReplaceChild("cloth35_r1",
                 CubeListBuilder.create()
-                        .texOffs(166, 0).addBox(-2.5F, -9.5F, -4.0F, 5.0F, 19.0F, 8.0F),
+                        .texOffs(168, 186).addBox(-2.5F, -9.5F, -4.0F, 5.0F, 14.0F, 8.0F)
+                        .texOffs(168, 140).addBox(-2.5F, 4.5F, -3.0F, 3.0F, 5.0F, 7.0F),
                 PartPose.offsetAndRotation(-4.0F, 13.0F, 2.0F, 0.0F, 0.0F, 0.2269F));
 
         fore_right.addOrReplaceChild("cloth34_r1",
@@ -566,12 +568,11 @@ public class FeltDarkLitModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition drawn = claw_right.addOrReplaceChild("drawn",
                 CubeListBuilder.create()
-                        .texOffs(22, 89).addBox(-2.0F, -6.0F, -2.0F, 4.0F, 6.0F, 4.0F),
+                        .texOffs(22, 89).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.offset(0F, 13F, -1F));
 
         drawn.addOrReplaceChild("tip102_r1",
-                CubeListBuilder.create()
-                        .texOffs(248, 89).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.5F, -7.0F, 0.0F, 0.0F, 0.0F, 0.2793F));
         return LayerDefinition.create(mesh, 256, 256);
     }
