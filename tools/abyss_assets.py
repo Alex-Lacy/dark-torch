@@ -527,7 +527,7 @@ for full in (False, True):
 state('bough_nest', {'variants': {f'full={f}': {'model': f'{NS}block/abyss/bough_nest' + ('_full' if f == 'true' else '')} for f in ('false', 'true')}})
 item('bough_nest', NS + 'block/abyss/bough_nest')
 named('bough_nest')
-drops('bough_nest', {'type': 'minecraft:item', 'name': 'minecraft:honeycomb', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}]})
+drops('bough_nest', {'type': 'minecraft:item', 'name': 'minecraft:honeycomb', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}})
 gem = lambda frm, to: {'from': frm, 'to': to, 'faces': {f: {'texture': '#skin', 'uv': [0, 0, 8, 8]} for f in FACES}}
 hung = cross(texture='#stem')
 for e in hung: e['from'][1], e['to'][1] = 8, 16; [face.update(uv=[0, 0, 16, 8]) for face in e['faces'].values()]
