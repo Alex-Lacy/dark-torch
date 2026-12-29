@@ -2,25 +2,23 @@
  "type": "minecraft:block",
  "pools": [
   {
-   "rolls": 1,
+   "condition": {
+    "type": "minecraft:survives_explosion"
+   },
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:small_throne"
-    }
-   ],
-   "conditions": [
-    {
-     "condition": "minecraft:survives_explosion"
-    },
-    {
-     "condition": "minecraft:block_state_property",
-     "block": "darktorch:small_throne",
-     "properties": {
-      "half": "lower"
+     "name": "darktorch:small_throne",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:small_throne",
+      "state": {
+       "half": "lower"
+      }
      }
     }
-   ]
+   ],
+   "rolls": 1
   }
  ]
 }

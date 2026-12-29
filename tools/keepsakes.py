@@ -390,9 +390,11 @@ def build(find, spec, info):
     print(f'{find}: {block}, scale {k:.3f}, {height * k:.2f} high, {len(made[False][""])} still boxes' + ''.join(f', {p} {len(made[False][p])}' for p in parts))
 
     # It gives itself back, from its lower half only.
-    pool = {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'darktorch:{block}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}
+    # Written as 26.3 writes its own: one condition each, under "condition".
+    item = {'type': 'minecraft:item', 'name': f'darktorch:{block}'}
     if tall:
-        pool['conditions'].append({'condition': 'minecraft:block_state_property', 'block': f'darktorch:{block}', 'properties': {'half': 'lower'}})
+        item['condition'] = {'type': 'minecraft:match_block', 'blocks': f'darktorch:{block}', 'state': {'half': 'lower'}}
+    pool = {'condition': {'type': 'minecraft:survives_explosion'}, 'entries': [item], 'rolls': 1}
     write(os.path.join(ROOT, 'data', 'darktorch', 'loot_table', 'blocks', block + '.json'), {'type': 'minecraft:block', 'pools': [pool]})
     # And the find, broken, gives it.
     write(os.path.join(ROOT, 'data', 'darktorch', 'loot_table', 'finds', find + '.json'),

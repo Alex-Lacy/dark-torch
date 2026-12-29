@@ -2,25 +2,23 @@
  "type": "minecraft:block",
  "pools": [
   {
-   "rolls": 1,
+   "condition": {
+    "type": "minecraft:survives_explosion"
+   },
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:half_globe"
-    }
-   ],
-   "conditions": [
-    {
-     "condition": "minecraft:survives_explosion"
-    },
-    {
-     "condition": "minecraft:block_state_property",
-     "block": "darktorch:half_globe",
-     "properties": {
-      "half": "lower"
+     "name": "darktorch:half_globe",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:half_globe",
+      "state": {
+       "half": "lower"
+      }
      }
     }
-   ]
+   ],
+   "rolls": 1
   }
  ]
 }

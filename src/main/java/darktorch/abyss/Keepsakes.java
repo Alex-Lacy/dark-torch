@@ -333,7 +333,7 @@ public final class Keepsakes {
             if (h == null) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 long now = level.getGameTime();
-                if (now - h.at < TURNS) return InteractionResult.SUCCESS_SERVER;
+                if (h.at != Long.MIN_VALUE && now - h.at < TURNS) return InteractionResult.SUCCESS_SERVER;
                 // What has run down is on top now, and runs back.
                 h.amount = 1 - run(h, now);
                 h.flag = !h.flag;
@@ -543,7 +543,7 @@ public final class Keepsakes {
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             Held h = held(level, state, pos);
             if (h == null) return InteractionResult.PASS;
-            if (!level.isClientSide() && level.getGameTime() - h.at >= HOPS) {
+            if (!level.isClientSide() && (h.at == Long.MIN_VALUE || level.getGameTime() - h.at >= HOPS)) {
                 h.at = level.getGameTime();
                 h.changed();
                 level.playSound(null, pos, SoundEvents.RABBIT_JUMP, SoundSource.BLOCKS, 0.8f, 1.2f);
