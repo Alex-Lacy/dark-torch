@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -93,7 +94,10 @@ public final class OgsMeasure {
             Swollen s = en.getValue();
             if (s.level.getGameTime() < s.until) continue;
             it.remove();
-            if (s.level.getEntity(en.getKey()) instanceof LivingEntity e) {
+            // A player who's gone to another dimension is found by name, not in the level they were struck in.
+            Entity found = s.level.getEntity(en.getKey());
+            if (found == null) found = s.level.getServer().getPlayerList().getPlayer(en.getKey());
+            if (found instanceof LivingEntity e) {
                 var scale = e.getAttribute(Attributes.SCALE);
                 if (scale != null) scale.removeModifier(ID);
                 unslow(e);
