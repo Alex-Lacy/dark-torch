@@ -1756,5 +1756,15 @@
  "item.darktorch.reading_glass.more": "and %s more kinds",
  "item.darktorch.wheel_mite": "Wheel-mite",
  "item.darktorch.wheel_mite.does": "A wheel-mite, curled round your finger. It helps a little.",
- "item.darktorch.wheel_mite.lore": "It is a mite."
+ "item.darktorch.wheel_mite.lore": "It is a mite.",
+ "block.darktorch.hourglass": "Hourglass",
+ "block.darktorch.own_headstone": "Your Own Headstone",
+ "block.darktorch.loaf_scale": "Loaf Scale",
+ "block.darktorch.rams_horn": "Ram's Horn",
+ "block.darktorch.statues_lantern": "Statue's Lantern",
+ "block.darktorch.potted_helmet": "Potted Helmet",
+ "block.darktorch.half_globe": "Half Globe",
+ "block.darktorch.ivory_hare": "Ivory Hare",
+ "block.darktorch.small_throne": "Small Throne",
+ "block.darktorch.bird_bath": "Bird Bath"
 }

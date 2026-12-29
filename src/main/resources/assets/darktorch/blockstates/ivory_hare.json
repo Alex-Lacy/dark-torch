@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "darktorch:block/keepsake/ivory_hare"
+  },
+  "facing=west": {
+   "model": "darktorch:block/keepsake/ivory_hare",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "darktorch:block/keepsake/ivory_hare",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "darktorch:block/keepsake/ivory_hare",
+   "y": 270
+  }
+ }
+}

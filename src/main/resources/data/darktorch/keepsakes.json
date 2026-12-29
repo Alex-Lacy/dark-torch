@@ -1,0 +1,314 @@
+{
+ "chokmah_hourglass": {
+  "block": "hourglass",
+  "title": "Hourglass",
+  "tall": true,
+  "scale": 0.8,
+  "box": [
+   1.6,
+   0,
+   1.6,
+   14.4,
+   32,
+   14.4
+  ],
+  "parts": {
+   "frame": {
+    "low": [
+     1.6,
+     0.0,
+     1.6
+    ],
+    "high": [
+     14.4,
+     32.0,
+     14.4
+    ]
+   },
+   "top": {
+    "low": [
+     4.288,
+     20.928,
+     4.288
+    ],
+    "high": [
+     11.712,
+     25.536,
+     11.712
+    ]
+   },
+   "bottom": {
+    "low": [
+     4.8,
+     6.4,
+     4.8
+    ],
+    "high": [
+     11.2,
+     7.424,
+     11.2
+    ]
+   },
+   "stream": {
+    "low": [
+     7.368,
+     7.471,
+     7.68
+    ],
+    "high": [
+     8.632,
+     20.689,
+     8.32
+    ]
+   }
+  },
+  "takes": [
+   "darktorch:starwood_slab"
+  ],
+  "points": {}
+ },
+ "daat_own_grave": {
+  "block": "own_headstone",
+  "title": "Your Own Headstone",
+  "tall": false,
+  "scale": 0.5926,
+  "box": [
+   0,
+   0,
+   2.88,
+   16,
+   14.22,
+   13.12
+  ],
+  "parts": {},
+  "takes": [
+   "darktorch:doubt_brick_slab",
+   "darktorch:doubt_bricks",
+   "darktorch:doubt_candle"
+  ],
+  "points": {
+   "name": [
+    11.259,
+    4.741,
+    12.456
+   ]
+  }
+ },
+ "chesed_loaf_scale": {
+  "block": "loaf_scale",
+  "title": "Loaf Scale",
+  "tall": false,
+  "scale": 0.4284,
+  "box": [
+   0,
+   0,
+   5.7,
+   16,
+   10.76,
+   10.3
+  ],
+  "parts": {
+   "beam": {
+    "low": [
+     0.734,
+     9.542,
+     7.668
+    ],
+    "high": [
+     15.266,
+     10.201,
+     8.332
+    ]
+   },
+   "left": {
+    "low": [
+     0.0,
+     5.275,
+     5.7
+    ],
+    "high": [
+     4.62,
+     9.765,
+     10.3
+    ]
+   },
+   "right": {
+    "low": [
+     11.38,
+     5.234,
+     5.7
+    ],
+    "high": [
+     16.0,
+     9.724,
+     10.3
+    ]
+   }
+  },
+  "takes": [
+   "darktorch:mercywood_fence"
+  ],
+  "points": {}
+ },
+ "gevurah_ram_horn": {
+  "block": "rams_horn",
+  "title": "Ram's Horn",
+  "tall": false,
+  "scale": 0.8496,
+  "box": [
+   0,
+   0,
+   1.05,
+   16,
+   11.4,
+   14.95
+  ],
+  "parts": {},
+  "takes": [],
+  "points": {}
+ },
+ "tiferet_statues_lantern": {
+  "block": "statues_lantern",
+  "title": "Statue's Lantern",
+  "tall": true,
+  "scale": 0.6557,
+  "box": [
+   1.42,
+   0,
+   0,
+   14.58,
+   25.55,
+   16
+  ],
+  "parts": {},
+  "takes": [
+   "darktorch:bethel_brick_wall"
+  ],
+  "points": {}
+ },
+ "netzach_potted_helmet": {
+  "block": "potted_helmet",
+  "title": "Potted Helmet",
+  "tall": false,
+  "scale": 1.0,
+  "box": [
+   3.77,
+   0,
+   3.77,
+   12.23,
+   7.8,
+   12.23
+  ],
+  "parts": {},
+  "takes": [],
+  "points": {
+   "plant": [
+    8.0,
+    4.84,
+    8.001
+   ]
+  }
+ },
+ "hod_half_globe": {
+  "block": "half_globe",
+  "title": "Half Globe",
+  "tall": true,
+  "scale": 1.0,
+  "box": [
+   0.67,
+   0,
+   2.52,
+   15.33,
+   30.08,
+   13.48
+  ],
+  "parts": {
+   "ball": {
+    "low": [
+     2.52,
+     18.4,
+     2.52
+    ],
+    "high": [
+     13.48,
+     30.08,
+     13.48
+    ]
+   }
+  },
+  "takes": [
+   "darktorch:hallwood_fence"
+  ],
+  "points": {}
+ },
+ "yesod_ivory_hare": {
+  "block": "ivory_hare",
+  "title": "Ivory Hare",
+  "tall": false,
+  "scale": 1.0,
+  "box": [
+   4.07,
+   0,
+   1.6,
+   11.93,
+   15.73,
+   14.4
+  ],
+  "parts": {
+   "hare": {
+    "low": [
+     4.072,
+     0.0,
+     1.604
+    ],
+    "high": [
+     11.928,
+     15.726,
+     14.396
+    ]
+   }
+  },
+  "takes": [],
+  "points": {}
+ },
+ "malkuth_small_throne": {
+  "block": "small_throne",
+  "title": "Small Throne",
+  "tall": true,
+  "scale": 1.0,
+  "box": [
+   0.55,
+   0,
+   2.39,
+   15.45,
+   25.08,
+   13.61
+  ],
+  "parts": {},
+  "takes": [],
+  "points": {
+   "seat": [
+    5.874,
+    7.558,
+    10.963
+   ]
+  }
+ },
+ "paradise_bird_bath": {
+  "block": "bird_bath",
+  "title": "Bird Bath",
+  "tall": false,
+  "scale": 0.7639,
+  "box": [
+   0,
+   0,
+   0,
+   16,
+   13.66,
+   16
+  ],
+  "parts": {},
+  "takes": [],
+  "points": {}
+ }
+}

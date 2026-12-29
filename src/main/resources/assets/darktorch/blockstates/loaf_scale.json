@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "darktorch:block/keepsake/loaf_scale"
+  },
+  "facing=west": {
+   "model": "darktorch:block/keepsake/loaf_scale",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "darktorch:block/keepsake/loaf_scale",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "darktorch:block/keepsake/loaf_scale",
+   "y": 270
+  }
+ }
+}
