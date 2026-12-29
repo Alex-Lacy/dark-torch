@@ -188,13 +188,17 @@ public class BehemothModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(228, 327).addBox(-18F, -5F, -9F, 36F, 8F, 14F)
                         .texOffs(236, 352).addBox(-13F, -9F, -5F, 26F, 5F, 9F),
                 PartPose.offsetAndRotation(0F, -13F, -14F, 0.17453F, 0F, 0F));
-        head.addOrReplaceChild("eye_left",
-                CubeListBuilder.create()
-                        .texOffs(0, 390).addBox(-2.8F, -6.5F, -11.8F, 6F, 7F, 10F),
+        PartDefinition eyeLeft = head.addOrReplaceChild("eye_left",
+                CubeListBuilder.create(),
                 PartPose.offset(16.6F, -6F, -13F));
+        eyeLeft.addOrReplaceChild("gaze_left",
+                CubeListBuilder.create()
+                        .texOffs(0, 434).addBox(-4F, -4F, -4F, 8F, 8F, 10F)
+                        .texOffs(80, 434).addBox(-5F, -4.5F, -5.5F, 10F, 2F, 8F),
+                PartPose.offsetAndRotation(-0.6F, -6F, -9F, 0F, -0.6283F, 0F));
         head.addOrReplaceChild("nose_left",
                 CubeListBuilder.create()
-                        .texOffs(34, 390).addBox(-6F, 2.5F, -9F, 12F, 11F, 11F),
+                        .texOffs(120, 434).addBox(0F, 9F, -9F, 8F, 5F, 7F),
                 PartPose.offsetAndRotation(11F, -10.6F, -36F, 0.13963F, 0.17453F, 0F));
         PartDefinition hornLeft = brow.addOrReplaceChild("horn_left",
                 CubeListBuilder.create(),
@@ -209,13 +213,17 @@ public class BehemothModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(82, 390).addBox(0F, -2F, -6F, 14F, 9F, 3F),
                 PartPose.offsetAndRotation(15F, -9F, -1F, 0F, -0.41888F, 0.48869F));
-        head.addOrReplaceChild("eye_right",
-                CubeListBuilder.create()
-                        .texOffs(300, 390).addBox(-3.2F, -6.5F, -11.8F, 6F, 7F, 10F),
+        PartDefinition eyeRight = head.addOrReplaceChild("eye_right",
+                CubeListBuilder.create(),
                 PartPose.offset(-16.6F, -6F, -13F));
+        eyeRight.addOrReplaceChild("gaze_right",
+                CubeListBuilder.create()
+                        .texOffs(40, 434).addBox(-4F, -4F, -4F, 8F, 8F, 10F)
+                        .texOffs(80, 434).addBox(-5F, -4.5F, -5.5F, 10F, 2F, 8F),
+                PartPose.offsetAndRotation(0.6F, -6F, -9F, 0F, 0.6283F, 0F));
         head.addOrReplaceChild("nose_right",
                 CubeListBuilder.create()
-                        .texOffs(34, 390).addBox(-6F, 2.5F, -9F, 12F, 11F, 11F),
+                        .texOffs(152, 434).addBox(-8F, 9F, -9F, 8F, 5F, 7F),
                 PartPose.offsetAndRotation(-11F, -10.6F, -36F, 0.13963F, -0.17453F, 0F));
         PartDefinition hornRight = brow.addOrReplaceChild("horn_right",
                 CubeListBuilder.create(),
