@@ -18,12 +18,12 @@ final class FindSites {
      * put something by. Those one meets often have it half the time. Their supplies are small.
      */
     static final java.util.Set<String> OFTEN = names("keter: rest quill", "chokmah: rest lit_desk hourglass same_book great_lens chalk waymark axle", "binah: rest well waymark name_wall masons_stone",
-            "chesed: rest wayside_shelter wishing_well waymark cloud_rope", "gevurah: rest waymark blade_rack judges_seat duel_ground quench_trough great_mould ajar_cage",
+            "chesed: rest wayside_shelter wishing_well waymark cloud_rope", "gevurah: rest waymark blade_rack judges_seat duel_ground great_mould ajar_cage",
             "tiferet: rest waymark staff_and_shell bell_tower quarry level_scales no_face", "netzach: rest vineyard triumphal_arch waymark", "yesod: rest waymark",
             "hod: tea_for_two night_cot stopped_broom fallen_shelf last_reader key_on_nail"),
-            SELDOM = names("keter: gouged thorn_ladder sky_well", "chokmah: mended_wheel framing_stone rope_ladder star_bucket broken_ball", "binah: open_grave sunk_boats shroud_loom landing_bell shoes coin_net bottle",
+            SELDOM = names("keter: gouged thorn_ladder sky_well", "chokmah: mended_wheel framing_stone rope_ladder star_bucket", "binah: open_grave sunk_boats shroud_loom landing_bell shoes coin_net bottle",
                     "chesed: tithe_cairn poor_box picnic sled open_tent fishing_hole filled_boots", "gevurah: great_bellows smiths_apron armoury great_forge", "tiferet: covered_well fish_trap buried_gods",
-                    "netzach: boot_row grown_barrow treaders_boots laid_tools broken_cart split_cask tent_pegs", "yesod: drying_net ballast inn_sign barbers_basin open_bed lone_anchor single_boot burned_library",
+                    "netzach: boot_row grown_barrow treaders_boots laid_tools broken_cart split_cask tent_pegs", "yesod: drying_net ballast inn_sign open_bed lone_anchor single_boot burned_library",
                     "malkuth: packs cell bone_cart sweet_well lamp_post eel_traps set_table beacon"),
             /** In Da'at every one of its own has a chest by it. By these it's half the time a real one, and not one time in twelve. */
             REAL = names("daat: desks boat made_bed well");
