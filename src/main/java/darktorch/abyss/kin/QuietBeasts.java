@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -72,10 +73,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jspecify.annotations.Nullable;
 
 /** The Abyss's harmless creatures, each with one thing it does. Only the {@link MoonDog} bites, and only under a full Moon. */
@@ -83,6 +86,11 @@ public final class QuietBeasts {
     private QuietBeasts() {}
 
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
+
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
+    /** When somebody last killed a pale fish, in game time, or -1. */
+    private static final Supplier<AttachmentType<Long>> FISHED = ATTACHMENTS.register("pale_fish_killed", () -> AttachmentType.builder(() -> -1L)
+            .serialize(Codec.LONG.fieldOf("at"), t -> t >= 0).copyOnDeath().build());
 
     /** Chokmah. */
     public static final DeferredHolder<EntityType<?>, EntityType<GreyOwl>> GREY_OWL = type("grey_owl", GreyOwl::new, 0.6f, 1);
@@ -114,6 +122,7 @@ public final class QuietBeasts {
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        ATTACHMENTS.register(modBus);
         modBus.addListener(QuietBeasts::attributes);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BlackDog::follows);
     }
@@ -216,11 +225,29 @@ public final class QuietBeasts {
         }
     }
 
-    private static void fish(ServerLevel level, ServerPlayer player, RandomSource r) {
-        if (level.getEntitiesOfClass(PaleFish.class, round(player)).size() > 4) return;
+    /** How long the water stays empty round somebody who has killed a pale fish. Balance, 29 December: each is a sure membrane, so they mustn't be endless. */
+    public static final int FISHED_OUT = 6000;
+
+    /** Has anybody near there killed one lately? */
+    public static boolean fishedOut(ServerLevel level, Vec3 there) {
+        for (ServerPlayer p : level.players()) {
+            long when = p.getExistingData(FISHED.get()).orElse(-1L), since = level.getGameTime() - when;
+            if (when >= 0 && since >= 0 && since < FISHED_OUT && round(p).contains(there)) return true;
+        }
+        return false;
+    }
+
+    /** When they last killed one. */
+    public static void fished(ServerPlayer player, long when) {
+        player.setData(FISHED, when);
+    }
+
+    /** Brings a school, if there's room for one. Public for tests. */
+    public static void fish(ServerLevel level, ServerPlayer player, RandomSource r) {
+        if (fishedOut(level, player.position()) || level.getEntitiesOfClass(PaleFish.class, round(player)).size() > 4) return;
         for (int tries = 0; tries < 12; tries++) {
             BlockPos at = player.blockPosition().offset(r.nextInt(81) - 40, 10 - r.nextInt(40), r.nextInt(81) - 40);
-            if (!AbyssRules.ready(level, at) || !PaleFish.wet(level, at) || !PaleFish.wet(level, at.below(2)) || player.distanceToSqr(Vec3.atCenterOf(at)) < 100) continue;
+            if (!AbyssRules.ready(level, at) || !PaleFish.wet(level, at) || !PaleFish.wet(level, at.below(2)) || player.distanceToSqr(Vec3.atCenterOf(at)) < 100 || fishedOut(level, Vec3.atCenterOf(at))) continue;
             for (int k = 0, n = 4 + r.nextInt(4); k < n; k++) {
                 BlockPos one = at.offset(r.nextInt(5) - 2, -r.nextInt(2), r.nextInt(5) - 2);
                 if (PaleFish.wet(level, one)) PALE_FISH.get().spawn(level, one, EntitySpawnReason.NATURAL);
@@ -614,6 +641,14 @@ public final class QuietBeasts {
 
         public PaleFish(EntityType<? extends Animal> type, Level level) {
             super(type, level);
+        }
+
+        /** By the same count as its loot goes by. */
+        @Override
+        public void die(DamageSource source) {
+            boolean before = dead;
+            super.die(source);
+            if (!before && dead && lastHurtByPlayerMemoryTime > 0 && getLastHurtByPlayer() instanceof ServerPlayer p) fished(p, level().getGameTime());
         }
 
         static boolean wet(Level level, BlockPos p) {
