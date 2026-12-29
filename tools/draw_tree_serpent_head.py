@@ -28,15 +28,16 @@ def draw():
         box(x, width, depth, 1, 16, 16, 16)
         box(x + 36, width, depth, 1, 88, 147, 118)
 
-    # A single pale lozenge, tapering towards the nose.
-    for y, span in enumerate([0, 2, 4, 2, 0], 32):
+    # A single dull wedge, tapering towards the nose. A lozenge this small reads as a cross.
+    for y, span in enumerate([4, 4, 2, 2, 0], 32):
         if span:
-            skin.paste(grey(224), (8 - span // 2, y, 8 + span // 2, y + 1))
+            skin.paste(grey(138), (8 - span // 2, y, 8 + span // 2, y + 1))
 
-    # Wrap each eye over the corner so it stays visible as the head turns.
+    # Each eye is lit on the side of the head and only catches a little light round the corner, so it doesn't stare.
     for x in (4, 5, 10, 11):
-        skin.putpixel((x, 37), grey(245))
-        glow.putpixel((x, 37), grey(245))
+        lit = x in (4, 11)
+        skin.putpixel((x, 37), grey(235 if lit else 128))
+        glow.putpixel((x, 37), grey(235) if lit else (0, 0, 0, 0))
         skin.putpixel((x, 38), grey(26))
     for x in (25, 28):
         skin.putpixel((x, 35), grey(32))
