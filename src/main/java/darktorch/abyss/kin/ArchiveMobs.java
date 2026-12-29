@@ -192,6 +192,13 @@ public final class ArchiveMobs {
         }
     }
 
+    /** One of the Archive's hostile ones at this spot, as the dark halo calls them, in the shares they usually come in. Returns whether it came. */
+    public static boolean one(ServerLevel level, BlockPos at, RandomSource r) {
+        int k = r.nextInt(4);
+        EntityType<? extends Mob> type = k == 0 ? SHELVER.get() : k == 1 ? INK_SILVERFISH.get() : PAPER_SKELETON.get();
+        return level.noCollision(type.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)) && type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
+    }
+
     private static @Nullable BlockPos somewhere(ServerLevel level, ServerPlayer p, RandomSource r) {
         double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
         return GevurahBeasts.floor(level, BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + 2, p.getZ() + Math.sin(a) * d), 6);

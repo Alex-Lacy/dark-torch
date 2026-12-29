@@ -154,6 +154,12 @@ public final class ChesedMobs {
     // ---- The familiar ones ----
 
     public static class RainZombie extends Zombie implements Charged {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(RainZombie.class, EntityDataSerializers.BOOLEAN);
 
         public RainZombie(EntityType<? extends Zombie> type, Level level) {
@@ -292,6 +298,14 @@ public final class ChesedMobs {
 
     /** Charged, it leaps up to eight blocks along an arc of its own. */
     public static class RainSpider extends Spider implements Charged {
+        /** Nobody rides one. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, group);
+            darktorch.abyss.mob.Riders.spider(this);
+            return out;
+        }
+
         private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(RainSpider.class, EntityDataSerializers.BOOLEAN);
 
         public RainSpider(EntityType<? extends Spider> type, Level level) {
