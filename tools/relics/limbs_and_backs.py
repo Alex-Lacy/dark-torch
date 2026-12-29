@@ -18,44 +18,114 @@ def tag(w, body, at, **more):
     w.paint(n, 0, 'front', 0, 1, ['###.', '##..', '.##.'], {'#': (70, 58, 50)})
 
 
-# The Cestus: hide wound over the knuckles and the wrist, four lead studs.
+# Each corner carries two faces. On iron the overlaps slide apart, keeping
+# the wrap continuous. Alternate the depth like a lapped seam.
+def wrap(w, arm, y, height, mat, depth=.34, drop=0, span=8):
+    centre = -1 if arm == 'right_arm' else 1
+    for x, side in ((-1, 'right'), (1, 'left')):
+        for z, end in ((-1, 'front'), (1, 'back')):
+            r = 2 + depth + (.14 if x == z else 0)
+            def skin(s, faces=(side, end)):
+                return mat(s) if s.face in faces else None
+            w.on(arm, (centre + x*r, y, z*r),
+                 (-span if x > 0 else 0, 0, -span if z > 0 else 0, span, height, span, skin),
+                 over=(x*1.22, drop, z))
+
+
+def bevel(ramp):
+    def shade(s):
+        if s.face == 'top': return ramp[-1]
+        if s.face == 'bottom': return ramp[0]
+        return pick(ramp, len(ramp) - 2 + (s.y == 0) - (s.x >= s.w*.6) - 2*s.y/s.h)
+    return shade
+
+
+def palm(w, arm, mat, drop=.12):
+    x = -1 if arm == 'right_arm' else 1
+    w.on(arm, (x, 10 + drop, 0),
+         (-4, -1, -4, 8, 1, 8, lambda s: mat(s) if s.face == 'bottom' else None),
+         over=(0, 1, 0))
+
+
+# The Cestus. The last turn crosses the first under the lead bosses.
 w = Worn('cestus_of_eryx', 61)
-wound = lambda s: pick(HIDE, 2.2 + s.light - ((s.y + s.round // 5) % 3 == 0) * 1.5 + s.r.uniform(-.4, .4))
-for b, k in ARMS:
-    x0 = -6 if k < 0 else -2
-    w.on(b, (0, 6.4, 0), (x0, 0, -4, 8, 7, 8, wound, {'grow': .4}), *[(x0 + (-.9 if k < 0 else 7.9), 4, -3.5 + 2 * i, 1, 2, 1, iron(hexes('3d434c 5c646e 868f99 b6bec5'), base=2)) for i in range(4)])
+ox = hexes('381911 632f1a 944924 c0733d e5a76b')
+def rawhide(s):
+    return ox[(2, 3, 1, 2, 0, 3, 2, 1)[s.y]]
+lead = bevel(hexes('373239 655c58 908780 bdb6a7 e3dac5'))
+for arm, sign in ARMS:
+    wrap(w, arm, 6.15, 8, rawhide, .25, .85)
+    for i, angle in enumerate((21, -24)):
+        w.on(arm, (sign, 7.67, -2.36 - i*.24), (-4, -1, -.65, 8, 2, 1, bevel(ox)),
+             rot=(0, 0, sign*angle), over=(0, .85, -1))
+    w.on(arm, (sign, 9.39, -2.46), (-4.5, -1, -.5, 9, 2, 1, bevel(ox)), *[
+        (i*2.2 - 4.3, -1.35, -1.45, 2, 2, 2, lead, {'grow': -.14})
+        for i in range(4)], over=(0, .85, -1))
 
-# The Cupped Hand, by what it last held.
-LAST = {'': (None, None), '/water': (hexes('1f6a9c 3fa6cd 9be4ef e8fbff'), .35), '/lava': (hexes('3a120a 8a2408 f07818 ffd060'), .8), '/dark': (hexes('050408 0e0b14 1a1524'), 0), '/bright': (hexes('b8923a e6c45e fff0a8 fffbe4'), .5)}
-for state, (ramp, shine) in LAST.items():
+# The Cupped Hand. A curling waterline and a branching fault in the crust.
+LAST = {'': None, '/water': hexes('113857 166590 269bc2 75d9ed d6ffff'),
+        '/lava': hexes('260f11 57190e b62c0b ff6818 ffd564'),
+        '/dark': hexes('040308 090811 131222 211e32 363148'),
+        '/bright': hexes('997032 cea64e f4d882 fff1b6 fffff1')}
+cracks = ('...#...', '..##..#', '..#..##', '#.####.', '###..#.', '.#...##', '.#....#')
+for state, ramp in LAST.items():
     w = Worn('cupped_hand' + state, 62)
-    def stain(s, ramp=ramp, shine=shine, state=state):
-        if s.face == 'top': return None
+    def stain(s, ramp=ramp, state=state):
+        x, y = s.x % 7, s.y % 7
+        edge = (2, 2, 1, 0, 0, 1, 2)[x]
         if ramp is None:
-            return (170, 196, 206) if s.face in ('left', 'bottom') and (s.y + round(1.2 * math.sin(s.x * .9))) % 4 == 1 else None
-        n = s.noise(s.X, s.Y, s.Z, 3)
-        if s.face != 'bottom' and s.y < 2 + 1.6 * math.sin(s.round * .8 + 1) : return None
+            if (y - edge) % 4 == 1 and (s.face == 'bottom' or y >= 3):
+                return (135, 173, 185) if x < 4 else (98, 139, 159)
+            return None
+        if s.face != 'bottom' and y < edge: return None
         if state == '/lava':
-            c = abs(n) < .16
-            return (pick(ramp, 2.6 + s.r.uniform(-.4, .4)), True) if c else pick(ramp, .4 + n)
-        return (pick(ramp, 1.3 + 1.4 * n), n > .45 and shine > 0)
-    w.on('right_arm', (0, 6.5, 0), (-6, 0, -4, 8, 7, 8, stain, {'grow': .25}))
+            if cracks[y][x] == '#': return (ramp[4 if x + y in (4, 5, 8) else 3], True)
+            return ramp[int(y < 4)]
+        glint = (x in (2, 3) and y == 2) or (x == 1 and y in (3, 4))
+        tone = 4 if glint else 3 if y == edge else 2 if y < 5 else 1
+        if state == '/dark': tone = max(0, tone - 2)
+        return (ramp[tone], True) if state == '/bright' and tone >= 3 else ramp[tone]
+    wrap(w, 'right_arm', 6.65, 7, stain, .16, 1)
+    palm(w, 'right_arm', stain)
 
-# The Divider: a half-glove split down to the wrist, with light in the split; and resting.
+
+# The Divider. Two banks of bone close around a recessed seam.
+BONE = hexes('695444 9d876c caba96 e9dfc3 fff7df')
 for name in ('divider', 'divider/resting'):
-    w, rest = Worn(name, 63), name.endswith('resting')
-    PALE = hexes('8f8d88 b4b2ab d6d4cc f0eee6')
-    def glove(s, rest=rest):
-        if s.face in ('left', 'right', 'bottom') and (s.x if s.face != 'bottom' else s.y) in (3, 4) and (s.y > 0 or s.face == 'bottom'):
-            return flat((60, 58, 62))(s) if rest else ((232, 246, 255), True)
-        return pick(PALE, 2.1 + s.light + .7 * s.noise(s.X, s.Y, s.Z, 3) - (s.y == 0) * 1.2)
-    w.on('right_arm', (0, 6.2, 0), (-6, 0, -4, 8, 6, 8, glove, {'grow': .35}))
+    w = Worn(name, 63)
+    split = hexes('433b39')[0] if name.endswith('resting') else ((157, 234, 255), True)
+    def glove(s, split=split):
+        if s.face == 'bottom' and s.x in (3, 4): return split
+        if s.face == 'front': return BONE[0]
+        return pick(BONE, 3 - (s.y == 0) - (s.y > 4) + (s.x < 2))
+    wrap(w, 'right_arm', 6.65, 7, glove, .22, 1)
+    palm(w, 'right_arm', glove)
+    w.on('right_arm', (-1, 6.4, -2.28),
+         (-.5, .6, -.5, 1, 7, 1, lambda s, c=split: c),
+         (-4.35, 1, -.8, 4, 6, 1, bevel(BONE)),
+         (.35, .2, -1.1, 4, 7, 1, bevel(BONE)),
+         (-4.1, 5.3, -1.35, 1, 2, 1, bevel(BONE)),
+         (1, 5.6, -1.6, 2, 2, 1, bevel(BONE)), over=(0, .9, -1))
 
-# The Second Hand: worn grey gloves, and one that isn't quite where the hand is.
+
+# The Second Hand. Frayed ribbing, doubled knuckles and one displaced contour.
 w = Worn('second_hand', 64)
-WOOL = hexes('4a4b4f 64666b 81848a a0a3a8')
-for b, k in ARMS: w.on(b, (0, 6, 0), (-6 if k < 0 else -2, 0, -4, 8, 8, 8, cloth(WOOL, folds=.5, down=.6), {'grow': .3}))
-w.on('left_arm', (.7, 6.3, -.9), (-2, 0, -4, 8, 8, 8, lambda s: (196, 202, 210) if s.edge and (s.x + s.y) % 2 else None, {'grow': .5}))
+WOOL = hexes('34303a 514e59 767580 999ba6 c4c5ca')
+def knit(s):
+    if s.y < 2: return WOOL[1 + (s.x % 3 == 0)]
+    return pick(WOOL, 3 - (s.y >= 5) - (s.x in (2, 5) and s.y > 4) + (s.y == 2))
+
+for arm, sign in ARMS:
+    wrap(w, arm, 6.15, 8, knit, drop=1)
+    palm(w, arm, knit)
+    w.on(arm, (sign, 8.2, -2.37), *[
+        (2*i - 3.8, .3 if i in (0, 3) else 0, -.8, 2, 3, 1, bevel(WOOL), {'grow': -.12})
+        for i in range(4)], over=(0, .9, -1))
+
+def echo(s):
+    if s.face in ('front', 'left', 'bottom', 'back') and s.edge:
+        return (183, 202, 221) if s.y < 3 else (123, 149, 177)
+w.on('left_arm', (2.15, 5.2, -.95), (-4, 0, -4, 8, 8, 8, echo), over=(.95, .8, -1))
 
 # The Sealed Hand; and when an order waits.
 for name in ('sealed_hand', 'sealed_hand/order'):
@@ -64,26 +134,48 @@ for name in ('sealed_hand', 'sealed_hand/order'):
     w.on('right_arm', (-3.3, 8, 0), (-.5, -2, -2, 1, 4, 4, clay(hexes('5c0d12 8f1a1e c22e2c e05a4c'))))
     if name.endswith('order'): w.on('right_arm', (-1, 10.6, -1), (-2, -1, -3, 4, 1, 5, flat((236, 226, 196), 8)), rot=(20, 14, 0))
 
-# The Alukah, its teeth and its thread of blood.
+# The Alukah. A small iron jaw on a band round the wrist.
 w = Worn('alukah', 66)
-w.on('right_arm', (0, 8.7, 0), (-6, 0, -4, 8, 2, 8, open_ended(iron(hexes('241a1a 3f3030 5d4a48 7f6a66'), base=1.6)), {'grow': .3}))
-w.on('right_arm', (0, 9.6, 0), (-6, 0, -4, 8, 1, 8, lambda s: (222, 210, 190) if s.face not in ('top', 'bottom') and s.x % 2 else None, {'grow': .25}))
-w.on('right_arm', (-1, 9, -2.2), (-.5, 0, 0, 1, 3, .01, lit(flat((200, 20, 28), 20))))
+jaw = bevel(hexes('271e22 48383b 725f5e a99589 d6c8b9'))
+blood = bevel(hexes('450811 780c19 b31b29 eb4140'))
+w.on('right_arm', (-1.35, 7.95, -2.15),
+     (-2, -2, -.7, 4, 1, 1, jaw), (-2, 1, -.9, 4, 1, 1, jaw),
+     (-2.7, -1.4, -1.2, 1, 3, 1, jaw), (1.7, -1.4, -1.2, 1, 3, 1, jaw),
+     (-1.5, -1.3, -1.5, 1, 1, 1, bevel(BONE)),
+     (.5, -1.3, -1.5, 1, 1, 1, bevel(BONE)),
+     (-.5, .35, -1.6, 1, 1, 1, bevel(BONE)),
+     (-.5, 1.75, -.4, 1, 3, 1, blood), over=(0, .85, -1))
+wrap(w, 'right_arm', 7.45, 2, iron(hexes('241a1a 3f3030 5d4a48 7f6a66'), base=1.2), .25)
+palm(w, 'right_arm', lambda s: blood(s) if s.x == 3 + (s.y < 4) and s.y >= 2 else None)
 
-# The Burner: a ring broken at the top, and the ember in the gap.
+# The Burner. Broken ends turned in towards a live coal, on a band.
 w = Worn('burner', 67)
-w.on('right_arm', (0, 8.4, 0), (-6, 0, -4, 8, 3, 8, open_ended(iron(hexes('120d0e 251b1b 3a2b29 55413d'), base=1.4)), {'grow': .4}))
-w.on('right_arm', (-3.35, 9.1, 0), (-.5, -1, -1, 1, 2, 2, lit(flat((255, 84, 30), 40))), beat=.2)
+char = bevel(hexes('120e14 2f2021 583b37 85574a ac7961'))
+w.on('right_arm', (-.8, 8.6, -2.18), (-2, .6, -.8, 4, 1, 1, char),
+     (-2.65, -1.1, -1.1, 1, 2, 1, char), (1.65, -1.1, -1.1, 1, 2, 1, char),
+     over=(0, 0, -1))
+for sign in (-1, 1):
+    w.on('right_arm', (-.8 + sign, 8.2, -2.45), (-.5, -2, -.9, 1, 2, 2, char),
+         rot=(0, 0, -sign*26), over=(0, 0, -1))
+def ember(s):
+    return (hexes('970d10 e62413 ff5120 ffb647')[3 - 2*s.y - s.x] if s.face == 'front' else (201, 29, 13), True)
+w.on('right_arm', (-.8, 7.55, -2.58), (-1, -1, -1, 2, 2, 2, ember),
+     beat=.09, over=(0, 0, -1))
+wrap(w, 'right_arm', 8.2, 2, iron(hexes('120d0e 251b1b 3a2b29 55413d'), base=1.4), .25)
 
-# The Shield of Faith, small on the wrist.
+# The Shield of Faith. A stepped iron bezel, inset enamel and a gold wick.
 w = Worn('shield_of_faith', 68)
-band(w, 'left_arm', 6, 2, open_ended(cloth(LEATHER[:4], folds=.3)), .35)
+wrap(w, 'left_arm', 6.05, 2, bevel(LEATHER))
+steel = bevel(hexes('253343 49596e 728699 aec4d2 e6f3fa'))
 def enamel(s):
-    r = math.hypot(s.x - 3.5, s.y - 3.5)
-    if s.face not in ('left', 'right'): return pick(IRON, 3)
-    return None if r > 4.3 else pick(IRON, 3 + s.r.uniform(-.6, .6)) if r > 3 else pick(LEATHER, 3 + s.r.uniform(-.3, .3))
-w.on('left_arm', (3.3, 6.5, 0), (0, -4, -4, 1, 8, 8, enamel), over=(.6, 0, 0))
-w.paint('p1', 0, 'left', 3, 2, ['.b', 'cb', 'bc', 'a.'], FLAME)
+    if s.face != 'front': return steel(s)
+    return LEATHER[4 if s.x + s.y < 4 else 3]
+disc = w.on('left_arm', (1.45, 6.55, -2.58),
+            (-3.5, -2.5, -.6, 7, 5, 1, steel),
+            (-2.5, -3.5, -.9, 5, 7, 1, steel),
+            (-2.5, -2.5, -1.25, 5, 5, 1, enamel),
+            rot=(0, -10, 0), over=(.25, 0, -1))
+w.paint(disc, 2, 'front', 1, 0, ['..b', '.bc', 'cbc', 'ab.', '.a.'], FLAME)
 
 # The Twin Bands: stone on one, gold on the other; and changed over.
 for name, flip in (('twin_bands', 0), ('twin_bands/changed', 1)):
@@ -91,11 +183,17 @@ for name, flip in (('twin_bands', 0), ('twin_bands/changed', 1)):
     mats = [stone(hexes('55585c 73777c 92969b b2b6ba'), base=1.8), metal(hexes('6b3326 a85a44 dd8c6c ffc0a0'))]
     for i, (b, k) in enumerate(ARMS): band(w, b, 2.6, 5, open_ended(mats[i ^ flip]), .5)
 
-# The Poisoner: one hooked fang.
+# The Poisoner. The root is bound in olive metal. The point turns back in.
 w = Worn('poisoner', 70)
-band(w, 'left_arm', 4.6, 5, open_ended(iron(hexes('10120f 1e221b 2f352a 465040'), base=1.5)), .4)
-w.on('left_arm', (3.4, 6.4, 0), (0, -1, -1, 2, 2, 2, horn(hexes('8a8060 b8ad88 ddd4b0'), ring=9)), (1, 1, -1, 1, 4, 1, horn(hexes('8a8060 b8ad88 ddd4b0'), ring=9)), rot=(0, 0, 14))
-w.on('left_arm', (3.6, 9.2, -.2), (0, 0, -.5, 1, 1, 1, lit(flat((176, 214, 60), 10))), beat=.3)
+adder = hexes('11170e 29351a 51642a 899b42 bbca64')
+wrap(w, 'left_arm', 3.35, 3, bevel(adder), .44)
+w.on('left_arm', (2.65, 3.95, -2.65),
+     (-2, -1, -.8, 4, 2, 2, bevel(adder)),
+     (-1.5, .65, -1.25, 3, 3, 2, bevel(BONE)),
+     (-.8, 3.2, -1, 2, 2, 2, bevel(BONE)),
+     (-1.65, 4.65, -.75, 2, 1, 1, bevel(BONE)),
+     (-2.1, 5.35, -.95, 1, 2, 1, bevel(hexes('50630b 92b217 bbe029 f1f680 ffff98'))),
+     rot=(-13, 0, -17), over=(.9, 0, -1))
 
 # The Sleepwalker: silk three times round, and a bow whose end lifts by itself.
 w = Worn('sleepwalker', 71)
@@ -104,27 +202,62 @@ w.on('left_arm', (0, 6, 0), (-2, 0, -4, 8, 6, 8, lambda s: None if s.face in ('t
 for t in (38, -38): w.on('left_arm', (3.4, 7, 0), (0, -1, 0 if t > 0 else -5, 1, 3, 5, cloth(SILK, folds=.6)), rot=(t, 0, 0), sway=5)
 w.on('left_arm', (3.5, 7.4, 0), (0, 0, -.5, 1, 7, 1, cloth(SILK, folds=.6)), rot=(0, 0, -46), sway=22)
 
-# Dulcinea's Favour: a faded ribbon on the upper arm, its ends out behind whoever runs.
+# Dulcinea's Favour. Pinched loops with two uneven, forked ends.
 w = Worn('dulcineas_favour', 72)
-YELLOW = hexes('8f7430 b99a48 dcc070 f2e0a0')
-band(w, 'right_arm', 2.4, 2, open_ended(cloth(YELLOW, folds=.5, down=.4)), .5)
-w.on('right_arm', (-3.4, 2.9, 1), (-1, -1, -1, 1, 3, 2, cloth(YELLOW, folds=.4)), over=(-.6, 0, 0))
-for i, t in enumerate((14, 34)): w.on('right_arm', (-3.5, 3.4, 1.4), (-.5, 0, -1, 1, 10 - 2 * i, 2, cloth(YELLOW, folds=.8, torn=2)), rot=(t, 0, 4), hem=58, sway=12, over=(-.6, 0, 0))
+YELLOW = hexes('755421 aa8435 d7b654 f1d883 fff1bc')
+wrap(w, 'right_arm', 1.7, 2, bevel(YELLOW))
+knot = (-3.35, 2.25, -2.32)
+lift = (-1.2, 0, -1)
+w.on('right_arm', knot, (-1.6, -1.4, -2, 3, 3, 3, bevel(YELLOW)), over=lift)
+def ribbon(s):
+    if s.face in ('front', 'back') and s.y == s.h-1 and s.x == 1: return None
+    return pick(YELLOW, 3 - (s.x == 2) - (s.y < 2) + (s.y in (3, 4)))
+for sign in (-1, 1):
+    w.on('right_arm', knot, (1 if sign > 0 else -5, -1.5, -1, 4, 3, 2, bevel(YELLOW)),
+         rot=(0, 12*sign, -18*sign), over=lift)
+    w.on('right_arm', knot, (-1.5, 1, -1, 3, 9-sign, 1, ribbon),
+         rot=(23 if sign < 0 else -8, 0, -sign*21), hem=52, sway=9, over=lift)
 
-# The Four Rivers: four cords, the lit one standing proud.
-RIVER = {'earth': hexes('17130f 28211a 3d342a'), 'fire': hexes('5a2010 8f3a1c c05a2e'), 'water': hexes('3a4420 5b6a34 82944e'), 'air': hexes('a08420 d0b03a f0d86a')}
+# The Four Rivers. Diagonal picks cross each cord, reversing on the next.
+RIVER = {'earth': hexes('120f11 261f1c 433930 66564a 958675'),
+         'fire': hexes('501511 872618 bd4520 e47338 ffab63'),
+         'water': hexes('293214 4b5e21 798b30 a9bc50 d1de80'),
+         'air': hexes('785116 b08221 dfb53e f6d765 fff0a5')}
 for on in ('', *RIVER):
     w = Worn('four_rivers' + ('/' + on if on else ''), 73)
-    for i, (k, ramp) in enumerate(RIVER.items()):
-        mat = (lambda ramp: lambda s: None if s.face in ('top', 'bottom') else pick(ramp, 1 + ((s.round + i) % 3 == 0) * .9 + s.r.uniform(-.3, .3)))(ramp)
-        bright = tuple(min(255, int(c * 1.25 + 40)) for c in ramp[2])
-        band(w, 'left_arm', 5 + i, 2, open_ended(lit(flat(bright, 14)) if k == on else mat), .75 if k == on else .35)
+    for i, (key, ramp) in enumerate(RIVER.items()):
+        active = key == on
+        def braid(s, ramp=ramp, active=active, step=1 if i % 2 else -1):
+            n = (s.x + step*s.y) % 4
+            tone = (1, 3, 2, 1)[n] - s.y
+            return (pick(ramp, tone + 2), True) if active else ramp[tone]
+        wrap(w, 'left_arm', 4.65 + i*1.12, 2, braid, .83 if active else .32, span=9)
+    for i, ramp in enumerate(RIVER.values()):
+        w.on('left_arm', (3.62, 6.65, -.2), (-.5, 0, i-2, 2, 4+i%2, 1, bevel(ramp), {'grow': -.1}),
+             rot=(i*13-20, 0, -16), sway=6, over=(1.22, 0, 0))
 
-# The Void Sling, the Pearl Sling, and the Backblast on the forearm.
+# The Void Sling. Swept limbs, a short stock and two inward-facing claws.
 w = Worn('void_sling', 74)
-band(w, 'left_arm', 5, 4, open_ended(iron(IRON, base=1)), .4)
-w.on('left_arm', (3.5, 6.4, 0), (0, -1, -4, 1, 2, 7, iron(IRON, base=1.4)), (0, -2, -7, 1, 1, 4, iron(IRON)), (0, 1, -7, 1, 1, 4, iron(IRON)), (.2, -1, -6, 2, 2, 2, lit(flat((150, 70, 220), 40))), over=(.6, 0, 0))
-for t in (24, -24): w.on('left_arm', (3.7, 6.4, -1), (0, 0 if t > 0 else -7, -.5, 1, 7, 1, iron(IRON, base=2)), rot=(t, 0, 0), over=(.6, 0, 0))
+black = bevel(hexes('0c0e19 1b2231 324055 526881 91abbe'))
+wrap(w, 'left_arm', 5.2, 3, black, .36)
+stock = (3.55, 6.05, -.65)
+mount = (1.22, 0, -.5)
+w.on('left_arm', stock, (-.6, -1, -4, 2, 2, 9, black),
+     (-1, -1.5, -1.5, 3, 3, 3, black), over=mount)
+for sign in (-1, 1):
+    w.on('left_arm', stock, (-.4, 0 if sign > 0 else -6, -1, 2, 6, 2, black),
+         rot=(-sign*32, 0, 0), over=mount)
+    w.on('left_arm', stock, (-.65, sign*5-1, -5.8, 2, 2, 3, steel),
+         (.25, sign*2-1, -6.5, 2, 2, 4, black), over=mount)
+    w.on('left_arm', (4.34, 6.05 + sign*2.5, -3.1),
+         (-.5, -6 if sign > 0 else 0, -.5, 1, 6, 1, black),
+         rot=(-sign*26, 0, 0), over=mount)
+def pearl(s):
+    ramp = hexes('301049 542080 8938b6 c079ed f2d7ff')
+    tone = 4 - s.x - s.y if s.face in ('front', 'left') else 2 if s.face == 'top' else 0
+    return (pick(ramp, tone), True) if tone >= 3 else pick(ramp, tone)
+w.on('left_arm', stock, (.5, -1.5, -6.2, 3, 3, 3, pearl), over=mount)
+
 w = Worn('pearl_sling', 75)
 WOOD = hexes('3a2616 5b3f25 7f5b37 a37c50')
 band(w, 'left_arm', 5, 4, open_ended(cloth(HIDE, folds=.4)), .4)
@@ -237,8 +370,14 @@ for i in range(9):
     for f in ('back', 'front'): w.paint(n, 1, f, 0, 0, ['....', '.##.', '####', '.##.'] if i % 2 else ['.##.', '####', '.##.', '....'], {'#': (24, 8, 10)})
 
 w = Worn('araphel', 87)
-VOID = flat((7, 6, 11), 2)
-for i in range(16): w.on('body', (0, 1, 4), (-4.5, -21, -.5, 9, 4, 1, VOID), (-4.5, -21.6, -.4, 9, 1, .8, lit(flat((190, 196, 216), 16)) if i in (14, 15, 0, 13) else flat((58, 60, 74), 6)), rot=(0, 0, 22.5 * i))
+night = hexes('050510 0c0d1b 232839 606982 99a8c2 d7e3f3')
+for i in range(16):
+    def rim(s, i=i):
+        if s.face == 'top' or (s.face in ('front', 'back') and s.y == 0):
+            return (night[5 if i in (0, 13, 14, 15) else 4 if i in (1, 2, 7, 8, 12) else 3], True)
+        return night[1 if s.y == 1 else 0]
+    w.on('body', (0, 1.45, 4 + .14*(i % 2)), (-4.5, -21, -1, 9, 5, 2, rim),
+         rot=(0, 0, 22.5*i))
 
 w = Worn('dispersion', 88)
 CROW = hexes('07090c 10161a 1a2726 2a443c 48705e')
