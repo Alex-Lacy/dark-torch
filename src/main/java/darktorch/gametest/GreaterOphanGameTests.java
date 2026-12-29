@@ -52,6 +52,7 @@ final class GreaterOphanGameTests {
         if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("greater_ophan"));
         add(event, env, "nests_are_chosen", 100, GreaterOphanGameTests::chosen);
+        add(event, env, "lift_wheels_gone_are_forgotten", 100, GreaterOphanGameTests::liftsForgotten);
         add(event, env, "warded_until_unwatched", 1200, GreaterOphanGameTests::warded);
         add(event, env, "eyes_shut_by_arrow_and_gaze", 1200, GreaterOphanGameTests::arrowsAndGaze);
         add(event, env, "a_quarter_a_spell", 1600, GreaterOphanGameTests::quarter);
@@ -66,6 +67,27 @@ final class GreaterOphanGameTests {
         String id = "greater_ophan_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), maxTicks, 0, true, Rotation.NONE, false, 1, 1, false, 0), id, body));
+    }
+
+    /** A Lift Ophan that's gone, or was killed long enough ago, isn't kept in memory (co-review 20). */
+    private static void liftsForgotten(GameTestHelper helper) {
+        var level = helper.getLevel();
+        long now = level.getGameTime();
+        darktorch.abyss.mob.LiftOphans.sweep(now);
+        int before = darktorch.abyss.mob.LiftOphans.remembered();
+        var gone = darktorch.abyss.mob.ChokmahMobs.LIFT_OPHAN.get().spawn(level, helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1)), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+        var killed = darktorch.abyss.mob.ChokmahMobs.LIFT_OPHAN.get().spawn(level, helper.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+        check(helper, gone != null && killed != null, "both should spawn");
+        darktorch.abyss.mob.LiftOphans.hung(gone);
+        darktorch.abyss.mob.LiftOphans.hung(killed);
+        gone.discard();
+        killed.setHealth(0);
+        darktorch.abyss.mob.LiftOphans.sweep(now);
+        check(helper, darktorch.abyss.mob.LiftOphans.remembered() == before + 1, "only the killed one's place is kept, for a while: " + darktorch.abyss.mob.LiftOphans.remembered());
+        darktorch.abyss.mob.LiftOphans.sweep(now + darktorch.abyss.mob.LiftOphans.EMPTY);
+        check(helper, darktorch.abyss.mob.LiftOphans.remembered() <= before, "and then forgotten too");
+        killed.discard();
+        helper.succeed();
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {

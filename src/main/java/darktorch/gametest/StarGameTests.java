@@ -36,7 +36,66 @@ final class StarGameTests {
         add(event, env, "knows_a_block_a_piston_moved", StarGameTests::pushed);
         add(event, env, "knows_a_block_that_fell", StarGameTests::fell);
         add(event, env, "spares_nobody_for_a_name", StarGameTests::named);
+        // These put stars of their own in a map, and a giant's fire reaches a long way, so they're on their own.
+        Holder<TestEnvironmentDefinition<?>> alone = event.registerEnvironment(DarkTorchMod.id("stars_alone"));
+        add(event, alone, "a_new_block_isnt_held_against_a_gone_giant", StarGameTests::goneGiant);
+        add(event, alone, "a_star_far_above_still_burns", StarGameTests::farAbove);
     }
+
+    /** A star of a test's own, at a real place, as far through its life as asked at a time. */
+    private static darktorch.abyss.AbyssMap.Star star(darktorch.abyss.AbyssMap map, Vec3 real, double age, long time) {
+        long off = Math.floorMod((long) age - time - map.starSet, (long) darktorch.abyss.StarLife.LIFE);
+        int c = darktorch.abyss.AbyssMap.CHOKMAH;
+        return new darktorch.abyss.AbyssMap.Star(c, real.x - darktorch.abyss.Slabs.realX(c, 0), real.y, real.z - darktorch.abyss.Slabs.realZ(c, 0), 3, off << 17);
+    }
+
+    private static void only(darktorch.abyss.AbyssMap map, Vec3 real, darktorch.abyss.AbyssMap.Star... these) {
+        int c = darktorch.abyss.AbyssMap.CHOKMAH;
+        double x = real.x - darktorch.abyss.Slabs.realX(c, 0), z = real.z - darktorch.abyss.Slabs.realZ(c, 0);
+        map.onlyStars(x - 1200, z - 1200, x + 1200, z + 1200, java.util.List.of(these));
+    }
+
+    private static final double COLLAPSED = darktorch.abyss.StarLife.Stage.COLLAPSE.start() + 190;
+
+    /** A block put down just after a giant has collapsed isn't burned for it, though what was there before is held against all it did (co-review 18). */
+    private static void goneGiant(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var map = new darktorch.abyss.AbyssMap(1);
+        long now = level.getGameTime();
+        BlockPos old = helper.absolutePos(new BlockPos(1, 1, 1)), fresh = helper.absolutePos(new BlockPos(1, 2, 1));
+        // The giant was 30 blocks below the new one, too far from the old one 32 above that, and has been gone 190 ticks.
+        var s = star(map, Vec3.atCenterOf(fresh).add(0, -30, 0), COLLAPSED, now);
+        only(map, Vec3.atCenterOf(fresh), s);
+        level.setBlock(old.above(50), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        StarRules.count(level, map, old.above(50), now - 400);
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.OAK_PLANKS);
+        StarRules.count(level, map, fresh, now);
+        StarRules.lookAt(level, map, fresh, s.y(), now + 20);
+        check(helper, level.getBlockState(fresh).is(Blocks.OAK_PLANKS), "the new block came after the giant and should stand");
+        check(helper, level.getBlockState(old.above(50)).is(Blocks.OAK_PLANKS), "and the old one was out of its reach");
+        check(helper, StarRules.counted(level, old.above(50)) && StarRules.counted(level, fresh), "both are still counted");
+        level.setBlock(old.above(50), Blocks.AIR.defaultBlockState(), 3);
+        helper.succeed();
+    }
+
+    /** A star far above the one asking still burns what it reached in the same chunk (co-review 19). */
+    private static void farAbove(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var map = new darktorch.abyss.AbyssMap(1);
+        long now = level.getGameTime();
+        BlockPos b = helper.absolutePos(new BlockPos(1, 1, 1));
+        Vec3 at = Vec3.atCenterOf(b);
+        // The one asking is at rest 530 below; the giant 30 to one side of the block was a giant in the last 400 ticks.
+        var below = star(map, at.add(0, -530, 0), 1000, now);
+        var giant = star(map, at.add(30, 0, 0), COLLAPSED, now);
+        only(map, at, below, giant);
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.OAK_PLANKS);
+        StarRules.count(level, map, b, now - 400);
+        StarRules.lookAt(level, map, b, below.y(), now);
+        check(helper, level.getBlockState(b).isAir() && !StarRules.counted(level, b), "the giant should have burned it");
+        helper.succeed();
+    }
+
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
         String id = "star_" + name;

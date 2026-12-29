@@ -807,6 +807,19 @@ public final class AbyssMap {
         return out;
     }
 
+    /** For the tests: these stars and no others over a stretch of (virtual) ground, until {@link #forgetStars}. */
+    public void onlyStars(double x0, double z0, double x1, double z1, List<Star> these) {
+        for (long ix = (long) Math.floor(x0 / STAR_CELL); ix <= (long) Math.floor(x1 / STAR_CELL); ix++)
+            for (long iz = (long) Math.floor(z0 / STAR_CELL); iz <= (long) Math.floor(z1 / STAR_CELL); iz++) {
+                long x = ix, z = iz;
+                stars.put(ix << 32 ^ (iz & 0xffffffffL), these.stream().filter(s -> (long) Math.floor(s.x / STAR_CELL) == x && (long) Math.floor(s.z / STAR_CELL) == z).toList());
+            }
+    }
+
+    public void forgetStars() {
+        stars.clear();
+    }
+
     private List<Star> starColumn(long ix, long iz) {
         long key = ix << 32 ^ (iz & 0xffffffffL);
         List<Star> known = stars.get(key);
