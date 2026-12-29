@@ -147,6 +147,7 @@ final class RelicGameTests {
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
         add(event, env, "gauntlet_gives_back_what_was_set_down", RelicGameTests::gauntletGives);
         add(event, env, "gauntlet_gives_back_once", RelicGameTests::gauntletOnce);
+        add(event, event.registerEnvironment(DarkTorchMod.id("relics_gauntlet_fair")), "gauntlet_turns_shots_back_and_pays_fairly", RelicGameTests::gauntletFair);
         add(event, env, "charge_and_grim_news_are_kept_with_the_world", RelicGameTests::keptWithTheWorld);
         add(event, env, "charge_waits_for_the_living_and_is_owed_from_the_void", RelicGameTests::chargeWaits);
         add(event, env, "stars_give_back_tridents_and_holes_go_to_the_void", RelicGameTests::starsAndHoles);
@@ -372,6 +373,74 @@ final class RelicGameTests {
         int got = 0;
         for (int k = 0; k < 4000; k++) if (darktorch.fight.Chance.wins(p, "test", 4)) got++;
         check(helper, got > 1000 && got < 1400, "about one in four, a little more for the luck: " + got);
+    }
+
+    private static int has(ServerPlayer p, Item w) {
+        int n = p.getInventory().countItem(w);
+        for (var i : p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(16), i -> i.getItem().is(w))) n += i.getItem().getCount();
+        return n;
+    }
+
+    private static void put(ServerPlayer p, ItemStack w, BlockPos on) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, w);
+        p.gameMode.useItemOn(p, p.level(), w, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), net.minecraft.core.Direction.UP, on, false));
+    }
+
+    /** In a duel: a trident thrown inside isn't destroyed, a drop inside stays inside, a block set where one was mined is given back, and torches on set-down blocks come back once each. (Co-review of 29 Dec, 2, 5, 7 and 8.) */
+    private static void gauntletFair(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        p.getInventory().clearContent();
+        for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(20))) i.discard();
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> keep = new java.util.LinkedHashMap<>();
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 0; y <= 2; y++) {
+            BlockPos at = helper.absolutePos(new BlockPos(x, y, z));
+            keep.put(at, level.getBlockState(at));
+            level.setBlock(at, (y == 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+        }
+        BlockPos gold = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlock(gold, Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(0, 1, 2));
+        var duel = darktorch.relic.GauntletItem.challenge(p, z);
+        List<Entity> made = new java.util.ArrayList<>(List.of(z));
+        try {
+            var t = new net.minecraft.world.entity.projectile.arrow.ThrownTrident(level, p, new ItemStack(net.minecraft.world.item.Items.TRIDENT));
+            t.setNoGravity(true);
+            level.addFreshEntity(t);
+            var paper = new net.minecraft.world.entity.item.ItemEntity(level, p.getX() + 1, p.getY(), p.getZ(), new ItemStack(net.minecraft.world.item.Items.PAPER));
+            level.addFreshEntity(paper);
+            made.add(t);
+            made.add(paper);
+            darktorch.relic.GauntletItem.step();
+            check(helper, !t.isRemoved(), "a trident thrown inside isn't destroyed");
+            check(helper, paper.position().distanceTo(p.position()) < 2, "a drop inside stays inside: " + paper.position().distanceTo(p.position()));
+            t.discard();
+            paper.discard();
+            // Mine the gold, set your own there: yours comes back.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            p.gameMode.destroyBlock(gold);
+            put(p, new ItemStack(net.minecraft.world.item.Items.GOLD_BLOCK), gold.below());
+            check(helper, level.getBlockState(gold).is(Blocks.GOLD_BLOCK) && has(p, net.minecraft.world.item.Items.GOLD_BLOCK) == 0, "their own gold stands where the old was");
+            // Torches on blocks set down.
+            int n = 0;
+            for (int x = -3; x <= 3; x++) for (int k = -3; k <= -1; k++) {
+                BlockPos g = helper.absolutePos(new BlockPos(x, 0, k));
+                put(p, new ItemStack(net.minecraft.world.item.Items.IRON_BLOCK), g);
+                put(p, new ItemStack(net.minecraft.world.item.Items.TORCH), g.above());
+                if (level.getBlockState(g.above(2)).is(Blocks.TORCH)) n++;
+            }
+            p.getInventory().clearContent();
+            darktorch.relic.GauntletItem.end(duel);
+            check(helper, n > 10, "torches should have gone up: " + n);
+            check(helper, has(p, net.minecraft.world.item.Items.GOLD_BLOCK) == 1 && level.getBlockState(gold).is(Blocks.GOLD_BLOCK), "their gold given back and the old put back: " + has(p, net.minecraft.world.item.Items.GOLD_BLOCK));
+            check(helper, has(p, net.minecraft.world.item.Items.TORCH) == n && has(p, net.minecraft.world.item.Items.IRON_BLOCK) == n, "each torch and block once: " + n + " set, " + has(p, net.minecraft.world.item.Items.TORCH) + " torches, " + has(p, net.minecraft.world.item.Items.IRON_BLOCK) + " iron back");
+        } finally {
+            if (duel.on()) darktorch.relic.GauntletItem.end(duel);
+            made.forEach(Entity::discard);
+            for (var e : keep.entrySet()) level.setBlock(e.getKey(), e.getValue(), 2 | 16 | 32);
+            for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(20))) i.discard();
+        }
     }
 
     /** A bed comes back as one bed, a slab set on a slab as one slab, and a Charge set down and broken again inside drops as it would anywhere. */
