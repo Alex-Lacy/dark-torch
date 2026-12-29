@@ -7,63 +7,6 @@ RAG = hexes('17181d 23252c 32353e 454953 5b606b 747a85')
 SACK = hexes('2f2820 473c2f 625340 7e6c54 9b886d')
 CRUST = hexes('5a3a1c 87592b b4803f d8aa66')
 
-# ==== The moon-dog ====
-SILVER = hexes('2c3344 46506a 6a7690 94a0b6 bfc9d8 e4eaf2')
-HALO = [(150, 180, 230), (206, 226, 252), (246, 250, 255)]
-d = Sculpt('MoonDog', 'yesod/moon_dog', seed=223, note='Bold when the Moon is full.')
-SOFT = hexes('5b6478 6a748a 7a859b 8a96ab 9ba7bb adb8ca c0cad9 d3dbe6')
-SLATE = hexes('2f374a 39435a 45506a 53607b 65728d')
-PALE = hexes('a3aec0 b8c2d1 ccd4df dfe5ec')
-hide = fur(SOFT, base=3.6, shag=0.7)
-stocking = fur(SLATE, base=2.2, shag=0.4)
-light = fur(PALE, base=1.7, shag=0.4)
-coat = lambda p: light(p) if p.face == 'bottom' or (p.face in ('left', 'right') and p.h > 5 and p.y >= p.h - 2) else hide(p)
-saddle = lambda p: stocking(p) if p.face == 'top' or p.y == 0 else hide(p)
-fore = lambda p: stocking(p) if p.y > 4 or p.y == 4 and p.x % 2 else hide(p)
-d.part('body', None, (0, 24, 0))
-d.part('trunk', 'body', (0, -15, 0), (-3, -4, -8, 6, 9, 8, coat), (-2.5, -4, 0, 5, 6, 9, coat), (-2, -5, -7, 4, 2, 15, saddle))
-d.part('neck', 'trunk', (0, -2, -7), (-2, -6, -2, 4, 8, 4, coat), rot=(30, 0, 0))
-d.part('head', 'neck', (0, -5, -0.5), (-2.5, -3, -3, 5, 5, 5, coat), (-1.5, -1, -8, 3, 2, 5, light), (-1, -1.4, -8.4, 2, 1.4, 1, flat((20, 22, 34))), rot=(-30, 0, 0))
-d.part('jaw', 'head', (0, 1, -3), (-1, 0, -4.6, 2, 1, 5, light))
-d.paint('head', 0, 'front', 0, 1, ['Yk.kY'], {'Y': HALO[2], 'k': SLATE[0]}, 'Y')
-# The ring, of hairs that stand out all round, brightest at two places.
-N = 12
-for i in range(N):
-    a = 360 * i / N
-    hot = i in (3, 9)
-    d.part(f'ray_{i}', 'neck', (0, -3, 1), (-1.5, -9 - (i % 2), 0, 3, 7 + (i % 2), 1, lambda p, hot=hot: None if p.y == 0 and p.x != 1 else ((HALO[1 if hot else 0]), hot or p.y < 2) if p.y < 3 else PALE[2 if hot else 1] if p.y < 5 else SOFT[4]), rot=(6, 0, a))
-for q, k in sides:
-    d.part(f'ear_{q}', 'head', (1.8 * k, -2.6, 0.5), (-1, -5, -0.5, 2, 5, 1, lambda p: (150, 112, 128) if p.face == 'front' and p.y > 1 and p.x == (0 if k > 0 else 1) else stocking(p)), rot=(-8, 0, 12 * k))
-    for end, z in (('front', -6), ('back', 7)):
-        n = f'{end}_{q}'
-        d.part(f'leg_{n}', 'trunk', (2 * k, 2, z), (-1.5, -2, -1.5 if end == 'front' else -2, 3, 8, 3 if end == 'front' else 4, fore))
-        d.part(f'shin_{n}', f'leg_{n}', (0, 6, 0), (-1, 0, -1, 2, 7, 2, stocking), (-1.5, 6, -2, 3, 1, 3, stocking))
-d.part('tail', 'trunk', (0, -3, 9), (-1, 0, -1, 2, 7, 2, hide), rot=(40, 0, 0))
-d.part('tail_tip', 'tail', (0, 6, 0), (-1.5, 0, -1.5, 3, 7, 3, fur(PALE, shag=0.6, ragged=3)), rot=(20, 0, 0))
-ruff = lambda s_: {f'ray_{i}': {'s': (1, s_, 1)} for i in range(N)}
-
-
-def lope(t, a=30):
-    out = {}
-    for n, f in (('front_left', 0), ('back_right', 0.05), ('front_right', 0.5), ('back_left', 0.55)):
-        q = 6.283 * (t + f)
-        out |= {f'leg_{n}': (a * math.sin(q), 0, 0), f'shin_{n}': ((40 if 'front' in n else 30) * max(0, math.cos(q)), 0, 0)}
-    return out
-
-
-d.move('IDLE', 4, [(0, ruff(1)), (0.8, {'ear_left': (0, 30, 0), 'head': (0, 20, 0)}), (1.6, {'ear_right': (0, -30, 0), 'head': (0, 24, 12)}), (2.0, {**ruff(0.92), 'tail': (0, 0, 12)}), (2.6, {'head': (0, -22, 0), 'ear_left': (0, 0, 0)}), (3.2, {'tail': (0, 0, -12)}), (4, {**ruff(1), 'head': (0, 0, 0), 'ear_right': (0, 0, 0), 'tail': (0, 0, 0)})], loop=True)
-d.move('MOVE', 0.8, [(0.8 * i / 8, {**lope(i / 8), 'trunk': {'p': (0, 0.6 * math.sin(math.pi * i / 2), 0)}, 'tail': (0, 0, 8 * math.sin(math.pi * i / 4))}) for i in range(9)], loop=True)
-gather = {'leg_front_left': (40, 0, 0), 'leg_front_right': (34, 0, 0), 'leg_back_left': (-44, 0, 0), 'leg_back_right': (-38, 0, 0), 'shin_front_left': (10, 0, 0), 'shin_front_right': (10, 0, 0), 'body': {'p': (0, 0, 0), 'r': (4, 0, 0)}, 'neck': (24, 0, 0), 'tail': (30, 0, 0)}
-reach = {'leg_front_left': (-62, 0, 0), 'leg_front_right': (-54, 0, 0), 'leg_back_left': (56, 0, 0), 'leg_back_right': (50, 0, 0), 'shin_front_left': (0, 0, 0), 'shin_front_right': (0, 0, 0), 'body': {'p': (0, 4, 0), 'r': (-5, 0, 0)}, 'neck': (40, 0, 0), 'tail': (50, 0, 0)}
-d.move('RUN', 0.5, [(0, gather), (0.22, reach), (0.36, {**reach, 'body': {'p': (0, 1.4, 0), 'r': (3, 0, 0)}}), (0.5, gather)], loop=True)
-d.move('HOWL', 3, [(0, ruff(1)), (0.5, {'neck': (20, 0, 0), 'head': (10, 0, 0), **ruff(0.7)}), (1.0, {'neck': (-34, 0, 0), 'head': (-52, 0, 0), 'jaw': (24, 0, 0), **ruff(1.35), 'trunk': (-6, 0, 0)}), (1.5, {'head': (-56, 6, 0), 'jaw': (20, 0, 0), **ruff(1.25)}), (2.0, {'head': (-52, -6, 0), 'jaw': (26, 0, 0), **ruff(1.4)}), (2.5, {'jaw': (0, 0, 0), 'head': (-20, 0, 0)}), (3, ruff(1))])
-d.move('BITE', 0.8, [(0.18, {'body': {'p': (0, -2, 3), 'r': (8, 0, 0)}, 'neck': (-14, 0, 0), 'jaw': (10, 0, 0)}), (0.27, {'body': {'p': (0, 4, -4), 'r': (-14, 0, 0)}, 'jaw': (40, 0, 0), 'neck': (24, 0, 0), 'leg_front_left': (-50, 0, 0), 'leg_front_right': (-50, 0, 0), 'leg_back_left': (40, 0, 0), 'leg_back_right': (40, 0, 0)}), (0.34, {'jaw': (0, 0, 0), 'neck': (36, 0, 0), 'head': (10, 0, 0)}), (0.55, {'body': {'p': (0, 0, -1), 'r': (4, 0, 0)}, 'leg_front_left': (0, 0, 0), 'leg_front_right': (0, 0, 0), 'leg_back_left': (0, 0, 0), 'leg_back_right': (0, 0, 0)})])
-low = {'body': {'p': (0, -3, 0)}, 'trunk': (10, 0, 0), 'leg_front_left': (-44, 0, 0), 'leg_front_right': (-40, 0, 0), 'shin_front_left': (50, 0, 0), 'shin_front_right': (50, 0, 0), 'leg_back_left': (-24, 0, 0), 'leg_back_right': (-24, 0, 0), 'shin_back_left': (30, 0, 0), 'shin_back_right': (30, 0, 0), 'neck': (30, 0, 0), 'ear_left': (-60, 0, 0), 'ear_right': (-60, 0, 0), 'tail': (-30, 0, 0), 'tail_tip': (-40, 0, 0)}
-d.move('COWER', 3, [(0, {**low, **ruff(0.45), 'head': (-10, 0, 0)}), (0.7, {'body': {'p': (0, -3, -1.5)}, 'head': (-20, 10, 0)}), (1.0, {'body': {'p': (0, -3.4, 0.6)}, 'head': (4, -8, 0)}), (2.0, {'head': (-16, 0, 0), 'body': {'p': (0, -3, 0)}}), (3, {**low, **ruff(0.45), 'head': (-10, 0, 0)})], loop=True)
-sit = {'trunk': {'r': (-36, 0, 0), 'p': (0, -5, 1)}, 'neck': (28, 0, 0), 'leg_front_left': (36, 0, 0), 'leg_front_right': (36, 0, 0), 'leg_back_left': (-44, 0, 0), 'leg_back_right': (-44, 0, 0), 'tail': (66, 0, 0)}
-d.move('SIT', 5, [(0, {**sit, **ruff(1)}), (1, {'head': (0, 0, 18), 'ear_left': (0, 0, 20)}), (2.2, {'head': (0, 14, 16)}), (2.6, {'tail': (66, 0, 26)}), (2.9, {'tail': (66, 0, -26)}), (3.2, {'tail': (66, 0, 20), 'head': (0, -12, 0)}), (5, {**sit, **ruff(1), 'head': (0, 0, 0), 'ear_left': (0, 0, 0)})], loop=True)
-d.move('DEATH', 1.2, [(0, ruff(1)), (0.35, {**low, 'head': (0, 0, 0)}), (0.8, {'body': {'p': (0, -5, 0), 'r': (0, 0, 60)}, **ruff(0.4)}), (1.2, {'body': {'p': (0, 0, 0), 'r': (0, 0, 88)}, 'neck': (70, 0, 0), 'head': (30, 0, 0), 'leg_front_left': (-60, 0, 0), 'leg_front_right': (-60, 0, 0), 'leg_back_left': (-70, 0, 0), 'leg_back_right': (-70, 0, 0), 'shin_back_left': (90, 0, 0), 'shin_back_right': (90, 0, 0), 'shin_front_left': (90, 0, 0), 'shin_front_right': (90, 0, 0), 'tail': (-70, 0, 0), **ruff(0.2)})], ends=True)
-
 # ==== The enchanter: nothing on him matches, and nothing on him was his ====
 MOSS = hexes('2b3326 414c36 5a684a 798a62')
 BARK = hexes('2a211b 41342a 5b4a3b 78644f')
@@ -154,5 +97,5 @@ t.move('LAND', 0.5, [(0, {**flap(52)}), (0.12, flap(-30)), (0.24, flap(44)), (0.
 t.move('CLING', 2.4, [(0, drape), (0.5, {'wing_left': (0, -14, 9), 'wing_right': (0, 14, -9), 'feeler_left': (20, 0, 0)}), (0.7, drape), (1.5, {'feeler_right': (20, 0, 0), 'trunk': (0, 10, 0)}), (2.0, {'trunk': (0, -8, 0)}), (2.4, {**drape, 'trunk': (0, 0, 0), 'feeler_left': (0, 0, 0), 'feeler_right': (0, 0, 0)})], loop=True)
 t.move('DEATH', 0.8, [(0, flap(40)), (0.2, {'wing_left': (0, 0, 60), 'wing_right': (0, 0, 10), 'trunk': (0, 40, 60)}), (0.5, {'trunk': {'r': (0, 60, 176), 'p': (0, -2, 0)}, **flap(10)}), (0.8, {'trunk': {'r': (0, 60, 180), 'p': (0, -2.6, 0)}, **flap(-8)})], ends=True)
 
-d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
-MADE = [d, e, t]
+e.settle(stick=('DEATH',))
+MADE = [e, t]
