@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/behemoth.py. Change that, not this.
+// Base from tools/sculpt.py. Preserve the hand-edited head when regenerating.
 package darktorch.client;
 
 import net.minecraft.client.model.EntityModel;
@@ -179,77 +179,88 @@ public class BehemothModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition head = neck.addOrReplaceChild("head",
                 CubeListBuilder.create()
                         .texOffs(0, 142).addBox(-16F, -14F, -20F, 32F, 24F, 22F)
-                        .texOffs(82, 188).addBox(-20F, -8F, -40F, 40F, 16F, 24F)
-                        .texOffs(312, 299).addBox(-17F, -11F, -38F, 34F, 4F, 22F)
-                        .texOffs(124, 267).addBox(-19.5F, 7F, -41F, 39F, 4F, 27F),
+                        .texOffs(212, 390).addBox(-12F, -9F, -33F, 24F, 20F, 17F)
+                        .texOffs(82, 188).addBox(-19F, -4F, -41F, 38F, 14F, 17F)
+                        .texOffs(124, 267).addBox(-20F, 5F, -43F, 40F, 6F, 18F),
                 PartPose.offsetAndRotation(0F, 0F, -16F, -0.24435F, 0F, 0F));
         PartDefinition brow = head.addOrReplaceChild("brow",
                 CubeListBuilder.create()
-                        .texOffs(228, 327).addBox(-18F, -5F, -8F, 36F, 8F, 14F)
-                        .texOffs(236, 352).addBox(-13F, -9F, -4F, 26F, 5F, 9F),
+                        .texOffs(228, 327).addBox(-18F, -5F, -9F, 36F, 8F, 14F)
+                        .texOffs(236, 352).addBox(-13F, -9F, -5F, 26F, 5F, 9F),
                 PartPose.offsetAndRotation(0F, -13F, -14F, 0.17453F, 0F, 0F));
         head.addOrReplaceChild("eye_left",
                 CubeListBuilder.create()
-                        .texOffs(498, 188).addBox(-1F, -2F, -2.5F, 2F, 4F, 5F),
+                        .texOffs(0, 390).addBox(-2.8F, -6.5F, -11.8F, 6F, 7F, 10F),
                 PartPose.offset(16.6F, -6F, -13F));
         head.addOrReplaceChild("nose_left",
                 CubeListBuilder.create()
-                        .texOffs(398, 352).addBox(-4F, -3F, -3F, 8F, 5F, 7F),
+                        .texOffs(34, 390).addBox(-6F, 2.5F, -9F, 12F, 11F, 11F),
                 PartPose.offsetAndRotation(11F, -10.6F, -36F, 0.13963F, 0.17453F, 0F));
         PartDefinition hornLeft = brow.addOrReplaceChild("horn_left",
-                CubeListBuilder.create()
-                        .texOffs(192, 352).addBox(0F, -4F, -4F, 14F, 8F, 8F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(16F, -1F, 0F, 0F, 0.24435F, 0.31416F));
         PartDefinition hornBLeft = hornLeft.addOrReplaceChild("horn_b_left",
-                CubeListBuilder.create()
-                        .texOffs(428, 352).addBox(0F, -3F, -3F, 14F, 6F, 6F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(12F, 0F, 0F, 0F, 0.90757F, 0.17453F));
         hornBLeft.addOrReplaceChild("horn_c_left",
-                CubeListBuilder.create()
-                        .texOffs(84, 373).addBox(0F, -2F, -2F, 11F, 4F, 4F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(12.6F, 0F, 0F, 0F, 0.59341F, -0.48869F));
         head.addOrReplaceChild("ear_left",
                 CubeListBuilder.create()
-                        .texOffs(24, 373).addBox(0F, -3F, -1F, 13F, 8F, 2F),
+                        .texOffs(82, 390).addBox(0F, -2F, -6F, 14F, 9F, 3F),
                 PartPose.offsetAndRotation(15F, -9F, -1F, 0F, -0.41888F, 0.48869F));
         head.addOrReplaceChild("eye_right",
                 CubeListBuilder.create()
-                        .texOffs(498, 352).addBox(-1F, -2F, -2.5F, 2F, 4F, 5F),
+                        .texOffs(300, 390).addBox(-3.2F, -6.5F, -11.8F, 6F, 7F, 10F),
                 PartPose.offset(-16.6F, -6F, -13F));
         head.addOrReplaceChild("nose_right",
                 CubeListBuilder.create()
-                        .texOffs(468, 352).addBox(-4F, -3F, -3F, 8F, 5F, 7F),
+                        .texOffs(34, 390).addBox(-6F, 2.5F, -9F, 12F, 11F, 11F),
                 PartPose.offsetAndRotation(-11F, -10.6F, -36F, 0.13963F, -0.17453F, 0F));
         PartDefinition hornRight = brow.addOrReplaceChild("horn_right",
-                CubeListBuilder.create()
-                        .texOffs(192, 352).addBox(-14F, -4F, -4F, 14F, 8F, 8F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-16F, -1F, 0F, 0F, -0.24435F, -0.31416F));
         PartDefinition hornBRight = hornRight.addOrReplaceChild("horn_b_right",
-                CubeListBuilder.create()
-                        .texOffs(428, 352).addBox(-14F, -3F, -3F, 14F, 6F, 6F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-12F, 0F, 0F, 0F, -0.90757F, -0.17453F));
         hornBRight.addOrReplaceChild("horn_c_right",
-                CubeListBuilder.create()
-                        .texOffs(84, 373).addBox(-11F, -2F, -2F, 11F, 4F, 4F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-12.6F, 0F, 0F, 0F, -0.59341F, 0.48869F));
         head.addOrReplaceChild("ear_right",
                 CubeListBuilder.create()
-                        .texOffs(54, 373).addBox(-13F, -3F, -1F, 13F, 8F, 2F),
+                        .texOffs(82, 390).addBox(-14F, -2F, -6F, 14F, 9F, 3F),
                 PartPose.offsetAndRotation(-15F, -9F, -1F, 0F, 0.41888F, -0.48869F));
         head.addOrReplaceChild("gum",
                 CubeListBuilder.create()
-                        .texOffs(124, 229).addBox(-17F, 0F, -18F, 34F, 6F, 30F),
+                        .texOffs(124, 229).addBox(-17F, 1F, -21F, 34F, 5F, 30F),
                 PartPose.offset(0F, 8F, -20F));
         PartDefinition jaw = head.addOrReplaceChild("jaw",
                 CubeListBuilder.create()
-                        .texOffs(296, 82).addBox(-18F, 0F, -37F, 36F, 9F, 38F)
-                        .texOffs(0, 229).addBox(-15F, -5F, -34F, 30F, 6F, 32F)
-                        .texOffs(346, 267).addBox(-12F, 8F, -30F, 24F, 4F, 26F),
+                        .texOffs(296, 82).addBox(-16F, 3F, -38F, 32F, 8F, 38F)
+                        .texOffs(0, 229).addBox(-18F, 4F, -40F, 36F, 5F, 16F)
+                        .texOffs(346, 267).addBox(-12F, 1F, -34F, 24F, 4F, 26F)
+                        .texOffs(336, 390).addBox(-17.5F, -7F, -19F, 35F, 15F, 20F),
                 PartPose.offset(0F, 9F, -2F));
         jaw.addOrReplaceChild("beard",
                 CubeListBuilder.create()
                         .texOffs(80, 327).addBox(-14F, 0F, -4F, 28F, 16F, 8F),
                 PartPose.offset(0F, 9F, -26F));
+        PartDefinition tine_left = brow.addOrReplaceChild("tine_left",
+                CubeListBuilder.create()
+                        .texOffs(118, 390).addBox(-2F, -4F, -4F, 16F, 8F, 8F),
+                PartPose.offsetAndRotation(15F, -1F, 0F, 0F, -0.2094F, -0.2269F));
+        PartDefinition point_left = tine_left.addOrReplaceChild("point_left",
+                CubeListBuilder.create()
+                        .texOffs(168, 390).addBox(-2F, -3F, -3F, 14F, 6F, 6F),
+                PartPose.offsetAndRotation(12F, 0F, 0F, 0F, 0F, -0.8029F));
+        PartDefinition tine_right = brow.addOrReplaceChild("tine_right",
+                CubeListBuilder.create()
+                        .texOffs(118, 390).addBox(-14F, -4F, -4F, 16F, 8F, 8F),
+                PartPose.offsetAndRotation(-15F, -1F, 0F, 0F, 0.2094F, 0.2269F));
+        PartDefinition point_right = tine_right.addOrReplaceChild("point_right",
+                CubeListBuilder.create()
+                        .texOffs(168, 390).addBox(-12F, -3F, -3F, 14F, 6F, 6F),
+                PartPose.offsetAndRotation(-12F, 0F, 0F, 0F, 0F, 0.8029F));
         PartDefinition tail0 = hips.addOrReplaceChild("tail_0",
                 CubeListBuilder.create()
                         .texOffs(108, 142).addBox(-10F, -10F, -2F, 20F, 20F, 26F),
