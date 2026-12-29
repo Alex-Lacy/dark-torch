@@ -1992,7 +1992,7 @@
   "gui": {
    "rotation": [
     30,
-    225,
+    45,
     0
    ],
    "translation": [
@@ -2026,7 +2026,7 @@
   "fixed": {
    "rotation": [
     0,
-    0,
+    180,
     0
    ],
    "translation": [
@@ -2077,7 +2077,7 @@
   "firstperson_lefthand": {
    "rotation": [
     0,
-    225,
+    45,
     0
    ],
    "translation": [
