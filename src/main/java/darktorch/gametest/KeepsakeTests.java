@@ -53,7 +53,7 @@ final class KeepsakeTests {
         add(event, "each_gives_itself_back_with_what_it_holds", 100, KeepsakeTests::back);
         add(event, "the_pot_takes_a_flower_and_not_a_stone", 100, KeepsakeTests::pot);
         add(event, "the_scale_tips_to_the_heavier_pan", 100, KeepsakeTests::scale);
-        add(event, "the_horn_waits_seven_seconds", 100, KeepsakeTests::horn);
+        add(event, "the_horn_waits_seven_seconds", 200, KeepsakeTests::horn);
         add(event, "lights_go_on_and_off", 100, KeepsakeTests::lights);
         add(event, "the_throne_seats_one_and_lets_go", 100, KeepsakeTests::throne);
         add(event, "the_hourglass_globe_and_hare_move", 100, KeepsakeTests::moving);
@@ -260,7 +260,8 @@ final class KeepsakeTests {
         BlockPos at = new BlockPos(X, Y, Z);
         DarkTorchGameTests.awake(level, at.offset(-24, 0, -24), at.offset(24, 0, 24));
         AABB box = clear(level, at);
-        long hash = FindTesting.hash(FindBreaks.HEADSTONE, false, 70_000_000L);
+        // A find's id comes from its hash alone, and one id breaks only once a run: keep these clear of the other tests' starting points.
+        long hash = FindTesting.hash(FindBreaks.HEADSTONE, false, 73_000_000L);
         FindTesting.build(level, at, FindBreaks.HEADSTONE, hash, true);
         List<FindPart> parts = level.getEntitiesOfClass(FindPart.class, box);
         check(helper, !parts.isEmpty(), "its stone has parts");
@@ -292,7 +293,7 @@ final class KeepsakeTests {
         BlockPos at = new BlockPos(X + 96, Y, Z);
         DarkTorchGameTests.awake(level, at.offset(-24, 0, -24), at.offset(24, 0, 24));
         AABB box = clear(level, at);
-        long hash = FindTesting.hash("chokmah_hourglass", false, 80_000_000L);
+        long hash = FindTesting.hash("chokmah_hourglass", false, 83_000_000L);
         FindTesting.build(level, at, "chokmah_hourglass", hash);
         Block slab = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(DarkTorchMod.id("starwood_slab"));
         int slabs = count(level, at, slab);
