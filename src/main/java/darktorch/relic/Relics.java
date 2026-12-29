@@ -123,6 +123,8 @@ public final class Relics {
     public static final DeferredItem<CaughtStarItem> CAUGHT_STAR = item("caught_star", CaughtStarItem::new, p -> p.stacksTo(1).fireResistant().component(CHARGES, CaughtStarItem.MOST));
     public static final DeferredItem<AstrolabeItem> MAZZAROTH_ASTROLABE = item("mazzaroth_astrolabe", AstrolabeItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> MOURNERS_VEIL = relic("mourners_veil", Grade.ASSIAH, false);
+    /** Two stones stacked, with somebody inside: from the stacked stones of Binah and below, while none is out ({@link HidingPlace#gift}). */
+    public static final DeferredItem<RelicItem> HIDING_PLACE = relic("hiding_place", Grade.YETZIRAH, true);
     public static final DeferredItem<HourglassItem> SATURNS_HOURGLASS = item("saturns_hourglass", HourglassItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> MOTHERS_TEAR = relic("mothers_tear", Grade.YETZIRAH, true);
     public static final DeferredItem<RelicItem> HEART_SCARAB = relic("heart_scarab", Grade.ASSIAH, false);

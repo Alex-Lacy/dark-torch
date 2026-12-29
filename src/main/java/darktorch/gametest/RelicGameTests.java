@@ -121,6 +121,7 @@ final class RelicGameTests {
         add(event, env, "greaves_halve_knockback", RelicGameTests::greaves);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
+        add(event, env, "hiding_place_comes_once_while_none_is_out", RelicGameTests::hidingPlaceGift);
         add(event, env, "caught_star_burns_all_but_its_holder", RelicGameTests::star);
         add(event, env, "caught_star_drinks_lava", RelicGameTests::lava);
         add(event, env, "hourglass_slows", RelicGameTests::hourglass);
@@ -2420,6 +2421,17 @@ final class RelicGameTests {
         p.setRemainingFireTicks(100);
         ticks(p, 10);
         check(helper, p.getRemainingFireTicks() == 90, "it should take an extra tick of fire each tick, left " + p.getRemainingFireTicks());
+    }
+
+    static void hidingPlaceGift(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var register = darktorch.relic.RelicRegister.of(level);
+        register.lost(Relics.HIDING_PLACE.get());
+        check(helper, darktorch.relic.HidingPlace.gift(level).is(Relics.HIDING_PLACE.get()), "the first stones opened should give it");
+        check(helper, darktorch.relic.HidingPlace.gift(level).isEmpty(), "and the next nothing, while it's out");
+        register.lost(Relics.HIDING_PLACE.get());
+        check(helper, !darktorch.relic.HidingPlace.gift(level).isEmpty(), "and it comes again once it's lost");
+        register.lost(Relics.HIDING_PLACE.get());
     }
 
     static void tear(GameTestHelper helper, ServerPlayer p) {
