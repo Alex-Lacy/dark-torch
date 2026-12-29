@@ -190,11 +190,36 @@ for name in ('sun_disc', 'sun_disc/spent'):
 # The Kindler's Light: a coal in a loose cage; and cold.
 for name in ('kindlers_light', 'kindlers_light/cold'):
     w, cold = Worn(name, 10), name.endswith('cold')
-    necklace(w, GOLD[1:4] if not cold else hexes('4a3a26 6b5538 8a7048'), 6)
-    cage = hexes('4a3418 7c5722 b27f2e d8a94a') if not cold else hexes('33291c 4c3e2a 66553a 7d6a4a')
-    coal = lit(flat((255, 150, 46), 40)) if not cold else flat((84, 80, 80), 14)
-    w.on('body', (0, 3.4, -2.9), (-1.5, 1.5, -1.5, 3, 3, 3, coal), over=OVER, beat=0 if cold else .16)
-    w.on('body', (0, 3.4, -2.9), (-1.5, 0, -1.5, 3, 1, 3, metal(cage)), (-2.5, 1, -2.5, 1, 4, 1, metal(cage)), (1.5, 1, -2.5, 1, 4, 1, metal(cage)), (-2.5, 1, 1, 1, 4, 1, metal(cage)), (1.5, 1, 1, 1, 4, 1, metal(cage)), (-1.5, 5, -1.5, 3, 1, 3, metal(cage)), over=OVER, sway=4)
+    short_chain(w, hexes('49351e 665137 88714d a28e67') if cold else GOLD, 3.35)
+    cage = hexes('30251c 483726 655239 837054') if cold else hexes('522b10 7d4719 a86c25 d09743')
+    bars = rounded(cage)
+    coal = hexes('353338 4b494d 626064 79777a 979598 c5c3bf') if cold else hexes('9e260c c7370c e64a09 ff6812 ff9024 ffc355')
+
+    def ember(s, ramp=coal, cold=cold):
+        if s.face == 'front':
+            level = int(('3321', '3221', '2210', '2110', '1100')[s.y][s.x])
+        else:
+            level = 3 if s.face == 'top' else 0 if s.face == 'bottom' else 2 if s.y < 2 else 1
+        return ramp[level], not cold
+
+    # A single fresh break on the front of the lump catches the light.
+    def facet(s, ramp=coal, cold=cold):
+        level = int(('453', '553', '432', '321')[s.y][s.x]) if s.face == 'front' else 2
+        return ramp[level], not cold
+
+    w.on('body', (0, 4.85, -3.6),
+         (-2.2, -2.5, -2.2, 4, 5, 4, ember),
+         (-1.9, -1.85, -3.45, 3, 4, 2, facet),
+         (.9, -.95, -2.6, 2, 3, 4, ember),
+         (-2.9, -1.3, -1.8, 2, 3, 3, ember),
+         rot=(0, 0, -13), over=OVER, beat=0 if cold else .16)
+    wire = {'grow': -.21}
+    w.on('body', (0, 3.25, -3.58),
+         (-1, -.75, -.5, 2, 2, 3, bars, wire),
+         (-2, -.1, -2, 4, 1, 4, bars, wire), (-2, 5.55, -2, 4, 1, 4, bars, wire),
+         *[(x, y, -2.75, 2, 1, 5, bars, wire) for x in (-2.8, .8) for y in (.25, 5.2)],
+         *[(x, .8, z, 1, 5, 1, bars, wire) for x in (-3, 2) for z in (-2.95, 1.5)],
+         over=OVER, sway=4)
 
 # Each face moves out independently. Corner returns slide under the panels
 # on bare clothing and bridge the extra two texels on an armoured torso.
