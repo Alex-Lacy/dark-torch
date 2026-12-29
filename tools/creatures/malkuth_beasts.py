@@ -30,7 +30,7 @@ def paw(stand, u, reach, lift, down, tuck=0):
 # ==== The jackal ====
 PELT = hexes('140f0f 241a18 3c2a22 5a3f2e 7d5a3e a07a54')
 BACK = hexes('0c0a0d 17131a 26202a 3a323c')
-# (The skin in the game has been touched up since: run tools/draw_deer_and_jackal.py after this.)
+# (The skin in the game was touched up by hand after this, and running this would undo it. Keep jackal.png as it is.)
 j = Sculpt('Jackal', 'malkuth/jackal', seed=431, note='It waits for your torch to go out.')
 pelt, sad = fur(PELT, base=2.4, shag=1), fur(BACK, base=1.6, shag=1, ragged=2)
 j.part('body', None, (0, 9, 0), (-3, -3, -9, 6, 8, 8, pelt), (-2.4, -2.4, -1.4, 4.8, 5.4, 7, pelt), (-2.7, -2.8, 5, 5.4, 6.4, 5, pelt), (-3.3, -3.6, -8.6, 6.6, 4, 17, sad), (-1, -4.4, -8, 2, 2, 12, fur(BACK, base=2, shag=1.2, ragged=1)))
