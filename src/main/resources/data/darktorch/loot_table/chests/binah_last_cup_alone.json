@@ -20,6 +20,15 @@
    ]
   },
   {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:spider_eye"
+    }
+   ]
+  },
+  {
    "rolls": {
     "type": "minecraft:uniform",
     "min": 1,

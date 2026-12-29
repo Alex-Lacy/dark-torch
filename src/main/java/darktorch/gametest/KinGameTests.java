@@ -87,6 +87,9 @@ final class KinGameTests {
         add(event, env, "wall_ear_tells_the_golems", KinGameTests::ear);
         add(event, env, "bookworm_eats_through_a_shelf", KinGameTests::bookworm);
         add(event, env, "pale_fish_is_caught_in_the_hand", KinGameTests::fish);
+        add(event, env, "pale_fish_killed_brings_no_more", KinGameTests::fishedOut);
+        add(event, env, "pale_fish_membrane_only_from_a_player", KinGameTests::membrane);
+        add(event, env, "last_cup_has_poison_twice", KinGameTests::lastCup);
         add(event, env, "deer_has_it_from_the_other", KinGameTests::deer);
         add(event, env, "peacock_cries_at_a_stirring_statue", KinGameTests::peacock);
         // How long it flies about first is chance.
@@ -523,6 +526,76 @@ final class KinGameTests {
             p.discard();
             helper.succeed();
         });
+    }
+
+    private static final int POOL = 7;
+
+    private static void fishedOut(GameTestHelper helper) {
+        floor(helper, POOL);
+        for (int x = -POOL; x <= POOL; x++) for (int z = -POOL; z <= POOL; z++) for (int y = 1; y < 5; y++)
+            helper.setBlock(new BlockPos(x, y, z), Math.max(Math.abs(x), Math.abs(z)) == POOL ? Blocks.STONE : Blocks.WATER);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, 0, 0);
+        // Over the pool, for none come within ten blocks.
+        p.snapTo(helper.absoluteVec(new Vec3(0.5, 16, 0.5)));
+        check(helper, school(level, p) > 0, "a school should come to begin with");
+        long now = level.getGameTime();
+        QuietBeasts.fished(p, now);
+        check(helper, school(level, p) == 0, "none should come after one is killed");
+        check(helper, !QuietBeasts.fishedOut(level, p.position().add(200, 0, 0)), "far off, they still should");
+        ServerPlayer other = player(helper, 2, 2);
+        other.snapTo(p.position().add(2, 0, 0));
+        check(helper, school(level, other) == 0, "nor should somebody beside them bring any");
+        QuietBeasts.fished(p, now - QuietBeasts.FISHED_OUT);
+        check(helper, school(level, p) > 0, "five minutes on, they should come again");
+        other.discard();
+        p.discard();
+        helper.succeed();
+    }
+
+    /** How many come, of a great many chances. They're taken away again. */
+    private static int school(ServerLevel level, ServerPlayer p) {
+        var round = new net.minecraft.world.phys.AABB(p.position(), p.position()).inflate(64);
+        var before = level.getEntitiesOfClass(QuietBeasts.PaleFish.class, round);
+        for (int k = 0; k < 3000; k++) {
+            QuietBeasts.fish(level, p, level.getRandom());
+            var now = level.getEntitiesOfClass(QuietBeasts.PaleFish.class, round);
+            now.removeAll(before);
+            if (now.isEmpty()) continue;
+            now.forEach(net.minecraft.world.entity.Entity::discard);
+            return now.size();
+        }
+        return 0;
+    }
+
+    private static void membrane(GameTestHelper helper) {
+        floor(helper, 3);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, 0, 0);
+        var trap = put(helper, QuietBeasts.PALE_FISH.get(), 2, 0);
+        trap.hurtServer(level, level.damageSources().generic(), 100);
+        check(helper, !trap.isAlive() && membranes(helper) == 0, "a trap should get no membrane");
+        check(helper, !QuietBeasts.fishedOut(level, p.position()), "and nobody has killed one");
+        var mine = put(helper, QuietBeasts.PALE_FISH.get(), -2, 0);
+        mine.hurtServer(level, level.damageSources().playerAttack(p), 100);
+        check(helper, !mine.isAlive() && membranes(helper) == 1, "a player should get one: " + membranes(helper));
+        check(helper, QuietBeasts.fishedOut(level, p.position()), "and the water should know");
+        p.discard();
+        helper.succeed();
+    }
+
+    private static int membranes(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(0, 1, 0))).inflate(4), e -> e.getItem().is(Items.PHANTOM_MEMBRANE)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    private static void lastCup(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (String id : java.util.List.of("chests/binah_last_cup", "chests/binah_last_cup_alone")) {
+            var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, darktorch.DarkTorchMod.id(id)));
+            var got = table.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO)).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
+            for (var what : java.util.List.of(Items.GLASS_BOTTLE, Items.PUFFERFISH, Items.SPIDER_EYE)) check(helper, got.stream().anyMatch(i -> i.is(what)), id + " has no " + what + ": " + got);
+        }
+        helper.succeed();
     }
 
     private static void deer(GameTestHelper helper) {
