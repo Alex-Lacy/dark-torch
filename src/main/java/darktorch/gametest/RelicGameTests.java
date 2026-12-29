@@ -150,6 +150,8 @@ final class RelicGameTests {
         add(event, env, "owls_stay_potions_are_water_walls_hold", RelicGameTests::smallFixes);
         add(event, event.registerEnvironment(DarkTorchMod.id("relics_gauntlet_fair")), "gauntlet_turns_shots_back_and_pays_fairly", RelicGameTests::gauntletFair);
         add(event, env, "charge_and_grim_news_are_kept_with_the_world", RelicGameTests::keptWithTheWorld);
+        add(event, env, "charge_waits_for_the_living_and_is_owed_from_the_void", RelicGameTests::chargeWaits);
+        add(event, env, "stars_give_back_tridents_and_holes_go_to_the_void", RelicGameTests::starsAndHoles);
         add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
         add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
@@ -528,6 +530,58 @@ final class RelicGameTests {
             for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(2))) i.discard();
             z.discard();
         }
+    }
+
+    /** A trident that hits a star falls back to be picked up (co-review 3); whatever drops down a void hole is marked to stay under the world (co-review 6; the floor crossing itself is only in the Abyss). */
+    private static void starsAndHoles(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var t = new net.minecraft.world.entity.projectile.arrow.ThrownTrident(level, p, new ItemStack(net.minecraft.world.item.Items.TRIDENT));
+        t.pickup = net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.ALLOWED;
+        level.addFreshEntity(t);
+        darktorch.fight.Astrologer.spent(level, t);
+        var back = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, t.getBoundingBox().inflate(2), i -> i.getItem().is(net.minecraft.world.item.Items.TRIDENT));
+        check(helper, t.isRemoved() && back.size() == 1, "the trident should fall back as an item: " + back);
+        back.forEach(Entity::discard);
+        BlockPos hole = helper.absolutePos(new BlockPos(1, 0, 1));
+        var was = level.getBlockState(hole);
+        level.setBlock(hole, darktorch.fight.FightMobs.VOID_HOLE.get().defaultBlockState(), 3);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 0, 1));
+        try {
+            z.snapTo(Vec3.atBottomCenterOf(hole));
+            level.getBlockState(hole).entityInside(level, hole, z, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+            check(helper, z.entityTags().contains(darktorch.fight.VoidHoleBlock.FELL) && z.getY() < level.getMinY(), "down the hole, under the world, and marked: " + z.getY());
+        } finally {
+            z.discard();
+            level.setBlock(hole, was, 3);
+        }
+    }
+
+    /** A Charge owed to somebody on the death screen waits until they're up (co-review 4); a lit one that's gone without going off is owed too (co-review 17). */
+    private static void chargeWaits(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var memory = darktorch.relic.RelicMemory.of(server);
+        int before = memory.owed();
+        var charge = new ItemStack(Relics.UNSPENT_CHARGE.get());
+        p.getInventory().clearContent();
+        // Far off, where nothing is loaded: it can only go to its owner.
+        memory.owe(new darktorch.relic.RelicMemory.Charge(java.util.Optional.of(p.getUUID()), level.dimension(), new Vec3(3_000_000, 64, 3_000_000), 0));
+        p.setHealth(0);
+        darktorch.relic.UnspentCharge.back(server, false);
+        check(helper, memory.owed() == before + 1 && !p.getInventory().contains(charge), "not into a dead player's pack");
+        p.setHealth(20);
+        darktorch.relic.UnspentCharge.back(server, false);
+        check(helper, memory.owed() == before && p.getInventory().contains(charge), "but theirs once they're up");
+        p.getInventory().clearContent();
+        // Lit, and gone into the void before it went off.
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var tnt = darktorch.relic.UnspentCharge.light(level, at, Relics.UNSPENT_CHARGE_BLOCK.get().defaultBlockState(), p);
+        check(helper, tnt != null, "it should light");
+        tnt.discard();
+        check(helper, memory.owed() == before + 1, "one gone unexploded is owed back");
+        darktorch.relic.UnspentCharge.back(server, true);
+        for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(3))) i.discard();
+        p.getInventory().clearContent();
     }
 
     /** A charge that has gone off, and a Grim's going home while its owner was away, are kept with the world, not in memory. */
@@ -1324,6 +1378,8 @@ final class RelicGameTests {
         darktorch.relic.UnspentCharge.back(level.getServer(), true);
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Relics.UNSPENT_CHARGE.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
         helper.setBlock(at, Relics.UNSPENT_CHARGE_BLOCK.get());
+        // It went off above (by hand), so its fuse is spent: taken away now it isn't one lost unexploded.
+        tnt.setFuse(0);
         tnt.discard();
         int before = darktorch.relic.UnspentCharge.owed(helper.getLevel().getServer());
         darktorch.relic.UnspentCharge.gone(level, tnt.getUUID(), p.getUUID(), p.position());
