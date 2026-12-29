@@ -1,3 +1,5 @@
+# The crab in the game is newer than this: tools/draw_great_hermit.py draws its skins, and the Hermit*Model classes are changed by hand.
+# The houses and the movements still come from here. tools/sculpt.py would put the old crab back.
 """The Great Hermit: a crab that wears whatever house will have it. Built at half size: the game doubles it. One body, six houses."""
 from sculpt import *
 
