@@ -19,10 +19,10 @@ def ramp(colors):
     return ["#" + c for c in colors.split()]
 
 
-coat = ramp("151819 202525 303432 414940 545f50 6a765f 929973 c4bf89")
+coat = ramp("15100d 231814 32231b 443023 583f2c 73543a 9a7a50 d0b47c")
 hide = ramp("221e20 342928 493531 61453b 805d4b a37b60 d5ab80")
 clay, crack = "#c9aa7c", "#806342"
-bristle = ramp("211614 45281c a5592c")
+bristle = ramp("211614 3d251a 6b3b22")
 straw = ramp("b8874d e2b868 ffe6a0")
 clear = (0, 0, 0, 0)
 bone = ramp("64412b 986638 be9259 dbba7d f2daa0 fff2c6")
@@ -148,10 +148,10 @@ def paint(name, face, u, v, w, h):
                          (11, 5), (9, 5)], bristle[0])
             line(bristle[1], 11, 7, 9, 10)
             for x, start in [(3, 3), (6, 2), (9, 3)]:
-                for y in range(start, 11):
+                for y in range(start, 9):
                     px = x - (y-start)//3
                     pen.point((px+1, y), hide[1])
-                    pen.point((px, y), "#f1be89")
+                    pen.point((px, y), "#c4946a")
             for x, depth in enumerate([4, 2, 1, 1, 0, 0, 0, 1, 1, 2, 3, 5]):
                 if depth:
                     line(bristle[0], x, h-depth, x, h)

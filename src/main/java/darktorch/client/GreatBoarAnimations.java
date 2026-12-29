@@ -1,4 +1,4 @@
-package darktorch.client;
+// First written by tools/sculpt.py. Its script is gone, so change this by hand.
 
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;
