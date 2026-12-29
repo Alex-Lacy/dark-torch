@@ -729,6 +729,9 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     /** What somebody has by them when they die isn't lost to it. */
     static void register(net.neoforged.bus.api.IEventBus bus) {
+        bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+            if (e.getServer().getTickCount() % 20 == 0) darktorch.relic.RelicMemory.putsDown(e.getServer());
+        });
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             for (Fight<?> f : new ArrayList<>(Arena.ABOUT)) if (f instanceof DistantProxy d && !d.isRemoved() && d.level() == p.level() && d.home != null && d.in(p)) for (ItemEntity i : e.getDrops()) i.getPersistentData().putBoolean(DIED, true);
@@ -1224,6 +1227,16 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
         return Math.min(Astrologer.STARS, Astrologer.STARS - lit() + (act() == Act.LADEN ? (int) Math.round((1 - shine()) * number("gutters", 8)) : 0));
     }
 
+    /** Its ground unloaded, or the server stopping: anything put down now would go with it, so what it holds is kept with the world instead. */
+    @Override
+    public void onRemoval(RemovalReason reason) {
+        super.onRemoval(reason);
+        if (!reason.shouldDestroy() && level() instanceof ServerLevel level && !took.isEmpty()) {
+            darktorch.relic.RelicMemory.of(level.getServer()).keep(level.dimension(), position().add(0, 1, 0), took);
+            took.clear();
+        }
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         if (level() instanceof ServerLevel level) {
@@ -1239,6 +1252,11 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
     }
 
     // ---- For the tests, and the film ----
+
+    /** As if it had swallowed this for somebody. */
+    public void swallowed(ItemStack s) {
+        took.add(s.copy());
+    }
 
     @Override
     public void does(String what) {
