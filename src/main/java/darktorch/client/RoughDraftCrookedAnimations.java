@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/rough_draft.py. Change that, not this.
+// First written by tools/sculpt.py. Its script is gone, so change this by hand.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
