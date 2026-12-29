@@ -53,11 +53,11 @@ KEEPSAKES = {
                               parts={'beam': lambda s: s[4] == 'stripped_spruce_wood',
                                      'left': lambda s: s[1] < -0.3,
                                      'right': lambda s: s[1] > 0.3}),
-    'gevurah_ram_horn': dict(block='rams_horn', sets=[], title="Ram's Horn"),
+    'gevurah_ram_horn': dict(block='rams_horn', sets=[], title="Ram's Horn", drawn=True),
     'tiferet_statues_lantern': dict(block='statues_lantern', sets=[(0, 1, 0)], title="Statue's Lantern", lit=True),
     'netzach_potted_helmet': dict(block='potted_helmet', sets=[], title='Potted Helmet',
                                   # The dead sprig isn't part of it: a plant put in grows where it stood.
-                                  leave=lambda s: s[4] in ('stripped_spruce_wood', 'stripped_oak_wood'), anchors={'plant': 'dirt'}),
+                                  leave=lambda s: s[4] in ('stripped_spruce_wood', 'stripped_oak_wood'), anchors={'plant': 'dirt'}, drawn=True),
     'hod_half_globe': dict(block='half_globe', sets=[(0, 1, 0)], title='Half Globe', drawn=True,
                            parts={'ball': lambda s: s[2] > 2.1 and s[4] != 'stripped_spruce_wood' and not (s[4] == 'hall_brass' and abs(abs(s[1]) - 0.4) < 0.06)}),
     'yesod_ivory_hare': dict(block='ivory_hare', sets=[], title='Ivory Hare', parts={'hare': lambda s: True}),
@@ -287,12 +287,12 @@ def model_json(boxes, fit, particle):
 
 def gui(height):
     s = 0.625 / max(1.0, height)
-    return {'gui': {'rotation': [30, 225, 0], 'translation': [0, -1 if height > 1 else 0, 0], 'scale': [s, s, s]},
+    return {'gui': {'rotation': [30, 45, 0], 'translation': [0, -1 if height > 1 else 0, 0], 'scale': [s, s, s]},
             'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.25 / max(1, height)] * 3},
-            'fixed': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [0.5 / max(1, height)] * 3},
+            'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.5 / max(1, height)] * 3},
             'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.375 / max(1, height)] * 3},
             'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, 0, 0], 'scale': [0.4 / max(1, height)] * 3},
-            'firstperson_lefthand': {'rotation': [0, 225, 0], 'translation': [0, 0, 0], 'scale': [0.4 / max(1, height)] * 3}}
+            'firstperson_lefthand': {'rotation': [0, 45, 0], 'translation': [0, 0, 0], 'scale': [0.4 / max(1, height)] * 3}}
 
 
 def build(find, spec, info):
