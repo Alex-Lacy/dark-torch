@@ -151,12 +151,13 @@ def marble(kind, side, x, y, w):
         if kind == "face":
             if y == 0 or (y == 4 and x in (1, 2, 4, 5)) or (y in (5, 6) and x in (1, 5)):
                 return shade
-        if kind == "chin" and x == 1 and y == 0:
+        if kind == "chin" and x == 1 and y == 1:
             return MOUTH
         if kind == "eye":
-            if x in (0, 3) and y != 1:
-                return shade if y == 0 else body
-            return light
+            # A pale ball with no pupil, cut deep all round, so it's still an open eye from eight blocks off.
+            if y == 0 or x in (0, 3) and y == 1:
+                return STONE[0]
+            return shade if x in (0, 3) else light
         if kind == "nose":
             return light
     if kind in ("nape", "neck", "skirt", "girdle"):

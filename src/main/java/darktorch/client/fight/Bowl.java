@@ -28,14 +28,10 @@ final class Bowl {
         }
     }
 
-    /** Gold in what was broken and has been mended, and an arrow in what's cracked. */
-    static void marks(Rig r, boolean cracked, boolean mended) {
+    /** Gold in what was broken and has been mended. */
+    static void mended(Rig r) {
         r.push().size(0.95f, 0.95f, 0.95f);
-        if (mended) for (int j = 0; j < 3; j++) r.push().move(0, 0.5 + j * 0.3, 0).lean(20 - j * 25).tint(0xFFB89860).round("gold_block", 0.56, 0.03, 0.4).pop();
-        if (cracked) {
-            for (int j = 0; j < 3; j++) r.push().move(0, 0.55 + j * 0.28, 0).lean(35 - j * 40).tint(0xFF202026).round("blackstone", 0.54, 0.035, 0.4).pop();
-            r.push().move(0.1, 0.9, 0).nod(14).lean(10).tint(0xFFE8C888).stand("birch_planks", 0.05, 1.3, 0.05).pop();
-        }
+        for (int j = 0; j < 3; j++) r.push().move(0, 0.5 + j * 0.3, 0).lean(20 - j * 25).tint(0xFFB89860).round("gold_block", 0.56, 0.03, 0.4).pop();
         r.pop().plain();
     }
 }
