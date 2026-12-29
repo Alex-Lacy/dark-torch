@@ -2070,5 +2070,12 @@
   "sound": "minecraft:oak_planks",
   "keepsake": false,
   "waiting": false
+ },
+ "binah_spire_room": {
+  "kind": "B",
+  "hits": 2,
+  "sound": "minecraft:bone_block",
+  "keepsake": false,
+  "waiting": false
  }
 }
