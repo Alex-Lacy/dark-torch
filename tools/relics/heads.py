@@ -76,13 +76,28 @@ def crown(w, high, y, mat, grow=.6, over=(0, 0, 0)):
 
 # The Seraph's Halo: a thin ring behind the head, and six tongues standing out of it.
 w = Worn('seraphs_halo', 36)
-HOT = [((168, 67, 12), 1), ((233, 122, 26), 1), ((255, 184, 56), 1), ((255, 226, 122), 1), ((255, 251, 224), 1)]
-hot = lambda b: lambda s: (pick(HOT, b + s.r.uniform(-.5, .5))[0], True)
+HOT = hexes('a8430c e97a1a ffb838 ffe27a fffbe0')
+
+
+def flare(s):
+    if s.face not in ('front', 'back'): return None
+    x = s.x if s.face == 'front' else 4-s.x
+    key = ('....0', '...11', '..122', '.123.', '1233.', '2344.', '3444.', '.44..')[s.y][x]
+    if key != '.': return HOT[int(key)], True
+
+
+def fire(s):
+    return HOT[2 if s.y else 1 if s.x < 6 else 0], True
+
+
 for i in range(12):
-    w.on('head', (0, -5.5, 5.4), (-2.4, -9.6, -.5, 5, 1, 1, hot(4) if i % 2 else metal(hexes('a8803a d9b45a ffe9a8 fffbe0'))), rot=(0, 0, 30 * i))
+    w.on('head', (0, -5.1, 5.65), (-3, -11, -.5 + .25*(i % 2), 6, 1, 1, lambda s: (HOT[4], True)),
+         rot=(0, 0, 30*i))
+    w.on('head', (0, -14.1, 2.6), (-4.5, -1 + .25*(i % 2), -17, 9, 2, 1, fire),
+         rot=(0, 30*i, 0), beat=.025)
 for i in range(6):
-    w.on('head', (0, -5.5, 5.4), (-1.5, -13, -.5, 3, 3, 1, hot(3.4)), (-.5, -16, -.5, 2, 3, 1, hot(2)), (.5, -18, -.5, 1, 2, 1, hot(.8)), rot=(0, 0, 60 * i + 30), beat=.05)
-w.on('head', (0, -12.6, 5.4), *[(math.cos(a) * 17 - 1.5, math.sin(a) * 3 - .5, -.5, 3, 1, 1, hot(1.4)) for a in (k * math.tau / 14 for k in range(14))], beat=.08)
+    w.on('head', (0, -5.1, 5.65), (-2, -18, -.9, 5, 8, 2, flare),
+         rot=(0, 0, 60*i + 30))
 
 def rolled(ramp):
     def paint(s):
