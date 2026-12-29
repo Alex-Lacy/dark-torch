@@ -1,13 +1,11 @@
-"""Draws the Fletcher's Pattern's three arrows, in the hand and in flight, the Mile-a-Minute vine, and the
-gold leaf that points to the King of the Wood. Run from the repository root
+"""Draws the Fletcher's Pattern's three arrows, in the hand and in flight, and the gold leaf that points to the King of the Wood. Run from the repository root
 with Python and Pillow."""
-import json
 from pathlib import Path
 
 from PIL import Image
 
 ASSETS = Path('src/main/resources/assets/darktorch')
-ITEMS, FLYING, BLOCKS, MODELS = ASSETS / 'textures/item/relic', ASSETS / 'textures/entity/projectiles', ASSETS / 'textures/block/relic', ASSETS / 'models/block/relic'
+ITEMS, FLYING = ASSETS / 'textures/item/relic', ASSETS / 'textures/entity/projectiles'
 
 
 def rgb(h):
@@ -106,61 +104,6 @@ for name, (rows, key, (feather, shaft)) in FLIGHT.items():
                 im.putpixel((x, y), rgb(key[feather if k % 4 else 'g']))
         im.putpixel((at + 2, 7), rgb(key[shaft]))
     im.save(FLYING / f'{name}.png')
-
-# ---- The vine: leaves in threes, laid over each other like tiles, and a hairy stem with runners that reach out of the block ----
-
-LIVE = dict(o='14350c', d='1f5a10', m='2f8a14', l='4cc21c', h='86ee3a', y='c9ff78', s='5a4a1c', t='8a7430', p='8b3fa0', q='c878d8')
-DRY = dict(o='4a3818', d='7a5e2a', m='a5823e', l='c8a458', h='e2c47c', y='f3e0a8', s='4c3b1e', t='78602f', p='8f6f3a', q='b8965a')
-THICK = [
-    'dmlhm.odmlhmdood',
-    'mlhyhmdmlhylmdom',
-    'lhylmdodmlhhlmdm',
-    'mlmdo.dodmlmdodl',
-    'odohmdlhmoddolhm',
-    '.dlhhlmhylmdmlhy',
-    'dmlyhmdlhyhlmdml',
-    'odmlmdodmlhmdood',
-    'mlhmdo.oddmdodml',
-    'lhylmdlhmdodmlhy',
-    'mhhlmdmhylmdlhyh',
-    'dmlmdodmlhhmodml',
-    'odmdlhmodmlmd.od',
-    'dodmlhylmdodmlhm',
-    'mdodmlhhlmdmlhyl',
-    'lmd.odmlmdodmlhh',
-]
-RUNNER = [
-    '...lh......dm...',
-    '..mlhl.s..dmlh..',
-    '..dml.st..mlhyl.',
-    '...ds.s.t..dls..',
-    '.lh..sts..ts....',
-    'mlhlt.s.stt..lm.',
-    'dmld.ts.ss..lhyl',
-    '.dq..ss.t.t.dmld',
-    '..pq.tss.ss..d..',
-    '.qpp..s.ts......',
-    '..p..tst.s.lhl..',
-    '.lm..s.s.tmlyhm.',
-    'lhym.st.ss.dmld.',
-    'mlhltts.s...d...',
-    '.dm..s.ts.......',
-    '.....st.s.......',
-]
-for name, key in (('kudzu', LIVE), ('kudzu_dry', DRY)):
-    grid(THICK, key).save(BLOCKS / f'{name}.png')
-    runner = RUNNER if name == 'kudzu' else [r.replace('q', '.').replace('p', 's') for r in RUNNER]
-    grid(runner, key).save(BLOCKS / f'{name}_runner.png')
-    sides = ('north', 'south', 'west', 'east')
-    lump = {f: {'uv': [0.6, 0, 15.4, 16], 'texture': '#leaves'} for f in sides} | {f: {'uv': [0.6, 0.6, 15.4, 15.4], 'texture': '#leaves'} for f in ('up', 'down')}
-    cross = [{'from': [-1.6, 0, 8], 'to': [17.6, 16, 8], 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': a}, 'shade': False,
-              'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#runner'} for f in ('north', 'south')}} for a in (45, -45)]
-    # Leaves that stand off each side, so that its edge is never a straight line.
-    out = [{'from': [0, 0, z], 'to': [16, 16, z], 'faces': {f: {'uv': uv, 'texture': '#runner'} for f, uv in (('north', [16, 0, 0, 16]), ('south', [0, 0, 16, 16]))}} for z in (-0.4, 16.4)]
-    out += [{'from': [x, 0, 0], 'to': [x, 16, 16], 'faces': {f: {'uv': uv, 'texture': '#runner'} for f, uv in (('west', [0, 0, 16, 16]), ('east', [16, 0, 0, 16]))}} for x in (-0.4, 16.4)]
-    out += [{'from': [0, 16.4, 0], 'to': [16, 16.4, 16], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#runner'} for f in ('up', 'down')}}]
-    (MODELS / f'{name}.json').write_text(json.dumps({'render_type': 'minecraft:cutout', 'textures': {'leaves': f'darktorch:block/relic/{name}', 'runner': f'darktorch:block/relic/{name}_runner', 'particle': f'darktorch:block/relic/{name}'},
-                                                     'elements': [{'from': [0.6, 0, 0.6], 'to': [15.4, 16, 15.4], 'faces': lump}] + cross + out}, indent=1) + '\n')
 
 # ---- The leaf at the edge of the screen: an oak leaf of beaten gold, its tip toward the king ----
 

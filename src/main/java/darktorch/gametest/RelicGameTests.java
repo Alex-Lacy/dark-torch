@@ -1061,8 +1061,10 @@ final class RelicGameTests {
         g.grow();
         g.grow();
         check(helper, g.vine.size() == 3 && g.vine.getLast().equals(start.east(2)), "it grows toward the mark: " + g.vine);
+        for (BlockPos b : g.vine) check(helper, level.getBlockState(b).getValue(darktorch.relic.MileAMinute.Kudzu.AXIS) == net.minecraft.core.Direction.Axis.X, "its stem runs the way it grows: " + b);
         check(helper, z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "and holds what it reaches");
         g.dies();
+        for (BlockPos b : g.vine) check(helper, level.getChunkAt(b).getTicksForSerialization(level.getGameTime()).blocks().stream().anyMatch(t -> t.pos().equals(b) && t.delay() == darktorch.relic.MileAMinute.DRY), "the dry vine stands its ten minutes: " + b);
         check(helper, level.getBlockState(start).getValue(darktorch.relic.MileAMinute.Kudzu.DRY), "then it dries");
         for (BlockPos b : g.vine) level.removeBlock(b, false);
         z.discard();
