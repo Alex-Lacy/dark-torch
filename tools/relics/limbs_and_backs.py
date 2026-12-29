@@ -209,24 +209,12 @@ def wrist_wrap(w, arm, y, height, mat):
                  over=(side * 1.25, 0, end))
 
 
-# The Sleepwalker. The loops lean forward off the outside corner of the wrist.
+# The Sleepwalker: silk three times round, and a bow whose end lifts by itself.
 w = Worn('sleepwalker', 71)
-SILK = hexes('211b48 393574 5753a4 807cce b1b5ef d6ddff')
-def silk(s):
-    return pick(SILK, 2.5 + s.light + (s.y == 0) - (s.x == s.w - 1))
-
-wrist_wrap(w, 'left_arm', 6.1, 5, open_ended(lambda s: silk(s) if s.y % 2 == 0 else None))
-for k in (-1, 1):
-    # Two ribbons meet at the fold, leaving daylight through each loop.
-    w.on('left_arm', (2.6, 7.2, -2.95),
-         (min(0, k * 6), -2.5, -.5, 6, 1, 1, silk),
-         (min(0, k * 6), 1.5, -.5, 6, 1, 1, silk),
-         (k * 5.9 - .5, -2, -.8, 1, 4, 1, silk),
-         rot=(0, -32, -k * 31), over=(.85, 0, -1), sway=4)
-    w.on('left_arm', (2.6, 7.25, -2.8), (-1, 0, -.4, 2, 6 if k < 0 else 8, 1, silk),
-         rot=(-12, -32, -k * (29 if k < 0 else 58)), over=(.85, 0, -1), sway=14)
-w.on('left_arm', (2.6, 7.2, -2.75), (-1.5, -2, -1.5, 3, 4, 3, silk),
-     rot=(0, -32, 8), over=(.85, 0, -1))
+SILK = hexes('3f2a66 6440a0 8f66d0 bd9cf0')
+w.on('left_arm', (0, 6, 0), (-2, 0, -4, 8, 6, 8, lambda s: None if s.face in ('top', 'bottom') or s.y % 2 else pick(SILK, 2 + s.light + s.r.uniform(-.5, .5)), {'grow': .35}))
+for t in (38, -38): w.on('left_arm', (3.4, 7, 0), (0, -1, 0 if t > 0 else -5, 1, 3, 5, cloth(SILK, folds=.6)), rot=(t, 0, 0), sway=5)
+w.on('left_arm', (3.5, 7.4, 0), (0, 0, -.5, 1, 7, 1, cloth(SILK, folds=.6)), rot=(0, 0, -46), sway=22)
 
 # Dulcinea's Favour. Pinched loops with two uneven, forked ends.
 w = Worn('dulcineas_favour', 72)
