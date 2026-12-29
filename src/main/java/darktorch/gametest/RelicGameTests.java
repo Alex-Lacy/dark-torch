@@ -122,6 +122,7 @@ final class RelicGameTests {
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
         add(event, env, "hiding_place_comes_once_while_none_is_out", RelicGameTests::hidingPlaceGift);
+        add(event, env, "hiding_place_turns_you_to_stone_and_a_step_opens_it", RelicGameTests::hidingPlace);
         add(event, env, "caught_star_burns_all_but_its_holder", RelicGameTests::star);
         add(event, env, "caught_star_drinks_lava", RelicGameTests::lava);
         add(event, env, "hourglass_slows", RelicGameTests::hourglass);
@@ -2432,6 +2433,42 @@ final class RelicGameTests {
         register.lost(Relics.HIDING_PLACE.get());
         check(helper, !darktorch.relic.HidingPlace.gift(level).isEmpty(), "and it comes again once it's lost");
         register.lost(Relics.HIDING_PLACE.get());
+    }
+
+    static void hidingPlace(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.HIDING_PLACE.get());
+        Zombie hunter = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        hunter.setNoAi(true);
+        hunter.setTarget(p);
+        p.setShiftKeyDown(true);
+        ticks(p, darktorch.relic.HidingPlace.CLOSES - 1);
+        check(helper, !darktorch.relic.HidingPlace.shut(p), "not before three seconds still");
+        ticks(p, 1);
+        check(helper, darktorch.relic.HidingPlace.shut(p), "then stone");
+        check(helper, hunter.getTarget() == null, "and what hunted you loses you");
+        hunter.setTarget(p);
+        check(helper, hunter.getTarget() == null, "and can't find you again");
+        p.snapTo(p.position().add(0.3, 0, 0));
+        ticks(p, 1);
+        check(helper, !darktorch.relic.HidingPlace.shut(p), "a step opens it");
+        ticks(p, darktorch.relic.HidingPlace.CLOSES);
+        check(helper, darktorch.relic.HidingPlace.shut(p), "it closes again");
+        p.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1);
+        check(helper, !darktorch.relic.HidingPlace.shut(p), "harm opens it");
+        ticks(p, darktorch.relic.HidingPlace.CLOSES);
+        p.setShiftKeyDown(false);
+        ticks(p, 5);
+        check(helper, darktorch.relic.HidingPlace.shut(p), "standing up inside isn't a step");
+        p.setShiftKeyDown(true);
+        var other = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(other, p));
+        if (other instanceof ServerPlayer o) o.level().getServer().getPlayerList().remove(o);
+        check(helper, !darktorch.relic.HidingPlace.shut(p), "somebody striking the stone opens it");
+        ticks(p, darktorch.relic.HidingPlace.CLOSES);
+        p.setShiftKeyDown(false);
+        Relics.takeOff(p, Relics.HIDING_PLACE.get());
+        ticks(p, 1);
+        check(helper, !darktorch.relic.HidingPlace.shut(p), "and taking it off opens it");
     }
 
     static void tear(GameTestHelper helper, ServerPlayer p) {

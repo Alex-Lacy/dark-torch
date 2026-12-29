@@ -31,7 +31,7 @@ final class AbyssSites {
         if (i.find() >= 0) {
             b.doubting = i.slab() == AbyssMap.DAAT;
             finds(b, i);
-            if (b.doubting) coffer(new Site(b, i), 5, FindSites.real(i.find()));
+            if (b.doubting && i.find() != Finds.stacked(i.slab())) coffer(new Site(b, i), 5, FindSites.real(i.find()));
             b.doubting = false;
             return;
         }

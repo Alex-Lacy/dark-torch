@@ -100,6 +100,12 @@ public final class BinahMobs {
     }
 
     public static class ShroudedZombie extends Zombie {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         public ShroudedZombie(EntityType<? extends Zombie> type, Level level) {
             super(type, level);
         }

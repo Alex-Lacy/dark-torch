@@ -140,12 +140,18 @@ public final class MalkuthBeasts {
             if (at != null) for (int k = 0; k < 2; k++) VULTURE.get().spawn(level, at.offset(k * 2, 5, 0), EntitySpawnReason.NATURAL);
         }
         if (r.nextInt(3) == 0 && land.ground(v.x, v.z).quarter() == Kingdom.Quarter.RUSSET && count(level, p, RustOstrich.class) == 0) {
+            // Where they land has to be desert too, not just where you stand.
             BlockPos at = dark(level, p, p.blockPosition(), 40, 22, r);
+            if (at != null && !russet(land, at)) at = null;
             if (at != null) for (int k = 0, n = 2 + r.nextInt(2); k < n; k++) {
                 BlockPos one = k == 0 ? at : GevurahBeasts.floor(level, at.offset(r.nextInt(7) - 3, 4, r.nextInt(7) - 3), 9);
-                if (one != null) RUST_OSTRICH.get().spawn(level, one, EntitySpawnReason.NATURAL);
+                if (one != null && russet(land, one)) RUST_OSTRICH.get().spawn(level, one, EntitySpawnReason.NATURAL);
             }
         }
+    }
+
+    static boolean russet(Kingdom land, BlockPos at) {
+        return land.ground(Slabs.virtualX(at.getX()), Slabs.virtualZ(at.getZ())).quarter() == Kingdom.Quarter.RUSSET;
     }
 
     /** Unlit ground near a place, and not near the player. */

@@ -88,7 +88,7 @@ public final class QuietBeasts {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
-    /** When somebody last killed a pale fish, in game time, or -1. */
+    /** When somebody last killed or caught a pale fish, in game time, or -1. */
     private static final Supplier<AttachmentType<Long>> FISHED = ATTACHMENTS.register("pale_fish_killed", () -> AttachmentType.builder(() -> -1L)
             .serialize(Codec.LONG.fieldOf("at"), t -> t >= 0).copyOnDeath().build());
 
@@ -225,10 +225,10 @@ public final class QuietBeasts {
         }
     }
 
-    /** How long the water stays empty round somebody who has killed a pale fish. Balance, 29 December: each is a sure membrane, so they mustn't be endless. */
+    /** How long the water stays empty round somebody who has killed or caught a pale fish. Balance, 29 December: each is a sure membrane, so they mustn't be endless. */
     public static final int FISHED_OUT = 6000;
 
-    /** Has anybody near there killed one lately? */
+    /** Has anybody near there killed or caught one lately? */
     public static boolean fishedOut(ServerLevel level, Vec3 there) {
         for (ServerPlayer p : level.players()) {
             long when = p.getExistingData(FISHED.get()).orElse(-1L), since = level.getGameTime() - when;
@@ -237,7 +237,7 @@ public final class QuietBeasts {
         return false;
     }
 
-    /** When they last killed one. */
+    /** When they last killed or caught one. */
     public static void fished(ServerPlayer player, long when) {
         player.setData(FISHED, when);
     }
@@ -643,6 +643,11 @@ public final class QuietBeasts {
             super(type, level);
         }
 
+        /** Taken alive is as good as killed, or a school could be carried off in buckets and the next one come at once. */
+        private static void caught(Player player) {
+            if (player instanceof ServerPlayer p) fished(p, p.level().getGameTime());
+        }
+
         /** By the same count as its loot goes by. */
         @Override
         public void die(DamageSource source) {
@@ -727,12 +732,17 @@ public final class QuietBeasts {
 
         @Override
         public InteractionResult mobInteract(Player player, InteractionHand hand) {
-            if (!player.getItemInHand(hand).isEmpty()) return Bucketable.bucketMobPickup(player, hand, this).orElseGet(() -> super.mobInteract(player, hand));
+            if (!player.getItemInHand(hand).isEmpty()) {
+                var into = Bucketable.bucketMobPickup(player, hand, this);
+                if (into.isPresent() && isRemoved()) caught(player);
+                return into.orElseGet(() -> super.mobInteract(player, hand));
+            }
             if (level() instanceof ServerLevel level && isAlive()) {
                 ItemStack it = new ItemStack(AbyssBlocks.PALE_FISH.get());
                 if (!player.addItem(it)) spawnAtLocation(level, it);
                 playSound(SoundEvents.BUCKET_FILL_FISH, 0.8f, 0.9f);
                 discard();
+                caught(player);
             }
             return InteractionResult.SUCCESS;
         }

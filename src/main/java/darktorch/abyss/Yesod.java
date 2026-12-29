@@ -181,7 +181,7 @@ public final class Yesod {
     /** What lived in the rock comes out of it when the rock goes: onto the nearest ground that's still there. */
     private static void nests(ServerLevel level, ServerPlayer p, long now) {
         int next = phase + 1;
-        if (next < 2 || next > 4 || Moon.left(now) > Moon.TURNING || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) return;
+        if (next < 2 || next > 4 || Moon.left(now) > Moon.TURNING || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS)) return;
         var r = level.getRandom();
         for (int k = 0; k < 150; k++) {
             BlockPos at = p.blockPosition().offset(r.nextInt(49) - 24, r.nextInt(21) - 12, r.nextInt(49) - 24);
@@ -207,7 +207,7 @@ public final class Yesod {
 
     /** They're up while there's no Moon at all, and only then. */
     private static void phantoms(ServerLevel level, ServerPlayer p) {
-        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || p.isCreative() || p.isSpectator() || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) return;
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || p.isCreative() || p.isSpectator() || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS)) return;
         if (level.getEntitiesOfClass(net.minecraft.world.entity.monster.Phantom.class, p.getBoundingBox().inflate(80)).size() >= 3 || level.getRandom().nextInt(2) == 0) return;
         BlockPos at = p.blockPosition().offset(level.getRandom().nextInt(21) - 10, 22, level.getRandom().nextInt(21) - 10);
         if (level.isEmptyBlock(at)) net.minecraft.world.entity.EntityTypes.PHANTOM.spawn(level, at, net.minecraft.world.entity.EntitySpawnReason.NATURAL);

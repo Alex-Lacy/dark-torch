@@ -16,6 +16,8 @@ final class HodFinds {
 
     /** Out of a thousand ordinary rooms. */
     static final int ROOMS = 330, SCENES = 20;
+    /** Of a thousand small scenes, how many are the two stacked stones: about one room in 2,500 (Balance, 29 December). */
+    private static final int STONES = 20;
 
     /** Which section has which rooms, as they are in {@link Finds}. */
     private static final Map<Section, int[]> OF = new EnumMap<>(Map.of(
@@ -25,7 +27,7 @@ final class HodFinds {
             Section.SCROLLS, of("globe_room drafting_room plan_chests surveyors floor_map self_map"),
             Section.BURNT, of("seat_of_fire burnt_court burnt_choir ash_drift fallen_ceiling"),
             Section.SEALED, of("chained_aisle censer_room chained_desk endless_stair lead_vault")));
-    private static final int[] SMALL = java.util.stream.IntStream.range(0, Finds.ALL.size()).filter(k -> Finds.ALL.get(k).slab() == AbyssMap.HOD && java.util.Arrays.stream(new int[][] {OF.get(Section.STACKS), OF.get(Section.LETTERS), OF.get(Section.ACCOUNTS), OF.get(Section.SCROLLS), OF.get(Section.BURNT), OF.get(Section.SEALED)})
+    private static final int[] SMALL = java.util.stream.IntStream.range(0, Finds.ALL.size()).filter(k -> Finds.ALL.get(k).slab() == AbyssMap.HOD && k != Finds.stacked(AbyssMap.HOD) && java.util.Arrays.stream(new int[][] {OF.get(Section.STACKS), OF.get(Section.LETTERS), OF.get(Section.ACCOUNTS), OF.get(Section.SCROLLS), OF.get(Section.BURNT), OF.get(Section.SEALED)})
             .noneMatch(of -> java.util.Arrays.stream(of).anyMatch(n -> n == k))).toArray();
 
     private static int[] of(String names) {
@@ -36,6 +38,7 @@ final class HodFinds {
     static int in(Section section, long h, long cx, int s, long cz) {
         int n = HodMap.pick(h, 30, 1000);
         if (n >= ROOMS + SCENES || n >= ROOMS && section == Section.BURNT) return -1;
+        if (n >= ROOMS && HodMap.pick(h, 33, 1000) < STONES) return Finds.stacked(AbyssMap.HOD);
         int[] all = n < ROOMS ? OF.get(section) : SMALL;
         // Dealt in turn, so that rooms next to each other or over each other aren't furnished the same.
         return all[(int) Math.floorMod(n < ROOMS ? cx + cz * 3 + s * 2L : cx * 7 + cz * 11 + s * 5L, (long) all.length)];
@@ -47,6 +50,7 @@ final class HodFinds {
 
     /** How far out from a wall one of these stands, or -1 for what fills its room. */
     static int out(int find) {
+        if (find == Finds.stacked(AbyssMap.HOD)) return 3;
         if (java.util.Arrays.binarySearch(SMALL, find) < 0) return -1;
         return OUT.getOrDefault(Finds.ALL.get(find).name().substring(4), 3);
     }

@@ -637,6 +637,7 @@
  "entity.darktorch.lamp_bearer": "Lamp Bearer",
  "entity.darktorch.lesser_ophan": "Lesser Ophan",
  "entity.darktorch.ash_runner": "Ash Runner",
+ "entity.darktorch.immured": "Skeleton",
  "entity.darktorch.lift_ophan": "Lift Ophan",
  "message.darktorch.owl.stays": "%s will stay here",
  "message.darktorch.owl.comes": "%s will follow you",
