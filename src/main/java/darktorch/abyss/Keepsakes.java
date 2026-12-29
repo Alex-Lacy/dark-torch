@@ -126,7 +126,8 @@ public final class Keepsakes {
     // ---- The blocks ----
 
     public static final DeferredBlock<Hourglass> HOURGLASS = make("hourglass", Hourglass::new, MapColor.COLOR_GRAY, SoundType.GLASS, 0);
-    public static final DeferredBlock<Headstone> OWN_HEADSTONE = make("own_headstone", Headstone::new, MapColor.COLOR_BLACK, SoundType.STONE, 0);
+    /** Its candle gives what one candle does. */
+    public static final DeferredBlock<Headstone> OWN_HEADSTONE = make("own_headstone", Headstone::new, MapColor.COLOR_BLACK, SoundType.STONE, 3);
     public static final DeferredBlock<LoafScale> LOAF_SCALE = make("loaf_scale", LoafScale::new, MapColor.COLOR_LIGHT_BLUE, SoundType.COPPER, 0);
     public static final DeferredBlock<RamsHorn> RAMS_HORN = make("rams_horn", RamsHorn::new, MapColor.COLOR_BLACK, SoundType.BONE_BLOCK, 0);
     public static final DeferredBlock<Lantern> STATUES_LANTERN = make("statues_lantern", Lantern::new, MapColor.SAND, SoundType.STONE, 12);

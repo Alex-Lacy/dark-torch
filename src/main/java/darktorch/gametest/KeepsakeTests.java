@@ -207,7 +207,7 @@ final class KeepsakeTests {
         check(helper, !level.getBlockState(lantern).getValue(Keepsakes.LIT) && level.getBlockState(lantern).getLightEmission() == 0, "and goes out");
         BlockPos stone = place(helper, Keepsakes.OWN_HEADSTONE.get(), new BlockPos(2, 1, 2));
         level.getBlockState(stone).useWithoutItem(level, p, hit(stone, 8));
-        check(helper, level.getBlockState(stone).getValue(Keepsakes.LIT), "the headstone's candle lights");
+        check(helper, level.getBlockState(stone).getValue(Keepsakes.LIT) && level.getBlockState(stone).getLightEmission() == 3, "the headstone's candle lights, to 3");
         level.getBlockState(stone).useWithoutItem(level, p, hit(stone, 8));
         check(helper, !level.getBlockState(stone).getValue(Keepsakes.LIT), "and goes out");
         done(helper, p);
