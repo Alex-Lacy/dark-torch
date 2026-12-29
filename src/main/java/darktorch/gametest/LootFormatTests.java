@@ -54,7 +54,9 @@ final class LootFormatTests {
             for (JsonElement v : e.getAsJsonArray()) if (old(v)) return true;
         } else if (e.isJsonObject()) {
             var o = e.getAsJsonObject();
-            if (o.has("functions") || o.has("conditions") || o.has("function") || o.has("condition") && o.get("condition").isJsonPrimitive()) return true;
+            if (o.has("functions") || o.has("conditions") || o.has("function")) return true;
+            // The old name for a condition's kind; 26.3 calls it "type". A bare string under "condition" is fine: it names a predicate file.
+            if (o.has("condition") && o.get("condition").isJsonPrimitive() && !o.has("type") && o.size() > 1) return true;
             for (var v : o.entrySet()) if (old(v.getValue())) return true;
         }
         return false;
