@@ -167,6 +167,8 @@ public final class RelicLoot {
         int g = grade.ordinal() - Grade.ASSIAH.ordinal();
         if (floor == Floor.BINAH && g == 0) return BINAH_ASSIAH;
         double share = g > 0 && SCENES_BUILT[floor.ordinal()][grade.ordinal()] ? 0.5 : 1;
+        // Gevurah's three Briah finds give a third of its Briah pace on foot (balance/relics/33-breakable-small-finds.md).
+        if (floor == Floor.GEVURAH && grade == Grade.BRIAH) share = 2.0 / 3;
         return share / ((floor == Floor.KETER ? KETER_HOURS : HOURS)[g] * CHESTS_AN_HOUR[floor.ordinal()]);
     }
 

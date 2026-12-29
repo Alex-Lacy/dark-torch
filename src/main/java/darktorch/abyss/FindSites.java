@@ -93,6 +93,11 @@ final class FindSites {
         }
     }
 
+    /** What builds a find, for the tests. */
+    static Consumer<Kit> builder(String name) {
+        return BUILD.get(name).build;
+    }
+
     static boolean known(String name) {
         return BUILD.containsKey(name);
     }
@@ -117,6 +122,7 @@ final class FindSites {
         String name = Finds.ALL.get(find).name(), floor = AbyssMap.floorKey(s.i.slab());
         Build b = BUILD.get(name);
         Kit k = new Kit(s);
+        k.find(name);
         k.company = !first;
         b.build.accept(k);
         if (first) if (KEPT.contains(name)) k.tuck(floor + "_find");
