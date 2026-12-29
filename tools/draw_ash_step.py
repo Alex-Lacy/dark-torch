@@ -1,57 +1,13 @@
 """The prints of whoever is raced against on Keter's courses (KeterGames), and the empty ones that are yours to stand in.
 
-Dark ash to be seen on pale stone, with gold in it to be seen in the dark.
-Writes the textures, the models (a flat print, left and right) and the item definitions the displays ask for.
+The pictures are draw_items_astra_b.py's: a right foot, toes up. This cuts the models to them (a flat print, left and right)
+and writes the item definitions the displays ask for. Run it again after a picture's outline changes.
 """
 import json
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent / 'src/main/resources/assets/darktorch'
-# Right sole, toes up. The inner arch cuts away on the left.
-SOLE = '''
-................
-.....agGga......
-....gbcccbga....
-...gcccbbbba....
-...Gbbbbaabcg...
-...abaabbccbG...
-...gbbcccbbba...
-....acbbbbag....
-.....aaaaba.....
-........aga.....
-......aaaaa.....
-.....accccb.....
-.....gbbbbg.....
-.....gaabag.....
-......gGGa......
-................'''.split()
-ASH = {'a': (34, 30, 29), 'b': (62, 54, 49), 'c': (100, 89, 78)}
-GOLD = {'g': (231, 166, 51), 'G': (255, 230, 136)}
-
-
-def ash_step():
-    im = Image.new('RGBA', (16, 16))
-    ink = {**ASH, **GOLD}
-    for y, row in enumerate(SOLE):
-        for x, c in enumerate(row):
-            if c != '.':
-                im.putpixel((x, y), ink[c] + (255,))
-    return im
-
-
-def empty_step():
-    """The same foot with nothing in it: a dark line, and a gold one inside that."""
-    im = Image.new('RGBA', (16, 16))
-    full = {(x, y) for y, row in enumerate(SOLE) for x, c in enumerate(row) if c != '.'}
-    for x, y in full:
-        out = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} - full
-        for n in out:
-            im.putpixel(n, ASH['a'] + (255,))
-        if out:
-            im.putpixel((x, y), GOLD['G' if y in (1, 7, 14) or x < 6 else 'g'] + (255,))
-    return im
-
 
 def runs(im):
     """Every stretch of drawn pixels in a row. What isn't drawn has to be left out of the model: it hides whatever lies level with it."""
@@ -72,8 +28,8 @@ def write(path, what):
     path.write_text(json.dumps(what, indent=1) + '\n')
 
 
-for name, im in (('ash_step', ash_step()), ('empty_step', empty_step())):
-    im.save(ROOT / f'textures/item/{name}.png')
+for name in ('ash_step', 'empty_step'):
+    im = Image.open(ROOT / f'textures/item/{name}.png').convert('RGBA')
     for side in ('right', 'left'):
         elements = []
         for a, b, y in runs(im):
