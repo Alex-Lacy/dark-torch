@@ -214,45 +214,70 @@ for k in (-1, 1):
 
 # Nobody's Face.
 w = Worn('nobodys_face', 42)
-GREY = hexes('474750 696971 808187 98999e a8aaae bdbec1')
+GREY = hexes('74767e 8b8d94 9fa1a6 b4b5b9 cfd0d2 dbdcdd')
 
 
 def porcelain(s):
-    if s.face != 'front':
-        return pick(GREY, 1 + s.light)
-    x, y = min(s.x, 15-s.x), min(s.y, 15-s.y)
-    # A rounded rim inside the square veil that hides the skin.
-    edge = min(x, y, x+y-4)
-    if edge < 0: return GREY[0]
-    if edge == 0: return GREY[2 if s.x+s.y < 15 else 1]
-    return GREY[4 if s.x+s.y < 12 else 3]
+    # The outline narrows more quickly below the cheeks than above the brow.
+    half = (4, 6, 7, 8, 8, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 5, 4, 2)
+    x, y = s.X + .5, int(s.Y)
+    if s.face in ('top', 'bottom'):
+        if abs(x) <= half[0 if s.face == 'top' else -1]:
+            return GREY[4 if s.face == 'top' else 0]
+        return None
+    if s.face in ('right', 'left'):
+        return GREY[1] if half[y] == 9 else None
+    if abs(x) > half[y]: return None
+    if s.face == 'back': return GREY[1]
+
+    # A soft highlight between the two depressions suggests the bridge.
+    shade = 4.12 - ((x+.7)/9)**2 - ((y-6)/11)**2
+    if 7 <= y <= 9 and 2 <= abs(x) <= 5:
+        shade = 2 if y < 9 and abs(x) <= 4 else 3
+    if 8 <= y <= 10 and abs(x) < 1:
+        shade += .8
+    if abs(x) == half[y]-.5: shade -= .85
+    return pick(GREY, shade)
 
 
-mask = w.on('head', (0, -8, -4.3),
-            (-8, 0, -1, 16, 16, 1, porcelain),
-            (-6, 2, -1.35, 12, 12, 1, lambda s: GREY[4 if s.x+s.y < 8 else 3]),
-            over=OVER)
-for x in (0, 7):
-    w.paint(mask, 1, 'front', x, 4, ['.aaa.', '.bbb.', '.ccc.'], dict(zip('abc', GREY[1:4])))
-for k in (-1, 1):
-    w.on('head', (3.98*k, -4, -4.4), (-1.5, -5.5, -.4, 3, 11, 3, rolled(GREY), {'grow': -.15}), over=(k, 0, -1))
+w.on('head', (0, -8.5, -4.15), (-9, 0, -1, 18, 18, 1, porcelain), over=OVER)
 
 # The Hiding Place: half a mask, blind.
 w = Worn('hiding_place', 43)
-ROCK = hexes('171c26 272e3a 394252 515d70 78879c c5d5ed')
+ROCK = hexes('19212f 293547 3c4b60 55677f 899fb9 c7d7e7')
+FRACTURE = (
+    '43332...',
+    '543332..',
+    '5433332.',
+    '54333321',
+    '54333221',
+    '54333221',
+    '45332221',
+    '45332221',
+    '45322211',
+    '.5222211',
+    '.5222110',
+    '4522110.',
+    '432110..',
+    '42110...',
+    '310.....',
+)
 
 
-def basalt(s):
-    if s.face != 'front': return pick(ROCK, 1 + s.light)
-    return pick(ROCK, 4 - s.x*.41 - s.y*.14)
+def slate(s):
+    if s.face in ('top', 'bottom'):
+        if FRACTURE[0 if s.face == 'top' else -1][s.x] != '.':
+            return ROCK[3 if s.face == 'top' else 0]
+        return None
+    row = FRACTURE[s.y]
+    if s.face == 'right': return ROCK[4] if row[0] != '.' else None
+    if s.face == 'left': return ROCK[0] if row[-1] != '.' else None
+    key = row[s.x if s.face == 'front' else -1-s.x]
+    if key != '.': return ROCK[int(key) if s.face == 'front' else 1]
 
 
-w.on('head', (0, -4, -4.35),
-     (0, -7, -1, 5, 14, 1, basalt),
-     (4.7, -6, -.7, 2, 12, 1, rolled(ROCK[:4])),
-     (6.4, -4.5, -.4, 2, 9, 2, rolled(ROCK[:4])),
-     (-.35, -6.5, -1.4, 1, 13, 1, rolled(ROCK[2:])), over=OVER)
-w.on('head', (4.2, -4, -4.15), (-2.5, -3, -.65, 3, 6, 5, rolled(ROCK[:4])), over=(1, 0, -1))
+w.on('head', (0, -7.5, -4.86), (-.42, 0, -1, 8, 15, 1, slate),
+     rot=(0, -10, 0), over=OVER)
 
 # Waxed leather, with a stitched strap and recessed brass goggles.
 w = Worn('beak', 44)
