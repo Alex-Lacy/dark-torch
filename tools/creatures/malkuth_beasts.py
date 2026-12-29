@@ -1,4 +1,4 @@
-"""The animals of the ruined land (Isaiah 34): the jackal, the vulture, the screech owl, the arrow snake, the hairy one, and an ostrich. You see their eyes
+"""The animals of the ruined land (Isaiah 34): the jackal, the vulture, the arrow snake, the hairy one, and an ostrich. You see their eyes
 first, so their eyes shine and very little else about them does."""
 import math
 
@@ -30,6 +30,7 @@ def paw(stand, u, reach, lift, down, tuck=0):
 # ==== The jackal ====
 PELT = hexes('140f0f 241a18 3c2a22 5a3f2e 7d5a3e a07a54')
 BACK = hexes('0c0a0d 17131a 26202a 3a323c')
+# (The skin in the game has been touched up since: run tools/draw_deer_and_jackal.py after this.)
 j = Sculpt('Jackal', 'malkuth/jackal', seed=431, note='It waits for your torch to go out.')
 pelt, sad = fur(PELT, base=2.4, shag=1), fur(BACK, base=1.6, shag=1, ragged=2)
 j.part('body', None, (0, 9, 0), (-3, -3, -9, 6, 8, 8, pelt), (-2.4, -2.4, -1.4, 4.8, 5.4, 7, pelt), (-2.7, -2.8, 5, 5.4, 6.4, 5, pelt), (-3.3, -3.6, -8.6, 6.6, 4, 17, sad), (-1, -4.4, -8, 2, 2, 12, fur(BACK, base=2, shag=1.2, ragged=1)))
@@ -150,93 +151,6 @@ EATS = dict(body=(34, 0, 0), by=(0, 0, 0), wing=(0, 6, 58), tip=(0, -76, 0), nec
 go('FEED', 1.7, [(0, EATS), (.25, dict(EATS, neck=(46, 6, 0), head=(-10, 0, 20))), (.45, dict(EATS, neck=(44, -4, 0), head=(-12, 0, -24))), (.62, dict(EATS, body=(20, 0, 0), neck=(14, 0, 0), bend=(-6, 0, 0), head=(-14, 0, 0), wing=(0, 10, 40))), (.72, dict(EATS, body=(18, 0, 0), neck=(6, 0, 0), bend=(-16, 0, 0), head=(-30, 0, 0), wing=(0, 10, 42))), (.86, dict(EATS, body=(18, 0, 0), neck=(6, 0, 0), bend=(-10, 0, 0), head=(-16, 0, 0))), (1.2, dict(EATS, body=(20, 0, 0), neck=(10, 14, 0), head=(4, 26, 0))), (1.7, EATS)], loop=True)
 v.settle(leave=('neck_b', 'head'), stick=('PERCH', 'FEED'))
 MADE.append(v)
-
-# ==== The screech owl. They are hers. ====
-SOFT = hexes('17141c 27222c 3c3440 574c56 786c72 9c8f90')
-FACE = hexes('6d6468 9d9390 c9beb2 e8dfd0 f8f3e8')
-o = Sculpt('ScreechOwl', 'malkuth/screech_owl', seed=441, note='The word they turned into screech owl is a name.')
-plume_, cover = feathers(SOFT, base=3.2, w=3, h=3, tips=FACE[:3]), feathers(SOFT, base=2.2, w=3, h=4)
-HANDS = hexes('8a7c78 b5a69c d6c9ba efe6d6')
-
-
-def breast(p):
-    """Barred with pale in front, so that there's something of her to see besides the face."""
-    if p.face == 'front' and int(p.y + 1.2 * p.noise(p.X, 0, 0, 2)) % 4 == 1: return pick(FACE, 1.3 + p.noise(p.X, p.Y, 0, 1.5))
-    return plume_(p)
-
-
-def dish(p):
-    """A face for listening with: two pale hollows, a dark line between and round them, and eyes with nothing in them but the light."""
-    if p.face != 'front': return cover(p)
-    x, y = abs(p.x - (p.w - 1) / 2), p.y
-    r = math.hypot((x - 2.4) * 1.05, (y - p.h * .42) * .82)
-    if r > 4.4 or (x < 1 and y < 2): return pick(SOFT, 1 + .8 * p.noise(p.X, p.Y, 0, 2))
-    if r > 3.5: return pick(SOFT, 2.4)
-    return pick(FACE, 3.7 - .5 * (r < 1.9) - .5 * (x < 1) + .5 * p.noise(p.X, p.Y, 0, 2))
-
-
-def soft(long, base=2.6):
-    """An owl's wing: barred, and frayed all along the back of it, which is why nobody hears."""
-    def at(p):
-        back = p.Z - p.box['at'][2]
-        if p.face not in ('top', 'bottom', 'front') and back > long - 3: return None
-        if p.face not in ('top', 'bottom'): return pick(SOFT, 1.8)
-        if back > long - 1.2 - 1.8 * abs(p.noise(p.X * 1.7, 0, 3, 1)): return None
-        bar = int(back + 1.4 * p.noise(p.X, 0, 0, 3)) % 4 == 0
-        # Pale underneath: that's the side of her that comes at you.
-        if p.face == 'bottom': return pick(SOFT, 2.6 + p.r.uniform(-.3, .3)) if bar or back > long - 3 else pick(FACE, 1.5 - (.6 if int(abs(p.X)) % 3 == 0 else 0) + p.r.uniform(-.2, .2))
-        t = base + (.9 if bar else 0) - (.7 if int(abs(p.X)) % 3 == 0 else 0) + p.r.uniform(-.2, .2)
-        return pick(SOFT, t)
-    return at
-
-
-o.part('body', None, (0, 14, 0), (-4, -7.6, -3.4, 8, 12, 7, breast), (-3.4, 3, -2.8, 6.8, 3, 6, breast), (-3.6, -9, -3, 7.2, 3, 6.4, cover), rot=(10, 0, 0))
-o.part('tail', 'body', (0, 4, 3), (-2.6, -.6, -.6, 5.2, 7, 1.2, feathers(SOFT, base=2.4, w=2, h=4)), rot=(14, 0, 0))
-o.part('head', 'body', (0, -8, -.4), (-5, -8, -4, 10, 9, 8, dish), (-4, -9, -3.4, 8, 2, 7, cover), (-.8, -4.4, -5.4, 1.6, 3.6, 2, horn(hexes('211b20 4a3f42 7d6e68'), base=1.4)), rot=(-10, 0, 0))
-o.paint('head', 0, 'front', 0, 2, ['.ggg..ggg.', '.kkk..kkk.', '.kyk..kyk.', '.gkg..gkg.'], {'g': FACE[1], 'k': (12, 8, 16), 'y': (255, 222, 146)}, 'y')
-for q, k in SIDES:
-    wide = lambda x, w: (x, w) if k > 0 else (-x - w, w)
-    a, b = wide(-.6, 7.6), wide(-.4, 12)
-    o.part(f'wing_{q}', 'body', (3.8 * k, -7, .4), (a[0], -.6, -2, a[1], 1.2, 11, soft(11)))
-    o.part(f'tip_{q}', f'wing_{q}', (6.6 * k, .1, -.4), (b[0], -.5, -1.6, b[1], 1, 11, soft(11, 2.2)))
-    o.part(f'leg_{q}', 'body', (2 * k, 4.4, -.4), (-1.3, -1, -1.3, 2.6, 5, 2.6, fur(FACE, base=1.6, shag=1)))
-    # Her feet are hands: long, pale, patient ones.
-    o.part(f'claw_{q}', f'leg_{q}', (0, 4, 0), (-1.5, 0, -1.6, 3, 1.2, 2.8, skin(HANDS, base=1.6)))
-    for n, (x, yaw, reach) in enumerate(((-1.1, 16, 2.6), (0, 0, 3), (1.1, -16, 2.6))):
-        o.part(f'toe{n}_{q}', f'claw_{q}', (x, .3, -1.3), (-.5, -.2, -reach, 1, 1, reach + .4, skin(HANDS, base=2)), rot=(0, yaw, 0))
-        o.part(f'nail{n}_{q}', f'toe{n}_{q}', (0, 0, -reach + .1), (-.4, -.1, -2, .8, .9, 2.2, lambda p: (28, 22, 28) if p.Z < p.box['at'][2] + 1 else pick(HANDS, 1.4)))
-    o.part(f'thumb_{q}', f'claw_{q}', (0, .3, .9), (-.5, -.2, -.2, 1, 1, 2.6, skin(HANDS, base=1.6)))
-
-
-def OP(body=(0, 0, 0), by=(0, 0, 0), head=(0, 0, 0), wing=(0, 0, 86), tip=(-14, -90, 0), hunch=0, tail=(0, 0, 0), legs=0, claw=0, grip=0, spread=0, uneven=0):
-    """grip: how far the fingers are shut. spread: how far apart they are."""
-    p = {'body': {'r': body, 'p': by}, 'head': head, 'tail': tail}
-    for q, k in SIDES:
-        p[f'wing_{q}'] = {'r': (wing[0], wing[1] * k, (wing[2] + uneven * k) * k), 'p': (0, hunch, 0)}
-        # Folded, its feathers lie over one another and over its back.
-        shut = max(0, -tip[1] / 90)
-        p[f'wing_{q}']['s'] = (1, 1, 1 - .42 * shut)
-        p[f'tip_{q}'] = {'r': (tip[0] * shut, tip[1] * (1 - .5 * shut) * k, tip[2] * k), 'p': (-5.4 * k * shut, .4 * shut, 0)}
-        p[f'leg_{q}'] = (legs - 10 - body[0], 0, 0)
-        p[f'claw_{q}'] = (claw, 0, 0)
-        for n in range(3):
-            p[f'toe{n}_{q}'] = (grip * .8, (1 - n) * spread, 0)
-            p[f'nail{n}_{q}'] = (grip * 1.1, 0, 0)
-        p[f'thumb_{q}'] = (-grip, 0, 0)
-    return p
-
-
-go = mover(o, OP)
-turn_ = lambda y, z=0: dict(head=(0, y, z))
-go('PERCH', 6.4, [(0, {}), (.9, turn_(0)), (1.3, turn_(86)), (2.2, turn_(88)), (2.45, turn_(88, 24)), (3.0, turn_(88, 24)), (3.5, turn_(-60, 0)), (4.0, turn_(-150)), (4.9, turn_(-152)), (5.6, turn_(0)), (6.4, {})], loop=True)
-GLIDE = dict(body=(64, 0, 0), by=(0, 6, 0), head=(-52, 0, 0), tail=(-20, 0, 0), legs=84, claw=30, grip=40)
-go('FLY', 1.1, [(1.1 * i / 12, dict(GLIDE, by=(0, 6 - 1.6 * sin(tau * i / 12), 0), wing=(-74, 0, -6 - 34 * sin(tau * i / 12 + pi / 2)), tip=(0, 6, 26 * sin(tau * i / 12)))) for i in range(13)], loop=True)
-FEET = dict(body=(-34, 0, 0), by=(0, 4, 0), grip=-16, spread=22, head=(26, 0, 0), wing=(-10, 26, -40), tip=(0, 4, -16), tail=(44, 0, 0), legs=-68, claw=-20)
-go('SNATCH', 1.1, [(0, GLIDE), (.22, dict(FEET, body=(-10, 0, 0), legs=-20, wing=(-34, 20, -52))), (.31, FEET), (.41, dict(FEET, by=(0, 3.6, -2), legs=-72)), (.48, dict(FEET, claw=30, legs=-76, by=(0, 3, -3), grip=70, spread=0)), (.62, dict(FEET, body=(10, 0, 0), claw=50, legs=6, head=(4, 0, 0), wing=(-30, 10, 30), tip=(0, 0, 24), by=(0, 5, -2), grip=70, spread=0)), (.84, dict(GLIDE, wing=(-74, 0, -44), tip=(0, 6, 0), legs=70, claw=50, grip=70)), (1.1, dict(GLIDE, claw=50, grip=70))], ends=True)
-OPENS = dict(body=(20, 0, 0), head=(-16, 0, 0), wing=(-16, 12, 26), tip=(0, -30, 0), hunch=1)
-go('SCREECH', 1.6, [(0, {}), (.35, dict(body=(-6, 0, 0), head=(14, 0, 0), hunch=-.6)), (.5, OPENS), *[(.5 + .1 * i, dict(OPENS, head=(-17 + 2 * (i % 2), 0, 2 * (-1) ** i), wing=(-16, 12, 26 + 4 * (-1) ** i))) for i in range(1, 7)], (1.3, dict(wing=(0, 0, 80), hunch=.4)), (1.6, {})])
-o.settle(stick=('PERCH', 'SCREECH'))
-MADE.append(o)
 
 # ==== The arrow snake ====
 JET = hexes('060508 0e0c12 1a1720 2a2632 423d4c')
