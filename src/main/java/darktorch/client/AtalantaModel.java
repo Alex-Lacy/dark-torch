@@ -68,12 +68,12 @@ public class AtalantaModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition brow1_r1 = head.addOrReplaceChild("brow1_r1",
                 CubeListBuilder.create()
                         .texOffs(82, 92).addBox(-1F, -0.5F, -0.5F, 2F, 1F, 1F, new CubeDeformation(-0.33F)),
-                PartPose.offsetAndRotation(-1.94F, -5.93F, -2.96F, 0F, 0F, 0.1745F));
+                PartPose.offsetAndRotation(-1.94F, -6.08F, -2.96F, 0F, 0F, -0.07F));
 
         PartDefinition brow0_r1 = head.addOrReplaceChild("brow0_r1",
                 CubeListBuilder.create()
                         .texOffs(76, 92).addBox(-1F, -0.5F, -0.5F, 2F, 1F, 1F, new CubeDeformation(-0.33F)),
-                PartPose.offsetAndRotation(1.94F, -5.93F, -2.96F, 0F, 0F, -0.1745F));
+                PartPose.offsetAndRotation(1.94F, -6.08F, -2.96F, 0F, 0F, 0.07F));
 
         PartDefinition part_r1 = head.addOrReplaceChild("part_r1",
                 CubeListBuilder.create()
