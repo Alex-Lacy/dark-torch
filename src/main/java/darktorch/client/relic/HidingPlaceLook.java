@@ -115,6 +115,17 @@ final class HidingPlaceLook {
         int cx = (int) (w / 2.0 + Math.tan(Math.toRadians(yaw)) * far), cy = (int) (h / 2.0 - Math.tan(Math.toRadians(pitch)) * far);
         int size = (int) (Math.max(w, h) * SIZE), x0 = cx - size / 2, y0 = cy - size / 2, x1 = x0 + size, y1 = y0 + size;
         graphics.blit(RenderPipelines.GUI_TEXTURED, INSIDE, x0, y0, 0, 0, size, size, size, size);
+        // The picture's rough edge fades into the plain dark, so no square shows round it.
+        int band = Math.max(1, size / 8), steps = 12;
+        for (int k = 0; k < steps; k++) {
+            int in = band * k / steps, out = band * (k + 1) / steps, alpha = 255 * (steps - k) / (steps + 1);
+            if (out <= in) continue;
+            int c = alpha << 24 | (DARK & 0xFFFFFF);
+            graphics.fill(x0 + in, y0 + in, x1 - in, y0 + out, c);
+            graphics.fill(x0 + in, y1 - out, x1 - in, y1 - in, c);
+            graphics.fill(x0 + in, y0 + out, x0 + out, y1 - out, c);
+            graphics.fill(x1 - out, y0 + out, x1 - in, y1 - out, c);
+        }
         if (y0 > 0) graphics.fill(0, 0, w, y0, DARK);
         if (y1 < h) graphics.fill(0, y1, w, h, DARK);
         if (x0 > 0) graphics.fill(0, Math.max(0, y0), x0, Math.min(h, y1), DARK);
