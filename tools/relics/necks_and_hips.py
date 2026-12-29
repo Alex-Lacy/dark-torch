@@ -21,64 +21,142 @@ def hung(w, *boxes, at=HIP, long=3, colour=ROPE, **more):
     w.on('body', at, (-.5, -long, -.5, 1, long + 1, 1, cloth(colour, folds=.4)), *boxes, over=OVER, sway=9, **more)
 
 
-# The Albatross: head down, wings folded, and it has been dead a while.
+# Shading for small curved surfaces, with a narrow highlight off centre.
+def rounded(ramp):
+    def shade(s):
+        u, v = (s.x + .5) / s.w, (s.y + .5) / s.h
+        return pick(ramp, len(ramp) - 1.4 + s.light - 6 * (u - .34)**2 - 3 * (v - .3)**2)
+    return shade
+
+
+def hooked(w, *boxes, at, colour=ROPE, **more):
+    # Return the cord to the belt behind the pendant.
+    reach = math.ceil((-2 - at[2]) * 2) + 1
+    w.on('body', at, (-.5, -3.2, -.5, 1, 4, 1, rounded(colour)), *boxes,
+         (-.25, -3.4, -.2, 1, 1, reach, rounded(colour)),
+         over=OVER, sway=4, **more)
+
+
+# Tie the feet together. The near wing folds down the back of the neck.
 w = Worn('albatross', 1)
-necklace(w, ROPE, 6)
-w.on('body', (0, 3, -2.7), (-1.5, -1, -.5, 3, 2, 1, flat((217, 146, 44), 14)), (-2.5, 1, -1.5, 5, 6, 3, feathers(WHITE, base=2.6, w=2, h=3)), (-1, 7, -1, 2, 3, 2, feathers(WHITE, base=2.4, w=2, h=3)), (-1.5, 10, -1.5, 3, 3, 3, feathers(WHITE, base=2.8, w=2, h=3)),
-     (-.5, 13, -1.6, 1, 3, 1, flat((242, 193, 78), 6)), (-3.5, 2, -1, 1, 9, 3, feathers(hexes('2b3240 3f4a5a 5d6a7b 93a0ae'), w=2, h=3)), (2.5, 2, -1, 1, 9, 3, feathers(hexes('2b3240 3f4a5a 5d6a7b 93a0ae'), w=2, h=3)), over=OVER, sway=6, rot=(3, 0, 5))
-w.paint('p1', 3, 'left', 0, 1, ['.#.'], {'#': (24, 24, 30)}); w.paint('p1', 3, 'right', 0, 1, ['.#.'], {'#': (24, 24, 30)})
+for side in (-1, 1):
+    w.on('body', (0, 3, -2.35), (-.5, -9, -.5, 1, 10, 1, rounded(ROPE)),
+         over=OVER, rot=(0, 0, side * 48))
+    w.on('body', (side * 3.3, 0, 0), (-.5, -.55, -6, 1, 1, 12, rounded(ROPE)),
+         over=(0, -.9, 0))
+w.on('body', (0, 0, 2.3), (-7, -.35, -.5, 14, 1, 1, rounded(ROPE)), over=(0, 0, 1))
+down = rounded(WHITE)
+flight = rounded(hexes('202533 333c50 505d74 77859a a6b5c2'))
+bill = rounded(hexes('92421c cd7023 ef9e35 ffda79'))
+bird = w.on('body', (0, 3, -3.1),
+            (-1.5, -.6, -1, 3, 2, 2, bill),
+            (-2.5, 1, -1.6, 5, 6, 3, down),
+            (-3, 2, -.8, 2, 7, 2, down),
+            (-4, 8, -1.4, 4, 3, 3, down),
+            (-6, 9.3, -1, 3, 1, 2, bill), (-6.2, 10, -.7, 1, 1, 1, bill),
+            (-1.6, 1.5, -2.3, 5, 4, 2, flight),
+            (-.8, 5.2, -2, 4, 2, 2, flight), (1, 6, -1.7, 2, 3, 2, flight),
+            (1.75, 8, -1.4, 1, 2, 2, flight),
+            (-2, .2, -1.3, 4, 1, 2, rounded(ROPE)),
+            over=OVER, sway=3, rot=(-3, 0, -7))
+w.paint(bird, 3, 'front', 1, 1, ['x'], {'x': BLACK})
+w.paint(bird, 6, 'front', 0, 0, ['wwhi.', 'whii.', 'hiis.', 'iss..'],
+        dict(zip('whis', hexes('f4f7f4 c1ced8 8895a8 59657a'))))
 
-# The Pilgrim's Badge: its lantern comes alight as it sees camps. Dull, a coal, a small flame, and full, with a little light round it from the flame on.
+# The vanes share a pivot with the quill so the curved tips stay attached.
+def vane(rows, colours, hot=''):
+    def at(s):
+        if s.face not in ('front', 'back'):
+            return None
+        ch = rows[s.y][s.x if s.face == 'front' else -1 - s.x]
+        return (colours[ch], ch in hot) if ch != '.' else None
+    return at
+
+
+# A bent pin behind the lantern. Only the wick and lit panes emit light.
 for step in range(4):
-    w, ramp = Worn(f'pilgrims_badge/{step}' if step else 'pilgrims_badge', 2), hexes('20252b 383f47 545e67 727c84 939ca1') if step == 0 else STEEL
-    w.on('body', (2.4, 2.4, -2.2), (-1, -2.6, -.6, 2, 1, 1, iron(ramp, base=2)), (-1.5, -2, -1, 3, 1, 1, iron(ramp, base=3)), (-1.5, -1, -1, 3, 3, 1, iron(ramp, base=2.2)), (-2, 2, -1, 4, 1, 1, iron(ramp, base=2)),
-         (1.5, 0, -.5, 2, 1, .5, iron(ramp, base=4)), over=OVER, rot=(0, 0, 9))
-    if step == 0: w.paint('p0', 2, 'front', 0, 0, ['ggh', 'gwg', 'wgg'], {'g': (34, 40, 47), 'h': (66, 77, 86), 'w': (14, 16, 19)})
-    if step == 1: w.paint('p0', 2, 'front', 0, 0, ['ggg', 'gcg', 'cdc'], {'g': (38, 26, 23), 'c': (126, 48, 24), 'd': (240, 128, 48)}, 'd')
-    if step == 2: w.paint('p0', 2, 'front', 0, 0, ['.b.', 'bcb', 'bdb'], {'b': (150, 88, 28), 'c': (240, 176, 76), 'd': (255, 226, 150)}, 'cd')
-    if step == 3: w.paint('p0', 2, 'front', 0, 0, ['bcb', 'cdc', 'bcb'], {'b': (236, 170, 62), 'c': (252, 208, 104), 'd': (255, 244, 196)}, 'bcd')
-    if step > 1:        # The light round it, on a pane of its own just before it.
-        def halo(s, most=(0, 0, 46, 84)[step], wide=(0, 0, 3.4, 4.6)[step]):
-            away = math.hypot(s.x - s.w / 2 + .5, s.y - s.h / 2 + .5) / wide
-            return ((255, 178, 78), round(most * (1 - away) ** 1.4) + 2) if s.face == 'front' and away < .95 else None
-        w.on('body', (2.4, 2.4, -2.2), (-5, -4.5, -1.3, 10, 10, 0, halo), over=OVER, rot=(0, 0, 9))
+    w = Worn(f'pilgrims_badge/{step}' if step else 'pilgrims_badge', 2)
+    tin = rounded(hexes('24303c 384c5c 587080 89a4b3 bbd2db') if not step else
+                  hexes('2a3741 485d6c 7b96a6 b5cbd6 dfedf1'))
+    w.on('body', (2, 2.7, -2.6),
+         (-1.5, -3, -1, 3, 1, 2, tin), (-3, -2.2, -1.3, 6, 1, 2, tin),
+         (-1.5, -1.3, -.8, 3, 4, 1, tin), (-3, 2.5, -1.4, 6, 1, 2, tin),
+         *[(x, -1.4, -1.15, 1, 4, 2, tin) for x in (-2.5, 1.5)],
+         (2, -1.6, -.4, 2, 1, 1, tin), (3.7, -2.25, -.6, 2, 1, 1, tin),
+         (4.9, -1.9, -.1, 1, 2, 1, tin),
+         (-1.5, -5, -.5, 3, 2, 1, vane(['.t.', 't.t'], {'t': STEEL[1]})),
+         over=OVER, rot=(0, 0, 6))
+    panes = [['abb', 'bcb', 'bbb', 'aaa'], ['aaa', 'ada', 'ded', 'ddd'],
+             ['ada', 'ded', 'efe', 'ded'], ['eee', 'efe', 'fff', 'efe']]
+    w.paint('p0', 2, 'front', 0, 0, panes[step],
+            dict(zip('abcdef', hexes('1d2b36 394b57 68808b 995021 f3a838 fff2a8'))),
+            ('', '', 'f', 'ef')[step])
 
-# The Lot, on its cord.
+# The Lot: worn corners, a shallow waist and cinnabar in the pits.
 w = Worn('the_lot', 3)
-BONE = hexes('7a5c34 a98a57 cdb07c e6d0a0 f8ebc8')
-hung(w, (-3, 1, -1.5, 2, 5, 3, horn(BONE, ring=9)), (1, 1, -1.5, 2, 5, 3, horn(BONE, ring=9)), (-1, 2, -1, 2, 3, 2, horn(BONE, ring=9)))
-w.paint('p0', 3, 'front', 0, 1, ['r.', '.r'], {'r': (190, 40, 30)})
+bone = rounded(hexes('85512d b48450 d5ac72 f6d897 fff0c4'))
+hooked(w, (-2.5, .6, -2.5, 5, 5, 5, bone),
+     (-2, .2, -2, 4, 1, 4, bone), (-2, 5, -2, 4, 1, 4, bone),
+     (-2.8, 1, -2.2, 1, 2, 4, bone), (1.8, 3.2, -2.2, 1, 2, 4, bone),
+     at=(-3.4, 11.2, -3.6), rot=(-8, 14, -12))
+for face, pits in [('front', ['r..', '.r.', '..r']), ('left', ['..r', '...', 'r..']),
+                   ('right', ['r.r', '...', 'r.r']), ('top', ['...', '.r.', '...'])]:
+    w.paint('p0', 1, face, 1, 1, pits, {'r': (182, 47, 26)})
 
-# The Widow's Cruse, by how full it is.
+# Clay loop, flared lip, and separate runs of oil.
 for k in range(4):
     w = Worn('widows_cruse' + (f'/{k}' if k else ''), 4)
-    hung(w, (-1.5, -1, -1.5, 3, 1, 3, wood(hexes('6b5230 8f7a57 c2ac80'))), (-1, 0, -1, 2, 2, 2, clay(CLAY)), (-2.5, 2, -2.5, 5, 5, 5, clay(CLAY, fingers=1)), (-1.5, 7, -1.5, 3, 1, 3, clay(CLAY, base=1)), (2.5, 2, -.5, 1, 3, 1, clay(CLAY, base=1.4)))
-    if k: w.paint('p0', 3, 'front', 0, 0, [['.g...'], ['.g...', '.g..g', '.....'], ['.g.g.', '.g.gg', '.G..g', '....G']][k - 1], {'g': (245, 189, 46), 'G': (255, 236, 150)}, 'G')
+    pot = rounded(hexes('632812 943b1c bd572a de793b f2ac62'))
+    hooked(w, (-1.5, -.8, -1.5, 3, 1, 3, rounded(ROPE)),
+         (-2, 0, -2, 4, 1, 4, pot), (-1.5, .8, -1.5, 3, 2, 3, pot),
+         (-2.5, 2.5, -2.5, 5, 1, 5, pot), (-3.5, 3.4, -3, 7, 4, 6, pot),
+         (-2.5, 7.2, -2.5, 5, 1, 5, pot), (-3, 8, -2, 6, 1, 4, pot),
+         (1.4, 1, -.8, 4, 1, 2, pot), (4.6, 1.6, -.6, 1, 3, 2, pot),
+         (3.4, 4, -.9, 2, 1, 2, pot), at=(-3.7, 11, -3.75), rot=(-4, -8, 4))
+    for x, length in [(1, 3), (3, 4), (5, 2)][:k]:
+        w.paint('p0', 5, 'front', x, 0, ['g'] * (length - 1) + ['h'],
+                {'g': GOLD[2], 'h': GOLD[4]})
 
 # Tehom: nothing at all, and no light on it.
 w = Worn('tehom', 5)
 hung(w, (-3, 0, -2, 6, 8, 4, flat(BLACK)), (-4, 1, -2, 8, 6, 4, flat(BLACK)), (-2, 0, -3, 4, 8, 6, flat(BLACK)), (-3, 1, -3, 6, 6, 6, flat(BLACK)), (-2, 1, -4, 4, 6, 8, flat(BLACK)), (-3, 2, -4, 6, 4, 8, flat(BLACK)), (-4, 2, -3, 8, 4, 6, flat(BLACK)))
 
-# The Black Sun: a flat disc, and a thin ragged rim.
+# A single uninterrupted eclipse, with a torn edge of cold light.
 w = Worn('black_sun', 6)
-def rim(s):
-    return BLACK if s.face in ('front', 'back') and 0 < s.x < s.w - 1 and 0 < s.y < s.h - 1 else lit(flat((206, 200, 214), 26))(s) if s.r.random() < .7 else (70, 64, 84)
-hung(w, (-3, 1, -.5, 6, 8, 1, rim), (-4, 2, -.5, 8, 6, 1, rim))
-w.paint('p0', 1, 'front', 1, 0, ['.....'], {})
+eclipse = vane([
+    '...dhhh...', '..hd###h..', '.h######d.', 'd########h',
+    'h########d', 'h########h', 'd########h', '.h######h.',
+    '..dh###d..', '....hhhd..'],
+    {'#': BLACK, 'h': (224, 218, 233), 'd': (133, 120, 149)}, 'h')
+hooked(w, (-5, .5, -.6, 10, 10, 1, eclipse),
+       (-3, 2.5, -.38, 6, 6, 1, flat(BLACK)), at=(-3.5, 11, -3.05), rot=(-3, 0, 5))
 
-# The Phoenix Feather, always about to catch.
 w = Worn('phoenix_feather', 7)
-RED = hexes('5c0f12 9a1c18 d4391f f0702a ffb347 ffe9a0')
-w.on('body', HIP, (-.5, 0, 0, 1, 3, 1, flat((90, 22, 18), 8)), (-1.5, 3, 0, 3, 5, 1, feathers(RED, base=2, w=3, h=2)), over=OVER, sway=10, rot=(-6, 0, 12))
-w.on('body', (-4.2, 15, -2.8), (-2, 0, 0, 4, 4, 1, feathers(RED, base=3, w=3, h=2)), (-1, 4, 0, 3, 2, 1, lit(feathers(RED, base=4.4, w=3, h=2))), over=OVER, sway=13, rot=(-10, 0, 34))
-w.on('body', (-5.7, 17, -3), (-1, 0, 0, 3, 3, 1, lit(flat((255, 233, 160), 14))), (1, 2, 0, 2, 2, 1, lit(flat((255, 190, 80), 14))), over=OVER, sway=13, rot=(-12, 0, -18))
+fire = dict(zip('drsogwy', hexes('741610 b22214 e33916 fa7921 ffaf30 ffe06b fff4bc')))
+plume = vane([
+    '....d....', '...rr....', '...rsr...', '..rsosr..',
+    '..rsgosr.', '.rsoyosr.', '.drogws..', '.rswygor.',
+    '..owyosr.', '.swywgr..', '.owywo...', '..gywg...',
+    '..ogywg..', '...owywg.', '....gwyy.', '......wg.'], fire, 'y')
+w.on('body', (-3.5, 11, -3.25),
+     (-4.5, 0, -.5, 9, 16, 1, plume),
+     (-.5, -2, -.8, 1, 6, 1, rounded(hexes('741610 a42011 dc3c16 f57a25'))),
+     (-1, -1, -1.1, 2, 1, 4, rounded(ROPE)),
+     (1.6, 14, -.8, 2, 1, 1, lit(flat((255, 236, 148)))),
+     over=OVER, sway=5, rot=(-4, 0, 12))
 
-# The Peacock Feather, upright.
 w = Worn('peacock_feather', 8)
 GREEN = hexes('0d3a34 14594a 1f8262 43ad7c 86d8a0')
-w.on('body', (-3.9, 9, -2.4), (-.5, -4, 0, 1, 8, 1, flat((46, 110, 84), 10)), (-2.5, -11, 0, 5, 7, 1, feathers(GREEN, base=2.2, w=2, h=2)), (-1.5, -13, 0, 3, 2, 1, feathers(GREEN, base=2.6, w=2, h=2)), over=OVER, sway=5, rot=(0, 0, -9))
-w.paint('p0', 1, 'front', 0, 0, ['.ggg.', 'gbbbg', 'gbvbg', 'gbbbg', '.ggg.'], {'g': (226, 176, 70), 'b': (38, 74, 190), 'v': (30, 14, 60)})
-w.paint('p0', 1, 'back', 0, 0, ['.ggg.', 'gbbbg', 'gbvbg', 'gbbbg', '.ggg.'], {'g': (226, 176, 70), 'b': (38, 74, 190), 'v': (30, 14, 60)})
+eye = vane([
+    '...hhh...', '..hlllt..', '.hlggglt.', '.lgbbbgt.',
+    'tlgbvbgtf', 'tlgbvvgtf', 'ftgbbbgtf', '.tlggglt.',
+    '.fttlttf.', '..ftltf..', '.f.tlt.f.', '..ftltf..',
+    '...flf...', '..f.l.f..', '...flf...'],
+    dict(zip('ftlhgbv', hexes('104639 167658 39ae81 89ddb0 ecb541 274bbb 241950'))))
+w.on('body', (-3.45, 11, -3.25), (-4.5, -18, -.5, 9, 15, 1, eye),
+     (-.5, -7, -.85, 1, 9, 1, rounded(GREEN)),
+     (-1, -1, -1.15, 2, 2, 4, rounded(ROPE)),
+     over=OVER, sway=2, rot=(3, 0, -6))
 
 # The Sun Disc: the sun half up, and spent.
 for name in ('sun_disc', 'sun_disc/spent'):
@@ -98,79 +176,161 @@ for name in ('kindlers_light', 'kindlers_light/cold'):
     w.on('body', (0, 3.4, -2.9), (-1.5, 1.5, -1.5, 3, 3, 3, coal), over=OVER, beat=0 if cold else .16)
     w.on('body', (0, 3.4, -2.9), (-1.5, 0, -1.5, 3, 1, 3, metal(cage)), (-2.5, 1, -2.5, 1, 4, 1, metal(cage)), (1.5, 1, -2.5, 1, 4, 1, metal(cage)), (-2.5, 1, 1, 1, 4, 1, metal(cage)), (1.5, 1, 1, 1, 4, 1, metal(cage)), (-1.5, 5, -1.5, 3, 1, 3, metal(cage)), over=OVER, sway=4)
 
+# Each face moves out independently. Corner returns slide under the panels
+# on bare clothing and bridge the extra two texels on an armoured torso.
+def wrap(w, y, height, material):
+    def panel(*faces):
+        return lambda s: material(s) if s.face in faces else None
+
+    for z, face in ((-1, 'front'), (1, 'back')):
+        w.on('body', (0, y, z * 2.2), (-8, 0, -.5, 16, height, 1, panel(face)),
+             over=(0, 0, z))
+        for x, side in ((-1, 'right'), (1, 'left')):
+            w.on('body', (x * 3.3, y, z * 1.3),
+                 (-2, 0, -2, 4, height, 4, panel(face, side)), over=(x, 0, z))
+    for x, side in ((-1, 'right'), (1, 'left')):
+        w.on('body', (x * 4.2, y, 0), (-.5, 0, -4, 1, height, 8, panel(side)),
+             over=(x, 0, 0))
+
+
 # The Pectoral of Righteousness: white enamel, matte.
 w = Worn('pectoral_of_righteousness', 11)
 LEATHER = hexes('8a8172 b5aa96 d8cfbd efe8da')
-w.on('body', (0, 0, 0), (-8, 0, -4, 16, 9, 8, lambda s: None if s.face in ('top', 'bottom') else pick(LEATHER, 1.8 + s.r.uniform(-.5, .5)) if s.face in ('front', 'back') and s.x in (3, 4, 11, 12) and s.y < 5 or 4 < s.y < 7 else None, {'grow': .3}))
-def enamel(s):
-    return pick(GOLD, 2.2 + s.light + s.r.uniform(-.4, .4)) if s.edge else pick(hexes('b9b4a8 d6d1c4 e8e4d8 f6f3ea'), 2.3 + s.light + .5 * s.noise(s.X, s.Y, s.Z, 3))
-w.on('body', (0, 1.5, -2.2), (-4, 0, -1, 8, 8, 1, enamel), over=OVER)
-w.paint('p1', 0, 'front', 2, 1, ['..b..', '..cb.', '.bcb.', '.acb.', '..a..'], FLAME)
+wrap(w, 3.1, 2, rounded(LEATHER))
+for x in (-2, 2):
+    for z in (-1, 1):
+        w.on('body', (x, 0, z * 2.1), (-1, -.4, -.5, 2, 7, 1, rounded(LEATHER)),
+             over=(0, 0, z))
+    w.on('body', (x, -.1, 0), (-1, -.5, -6, 2, 1, 12, rounded(LEATHER)),
+         over=(0, -1, 0))
+plate = w.on('body', (0, 2, -2.8),
+             (-4, 0, -1, 8, 8, 1, rounded(GOLD)),
+             (-3, 1, -1.3, 6, 6, 1, rounded(hexes('b9b4a8 d6d1c4 e8e4d8 f6f3ea fffdf4'))),
+             over=OVER)
+w.paint(plate, 1, 'front', 1, 0, flame, FLAME)
 
-# The Belt of Truth: riveted shut.
+# The Belt of Truth: the rivet traps the tongue outside the steel frame.
 w = Worn('belt_of_truth', 12)
 def belt(s):
-    return pick(LEATHER, 2 + s.light - (s.y in (0, s.h - 1)) * 1.1 + .5 * s.noise(s.X, s.Y, s.Z, 4))
-band(w, 'body', 9.4, 4, open_ended(belt), .5)
-w.on('body', (0, 9.2, -2.5), (-2.5, 0, -1, 5, 5, 1, iron(STEEL, base=2.4)), (-3, 1.5, -1.5, 5, 2, 1, belt), over=OVER)
-w.paint('p1', 0, 'front', 1, 1, ['###', '#..', '###'], {'#': (30, 28, 32)}); w.paint('p1', 1, 'front', 0, 0, ['..s..'], {'s': (219, 226, 230)})
-w.on('body', (2.6, 9.4, -2.36), (-1.5, 0, 0, 3, 4, 0.01, lambda s: None), over=OVER)
-w.paint('p2', 0, 'front', 0, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
+    return LEATHER[1 if s.y == s.h - 1 else 2 if s.y == 0 else 3]
 
-# The Devourer: the belt plate is a mouth; fed.
+wrap(w, 9.4, 4, belt)
+steel = rounded(STEEL)
+buckle = w.on('body', (0, 9, -2.65),
+              (-3, 0, -1, 6, 1, 1, steel), (-3, 5, -1, 6, 1, 1, steel),
+              (-3, 1, -1.25, 1, 4, 1, steel), (2, 1, -1.25, 1, 4, 1, steel),
+              (-6, 2, -1.6, 7, 2, 1, rounded(LEATHER)),
+              (-5, 2.3, -2, 1, 1, 1, steel), over=OVER)
+w.paint(buckle, 4, 'front', 5, 0, ['s', 'd'], {'s': STEEL[4], 'd': STEEL[1]})
+w.paint('p0', 0, 'front', 12, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
+
+# The Devourer: the jaw swells around a cold blue throat.
 for name in ('devourer', 'devourer/fed'):
     w, fed = Worn(name, 13), name.endswith('fed')
     DARK = hexes('12161f 1f2733 303c4c 49596c 6c8095')
-    band(w, 'body', 9.8, 3, open_ended(iron(DARK, base=1.2)), .45)
-    big = 1 if fed else 0
-    throat = lit(flat((58, 120, 210), 24)) if fed else flat((8, 10, 18), 3)
-    w.on('body', (0, 10.2, -2.6), (-4 - big, -2 - big, -1 - big, 8 + 2 * big, 2, 2 + big, iron(DARK, base=2)), (-4 - big, 2 + big, -1 - big, 8 + 2 * big, 2, 2 + big, iron(DARK, base=1.7)), (-3 - big, -big, 0, 6 + 2 * big, 2 + 2 * big, 1, throat), over=OVER, beat=.1 if fed else 0)
-    t = {'t': (222, 214, 192), 'u': (170, 158, 132)}
-    w.on('body', (0, 10.2, -3.3 - big / 2), (-4 - big, 0 - big, 0, 8 + 2 * big, 2 + 2 * big, .01, lambda s: None), over=OVER, beat=.1 if fed else 0)
-    w.paint('p2', 0, 'front', 0, 0, ['t.t.ut.t', 'u.t.t.u.'] if not fed else ['t.tt.u.t.t', 't..t...t.u', '..........'[:10], 'u.t.t..t.t'], t)
+    wrap(w, 9.8, 3, lambda s: DARK[2 if s.y == 0 else 1])
+    jaw = rounded(DARK)
+    throat = lit(rounded(hexes('102343 183961 245485 3976af'))) if fed else flat((8, 10, 18))
+    a, h = (5, 5) if fed else (4, 3)
+    teeth = rounded(hexes('967b51 bca57c e4d3ac fff1cf'))
+    w.on('body', (0, 10.1, -2.8),
+         (-a, 1 - h / 2 - 2, -2, 2*a, 2, 2, jaw),
+         (-a, 1 + h / 2, -2, 2*a, 2, 2, jaw),
+         (-a-.5, .5 - h / 2, -1.2, 2*a+1, h + 1, 1, throat),
+         *[(x, 1 - h / 2, -1.8, 1, h, 2, jaw) for x in (-a - .6, a - .4)],
+         *[(x, 1 - h / 2, -1.6, 1, length, 1, teeth)
+           for x, length in [(-a+1, 1), (-1.8, 2), (.25, 1), (a-2, 1)]],
+         *[(x, h / 2, -1.65, 1, 1, 1, teeth) for x in (-a+1, -.6, a-2)],
+         over=OVER, beat=.05 if fed else 0)
 
-# The Canary: singing, and not.
+# Wide front opening between the bars keeps the bird in profile.
 for name in ('canary', 'canary/asleep'):
     w, asleep = Worn(name, 14), name.endswith('asleep')
-    BARS = hexes('17191d 2b2f35 474d55 6a727b')
-    bars = lambda s: None if s.face in ('front', 'back', 'left', 'right') and s.x % 2 and s.y not in (0, s.h - 1) else pick(BARS, 1.6 + s.light + s.r.uniform(-.5, .5))
-    hung(w, (-1.5, 0, -1.5, 3, 1, 3, iron(BARS)), (-2.5, 1, -2.5, 5, 6, 5, bars), (-3, 7, -3, 6, 1, 6, iron(BARS, base=1.4)), colour=BARS)
-    Y = hexes('b98a14 e6b820 ffe04a fff3a0')
-    if asleep: w.on('body', (HIP[0], HIP[1] + 2.2, HIP[2]), (-1, 0, -1, 2, 2, 2, feathers(Y, base=1, w=2, h=2)), over=OVER, sway=9, rot=(24, 0, 10))
-    else: w.on('body', (HIP[0], HIP[1] + 1.4, HIP[2]), (-1, 0, -1, 2, 3, 2, feathers(Y, base=2, w=2, h=2)), (-.5, .5, -2, 1, 1, 1, flat((236, 130, 40))), over=OVER, sway=9)
+    bars = rounded(hexes('111723 212b37 394858 657483 93a3ae'))
+    yellow = rounded(hexes('ad6413 df9617 ffc82b ffe85a fff7ab'))
+    beak = rounded(hexes('ae4716 e7771a ffb238'))
+    drop = 1.45 if asleep else 0
+    hooked(w, (-1.5, -.5, -1.5, 3, 1, 3, bars),
+         (-3, .4, -2.5, 6, 1, 5, bars), (-4, 1.3, -3, 8, 1, 6, bars),
+         (-4.5, 9, -3.5, 9, 1, 7, bars), (-4, 9.8, -3, 8, 1, 6, bars),
+         *[(x, 2.15, z, 1, 7, 1, bars) for x in (-3.85, 2.85) for z in (-2.85, -.5, 1.85)],
+         (-.5, 2.15, 1.85, 1, 7, 1, bars),
+         (-1.5, 5.4, -1.5, 4, 3, 3, yellow),
+         (-2, 3 + drop, -1.7, 3, 3, 3, yellow),
+         (0, 5.65, -1.95, 2, 2, 1, rounded(GOLD)),
+         (-3, 4.1 + drop, -1, 1, 1, 1, beak),
+         (-2.8, 5.8 + drop * .35, -1.2, 1, 1, 1, beak),
+         (-.5, 8.1, -.6, 1, 1, 1, beak),
+         at=(-3.45, 11.3, -4), colour=IRON, rot=(-3, -20, 0))
+    w.paint('p0', 14, 'front', 0, 1, ['xx.' if asleep else '.x.'], {'x': BLACK})
 
-# The Full Quiver: one arrow, always.
+# A single split flight stands proud of the rolled leather rim.
 w = Worn('full_quiver', 15)
-RUSSET = hexes('3f1d10 6b3319 964a24 bd6c38 dd9a60')
-w.on('body', (-4.3, 9.6, 0), (-1.5, 0, -1.5, 3, 9, 3, cloth(RUSSET, folds=.5)), (-2, 0, -2, 4, 1, 4, metal(GOLD)), (-2, 7, -2, 4, 1, 4, cloth(RUSSET, base=1)), (-.5, -4, -.5, 1, 4, 1, wood(hexes('8a6a3c c0995a'))), (-1.5, -4, -.5, 3, 3, 1, feathers(GOLD, base=3, w=3, h=3)), over=(-1, 0, 0), rot=(26, 0, 6), sway=4)
+RUSSET = hexes('50200e 873815 ad5221 d17932 f1a651')
+hide = rounded(RUSSET)
+trim = rounded(GOLD)
+flight = rounded(hexes('ad6423 dd9d3f f3c466 ffe5a1 fff5d6'))
+w.on('body', (-3.6, 11, -3.65),
+     (-2, 0, -2, 4, 10, 4, hide), (-2.5, -.5, -2.5, 5, 2, 5, hide),
+     (-2.6, 1, -2.6, 5, 1, 5, trim), (-2.3, 8.6, -2.3, 5, 1, 5, hide),
+     (-1.5, 9.6, -1.5, 3, 1, 3, hide),
+     (-.5, -6.5, -.5, 1, 7, 1, rounded(ROPE)),
+     (-1.5, -6, -.3, 1, 3, 1, flight), (.5, -6, -.3, 1, 3, 1, flight),
+     (-.35, -5.6, -1.4, 1, 3, 1, flight),
+     (.5, 1.7, 1.6, 1, 2, 3, hide), over=OVER, sway=3, rot=(-2, 0, 13))
+w.paint('p0', 0, 'front', 0, 3, ['.h..', '.h..', '.h..', '.h..', 'h...'], {'h': RUSSET[4]})
 
 # The Tide Stone, half full.
 w = Worn('tide_stone', 16)
 SEA = hexes('0c1524 14233a 203552 32506f 527490')
 hung(w, (-3, 1, -1, 6, 2, 2, stone(SEA, base=2)), (-3, 5, -1, 6, 2, 2, stone(SEA, base=1.6)), (-3, 3, -1, 2, 2, 2, stone(SEA, base=2)), (1, 3, -1, 2, 2, 2, stone(SEA, base=1.6)), (-1, 4, -.5, 2, 1, 1, lit(flat((130, 214, 236), 10))))
 
-# The Silver Swarm: "Silver, live."
+# The Silver Swarm: a cork, a rolled lip and silver settling in blue glass.
 w = Worn('silver_swarm', 17)
-dust = lambda s: (pick(hexes('8c98a8 c0cad6 eef4f8'), 1 + s.r.uniform(-1.2, 1.4)), s.r.random() < .25) if s.noise(s.X, s.Y, s.Z, 2) > -.1 else (96, 120, 134)
-hung(w, (-1, -1, -1, 2, 1, 2, wood(hexes('6b5230 8f7a57'))), (-1.5, 0, -1.5, 3, 7, 3, dust), (-2, 7, -2, 4, 1, 4, iron(STEEL)), colour=IRON)
-w.on('body', (HIP[0] - 1.2, HIP[1] + .4, HIP[2] - .6), (-2, 0, 0, 3, 4, .01, flat((222, 210, 176), 8)), over=OVER, sway=14, rot=(0, 0, 14))
-w.paint('p1', 0, 'front', 0, 0, ['...', '###', '##.', '...'], {'#': (60, 50, 46)})
+glass = rounded(hexes('162e40 284559 45637a 7598ad b9d9e3'))
+hooked(w, (-1.5, -.8, -1.5, 3, 2, 3, rounded(ROPE)),
+     (-2, .5, -2, 4, 1, 4, glass), (-1.5, 1.3, -1.5, 3, 1, 3, glass),
+     (-2.5, 2.1, -2, 5, 1, 4, glass), (-3.5, 3, -2.5, 7, 5, 5, glass),
+     (-2.5, 7.8, -2, 5, 1, 4, glass),
+     (-4, 1.6, -2.9, 3, 3, 1, rounded(hexes('a08b69 c6b590 e4d7af f9edcf'))),
+     (-2.7, 1, -2.3, 2, 1, 1, rounded(ROPE)),
+     colour=IRON, at=(-3.4, 11, -3.6), rot=(-3, 0, -6))
+w.paint('p0', 5, 'front', 0, 0, ['.a...h.', '.a.h..s', '.a..sh.', '..shssh', '.sshhss'],
+        dict(zip('ahs', hexes('aecfdc f6fcff 879bae'))))
+w.paint('p0', 7, 'front', 0, 1, ['###', '##.'], {'#': (84, 60, 41)})
 
-# The Iron Road: rails and sleepers round the waist.
+# The Iron Road: paired rails with timber ties and copper clips.
 w = Worn('iron_road', 18)
-RUST = hexes('4a2414 71381e 97502a')
+timber = rounded(hexes('502c1c 784120 a96937 e1a45b'))
 def rails(s):
-    if s.y in (0, 3): return pick(IRON, 2.6 + s.r.uniform(-.7, .7) - (s.y == 3) * .8)
-    return pick(hexes('3a2718 5b3f27 7c5a3a'), 1 + s.r.uniform(-.6, .6)) if s.round % 3 == 1 else None
-band(w, 'body', 9.4, 4, open_ended(rails), .6)
-w.on('body', (0, 9.1, -2.7), (-2.5, 0, -1, 5, 5, 1, iron(IRON, base=2.6, rust=RUST)), over=OVER)
-w.paint('p1', 0, 'front', 1, 1, ['###', '#.#', '###'], {'#': (14, 14, 18)})
+    if s.y in (0, 3):
+        return STEEL[1 if s.x % 8 == 7 else 4 if s.y == 0 else 3]
+    return (119, 66, 34) if s.x % 4 < 2 else None
 
-# The Golden Chain: twice about the waist, and an end hanging.
+wrap(w, 9.3, 4, rails)
+for z in (-1, 1):
+    w.on('body', (0, 9, 2.6*z),
+         *[(x, 0, -.5, 2, 5, 1, timber) for x in (-7, -3, 1, 5)],
+         *[(-8, y, -.8 if z < 0 else -.2, 16, 1, 1, rounded(STEEL)) for y in (.6, 3.5)],
+         over=(0, 0, z))
+    for i in (4, 5):
+        w.paint(f'p{len(w.pieces)-1}', i, 'front' if z < 0 else 'back', 0, 0,
+                ['.c...c.dd.c...c.'], {'c': (229, 150, 66), 'd': STEEL[1]})
+
+# Two staggered courses, alternating open and edge-on links.
 w = Worn('golden_chain', 19)
-links = lambda s: None if (s.round + s.y // 3) % 4 == 3 and s.y % 3 != 1 else pick(GOLD, 2.2 - (s.y % 3) * .7 + s.r.uniform(-.5, .5)) if s.y % 3 != 1 or (s.round % 4) in (0, 2) else (70, 42, 14)
-band(w, 'body', 8.8, 6, open_ended(links), .7)
-for i in range(3): w.on('body', (2.6, 11.4 + i * 1.5, -2.7), (-1, 0, -.5, 2 if i % 2 else 3, 3, 1, metal(GOLD, base=2)), over=OVER, sway=6 + 4 * i, rot=(0, 90 * (i % 2), 0))
+def links(s):
+    row, y = divmod(s.y, 3)
+    x = (s.x + row * 2) % 4
+    if y == 1:
+        return None if x == 1 else GOLD[3 if x == 3 else 1]
+    return None if x == 3 else GOLD[(3 if x == 0 else 2) - y // 2]
+
+wrap(w, 8.8, 6, links)
+loop = vane(['hhh', 'g.g', 'ggd'], dict(zip('hgd', GOLD[3:0:-1])))
+w.on('body', (2.6, 11.45, -2.85),
+     (-1.5, 0, -.5, 3, 3, 1, loop), (-.5, 2, -.9, 1, 3, 2, rounded(GOLD)),
+     (-1.5, 4.1, -.5, 3, 3, 1, loop), over=OVER, sway=5, rot=(-9, 0, -9))
 
 # Saturn's Hourglass: lead at both ends, and pale sand still running, on the left of the belt.
 w = Worn('saturns_hourglass', 40)
