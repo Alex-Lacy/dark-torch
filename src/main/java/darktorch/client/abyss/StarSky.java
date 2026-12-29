@@ -731,10 +731,20 @@ public final class StarSky {
     private static final List<Heard> COMING = new ArrayList<>();
     private static long last;
 
+    /** Out of the world: nothing of it is held on to. */
+    private static void forgetWorld() {
+        known = null;
+        in = null;
+        DRAWN.clear();
+        AGAIN.clear();
+        COMING.clear();
+    }
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         AbyssMap map = AbyssLight.client();
+        if (mc.level == null && in != null) forgetWorld();
         if (mc.level == null || map == null || mc.isPaused()) return;
         long time = map.clock = mc.level.getGameTime();
         if (AbyssSight.slab() != AbyssMap.CHOKMAH || map != known || mc.level != in) {
