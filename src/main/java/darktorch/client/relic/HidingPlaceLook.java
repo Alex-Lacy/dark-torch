@@ -7,6 +7,7 @@ import darktorch.relic.HidingPlace;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.EndermanRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -34,6 +35,10 @@ final class HidingPlaceLook {
 
     private static final ContextKey<HidingPlace.Stone> STONE = new ContextKey<>(DarkTorchMod.id("hiding_place"));
     private static final BlockModelRenderState BLOCK = new BlockModelRenderState();
+    /** Astra's pictures: the crack on the stone's face, and the inside of the stone round it (needs Astra review in game). */
+    private static final Identifier CRACK = DarkTorchMod.id("textures/entity/relic/hiding_place_crack.png"), INSIDE = DarkTorchMod.id("textures/gui/relic/hiding_place_inside.png");
+    /** The darkest of the inside picture, filling the screen past its edges. */
+    private static final int DARK = 0xFF0C0D0D;
 
     @SubscribeEvent
     static void states(RegisterRenderStateModifiersEvent event) {
@@ -61,6 +66,15 @@ final class HidingPlaceLook {
         BLOCK.submit(pose, event.getSubmitNodeCollector(), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         pose.translate(0, 1, 0);
         BLOCK.submit(pose, event.getSubmitNodeCollector(), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        // The one hairline crack, on the face that looks the way the crack does.
+        int light = state.lightCoords;
+        event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(CRACK), (at, out) -> {
+            float z = 1.002f;
+            out.addVertex(at, 0, 0, z).setColor(-1).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
+            out.addVertex(at, 1, 0, z).setColor(-1).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
+            out.addVertex(at, 1, 1, z).setColor(-1).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
+            out.addVertex(at, 0, 1, z).setColor(-1).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
+        });
         pose.popPose();
     }
 
@@ -75,40 +89,24 @@ final class HidingPlaceLook {
         });
     }
 
-    /** The stone fills the screen, but for a hairline crack where the way it faces is: look away from that and there's no light at all. */
+    /**
+     * Rock fills the screen but for the crack, which stays where the way it faces is: look away from that and there's no light at all. The
+     * picture covers the screen when you look straight at the crack, and moves with it as you turn.
+     */
     private static void inside(GuiGraphicsExtractor graphics, Minecraft mc, HidingPlace.Stone stone, float partial) {
         int w = graphics.guiWidth(), h = graphics.guiHeight();
-        Identifier texture = texture(stone.of());
         float yaw = Mth.wrapDegrees(stone.facing() - mc.player.getViewYRot(partial)), pitch = mc.player.getViewXRot(partial);
         double far = (h / 2.0) / Math.tan(Math.toRadians(mc.options.fov().get() / 2.0));
-        int cw = Math.max(6, w / 40), ch = Math.max(2, h / 120);
-        if (Math.abs(yaw) < 75 && Math.abs(pitch) < 75) {
-            int cx = (int) (w / 2.0 + Math.tan(Math.toRadians(yaw)) * far), cy = (int) (h / 2.0 - Math.tan(Math.toRadians(pitch)) * far);
-            int x0 = cx - cw / 2, x1 = x0 + cw, y0 = cy - ch / 2, y1 = y0 + ch;
-            stone(graphics, texture, 0, 0, w, Math.max(0, y0), w, h);
-            stone(graphics, texture, 0, Math.max(0, y1), w, h, w, h);
-            stone(graphics, texture, 0, y0, Math.max(0, x0), y1, w, h);
-            stone(graphics, texture, Math.min(w, x1), y0, w, y1, w, h);
-            // A step in it, so it's a crack and not a slot.
-            graphics.fill(x0 + cw / 2, y0, x1, y0 + Math.max(1, ch / 2), 0xFF1E1E22);
-            graphics.fill(x0, y1 - Math.max(1, ch / 2), x0 + cw / 3, y1, 0xFF1E1E22);
-        } else stone(graphics, texture, 0, 0, w, h, w, h);
-    }
-
-    private static void stone(GuiGraphicsExtractor graphics, Identifier texture, int x0, int y0, int x1, int y1, int w, int h) {
-        if (x1 <= x0 || y1 <= y0) return;
-        graphics.enableScissor(x0, y0, x1, y1);
-        int tile = 48;
-        for (int x = 0; x < w; x += tile)
-            for (int y = 0; y < h; y += tile)
-                if (x + tile > x0 && x < x1 && y + tile > y0 && y < y1) graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, tile, tile, tile, tile, 0xFF505050);
-        graphics.disableScissor();
-    }
-
-    /** The stone's own picture, as seen from very close. */
-    private static Identifier texture(BlockState of) {
-        Identifier block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(of.getBlock());
-        Identifier tex = block.withPath(p -> "textures/block/" + p + ".png");
-        return Minecraft.getInstance().getResourceManager().getResource(tex).isPresent() ? tex : Identifier.withDefaultNamespace("textures/block/stone.png");
+        if (Math.abs(yaw) >= 75 || Math.abs(pitch) >= 75) {
+            graphics.fill(0, 0, w, h, DARK);
+            return;
+        }
+        int cx = (int) (w / 2.0 + Math.tan(Math.toRadians(yaw)) * far), cy = (int) (h / 2.0 - Math.tan(Math.toRadians(pitch)) * far);
+        int size = Math.max(w, h), x0 = cx - size / 2, y0 = cy - size / 2, x1 = x0 + size, y1 = y0 + size;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, INSIDE, x0, y0, 0, 0, size, size, size, size);
+        if (y0 > 0) graphics.fill(0, 0, w, y0, DARK);
+        if (y1 < h) graphics.fill(0, y1, w, h, DARK);
+        if (x0 > 0) graphics.fill(0, Math.max(0, y0), x0, Math.min(h, y1), DARK);
+        if (x1 < w) graphics.fill(x1, Math.max(0, y0), w, Math.min(h, y1), DARK);
     }
 }
