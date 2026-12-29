@@ -213,11 +213,14 @@ public class GreatBoarModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create().texOffs(0, 95).addBox(-1.0F, -0.6F, -1.0F, 2.0F, 1.0F, 2.0F),
                 PartPose.offsetAndRotation(0F, -9.2F, 0F, 0F, 0F, 0F));
         PartDefinition rag = lanceBand.addOrReplaceChild("rag",
-                CubeListBuilder.create().texOffs(58, 138).addBox(-0.5F, -1.0F, 0.0F, 1.0F, 3.0F, 6.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.5F, -0.1571F, 0.1222F, 0.4189F));
         PartDefinition fray = rag.addOrReplaceChild("fray",
-                CubeListBuilder.create().texOffs(72, 138).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 4.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, -0.95F, 5.6F, -0.5934F, -0.1047F, 0.0F));
+        PartDefinition banner = lanceBand.addOrReplaceChild("banner",
+                CubeListBuilder.create().texOffs(54, 160).addBox(-0.5F, -0.4F, -1.0F, 1.0F, 8.0F, 5.0F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.6806F, 0.2841F, -0.8547F));
         PartDefinition splinter = lance.addOrReplaceChild("splinter",
                 CubeListBuilder.create().texOffs(82, 138).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 3.0F, 1.0F),
                 PartPose.offsetAndRotation(0.15F, -11.0F, 0.2F, -0.3491F, 0.0F, 0.0F));
@@ -237,20 +240,38 @@ public class GreatBoarModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create().texOffs(122, 138).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 6.0F, 1.0F),
                 PartPose.offsetAndRotation(0.0F, -2.0F, 0.0F, 0.6807F, 0.0F, -0.0698F));
         PartDefinition calyx = stem.addOrReplaceChild("calyx",
-                CubeListBuilder.create().texOffs(126, 138).addBox(-1.5F, -1.0F, -1.5F, 3.0F, 2.0F, 3.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, -5.0F, 0.0F, -0.2443F, 0.4189F, 0.0F));
         PartDefinition petals = calyx.addOrReplaceChild("petals",
-                CubeListBuilder.create().texOffs(138, 138).addBox(-2.0F, -1.0F, -1.0F, 4.0F, 2.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, -1.0F, 0.0F, 0.0F, 0.733F, 0.2967F));
         PartDefinition sepal = calyx.addOrReplaceChild("sepal",
-                CubeListBuilder.create().texOffs(220, 138).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, -0.75F, 0.0F, 0.2443F, 0.6981F, -0.3142F));
         PartDefinition bud = stem.addOrReplaceChild("bud",
-                CubeListBuilder.create().texOffs(150, 138).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F),
+                CubeListBuilder.create(),
                 PartPose.offset(1.0F, -3.0F, 0.0F));
         PartDefinition leaf = stem.addOrReplaceChild("leaf",
-                CubeListBuilder.create().texOffs(158, 138).addBox(-0.5F, -1.0F, -0.5F, 1.0F, 2.0F, 4.0F),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.16F, -2.0F, 0.0F, 0.5236F, 0.0F, 0.0F));
+        PartDefinition pistil = stem.addOrReplaceChild("pistil",
+                CubeListBuilder.create().texOffs(0, 160).addBox(-0.52F, -1.0F, -1.0F, 3.0F, 2.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.5844F, -5.9015F, 0.5984F, -0.2636F, 0.2919F, 0.4125F));
+        PartDefinition petal0 = stem.addOrReplaceChild("petal0",
+                CubeListBuilder.create().texOffs(12, 160).addBox(-0.32F, -3.75F, -1.0F, 1.0F, 3.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.5844F, -5.9015F, 0.5984F, -0.1711F, 0.2645F, 0.3125F));
+        PartDefinition petal1 = stem.addOrReplaceChild("petal1",
+                CubeListBuilder.create().texOffs(20, 160).addBox(-0.32F, -3.75F, -1.0F, 1.0F, 3.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.5844F, -5.9015F, 0.5984F, 1.0855F, 0.2645F, 0.3125F));
+        PartDefinition petal2 = stem.addOrReplaceChild("petal2",
+                CubeListBuilder.create().texOffs(28, 160).addBox(-0.32F, -3.75F, -1.0F, 1.0F, 3.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.5844F, -5.9015F, 0.5984F, 2.3422F, 0.2645F, 0.3125F));
+        PartDefinition petal3 = stem.addOrReplaceChild("petal3",
+                CubeListBuilder.create().texOffs(36, 160).addBox(-0.32F, -3.75F, -1.0F, 1.0F, 3.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.5844F, -5.9015F, 0.5984F, -2.6844F, 0.2645F, 0.3125F));
+        PartDefinition petal4 = stem.addOrReplaceChild("petal4",
+                CubeListBuilder.create().texOffs(44, 160).addBox(-0.32F, -3.75F, -1.0F, 1.0F, 3.0F, 2.0F),
+                PartPose.offsetAndRotation(-1.5844F, -5.9015F, 0.5984F, -1.4278F, 0.2645F, 0.3125F));
         PartDefinition vine = body.addOrReplaceChild("vine",
                 CubeListBuilder.create().texOffs(20, 95).addBox(0.95F, -1.0F, -6.5F, 1.0F, 2.0F, 13.0F),
                 PartPose.offsetAndRotation(9F, -4F, -2F, -0.54105F, 0F, 0F));
@@ -278,9 +299,15 @@ public class GreatBoarModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition leftShield = body.addOrReplaceChild("leftShield",
                 CubeListBuilder.create().texOffs(0, 114).addBox(-2.0F, -6.0F, -6.0F, 4.0F, 12.0F, 12.0F),
                 PartPose.offsetAndRotation(8.55F, -1.7F, -7.0F, -0.3316F, -0.1396F, -0.1047F));
+        PartDefinition leftMantle = leftShield.addOrReplaceChild("leftMantle",
+                CubeListBuilder.create().texOffs(74, 160).addBox(-0.5F, -0.7F, -5.5F, 1.0F, 6.0F, 11.0F),
+                PartPose.offsetAndRotation(1.87F, -5.7F, 0.3F, -0.12F, 0.0F, 0.03F));
         PartDefinition rightShield = body.addOrReplaceChild("rightShield",
                 CubeListBuilder.create().texOffs(154, 114).addBox(-2.0F, -6.0F, -6.0F, 4.0F, 12.0F, 12.0F),
                 PartPose.offsetAndRotation(-8.55F, -1.7F, -7.0F, -0.3316F, 0.1396F, 0.1047F));
+        PartDefinition rightMantle = rightShield.addOrReplaceChild("rightMantle",
+                CubeListBuilder.create().texOffs(100, 160).addBox(-0.5F, -0.7F, -5.5F, 1.0F, 6.0F, 11.0F),
+                PartPose.offsetAndRotation(-1.87F, -5.7F, 0.3F, -0.12F, 0.0F, -0.03F));
         return LayerDefinition.create(mesh, 256, 256);
     }
 }

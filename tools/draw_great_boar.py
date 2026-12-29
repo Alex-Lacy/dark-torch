@@ -10,6 +10,9 @@ OUT = SRC / "resources/assets/darktorch/textures/entity/netzach"
 skin = Image.new("RGBA", (256, 256))
 glow = Image.new("RGBA", skin.size)
 rng = Random(413)
+# Advance to the start of the original head pattern, independent of body UVs.
+for _ in range(13820):
+    rng.getrandbits(32)
 
 
 def ramp(colors):
@@ -18,7 +21,10 @@ def ramp(colors):
 
 coat = ramp("151819 202525 303432 414940 545f50 6a765f 929973 c4bf89")
 hide = ramp("221e20 342928 493531 61453b 805d4b a37b60 d5ab80")
-clay = ramp("2e2722 514335 756049 988061 b99f79")
+clay, crack = "#c9aa7c", "#806342"
+bristle = ramp("211614 45281c a5592c")
+straw = ramp("b8874d e2b868 ffe6a0")
+clear = (0, 0, 0, 0)
 bone = ramp("64412b 986638 be9259 dbba7d f2daa0 fff2c6")
 rose = ramp("441d1e 78272a a9362b d95234 ff8951 ffd478")
 wood = ramp("211d1a 38271b 5b3b24 98602e c99146 f8cb78")
@@ -50,6 +56,20 @@ def paint(name, face, u, v, w, h):
             pen.point((a+1, b), hide[6 if 0 < i < length-1 else 4])
 
     # Tapering locks along the grain. The two flanks run in opposite UV directions.
+    def strands(palette=bristle):
+        # Long locks continue to the edge even on faces shorter than eight.
+        # Offset the resting pitch of the underlying bones.
+        slope = {"Haunch": .62, "Lock": -.12, "Skirt": -.42, "rump": .12,
+                 "withers": 0, "loin": 0, "crest": 0}.get(part, .2)
+        fill(palette[0])
+        for x in range(w):
+            for y in range(h):
+                phase = (y - round(x*slope) if side else x) % 5
+                if phase < 2:
+                    pen.point((x, y), palette[1])
+                if (side and x >= w-2 and phase < 2) or (not side and not top and y == 0):
+                    pen.point((x, y), palette[2])
+
     def hair(tone):
         fill(coat[tone])
         for y in range(-2, h, 2):
@@ -76,13 +96,6 @@ def paint(name, face, u, v, w, h):
             if front or (face == "L") == name.startswith("left"):
                 glow.putpixel((u+1, v+1), (255, 196, 49, 255))
                 pen.point((1, 1), "#ffe079")
-    elif part in ("Tuft", "switchHair"):
-        hair(4)
-        line(coat[6], 0, h-2, w-1, h-1)
-    elif part == "Skirt":
-        hair(4)
-        if face == "B":
-            line(coat[6], 1, 0, 1, 3)
     elif part == "nose":
         fill(hide[1])
         if front:
@@ -115,13 +128,37 @@ def paint(name, face, u, v, w, h):
             y = 0 if part == "jaw" else h-1
             line("#180f11", 0, y, w, y)
             line(hide[5], 1, y+1 if y == 0 else y-1, w//2, y+1 if y == 0 else y-1)
-    elif part in ("Shield", "keel", "body", "rump", "Haunch", "Fore", "Hind", "bridge", "head"):
-        hair(3 if part in ("bridge", "Shield", "Haunch") else 2)
-        if part == "Shield" and side:
-            pen.polygon([(0, 3), (4, 1), (8, 2), (11, 6), (10, 10), (3, 12), (0, 9)], hide[3])
-            pen.polygon([(1, 4), (5, 2), (8, 3), (9, 7), (6, 10), (1, 8)], hide[4])
-            scar(3, 2, 8)
-            scar(6, 3, 5)
+    elif part in ("head", "bridge"):
+        hair(3 if part == "bridge" else 2)
+        if part == "bridge" and side:
+            scar(2, 1, 5)
+    elif part == "Mantle":
+        fill(clear)
+        if side:
+            for x, length in enumerate([2, 2, 4, 4, 3, 2, 2, 3, 4, 6, 6]):
+                line(bristle[(x//2) % 2], x, 0, x, length-1)
+                pen.point((x, length-1), bristle[2])
+        elif top:
+            fill(bristle[1])
+    elif part == "Shield":
+        strands()
+        if side:
+            fill(hide[4])
+            pen.polygon([(11, 0), (11, 11), (6, 11), (10, 8), (8, 8),
+                         (11, 5), (9, 5)], bristle[0])
+            line(bristle[1], 11, 7, 9, 10)
+            for x, start in [(3, 3), (6, 2), (9, 3)]:
+                for y in range(start, 11):
+                    px = x - (y-start)//3
+                    pen.point((px+1, y), hide[1])
+                    pen.point((px, y), "#f1be89")
+            for x, depth in enumerate([4, 2, 1, 1, 0, 0, 0, 1, 1, 2, 3, 5]):
+                if depth:
+                    line(bristle[0], x, h-depth, x, h)
+        elif face == "D":
+            fill(bristle[0])
+    elif part in ("keel", "body", "rump", "Haunch", "Fore", "Hind"):
+        strands()
         if part == "keel" or (part in ("body", "rump") and face == "D"):
             fill(hide[3])
             if face == "D":
@@ -130,23 +167,20 @@ def paint(name, face, u, v, w, h):
                 scar(6, 3, 4)
                 line(hide[2], w-3, 4, w-5, 8, w-5, 11)
         if part in ("Fore", "Hind") and face not in "TD":
+            wave = (3, 4, 4, 3, 2, 2, 3, 3)
             for x in range(w):
-                y = h-rng.choice([1, 2, 2, 3, 5])
-                line(clay[2], x, y, x, h)
-                pen.point((x, y), clay[3])
-        if part == "bridge" and side:
-            scar(2, 1, 5)
+                line(clay, x, h-wave[x], x, h)
+            line(crack, 1, h-1, 2, h-2, 2, h-3)
+            line(crack, 2, h-2, 4, h-2)
         if part == "rump" and face == "B":
             scar(1, 2, 6)
             scar(3, 3, 4)
     elif part.endswith("Shin"):
-        fill(clay[3])
+        fill(clay)
         if face not in "TD":
-            stamp(rng.choice([
-                ["2332", "3213", "4121", "1323", "3243", "2232"],
-                ["1323", "3123", "3314", "4321", "1123", "2322"],
-                ["3322", "2343", "1234", "3132", "3411", "2223"],
-            ]), clay)
+            line(crack, 1, 0, 2, 2, 1, 3, 2, 5)
+            line(crack, 0, 4, 1, 3)
+            line(crack, 2, 2, 3, 1)
     elif part.endswith("Hoof"):
         fill("#211e1a")
         if front:
@@ -165,31 +199,43 @@ def paint(name, face, u, v, w, h):
     elif part in ("lanceBand", "shardBand"):
         fill("#a77539")
         pen.point((0, 0), "#f0c168")
-    elif part in ("rag", "fray"):
-        fill(rose[1])
-        line(rose[3], 0, 0, w, 0)
-        line(rose[2], 1, 1, w-2, 1)
+    elif part == "banner":
+        fill(clear)
+        if side:
+            folds = ("#632a22", "#913f30", "#52221f", "#753127", "#632a22")
+            for x, length in enumerate([6, 8, 5, 7, 4]):
+                line(folds[x], x, 0 if x < 3 else 1, x, length-1)
     elif part.endswith("Knot"):
         fill(hide[2])
         line(hide[5], 0, 0, 2, 1)
         pen.point((1, 0), rose[1])
-    elif part in ("stem", "leaf"):
+    elif part == "stem":
         fill("#475432")
         line("#93a355", 0, 0, w, 0)
-    elif part in ("petals", "bud", "calyx", "sepal"):
-        fill(rose[2])
-        line(rose[4], 0, 0, w, 0)
-        pen.point((1, 1), rose[3])
-        if part == "petals" and top:
-            glow.putpixel((u+1, v+1), (255, 176, 54, 255))
-    else:
-        mane = part.startswith("ridge") or part in ("Quill", "crest", "hackles")
-        hair(5 if mane else 3)
-        if mane and not top:
-            for x in range(w):
-                line(coat[7], x, 0, x, rng.randrange(2))
+    elif part == "pistil":
+        fill("#392017" if side else "#6a5123")
+        if face == "R":
+            pen.point((0, 0), "#ac6622")
+    elif part.startswith("petal"):
+        fill("#ff823f")
+        if face not in "TD":
+            line("#ffd178", 0, 0, w, 0)
+            line("#ec4424", 0, 2, w, 2)
+        elif top:
+            fill("#ff9460")
+    elif part in ("Brow", "Cheek", "crown"):
+        hair(3)
         if part == "Brow":
             line(coat[1], 0, h-1, w, h-1)
+    elif part.startswith("ridge") or part in ("Quill", "crest", "hackles"):
+        strands(straw)
+        if side or front:
+            line(straw[2], 0, 0, w, 0)
+        if top:
+            for x in range(0, w, 4):
+                line(straw[2], x, 0, x, h)
+    else:
+        strands()
     if face == "R":
         tile = tile.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     skin.paste(tile, (u, v))
