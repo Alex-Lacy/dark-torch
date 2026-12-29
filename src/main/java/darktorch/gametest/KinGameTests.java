@@ -493,6 +493,7 @@ final class KinGameTests {
         it.mobInteract(p, InteractionHand.MAIN_HAND);
         ItemStack held = p.getMainHandItem();
         check(helper, it.isRemoved() && held.is(AbyssBlocks.PALE_FISH_BUCKET.get()), "it should be in the bucket: " + held);
+        check(helper, QuietBeasts.fishedOut(helper.getLevel(), p.position()), "and no more should come for a while");
         BlockPos at = helper.absolutePos(new BlockPos(0, 2, 0));
         AbyssBlocks.PALE_FISH_BUCKET.get().checkExtraContent(p, helper.getLevel(), held, at);
         var out = helper.getLevel().getEntitiesOfClass(QuietBeasts.PaleFish.class, new net.minecraft.world.phys.AABB(at).inflate(2));
@@ -523,6 +524,7 @@ final class KinGameTests {
             ServerPlayer p = player(helper, 0, 0);
             it.mobInteract(p, InteractionHand.MAIN_HAND);
             check(helper, it.isRemoved() && p.getInventory().contains(new ItemStack(AbyssBlocks.PALE_FISH.get())), "it should be in their hand");
+            check(helper, QuietBeasts.fishedOut(helper.getLevel(), p.position()), "and no more should come for a while");
             p.discard();
             helper.succeed();
         });
