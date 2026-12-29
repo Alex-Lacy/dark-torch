@@ -364,6 +364,13 @@ public class Astrologer extends Fight<Astrologer.Act> {
         return -1;
     }
 
+    /** A shot that's hit a star is gone; but a trident falls from it, to be picked up again. */
+    public static void spent(ServerLevel level, Projectile p) {
+        if (p instanceof net.minecraft.world.entity.projectile.arrow.ThrownTrident t && t.pickup == net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.ALLOWED)
+            level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, t.getX(), t.getY(), t.getZ(), t.getPickupItemStackOrigin().copy()));
+        p.discard();
+    }
+
     @Override
     protected boolean struck(ServerLevel level, Prop what, DamageSource source, float damage) {
         int i = which(what);
@@ -372,7 +379,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
             // Up there it burns whatever's shot at it.
             if (source.getDirectEntity() instanceof Projectile p) {
                 level.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY(), p.getZ(), 8, 0.1, 0.1, 0.1, 0.02);
-                p.discard();
+                spent(level, p);
                 return true;
             }
             return false;
@@ -381,7 +388,7 @@ public class Astrologer extends Fight<Astrologer.Act> {
         hurt[i] += Math.max(1, Math.round(damage));
         level.playSound(null, what.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.HOSTILE, 2, 0.8f);
         level.sendParticles(ParticleTypes.CRIT, what.getX(), what.getY() + 0.4, what.getZ(), 8, 0.2, 0.2, 0.2, 0.1);
-        if (source.getDirectEntity() instanceof Projectile a) a.discard();
+        if (source.getDirectEntity() instanceof Projectile a) spent(level, a);
         if (hurt[i] >= number("star", 20)) puts(level, i);
         return true;
     }
@@ -939,10 +946,15 @@ public class Astrologer extends Fight<Astrologer.Act> {
         }
     }
 
+    /** Whether a thrown bottle is water, and not some other potion. */
+    public static boolean water(AbstractThrownPotion t) {
+        return t.getItem().getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(net.minecraft.world.item.alchemy.Potions.WATER);
+    }
+
     /** A bottle of water thrown at a low star puts it out, and so does one on somebody's head. */
     private void douses(ServerLevel level) {
         if (tickCount % 2 == 0 && wears.isEmpty() && IntStream.range(0, STARS).noneMatch(i -> isLow[i])) return;
-        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, getBoundingBox().inflate(WIDE, 14, WIDE))) {
+        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, getBoundingBox().inflate(WIDE, 14, WIDE), Astrologer::water)) {
             Vec3 at = t.position().add(t.getDeltaMovement());
             for (int i = 0; i < STARS; i++) if (isLow[i] && !dead[i] && stars[i].position().add(0, 0.4, 0).distanceTo(at) < 1.6) {
                 puts(level, i);

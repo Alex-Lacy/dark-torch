@@ -410,7 +410,8 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
             level.playSound(null, what.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 0.7f, 0.5f);
             return true;
         }
-        if (source.getDirectEntity() instanceof Projectile a) a.discard();
+        // A trident that hits a star is kept for whoever threw it, as one that hits the body is.
+        if (source.getDirectEntity() instanceof Projectile a) swallows(level, a);
         s.hurt += Math.max(1, Math.round(damage));
         level.playSound(null, what.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.HOSTILE, 2, 0.8f);
         level.sendParticles(ParticleTypes.CRIT, what.getX(), what.getY() + 0.4, what.getZ(), 8, 0.2, 0.2, 0.2, 0.1);
@@ -906,7 +907,7 @@ public class DistantProxy extends Fight<DistantProxy.Act> {
 
     private void douses(ServerLevel level) {
         if (act() == Act.FOLDS) return;
-        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, AABB.ofSize(home.add(0, 7, 0), 34, 16, 34))) {
+        for (AbstractThrownPotion t : level.getEntitiesOfClass(AbstractThrownPotion.class, AABB.ofSize(home.add(0, 7, 0), 34, 16, 34), Astrologer::water)) {
             Vec3 at = t.position().add(t.getDeltaMovement());
             for (Star s : stars) if (!s.dark && s != kept && s.way == Way.ROUND && s.shown.position().add(0, 0.4, 0).distanceTo(at) < 1.4) {
                 douses(level, s);

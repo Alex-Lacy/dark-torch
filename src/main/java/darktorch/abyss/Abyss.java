@@ -223,6 +223,11 @@ public final class Abyss {
                 if (Malkuth.inTheDark(slab, y)) climbed.add(e);
                 else if (preload && Malkuth.inTheDark(slab, y + 90)) Wells.expect(level, p);
             }
+            // Down a void hole: under the world it stays, and the void has it, not the floor below.
+            if (e.entityTags().contains(darktorch.fight.VoidHoleBlock.FELL)) {
+                if (y < level.getMinY()) continue;
+                e.removeTag(darktorch.fight.VoidHoleBlock.FELL);
+            }
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there. Someone flying level near one isn't on the way through it, and

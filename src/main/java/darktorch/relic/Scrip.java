@@ -45,11 +45,12 @@ public final class Scrip {
 
     /** Every tick for every player: what's in the slot, once 10 seconds have gone since the last hurt. */
     static void tick(ServerPlayer p) {
+        Watch w = WATCH.get(p.getUUID());
         if (!worn(p)) {
-            WATCH.remove(p.getUUID());
+            // Taken off, it forgets, but not while the 10 seconds after a hurt are still running: off and on again doesn't cut them short.
+            if (w != null && p.level().getGameTime() - w.hurt >= HELD) WATCH.remove(p.getUUID());
             return;
         }
-        Watch w = WATCH.get(p.getUUID());
         long hurt = w == null ? Long.MIN_VALUE / 2 : w.hurt;
         if (p.level().getGameTime() - hurt >= HELD) WATCH.put(p.getUUID(), new Watch(p.getInventory().getItem(SLOT).copy(), hurt));
     }
