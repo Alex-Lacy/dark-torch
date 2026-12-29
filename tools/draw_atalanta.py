@@ -25,22 +25,30 @@ BOXES = [
     (50, 0, 6, 7, 6, "face"),
     (42, 49, 7, 3, 6, "hair"),
     (98, 59, 7, 5, 2, "hair"),
-    (40, 81, 6, 2, 2, "hair"),
-    (78, 81, 1, 1, 1, "nose"),
-    (0, 59, 7, 1, 7, "red"),
-    (46, 67, 1, 4, 2, "hair"),
+    (38, 92, 1, 2, 1, "nose"),
+    (20, 92, 5, 1, 3, "skin"),
+    (44, 92, 3, 2, 2, "part"),
+    (54, 92, 3, 2, 2, "part"),
+    (64, 92, 1, 3, 2, "hair"),
+    (70, 92, 1, 3, 2, "hair"),
+    (76, 92, 2, 1, 1, "brow"),
+    (82, 92, 2, 1, 1, "brow"),
+    (88, 92, 3, 1, 1, "lid"),
+    (96, 92, 3, 1, 1, "lid"),
+    (104, 92, 1, 1, 1, "pupil"),
+    (108, 92, 1, 1, 1, "pupil"),
     (82, 81, 1, 2, 1, "gold"),
-    (102, 75, 1, 3, 2, "hair"),
     (86, 81, 1, 2, 1, "gold"),
     (4, 86, 2, 1, 1, "lip"),
     (0, 67, 4, 4, 3, "hair"),
-    (108, 75, 3, 3, 2, "red"),
-    (74, 0, 3, 10, 2, "red"),
+    (20, 101, 4, 1, 4, "red"),
+    (36, 101, 4, 1, 4, "red"),
+    (74, 0, 2, 10, 2, "red"),
     (118, 75, 2, 4, 1, "red"),
-    (68, 49, 1, 8, 1, "red"),
-    (28, 59, 3, 5, 3, "skin"),
-    (52, 67, 2, 4, 2, "skin"),
-    (0, 49, 2, 8, 2, "skin"),
+    (52, 101, 1, 10, 1, "red"),
+    (28, 59, 2, 4, 3, "limb"),
+    (52, 67, 2, 4, 2, "limb"),
+    (0, 49, 2, 8, 2, "limb"),
     (0, 81, 2, 4, 1, "skin"),
     (60, 67, 2, 3, 3, "hand"),
     (90, 81, 1, 2, 1, "skin"),
@@ -50,9 +58,9 @@ BOXES = [
     (0, 75, 2, 4, 2, "ankle"),
     (8, 75, 3, 2, 4, "heel"),
     (94, 81, 3, 1, 2, "toe"),
-    (40, 59, 3, 5, 3, "skin"),
-    (22, 75, 2, 4, 2, "skin"),
-    (8, 49, 2, 8, 2, "skin"),
+    (40, 59, 2, 4, 3, "limb"),
+    (22, 75, 2, 4, 2, "limb"),
+    (8, 49, 2, 8, 2, "limb"),
     (14, 81, 2, 4, 1, "skin"),
     (30, 75, 2, 3, 3, "hand"),
     (104, 81, 1, 2, 1, "skin"),
@@ -78,8 +86,8 @@ BOXES = [
 # Shadow, turning plane, local colour, sun
 RAMPS = {
     "skin": "793b32 9e5039 bd6745 de8959",
-    "linen": "987355 c5a67a eed6a7 fff4d1",
-    "hair": "1c1419 2d1920 482529 713831",
+    "linen": "dfd3bb dfd3bb fff9e9 fffffb",
+    "hair": "301b15 301b15 573020 895032",
     "red": "771827 ab2025 e33721 ff6934",
     "gold": "804421 c27a24 f5b637 fff08b",
     "wood": "352123 522a21 80412a a96031",
@@ -87,17 +95,18 @@ RAMPS = {
     "steel": "374248 637372 bdd0c4 fffbdb",
 }
 RAMPS = {k: [ImageColor.getrgb("#" + c) for c in row.split()] for k, row in RAMPS.items()}
+# The upper lid overlaps the eye. Only the forward face of the tiny
+# inset in each pupil is emissive, leaving the dark iris visible.
 FACE = [
     "hhhhhh",
-    "hsssSh",
-    "Hhsshh",
-    "wGssGw",
-    "rssssr",
-    "ssrrss",
-    "rSSSSr",
+    "hssssh",
+    "ssssss",
+    "wPssPw",
+    "ssssss",
+    "ssmmss",
+    "ssssss",
 ]
-INK = dict(h="21141a", H="4f2521", w="ffdeae", G="ffba38",
-           s="bd6745", S="d67d52", r="974333")
+INK = dict(h="301b15", w="fff6dd", P="291813", m="984533", s="bd6745")
 
 
 def paint(kind, side, x, y, w, h):
@@ -106,13 +115,26 @@ def paint(kind, side, x, y, w, h):
     shade = {"top": 3, "bottom": 0, "front": 2, "back": 2, "east": 1, "west": 1}[side]
     if kind == "face" and front:
         mark = FACE[y][x]
-        return ImageColor.getrgb("#" + INK[mark]), mark == "G"
-    if kind in ("face", "hand", "thigh", "nose", "lip", "calf", "ankle", "heel", "toe"):
+        return ImageColor.getrgb("#" + INK[mark]), False
+    if kind == "pupil":
+        return ((255, 191, 66) if front else (41, 24, 19)), front
+    if kind == "brow":
+        return (84, 44, 28), False
+    if kind == "lid":
+        return (134, 67, 43), False
+    if kind == "nose":
+        return RAMPS["skin"][3 if front else 2], False
+    if kind in ("limb", "thigh", "calf", "ankle"):
+        if broad and x == (0 if front else w - 1) and (kind != "thigh" or y >= 2):
+            shade = 3
+        if kind == "limb":
+            kind = "skin"
+    if kind in ("face", "hand", "thigh", "lip", "calf", "ankle", "heel", "toe"):
         if kind == "lip":
-            return (108, 40, 34), False
+            return (132, 53, 40), False
         if kind in ("heel", "toe") and (side == "bottom" or
                 (side != "top" and y == h - 1 and (side == "back" or x != 1))):
-            return RAMPS["gold"][2 if x else 3], side == "back" and x == 1
+            return RAMPS["gold"][2 if x else 3], False
         if kind == "ankle" and side == "back" and y >= 2 + x:
             return RAMPS["gold"][2], False
         if kind == "thigh" and y < 2 and side != "bottom":
@@ -128,8 +150,23 @@ def paint(kind, side, x, y, w, h):
         shade = (1, 2, 3, 2, 2, 1, 3, 2)[(x + (y // 3 if kind == "bodice" else 0)) % 8]
     if kind in ("pleat", "bodice", "fold"):
         kind = "linen"
-    if kind == "hair" and broad:
-        shade = 2 if (x + y // 2) % 4 < 2 else 1
+    if kind == "part":
+        return RAMPS["hair"][3 if y == 0 and x == 1 else 2 if y == 0 else 1], False
+    if kind == "hair":
+        if side == "top":
+            shade = 1 if x == w // 2 else 2
+        elif broad:
+            strand = min(x, w - x - 1)
+            shade = (1, 2, 3, 2, 1)[(y + strand // 2) % 5]
+        elif side != "bottom":
+            along = x if side == "east" else w - x - 1
+            if w == 6:
+                # Sweep up towards the knot, dipping just above the ear.
+                shade = ((2, 1, 1, 1, 2, 3),
+                         (3, 2, 2, 3, 3, 1),
+                         (1, 3, 3, 1, 1, 2))[y][along]
+            else:
+                shade = (1, 2, 3, 1)[(y + (along + 1) // 3) % 4]
     if kind == "red" and broad:
         shade = 3 if x == 0 else 1 if x == w - 1 else 2
     if kind == "steel" and broad:
