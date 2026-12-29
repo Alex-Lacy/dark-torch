@@ -83,6 +83,8 @@ public final class Abyss {
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
         Keepsakes.load();
+        // Its type has to be on the list before entities are registered, server or client.
+        java.util.Objects.requireNonNull(KeepsakeSeat.TYPE);
         AbyssBlocks.register(modBus);
         Tables.register(modBus);
         modBus.addListener(AbyssNet::payloads);
