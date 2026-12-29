@@ -87,6 +87,10 @@ public final class GauntletItem extends RelicItem {
         }
 
         final Set<BlockPos> setDown = new HashSet<>();
+        /** Where what first stood was broken: a block set there after is the setter's in full. */
+        final Set<BlockPos> broken = new HashSet<>();
+        /** Every thing the ring has already sorted into inside or out. */
+        final Set<UUID> sorted = new HashSet<>();
 
         public boolean on() {
             return DUELS.contains(this);
@@ -199,13 +203,22 @@ public final class GauntletItem extends RelicItem {
         for (Entity e : d.level.getEntities(null, new AABB(d.centre, d.centre).inflate(RADIUS + 6, 96, RADIUS + 6))) {
             Vec3 from = new Vec3(e.getX() - d.centre.x, 0, e.getZ() - d.centre.z);
             double r = from.length();
+            // Whatever first appears inside (a drop, a shot) is inside, and a shot is on its shooter's side.
+            if (!(e instanceof LivingEntity) && d.sorted.add(e.getUUID()) && (r < RADIUS || e instanceof Projectile shot && shot.getOwner() != null && d.inside.contains(shot.getOwner().getUUID())))
+                d.inside.add(e.getUUID());
             boolean member = d.inside.contains(e.getUUID());
-            if (e instanceof Projectile) {
-                if (member ? r > RADIUS - 0.5 : r < RADIUS + 0.5) e.discard();
-                continue;
-            }
             if (r < 0.01) continue;
             Vec3 out = from.normalize();
+            // A shot that reaches the ring is turned back, not destroyed: a trident is somebody's.
+            if (e instanceof Projectile) {
+                if (member ? r > RADIUS - 0.5 : r < RADIUS + 0.5) {
+                    Vec3 v = e.getDeltaMovement();
+                    e.teleportTo(d.centre.x + out.x * (member ? RADIUS - 0.6 : RADIUS + 0.6), e.getY(), d.centre.z + out.z * (member ? RADIUS - 0.6 : RADIUS + 0.6));
+                    e.setDeltaMovement(-v.x * 0.3, v.y, -v.z * 0.3);
+                    e.needsSync = true;
+                }
+                continue;
+            }
             if (member && r > RADIUS - 0.6) shove(e, d.centre.add(out.scale(RADIUS - 1)), out.scale(-0.4));
             else if (!member && r < RADIUS + 0.6) shove(e, d.centre.add(out.scale(RADIUS + 1)), out.scale(0.4));
         }
@@ -232,7 +245,8 @@ public final class GauntletItem extends RelicItem {
         for (var e : d.was.entrySet()) {
             BlockPos pos = e.getKey();
             BlockState now = d.level.getBlockState(pos);
-            if (!now.isAir() && now != e.getValue() && given.add(pos)) {
+            boolean theirs = d.setDown.contains(pos) && d.broken.contains(pos);
+            if (!now.isAir() && (now != e.getValue() || theirs) && given.add(pos)) {
                 // A bed or a door is one thing in two blocks: give it once, from whichever half drops it.
                 BlockPos other = partner(pos, now);
                 List<ItemStack> drops = new ArrayList<>(Block.getDrops(now, d.level, pos, d.level.getBlockEntity(pos)));
@@ -242,15 +256,19 @@ public final class GauntletItem extends RelicItem {
                 }
                 if (drops.isEmpty() && now.getBlock().asItem() != Items.AIR) drops.add(new ItemStack(now.getBlock().asItem()));
                 // One slab set on another gives back only the one: what stood before is put back, not given too.
-                if (now.is(e.getValue().getBlock())) take(drops, Block.getDrops(e.getValue(), d.level, pos, null));
+                if (now.is(e.getValue().getBlock()) && !theirs) take(drops, Block.getDrops(e.getValue(), d.level, pos, null));
                 for (ItemStack s : drops) Block.popResource(d.level, pos, s);
                 // Lift both halves away quietly, or taking one would break the other and drop it again.
                 if (other != null && d.level.getBlockState(other).is(now.getBlock())) d.level.setBlock(other, Blocks.AIR.defaultBlockState(), QUIETLY);
                 if (other != null) d.level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
             }
         }
-        // Then put everything back.
-        for (var e : d.was.entrySet()) d.level.setBlock(e.getKey(), e.getValue(), Block.UPDATE_ALL);
+        // Then put everything back at once, quietly, so nothing set down breaks off what it stood on and drops again; and only then let the neighbours know.
+        for (var e : d.was.entrySet()) d.level.setBlock(e.getKey(), e.getValue(), QUIETLY);
+        for (var e : d.was.entrySet()) {
+            e.getValue().updateNeighbourShapes(d.level, e.getKey(), Block.UPDATE_ALL);
+            d.level.updateNeighborsAt(e.getKey(), e.getValue().getBlock(), null);
+        }
         d.level.playSound(null, BlockPos.containing(d.centre), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1.5f, 0.8f);
     }
 
@@ -285,7 +303,9 @@ public final class GauntletItem extends RelicItem {
     // ---- What happens inside ----
 
     static void broke(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
-        if (event.getLevel() instanceof Level level && at(level, event.getPos()) instanceof Duel d) d.was.putIfAbsent(event.getPos().immutable(), event.getState());
+        if (!(event.getLevel() instanceof Level level) || !(at(level, event.getPos()) instanceof Duel d)) return;
+        d.was.putIfAbsent(event.getPos().immutable(), event.getState());
+        if (!d.setDown.contains(event.getPos())) d.broken.add(event.getPos().immutable());
     }
 
     static void placed(BlockEvent.EntityPlaceEvent event) {
@@ -305,7 +325,7 @@ public final class GauntletItem extends RelicItem {
         BlockPos pos = event.getPos(), other = partner(pos, event.getState());
         if (d.setDown.contains(pos) || other != null && d.setDown.contains(other)) {
             BlockState before = d.was.getOrDefault(pos, Blocks.AIR.defaultBlockState());
-            if (event.getState().is(before.getBlock())) {
+            if (event.getState().is(before.getBlock()) && !d.broken.contains(pos)) {
                 take(event.getDrops().stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList(), Block.getDrops(before, event.getLevel(), pos, null));
                 event.getDrops().removeIf(i -> i.getItem().isEmpty());
             }
