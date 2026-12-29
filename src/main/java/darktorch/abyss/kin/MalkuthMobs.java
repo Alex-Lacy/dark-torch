@@ -158,6 +158,11 @@ public final class MalkuthMobs {
         return here != null && p.level().getGameTime() - here[0] < SETTLING;
     }
 
+    /** One of the floor's night creatures at this spot, as the dark halo calls them. Returns whether it came. */
+    public static boolean one(ServerLevel level, BlockPos at, RandomSource r) {
+        return pick(r).spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
+    }
+
     private static EntityType<? extends Mob> pick(RandomSource r) {
         int k = r.nextInt(100);
         return k < 14 ? SNUFFER.get() : k < 26 ? PITCH_CREEPER.get() : k < 40 ? LAMP_BEARER.get() : k < 53 ? TORCH_EATER.get() : k < 66 ? BLIND_ARCHER.get() : k < 78 ? PITCH_BOW.get() : k < 91 ? SHADE_SPIDER.get() : DARK_WALKER.get();
@@ -269,6 +274,12 @@ public final class MalkuthMobs {
 
     /** A light walking towards you, on somebody's back. Kill it and the lantern is yours. */
     public static class LampBearer extends Zombie {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         /** Where its light is. */
         @Nullable BlockPos lit;
 
@@ -309,6 +320,12 @@ public final class MalkuthMobs {
 
     /** It wants nothing of you. It wants the torch you put down. Whatever it has eaten is still in it. */
     public static class TorchEater extends Zombie {
+        /** Nobody rides in on a chicken. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            return super.finalizeSpawn(level, difficulty, reason, darktorch.abyss.mob.Riders.zombie(level, group));
+        }
+
         private static final EntityDataAccessor<Integer> EATEN = SynchedEntityData.defineId(TorchEater.class, EntityDataSerializers.INT);
         public static final int FULL = 5;
 
@@ -580,6 +597,14 @@ public final class MalkuthMobs {
 
     /** Nobody has seen one. There's a shadow on the ground with nothing standing in it. */
     public static class ShadeSpider extends Spider {
+        /** Nobody rides one. */
+        @Override
+        public net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason, net.minecraft.world.entity.@org.jspecify.annotations.Nullable SpawnGroupData group) {
+            net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, group);
+            darktorch.abyss.mob.Riders.spider(this);
+            return out;
+        }
+
         public ShadeSpider(EntityType<? extends Spider> type, Level level) {
             super(type, level);
         }

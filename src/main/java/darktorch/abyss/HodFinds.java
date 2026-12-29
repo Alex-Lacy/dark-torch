@@ -16,6 +16,8 @@ final class HodFinds {
 
     /** Out of a thousand ordinary rooms. */
     static final int ROOMS = 330, SCENES = 20;
+    /** Of a thousand small scenes, how many are the two stacked stones: about one room in 2,500 (Balance, 29 December). */
+    private static final int STONES = 20;
 
     /** Which section has which rooms, as they are in {@link Finds}. */
     private static final Map<Section, int[]> OF = new EnumMap<>(Map.of(
@@ -36,7 +38,7 @@ final class HodFinds {
     static int in(Section section, long h, long cx, int s, long cz) {
         int n = HodMap.pick(h, 30, 1000);
         if (n >= ROOMS + SCENES || n >= ROOMS && section == Section.BURNT) return -1;
-        if (n >= ROOMS && HodMap.pick(h, 33, 1000) < 1000 / (7.0 * SMALL.length)) return Finds.stacked(AbyssMap.HOD);
+        if (n >= ROOMS && HodMap.pick(h, 33, 1000) < STONES) return Finds.stacked(AbyssMap.HOD);
         int[] all = n < ROOMS ? OF.get(section) : SMALL;
         // Dealt in turn, so that rooms next to each other or over each other aren't furnished the same.
         return all[(int) Math.floorMod(n < ROOMS ? cx + cz * 3 + s * 2L : cx * 7 + cz * 11 + s * 5L, (long) all.length)];
