@@ -76,13 +76,28 @@ def crown(w, high, y, mat, grow=.6, over=(0, 0, 0)):
 
 # The Seraph's Halo: a thin ring behind the head, and six tongues standing out of it.
 w = Worn('seraphs_halo', 36)
-HOT = [((168, 67, 12), 1), ((233, 122, 26), 1), ((255, 184, 56), 1), ((255, 226, 122), 1), ((255, 251, 224), 1)]
-hot = lambda b: lambda s: (pick(HOT, b + s.r.uniform(-.5, .5))[0], True)
+HOT = hexes('a8430c e97a1a ffb838 ffe27a fffbe0')
+
+
+def flare(s):
+    if s.face not in ('front', 'back'): return None
+    x = s.x if s.face == 'front' else 4-s.x
+    key = ('....0', '...11', '..122', '.123.', '1233.', '2344.', '3444.', '.44..')[s.y][x]
+    if key != '.': return HOT[int(key)], True
+
+
+def fire(s):
+    return HOT[2 if s.y else 1 if s.x < 6 else 0], True
+
+
 for i in range(12):
-    w.on('head', (0, -5.5, 5.4), (-2.4, -9.6, -.5, 5, 1, 1, hot(4) if i % 2 else metal(hexes('a8803a d9b45a ffe9a8 fffbe0'))), rot=(0, 0, 30 * i))
+    w.on('head', (0, -5.1, 5.65), (-3, -11, -.5 + .25*(i % 2), 6, 1, 1, lambda s: (HOT[4], True)),
+         rot=(0, 0, 30*i))
+    w.on('head', (0, -14.1, 2.6), (-4.5, -1 + .25*(i % 2), -17, 9, 2, 1, fire),
+         rot=(0, 30*i, 0), beat=.025)
 for i in range(6):
-    w.on('head', (0, -5.5, 5.4), (-1.5, -13, -.5, 3, 3, 1, hot(3.4)), (-.5, -16, -.5, 2, 3, 1, hot(2)), (.5, -18, -.5, 1, 2, 1, hot(.8)), rot=(0, 0, 60 * i + 30), beat=.05)
-w.on('head', (0, -12.6, 5.4), *[(math.cos(a) * 17 - 1.5, math.sin(a) * 3 - .5, -.5, 3, 1, 1, hot(1.4)) for a in (k * math.tau / 14 for k in range(14))], beat=.08)
+    w.on('head', (0, -5.1, 5.65), (-2, -18, -.9, 5, 8, 2, flare),
+         rot=(0, 0, 60*i + 30))
 
 def rolled(ramp):
     def paint(s):
@@ -199,14 +214,45 @@ for k in (-1, 1):
 
 # Nobody's Face.
 w = Worn('nobodys_face', 42)
-GREY = hexes('77787a 86878a 939497')
-w.on('head', (0, -8, -4.4), (-8, 0, -1, 16, 16, 1, flat((147, 148, 151), 3)), (-8.6, 0, -.8, 1, 16, 4, flat((119, 120, 123), 2)), (7.6, 0, -.8, 1, 16, 4, flat((119, 120, 123), 2)))
-w.paint('p0', 0, 'front', 0, 6, ['...aa......aa...', '..aaaa....aaaa..', '...aa......aa...'], {'a': (128, 129, 132)})
+GREY = hexes('474750 696971 808187 98999e a8aaae bdbec1')
+
+
+def porcelain(s):
+    if s.face != 'front':
+        return pick(GREY, 1 + s.light)
+    x, y = min(s.x, 15-s.x), min(s.y, 15-s.y)
+    # A rounded rim inside the square veil that hides the skin.
+    edge = min(x, y, x+y-4)
+    if edge < 0: return GREY[0]
+    if edge == 0: return GREY[2 if s.x+s.y < 15 else 1]
+    return GREY[4 if s.x+s.y < 12 else 3]
+
+
+mask = w.on('head', (0, -8, -4.3),
+            (-8, 0, -1, 16, 16, 1, porcelain),
+            (-6, 2, -1.35, 12, 12, 1, lambda s: GREY[4 if s.x+s.y < 8 else 3]),
+            over=OVER)
+for x in (0, 7):
+    w.paint(mask, 1, 'front', x, 4, ['.aaa.', '.bbb.', '.ccc.'], dict(zip('abc', GREY[1:4])))
+for k in (-1, 1):
+    w.on('head', (3.98*k, -4, -4.4), (-1.5, -5.5, -.4, 3, 11, 3, rolled(GREY), {'grow': -.15}), over=(k, 0, -1))
 
 # The Hiding Place: half a mask, blind.
 w = Worn('hiding_place', 43)
-ROCK = hexes('23262d 343942 474e59 5e6672')
-w.on('head', (2, -4, -4.45), (-4, -8, -.5, 8, 14, 1, stone(ROCK, base=1.8)), (3, -8, 0, 1, 12, 4, stone(ROCK, base=1.3)), (-4.6, -8, -.4, 1, 14, 1, lit(flat((200, 214, 236), 12))))
+ROCK = hexes('171c26 272e3a 394252 515d70 78879c c5d5ed')
+
+
+def basalt(s):
+    if s.face != 'front': return pick(ROCK, 1 + s.light)
+    return pick(ROCK, 4 - s.x*.41 - s.y*.14)
+
+
+w.on('head', (0, -4, -4.35),
+     (0, -7, -1, 5, 14, 1, basalt),
+     (4.7, -6, -.7, 2, 12, 1, rolled(ROCK[:4])),
+     (6.4, -4.5, -.4, 2, 9, 2, rolled(ROCK[:4])),
+     (-.35, -6.5, -1.4, 1, 13, 1, rolled(ROCK[2:])), over=OVER)
+w.on('head', (4.2, -4, -4.15), (-2.5, -3, -.65, 3, 6, 5, rolled(ROCK[:4])), over=(1, 0, -1))
 
 # Waxed leather, with a stitched strap and recessed brass goggles.
 w = Worn('beak', 44)
