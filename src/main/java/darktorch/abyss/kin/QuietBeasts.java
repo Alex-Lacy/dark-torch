@@ -11,12 +11,16 @@ import darktorch.abyss.Yesod;
 import darktorch.abyss.mob.GevurahBeasts;
 import darktorch.abyss.mob.Malach;
 import darktorch.court.Bailiff;
+import com.mojang.serialization.Codec;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -33,6 +37,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -60,6 +65,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -106,6 +115,7 @@ public final class QuietBeasts {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(QuietBeasts::attributes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BlackDog::follows);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
@@ -150,11 +160,10 @@ public final class QuietBeasts {
                 herd(level, map, player, slab, v, WHEEL_MITE.get(), WheelMite.class, 5, 5, i -> i.kind() == AbyssMap.Kind.WHEEL ? 0.7 : 0);
             }
             case AbyssMap.BINAH -> {
-                herd(level, map, player, slab, v, SIN_EATER.get(), SinEater.class, 1, 1, i -> i.kind() == AbyssMap.Kind.GRAVEYARD ? 0.6 : 0);
+                herd(level, map, player, slab, v, SIN_EATER.get(), SinEater.class, 1, 1, i -> i.kind() == AbyssMap.Kind.GRAVEYARD && !Rests.of(level).rests(level, i) ? 0.6 : 0);
                 // The Grim waits in about one graveyard in 25 (relics/build-entries/03-binah.md).
                 herd(level, map, player, slab, v, darktorch.abyss.mob.NetzachMobs.GRIM.get(), darktorch.relic.Grim.class, 1, 1, i -> i.kind() == AbyssMap.Kind.GRAVEYARD ? 0.04 : 0);
                 fish(level, player, r);
-                if (r.nextInt(60) == 0) dog(level, player, r);
             }
             case AbyssMap.CHESED -> herd(level, map, player, slab, v, WHITE_HART.get(), Deer.class, 5, 4, i -> i.kind() == AbyssMap.Kind.MEADOW ? 0.6 : i.kind() == AbyssMap.Kind.LOAM ? 0.25 : 0);
             case AbyssMap.TIFERET -> {
@@ -169,6 +178,7 @@ public final class QuietBeasts {
                 if (level.getEntitiesOfClass(Mob.class, round(player), m -> m instanceof Enemy).size() < 5) herd(level, map, player, slab, v, MOON_DOG.get(), MoonDog.class, 3, 3, i -> i.kind() == AbyssMap.Kind.MOONROCK ? 0.35 : 0);
                 if (r.nextInt(30) == 0) herd(level, map, player, slab, v, ENCHANTER.get(), Enchanter.class, 1, 1, i -> i.kind() == AbyssMap.Kind.IVORY ? 0 : 0.5);
                 moths(level, player, r);
+                if (r.nextInt(60) == 0) dog(level, player, r);
             }
             default -> {}
         }
@@ -219,14 +229,10 @@ public final class QuietBeasts {
         }
     }
 
-    /** Out of the dark behind them, on the shore. */
+    /** Out of the dark behind them. AL, 29 December: "move this to somewhere like Ysod". Before that it was Binah's. */
     private static void dog(ServerLevel level, ServerPlayer player, RandomSource r) {
-        if (!player.onGround() || !level.getEntitiesOfClass(BlackDog.class, round(player)).isEmpty()) return;
-        boolean shore = false;
-        for (BlockPos p : BlockPos.betweenClosed(player.blockPosition().offset(-10, -8, -10), player.blockPosition().offset(10, 0, 10))) if (AbyssRules.ready(level, p) && PaleFish.wet(level, p)) shore = true;
-        if (!shore) return;
-        Vec3 back = Vec3.directionFromRotation(0, player.getYRot() + 180 + r.nextInt(60) - 30).scale(18);
-        BlockPos at = GevurahBeasts.floor(level, BlockPos.containing(player.position().add(back)).above(8), 20);
+        if (!player.onGround() || BlackDog.has(player) || !level.getEntitiesOfClass(BlackDog.class, round(player)).isEmpty()) return;
+        BlockPos at = BlackDog.behind(level, player, r, 18);
         if (at != null) BLACK_DOG.get().spawn(level, at, EntitySpawnReason.NATURAL);
     }
 
@@ -276,7 +282,7 @@ public final class QuietBeasts {
     }
 
     /** Off, away from a place, and still doing so. */
-    private static boolean runs(Quiet me, Vec3 from, double speed) {
+    static boolean runs(Quiet me, Vec3 from, double speed) {
         if (!me.getNavigation().isDone()) return true;
         Vec3 to = DefaultRandomPos.getPosAway(me, 24, 7, from);
         return to != null && me.getNavigation().moveTo(to.x, to.y, to.z, speed);
@@ -441,6 +447,9 @@ public final class QuietBeasts {
         private static final int EATS = 56, TAKES = 48, HURTS = 22;
         private @Nullable ServerPlayer from;
         private int bears;
+        /** What it took from somebody, and whether it has ever taken anything, which is what it's paid for. */
+        private @Nullable MobEffectInstance ill;
+        private boolean paid;
 
         public SinEater(EntityType<? extends Animal> type, Level level) {
             super(type, level);
@@ -474,7 +483,10 @@ public final class QuietBeasts {
 
         @Override
         protected void step(ServerLevel level) {
-            if (bears > 0 && --bears == 0) entityData.set(LADEN, false);
+            if (bears > 0 && --bears == 0) {
+                entityData.set(LADEN, false);
+                ill = null;
+            }
             if (act() == 0) return;
             getNavigation().stop();
             if (from != null) turn(from.position().subtract(position()), 12);
@@ -487,6 +499,8 @@ public final class QuietBeasts {
             if (at == HURTS && from != null) {
                 MobEffectInstance e = wrong(from);
                 if (e != null) {
+                    ill = new MobEffectInstance(e);
+                    paid = true;
                     from.removeEffect(e.getEffect());
                     level.sendParticles(ParticleTypes.SOUL, from.getX(), from.getY(0.6), from.getZ(), 14, 0.3, 0.5, 0.3, 0.03);
                     level.sendParticles(ParticleTypes.SOUL, getX(), getY(0.9), getZ(), 8, 0.3, 0.2, 0.3, 0.01);
@@ -510,6 +524,43 @@ public final class QuietBeasts {
             return InteractionResult.SUCCESS_SERVER;
         }
 
+        /** Whoever kills it has what it was carrying, and what it was paid to. Nobody else comes to that graveyard for an hour. */
+        @Override
+        public void die(DamageSource source) {
+            boolean first = !isRemoved() && !dead;
+            super.die(source);
+            if (!first || !(level() instanceof ServerLevel level)) return;
+            if (ill != null && laden() && source.getEntity() instanceof ServerPlayer p) {
+                p.addEffect(new MobEffectInstance(ill));
+                level.sendParticles(ParticleTypes.SOUL, p.getX(), p.getY(0.6), p.getZ(), 14, 0.3, 0.5, 0.3, 0.03);
+                level.sendParticles(ParticleTypes.SOUL, getX(), getY(0.9), getZ(), 8, 0.3, 0.2, 0.3, 0.01);
+            }
+            Rests.of(level).buried(level, position());
+        }
+
+        @Override
+        protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+            super.dropCustomDeathLoot(level, source, killedByPlayer);
+            if (paid) spawnAtLocation(level, new ItemStack(AbyssBlocks.OBOL.get(), 1 + random.nextInt(2)));
+        }
+
+        @Override
+        protected void addAdditionalSaveData(ValueOutput out) {
+            super.addAdditionalSaveData(out);
+            out.storeNullable("ill", MobEffectInstance.CODEC, ill);
+            out.putInt("bears", bears);
+            out.putBoolean("paid", paid);
+        }
+
+        @Override
+        protected void readAdditionalSaveData(ValueInput in) {
+            super.readAdditionalSaveData(in);
+            ill = in.read("ill", MobEffectInstance.CODEC).orElse(null);
+            bears = in.getIntOr("bears", 0);
+            paid = in.getBooleanOr("paid", false);
+            entityData.set(LADEN, ill != null && bears > 0);
+        }
+
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
             return SoundEvents.VILLAGER_HURT;
@@ -521,96 +572,45 @@ public final class QuietBeasts {
         }
     }
 
-    /** It comes out of the dark, walks beside you for a while and goes. It has never been known to bite. */
-    public static class BlackDog extends Quiet {
-        public static final int SIT = 1, LOOK = 2, LEAVE = 3;
-        private static final int LOOKS = 60, LEAVES = 48;
-        private int stays = 3000, still;
-        private boolean going;
-        private @Nullable Player beside;
+    /** The graveyards that have buried their sin eater, and until when nobody else comes. Saved with the world. */
+    static final class Rests extends SavedData {
+        private static final int HOUR = 72000;
+        private static final Codec<Rests> CODEC = Codec.unboundedMap(Codec.STRING, Codec.LONG).xmap(Rests::new, r -> Map.copyOf(r.until));
+        private static final SavedDataType<Rests> TYPE = new SavedDataType<>(DarkTorchMod.id("sin_eater_graves"), () -> new Rests(Map.of()), CODEC);
+        private final Map<String, Long> until;
 
-        public BlackDog(EntityType<? extends Animal> type, Level level) {
-            super(type, level);
+        private Rests(Map<String, Long> until) {
+            this.until = new HashMap<>(until);
         }
 
-        @Override
-        protected void registerGoals() {
-            goalSelector.addGoal(0, new FloatGoal(this));
+        static Rests of(ServerLevel level) {
+            return level.getDataStorage().computeIfAbsent(TYPE);
         }
 
-        @Override
-        public int dies() {
-            return 26;
+        boolean rests(ServerLevel level, AbyssMap.Island i) {
+            return until.getOrDefault(Long.toString(i.hash()), 0L) > level.getGameTime();
         }
 
-        /** Whether one is walking with them. */
-        public static boolean with(ServerPlayer p) {
-            return !p.level().getEntitiesOfClass(BlackDog.class, p.getBoundingBox().inflate(16), d -> d.beside == p && !d.going).isEmpty();
-        }
-
-        @Override
-        protected void step(ServerLevel level) {
-            if (going) {
-                if (act() == LEAVE && at < LEAVES) {
-                    getNavigation().stop();
-                    return;
-                }
-                if (act() != 0) act(0);
-                Player p = level.getNearestPlayer(this, 64);
-                if (p == null || p.distanceToSqr(this) > 26 * 26 || at > 400) discard();
-                else if (!runs(this, p.position(), 0.7) && at > 60) discard();
-                return;
-            }
-            if (beside == null || !beside.isAlive() || beside.isRemoved()) beside = level.getNearestPlayer(this, 32);
-            if (beside == null || --stays <= 0) {
-                leave();
-                return;
-            }
-            still = beside.getKnownMovement().horizontalDistanceSqr() < 0.0025 ? still + 1 : 0;
-            Vec3 by = beside.position().add(Vec3.directionFromRotation(0, beside.getYRot() + 90).scale(1.8));
-            double d = by.distanceTo(position());
-            if (act() == LOOK) {
-                getNavigation().stop();
-                if (at >= LOOKS) act(0);
-            } else if (d > 2.6) {
-                if (act() != 0) act(0);
-                if (tickCount % 5 == 0) getNavigation().moveTo(by.x, by.y, by.z, d > 7 ? 1.6 : 1.1);
-                if (d > 40) leave();
-            } else if (still > 40 && act() == 0) {
-                getNavigation().stop();
-                turn(Vec3.directionFromRotation(0, beside.getYRot()), 30);
-                act(SIT);
-            } else if (act() == SIT && random.nextInt(300) == 0) act(LOOK);
-        }
-
-        private void leave() {
-            if (going) return;
-            going = true;
-            getNavigation().stop();
-            act(LEAVE);
-        }
-
-        /** You can't hurt it. It won't stay, though. */
-        @Override
-        public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-            if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
-            if (source.getEntity() instanceof Player) leave();
-            return false;
-        }
-
-        @Override
-        protected void playStepSound(BlockPos pos, BlockState state) {}
-
-        @Override
-        public boolean isPushable() {
-            return false;
+        /** The nearest graveyard to where it died has one more in it. */
+        void buried(ServerLevel level, Vec3 where) {
+            AbyssMap map = AbyssLight.map(level);
+            if (map == null || Slabs.slabAt((long) Math.floor(where.x), (long) Math.floor(where.z)) != AbyssMap.BINAH) return;
+            Vec3 v = Slabs.virtual(where);
+            AbyssMap.Island near = null;
+            for (AbyssMap.Island i : map.islands(AbyssMap.BINAH, v.x - 60, v.z - 60, v.x + 60, v.z + 60, v.y - 80, v.y + 80))
+                if (i.kind() == AbyssMap.Kind.GRAVEYARD && (near == null || v.distanceToSqr(i.x(), i.y(), i.z()) < v.distanceToSqr(near.x(), near.y(), near.z()))) near = i;
+            if (near == null) return;
+            until.values().removeIf(t -> t <= level.getGameTime());
+            until.put(Long.toString(near.hash()), level.getGameTime() + HOUR);
+            setDirty();
         }
     }
 
-    /** Blind and white, in slow schools, and not much minded to be near anybody. You can take one in your hand. */
-    public static class PaleFish extends Quiet {
+    /** Blind and white, in slow schools, and not much minded to be near anybody. You can take one in your hand, or in a bucket of water. */
+    public static class PaleFish extends Quiet implements Bucketable {
         public static final int DART = 1, FLOP = 2;
         private Vec3 way = Vec3.ZERO;
+        private boolean kept;
 
         public PaleFish(EntityType<? extends Animal> type, Level level) {
             super(type, level);
@@ -692,7 +692,7 @@ public final class QuietBeasts {
 
         @Override
         public InteractionResult mobInteract(Player player, InteractionHand hand) {
-            if (!player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
+            if (!player.getItemInHand(hand).isEmpty()) return Bucketable.bucketMobPickup(player, hand, this).orElseGet(() -> super.mobInteract(player, hand));
             if (level() instanceof ServerLevel level && isAlive()) {
                 ItemStack it = new ItemStack(AbyssBlocks.PALE_FISH.get());
                 if (!player.addItem(it)) spawnAtLocation(level, it);
@@ -700,6 +700,58 @@ public final class QuietBeasts {
                 discard();
             }
             return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public boolean fromBucket() {
+            return kept;
+        }
+
+        @Override
+        public void setFromBucket(boolean from) {
+            kept = from;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void saveToBucketTag(ItemStack bucket) {
+            Bucketable.saveDefaultDataToBucketTag(this, bucket);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void loadFromBucketTag(CompoundTag tag) {
+            // Whether it hangs in the water is for the water to say.
+            tag.remove("NoGravity");
+            Bucketable.loadDefaultDataFromBucketTag(this, tag);
+        }
+
+        @Override
+        public ItemStack getBucketItemStack() {
+            return new ItemStack(AbyssBlocks.PALE_FISH_BUCKET.get());
+        }
+
+        @Override
+        public SoundEvent getPickupSound() {
+            return SoundEvents.BUCKET_FILL_FISH;
+        }
+
+        /** One that somebody has let out of a bucket is theirs to keep. */
+        @Override
+        public boolean removeWhenFarAway(double distance) {
+            return !kept && super.removeWhenFarAway(distance);
+        }
+
+        @Override
+        protected void addAdditionalSaveData(ValueOutput out) {
+            super.addAdditionalSaveData(out);
+            out.putBoolean("FromBucket", kept);
+        }
+
+        @Override
+        protected void readAdditionalSaveData(ValueInput in) {
+            super.readAdditionalSaveData(in);
+            kept = in.getBooleanOr("FromBucket", false);
         }
 
         @Override

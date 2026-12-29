@@ -1317,7 +1317,7 @@ public final class AbyssMap {
 
     // ---- What stands in the Great Sea ----
 
-    /** A row of drowned columns: its middle, which way it runs, and how many are left. */
+    /** A row of drowned columns: its middle, which way it runs (east, or south, so its beams are straight), and how many are left. */
     public record Colonnade(double x, double z, double angle, int columns, long hash) {}
 
     private static final int COLONNADE_CELL = 210;
@@ -1327,7 +1327,7 @@ public final class AbyssMap {
         for (long ix = (long) Math.floor((x0 - 60) / COLONNADE_CELL); ix <= (long) Math.floor((x1 + 60) / COLONNADE_CELL); ix++)
             for (long iz = (long) Math.floor((z0 - 60) / COLONNADE_CELL); iz <= (long) Math.floor((z1 + 60) / COLONNADE_CELL); iz++) {
                 long h = mix(seed, ix, 0x436F6C6FL, iz);
-                if (unit(h, 0) < 0.6) out.add(new Colonnade((ix + range(h, 1, 0.3, 0.7)) * COLONNADE_CELL, (iz + range(h, 2, 0.3, 0.7)) * COLONNADE_CELL, unit(h, 3) * Math.PI, 4 + (int) (unit(h, 4) * 5), h));
+                if (unit(h, 0) < 0.6) out.add(new Colonnade((ix + range(h, 1, 0.3, 0.7)) * COLONNADE_CELL, (iz + range(h, 2, 0.3, 0.7)) * COLONNADE_CELL, unit(h, 3) < 0.5 ? 0 : Math.PI / 2, 4 + (int) (unit(h, 4) * 5), h));
             }
         return out;
     }

@@ -191,7 +191,7 @@ public final class Graves extends SavedData {
         TheLost.buried(p, best);
         if (best == null) return;
         int slab = AbyssRules.slab(p);
-        buried.put(best, new Buried(best, p.getGameProfile().name(), AbyssMap.floorKey(slab), ResolvableProfile.createResolved(p.getGameProfile()), false, darktorch.abyss.kin.QuietBeasts.BlackDog.with(p)));
+        buried.put(best, new Buried(best, p.getGameProfile().name(), AbyssMap.floorKey(slab), ResolvableProfile.createResolved(p.getGameProfile()), false, darktorch.abyss.kin.BlackDog.with(p)));
         setDirty();
         if (AbyssRules.ready(level, best)) fill(level, best);
     }

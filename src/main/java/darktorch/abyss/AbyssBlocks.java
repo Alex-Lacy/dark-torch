@@ -124,6 +124,12 @@ public final class AbyssBlocks {
     public static final DeferredBlock<BuriedBonesBlock> BURIED_BONES = block("buried_bones", BuriedBonesBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.7f).sound(SoundType.BONE_BLOCK));
     public static final DeferredBlock<HeadstoneBlock> HEADSTONE = block("headstone", HeadstoneBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).noOcclusion());
     public static final DeferredItem<Item> PALE_FISH = item("pale_fish", p -> p.food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.2f).build()));
+    /** One of them in a bucket of water, to let out somewhere else. */
+    public static final DeferredItem<net.minecraft.world.item.MobBucketItem> PALE_FISH_BUCKET = ITEMS.registerItem("pale_fish_bucket",
+            p -> new net.minecraft.world.item.MobBucketItem(darktorch.abyss.kin.QuietBeasts.PALE_FISH.get(), net.minecraft.world.level.material.Fluids.WATER, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, p),
+            p -> p.stacksTo(1).craftRemainder(net.minecraft.world.item.Items.BUCKET));
+
+    static { addToTab(PALE_FISH_BUCKET); }
     public static final DeferredItem<Item> OBOL = item("obol", p -> p.fireResistant());
     public static final DeferredBlock<Block> MARAHSTONE = stone("marahstone", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE), MARAHSTONE_BRICKS = stone("marahstone_bricks", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE),
             DARK_MARAHSTONE = stone("dark_marahstone", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE);

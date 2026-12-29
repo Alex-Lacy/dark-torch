@@ -406,27 +406,74 @@ public final class AbyssGenerator extends ChunkGenerator {
                     int dune = (int) (AbyssMap.noise(map.seed() + 91, x / 24.0, z / 24.0) * 6);
                     for (int y = AbyssMap.SEABED_Y + 1; y <= AbyssMap.SEA_Y; y++) put(x, y, z, y <= AbyssMap.SEABED_Y + dune ? sand : water);
                 }
-            for (AbyssMap.Colonnade c : map.colonnades(vx, vz, vx + 16, vz + 16))
-                for (int row = -1; row <= 1; row += 2)
-                    for (int k = 0; k < c.columns(); k++) {
-                        double along = (k - (c.columns() - 1) / 2.0) * 9, across = row * 5;
-                        long cx = (long) Math.floor(c.x() + Math.cos(c.angle()) * along - Math.sin(c.angle()) * across), cz = (long) Math.floor(c.z() + Math.sin(c.angle()) * along + Math.cos(c.angle()) * across);
-                        if (cx + 2 < vx || cx - 2 > vx + 16 || cz + 2 < vz || cz - 2 > vz + 16) continue;
-                        double stands = AbyssMap.unit(AbyssMap.mix(c.hash(), k, row, 1), 0);
-                        int top = stands < 0.25 ? AbyssMap.SEA_Y - 30 + (int) (stands * 80) : AbyssMap.SEA_Y + 3 + (int) (stands * 14);
-                        for (int dx = -2; dx <= 2; dx++)
-                            for (int dz = -2; dz <= 2; dz++) {
-                                int out = Math.max(Math.abs(dx), Math.abs(dz)), corner = Math.abs(dx) + Math.abs(dz);
-                                // Whole columns keep their capitals. Broken ones end raggedly.
-                                boolean whole = stands > 0.6;
-                                for (int y = AbyssMap.SEABED_Y + 1; y <= top; y++) {
-                                    boolean foot = y < AbyssMap.SEABED_Y + 7, head = whole && y > top - 2;
-                                    if (out == 2 && !(foot || head) || corner == 4 && !head || !whole && y > top - 3 && hash(cx + dx, y, cz + dz, 8) < 0.5) continue;
-                                    put(cx + dx, y, cz + dz, (head ? AbyssBlocks.DARK_MARAHSTONE : hash(cx + dx, y, cz + dz, 9) < 0.2 ? AbyssBlocks.MARAHSTONE : AbyssBlocks.MARAHSTONE_BRICKS).get().defaultBlockState());
+            for (AbyssMap.Colonnade c : map.colonnades(vx, vz, vx + 16, vz + 16)) colonnade(c);
+        }
+
+        private static final int SEA_HEAD = AbyssMap.SEA_Y + 13;
+
+        /** How whole one of its columns is: above 0.6 it's all there. */
+        private static double stands(AbyssMap.Colonnade c, int k, int row) {
+            return k < 0 || k >= c.columns() ? 0 : AbyssMap.unit(AbyssMap.mix(c.hash(), k, row, 1), 0);
+        }
+
+        /** Two rows in the open sea with their feet on the bottom. The whole ones are all of a height, so where two stand together they still carry their beam, with a lamp hung under it. */
+        private void colonnade(AbyssMap.Colonnade c) {
+            BlockState brick = AbyssBlocks.MARAHSTONE_BRICKS.get().defaultBlockState(), rough = AbyssBlocks.MARAHSTONE.get().defaultBlockState(), dark = AbyssBlocks.DARK_MARAHSTONE.get().defaultBlockState();
+            double cos = Math.cos(c.angle()), sin = Math.sin(c.angle());
+            for (int row = -1; row <= 1; row += 2)
+                for (int k = 0; k < c.columns(); k++) {
+                    double along = (k - (c.columns() - 1) / 2.0) * 9, across = row * 6, mx = c.x() + cos * along - sin * across, mz = c.z() + sin * along + cos * across;
+                    long cx = (long) Math.floor(mx), cz = (long) Math.floor(mz);
+                    if (cx + 14 < vx || cx - 14 > vx + 16 || cz + 14 < vz || cz - 14 > vz + 16) continue;
+                    double stands = stands(c, k, row);
+                    boolean whole = stands > 0.6;
+                    int top = whole ? SEA_HEAD : stands < 0.25 ? AbyssMap.SEA_Y - 30 + (int) (stands * 80) : AbyssMap.SEA_Y + 2 + (int) (stands * 14);
+                    for (int dx = -3; dx <= 3; dx++)
+                        for (int dz = -3; dz <= 3; dz++) {
+                            int out = Math.max(Math.abs(dx), Math.abs(dz)), corner = Math.abs(dx) + Math.abs(dz);
+                            for (int y = AbyssMap.SEABED_Y + 1; y <= top; y++) {
+                                int up = y - AbyssMap.SEABED_Y, down = top - y;
+                                // Round in the shaft, square in its foot, and spreading by steps to its head.
+                                boolean foot = up < 5 || up < 8 && out < 3, head = whole && (down == 0 || down == 1 && out < 3);
+                                boolean band = whole && down == 3 || up == 9;
+                                if (!(foot || head || corner <= 2 || band && corner <= 3 && out < 3)) {
+                                    if (whole && (down == 1 && out == 3 || down == 2 && out == 2)) step(cx + dx, y, cz + dz, dx, dz, true);
+                                    continue;
                                 }
-                                if (whole && out == 0) put(cx, top + 1, cz, AbyssBlocks.MARAH_LAMP.get().defaultBlockState());
+                                if (!whole && y > top - 5 && AbyssMap.noise(c.hash() + k, dx / 1.7 + 9, dz / 1.7 + row * 5) * 5 < y - (top - 5)) continue;
+                                put(cx + dx, y, cz + dz, head || band ? dark : hash(cx + dx, y, cz + dz, 9) < 0.2 ? rough : brick);
                             }
+                        }
+                    if (!whole) continue;
+                    // The beam to the next, or as much as didn't fall with it.
+                    boolean on = stands(c, k + 1, row) > 0.6, back = stands(c, k - 1, row) > 0.6;
+                    double from = back ? 0 : -2.5, to = on ? 9 : 2.5 + 2 * AbyssMap.unit(AbyssMap.mix(c.hash(), k, row, 2), 0);
+                    for (int dx = -12; dx <= 12; dx++)
+                        for (int dz = -12; dz <= 12; dz++) {
+                            double u = cx + dx + 0.5 - mx, v = cz + dz + 0.5 - mz, a = u * cos + v * sin, s = Math.abs(v * cos - u * sin);
+                            if (a < from || a > to || s > 2.3) continue;
+                            if (s < 1.6) {
+                                put(cx + dx, top + 1, cz + dz, hash(cx + dx, 1, cz + dz, 9) < 0.2 ? rough : brick);
+                                if (on || a < to - 1) put(cx + dx, top + 2, cz + dz, dark);
+                            }
+                            if (on || a < to - 2) put(cx + dx, top + 3, cz + dz, AbyssSites.block("marahstone_slab"));
+                        }
+                    if (on) {
+                        long lx = (long) Math.floor(mx + cos * 4.5), lz = (long) Math.floor(mz + sin * 4.5);
+                        put(lx, top, lz, AbyssSites.block("marahstone_wall"));
+                        put(lx, top - 1, lz, AbyssBlocks.MARAH_LAMP.get().defaultBlockState());
                     }
+                }
+        }
+
+        /** One of a square of steps that rise toward the middle, or hang upside down from it. */
+        private void step(long x, int y, long z, int dx, int dz, boolean hangs) {
+            boolean alongX = Math.abs(dx) >= Math.abs(dz);
+            net.minecraft.core.Direction in = alongX ? dx > 0 ? net.minecraft.core.Direction.WEST : net.minecraft.core.Direction.EAST : dz > 0 ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.SOUTH;
+            BlockState b = AbyssSites.block("marahstone_stairs").setValue(net.minecraft.world.level.block.StairBlock.FACING, in)
+                    .setValue(net.minecraft.world.level.block.StairBlock.HALF, hangs ? net.minecraft.world.level.block.state.properties.Half.TOP : net.minecraft.world.level.block.state.properties.Half.BOTTOM);
+            if (Math.abs(dx) == Math.abs(dz)) b = b.setValue(net.minecraft.world.level.block.StairBlock.SHAPE, in.getClockWise().getStepZ() == -Integer.signum(dz) ? net.minecraft.world.level.block.state.properties.StairsShape.OUTER_RIGHT : net.minecraft.world.level.block.state.properties.StairsShape.OUTER_LEFT);
+            put(x, y, z, b);
         }
 
         // ---- Islands ----
