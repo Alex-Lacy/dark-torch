@@ -10,14 +10,14 @@ final class FindSites {
     private FindSites() {}
 
     /** Those with something put away beside them, besides the few that have a chest in the middle of what they are. */
-    private static final java.util.Set<String> KEPT = java.util.Set.of("keter_toy", "keter_ash_nest", "keter_lone_door", "keter_down_bed", "keter_censer", "binah_folded_coat", "binah_left_lantern", "binah_driftwood", "binah_stone_child", "binah_spire_room",
+    private static final java.util.Set<String> KEPT = java.util.Set.of("keter_toy", "keter_ash_nest", "keter_lone_door", "keter_down_bed", "keter_censer", "binah_folded_coat", "binah_left_lantern", "binah_driftwood", "binah_stone_child",
             "chesed_ice_pilgrim", "chesed_worn_king", "chesed_iced_bell", "malkuth_machine", "malkuth_drowned_tree", "tiferet_mallet", "tiferet_drum_table", "tiferet_hung_bow", "tiferet_snare", "tiferet_ferry_rope", "tiferet_laid_ladder", "tiferet_stopped_well");
 
     /**
      * About a third of the kinds that had no chest, by AL's word of 26 December, a sixth in Keter (floor-changes.md, R1): the ones where somebody might have
      * put something by. Those one meets often have it half the time. Their supplies are small.
      */
-    static final java.util.Set<String> OFTEN = names("keter: rest quill", "chokmah: rest lit_desk hourglass same_book great_lens chalk waymark axle", "binah: rest well waymark name_wall masons_stone",
+    static final java.util.Set<String> OFTEN = names("keter: rest quill", "chokmah: rest lit_desk hourglass same_book great_lens chalk waymark axle", "binah: rest well waymark name_wall masons_stone small_stones bell_grave",
             "chesed: rest wayside_shelter wishing_well waymark cloud_rope", "gevurah: rest waymark blade_rack judges_seat duel_ground great_mould ajar_cage",
             "tiferet: rest waymark staff_and_shell bell_tower quarry level_scales no_face", "netzach: rest vineyard triumphal_arch waymark", "yesod: rest waymark",
             "hod: tea_for_two night_cot stopped_broom fallen_shelf last_reader key_on_nail"),
@@ -27,6 +27,9 @@ final class FindSites {
                     "malkuth: packs cell bone_cart sweet_well lamp_post eel_traps set_table beacon"),
             /** In Da'at every one of its own has a chest by it. By these it's half the time a real one, and not one time in twelve. */
             REAL = names("daat: desks boat made_bed well");
+
+    /** Where somebody took their things off and didn't come back for them. AL, 29 December: chests by the coat, the shoes and the small graves "should have things that imply death or suicide". */
+    private static final java.util.Set<String> FAREWELL = names("binah: folded_coat shoes open_grave small_stones bell_grave");
 
     private static java.util.Set<String> names(String... floors) {
         java.util.Set<String> out = new java.util.HashSet<>();
@@ -119,7 +122,9 @@ final class FindSites {
         Kit k = new Kit(s);
         k.company = !first;
         b.build.accept(k);
-        if (first) if (KEPT.contains(name)) k.tuck(floor + "_find");
+        if (first) if (FAREWELL.contains(name)) {
+            if (KEPT.contains(name) || SELDOM.contains(name) || k.roll(560) < 0.5) k.tuck("binah_farewell");
+        } else if (KEPT.contains(name)) k.tuck(floor + "_find");
         else if (SELDOM.contains(name) || OFTEN.contains(name) && k.roll(560) < 0.5) k.tuck(floor.equals("keter") ? "keter_find" : floor + "_small");
         String[] since = SINCE.get(s.i.slab());
         k.done(b.whole, since[0], since[1]);

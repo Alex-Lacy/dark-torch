@@ -34,8 +34,8 @@ public final class Spots {
             Map.entry("chokmah_great_orrery", "feather_scale axle mended_wheel great_feather"), Map.entry("chokmah_wheel_hub", "axle mended_wheel eye_bed"), Map.entry("chokmah_scholars_cell", "feather_scale telescope chalk spectacles abacus"),
             Map.entry("chokmah_ladder_tower", "telescope rope_ladder star_bucket"), Map.entry("chokmah_lit_desk", "spectacles same_book feather_scale chalk"),
             Map.entry("binah_lych_gate", "bell_grave fresh_flowers small_stones folded_coat"), Map.entry("binah_sextons_hut", "open_grave masons_stone empty_plinth lead_sundial"), Map.entry("binah_columbarium", "two_candles fresh_flowers veiled_one small_stones"),
-            Map.entry("binah_wake_house", "two_candles folded_coat wreath_gate yew_seat"), Map.entry("binah_drowned_colonnade", "washed_trunk driftwood coin_net bottle"), Map.entry("binah_boat_shed", "upturned_boat upright_oar cut_mooring coin_net"),
-            Map.entry("binah_weepers_cloister", "stone_child lamp_niche turned_mirror worn_cup"),
+            Map.entry("binah_wake_house", "two_candles folded_coat hair_harp wreath_gate yew_seat"), Map.entry("binah_drowned_colonnade", "sea_bench washed_trunk driftwood coin_net bottle"), Map.entry("binah_boat_shed", "sea_bench upturned_boat upright_oar cut_mooring coin_net"),
+            Map.entry("binah_weepers_cloister", "hair_harp stone_child lamp_niche turned_mirror worn_cup"),
             Map.entry("chesed_open_tent", "bread_shelter picnic lamb shepherds_pipe"), Map.entry("chesed_rain_cistern", "rain_barrel umbrella filled_boots"), Map.entry("chesed_almshouses", "bread_shelter rain_barrel bee_hollow picnic"),
             Map.entry("chesed_frozen_hospice", "sled coat_cairn ice_pilgrim iced_bell"), Map.entry("chesed_frozen_mill", "sled fishing_hole snow_figure frozen_fall"), Map.entry("chesed_tithe_barn", "tithe_cairn loaf_scale tax_table poor_box"),
             Map.entry("chesed_boundary_ring", "hand_stone proclamation sleeping_deer"),
@@ -48,7 +48,7 @@ public final class Spots {
             Map.entry("yesod_shepherds_fold", "black_sheep stuck_crook hares_form moon_trough"), Map.entry("yesod_bell_buoy", "lone_anchor shells_in_order ballast tide_gauge"),
             Map.entry("STACKS", "same_book lit_desk abacus feather_scale hourglass spectacles"));
     /** Only ever beside something else. */
-    private static final java.util.Set<String> ONLY = java.util.Set.of("chokmah_feather_scale");
+    private static final java.util.Set<String> ONLY = java.util.Set.of("chokmah_feather_scale", "binah_sea_bench", "binah_hair_harp");
 
     static boolean only(String name) {
         return ONLY.contains(name);
