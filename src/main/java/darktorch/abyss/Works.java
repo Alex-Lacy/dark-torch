@@ -311,18 +311,8 @@ final class Works {
             for (int j = 0; j < 3; j++) k.box(7, 0, -5 + j * 4, 8, 0, -3 + j * 4, "air").box(7, -1, -5 + j * 4, 8, -1, -3 + j * 4, "air").box(9, 1, -5 + j * 4, 9, 1, -3 + j * 4, "gravesoil").set(7, 1, -6 + j * 4, j == 2 ? "air" : "headstone");
             k.chest(3, 1, -3, S);
         });
-        add("binah_drowned_colonnade", k -> {
-            // A walk down to the water, from before there was so much of it.
-            k.box(-6, 0, -17, 6, 0, 17, polished + "|" + brick + "|" + polished);
-            for (int z = -15; z <= 15; z += 5) for (int side = -1; side <= 1; side += 2) {
-                int high = (int) (5 + 6 * k.roll(30 + z * 2 + side));
-                k.box(side * 5 - 1, 1, z - 1, side * 5 + 1, 1, z + 1, brick).col(side * 5, z, 2, Math.min(9, high), pillar);
-                if (high >= 9) k.box(side * 5 - 1, 10, z - 1, side * 5 + 1, 10, z + 1, "chiseled_nightstone");
-                if (high >= 9 && z < 15) k.box(side * 5, 11, z, side * 5, 11, z + 4, brick);
-                if (high < 7) k.box(side * 3, 1, z, side * 3, 1, z + 3, "nightstone_pillar[axis=z]");
-            }
-            k.box(-1, 0, -17, 1, 0, 17, "heavy_water").box(-1, -1, -17, 1, -1, 17, brick).disc(0, -17, 3, 0, "heavy_water").disc(0, -17, 3, -1, brick).box(-1, 1, -20, 1, 3, -20, brick).set(0, 4, -20, "mourner").chest(3, 1, -16, S);
-        });
+        // A walk down to the water, from before there was so much of it. AL, 29 December: as Keter's, which "looks a bit odd just sitting around, and the pillars look a bit odd".
+        whole("binah_drowned_colonnade", DrownedColonnade::court);
         whole("binah_columbarium", k -> {
             // For those who asked to be burned. Every niche has somebody in it, and a few have two.
             k.disc(0, 0, 9.5, 0, polished + "|" + brick);

@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
 import darktorch.abyss.kin.ArchiveMobs;
 import darktorch.abyss.kin.BeastMobs;
+import darktorch.abyss.kin.BlackDog;
 import darktorch.abyss.kin.MalkuthBeasts;
 import darktorch.abyss.kin.MalkuthMobs;
 import darktorch.abyss.kin.QuietBeasts;
@@ -73,7 +74,12 @@ final class KinGameTests {
         add(event, env, "tame_owl_comes_or_stays", 300, KinGameTests::owlComes);
         add(event, env, "beetles_and_owls_breed", 800, KinGameTests::breeds);
         add(event, env, "sin_eater_takes_one", KinGameTests::sins);
+        add(event, env, "sin_eaters_killer_has_what_it_carried", KinGameTests::paid);
         add(event, env, "black_dog_walks_beside", KinGameTests::dog);
+        add(event, env, "black_dog_is_tamed_with_moondew", KinGameTests::tamedDog);
+        add(event, env, "black_dog_bites_and_spares", KinGameTests::bites);
+        add(event, env, "black_dog_comes_after_them", KinGameTests::comesAfter);
+        add(event, env, "pale_fish_goes_in_a_bucket", KinGameTests::bucket);
         add(event, env, "ivory_kick_lands_late", KinGameTests::ivory);
         add(event, env, "filer_takes_one_thing_and_files_it", KinGameTests::filer);
         add(event, env, "filer_is_shaken_off", KinGameTests::shaken);
@@ -391,13 +397,115 @@ final class KinGameTests {
         });
     }
 
+    private static void paid(GameTestHelper helper) {
+        floor(helper, 5);
+        var it = put(helper, QuietBeasts.SIN_EATER.get(), 0, 0);
+        ServerPlayer p = player(helper, 2, 0);
+        var poison = net.minecraft.world.effect.MobEffects.POISON;
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 4000));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        it.mobInteract(p, InteractionHand.MAIN_HAND);
+        boolean[] struck = {false};
+        helper.succeedWhen(() -> {
+            if (!struck[0]) {
+                check(helper, it.laden() && !p.hasEffect(poison), "it should have it first");
+                struck[0] = true;
+                it.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(p), 100);
+            }
+            check(helper, p.hasEffect(poison) && p.getEffect(poison).getDuration() > 3000, "its killer should have it back");
+            var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, it.getBoundingBox().inflate(4));
+            check(helper, drops.stream().anyMatch(d -> d.getItem().is(AbyssBlocks.OBOL.get())) && drops.stream().anyMatch(d -> d.getItem().is(Items.BREAD)), "a fee and a crust");
+            p.discard();
+        });
+    }
+
+    private static void tamedDog(GameTestHelper helper) {
+        floor(helper, 9);
+        ServerPlayer p = player(helper, 2, 0), other = player(helper, -2, 0);
+        BlackDog it = put(helper, QuietBeasts.BLACK_DOG.get(), 0, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.MOONDEW.get()));
+        it.mobInteract(p, InteractionHand.MAIN_HAND);
+        check(helper, it.getOwner() == p && BlackDog.has(p) && p.getInventory().contains(new ItemStack(Items.GLASS_BOTTLE)), "it should be theirs, and the bottle back");
+        var level = helper.getLevel();
+        it.hurtServer(level, level.damageSources().playerAttack(p), 50);
+        check(helper, it.getHealth() == it.getMaxHealth() && it.act() != BlackDog.LEAVE, "it can't be hurt, and doesn't mind its owner");
+        for (int k = 0; k < 3; k++) {
+            check(helper, it.act() != BlackDog.LEAVE, "not yet: " + k);
+            it.hurtServer(level, level.damageSources().playerAttack(other), 50);
+        }
+        check(helper, it.act() == BlackDog.LEAVE && it.getHealth() == it.getMaxHealth() && BlackDog.has(p), "three blows from somebody else send it off, and it's still theirs");
+        p.discard();
+        other.discard();
+        helper.succeed();
+    }
+
+    private static void bites(GameTestHelper helper) {
+        floor(helper, 9);
+        ServerPlayer p = player(helper, 3, 3);
+        BlackDog it = put(helper, QuietBeasts.BLACK_DOG.get(), 0, 0);
+        var cow = put(helper, net.minecraft.world.entity.EntityTypes.COW, 3, 0);
+        var villager = put(helper, net.minecraft.world.entity.EntityTypes.VILLAGER, -7, -7);
+        it.tame(p);
+        var level = helper.getLevel();
+        check(helper, it.may(level, cow) && !it.may(level, p) && !it.may(level, villager), "a cow, but no player or villager");
+        cow.setCustomName(Component.literal("Rib"));
+        check(helper, it.may(level, cow), "a named one, if it can take it");
+        cow.setHealth(3);
+        check(helper, !it.may(level, cow), "not if it can't");
+        cow.setCustomName(null);
+        check(helper, it.may(level, cow), "nobody's");
+        cow.setHealth(cow.getMaxHealth());
+        it.bored();
+        helper.succeedWhen(() -> {
+            check(helper, cow.getHealth() < cow.getMaxHealth(), "it should have bitten the cow by now");
+            check(helper, cow.getLastHurtByMob() == null, "and the cow shouldn't know who did it");
+            p.discard();
+        });
+    }
+
+    private static void comesAfter(GameTestHelper helper) {
+        floor(helper, 14);
+        ServerPlayer p = player(helper, 0, 0);
+        BlackDog it = put(helper, QuietBeasts.BLACK_DOG.get(), 2, 0);
+        it.tame(p);
+        it.setCustomName(Component.literal("Shuck"));
+        it.discard();
+        helper.succeedWhen(() -> {
+            p.setOnGround(true);
+            for (int k = 0; k < 40; k++) {
+                p.tickCount++;
+                BlackDog.follows(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            }
+            var there = helper.getLevel().getEntitiesOfClass(BlackDog.class, p.getBoundingBox().inflate(20), d -> d.getOwner() == p);
+            check(helper, there.size() == 1 && there.getFirst().hasCustomName(), "it should be back, once, with its name: " + there.size());
+            p.discard();
+        });
+    }
+
+    private static void bucket(GameTestHelper helper) {
+        floor(helper, 3);
+        var it = put(helper, QuietBeasts.PALE_FISH.get(), 0, 0);
+        ServerPlayer p = player(helper, 1, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        it.mobInteract(p, InteractionHand.MAIN_HAND);
+        ItemStack held = p.getMainHandItem();
+        check(helper, it.isRemoved() && held.is(AbyssBlocks.PALE_FISH_BUCKET.get()), "it should be in the bucket: " + held);
+        BlockPos at = helper.absolutePos(new BlockPos(0, 2, 0));
+        AbyssBlocks.PALE_FISH_BUCKET.get().checkExtraContent(p, helper.getLevel(), held, at);
+        var out = helper.getLevel().getEntitiesOfClass(QuietBeasts.PaleFish.class, new net.minecraft.world.phys.AABB(at).inflate(2));
+        check(helper, out.size() == 1 && out.getFirst().fromBucket() && !out.getFirst().removeWhenFarAway(10000), "and out again, to stay");
+        out.getFirst().discard();
+        p.discard();
+        helper.succeed();
+    }
+
     private static void dog(GameTestHelper helper) {
         floor(helper, 9);
         ServerPlayer p = player(helper, 5.5, 0.5);
         var it = put(helper, QuietBeasts.BLACK_DOG.get(), -6, 0);
         helper.succeedWhen(() -> {
-            check(helper, it.distanceTo(p) < 4 && it.act() == QuietBeasts.BlackDog.SIT, "it should be sitting by them: " + it.distanceTo(p) + ", " + it.act());
-            check(helper, QuietBeasts.BlackDog.with(p), "it's with them");
+            check(helper, it.distanceTo(p) < 4 && it.act() == BlackDog.SIT, "it should be sitting by them: " + it.distanceTo(p) + ", " + it.act());
+            check(helper, BlackDog.with(p), "it's with them");
             p.discard();
         });
     }

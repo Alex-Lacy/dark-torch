@@ -7,8 +7,22 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:pale_fish",
+     "name": "minecraft:cod",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:salmon",
      "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:phantom_membrane"
     }
    ]
   }
