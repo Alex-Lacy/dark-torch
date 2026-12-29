@@ -33,7 +33,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(832, 309) /* hide4x1x0 */.addBox(-17.032F, -8.032F, -3.0F, 34.0F, 16.0F, 26.0F)
                 .texOffs(516, 146) /* hide4x1x1 */.addBox(-14.032F, -13.532F, -4.0F, 28.0F, 27.0F, 28.0F)
                 .texOffs(914, 0) /* hide4x1x2 */.addBox(-8.532F, -16.032F, -5.0F, 17.0F, 32.0F, 30.0F)
-                .texOffs(86, 0) /* sail4 */.addBox(-0.5F, -43.0F, -21.0F, 1.0F, 41.0F, 42.0F),
+                .texOffs(504, 570) /* sail4 */.addBox(-0.5F, -43.0F, -31.0F, 1.0F, 41.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
         PartDefinition front_1 = middle.addOrReplaceChild("front_1", CubeListBuilder.create()
@@ -43,7 +43,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(352, 357) /* hide3x1x0 */.addBox(-16.898F, -7.398F, -23.0F, 34.0F, 15.0F, 26.0F)
                 .texOffs(268, 204) /* hide3x1x1 */.addBox(-13.898F, -12.398F, -24.0F, 28.0F, 25.0F, 28.0F)
                 .texOffs(364, 84) /* hide3x1x2 */.addBox(-8.398F, -14.898F, -25.0F, 17.0F, 30.0F, 30.0F)
-                .texOffs(0, 0) /* sail3 */.addBox(-0.56F, -44.0F, -41.0F, 1.0F, 42.0F, 42.0F),
+                .texOffs(378, 570) /* sail3 */.addBox(-0.56F, -44.0F, -51.0F, 1.0F, 42.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, -20.0F));
 
         PartDefinition front_2 = front_1.addOrReplaceChild("front_2", CubeListBuilder.create()
@@ -53,7 +53,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 399) /* hide2x1x0 */.addBox(-16.032F, -7.032F, -23.0F, 32.0F, 14.0F, 26.0F)
                 .texOffs(0, 258) /* hide2x1x1 */.addBox(-13.532F, -11.532F, -24.0F, 27.0F, 23.0F, 28.0F)
                 .texOffs(732, 84) /* hide2x1x2 */.addBox(-8.032F, -14.032F, -25.0F, 16.0F, 28.0F, 30.0F)
-                .texOffs(172, 0) /* sail2 */.addBox(-0.5F, -42.0F, -41.0F, 1.0F, 40.0F, 42.0F),
+                .texOffs(252, 570) /* sail2 */.addBox(-0.5F, -42.0F, -51.0F, 1.0F, 40.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, -40.0F));
 
         PartDefinition front_3 = front_2.addOrReplaceChild("front_3", CubeListBuilder.create()
@@ -63,7 +63,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(832, 399) /* hide1x1x0 */.addBox(-14.898F, -6.398F, -23.0F, 30.0F, 13.0F, 26.0F)
                 .texOffs(420, 258) /* hide1x1x1 */.addBox(-12.398F, -10.898F, -24.0F, 25.0F, 22.0F, 28.0F)
                 .texOffs(172, 146) /* hide1x1x2 */.addBox(-7.398F, -12.898F, -25.0F, 15.0F, 26.0F, 30.0F)
-                .texOffs(344, 0) /* sail1 */.addBox(-0.56F, -38.0F, -41.0F, 1.0F, 36.0F, 42.0F),
+                .texOffs(126, 570) /* sail1 */.addBox(-0.56F, -38.0F, -51.0F, 1.0F, 36.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, -40.0F));
 
         PartDefinition front_4 = front_3.addOrReplaceChild("front_4", CubeListBuilder.create()
@@ -73,7 +73,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(412, 439) /* hide0x1x0 */.addBox(-15.032F, -6.032F, -23.0F, 30.0F, 12.0F, 26.0F)
                 .texOffs(0, 309) /* hide0x1x1 */.addBox(-12.532F, -10.032F, -24.0F, 25.0F, 20.0F, 28.0F)
                 .texOffs(88, 204) /* hide0x1x2 */.addBox(-7.532F, -12.032F, -25.0F, 15.0F, 24.0F, 30.0F)
-                .texOffs(570, 0) /* sail0 */.addBox(-0.5F, -34.0F, -41.0F, 1.0F, 32.0F, 42.0F),
+                .texOffs(0, 570) /* sail0 */.addBox(-0.5F, -34.0F, -51.0F, 1.0F, 32.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, -40.0F));
 
         PartDefinition head = front_4.addOrReplaceChild("head", CubeListBuilder.create()
@@ -91,7 +91,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0.0F, 0.0F, -40.0F));
 
         head.addOrReplaceChild("socket_left", CubeListBuilder.create()
-                .texOffs(450, 514) /* seal */.addBox(-2.0F, -5.0F, -8.0F, 5.0F, 10.0F, 14.0F)
+                .texOffs(450, 514) /* seal */.addBox(-3.4F, -5.0F, -8.0F, 5.0F, 10.0F, 14.0F)
                 .texOffs(788, 514) /* brow */.addBox(-3.0F, -7.15F, -9.0F, 7.0F, 4.0F, 16.0F)
                 .texOffs(988, 514) /* fold */.addBox(-1.3F, 3.0F, -6.0F, 5.0F, 3.0F, 12.0F),
                 PartPose.offset(16.0F, -5.0F, -14.0F));
@@ -110,7 +110,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.5236F));
 
         head.addOrReplaceChild("socket_right", CubeListBuilder.create()
-                .texOffs(412, 514) /* seal */.addBox(-3.0F, -5.0F, -8.0F, 5.0F, 10.0F, 14.0F)
+                .texOffs(412, 514) /* seal */.addBox(-1.6F, -5.0F, -8.0F, 5.0F, 10.0F, 14.0F)
                 .texOffs(742, 514) /* brow */.addBox(-4.0F, -7.15F, -9.0F, 7.0F, 4.0F, 16.0F)
                 .texOffs(954, 514) /* fold */.addBox(-3.7F, 3.0F, -6.0F, 5.0F, 3.0F, 12.0F),
                 PartPose.offset(-16.0F, -5.0F, -14.0F));
@@ -200,7 +200,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(120, 357) /* hide5x1x0 */.addBox(-15.898F, -7.898F, 17.0F, 32.0F, 16.0F, 26.0F)
                 .texOffs(740, 146) /* hide5x1x1 */.addBox(-13.398F, -13.398F, 16.0F, 27.0F, 27.0F, 28.0F)
                 .texOffs(94, 84) /* hide5x1x2 */.addBox(-7.898F, -15.898F, 15.0F, 16.0F, 32.0F, 30.0F)
-                .texOffs(258, 0) /* sail5 */.addBox(-0.56F, -40.0F, -1.0F, 1.0F, 38.0F, 42.0F),
+                .texOffs(630, 570) /* sail5 */.addBox(-0.56F, -40.0F, -11.0F, 1.0F, 38.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 20.0F));
 
         PartDefinition back_2 = back_1.addOrReplaceChild("back_2", CubeListBuilder.create()
@@ -210,7 +210,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(592, 357) /* hide6x1x0 */.addBox(-15.032F, -7.532F, 17.0F, 30.0F, 15.0F, 26.0F)
                 .texOffs(492, 204) /* hide6x1x1 */.addBox(-12.532F, -12.532F, 16.0F, 25.0F, 25.0F, 28.0F)
                 .texOffs(552, 84) /* hide6x1x2 */.addBox(-7.532F, -15.032F, 15.0F, 15.0F, 30.0F, 30.0F)
-                .texOffs(484, 0) /* sail6 */.addBox(-0.5F, -37.0F, -1.0F, 1.0F, 35.0F, 42.0F),
+                .texOffs(756, 570) /* sail6 */.addBox(-0.5F, -37.0F, -11.0F, 1.0F, 35.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_3 = back_2.addOrReplaceChild("back_3", CubeListBuilder.create()
@@ -220,7 +220,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(232, 399) /* hide7x1x0 */.addBox(-12.898F, -6.898F, 17.0F, 26.0F, 14.0F, 26.0F)
                 .texOffs(220, 258) /* hide7x1x1 */.addBox(-10.898F, -11.398F, 16.0F, 22.0F, 23.0F, 28.0F)
                 .texOffs(916, 84) /* hide7x1x2 */.addBox(-6.398F, -13.898F, 15.0F, 13.0F, 28.0F, 30.0F)
-                .texOffs(656, 0) /* sail7 */.addBox(-0.56F, -33.0F, -1.0F, 1.0F, 31.0F, 42.0F),
+                .texOffs(882, 570) /* sail7 */.addBox(-0.56F, -33.0F, -11.0F, 1.0F, 31.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_4 = back_3.addOrReplaceChild("back_4", CubeListBuilder.create()
@@ -230,7 +230,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(112, 439) /* hide8x1x0 */.addBox(-11.032F, -6.532F, 17.0F, 22.0F, 13.0F, 26.0F)
                 .texOffs(632, 258) /* hide8x1x1 */.addBox(-9.032F, -11.032F, 16.0F, 18.0F, 22.0F, 28.0F)
                 .texOffs(352, 146) /* hide8x1x2 */.addBox(-5.532F, -13.032F, 15.0F, 11.0F, 26.0F, 30.0F)
-                .texOffs(742, 0) /* sail8 */.addBox(-0.5F, -29.0F, -1.0F, 1.0F, 27.0F, 42.0F),
+                .texOffs(0, 676) /* sail8 */.addBox(-0.5F, -29.0F, -11.0F, 1.0F, 27.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_5 = back_4.addOrReplaceChild("back_5", CubeListBuilder.create()
@@ -240,7 +240,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(702, 439) /* hide9x1x0 */.addBox(-8.898F, -5.398F, 17.0F, 18.0F, 11.0F, 26.0F)
                 .texOffs(360, 309) /* hide9x1x1 */.addBox(-7.398F, -8.898F, 16.0F, 15.0F, 18.0F, 28.0F)
                 .texOffs(790, 204) /* hide9x1x2 */.addBox(-4.398F, -10.898F, 15.0F, 9.0F, 22.0F, 30.0F)
-                .texOffs(828, 0) /* sail9 */.addBox(-0.56F, -25.0F, -1.0F, 1.0F, 23.0F, 42.0F),
+                .texOffs(126, 676) /* sail9 */.addBox(-0.56F, -25.0F, -11.0F, 1.0F, 23.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_6 = back_5.addOrReplaceChild("back_6", CubeListBuilder.create()
@@ -250,7 +250,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(232, 478) /* hide10x1x0 */.addBox(-7.032F, -4.532F, 17.0F, 14.0F, 9.0F, 26.0F)
                 .texOffs(672, 309) /* hide10x1x1 */.addBox(-6.032F, -7.532F, 16.0F, 12.0F, 15.0F, 28.0F)
                 .texOffs(212, 309) /* hide10x1x2 */.addBox(-3.532F, -9.032F, 15.0F, 7.0F, 18.0F, 30.0F)
-                .texOffs(278, 84) /* sail10 */.addBox(-0.5F, -21.0F, -1.0F, 1.0F, 19.0F, 42.0F),
+                .texOffs(252, 676) /* sail10 */.addBox(-0.5F, -21.0F, -11.0F, 1.0F, 19.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_7 = back_6.addOrReplaceChild("back_7", CubeListBuilder.create()
@@ -260,7 +260,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(892, 478) /* hide11x1x0 */.addBox(-4.898F, -3.398F, 17.0F, 10.0F, 7.0F, 26.0F)
                 .texOffs(440, 399) /* hide11x1x1 */.addBox(-3.898F, -5.898F, 16.0F, 8.0F, 12.0F, 28.0F)
                 .texOffs(532, 309) /* hide11x1x2 */.addBox(-2.398F, -6.898F, 15.0F, 5.0F, 14.0F, 30.0F)
-                .texOffs(86, 146) /* sail11 */.addBox(-0.56F, -17.0F, -1.0F, 1.0F, 15.0F, 42.0F),
+                .texOffs(378, 676) /* sail11 */.addBox(-0.56F, -17.0F, -11.0F, 1.0F, 15.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_8 = back_7.addOrReplaceChild("back_8", CubeListBuilder.create()
@@ -270,7 +270,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(132, 514) /* hide12x1x0 */.addBox(-4.032F, -2.532F, 17.0F, 8.0F, 5.0F, 26.0F)
                 .texOffs(0, 478) /* hide12x1x1 */.addBox(-3.532F, -4.032F, 16.0F, 7.0F, 8.0F, 28.0F)
                 .texOffs(584, 399) /* hide12x1x2 */.addBox(-2.032F, -5.032F, 15.0F, 4.0F, 10.0F, 30.0F)
-                .texOffs(704, 204) /* sail12 */.addBox(-0.5F, -13.0F, -1.0F, 1.0F, 11.0F, 42.0F),
+                .texOffs(504, 676) /* sail12 */.addBox(-0.5F, -13.0F, -11.0F, 1.0F, 11.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         PartDefinition back_9 = back_8.addOrReplaceChild("back_9", CubeListBuilder.create()
@@ -280,7 +280,7 @@ public class BlindHunterModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(268, 514) /* hide13x1x0 */.addBox(-2.898F, -1.898F, 17.0F, 6.0F, 4.0F, 26.0F)
                 .texOffs(392, 478) /* hide13x1x1 */.addBox(-2.398F, -3.398F, 16.0F, 5.0F, 7.0F, 28.0F)
                 .texOffs(636, 439) /* hide13x1x2 */.addBox(-1.398F, -3.898F, 15.0F, 3.0F, 8.0F, 30.0F)
-                .texOffs(816, 258) /* sail13 */.addBox(-0.56F, -10.0F, -1.0F, 1.0F, 8.0F, 42.0F),
+                .texOffs(630, 676) /* sail13 */.addBox(-0.56F, -10.0F, -11.0F, 1.0F, 8.0F, 62.0F),
                 PartPose.offset(0.0F, 0.0F, 40.0F));
 
         back_9.addOrReplaceChild("fan", CubeListBuilder.create()

@@ -35,8 +35,9 @@ def paint(tag, face, x, y, w, h, d):
         x = d-1-x
     if face == "back":
         x = w-1-x
-    noise = rng.choice([0, 0, 0, 0, -1, 1])
-    glow = False
+    # Extra sail texels must not shift the seeded mottling on the rest of the eel.
+    extra = tag.startswith("sail") and (side and not 10 <= x < d-10 or cap and y >= 42)
+    noise = 0 if extra else rng.choice([0, 0, 0, 0, -1, 1])
     t = y / max(1, h-1)
     if tag.startswith("hide"):
         i, half, layer = map(int, tag[4:].split("x"))
@@ -50,7 +51,6 @@ def paint(tag, face, x, y, w, h, d):
             level = 2 + (sin(.25*z+x*.55)+sin(.1*z) > .9)
         if abs(depth+.23+.045*ripple) < .055:
             level = 4 + (z % 11 < 5)
-            glow = z % 19 in (2, 3, 4)
         if depth > .52 and (z + int(depth*6)) % 7 == 0:
             level -= 1
         # Cinch scars wind across the shoulders, flanks and belly.
@@ -58,16 +58,23 @@ def paint(tag, face, x, y, w, h, d):
             gap = z - start - round(skew*depth + sin(depth*6+start))
             if gap in (-2, -1, 0, 1, 2):
                 level = [3, 6, 8, 5, 2][gap+2] + (depth > .5)
-        return pigment(sea, level+noise), glow
+        return pigment(sea, level+noise), False
 
     if tag.startswith("sail"):
         if not side:
             return None, False
         i = int(tag[4:])
-        z = i*40+x-1
-        a = (x-1)/40
-        limit = crest[i]*(1-a)+crest[i+1]*a + 1.3*sin(z*.13) + .7*sin(z*.41)
+        # At 25 degrees, each end covers height * tan(12.5 degrees).
+        # Narrow the overlap at the root and stop at the head and tail.
+        along = x - 11
+        z = i*40 + along
+        overhang = max(-along, along-39, 0)
         height = h+2-y
+        if not -1 <= z <= 560 or overhang > 2 + height*.25:
+            return None, False
+        a = max(0, min(1, along/40))
+        limit = crest[i]*(1-a)+crest[i+1]*a + 1.3*sin(z*.13) + .7*sin(z*.41)
+        limit -= max(0, overhang-8)*.65
         for cut in [63, 68, 172, 230, 234, 324, 390, 458]:
             limit -= max(0, 8-abs(z-cut+.32*(height-20))*2)
         if height > round(limit):
@@ -75,7 +82,7 @@ def paint(tag, face, x, y, w, h, d):
         rib = (z+int(height*.57)) % 13
         rim = round(limit)-height
         level = 2 + (rib < 3)*2 + (rib == 3) + (rim < 3)*2 + (rim == 0)*2
-        return pigment(sea, level+noise), rim == 0 and rib < 6
+        return pigment(sea, level+noise), rim == 0 and rib == 0
 
     if tag.startswith("web") or tag == "fluke":
         tail = tag == "fluke"
@@ -91,9 +98,12 @@ def paint(tag, face, x, y, w, h, d):
         if r > edge or rise > x*(1.6 if tail else .93)+2 or (tail and rise < x*.24):
             return None, False
         ray = abs(sin(fold))*r < 3
-        return pigment(sea, 3+3*ray+(r > edge-2)+noise), ray and r > 16
+        return pigment(sea, 3+3*ray+(r > edge-2)+noise), ray and (r > 16 if tail else r >= edge-2)
 
-    if tag in ("filament", "ray", "spine"):
+    if tag.startswith(("filament", "ray")):
+        tip = (face == "east" if tag.endswith("left") else face == "west")
+        return pigment(sea, 6+noise), tip
+    if tag == "spine":
         return pigment(sea, 6+noise), x % 9 < 2
     if tag in ("ivory", "lower"):
         tip = t if tag == "ivory" else 1-t
@@ -105,12 +115,12 @@ def paint(tag, face, x, y, w, h, d):
         if tag == "tongue" and face == "top":
             return pigment(mouth, 1+(abs(x-10) > 8)*3+(y % 4 == 0)), False
         return pigment(mouth, (3 if tag != "tongue" else 2)+noise), False
-    if tag == "seal" and side:
-        # Flesh has knitted shut across the orbit.
-        seam = y-4-round(1.5*sin(x*.26))
-        if abs(seam) <= 1 and x in (3, 6, 10):
-            return pigment(mouth, 3 if seam else 2), False
-        return pigment(pearl, {0: 0, -1: 4, 1: 5, 2: 3}.get(seam, 2)+noise), False
+    if tag == "seal":
+        if not side:
+            return "#203547", False
+        # A continuous, unbroken depression shaded beneath the brow.
+        radius = math.hypot((x-6.5)/7, (y-4)/4.5)
+        return pigment(sea, 3*radius**2 + .12*(y-4)), False
     if tag in ("brow", "fold", "ridge", "keel", "mandible"):
         return pigment(pearl, 3+(y == 0)+(x % 6 < 2)-int(t*2)+noise), False
     if tag == "lip" and t > .56:
@@ -140,13 +150,16 @@ def draw_box(u, v, tag, w, h, d):
                     pos = (u+left+x, v+top+y)
                     skin.putpixel(pos, (*bytes.fromhex(color[1:]), 255))
                     if glow:
-                        light.putpixel(pos, (114, 202, 203, 255))
+                        tail = tag in ("fluke", "spine")
+                        light.putpixel(pos, (114, 202, 203, 255) if tail else (29, 51, 54, 255))
 
 
 pattern = r"texOffs\((\d+), (\d+)\) /\* (\w+) \*/\.addBox\(([^)]+)\)"
 boxes = re.findall(pattern, MODEL.read_text())
 assert len(boxes) == 145
 for u, v, tag, values in boxes:
+    if tag in ("filament", "ray"):
+        tag += "right" if values.startswith("-") else "left"
     draw_box(int(u), int(v), tag, *(int(float(n)) for n in values.replace("F", "").split(",")[3:]))
 skin.save(DEST / "blind_hunter.png")
 light.save(DEST / "blind_hunter_glow.png")
