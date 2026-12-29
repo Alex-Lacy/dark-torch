@@ -102,7 +102,7 @@ public final class Spots {
                 : i.find() < 0 ? 0 : Finds.ALL.get(i.find()).share() > 0 ? 1 + (int) (roll * 2) : roll < 0.25 ? 0 : roll < 0.75 ? 1 : 2;
         int[] from = friends(i, host);
         for (int n = 0, at = (int) (unit(i.hash(), 331) * from.length); n < from.length && more > 0; n++) {
-            int find = from[(at + n) % from.length];
+            int stones = Finds.stacked(i.slab()), find = stones >= 0 && Finds.stoned(unit(mix(i.hash(), n, 337, 0), 0), i.slab()) ? stones : from[(at + n) % from.length];
             if (all.stream().anyMatch(s -> s.find() == find)) continue;
             Spot s = place(i, find, mix(i.hash(), n, 332, find), n + 1, all);
             if (s == null) continue;

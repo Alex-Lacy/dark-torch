@@ -300,7 +300,7 @@ for block, model in (('firm_moonstone', {'parent': 'minecraft:block/cube_all', '
     if model: write(RES / f'assets/darktorch/models/block/{block}.json', model)
     write(RES / f'assets/darktorch/blockstates/{block}.json', {'variants': {'': {'model': f'darktorch:block/{block}' if model else 'darktorch:block/abyss/moonstone_going'}}})
     write(RES / f'assets/darktorch/items/{block}.json', {'model': {'type': 'minecraft:model', 'model': f'darktorch:block/{block}' if model else 'darktorch:block/abyss/moonstone_going'}})
-    write(RES / f'data/darktorch/loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'darktorch:{block}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+    write(RES / f'data/darktorch/loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'darktorch:{block}'}], 'condition': {'type': 'minecraft:survives_explosion'}}]})
     if f'darktorch:{block}' not in values['values']: values['values'].append(f'darktorch:{block}')
 tag.write_text(json.dumps(values, indent=1) + '\n')
 

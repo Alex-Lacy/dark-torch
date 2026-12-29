@@ -38,9 +38,56 @@ final class FindsGameTests {
         String cast = "finds_ash_casts_fall_at_a_touch";
         event.registerTest(DarkTorchMod.id(cast), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), cast, FindsGameTests::cast));
+        String stones = "finds_stacked_stones_open_once";
+        event.registerTest(DarkTorchMod.id(stones), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), stones, FindsGameTests::stacked));
         String saved = "finds_empty_land_is_saved_the_same";
         event.registerTest(DarkTorchMod.id(saved), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), saved, FindsGameTests::saved));
+    }
+
+    private static final net.minecraft.world.level.block.Block STONE = net.minecraft.world.level.block.Blocks.TUFF;
+
+    /** Two stones with somebody in them. */
+    private static void wall(GameTestHelper helper, int x) {
+        helper.setBlock(x, 0, 1, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(x, 1, 1, STONE);
+        helper.setBlock(x, 2, 1, STONE);
+        helper.spawn(darktorch.abyss.Immured.TYPE.get(), x, 1, 1).in(STONE.defaultBlockState());
+    }
+
+    private static java.util.List<net.minecraft.world.item.ItemStack> lying(GameTestHelper helper, int x) {
+        return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new net.minecraft.core.BlockPos(x, 1, 1))).inflate(1.4)).stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(i -> !i.is(STONE.asItem())).toList();
+    }
+
+    /** Two stones stand as they are till one is broken, whichever it is. Then both go and the first to fall out has the Hiding Place, and the next has bones. */
+    private static void stacked(GameTestHelper helper) {
+        var register = darktorch.relic.RelicRegister.of(helper.getLevel());
+        var relic = darktorch.relic.Relics.HIDING_PLACE.get();
+        int all = darktorch.abyss.Immured.STANDS + darktorch.abyss.Immured.FALLS + darktorch.abyss.Immured.LIES + 6;
+        wall(helper, 1);
+        helper.runAfterDelay(20, () -> {
+            helper.assertBlockPresent(STONE, 1, 1, 1);
+            helper.assertBlockPresent(STONE, 1, 2, 1);
+            register.lost(relic);
+            helper.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.AIR);
+        });
+        helper.runAfterDelay(20 + all, () -> {
+            helper.assertBlockNotPresent(STONE, 1, 2, 1);
+            var got = lying(helper, 1);
+            if (got.size() != 1 || !got.getFirst().is(relic)) throw helper.assertionException(Component.literal("it should have had the relic: " + got));
+            helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1))).inflate(1.4)).forEach(net.minecraft.world.entity.Entity::discard);
+            register.claim(relic);
+            wall(helper, 1);
+        });
+        helper.runAfterDelay(40 + all, () -> helper.setBlock(1, 2, 1, net.minecraft.world.level.block.Blocks.AIR));
+        helper.runAfterDelay(40 + 2 * all, () -> {
+            helper.assertBlockNotPresent(STONE, 1, 1, 1);
+            var got = lying(helper, 1);
+            register.lost(relic);
+            if (got.size() != 1 || !got.getFirst().is(net.minecraft.world.item.Items.BONE)) throw helper.assertionException(Component.literal("it should have been bones: " + got));
+            helper.succeed();
+        });
     }
 
     /** Someone caught in ash stands still until anything alive walks into them, and then both halves are gone. */

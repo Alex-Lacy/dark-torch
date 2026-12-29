@@ -133,6 +133,11 @@ public final class AbyssSpawner {
      * wall. Outside the Abyss it is one of the overworld's own. Returns whether anything came.
      */
     public static boolean beside(ServerLevel level, ServerPlayer player, RandomSource r) {
+        // Nothing lives in Keter, and nothing fights in Da'at.
+        if (level.dimension() == darktorch.abyss.Abyss.LEVEL) {
+            int here = Slabs.slabAt((long) Math.floor(player.getX()), (long) Math.floor(player.getZ()));
+            if (here == AbyssMap.KETER || here == AbyssMap.DAAT) return false;
+        }
         for (int tries = 0; tries < 12; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = 2 + r.nextDouble() * 2;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(player.getX() + Math.cos(a) * d, player.getY() + 3, player.getZ() + Math.sin(a) * d);
@@ -145,27 +150,32 @@ public final class AbyssSpawner {
                 EntityType<? extends Mob> type = k == 0 ? net.minecraft.world.entity.EntityTypes.ZOMBIE : k == 1 ? net.minecraft.world.entity.EntityTypes.SKELETON : k == 2 ? net.minecraft.world.entity.EntityTypes.SPIDER : net.minecraft.world.entity.EntityTypes.CREEPER;
                 return type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
             }
-            AbyssMap map = AbyssLight.map(level);
-            int slab = Slabs.slabAt(at.getX(), at.getZ());
-            double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
-            java.util.function.Function<AbyssMap.Kind, AbyssMap.Kind> on = fallback -> map.islands(slab, x, z, x, z, at.getY() - 8, at.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(fallback);
-            boolean came = switch (slab) {
-                case AbyssMap.BINAH -> BinahMobs.spawn(level, at, r, 1, null);
-                case AbyssMap.TIFERET -> TiferetMobs.spawn(level, at, r, 1);
-                case AbyssMap.GEVURAH -> GevurahMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.SCORCHED));
-                case AbyssMap.NETZACH -> NetzachMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.GARDEN), null);
-                case AbyssMap.YESOD -> YesodMobs.spawn(level, at, r, 1);
-                case AbyssMap.CHESED -> ChesedMobs.spawn(level, at, r, 1, false, on.apply(AbyssMap.Kind.LOAM) == AbyssMap.Kind.ICE, false);
-                // Hod's, Malkuth's and the floors below have no spawner of their own yet: Chokmah's dead stand in.
-                default -> {
-                    EntityType<? extends Mob> type = pick(r, null);
-                    if (type == ChokmahMobs.LESSER_OPHAN.get()) type = ChokmahMobs.ZOMBIE.get();
-                    yield type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
-                }
-            };
-            if (came) return true;
+            if (one(level, Slabs.slabAt(at.getX(), at.getZ()), at, r)) return true;
         }
         return false;
+    }
+
+    /** One creature of this floor at this spot, for the dark halo. Returns whether anything came. */
+    public static boolean one(ServerLevel level, int slab, BlockPos at, RandomSource r) {
+        double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
+        java.util.function.Function<AbyssMap.Kind, AbyssMap.Kind> on = fallback -> AbyssLight.map(level).islands(slab, x, z, x, z, at.getY() - 8, at.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(fallback);
+        return switch (slab) {
+            case AbyssMap.BINAH -> BinahMobs.spawn(level, at, r, 1, null);
+            case AbyssMap.TIFERET -> TiferetMobs.spawn(level, at, r, 1);
+            case AbyssMap.GEVURAH -> GevurahMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.SCORCHED));
+            case AbyssMap.NETZACH -> NetzachMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.GARDEN), null);
+            case AbyssMap.YESOD -> YesodMobs.spawn(level, at, r, 1);
+            case AbyssMap.CHESED -> ChesedMobs.spawn(level, at, r, 1, false, on.apply(AbyssMap.Kind.LOAM) == AbyssMap.Kind.ICE, false);
+            case AbyssMap.HOD -> darktorch.abyss.kin.ArchiveMobs.one(level, at, r);
+            case AbyssMap.MALKUTH -> darktorch.abyss.kin.MalkuthMobs.one(level, at, r);
+            case AbyssMap.KETER, AbyssMap.DAAT -> false;
+            // The Fall has no creatures of its own: Chokmah's dead stand in.
+            default -> {
+                EntityType<? extends Mob> type = pick(r, null);
+                if (type == ChokmahMobs.LESSER_OPHAN.get()) type = ChokmahMobs.ZOMBIE.get();
+                yield type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
+            }
+        };
     }
 
     /** Half the small islands get their creatures close by. The other half are somewhere to rest. */
