@@ -150,6 +150,7 @@ final class RelicGameTests {
         add(event, env, "owls_stay_potions_are_water_walls_hold", RelicGameTests::smallFixes);
         add(event, event.registerEnvironment(DarkTorchMod.id("relics_gauntlet_fair")), "gauntlet_turns_shots_back_and_pays_fairly", RelicGameTests::gauntletFair);
         add(event, env, "charge_and_grim_news_are_kept_with_the_world", RelicGameTests::keptWithTheWorld);
+        add(event, env, "proxy_keeps_what_it_holds_when_unloaded", RelicGameTests::proxyKeeps);
         add(event, env, "charge_waits_for_the_living_and_is_owed_from_the_void", RelicGameTests::chargeWaits);
         add(event, env, "stars_give_back_tridents_and_holes_go_to_the_void", RelicGameTests::starsAndHoles);
         add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
@@ -582,6 +583,29 @@ final class RelicGameTests {
         darktorch.relic.UnspentCharge.back(server, true);
         for (var i : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds().inflate(3))) i.discard();
         p.getInventory().clearContent();
+    }
+
+    /** What the Distant Proxy was holding for somebody when its ground unloaded is kept with the world and put down again once that's loaded (co-review 1). */
+    private static void proxyKeeps(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var memory = darktorch.relic.RelicMemory.of(level.getServer());
+        int before = memory.kept.size();
+        var d = darktorch.fight.Fights.place(level, darktorch.fight.FightMobs.DISTANT_PROXY.get(), helper.absoluteVec(new Vec3(1.5, 1, 1.5)), 0);
+        try {
+            d.swallowed(new ItemStack(net.minecraft.world.item.Items.EMERALD, 3));
+            d.onRemoval(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            check(helper, memory.kept.size() == before + 1 && memory.isDirty(), "it should be kept in the world's memory");
+            var k = memory.kept.getLast();
+            var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            var again = darktorch.relic.RelicMemory.Kept.CODEC.encodeStart(ops, k).flatMap(t -> darktorch.relic.RelicMemory.Kept.CODEC.parse(ops, t)).getOrThrow();
+            check(helper, again.items().size() == 1 && again.items().getFirst().is(net.minecraft.world.item.Items.EMERALD) && again.items().getFirst().getCount() == 3, "and read back the same: " + again);
+            darktorch.relic.RelicMemory.putsDown(level.getServer());
+            var down = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, d.getBoundingBox().inflate(4), i -> i.getItem().is(net.minecraft.world.item.Items.EMERALD));
+            check(helper, memory.kept.size() == before && down.size() == 1, "and put down once its ground is loaded: " + down);
+            down.forEach(Entity::discard);
+        } finally {
+            d.discard();
+        }
     }
 
     /** A charge that has gone off, and a Grim's going home while its owner was away, are kept with the world, not in memory. */
