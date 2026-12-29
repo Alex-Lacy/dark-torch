@@ -24,7 +24,7 @@ public final class LiftOphans {
     /** Looked for this often, so many of {@link WideGaps}' cubes round somebody, up, and down, which is where they'd be falling to. */
     private static final int EVERY = 10, ROUND = 1, UP = 1, DOWN = 3;
     /** How long a place stays empty after its wheel is killed, in ticks. */
-    private static final int EMPTY = 24000;
+    public static final int EMPTY = 24000;
     /** A wheel goes, and its place is free for it again, when nobody is this near. */
     static final double GOES = 300;
 
@@ -40,10 +40,12 @@ public final class LiftOphans {
         THERE.clear();
         KILLED.clear();
         of = null;
+        swept = 0;
     }
 
     static void tick(ServerLevel level, AbyssMap map, ServerPlayer p) {
         if ((level.getGameTime() + p.getId()) % EVERY != 0) return;
+        if (level.getGameTime() - swept >= SWEEP) sweep(level.getGameTime());
         if (Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ())) != AbyssMap.CHOKMAH) return;
         if (of != map || PLACES.size() > 8192) {
             PLACES.clear();
@@ -56,6 +58,32 @@ public final class LiftOphans {
             double[] at = PLACES.computeIfAbsent(c, k -> Optional.ofNullable(WideGaps.in(map, k.x, k.y, k.z))).orElse(null);
             if (at != null) hang(level, map, c, new Vec3(at[0], at[1], at[2]).add(off));
         }
+    }
+
+    /** How often wheels that have gone, and places empty long enough, are forgotten, in ticks. */
+    private static final int SWEEP = 1200;
+    private static long swept;
+
+    /** Forgets each wheel that has gone (noting when a killed one died) and each kill whose place is free again, so neither piles up while the server runs. */
+    public static void sweep(long now) {
+        swept = now;
+        THERE.entrySet().removeIf(e -> {
+            LiftOphan o = e.getValue();
+            if (o.isAlive()) return false;
+            if (o.isDeadOrDying()) KILLED.putIfAbsent(e.getKey(), now);
+            return true;
+        });
+        KILLED.values().removeIf(t -> now - t >= EMPTY);
+    }
+
+    /** For the tests: how many wheels and kills are remembered. */
+    public static int remembered() {
+        return THERE.size() + KILLED.size();
+    }
+
+    /** For the tests: as if this wheel had been hung somewhere nobody is. */
+    public static void hung(LiftOphan o) {
+        THERE.put(new Cell(Integer.MIN_VALUE + THERE.size(), o.getId(), 0), o);
     }
 
     private static void hang(ServerLevel level, AbyssMap map, Cell c, Vec3 at) {

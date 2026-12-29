@@ -291,12 +291,18 @@ public final class StarRules {
     }
 
     public static void count(ServerLevel level, BlockPos p) {
+        count(level, AbyssLight.map(level), p, level.getGameTime());
+    }
+
+    /** As count, with the map and the time given: for the tests. */
+    public static void count(ServerLevel level, @Nullable AbyssMap map, BlockPos p, long time) {
         LevelChunk chunk = level.getChunkAt(p);
         Built had = chunk.getExistingDataOrNull(BUILT);
         Set<Long> now = had == null ? new HashSet<>() : new HashSet<>(had.at);
+        // What's already here is first held against what the stars did since it was last looked at, so a block put down now isn't held against a giant that's already gone.
+        if (!now.isEmpty() && had.looked < time && map != null) now = settle(level, map, chunk, now, had.looked, time, p.getY());
         now.add(p.asLong());
-        // With nothing here until now, only what a star does from now on matters.
-        chunk.setData(BUILT, new Built(now, now.size() == 1 ? level.getGameTime() : had.looked));
+        chunk.setData(BUILT, new Built(now, now.size() == 1 ? time : map == null ? had.looked : time));
     }
 
     private static void uncount(ServerLevel level, BlockPos p) {
@@ -368,23 +374,44 @@ public final class StarRules {
                 if (now > 5) brought(level, chunk, middle, now);
                 continue;
             }
-            // More than one star can reach a chunk, and it's looked at for all of them at once.
-            double mx = Slabs.virtualX(chunk.getPos().getMiddleBlockX()), mz = Slabs.virtualZ(chunk.getPos().getMiddleBlockZ());
-            Set<Long> left = built == null ? new HashSet<>() : new HashSet<>(built.at);
-            for (AbyssMap.Star o : map.stars(AbyssMap.CHOKMAH, mx - 80, middle.y - 400, mz - 80, mx + 80, middle.y + 400, mz + 80)) {
-                Vec3 at = real(o.x(), o.y(), o.z());
-                double most = StarLife.most(map, o, looked, time);
-                left.removeIf(l -> {
-                    BlockPos p = BlockPos.of(l);
-                    if (chunk.getBlockState(p).isAir()) return true;
-                    if (Vec3.atCenterOf(p).distanceTo(at) > most) return false;
-                    take(level, p);
-                    return true;
-                });
-                if (most > 5) brought(level, chunk, at, most);
-            }
-            chunk.setData(BUILT, new Built(left, time));
+            chunk.setData(BUILT, new Built(settle(level, map, chunk, built == null ? Set.of() : built.at, looked, time, middle.y), time));
         }
+    }
+
+    /** For the tests: what every star did to a chunk from when it was last looked at until a time, as a star's own look does. y is the height of the star asking. */
+    public static void lookAt(ServerLevel level, AbyssMap map, BlockPos p, double y, long time) {
+        LevelChunk chunk = level.getChunkAt(p);
+        Built built = chunk.getExistingDataOrNull(BUILT);
+        if (built != null) chunk.setData(BUILT, new Built(settle(level, map, chunk, built.at, built.looked, time, y), time));
+    }
+
+    /** As far as any star's fire goes from its middle, and half a chunk more. */
+    private static final double FAR = 8 + Math.max(StarLife.GIANT, StarLife.FLARE);
+
+    /** What's left in a chunk once every star that reaches it has done what it did from looked to time. More than one star can reach a chunk, and it's looked at for all of them at once: every star near enough to what's built, however far above or below the one asking. */
+    private static Set<Long> settle(ServerLevel level, AbyssMap map, LevelChunk chunk, Set<Long> built, long looked, long time, double y) {
+        // Chokmah's own ground, put back where its stars are (the same as Slabs.virtual there).
+        double mx = chunk.getPos().getMiddleBlockX() - Slabs.realX(AbyssMap.CHOKMAH, 0), mz = chunk.getPos().getMiddleBlockZ() - Slabs.realZ(AbyssMap.CHOKMAH, 0);
+        Set<Long> left = new HashSet<>(built);
+        double lo = y - 400, hi = y + 400;
+        for (long l : left) {
+            int by = BlockPos.getY(l);
+            lo = Math.min(lo, by - FAR);
+            hi = Math.max(hi, by + FAR);
+        }
+        for (AbyssMap.Star o : map.stars(AbyssMap.CHOKMAH, mx - FAR, lo, mz - FAR, mx + FAR, hi, mz + FAR)) {
+            Vec3 at = real(o.x(), o.y(), o.z());
+            double most = StarLife.most(map, o, looked, time);
+            left.removeIf(l -> {
+                BlockPos p = BlockPos.of(l);
+                if (chunk.getBlockState(p).isAir()) return true;
+                if (Vec3.atCenterOf(p).distanceTo(at) > most) return false;
+                take(level, p);
+                return true;
+            });
+            if (most > 5) brought(level, chunk, at, most);
+        }
+        return left;
     }
 
     private static void brought(ServerLevel level, LevelChunk chunk, Vec3 middle, double reach) {
