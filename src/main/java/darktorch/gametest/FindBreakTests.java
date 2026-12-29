@@ -112,6 +112,7 @@ final class FindBreakTests {
         // Da'at's own are doubt, and nothing can touch them.
         for (String name : FindTesting.pieced()) if (FindBreaks.info(name) == null && !name.startsWith("daat_")) wrong.add(name + " isn't in the table");
         var tables = helper.getLevel().getServer().reloadableRegistries();
+        int most = 0;
         for (String name : FindBreaks.all()) {
             var i = FindBreaks.info(name);
             if (i.mark() || i.keepsake()) continue;
@@ -126,11 +127,14 @@ final class FindBreakTests {
             boolean any = false;
             for (int k = 0; k < 20; k++) for (var s : table.getRandomItems(with)) {
                 any = true;
+                most = Math.max(most, s.getCount());
                 Identifier id = BuiltInRegistries.ITEM.getKey(s.getItem());
                 if (id.getNamespace().equals("minecraft") && HOMED.contains(id.getPath())) wrong.add(name + " gives " + id + ", which has a home in Dominion");
             }
             if (!any) wrong.add(name + " gives nothing");
         }
+        // 26.3 reads a count only from "modifier", and skips the old "functions" without a word.
+        if (most < 2) wrong.add("no find ever gives more than one of a thing: the tables' counts aren't being read");
         check(helper, wrong.isEmpty(), wrong.size() + " wrong: " + String.join("; ", wrong.subList(0, Math.min(12, wrong.size()))));
         helper.succeed();
     }
