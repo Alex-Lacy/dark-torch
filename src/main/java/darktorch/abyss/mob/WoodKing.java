@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -179,6 +180,11 @@ public class WoodKing extends Monster {
     }
 
     // ---- Synced ----
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.always(this);
+    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {

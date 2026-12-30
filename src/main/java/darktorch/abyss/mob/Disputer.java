@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -91,6 +92,11 @@ public class Disputer extends Monster {
     }
 
     // ---- Synced ----
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.always(this);
+    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {

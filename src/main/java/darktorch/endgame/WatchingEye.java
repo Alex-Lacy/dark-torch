@@ -1,5 +1,6 @@
 package darktorch.endgame;
 
+import darktorch.abyss.mob.SquareOn;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -51,6 +53,11 @@ public class WatchingEye extends Monster {
         setNoGravity(true);
         xpReward = 5;
         setPersistenceRequired();
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.whenTurning(this);
     }
 
     @Override

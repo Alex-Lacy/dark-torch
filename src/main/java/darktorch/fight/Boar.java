@@ -1,6 +1,7 @@
 package darktorch.fight;
 
 import darktorch.abyss.mob.Blows;
+import darktorch.abyss.mob.SquareOn;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -10,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -36,6 +38,11 @@ public class Boar extends Monster {
     public Boar(EntityType<? extends Boar> type, Level level) {
         super(type, level);
         xpReward = 6;
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.always(this);
     }
 
     @Override

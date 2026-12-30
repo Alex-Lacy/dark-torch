@@ -29,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -285,6 +286,11 @@ public final class NetzachMobs {
         }
 
         @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
+        }
+
+        @Override
         protected SoundEvent getAmbientSound() {
             return Voices.CANOPY_WEAVER_AMBIENT.get();
         }
@@ -473,6 +479,11 @@ public final class NetzachMobs {
         }
 
         @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
+        }
+
+        @Override
         public void handleEntityEvent(byte id) {
             if (id == Strike.EVENT) struck = tickCount;
             else super.handleEntityEvent(id);
@@ -553,6 +564,11 @@ public final class NetzachMobs {
                 }
             }
             return false;
+        }
+
+        @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
         }
 
         @Override

@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -200,6 +201,11 @@ public final class YesodMobs {
             worn.startRiding(this, true, false);
             addTag(WEARS);
             return true;
+        }
+
+        @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
         }
 
         @Override
@@ -431,6 +437,11 @@ public final class YesodMobs {
         }
 
         @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
+        }
+
+        @Override
         public void handleEntityEvent(byte id) {
             if (id == Strike.EVENT) struck = tickCount;
             else super.handleEntityEvent(id);
@@ -558,6 +569,11 @@ public final class YesodMobs {
 
         public Selenite(EntityType<? extends Monster> type, Level level) {
             super(type, level);
+        }
+
+        @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
         }
 
         @Override
@@ -878,6 +894,11 @@ public final class YesodMobs {
         private int took;
         /** On the client, the tick it last struck, and the tick it was first seen. */
         public int struck = -1000;
+
+        @Override
+        protected BodyRotationControl createBodyControl() {
+            return SquareOn.whenTurning(this);
+        }
 
         @Override
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
