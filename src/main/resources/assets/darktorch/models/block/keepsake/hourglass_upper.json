@@ -1,5 +1,7 @@
 {
+ "ambientocclusion": false,
  "textures": {
   "particle": "darktorch:block/abyss/wheelwork"
- }
+ },
+ "elements": []
 }

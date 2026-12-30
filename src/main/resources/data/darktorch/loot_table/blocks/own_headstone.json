@@ -8,7 +8,14 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:own_headstone"
+     "name": "darktorch:own_headstone",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:own_headstone",
+      "state": {
+       "half": "lower"
+      }
+     }
     }
    ],
    "rolls": 1
