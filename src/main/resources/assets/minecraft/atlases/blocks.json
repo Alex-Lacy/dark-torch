@@ -1,0 +1,6 @@
+{
+  "sources": [
+    {"type": "minecraft:single", "resource": "minecraft:item/bread", "sprite": "darktorch:block/keepsake/bread"},
+    {"type": "minecraft:single", "resource": "minecraft:item/feather", "sprite": "darktorch:block/keepsake/feather"}
+  ]
+}

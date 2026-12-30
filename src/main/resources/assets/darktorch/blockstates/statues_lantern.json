@@ -10,7 +10,7 @@
    "model": "darktorch:block/keepsake/statues_lantern_lit"
   },
   "facing=south,half=upper,lit=true": {
-   "model": "darktorch:block/keepsake/statues_lantern_upper"
+   "model": "darktorch:block/keepsake/statues_lantern_upper_lit"
   },
   "facing=west,half=lower,lit=false": {
    "model": "darktorch:block/keepsake/statues_lantern",
@@ -25,7 +25,7 @@
    "y": 90
   },
   "facing=west,half=upper,lit=true": {
-   "model": "darktorch:block/keepsake/statues_lantern_upper",
+   "model": "darktorch:block/keepsake/statues_lantern_upper_lit",
    "y": 90
   },
   "facing=north,half=lower,lit=false": {
@@ -41,7 +41,7 @@
    "y": 180
   },
   "facing=north,half=upper,lit=true": {
-   "model": "darktorch:block/keepsake/statues_lantern_upper",
+   "model": "darktorch:block/keepsake/statues_lantern_upper_lit",
    "y": 180
   },
   "facing=east,half=lower,lit=false": {
@@ -57,7 +57,7 @@
    "y": 270
   },
   "facing=east,half=upper,lit=true": {
-   "model": "darktorch:block/keepsake/statues_lantern_upper",
+   "model": "darktorch:block/keepsake/statues_lantern_upper_lit",
    "y": 270
   }
  }

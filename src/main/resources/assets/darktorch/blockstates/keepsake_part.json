@@ -15,11 +15,20 @@
   "part=loaf_scale_beam": {
    "model": "darktorch:block/keepsake/loaf_scale_beam"
   },
+  "part=loaf_scale_loaf": {
+   "model": "darktorch:block/keepsake/loaf_scale_loaf"
+  },
+  "part=loaf_scale_weight": {
+   "model": "darktorch:block/keepsake/loaf_scale_weight"
+  },
   "part=loaf_scale_left": {
    "model": "darktorch:block/keepsake/loaf_scale_left"
   },
   "part=loaf_scale_right": {
    "model": "darktorch:block/keepsake/loaf_scale_right"
+  },
+  "part=potted_helmet_sprig": {
+   "model": "darktorch:block/keepsake/potted_helmet_sprig"
   },
   "part=half_globe_ball": {
    "model": "darktorch:block/keepsake/half_globe_ball"

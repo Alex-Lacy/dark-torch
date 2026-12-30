@@ -8,7 +8,14 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:loaf_scale"
+     "name": "darktorch:loaf_scale",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:loaf_scale",
+      "state": {
+       "half": "lower"
+      }
+     }
     }
    ],
    "rolls": 1

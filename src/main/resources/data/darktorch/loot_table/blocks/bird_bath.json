@@ -8,7 +8,14 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:bird_bath"
+     "name": "darktorch:bird_bath",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:bird_bath",
+      "state": {
+       "half": "lower"
+      }
+     }
     }
    ],
    "rolls": 1

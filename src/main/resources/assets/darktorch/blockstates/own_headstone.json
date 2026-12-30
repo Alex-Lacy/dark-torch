@@ -1,33 +1,63 @@
 {
  "variants": {
-  "facing=south,lit=false": {
+  "facing=south,half=lower,lit=false": {
    "model": "darktorch:block/keepsake/own_headstone"
   },
-  "facing=south,lit=true": {
+  "facing=south,half=upper,lit=false": {
+   "model": "darktorch:block/keepsake/own_headstone_upper"
+  },
+  "facing=south,half=lower,lit=true": {
    "model": "darktorch:block/keepsake/own_headstone_lit"
   },
-  "facing=west,lit=false": {
+  "facing=south,half=upper,lit=true": {
+   "model": "darktorch:block/keepsake/own_headstone_upper_lit"
+  },
+  "facing=west,half=lower,lit=false": {
    "model": "darktorch:block/keepsake/own_headstone",
    "y": 90
   },
-  "facing=west,lit=true": {
+  "facing=west,half=upper,lit=false": {
+   "model": "darktorch:block/keepsake/own_headstone_upper",
+   "y": 90
+  },
+  "facing=west,half=lower,lit=true": {
    "model": "darktorch:block/keepsake/own_headstone_lit",
    "y": 90
   },
-  "facing=north,lit=false": {
+  "facing=west,half=upper,lit=true": {
+   "model": "darktorch:block/keepsake/own_headstone_upper_lit",
+   "y": 90
+  },
+  "facing=north,half=lower,lit=false": {
    "model": "darktorch:block/keepsake/own_headstone",
    "y": 180
   },
-  "facing=north,lit=true": {
+  "facing=north,half=upper,lit=false": {
+   "model": "darktorch:block/keepsake/own_headstone_upper",
+   "y": 180
+  },
+  "facing=north,half=lower,lit=true": {
    "model": "darktorch:block/keepsake/own_headstone_lit",
    "y": 180
   },
-  "facing=east,lit=false": {
+  "facing=north,half=upper,lit=true": {
+   "model": "darktorch:block/keepsake/own_headstone_upper_lit",
+   "y": 180
+  },
+  "facing=east,half=lower,lit=false": {
    "model": "darktorch:block/keepsake/own_headstone",
    "y": 270
   },
-  "facing=east,lit=true": {
+  "facing=east,half=upper,lit=false": {
+   "model": "darktorch:block/keepsake/own_headstone_upper",
+   "y": 270
+  },
+  "facing=east,half=lower,lit=true": {
    "model": "darktorch:block/keepsake/own_headstone_lit",
+   "y": 270
+  },
+  "facing=east,half=upper,lit=true": {
+   "model": "darktorch:block/keepsake/own_headstone_upper_lit",
    "y": 270
   }
  }

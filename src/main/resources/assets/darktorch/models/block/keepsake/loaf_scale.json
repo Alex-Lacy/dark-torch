@@ -1,20 +1,20 @@
 {
+ "ambientocclusion": false,
  "textures": {
   "t0": "darktorch:block/abyss/mercywood_planks",
-  "t1": "minecraft:block/stripped_dark_oak_log",
   "particle": "minecraft:block/stripped_dark_oak_log"
  },
  "elements": [
   {
    "from": [
-    7.1431,
+    7.0462,
     0.0,
-    7.1431
+    6.0
    ],
    "to": [
-    8.8569,
-    6.8552,
-    8.8569
+    11.0462,
+    16.0,
+    10.0
    ],
    "faces": {
     "down": {
@@ -70,74 +70,6 @@
       16
      ],
      "texture": "#t0"
-    }
-   }
-  },
-  {
-   "from": [
-    7.599,
-    5.964,
-    7.5955
-   ],
-   "to": [
-    8.401,
-    10.7626,
-    8.4045
-   ],
-   "faces": {
-    "down": {
-     "texture": "#t1",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "up": {
-     "texture": "#t1",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "north": {
-     "texture": "#t1",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "south": {
-     "texture": "#t1",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "west": {
-     "texture": "#t1",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "east": {
-     "texture": "#t1",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
     }
    }
   }

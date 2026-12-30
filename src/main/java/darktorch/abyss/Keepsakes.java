@@ -62,14 +62,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The keepsakes: one small find on each floor that, broken, gives itself as a block to keep (breakable-finds/spec.md section 4). Their
- * models are the finds' own drawings, made by tools/keepsakes.py, which also writes where their parts are into keepsakes.json. Each breaks
- * by hand and gives itself back, with whatever it holds. First drafts for Astra's review.
+ * models are the finds themselves, piece for piece and as big, made by tools/keepsakes.py, which also writes where their parts are into
+ * keepsakes.json. The wide ones reach over the edge of their block. Each breaks by hand and gives itself back, with whatever it holds.
  */
 public final class Keepsakes {
     private Keepsakes() {}
 
-    /** What the script worked out for one of them: its outline and the points and moving parts its code needs, in its model's pixels. */
-    public record Info(String find, String block, boolean tall, double[] box, Map<String, double[][]> parts, Map<String, double[]> points, java.util.Set<String> takes) {
+    /** What the script worked out for one of them: its outline and the points and moving parts its code needs, in its model's pixels. What
+     * moves is drawn as many blocks lower in its model as its lift. */
+    public record Info(String find, String block, boolean tall, int lift, double[] box, Map<String, double[][]> parts, Map<String, double[]> points, java.util.Set<String> takes) {
         public Vec3 point(String name) {
             double[] p = points.get(name);
             return new Vec3(p[0], p[1], p[2]);
@@ -92,7 +93,7 @@ public final class Keepsakes {
                 java.util.Set<String> takes = new java.util.HashSet<>();
                 for (JsonElement t : o.getAsJsonArray("takes")) takes.add(t.getAsString());
                 String block = o.get("block").getAsString();
-                out.put(block, new Info(e.getKey(), block, o.get("tall").getAsBoolean(), numbers(o.get("box")), parts, points, takes));
+                out.put(block, new Info(e.getKey(), block, o.get("tall").getAsBoolean(), o.get("lift").getAsInt(), numbers(o.get("box")), parts, points, takes));
             }
         } catch (Exception ex) {
             throw new IllegalStateException("can't read keepsakes.json", ex);
@@ -142,7 +143,7 @@ public final class Keepsakes {
 
     /** The parts that move, each a state of one block that's never placed and gives nothing, so that their renderers can draw them. */
     public enum Part implements net.minecraft.util.StringRepresentable {
-        HOURGLASS_FRAME, HOURGLASS_TOP, HOURGLASS_BOTTOM, HOURGLASS_STREAM, LOAF_SCALE_BEAM, LOAF_SCALE_LEFT, LOAF_SCALE_RIGHT, HALF_GLOBE_BALL, IVORY_HARE_HARE;
+        HOURGLASS_FRAME, HOURGLASS_TOP, HOURGLASS_BOTTOM, HOURGLASS_STREAM, LOAF_SCALE_BEAM, LOAF_SCALE_LEFT, LOAF_SCALE_RIGHT, LOAF_SCALE_LOAF, LOAF_SCALE_WEIGHT, POTTED_HELMET_SPRIG, HALF_GLOBE_BALL, IVORY_HARE_HARE;
 
         @Override
         public String getSerializedName() {
@@ -272,7 +273,8 @@ public final class Keepsakes {
             double[] xz = turn(b[0], b[2], b[3], b[5], facing);
             double top = Math.max(b[4], 1);
             VoxelShape lower = Shapes.box(xz[0] / 16, 0, xz[1] / 16, xz[2] / 16, Math.min(16, top) / 16, xz[3] / 16);
-            VoxelShape upper = top > 16 ? Shapes.box(xz[0] / 16, 0, xz[1] / 16, xz[2] / 16, Math.min(16, top - 16) / 16, xz[3] / 16) : Shapes.empty();
+            // One taller than its two blocks is solid half a block over them, as a fence is.
+            VoxelShape upper = top > 16 ? Shapes.box(xz[0] / 16, 0, xz[1] / 16, xz[2] / 16, Math.min(24, top - 16) / 16, xz[3] / 16) : Shapes.empty();
             return new VoxelShape[] {lower, upper};
         }
 
@@ -345,9 +347,9 @@ public final class Keepsakes {
             return InteractionResult.SUCCESS;
         }
 
-        /** How much of the sand has run into the lower end, 0 to 1. Never turned, it's all run. */
+        /** How much of the sand has run into the lower end, 0 to 1. Never turned, it's as it was found: half. */
         public static float run(Held h, double now) {
-            if (h.at == Long.MIN_VALUE) return 1;
+            if (h.at == Long.MIN_VALUE) return 0.5f;
             return (float) Math.min(1, h.amount + Math.max(0, now - h.at - TURNS) / RUNS);
         }
     }
@@ -386,7 +388,7 @@ public final class Keepsakes {
         return InteractionResult.SUCCESS;
     }
 
-    /** An item in either pan, and the pan with more in it sinks. Empty-handed takes it back. */
+    /** As it was found, with its loaf and its little weight, until something is put in their place; the pan with more in it sinks. Empty-handed takes it back. */
     public static class LoafScale extends Kept {
         public LoafScale(BlockBehaviour.Properties p) {
             super(p);
@@ -426,9 +428,9 @@ public final class Keepsakes {
             return InteractionResult.SUCCESS;
         }
 
-        /** Which way it tips: 1 if the left pan has more in it, -1 the right, 0 level. */
+        /** Which way it tips: 1 if the left pan has more in it, -1 the right, 0 level. Its own loaf is one thing, and its weight is nothing much. */
         public static int tips(Held h) {
-            return Integer.signum(h.items.get(0).getCount() - h.items.get(1).getCount());
+            return Integer.signum((h.items.get(0).isEmpty() ? 1 : h.items.get(0).getCount()) - h.items.get(1).getCount());
         }
     }
 
@@ -601,7 +603,7 @@ public final class Keepsakes {
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (level instanceof ServerLevel s) {
-                double top = pos.getY() + info().box[4] / 16;
+                double top = foot(state, pos).getY() + info().box[4] / 16;
                 s.sendParticles(ParticleTypes.SPLASH, pos.getX() + 0.5, top, pos.getZ() + 0.5, 14, 0.2, 0.05, 0.2, 0.1);
                 s.playSound(null, pos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f);
             }
@@ -617,8 +619,8 @@ public final class Keepsakes {
         public float amount;
         public boolean flag;
         public final NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
-        /** For the renderer: how far the scale is tipped as drawn. */
-        public float shown;
+        /** For the renderer: how far the scale is tipped as drawn, once it has been. */
+        public float shown = Float.NaN;
 
         public Held(BlockPos pos, BlockState state) {
             super(HELD.get(), pos, state);

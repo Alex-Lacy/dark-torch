@@ -2,13 +2,19 @@ package darktorch.client.relic;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
-import java.util.Map;
+import darktorch.mixin.client.LivingEntityRendererAccessor;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -16,26 +22,85 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import org.joml.Vector3f;
 
-/** The Coverer's Pall, lying over something: grey cloth in the shape of what is under it, with the ground's colour round its hem. */
+/**
+ * The Coverer's Pall, thrown over something: grey cloth in the shape of what is under it, with the ground's colour round its hem. Make one with
+ * {@link #over} at the throw and keep it for as long as it lies there.
+ */
 public final class PallCloth {
-    private PallCloth() {}
-
     private static final Identifier SKIN = DarkTorchMod.id("textures/entity/pall.png");
     /** How long it takes to come down, in ticks. */
     public static final float DOWN = 12;
-    /** From this age on what is under it shouldn't be drawn, for raised arms would come through. */
-    public static final float COVERS = 4;
 
-    /** By size, in tenths of a block. There are only as many as there are sizes of mob. */
-    private static final Map<Long, CompletableFuture<PallDrape>> CUT = new ConcurrentHashMap<>();
+    private final PallDrape cloth;
 
-    /** Works a size out ahead of time, in the background. Safe to call again. */
-    public static CompletableFuture<PallDrape> ready(float wide, float high) {
-        int w = Mth.clamp(Math.round(wide * 10), 3, 40), h = Mth.clamp(Math.round(high * 10), 3, 50);
-        return CUT.computeIfAbsent((long) w << 32 | h, k -> CompletableFuture.supplyAsync(() -> new PallDrape(w / 10f, h / 10f), Util.backgroundExecutor()));
+    private PallCloth(float wide, float high, float[] tops) {
+        cloth = new PallDrape(wide, high, tops);
+        // It falls faster than it's shown, so it can be drawn from the next frame on.
+        CompletableFuture.runAsync(cloth::fall, Util.backgroundExecutor());
+    }
+
+    /** Thrown over this creature, as it stands now. */
+    public static PallCloth over(LivingEntity under) {
+        float wide = Mth.clamp(under.getBbWidth(), 0.3f, 4), high = Mth.clamp(under.getBbHeight(), 0.3f, 5);
+        float[] tops = new float[PallDrape.CELLS * PallDrape.CELLS];
+        if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(under) instanceof LivingEntityRenderer<?, ?, ?> r) measure(r, under, tops);
+        else for (float x = -wide / 2; x <= wide / 2; x += PallDrape.CELL) for (float z = -wide / 2; z <= wide / 2; z += PallDrape.CELL) top(tops, new Vector3f(x, high, z));
+        return new PallCloth(wide, high, tops);
+    }
+
+    /** From this age on what is under it shouldn't be drawn. It's all covered by then, and the cloth sinks in where its arms were. */
+    public boolean hides(float age) {
+        return cloth.done > PallDrape.HID && age >= PallDrape.WHEN[PallDrape.HID];
+    }
+
+    /** Its height square by square, from its own model in the pose it's in, with what it holds. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void measure(LivingEntityRenderer renderer, LivingEntity under, float[] tops) {
+        LivingEntityRenderState state = (LivingEntityRenderState) renderer.createRenderState(under, 1);
+        PoseStack stack = new PoseStack();
+        // As it's drawn, but with its body facing +z.
+        stack.scale(state.scale, state.scale, state.scale);
+        stack.rotate(Axis.YP.rotationDegrees(180));
+        stack.scale(-1, -1, 1);
+        ((LivingEntityRendererAccessor) renderer).darktorch$scale(state, stack);
+        stack.translate(0, -1.501f, 0);
+        EntityModel model = renderer.getModel();
+        model.setupAnim(state);
+        model.root().visit(stack, (pose, path, n, cube) -> block(tops, pose, cube.minX / 16, cube.minY / 16, cube.minZ / 16, cube.maxX / 16, cube.maxY / 16, cube.maxZ / 16));
+        if (state instanceof ArmedEntityRenderState armed && model instanceof ArmedModel hands) for (HumanoidArm arm : HumanoidArm.values()) {
+            var item = arm == HumanoidArm.RIGHT ? armed.rightHandItemState : armed.leftHandItemState;
+            if (item.isEmpty()) continue;
+            stack.pushPose();
+            hands.translateToHand(armed, arm, stack);
+            stack.rotate(Axis.XP.rotationDegrees(-90));
+            stack.rotate(Axis.YP.rotationDegrees(180));
+            stack.translate((arm == HumanoidArm.RIGHT ? 1 : -1) / 16f, 0.125f, -0.625f);
+            var b = item.getModelBoundingBox();
+            block(tops, stack.last(), (float) b.minX, (float) b.minY, (float) b.minZ, (float) b.maxX, (float) b.maxY, (float) b.maxZ);
+            stack.popPose();
+        }
+    }
+
+    private static void block(float[] tops, PoseStack.Pose pose, float x, float y, float z, float ex, float ey, float ez) {
+        int nx = steps(ex - x), ny = steps(ey - y), nz = steps(ez - z);
+        for (int i = 0; i <= nx; i++) for (int j = 0; j <= ny; j++) for (int k = 0; k <= nz; k++) {
+            if (i % nx != 0 && j % ny != 0 && k % nz != 0) continue;
+            top(tops, pose.pose().transformPosition(new Vector3f(Mth.lerp((float) i / nx, x, ex), Mth.lerp((float) j / ny, y, ey), Mth.lerp((float) k / nz, z, ez))));
+        }
+    }
+
+    private static int steps(float far) {
+        return Math.clamp((int) Math.ceil(far / 0.08f), 1, 60);
+    }
+
+    private static void top(float[] tops, Vector3f p) {
+        int c = Math.round(p.x / PallDrape.CELL) + PallDrape.CELLS / 2, r = Math.round(p.z / PallDrape.CELL) + PallDrape.CELLS / 2;
+        if (c >= 0 && r >= 0 && c < PallDrape.CELLS && r < PallDrape.CELLS) tops[r * PallDrape.CELLS + c] = Math.max(tops[r * PallDrape.CELLS + c], p.y);
     }
 
     /** The colour of the ground there, for the hem. */
@@ -46,15 +111,16 @@ public final class PallCloth {
     }
 
     /**
-     * Draws it with its middle at the pose, on the ground, facing +z. {@code wide} and {@code high}: what's under it. {@code age}: ticks since it was
-     * thrown over. False until its shape is known, which takes about half a second the first time a size is met; until then draw what's under it.
+     * Draws it with its middle at the pose, on the ground, facing +z the way the creature's body did when it was thrown. {@code age}: ticks since
+     * then. False in the first moment, before there is anything to draw.
      */
-    public static boolean draw(PoseStack stack, SubmitNodeCollector collector, float wide, float high, float age, int light, int ground) {
-        PallDrape cloth = ready(wide, high).getNow(null);
-        if (cloth == null) return false;
-        float at = Mth.clamp(age / DOWN, 0, 1) * (cloth.falls.length - 1);
-        int f = Math.min((int) at, cloth.falls.length - 2);
-        float part = at - f;
+    public boolean draw(PoseStack stack, SubmitNodeCollector collector, float age, int light, int ground) {
+        int done = cloth.done;
+        if (done < 2) return false;
+        age = Mth.clamp(age, 0, DOWN);
+        int f = 0;
+        while (f < done - 2 && PallDrape.WHEN[f + 1] <= age) f++;
+        float part = Math.min(1, (age - PallDrape.WHEN[f]) / (PallDrape.WHEN[f + 1] - PallDrape.WHEN[f]));
         float[] a = cloth.falls[f], b = cloth.falls[f + 1];
         int n = PallDrape.N;
         Vector3f[] p = new Vector3f[n * n];

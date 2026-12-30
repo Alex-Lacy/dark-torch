@@ -40,12 +40,12 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
     /** One piece to draw: a model, where it turns about and how far, and where it's moved to and how big. */
     private static final class Piece {
         final BlockModelRenderState model = new BlockModelRenderState();
-        float pivotX, pivotY, pivotZ, turnX, turnY, turnZ, moveY, scale = 1, scaleY = 1;
+        float pivotX, pivotY, pivotZ, turnX, turnY, turnZ, moveY, scale = 1, scaleY = 1, lift;
         boolean on, glass;
     }
 
     static final class State extends BlockEntityRenderState {
-        final Piece[] pieces = {new Piece(), new Piece(), new Piece(), new Piece()};
+        final Piece[] pieces = {new Piece(), new Piece(), new Piece(), new Piece(), new Piece()};
         final ItemStackRenderState[] held = {new ItemStackRenderState(), new ItemStackRenderState()};
         final float[][] heldAt = new float[2][3];
         final BlockModelRenderState plant = new BlockModelRenderState();
@@ -100,6 +100,8 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
                     blocks.update(s.plant, Block.byItem(plant.getItem()).defaultBlockState(), EndermanRenderer.BLOCK_DISPLAY_CONTEXT);
                     Vec3 at = k.info().point("plant");
                     s.plantAt = new float[] {(float) at.x, (float) at.y, (float) at.z};
+                } else {
+                    piece(s, 0, Part.POTTED_HELMET_SPRIG, id);
                 }
             }
             case "own_headstone" -> {
@@ -124,6 +126,7 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
         p.pivotZ = (float) (box[0][2] + box[1][2]) / 2;
         p.turnX = p.turnY = p.turnZ = p.moveY = 0;
         p.scale = p.scaleY = 1;
+        p.lift = Keepsakes.info(block).lift();
         p.on = true;
         p.glass = false;
         return p;
@@ -139,6 +142,7 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
         float run = Keepsakes.Hourglass.run(e, now);
         // Turned over, the model's top end is underneath and holds what has run.
         float top = e.flag ? run : 1 - run, bottom = 1 - top;
+        // Each heap is modelled as big as it's found, with half the sand in it.
         Part[] parts = {Part.HOURGLASS_FRAME, Part.HOURGLASS_TOP, Part.HOURGLASS_BOTTOM, Part.HOURGLASS_STREAM};
         float[] sizes = {1, top, bottom, turning >= 1 && run < 1 ? 1 : 0};
         for (int k = 0; k < 4; k++) {
@@ -146,7 +150,7 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
             Piece p = piece(s, k, parts[k], "hourglass");
             // Each is drawn turned with the glass, about the glass's middle; the sand grows and shrinks about its own.
             double[][] own = parts[k].box("hourglass");
-            p.scale = k == 0 || k == 3 ? 1 : (float) Math.cbrt(sizes[k]);
+            p.scale = k == 0 || k == 3 ? 1 : (float) Math.cbrt(2 * sizes[k]);
             p.scaleY = 1;
             p.turnX = turn;
             p.glass = true;
@@ -160,12 +164,12 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
         int tips = Keepsakes.LoafScale.tips(e);
         float to = 8 * tips;
         // Eased toward where it should be, as it's drawn.
-        e.shown += (to - e.shown) * Math.min(1, 0.08f);
+        e.shown = Float.isNaN(e.shown) ? to : e.shown + (to - e.shown) * 0.08f;
         float tilt = e.shown;
         Piece beam = piece(s, 0, Part.LOAF_SCALE_BEAM, "loaf_scale");
         beam.turnZ = tilt;
-        double half = (Part.LOAF_SCALE_BEAM.box("loaf_scale")[1][0] - Part.LOAF_SCALE_BEAM.box("loaf_scale")[0][0]) / 2 * 0.8;
-        float drop = (float) (Math.sin(Math.toRadians(tilt)) * half);
+        // Tipped all the way, a pan is as far down as in the find.
+        float drop = tilt / 8 * 1.92f;
         Piece left = piece(s, 1, Part.LOAF_SCALE_LEFT, "loaf_scale"), right = piece(s, 2, Part.LOAF_SCALE_RIGHT, "loaf_scale");
         left.moveY = -drop;
         right.moveY = drop;
@@ -173,10 +177,13 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
         Part[] parts = {Part.LOAF_SCALE_LEFT, Part.LOAF_SCALE_RIGHT};
         for (int k = 0; k < 2; k++) {
             ItemStack on = e.items.get(k);
-            if (on.isEmpty()) continue;
+            if (on.isEmpty()) {
+                piece(s, 3 + k, k == 0 ? Part.LOAF_SCALE_LOAF : Part.LOAF_SCALE_WEIGHT, "loaf_scale").moveY = pans[k].moveY;
+                continue;
+            }
             items.updateForTopItem(s.held[k], on, ItemDisplayContext.FIXED, e.getLevel(), null, (int) e.getBlockPos().asLong() + k);
             double[][] b = parts[k].box("loaf_scale");
-            s.heldAt[k] = new float[] {(float) (b[0][0] + b[1][0]) / 2, (float) b[0][1] + 1.2f + pans[k].moveY, (float) (b[0][2] + b[1][2]) / 2};
+            s.heldAt[k] = new float[] {(float) (b[0][0] + b[1][0]) / 2, (float) b[0][1] + 1.35f + pans[k].moveY, (float) (b[0][2] + b[1][2]) / 2};
         }
     }
 
@@ -204,6 +211,7 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
                 pose.scale(p.scale, p.scale * p.scaleY, p.scale);
                 pose.translate(-p.pivotX / 16, -p.pivotY / 16, -p.pivotZ / 16);
             }
+            pose.translate(0, p.lift, 0);
             p.model.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
@@ -213,7 +221,7 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
             float[] at = s.heldAt[k];
             pose.translate(at[0] / 16, at[1] / 16, at[2] / 16);
             pose.rotate(Axis.XP.rotationDegrees(90));
-            pose.scale(0.3f, 0.3f, 0.3f);
+            pose.scale(0.6f, 0.6f, 0.6f);
             s.held[k].submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
@@ -231,7 +239,7 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
             Font font = Minecraft.getInstance().font;
             float wide = font.width(s.name);
             // As small as fits across the stone, and never larger than letters cut by hand.
-            float size = Math.min(0.006f, 0.42f / Math.max(1, wide));
+            float size = Math.min(0.01f, 0.7f / Math.max(1, wide));
             pose.scale(size, -size, size);
             collector.submitText(pose, -wide / 2, -4, FormattedCharSequence.forward(s.name, net.minecraft.network.chat.Style.EMPTY), false, Font.DisplayMode.POLYGON_OFFSET, light, 0xFFB9B3A6, 0, 0);
             pose.popPose();
@@ -241,6 +249,6 @@ final class KeepsakeRenderers implements BlockEntityRenderer<Held, KeepsakeRende
 
     @Override
     public AABB getRenderBoundingBox(Held e) {
-        return new AABB(e.getBlockPos()).expandTowards(0, 1, 0).inflate(0.25);
+        return new AABB(e.getBlockPos()).expandTowards(0, 1.5, 0).inflate(1, 0.25, 1);
     }
 }

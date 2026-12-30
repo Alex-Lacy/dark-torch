@@ -170,7 +170,7 @@ final class KeepsakeTests {
         BlockPos at = place(helper, Keepsakes.LOAF_SCALE.get(), new BlockPos(1, 1, 1));
         BlockState state = level.getBlockState(at);
         var h = (Keepsakes.Held) level.getBlockEntity(at);
-        check(helper, Keepsakes.LoafScale.tips(h) == 0, "empty, it hangs level");
+        check(helper, Keepsakes.LoafScale.tips(h) == 1, "as it was found, its loaf sinks the left pan");
         state.useItemOn(new ItemStack(Items.BREAD, 5), level, p, InteractionHand.MAIN_HAND, hit(at, 3));
         check(helper, h.items.get(0).getCount() == 5 && Keepsakes.LoafScale.tips(h) == 1, "five loaves in the left pan sink it");
         state.useItemOn(new ItemStack(Items.IRON_INGOT, 9), level, p, InteractionHand.MAIN_HAND, hit(at, 13));
@@ -236,12 +236,12 @@ final class KeepsakeTests {
         ServerPlayer p = player(helper);
         BlockPos glass = place(helper, Keepsakes.HOURGLASS.get(), new BlockPos(0, 1, 0));
         var h = (Keepsakes.Held) level.getBlockEntity(glass);
-        check(helper, Keepsakes.Hourglass.run(h, level.getGameTime()) == 1, "never turned, the sand has all run");
+        check(helper, Keepsakes.Hourglass.run(h, level.getGameTime()) == 0.5f, "never turned, half the sand has run, as it was found");
         level.getBlockState(glass).useWithoutItem(level, p, hit(glass, 8));
         long t = level.getGameTime();
-        check(helper, h.flag && Keepsakes.Hourglass.run(h, t + Keepsakes.Hourglass.TURNS) == 0, "turned, it all has to run again");
-        check(helper, Math.abs(Keepsakes.Hourglass.run(h, t + Keepsakes.Hourglass.TURNS + Keepsakes.Hourglass.RUNS / 2) - 0.5f) < 0.01f, "half in half a minute");
-        check(helper, Keepsakes.Hourglass.run(h, t + Keepsakes.Hourglass.TURNS + Keepsakes.Hourglass.RUNS) == 1, "and all in a minute");
+        check(helper, h.flag && Keepsakes.Hourglass.run(h, t + Keepsakes.Hourglass.TURNS) == 0.5f, "turned, what had run has to run again");
+        check(helper, Math.abs(Keepsakes.Hourglass.run(h, t + Keepsakes.Hourglass.TURNS + Keepsakes.Hourglass.RUNS / 4) - 0.75f) < 0.01f, "half of it in a quarter of a minute");
+        check(helper, Keepsakes.Hourglass.run(h, t + Keepsakes.Hourglass.TURNS + Keepsakes.Hourglass.RUNS / 2) == 1, "and all of it in half a minute");
         BlockPos globe = place(helper, Keepsakes.HALF_GLOBE.get(), new BlockPos(2, 1, 0));
         level.getBlockState(globe.above()).useWithoutItem(level, p, hit(globe.above(), 8));
         var g = (Keepsakes.Held) level.getBlockEntity(globe);

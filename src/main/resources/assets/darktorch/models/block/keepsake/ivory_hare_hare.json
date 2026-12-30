@@ -1,4 +1,5 @@
 {
+ "ambientocclusion": false,
  "textures": {
   "t0": "darktorch:block/abyss/ivory_top",
   "t1": "darktorch:block/abyss/ivory",

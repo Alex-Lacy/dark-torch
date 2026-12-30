@@ -1,11 +1,12 @@
 """Turns ten small finds' drawings into real blocks: the keepsakes, one for each floor.
 
-Each `loose` piece of the find (data/darktorch/finds/<name>.json) becomes the elements of its block's model, stretched
-and turned the way the find shows it; `set` blocks that are part of the shape come too. The whole is scaled to one
-block across, and up to two high. Pieces that move (a globe's ball, the scale's pans) go in models of their own, drawn
-by the block's renderer, and where they turn about is written to data/darktorch/keepsakes.json.
-
-The ones marked `drawn` have models of their own, by tools/draw_keepsakes.py; everything else about them still comes from here.
+A keepsake is its find exactly: the same pieces, colours, proportions and size (AL, 30 December). Each `loose` piece of the
+find (data/darktorch/finds/<name>.json) becomes the elements of its block's model, stretched and turned the way the find
+shows it; `set` blocks that are part of the shape come too, and so do the flat items lying on it (`show`). Wide ones reach
+over the edge of their block. A model may only be three blocks high from one below its foot, so what stands above a tall
+one's first block is in the model of its upper half. Pieces that move (a globe's ball, the scale's pans), and those that
+go when something is put in their place (the helmet's dead sprig, the scale's loaf and weight), have models of their own,
+drawn by the block's renderer, and where they turn about is written to data/darktorch/keepsakes.json.
 
 Run again whenever a find is redrawn:  python3 tools/keepsakes.py
 """
@@ -13,6 +14,8 @@ import json
 import math
 import os
 import zipfile
+
+from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources')
 MOD = os.path.join(ROOT, 'assets', 'darktorch')
@@ -45,20 +48,23 @@ KEEPSAKES = {
                                      'bottom': lambda s: white(s) and s[2] < 1.6 and s[7] == 0,
                                      'stream': lambda s: white(s) and s[7] != 0}),
     'daat_own_grave': dict(block='own_headstone', sets=[(0, 1, -1), (0, 2, -1), (-1, 1, -1)], title='Your Own Headstone',
-                           leave=lambda s: s[3] > -0.3, lit=True, points={'name': [0, 1.8965, -0.49]}, drawn=True),
+                           leave=lambda s: s[3] > -0.3, lit=True, points={'name': [0, 1.8965, -0.49]}),
     'chesed_loaf_scale': dict(block='loaf_scale', sets=[(0, 1, 0)], title='Loaf Scale',
-                              # The weight in the right pan is something put on it; the scale starts empty and level.
-                              leave=lambda s: s[4] == 'polished_deepslate' and abs(s[1] - 0.83) < 0.01 and s[8] > 0.15,
+                              # Drawn level here; its renderer tips it the way it's found. The loaf and the weight lie in their
+                              # pans until something is put there.
                               level=True,
                               parts={'beam': lambda s: s[4] == 'stripped_spruce_wood',
+                                     'loaf': lambda s: s[4] == 'bread',
+                                     'weight': lambda s: s[4] == 'polished_deepslate' and abs(s[1] - 0.83) < 0.01 and s[8] > 0.15,
                                      'left': lambda s: s[1] < -0.3,
                                      'right': lambda s: s[1] > 0.3}),
-    'gevurah_ram_horn': dict(block='rams_horn', sets=[], title="Ram's Horn", drawn=True),
+    # The rock it's propped on stays where it is.
+    'gevurah_ram_horn': dict(block='rams_horn', sets=[], title="Ram's Horn", leave=lambda s: s[4] == 'blackstone'),
     'tiferet_statues_lantern': dict(block='statues_lantern', sets=[(0, 1, 0)], title="Statue's Lantern", lit=True),
     'netzach_potted_helmet': dict(block='potted_helmet', sets=[], title='Potted Helmet',
-                                  # The dead sprig isn't part of it: a plant put in grows where it stood.
-                                  leave=lambda s: s[4] in ('stripped_spruce_wood', 'stripped_oak_wood'), anchors={'plant': 'dirt'}, drawn=True),
-    'hod_half_globe': dict(block='half_globe', sets=[(0, 1, 0)], title='Half Globe', drawn=True,
+                                  # The dead sprig stands there until a plant is put in.
+                                  parts={'sprig': lambda s: s[4] in ('stripped_spruce_wood', 'stripped_oak_wood')}, anchors={'plant': 'dirt'}),
+    'hod_half_globe': dict(block='half_globe', sets=[(0, 1, 0)], title='Half Globe',
                            parts={'ball': lambda s: s[2] > 2.1 and s[4] != 'stripped_spruce_wood' and not (s[4] == 'hall_brass' and abs(abs(s[1]) - 0.4) < 0.06)}),
     'yesod_ivory_hare': dict(block='ivory_hare', sets=[], title='Ivory Hare', parts={'hare': lambda s: True}),
     'malkuth_small_throne': dict(block='small_throne', sets=[], title='Small Throne', anchors={'seat': 'red_wool'}),
@@ -242,6 +248,22 @@ def boxes_of(block, centre, size, turn, lit=False):
     return out
 
 
+def flat(item, centre, size, turn):
+    """An item lying about, as Minecraft draws one: its picture a pixel thick. Its picture is in the blocks' atlas under our own name."""
+    ours = f'darktorch:block/keepsake/{item}'
+    pic = Image.open(VANILLA.open(f'assets/minecraft/textures/item/{item}.png')).convert('RGBA')
+    there = lambda x, y: 0 <= x < 16 and 0 <= y < 16 and pic.getpixel((x, y))[3] > 25
+    els = [([0, 0, 7.5], [16, 16, 8.5], {'south': [0, 0, 16, 16], 'north': [16, 0, 0, 16]})]
+    for y in range(16):
+        for x in range(16):
+            if there(x, y):
+                sides = {d: [x, y, x + 1, y + 1] for d, (i, j) in dict(west=(-1, 0), east=(1, 0), up=(0, -1), down=(0, 1)).items() if not there(x + i, y + j)}
+                if sides:
+                    els.append(([x, 15 - y, 7.5], [x + 1, 16 - y, 8.5], sides))
+    at = lambda p: [centre[k] + size * (p[k] / 16 - 0.5) for k in range(3)]
+    return [(at(a), at(b), turn, centre, {d: {'uv': uv, 'texture': ours} for d, uv in faces.items()}, None) for a, b, faces in els]
+
+
 def corners(b):
     lo, hi, m, o, _, _ = b
     for c in range(8):
@@ -282,7 +304,8 @@ def model_json(boxes, fit, particle):
             e['light_emission'] = glow
         els.append(e)
     textures['particle'] = particle or next(iter(textures.values()), 'minecraft:block/stone')
-    return {'textures': textures, 'elements': els}
+    # (Lit flat, as a find's pieces are.)
+    return {'ambientocclusion': False, 'textures': textures, 'elements': els}
 
 
 def gui(height):
@@ -302,12 +325,23 @@ def build(find, spec, info):
     lit_variants = [False, True] if spec.get('lit') else [False]
     made = {}
     for lit in lit_variants:
+        # The same as it's found, tilt and all, for the hand and the bag.
+        found = []
         groups = {'': []}
         for p in parts:
             groups[p] = []
         for s in steps:
             if s[0] == 'set' and tuple(s[1:4]) in spec['sets']:
-                groups[next((p for p, f in parts.items() if f(['loose', s[1], s[2] + 0.5, s[3], s[4], 0, 0, 0, 1, 1, 1])), '')] += boxes_of(s[4], [s[1], s[2] + 0.5, s[3]], [1, 1, 1], IDENTITY, lit)
+                block = boxes_of(s[4], [s[1], s[2] + 0.5, s[3]], [1, 1, 1], IDENTITY, lit)
+                groups[next((p for p, f in parts.items() if f(['loose', s[1], s[2] + 0.5, s[3], s[4], 0, 0, 0, 1, 1, 1])), '')] += block
+                found += block
+            elif s[0] == 'show':
+                x, y, z = s[1:4]
+                if spec.get('level'):
+                    y += 0.12 if x < 0 else -0.12
+                turn = mat_mul(mat_mul(ry(-s[5]), rx(s[6])), rz(s[7]))
+                groups[next((p for p, f in parts.items() if f(s)), '')] += flat(s[4], [x, y, z], s[8], turn)
+                found += flat(s[4], s[1:4], s[8], turn)
             elif s[0] == 'loose' and not leave(s):
                 name, yaw, pitch, roll, sx, sy, sz = s[4], s[5], s[6], s[7], s[8], s[9], s[10]
                 x, y, z = s[1], s[2], s[3]
@@ -319,37 +353,44 @@ def build(find, spec, info):
                     elif x > 0.3:
                         y -= 0.12
                 turn = mat_mul(mat_mul(ry(-yaw), rx(pitch)), rz(roll))
+                found += boxes_of(name, s[1:4], [sx, sy, sz], mat_mul(mat_mul(ry(-yaw), rx(pitch)), rz(s[7])), lit)
                 group = next((p for p, f in parts.items() if f(s)), '')
                 groups[group] += boxes_of(name, [x, y, z], [sx, sy, sz], turn, lit)
         made[lit] = groups
+        if not lit:
+            as_found = found
     # One fit for all of it, so the parts line up with the rest.
     allc = [c for g in made[False].values() for b in g for c in corners(b)]
     lo = [min(c[k] for c in allc) for k in range(3)]
     hi = [max(c[k] for c in allc) for k in range(3)]
     width = max(hi[0] - lo[0], hi[2] - lo[2])
     height = hi[1] - lo[1]
-    k = min(1.0, 1.0 / width, 2.0 / height)
-    fit = (k, (lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
-    tall = height * k > 1.0001
+    fit = (1, (lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
+    tall = height > 1.0001
+    # In the hand and the bag it's one model, as big as will go in one.
+    k = min(1.0, 2.0 / height)
+    small = (k, *fit[1:])
+    # What moves is a block higher in its model than it's written, if it stands high.
+    lift = 1 if height > 2 else 0
+    higher = (1, fit[1], lo[1] + 1, fit[3])
+    middle = lambda b: sum(c[1] for c in corners(b)) / 8 - lo[1]
     block = spec['block']
     _, particle = elements(variants(next((s[4] for s in steps if s[0] == 'loose' and not leave(s)), 'stone'))[0]['model'])
     for lit, groups in made.items():
-        if spec.get('drawn'):
-            continue
         suffix = '_lit' if lit else ''
-        write(os.path.join(MOD, 'models', 'block', 'keepsake', block + suffix + '.json'), model_json(groups[''], fit, particle))
+        write(os.path.join(MOD, 'models', 'block', 'keepsake', block + suffix + '.json'), model_json([b for b in groups[''] if not tall or middle(b) < 1], fit, particle))
+        if tall:
+            write(os.path.join(MOD, 'models', 'block', 'keepsake', block + '_upper' + suffix + '.json'), model_json([b for b in groups[''] if middle(b) >= 1], higher, particle))
         for p in parts:
             if lit:
                 continue
-            write(os.path.join(MOD, 'models', 'block', 'keepsake', f'{block}_{p}.json'), model_json(groups[p], fit, particle))
-    whole = model_json([b for g in made[False].values() for b in g], fit, particle)
+            write(os.path.join(MOD, 'models', 'block', 'keepsake', f'{block}_{p}.json'), model_json(groups[p], higher if lift else fit, particle))
+    whole = model_json(as_found, small, particle)
+    del whole['ambientocclusion']
     whole['display'] = gui(height * k)
     whole['parent'] = 'minecraft:block/block'
-    if not spec.get('drawn'):
-        write(os.path.join(MOD, 'models', 'item', 'keepsake', block + '.json'), whole)
+    write(os.path.join(MOD, 'models', 'item', 'keepsake', block + '.json'), whole)
     write(os.path.join(MOD, 'items', block + '.json'), {'model': {'type': 'minecraft:model', 'model': f'darktorch:item/keepsake/{block}'}})
-    if tall:
-        write(os.path.join(MOD, 'models', 'block', 'keepsake', block + '_upper.json'), {'textures': {'particle': particle}})
 
     # Facing: the model as drawn faces south; the block faces whoever put it down.
     turns = {'south': 0, 'west': 90, 'north': 180, 'east': 270}
@@ -362,7 +403,7 @@ def build(find, spec, info):
                     key.append(f'half={half}')
                 if spec.get('lit'):
                     key.append(f'lit={str(lit).lower()}')
-                name = block + ('_upper' if half == 'upper' else '_lit' if lit else '')
+                name = block + ('_upper' if half == 'upper' else '') + ('_lit' if lit else '')
                 v = {'model': f'darktorch:block/keepsake/{name}'}
                 if y:
                     v['y'] = y
@@ -370,11 +411,11 @@ def build(find, spec, info):
     write(os.path.join(MOD, 'blockstates', block + '.json'), {'variants': var})
 
     def px(p):
-        return [round(((p[0] - fit[1]) * k + 0.5) * 16, 3), round((p[1] - fit[2]) * k * 16, 3), round(((p[2] - fit[3]) * k + 0.5) * 16, 3)]
+        return [round((p[0] - fit[1] + 0.5) * 16, 3), round((p[1] - fit[2]) * 16, 3), round((p[2] - fit[3] + 0.5) * 16, 3)]
 
     a, b = px(lo), px(hi)
-    entry = {'block': block, 'title': spec['title'], 'tall': tall, 'scale': round(k, 4),
-             'box': [round(max(0, min(a[i], b[i])), 2) for i in range(3)] + [round(min(32 if i == 1 else 16, max(a[i], b[i])), 2) for i in range(3)], 'parts': {}}
+    entry = {'block': block, 'title': spec['title'], 'tall': tall, 'lift': lift,
+             'box': [round(max(0, min(a[i], b[i])), 2) for i in range(3)] + [round(min(40 if i == 1 else 16, max(a[i], b[i])), 2) for i in range(3)], 'parts': {}}
     for p in parts:
         cs = [c for bx in made[False][p] for c in corners(bx)]
         if not cs:
@@ -392,7 +433,7 @@ def build(find, spec, info):
     for name, at in spec.get('points', {}).items():
         entry['points'][name] = px(at)
     info[find] = entry
-    print(f'{find}: {block}, scale {k:.3f}, {height * k:.2f} high, {len(made[False][""])} still boxes' + ''.join(f', {p} {len(made[False][p])}' for p in parts))
+    print(f'{find}: {block}, {width:.2f} wide, {height:.2f} high, {len(made[False][""])} still boxes' + ''.join(f', {p} {len(made[False][p])}' for p in parts))
 
     # It gives itself back, from its lower half only.
     # Written as 26.3 writes its own: one condition each, under "condition".
