@@ -1,9 +1,11 @@
 package darktorch.abyss.kin;
 
+import darktorch.abyss.mob.SquareOn;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -18,6 +20,11 @@ public abstract class Fighter extends Monster implements Acting {
 
     protected Fighter(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.whenTurning(this);
     }
 
     @Override

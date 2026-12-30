@@ -1,6 +1,7 @@
 package darktorch.court;
 
 import darktorch.abyss.Gevurah;
+import darktorch.abyss.mob.SquareOn;
 import darktorch.court.trial.Arena;
 import darktorch.court.trial.Trial;
 import java.util.ArrayDeque;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -122,6 +124,11 @@ public class Accuser extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.MOVEMENT_SPEED, 0.36).add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 0);
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.whenTurning(this);
     }
 
     @Override

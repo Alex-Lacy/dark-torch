@@ -3,6 +3,7 @@ package darktorch.endgame;
 import darktorch.DarkTorchMod;
 import darktorch.ModBlocks;
 import darktorch.ModParticles;
+import darktorch.abyss.mob.SquareOn;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -240,6 +242,11 @@ public class Abaddon extends Monster {
     }
 
     // ---------------------------------------------------------------- synced data
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.whenTurning(this);
+    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {

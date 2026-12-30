@@ -64,6 +64,7 @@ final class KingGameTests {
         add(event, env, "takes_his_tenth", 1200, KingGameTests::tenth);
         add(event, env, "kneels_and_is_spared", 1200, KingGameTests::spared);
         add(event, env, "the_high_sweep_goes_over_heads", 400, KingGameTests::highSweep);
+        add(event, env, "a_sweep_turns_to_whom_it_is_for", 400, KingGameTests::sweepTurns);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -271,6 +272,21 @@ final class KingGameTests {
                     check(helper, !k.swept(low), "the high sweep should pass over a player standing");
                     check(helper, k.swept(up) && up.getHealth() < before, "and through one up high: " + before + " -> " + up.getHealth());
                 });
+            });
+        });
+    }
+
+    /** A sweep goes at whoever he means it for, though they stand off to his side and he hasn't walked a step. */
+    static void sweepTurns(GameTestHelper helper) {
+        Court.at(helper, 7, c -> {
+            ServerPlayer caller = c.player(1);
+            c.call(caller, k -> {
+                ServerPlayer side = c.player(2);
+                Vec3 at = k.position().add(Vec3.directionFromRotation(0, k.getYRot() + 90).scale(5));
+                side.setPos(at.x, k.getY(), at.z);
+                k.addFighter(side);
+                k.sweepNow(false, side);
+                c.after(40, true, () -> check(helper, k.swept(side), "the sweep should go where he was aiming"));
             });
         });
     }

@@ -1,6 +1,7 @@
 package darktorch.companion;
 
 import darktorch.DarkTorchMod;
+import darktorch.abyss.mob.SquareOn;
 import darktorch.companion.Companion.Vessel;
 import darktorch.companion.Companion.Voice;
 import darktorch.darkness.DarknessField;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -126,6 +128,11 @@ public final class Eleventh extends Mob implements OwnableEntity {
         super(type, level);
         setNoGravity(true);
         setPersistenceRequired();
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.whenTurning(this);
     }
 
     @Override

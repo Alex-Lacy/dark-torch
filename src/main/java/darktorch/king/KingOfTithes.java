@@ -2,6 +2,7 @@ package darktorch.king;
 
 import darktorch.abyss.AbyssNet;
 import darktorch.abyss.ChesedStorms;
+import darktorch.abyss.mob.SquareOn;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -154,6 +156,11 @@ public final class KingOfTithes extends Monster {
     }
 
     // ---- Synced data ----
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.whenTurning(this);
+    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -408,7 +415,12 @@ public final class KingOfTithes extends Monster {
         if (actionTicks == 1) swept.clear();
         if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.2f, 1.6f);
         if (actionTicks < 20) {
-            if (aimed != null) getLookControl().setLookAt(aimed, 30, 30);
+            if (aimed != null) {
+                getLookControl().setLookAt(aimed, 30, 30);
+                // It goes where he's turned, so all of him turns: with only his head it went wherever he had last walked.
+                Vec3 to = aimed.position().subtract(position());
+                if (to.horizontalDistanceSqr() > 0.01) setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG), 30));
+            }
             return;
         }
         if (actionTicks <= 28) {

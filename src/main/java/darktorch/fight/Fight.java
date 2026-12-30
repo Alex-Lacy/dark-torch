@@ -2,6 +2,7 @@ package darktorch.fight;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.mob.Blows;
+import darktorch.abyss.mob.SquareOn;
 import darktorch.boss.Routines;
 import darktorch.music.MusicNet;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -187,6 +189,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     }
 
     // ---- What it's doing ----
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return SquareOn.always(this);
+    }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {

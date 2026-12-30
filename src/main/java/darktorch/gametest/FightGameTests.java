@@ -38,6 +38,7 @@ final class FightGameTests {
     static void onRegister(RegisterGameTestsEvent event) {
         if (!DarkTorchGameTests.wanted()) return;
         add(event, "worth_more_than_the_game_allows", FightGameTests::worth);
+        add(event, "body_faces_where_it_has_turned", FightGameTests::square);
         add(event, "boar_leaves_a_patch_for_each_wound", FightGameTests::patches);
         add(event, "boar_rises_from_what_is_left", FightGameTests::rises);
         add(event, "boar_ends_when_its_beds_are_burned", FightGameTests::burned);
@@ -429,6 +430,21 @@ final class FightGameTests {
             check(helper, Math.abs(had - b.left() - 0.05) < 0.002, "sixty should be a twentieth of it: " + (had - b.left()));
             wound(b, p, 5000);
             check(helper, b.left() > 0.899, "it shouldn't lose more than a tenth in two seconds: " + b.left());
+            done(helper, b, p);
+        });
+    }
+
+    /** The body players see is worked out again on their side each tick, from the way it has turned: it can't lag behind the blow. */
+    private static void square(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 20, (b, p, t) -> {
+            // Left to itself, as it is on a player's side: nothing here sets its body for it.
+            if (t == 2) {
+                b.setNoAi(true);
+                b.yBodyRot = b.getYRot() + 70;
+            }
+            if (t != 4) return;
+            float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(b.yBodyRot - b.getYRot()));
+            check(helper, off < 1, "standing still, its body should come round with it: " + off + " off");
             done(helper, b, p);
         });
     }
