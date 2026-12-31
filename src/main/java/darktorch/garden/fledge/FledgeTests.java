@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,8 +24,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -34,7 +40,7 @@ final class FledgeTests {
     private FledgeTests() {}
 
     /** How far off a bird is let go, well out of its owner's sight of home; and how much of the world round home and round there is kept running. */
-    private static final int AWAY = 200, ROUND_HOME = 48, ROUND_AWAY = 16;
+    static final int AWAY = 200, ROUND_HOME = 48, ROUND_AWAY = 16;
     /** Long enough for a climb, a flight in, and the seconds they wait for. */
     private static final int LONG = 600;
 
@@ -51,9 +57,10 @@ final class FledgeTests {
         add(event, "matching_again_makes_no_second_body", FledgeTests::again);
         add(event, "a_body_without_a_record_goes", FledgeTests::unrecorded);
         add(event, "a_name_nobody_knows_reads_as_plain", FledgeTests::unknown);
+        FledgeLoopTests.register(event);
     }
 
-    private static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
+    static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
         // One at a time: a restart puts everybody's records back.
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_fledge_" + n++));
         String id = "garden_fledge_" + name;
@@ -89,14 +96,27 @@ final class FledgeTests {
         }
     }
 
+    /** A trip that gives these marks. */
+    static Trip trip(Marks m) {
+        Trip t = new Trip();
+        t.committed = true;
+        t.force(m.down());
+        t.hits = m.crown() == Crown.CAP ? Numbers.CAP_HITS : m.crown() == Crown.SHARD ? Numbers.SHARD_HITS : 0;
+        t.died = m.crown() == Crown.CROOKED;
+        t.gone[m.wings().ordinal()] = 1000;
+        t.did(m.tail());
+        return t;
+    }
+
     /** An owner with a home, one flier on their back, and somebody counting its bodies every tick. */
-    private static final class Scene {
+    static final class Scene {
         final GameTestHelper helper;
         final ServerLevel level;
         final MinecraftServer server;
         final BlockPos home;
         ServerPlayer owner;
         final java.util.UUID bird;
+        final List<BlockPos> placed = new ArrayList<>();
         boolean climbed, flewIn;
         /** How far from home it was when it was first seen flying in. */
         double seenAt;
@@ -142,8 +162,8 @@ final class FledgeTests {
             List<FledgeBird> now = bodies();
             check(now.size() < 2, "there were " + now.size() + " bodies at once");
             for (FledgeBird b : now) {
-                climbed |= b.act() == FledgeBird.CLIMBING;
-                if (b.act() == FledgeBird.FLYING_IN && !flewIn) {
+                climbed |= b.act() == Act.CLIMB;
+                if (b.act() == Act.FLY_IN && !flewIn) {
                     flewIn = true;
                     seenAt = b.position().distanceTo(Vec3.atBottomCenterOf(home));
                 }
@@ -160,8 +180,8 @@ final class FledgeTests {
 
         void letGo() {
             check(lofts().release(owner, bird()), "it couldn't be let go");
-            check(bird().where == Where.FLYING && bird().flightLeft >= Lofts.LEAST_FLIGHT, "let go, it should be flying");
-            check(owner.getData(Fledge.SLING).flier().isEmpty(), "let go, it's still drawn on the back");
+            check(bird().where == Where.FLYING && bird().flightLeft >= Numbers.FLIGHT_SECONDS_LEAST * 20, "let go, it should be flying");
+            check(owner.getData(Fledge.SLING).flier() == null, "let go, it's still drawn on the back");
         }
 
         /** One record, at home, and one body, sitting on its perch. */
@@ -172,16 +192,78 @@ final class FledgeTests {
             check(b.changedUnseen == unseen, "changedUnseen is " + b.changedUnseen);
             List<FledgeBird> now = bodies();
             check(now.size() == 1, "there are " + now.size() + " bodies");
-            check(now.getFirst().act() == FledgeBird.PERCHED && now.getFirst().position().distanceTo(loft().perch(b)) < 0.01, "it isn't on its perch");
+            check(now.getFirst().act() == (unseen ? Act.SLEEP : Act.SIT) && now.getFirst().position().distanceTo(loft().seat(level, b).at()) < 0.05, "it isn't on its perch");
         }
 
         void check(boolean right, String wrong) {
             if (!right) throw helper.assertionException(Component.literal(wrong));
         }
 
+        /** What a restart does: every record written and read again, and every body gone. */
+        void saveAndRead() {
+            Lofts before = lofts();
+            Tag saved = Lofts.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
+            server.overworld().getDataStorage().set(Lofts.TYPE, Lofts.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
+            Lofts.discard(owner.getUUID());
+            Lofts.forget();
+            check(lofts() != before, "the records weren't read back");
+        }
+
+        /** Sets a block of the loft down the way a player does. */
+        BlockPos place(LoftBlock block, BlockPos at) {
+            BlockState state = block.defaultBlockState();
+            level.setBlock(at, state, Block.UPDATE_ALL);
+            block.setPlacedBy(level, at, state, owner, ItemStack.EMPTY);
+            placed.add(at);
+            return at;
+        }
+
+        /** A home with a nest box, no stray, and no bird but those a test adds. */
+        BlockPos box() {
+            loft().home = null;
+            loft().birds.clear();
+            place(Fledge.NEST_BOX.get(), home);
+            loft().strayIn = -1;
+            return home;
+        }
+
+        NestBox nestBox(BlockPos at) {
+            return (NestBox) level.getBlockEntity(at);
+        }
+
+        /** Uses a block with an empty hand. */
+        void use(BlockPos at) {
+            level.getBlockState(at).useWithoutItem(level, owner, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        }
+
+        /** An egg on the back, on a trip that gives these. */
+        Bird egg(Marks marks) {
+            Bird egg = loft().add(Stage.EGG, Where.CARRIED);
+            loft().trip = trip(marks);
+            return egg;
+        }
+
+        Bird add(Stage stage, Marks marks) {
+            Bird b = loft().add(stage, Where.NEST);
+            b.marks = marks;
+            return b;
+        }
+
+        void second() {
+            lofts().second(owner, loft());
+        }
+
+        /** The bodies this owner has, counted in the world itself. */
+        List<FledgeBird> all() {
+            List<FledgeBird> out = new ArrayList<>();
+            for (ServerLevel l : server.getAllLevels()) for (Entity e : l.getAllEntities()) if (e instanceof FledgeBird b && owner.getUUID().equals(b.owner) && !b.isRemoved()) out.add(b);
+            return out;
+        }
+
         void done() {
             server.getPlayerList().remove(owner);
-            check(bodies().isEmpty(), "its body stayed when its owner left");
+            check(all().isEmpty(), "a body stayed when its owner left");
+            for (BlockPos at : placed) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             loft().birds.clear();
             running(home, ROUND_HOME, false);
             running(home.east(AWAY), ROUND_AWAY, false);
@@ -238,11 +320,17 @@ final class FledgeTests {
         s.bird().flightLeft = 0;
         helper.runAfterDelay(120, () -> {
             s.check(s.bird().where == Where.FLYING && s.bodies().isEmpty(), "nobody is home to see it yet");
-            s.goHome();
+            // Home, but not so close that it wakes.
+            s.owner.snapTo(Vec3.atBottomCenterOf(s.home.east(Numbers.WAKE_BLOCKS * 2)));
         });
         helper.runAfterDelay(160, () -> {
             s.check(!s.flewIn, "it was home already and shouldn't fly in");
             s.home(true);
+            s.goHome();
+        });
+        helper.runAfterDelay(170, () -> s.check(s.bodies().getFirst().act() == Act.STRETCH, "it should show them a wing"));
+        helper.runAfterDelay(220, () -> {
+            s.home(false);
             s.done();
         });
     }
@@ -254,12 +342,7 @@ final class FledgeTests {
         s.letGo();
         helper.runAfterDelay(30, () -> {
             long left = s.bird().flightLeft;
-            Lofts before = s.lofts();
-            Tag saved = Lofts.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow();
-            s.server.overworld().getDataStorage().set(Lofts.TYPE, Lofts.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
-            Lofts.discard(s.owner.getUUID());
-            Lofts.forget();
-            s.check(s.lofts() != before, "the records weren't read back");
+            s.saveAndRead();
             s.check(s.loft().birds.size() == 1 && s.bird().where == Where.FLYING, "one bird should still be flying");
             s.check(s.bird().flightLeft == left && left > 0, "it had " + left + " ticks to go, and now " + s.bird().flightLeft);
             s.check(s.bodies().isEmpty(), "no body outlives a restart");
@@ -282,7 +365,7 @@ final class FledgeTests {
             s.owner.kill(s.level);
             s.check(s.owner.isDeadOrDying(), "its owner should be dead");
             s.owner = s.server.getPlayerList().respawn(s.owner, false, Entity.RemovalReason.KILLED);
-            s.check(s.owner.getData(Fledge.SLING).egg().isPresent(), "the egg on the back should come through death");
+            s.check(s.owner.getData(Fledge.SLING).hasEgg(), "the egg on the back should come through death");
             s.check(s.bird().where == Where.FLYING, "it should still be flying");
             s.goHome();
         });
@@ -315,17 +398,17 @@ final class FledgeTests {
     private static void again(GameTestHelper helper) {
         Scene s = new Scene(helper);
         s.bird().where = Where.NEST;
-        for (int i = 0; i < 10; i++) s.lofts().reconcile(s.level, s.owner.getUUID(), s.owner.position());
+        for (int i = 0; i < 10; i++) s.lofts().reconcile(s.owner);
         s.home(false);
         FledgeBird body = s.bodies().getFirst();
         s.check(!body.hurtServer(s.level, s.level.damageSources().generic(), 100) && body.isAlive(), "it was hurt");
         s.check(!body.shouldBeSaved(), "it would be saved");
         // Two bodies on purpose, within one tick: one of them goes.
         FledgeBird second = FledgeBird.of(s.level, s.owner.getUUID(), s.bird());
-        second.sit(s.loft().perch(s.bird()), s.loft().middle());
+        second.sit(s.loft().seat(s.level, s.bird()), false);
         Lofts.put(s.level, second);
         s.check(s.bodies().size() == 2, "the second body should be there to begin with");
-        s.lofts().reconcile(s.level, s.owner.getUUID(), s.owner.position());
+        s.lofts().reconcile(s.owner);
         s.home(false);
         s.goAway();
         helper.runAfterDelay(30, () -> {

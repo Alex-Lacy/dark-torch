@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "PHP",
+    "PPP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "F": "minecraft:feather",
+    "H": "minecraft:hay_block"
+  },
+  "result": {
+    "id": "darktorch:garden_fledge_nest_box",
+    "count": 1
+  }
+}

@@ -1,30 +1,71 @@
 package darktorch.garden.fledge;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/** What a bird looks like: its four marks, and the colour its wingtips took where it was let go. */
-public record Marks(Down down, Crown crown, Wings wings, Tail tail, @Nullable Down wingtips) {
+/**
+ * What a bird looks like: its four marks, where the trips went that earned three of them (its own trip, or for a mark kept from a parent an
+ * ancestor's), which of those were kept, and the colour its outer wings took where it was let go (null before it ever was).
+ */
+public record Marks(Down down, Crown crown, Wings wings, Tail tail, Down crownFrom, Down wingsFrom, Down tailFrom, boolean crownKept, boolean wingsKept, boolean tailKept,
+        @Nullable Down wingOuter) {
     public static final Marks PLAIN = new Marks(Down.DUN, Crown.BARE, Wings.ONE, Tail.STUB, null);
+
+    /** All four earned on its own trip. */
+    public Marks(Down down, Crown crown, Wings wings, Tail tail, @Nullable Down wingOuter) {
+        this(down, crown, wings, tail, down, down, down, false, false, false, wingOuter);
+    }
+
+    Marks released(Down at) {
+        return new Marks(down, crown, wings, tail, crownFrom, wingsFrom, tailFrom, crownKept, wingsKept, tailKept, at);
+    }
+
+    /** These, but with one of them kept from a parent. It still belongs to the trip that first earned it. */
+    Marks keeping(Face face, Marks parent) {
+        return switch (face) {
+            case CROWN -> new Marks(down, parent.crown, wings, tail, parent.crownFrom, wingsFrom, tailFrom, true, wingsKept, tailKept, wingOuter);
+            case DOWN -> new Marks(parent.down, crown, wings, tail, crownFrom, wingsFrom, tailFrom, crownKept, wingsKept, tailKept, wingOuter);
+            case WINGS -> new Marks(down, crown, parent.wings, tail, crownFrom, parent.wingsFrom, tailFrom, crownKept, true, tailKept, wingOuter);
+            case TAIL -> new Marks(down, crown, wings, parent.tail, crownFrom, wingsFrom, parent.tailFrom, crownKept, wingsKept, true, wingOuter);
+        };
+    }
 
     static final MapCodec<Marks> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Down.CODEC.optionalFieldOf("down", Down.DUN).forGetter(Marks::down),
             Crown.CODEC.optionalFieldOf("crown", Crown.BARE).forGetter(Marks::crown),
             Wings.CODEC.optionalFieldOf("wings", Wings.ONE).forGetter(Marks::wings),
             Tail.CODEC.optionalFieldOf("tail", Tail.STUB).forGetter(Marks::tail),
-            Down.CODEC.optionalFieldOf("wingtips").forGetter(m -> Optional.ofNullable(m.wingtips)))
-            .apply(i, (down, crown, wings, tail, tips) -> new Marks(down, crown, wings, tail, tips.orElse(null))));
+            Down.CODEC.optionalFieldOf("crown_from").forGetter(m -> Optional.of(m.crownFrom)),
+            Down.CODEC.optionalFieldOf("wings_from").forGetter(m -> Optional.of(m.wingsFrom)),
+            Down.CODEC.optionalFieldOf("tail_from").forGetter(m -> Optional.of(m.tailFrom)),
+            Codec.BOOL.optionalFieldOf("crown_kept", false).forGetter(Marks::crownKept),
+            Codec.BOOL.optionalFieldOf("wings_kept", false).forGetter(Marks::wingsKept),
+            Codec.BOOL.optionalFieldOf("tail_kept", false).forGetter(Marks::tailKept),
+            Down.CODEC.optionalFieldOf("wingtips").forGetter(m -> Optional.ofNullable(m.wingOuter)))
+            .apply(i, (down, crown, wings, tail, cf, wf, tf, ck, wk, tk, outer) -> new Marks(down, crown, wings, tail, cf.orElse(down), wf.orElse(down), tf.orElse(down), ck, wk, tk, outer.orElse(null))));
 
-    /** In one number, to send: eight bits of down, four of crown, four of wings, eight of tail, eight of wingtips (0 for none). */
-    int packed() {
-        return down.ordinal() | crown.ordinal() << 8 | wings.ordinal() << 12 | tail.ordinal() << 16 | (wingtips == null ? 0 : wingtips.ordinal() + 1) << 24;
+    /** In one number, to send: from the bottom, eight bits of down, four of crown, four of wings, eight of tail, eight for each of the three trips, one for each kept, and eight of outer wing (0 for none). */
+    long packed() {
+        return down.ordinal() | (long) crown.ordinal() << 8 | (long) wings.ordinal() << 12 | (long) tail.ordinal() << 16
+                | (long) crownFrom.ordinal() << 24 | (long) wingsFrom.ordinal() << 32 | (long) tailFrom.ordinal() << 40
+                | (crownKept ? 1L << 48 : 0) | (wingsKept ? 1L << 49 : 0) | (tailKept ? 1L << 50 : 0)
+                | (wingOuter == null ? 0 : wingOuter.ordinal() + 1L) << 52;
     }
 
-    static Marks unpacked(int n) {
-        int tips = n >>> 24;
-        return new Marks(Named.at(Down.values(), n & 255), Named.at(Crown.values(), n >> 8 & 15), Named.at(Wings.values(), n >> 12 & 15), Named.at(Tail.values(), n >> 16 & 255),
-                tips == 0 ? null : Named.at(Down.values(), tips - 1));
+    static Marks unpacked(long n) {
+        int outer = bits(n, 52, 255);
+        return new Marks(down(bits(n, 0, 255)), Named.at(Crown.values(), bits(n, 8, 15)), Named.at(Wings.values(), bits(n, 12, 15)), Named.at(Tail.values(), bits(n, 16, 255)),
+                down(bits(n, 24, 255)), down(bits(n, 32, 255)), down(bits(n, 40, 255)), bits(n, 48, 1) == 1, bits(n, 49, 1) == 1, bits(n, 50, 1) == 1, outer == 0 ? null : down(outer - 1));
+    }
+
+    private static int bits(long n, int from, int mask) {
+        return (int) (n >>> from) & mask;
+    }
+
+    private static Down down(int n) {
+        return Named.at(Down.values(), n);
     }
 }

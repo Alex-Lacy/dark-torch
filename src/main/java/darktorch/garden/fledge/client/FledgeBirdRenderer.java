@@ -2,6 +2,7 @@ package darktorch.garden.fledge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import darktorch.garden.fledge.Act;
 import darktorch.garden.fledge.FledgeBird;
 import net.minecraft.client.model.animal.parrot.ParrotModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -42,7 +43,7 @@ final class FledgeBirdRenderer extends MobRenderer<FledgeBird, FledgeBirdRendere
     @Override
     public void extractRenderState(FledgeBird bird, State state, float partial) {
         super.extractRenderState(bird, state, partial);
-        boolean flies = bird.act() != FledgeBird.PERCHED;
+        boolean flies = bird.act() == Act.FLY_IN || bird.act() == Act.CLIMB;
         state.pose = flies ? ParrotModel.Pose.FLYING : ParrotModel.Pose.STANDING;
         state.flapAngle = flies ? (Mth.sin(state.ageInTicks * BEAT) + 1) * SPREAD : 0;
         // All of it tips, not its head alone.

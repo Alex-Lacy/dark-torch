@@ -1,0 +1,70 @@
+package darktorch.garden.fledge;
+
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/** A box to nest in: a tray of straw in front, and the box with its roof behind, taller than a block. Its owner, with an empty hand, takes the egg out of it and sets one down in it. */
+public final class NestBoxBlock extends LoftBlock {
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(1, 6, 10, 15, 21, 16)));
+    /** The middle of the egg's foot and of the ridge board, for a box that faces north: how high, and how far toward the front from the block's middle. */
+    private static final double EGG_UP = 4.5 / 16, EGG_OUT = 3 / 16.0, ROOF_UP = 22 / 16.0, ROOF_OUT = -4.4 / 16;
+
+    NestBoxBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    EnumProperty<Direction> way() {
+        return FACING;
+    }
+
+    private static Vec3 spot(BlockPos pos, BlockState state, double up, double out) {
+        Direction front = state.getValue(FACING);
+        return Vec3.atBottomCenterOf(pos).add(front.getStepX() * out, up, front.getStepZ() * out);
+    }
+
+    /** Where the egg stands, and a chick as it hatches. */
+    static Vec3 egg(BlockPos pos, BlockState state) {
+        return spot(pos, state, EGG_UP, EGG_OUT);
+    }
+
+    /** Where a bird's feet go on its roof. */
+    static Vec3 roof(BlockPos pos, BlockState state) {
+        return spot(pos, state, ROOF_UP, ROOF_OUT);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES.get(state.getValue(FACING));
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new NestBox(pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        // Crouching will open the page and turn the egg.
+        if (!player.getMainHandItem().isEmpty() || player.isSecondaryUseActive() || !owns(level, pos, player)) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer p) Lofts.of(p.level().getServer()).useBox(p, pos);
+        return InteractionResult.SUCCESS;
+    }
+}
