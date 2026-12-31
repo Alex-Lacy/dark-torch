@@ -62,7 +62,9 @@ public class Dim extends Entity {
             /** Not behind glass: at the edge of a campfire's light or on a first night (sections 10 and 13). Drawn free-standing, turned to {@link #front()}. */
             LOOSE = 128,
             /** Gone dark for Seek (section 8.3): nothing shows but the lit tip of its wick. */
-            HIDING = 256;
+            HIDING = 256,
+            /** Within an abyssal light's blackout (section 5 rule 7): set together with {@link #EYES_ONLY}; the tip of its tuft shows too. */
+            BLACKOUT = 512;
 
     /** {@link #pattern()}: 0 is a plain belly; 1 to 11 are the floors' patterns, Keter 1 to Malkuth 11 (section 10). */
     public static final int NO_PATTERN = 0;
