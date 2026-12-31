@@ -69,7 +69,7 @@ final class Asks {
     }
 
     private static boolean comes(ServerLevel level, ServerPlayer by, YardChild.Play what, Vec3 to) {
-        List<YardChild> near = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(to, 40, 20, 40), c -> c.awake() && c.isAlive() && !c.airborne() && by.getUUID().equals(c.owner()) && c.playing() != YardChild.Play.GAME).stream()
+        List<YardChild> near = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(to, 40, 20, 40), c -> c.awake() && c.isAlive() && !c.airborne() && by.getUUID().equals(c.owner()) && Jobs.asked(c)).stream()
                 .sorted(Comparator.comparingDouble(c -> c.distanceToSqr(to))).toList();
         for (YardChild c : near) if (c.asked(level, what, to)) {
             // A kind one won't come without somebody.

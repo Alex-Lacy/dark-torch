@@ -56,7 +56,7 @@ final class Calls {
         Lives lives = Lives.of(level.getServer());
         Life.Spot yard = lives.yard(by.getUUID());
         if (yard == null || !Lives.inYard(yard, level, on)) return false;
-        List<YardChild> all = level.getEntitiesOfClass(YardChild.class, new AABB(on).inflate(20, 10, 20), c -> c.awake() && c.isAlive() && !c.airborne() && by.getUUID().equals(c.owner()) && c.playing() != YardChild.Play.GAME);
+        List<YardChild> all = level.getEntitiesOfClass(YardChild.class, new AABB(on).inflate(20, 10, 20), c -> c.awake() && c.isAlive() && by.getUUID().equals(c.owner()) && Jobs.asked(c));
         return asked(level, all, Things.look(level, yard.at()), on);
     }
 
@@ -64,7 +64,8 @@ final class Calls {
         String what = what(level, t, on);
         if (what == null) return false;
         Vec3 at = Vec3.atBottomCenterOf(on);
-        for (YardChild c : all.stream().sorted(Comparator.comparingDouble(c -> c.distanceToSqr(at))).toList()) {
+        // One in the middle of a hop comes when she's down, if there's nobody else.
+        for (YardChild c : all.stream().sorted(Comparator.comparing(YardChild::airborne).thenComparingDouble(c -> c.distanceToSqr(at))).toList()) {
             wanted = at;
             List<Step> steps;
             try {
@@ -75,7 +76,8 @@ final class Calls {
             if (steps == null) continue;
             List<Step> comes = new ArrayList<>(Joins.first(c, level, at));
             comes.addAll(steps);
-            if (c.starts(comes, null)) return true;
+            c.startsSoon(comes);
+            return true;
         }
         return false;
     }

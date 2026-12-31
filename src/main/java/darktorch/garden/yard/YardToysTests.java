@@ -62,6 +62,7 @@ final class YardToysTests {
         YardFieldTests.register(event);
         YardFloorTests.register(event);
         YardDayTests.register(event);
+        YardJobsTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {

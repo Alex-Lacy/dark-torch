@@ -65,6 +65,12 @@ public final class YardToys {
     public static final DeferredHolder<EntityType<?>, EntityType<Guest>> GUEST = TYPES.register("garden_yard_guest",
             key -> EntityType.Builder.<Guest>of(Guest::new, MobCategory.MISC).sized(0.5f, 1.1f).fireImmune().noSave().noSummon().clientTrackingRange(8)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<Castle>> CASTLE = TYPES.register("garden_yard_castle",
+            key -> EntityType.Builder.<Castle>of(Castle::new, MobCategory.MISC).sized(0.9f, 0.7f).fireImmune().noSave().noSummon().clientTrackingRange(6)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<Mark>> MARK = TYPES.register("garden_yard_mark",
+            key -> EntityType.Builder.<Mark>of(Mark::new, MobCategory.MISC).sized(0.6f, 0.9f).fireImmune().noSave().noSummon().clientTrackingRange(6)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
     public static final DeferredItem<Pennant.Plain> PENNANT_ITEM = ITEMS.registerItem("garden_yard_pennant", Pennant.Plain::new, p -> p.stacksTo(16));
 
@@ -85,12 +91,14 @@ public final class YardToys {
         }, 4, Part.HOOP);
         Activities.add(Statues::choose, 1);
         Plays.register();
+        Jobs.register();
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (!(e.getLevel() instanceof ServerLevel level)) return;
             HoopGame.tick(level);
             Statues.tick(level);
             HideSeek.tick(level);
             FieldDay.tick(level);
+            Jobs.tick(level);
             if (level == level.getServer().overworld()) Plays.tick();
             if (level.getGameTime() % 40 == 0) Bands.tick(level);
             if (level.getGameTime() % OldFriends.EVERY == 0) OldFriends.tick(level);
@@ -102,6 +110,7 @@ public final class YardToys {
             if (all.isEmpty()) return;
             Caps.tick(level, java.util.List.copyOf(all));
             Calls.owls(level, java.util.List.copyOf(all));
+            Jobs.tick(level, java.util.List.copyOf(all));
             if (level.getGameTime() % 10 == 0) {
                 Joins.tick(level, java.util.List.copyOf(all));
                 Floors.tick(level, java.util.List.copyOf(all));
@@ -126,6 +135,7 @@ public final class YardToys {
             FieldDay.clear();
             Guest.clear();
             Caps.clear();
+            Jobs.clear();
         });
         NeoForge.EVENT_BUS.addListener(YardToys::taps);
         // After slides and perches have been asked for.

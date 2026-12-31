@@ -75,6 +75,14 @@ final class YardToysClient {
         moves(Poses.THROW, "THROW", YardChildAnimations.ROLL);
         moves(Poses.SLEEPWALK, "SLEEPWALK", YardChildAnimations.HOLD);
         moves(Poses.KNEAD, "KNEAD", YardChildAnimations.PAT);
+        moves(Poses.POUR, "POUR", YardChildAnimations.REACH);
+        moves(Poses.PEER, "PEER", YardChildAnimations.FEEL);
+        moves(Poses.STRIKE, "STRIKE", YardChildAnimations.PAT);
+        moves(Poses.STAMP_LEFT, "STAMP_LEFT", YardChildAnimations.HOP);
+        moves(Poses.STAMP_RIGHT, "STAMP_RIGHT", YardChildAnimations.HOP);
+        moves(Poses.RING, "RING", YardChildAnimations.CHEER);
+        moves(Poses.WAVE_LEFT, "WAVE_LEFT", YardChildAnimations.WAVE);
+        moves(Poses.PAT_SAND, "PAT_SAND", YardChildAnimations.PAT);
     }
 
     private static void moves(int act, String name, AnimationDefinition nearest) {

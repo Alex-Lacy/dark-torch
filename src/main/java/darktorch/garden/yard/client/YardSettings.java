@@ -46,6 +46,10 @@ public final class YardSettings {
         return SPEC.isLoaded() && !NO_FLASHES.get();
     }
 
+    static boolean quiet() {
+        return SPEC.isLoaded() && QUIET.get();
+    }
+
     private static boolean theirs(Entity e) {
         return e instanceof YardChild || e instanceof RollingHoop || e instanceof GateRing || e instanceof Scratch || e instanceof Toy || e instanceof Prop || e instanceof Pennant;
     }

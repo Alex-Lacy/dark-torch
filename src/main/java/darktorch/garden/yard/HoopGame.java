@@ -160,7 +160,7 @@ public final class HoopGame {
         HoopGame on = at(level, gate);
         if (on != null) return on.joins(by);
         Vec3 m = gate.middle();
-        YardChild c = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(m, 32, 16, 32), x -> x.wears(Part.HOOP) && x.awake() && of(x) == null && !x.airborne() && !Tricks.passing(x) && (x.free() || x.playing() != YardChild.Play.GAME))
+        YardChild c = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(m, 32, 16, 32), x -> x.wears(Part.HOOP) && x.awake() && of(x) == null && !x.airborne() && !Tricks.passing(x) && (x.free() || Jobs.asked(x)))
                 .stream().min(Comparator.comparingDouble(x -> x.distanceToSqr(m))).orElse(null);
         return c != null && start(level, c, gate, by) != null;
     }

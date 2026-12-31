@@ -35,5 +35,10 @@
  "message.darktorch.garden_yard.day_all_lost": "They won the day. Use the pennant to have them back.",
  "message.darktorch.garden_yard.day_locked": "Nobody changes until the Field Day's over.",
  "command.darktorch.garden_yard.no_day": "There's no Field Day at that point now.",
- "block.darktorch.garden_yard_mud_pie": "Mud Pie"
+ "block.darktorch.garden_yard_mud_pie": "Mud Pie",
+ "message.darktorch.garden_yard.plate_on": "They may jump on this plate now. Tap it again to stop them.",
+ "message.darktorch.garden_yard.plate_off": "They'll keep off this plate.",
+ "entity.darktorch.garden_yard_castle": "Sand Castle",
+ "entity.darktorch.garden_yard_mark": "Mark to Beat",
+ "subtitles.garden_yard.note": "Stone child plays a note"
 }

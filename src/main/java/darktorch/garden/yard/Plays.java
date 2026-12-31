@@ -850,7 +850,7 @@ final class Plays {
         } else switch (part) {
             case HOOP, TONGS -> of = t.gates().isEmpty() ? Scratch.Of.POSTS : null;
             case BOAT, SKIPPING_STONE, FROG -> of = t.ponds().isEmpty() ? Scratch.Of.WATER : null;
-            case BUCKET -> of = t.ponds().isEmpty() ? Scratch.Of.WATER : t.first().slides().isEmpty() ? Scratch.Of.STEPS : null;
+            case BUCKET -> of = t.ponds().isEmpty() && !Watering.cauldron(c, level) ? Scratch.Of.WATER : t.first().slides().isEmpty() ? Scratch.Of.STEPS : null;
             case LEAF_HAT -> of = t.first().slides().isEmpty() && t.climbs().isEmpty() ? Scratch.Of.STEPS : null;
             case STAR_WREATH, RAIN_HAT, PAPER_HAT, MOON_BALL -> of = t.first().slides().isEmpty() ? Scratch.Of.STEPS : null;
             // Nearly anything in the yard is a perch, her own plinth first, but these are for one of those.

@@ -1,0 +1,225 @@
+package darktorch.garden.yard;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Children play the yard's note blocks, by day, a few bars at a time. The tune goes from block to block as they stand, from the one nearest the
+ * first plinth, whoever's at each. Nothing but the sound of it and the note that rises is made: no wire or sensor can tell.
+ */
+final class Tunes {
+    /** The folder their notes are named from, so that whoever has quiet sounds on can hear a tap instead: see {@code client/JobsClient}. */
+    static final String SPACE = "darktorch_garden_yard_toys", NOTE = "garden_yard.note.";
+    private static final int PLAYERS = 4, BLOCKS = 12, NOTES = 16, STRIKES = 12, SOUNDS = 4, BEAT = 9, WAITS = 100;
+
+    static void register() {
+        Jobs.add("tune", 2, Tunes::choose);
+    }
+
+    private final ServerLevel level;
+    private final YardChild leads;
+    private final List<BlockPos> blocks;
+    private final List<YardChild> who = new ArrayList<>();
+    private final int notes;
+    private int note, waits, rests;
+    private boolean over;
+    /** What's been struck, in order. For tests. */
+    final List<BlockPos> played = new ArrayList<>();
+    static final java.util.Map<YardChild, Tunes> LAST = new java.util.WeakHashMap<>();
+
+    private Tunes(ServerLevel level, YardChild leads, List<BlockPos> blocks) {
+        this.level = level;
+        this.leads = leads;
+        this.blocks = blocks;
+        notes = blocks.size() == 1 ? 4 : blocks.size() * Math.max(1, NOTES / blocks.size());
+        who.add(leads);
+    }
+
+    /** As they stand, each next the nearest to the last, from the one nearest the first plinth. */
+    static List<BlockPos> row(YardChild c, ServerLevel level) {
+        Life.Spot first = c.owner() == null ? null : Lives.of(level.getServer()).yard(c.owner());
+        Vec3 from = first != null && first.dimension() == level.dimension() ? first.at() : Moves.home(c);
+        List<BlockPos> left = new ArrayList<>(Jobs.round(level, Moves.home(c)).notes().stream().filter(p -> sounds(level, p) && by(level, c, p) != null).toList()), row = new ArrayList<>();
+        while (!left.isEmpty() && row.size() < BLOCKS) {
+            Vec3 at = from;
+            BlockPos next = Jobs.nearest(at, left, Vec3::atCenterOf);
+            left.remove(next);
+            row.add(next);
+            from = Vec3.atCenterOf(next);
+        }
+        return row;
+    }
+
+    private static boolean sounds(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return s.is(Blocks.NOTE_BLOCK) && !s.getValue(NoteBlock.INSTRUMENT).worksAboveNoteBlock() && level.getBlockState(p.above()).isAir();
+    }
+
+    private static @Nullable Vec3 by(ServerLevel level, YardChild c, BlockPos p) {
+        return Hops.nearest(level, Vec3.atBottomCenterOf(p), 1, v -> v.subtract(Vec3.atCenterOf(p)).horizontalDistance() > 0.7 && Math.abs(v.y - p.getY()) <= 1 && Moves.inYard(c, v));
+    }
+
+    private static @Nullable List<Step> choose(YardChild c, ServerLevel level) {
+        if (!Arrival.day(level)) return null;
+        List<BlockPos> row = row(c, level);
+        if (row.isEmpty()) return null;
+        Tunes t = new Tunes(level, c, row);
+        return List.of(Moves.beside(x -> Vec3.atBottomCenterOf(row.getFirst()), 0.8, 1.7), Plays.now(t::gathers), t.new At(c), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
+    }
+
+    private void gathers() {
+        LAST.put(leads, this);
+        for (YardChild o : Plays.friends(leads, level, 12)) {
+            if (!o.freed() || Tricks.passing(o)) continue;
+            // The rest stop, and listen.
+            if (who.size() >= Math.min(PLAYERS, blocks.size())) o.starts(List.of(new Hears(), Steps.doing(Acts.CLAP, 24, leads.position())), null);
+            else {
+                who.add(o);
+                o.starts(List.of(new At(o), Steps.doing(Acts.CLAP, 24, leads.position())), () -> who.remove(o));
+            }
+        }
+    }
+
+    private @Nullable BlockPos next(YardChild c) {
+        for (int i = 0; i < blocks.size(); i++) if (who.get((note + i) % blocks.size() % who.size()) == c) return blocks.get((note + i) % blocks.size());
+        return null;
+    }
+
+    private static boolean by(YardChild c, BlockPos p) {
+        return !c.airborne() && c.position().subtract(Vec3.atCenterOf(p)).horizontalDistance() <= 1.75 && Math.abs(c.getY() - p.getY()) <= 1.01;
+    }
+
+    /** The one who began it keeps time. */
+    private void beats() {
+        if (over) return;
+        if (rests > 0) {
+            rests--;
+            return;
+        }
+        if (note >= notes || !Arrival.day(level)) {
+            over = true;
+            return;
+        }
+        BlockPos p = blocks.get(note % blocks.size());
+        YardChild c = who.get(note % blocks.size() % who.size());
+        if (!level.getBlockState(p).is(Blocks.NOTE_BLOCK)) {
+            note++;
+            return;
+        }
+        if (!by(c, p)) {
+            // She can't get to it: it's missed out.
+            if (++waits > WAITS) {
+                waits = 0;
+                note++;
+            }
+            return;
+        }
+        waits = 0;
+        c.does(Poses.STRIKE);
+        c.faces(Vec3.atCenterOf(p), 180);
+        struck = p;
+        in = SOUNDS;
+        rests = BEAT;
+        note++;
+    }
+
+    private @Nullable BlockPos struck;
+    private int in;
+
+    private void sounds() {
+        if (struck == null || --in > 0) return;
+        BlockPos p = struck;
+        struck = null;
+        BlockState s = level.getBlockState(p);
+        if (!s.is(Blocks.NOTE_BLOCK)) return;
+        played.add(p);
+        int n = s.getValue(NoteBlock.NOTE);
+        level.playSound(null, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, sound(s), SoundSource.NEUTRAL, 0.8f, NoteBlock.getPitchFromNote(n));
+        level.sendParticles(ParticleTypes.NOTE, p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5, 0, n / 24.0, 0, 0, 1);
+    }
+
+    /** Named for them, and the block's own sound all the same. */
+    static Holder<SoundEvent> sound(BlockState s) {
+        Holder<SoundEvent> own = s.getValue(NoteBlock.INSTRUMENT).getSoundEvent();
+        String path = own.value().location().getPath();
+        if (!path.startsWith("block.note_block.")) return own;
+        return Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(SPACE, NOTE + path.substring(17))));
+    }
+
+    /** By her block, still, till it's her note; then off to her next one if she has more than one. */
+    private final class At implements Step {
+        private final YardChild of;
+        private boolean begun;
+        private int struckAt = -99;
+
+        At(YardChild of) {
+            this.of = of;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+
+        @Override
+        public How tick(YardChild c, ServerLevel l) {
+            if (c == leads) {
+                sounds();
+                beats();
+            }
+            if (over || leads.isRemoved() || leads.playing() != YardChild.Play.GAME) {
+                over = true;
+                return How.DONE;
+            }
+            if (c.act() == Poses.STRIKE) {
+                if (struckAt < 0) struckAt = c.tickCount;
+                if (c.tickCount - struckAt < STRIKES) return How.GOING;
+                struckAt = -99;
+                c.does(Acts.IDLE);
+            }
+            if (!begun) c.does(Acts.IDLE);
+            begun = true;
+            BlockPos p = next(c);
+            if (p == null) return How.GOING;
+            c.faces(Vec3.atCenterOf(p), 15);
+            if (by(c, p) || c.tickCount % 10 != 0) return How.GOING;
+            Vec3 to = Moves.near(l, c, Vec3.atBottomCenterOf(p), 0.8, 1.7);
+            if (to == null) return How.GOING;
+            // Back to this after the way there.
+            At again = new At(of);
+            c.next(List.of(c == leads ? Jobs.job(List.of(again)).getFirst() : again));
+            if (c.goes(l, to)) return How.DONE;
+            return How.DONE;
+        }
+    }
+
+    private final class Hears implements Step {
+        private boolean begun;
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+
+        @Override
+        public How tick(YardChild c, ServerLevel l) {
+            if (over || leads.isRemoved() || leads.playing() != YardChild.Play.GAME) return How.DONE;
+            if (!begun) c.does(Acts.IDLE);
+            begun = true;
+            c.faces(Vec3.atCenterOf(blocks.get(note % blocks.size())), 8);
+            return How.GOING;
+        }
+    }
+}

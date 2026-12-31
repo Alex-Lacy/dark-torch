@@ -77,6 +77,8 @@ public final class Slate extends Item {
         }
         // Sitting by a fire isn't a trick.
         tricks.remove("camp_fire");
+        // Nor is watering, which is only a knack.
+        tricks.remove(Watering.NAME);
         return new Totals(List.of(all.size(), kinds.size(), things.size(), parts.size(), builds.size(), moves.size(), Math.min(Totals.ALL.get(6), tricks.size()), Math.min(Totals.ALL.get(7), FieldDays.of(p.level().getServer()).sheet(p.getUUID()).won())));
     }
 

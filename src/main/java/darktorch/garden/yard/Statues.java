@@ -127,7 +127,7 @@ public final class Statues {
     public static @Nullable Statues start(ServerPlayer p) {
         if (of(p) != null) return null;
         List<YardChild> all = p.level().getEntitiesOfClass(YardChild.class, AABB.ofSize(p.position(), 2 * YARD, 18, 2 * YARD),
-                c -> c.freed() && c.awake() && !c.airborne() && c.playing() != YardChild.Play.GAME && c.isAlive() && inYard(c, p.position()));
+                c -> c.freed() && c.awake() && !c.airborne() && Jobs.asked(c) && c.isAlive() && inYard(c, p.position()));
         Direction way = facing(p);
         return begin((ServerLevel) p.level(), p, way == null ? Direction.fromYRot(p.getYRot()).getOpposite() : way, all, MOST);
     }
