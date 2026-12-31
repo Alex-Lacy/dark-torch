@@ -144,12 +144,13 @@ final class SlateScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
         super.extractRenderState(g, mx, my, a);
         int x = left() + MARGIN, y = top() + MARGIN, w = WIDE - 2 * MARGIN;
+        if (face == Face.PAGE) y -= 5;
         if (face == Face.PAGE) for (int i = 1; i <= 5; i++) {
             for (FormattedCharSequence line : font.split(text("page_" + i), w)) {
                 g.text(font, line, x, y, CHALK, false);
                 y += 9;
             }
-            y += 3;
+            y += 2;
         }
         if (face == Face.TOTALS) {
             for (int i = 0; i < Slate.Totals.ALL.size(); i++) {
@@ -178,7 +179,7 @@ final class SlateScreen extends Screen {
         s.into = s.wasInto = s.ageInTicks;
         s.bodyRot = 180 + 24;
         OnBack.looks(s, her.looks());
-        g.entity(s, 84, new Vector3f(0, s.boundingBoxHeight / 2 + 0.06f, 0), new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), x, y, x + DRAWN, y + 132);
+        g.entity(s, 58, new Vector3f(0, s.boundingBoxHeight / 2 + 0.42f, 0), new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), x, y, x + DRAWN, y + 132);
 
         int left = x + DRAWN + 16, down = y + 2;
         for (int i = 0; i < ROWS.length; i++, down += ROW) {

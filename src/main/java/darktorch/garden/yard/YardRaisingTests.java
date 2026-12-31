@@ -109,7 +109,17 @@ final class YardRaisingTests {
                     // In the middle of something when it's time, she still comes.
                     YardChild o = lives.body(other);
                     o.starts(List.of(Moves.until(Acts.SIT, () -> false, 60)), null);
+                    // Called away once, she's back to it.
+                    boolean[] away = {false};
+                    YardTests.each(helper, () -> {
+                        YardChild c = lives.body(l);
+                        if (!away[0] && c != null && c.act() == Acts.SHAKE) {
+                            away[0] = c.starts(List.of(Steps.doing(Acts.IDLE, 20, null)), null);
+                            check(helper, !l.raised.dressed(), "not yet");
+                        }
+                    });
                     then(helper, () -> l.raised.dressed(), () -> {
+                        check(helper, away[0], "she should have been called away");
                         YardChild c = lives.body(l);
                         check(helper, c != null && c.calling() == Tally.WATER && l.raised.calling() == Tally.WATER, "she should be dressed as she drew it");
                         check(helper, c.position().distanceTo(c.home()) < 0.6, "up on her plinth");
