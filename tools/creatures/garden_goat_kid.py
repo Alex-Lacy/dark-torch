@@ -31,8 +31,11 @@ SPARK = hexes('8fd4ff c6ecff ffffff')
 LAMP = hexes('f2dc8a fff2b8 fffdea')
 SWIRL = hexes('2c7a4c 54b070 9fe39a e6ffd0')
 SLICK = hexes('060b12 0c1520 14232f 203747 3a5c6e 86b4c0')
-KELP = hexes('2c4a1e 44702a 63963a 8fbf56')
+KELP = hexes('35591c 55862a 7bb23c aedb62')
+WATER = hexes('1d4c58 2f6c76 4b8f94 78b7b2 a8d8cc')
 DROP = hexes('6aa9c4 a6d8e6 e2f7fb')
+SHELL = hexes('d9705a f49a7c ffd2bc')
+PAPER = (252, 246, 226)
 FROST = hexes('8fb0c8 b4cfe0 d3e6f0 ecf6fa ffffff')
 SCULK = hexes('04141a 08222a 0d323b 14464e')
 TEAL = hexes('1fb8b4 5ff0e0 c8fff4')
@@ -52,7 +55,7 @@ AGED_HORN = hexes('4a4236 655a49 83765f a39577 beb193')
 BRASS = hexes('5e4718 8a6b26 b8943c e2c46a')
 ASH = hexes('4c4c4c 646464 7c7c7c 949494 acacac c2c2c2 d6d6d6')
 ASH_FACE = hexes('2a2a2a 3a3a3a 4a4a4a 5c5c5c 707070 868686')
-QUARTERS = (hexes('4a2214 6e3520 92492b b5643c d08554'), hexes('343a18 4b5424 667034 838e48 a3ad66'), hexes('7a5c14 a27e22 c79f35 e2be54 f3d984'), hexes('0c0b0e 17161a 232228 312f38 45424e'))
+QUARTERS = (hexes('5a2412 85381c ad4e28 cc6a3a e08c5a'), hexes('3a4614 566620 768a30 96aa48 b6c86c'), hexes('8c6a10 b88e1c dcb030 f0cc50 fae28c'), hexes('0c0b0e 17161a 232228 312f38 45424e'))
 BRAMBLE = hexes('35201c 50322a 6e4a3a 8f664f b08868')
 BLOSSOM = hexes('8c1412 c4221c e23a26 f8623c')
 MOON = hexes('8b93ad b3bbcf d8deea f3f6fb ffffff')
@@ -71,6 +74,13 @@ OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevur
 
 class Marked(Sculpt):
     """A creature with more than one skin. A box's 'over' says how it looks in each of the others; what doesn't say is left clear."""
+
+    @staticmethod
+    def dot(body, glow, x, y, c):
+        """A fourth number on what shines is how much of it to lay over: a little shows a pale thing up at night and leaves it as it was by day."""
+        faint = c and len(c) == 2 and not isinstance(c[1], bool) and len(c[1]) == 4
+        Sculpt.dot(body, glow, x, y, c[0] if faint else c)
+        if faint: glow.putpixel((x, y), tuple(c[1]))
 
     def draw(self):
         super().draw()
@@ -127,11 +137,13 @@ def make():
         return (c, tuple(int(v * 0.72) for v in c)) if p.edge and p.face in ('front', 'left', 'right') else c
 
     def slick(p):
-        """Wet through: no curl left in it, and the light running down it."""
+        """Wet through: no curl left in it, only streaks, with a pale line where the water stood and everything darker below."""
         i = p.round if p.face not in ('top', 'bottom') else p.x + 3
-        t = 1.8 + 0.8 * p.light + 0.9 * p.noise(i * 1.5, p.y * 0.2, p.box['n'], 1.5)
-        if i % 4 == 1 and p.noise(i * 3, p.y * 0.5, 7, 2) > -0.25 and p.face != 'bottom': t = 4.7
-        return pick(SLICK, t + p.r.uniform(-0.2, 0.2))
+        line = -2 + 0.9 * p.noise(p.X, 0, p.Z, 2.5)
+        if p.box['size'][1] > 2 and p.face not in ('top', 'bottom') and abs(p.Y - line) < 0.9: return pick(CRUST, 1.4 + p.r.uniform(-0.6, 0.6))
+        t = 1.9 + 0.8 * p.light + 0.8 * p.noise(i * 1.5, p.y * 0.2, p.box['n'], 1.5) - (1.1 if p.Y > line and p.box['size'][1] > 2 else 0)
+        if i % 4 == 1 and p.face != 'bottom': t += 1.4
+        return pick(WATER, t + p.r.uniform(-0.2, 0.2))
 
     def sculk(p):
         """Specks that keep still. Nothing on it flashes."""
@@ -160,10 +172,12 @@ def make():
     drained = curls(ASH, base=3, much=0.9)
 
     def quartered(p):
-        """A quarter of it to each of the four, before and behind, left and right."""
-        front = p.Z < (-3.5 if p.w > 3 or p.h > 3 else 99) if p.box['size'][2] > 2 or p.box['at'][2] < -8 else p.box['at'][2] < -5
-        side = p.X >= 0
-        return curls(QUARTERS[(0 if side else 3) if front else (2 if side else 1)], base=2.1, much=0.8)(p)
+        """A quarter of it to each of the four: russet and citrine before, olive and black behind, and sewn together with white."""
+        if p.box['size'][0] > 1:
+            if p.face in ('front', 'back', 'top', 'bottom') and 0 <= p.X < 1: return pick(CREAM, 2.8 + p.r.uniform(-0.5, 0.5)) if (p.x if p.face in ('left', 'right') else p.y) % 3 != 2 else QUARTERS[3][1]
+        before = p.box['at'][2] < -5 if p.box['size'][2] <= 2 else p.Z < -3.5
+        if p.box['size'][2] > 2 and p.face in ('left', 'right', 'top', 'bottom') and -4 <= p.Z < -3: return pick(CREAM, 2.8 + p.r.uniform(-0.5, 0.5)) if (p.y + p.x) % 3 != 2 else QUARTERS[3][1]
+        return curls(QUARTERS[(0 if p.X >= 0 else 2) if before else (1 if p.X >= 0 else 3)], base=2.6, much=0.8)(p)
 
     cold = curls(FROST, base=2.7, much=0.8)
     burnt = {'grow': 0.05, 'over': {'burned': ember(curls(CHAR, base=1.6, much=0.7), EMBER, much=0.55, size=2.6), 'drowned': slick, 'frozen': cold, 'sculked': sculk, 'chesed': moss, 'gevurah': branded, 'daat': drained, 'malkuth': quartered, 'old': aged}}
@@ -252,8 +266,11 @@ def make():
            (-2.5, -4, 0.6, 5, 5, 1, wool, burnt), (-3, -4.2, -8.8, 6, 5, 2, wool, burnt), (-3, 1.4, -6.6, 6, 1, 6, wool, belly))
     g.part('blanket', 'trunk', (0, 0, -3.5), (-4, -6, -3, 8, 5, 6, blanket, {'grow': 0.3, 'over': {'band_front': band(0), 'band_middle': band(1), 'band_back': band(2)}}))
     g.part('tail', 'trunk', (0, -3.6, 1), (-1, -3, -0.4, 2, 3, 2, tail, burnt), rot=(-32, 0, 0))
-    g.both('leg_front', 'trunk', (2.2, 1, -6.4), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'daat': drained_leg, 'old': old_leg}}))
-    g.both('leg_back', 'body', (2.2, -5, 3), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'daat': drained_leg, 'old': old_leg}}))
+    for n in LEGS:
+        k, before = 1 if n.endswith('left') else -1, n.startswith('front')
+        hue = QUARTERS[(0 if k > 0 else 2) if before else (1 if k > 0 else 3)]
+        dyed = lambda p, hue=hue: None if p.face == 'bottom' or p.y >= p.h - 1 else pick(CREAM, 2.8) if p.y == 3 and p.round % 2 else pick(hue, 2.2 + p.light + p.r.uniform(-0.5, 0.5))
+        g.part(f'leg_{n}', 'trunk' if before else 'body', (2.2 * k, 1, -6.4) if before else (2.2 * k, -5, 3), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'daat': drained_leg, 'malkuth': dyed, 'old': old_leg}}))
 
     g.part('head', 'trunk', (0, -4, -7.5), (-4, -5, -5, 8, 6, 6, face, {'over': {'daat': drained_face, 'old': old_face}}), (-1.5, -5.9, -5.5, 3, 3, 2, wool, burnt), (-3, -5.6, -1.2, 6, 1, 3, wool, burnt),
            (-2, -0.9, -7.2, 4, 2, 3, muzzle, {'over': {'old': old_muzzle}}))
@@ -292,9 +309,14 @@ def make():
     g.both('struck', 'mark_struck', (1.6, 0.2, 0), (-1, -4, -1, 2, 4, 2, burnt_horn), rot=(0, 0, 24))
     g.both('struck_up', 'struck_{}', (0, -3.6, 0), (-0.5, -5, -0.5, 1, 5, 1, tip), (-0.5, -6.6, -0.5, 1, 2, 1, spark, {'grow': 0.25}), rot=(0, 0, -34))
     g.both('struck_out', 'struck_{}', (0.4, -2.6, 0), (-0.5, -4, -0.5, 1, 4, 1, tip), (-0.5, -5.6, -0.5, 1, 2, 1, spark, {'grow': 0.25}), rot=(0, 0, 46))
-    quill = lambda p: pick(WHITE, 3.2 + p.r.uniform(-0.6, 0.6)) if p.x % 2 else (206, 58, 52)
-    g.part('mark_shot', 'head', (-1.6, -6.2, -2.4), (-6.5, -0.5, -0.5, 13, 1, 1, wood(SHAFT, along='x')), (-8, -1.5, 0, 4, 3, 1, lambda p: quill(p) if p.face in ('front', 'back') else pick(WHITE, 3)),
-           (-8, 0, -1.5, 4, 1, 3, lambda p: quill(p) if p.face in ('top', 'bottom') else pick(WHITE, 3)), (6, -1, -1, 2, 2, 2, iron(hexes('5d6268 7e848a a3a9ae ced3d6'))), rot=(0, -26, 14))
+    # One right through, and the feathered half of another, snapped off short.
+    dim = lambda c: (c, (*c, 96))
+    quill = lambda p: dim((236, 44, 36) if (p.x if p.w > 2 else p.y) % 3 == 1 else (255, 255, 255))
+    shaft = wood(hexes('7a5630 a47a48 c89c62'), along='x')
+    g.part('mark_shot', 'head', (-0.6, -8, -2.6), (-7, -0.5, -0.5, 14, 1, 1, shaft, {'grow': 0.3}), (-10, -2.5, -0.5, 6, 5, 1, lambda p: quill(p) if p.face in ('front', 'back') and not (p.x == 5 and p.y in (0, 4) or p.x == 0 and p.y == 2) else None, {'grow': -0.1}),
+           (-10, -0.5, -2.5, 6, 1, 5, lambda p: quill(p) if p.face in ('top', 'bottom') and not (p.x == 5 and p.y in (0, 4)) else None, {'grow': -0.1}), (7, -1.5, -1, 2, 3, 2, iron(hexes('7e848a a3a9ae ced3d6 eef2f4'))), (9, -0.5, -0.5, 1, 1, 1, flat((238, 242, 244))), rot=(0, -24, 13))
+    g.part('shot_stub', 'mark_shot', (3, 0.6, 0.4), (-0.5, -5, -0.5, 1, 6, 1, wood(hexes('7a5630 a47a48 c89c62')), {'grow': 0.3}), (-2.5, -7.6, -0.5, 5, 4, 1, lambda p: quill(p) if p.face in ('front', 'back') and not (p.y == 3 and p.x in (0, 4)) else None, {'grow': -0.1}),
+           (-0.5, -7.6, -2.5, 1, 4, 5, lambda p: quill(p) if p.face in ('left', 'right') and not (p.y == 3 and p.x in (0, 4)) else None, {'grow': -0.1}), rot=(-16, 20, 16))
     # The thread sits at the foot of whichever horn is there.
     g.part('thread', 'head', (1.6, -5.2, -2.4), (-1, -0.6, -1, 2, 1, 2, red, {'grow': 0.32}), (1.1, -0.9, -0.4, 2, 1, 1, red))
     g.part('thread_end', 'thread', (2.75, 0, 0.17), (-0.5, 0, -0.5, 1, 3, 1, red), rot=(0, 0, -14))
@@ -415,8 +437,14 @@ def more_horns(g, both):
 def more_fleece(g):
     weed = lambda p: pick(KELP, 1.5 + 0.6 * p.light + (0.8 if (p.x + p.y) % 3 == 0 else -0.2) + p.r.uniform(-0.4, 0.4))
     drop = flat(DROP[1])
-    g.part('mark_drowned', 'trunk', (0, 0, -4), (-4.6, -6.9, -1, 9, 1, 2, weed), (4.3, -6.6, -1, 1, 9, 2, weed), (4.9, -3, -2, 1, 2, 1, weed), (4.9, 0, 0.6, 1, 2, 1, weed), (-5.3, -6.6, -0.6, 1, 5, 2, weed), (-5.9, -3.4, 0.8, 1, 2, 1, weed), (-1, -7.7, -2, 1, 1, 3, weed), (1.4, -7.7, 0, 1, 1, 3, weed))
-    g.part('drowned_drip', 'mark_drowned', (0, 0, 0), (2.8, 2.6, -2.4, 1, 2, 1, drop, {'grow': -0.2}), (-3.4, 2.8, 1.2, 1, 1, 1, drop, {'grow': -0.15}), (0.4, 2.7, 3.4, 1, 2, 1, drop, {'grow': -0.2}), (-1.2, 3.2, -2.8, 1, 1, 1, drop, {'grow': -0.15}))
+    # Weed over its back and down to its knees on both sides, standing off it, with somebody's dinner and a star caught in it.
+    ribbon = lambda x, y, z, h: (x, y, z, 1, h, 2, lambda p: None if p.y == p.h - 1 and p.x % 2 or p.w == 2 and p.y % 4 == 3 and p.x == (p.y // 4) % 2 else weed(p))
+    g.part('mark_drowned', 'trunk', (0, 0, -4), (-4.6, -6.9, -1, 9, 1, 2, weed), (-4.4, -6.8, 2.6, 9, 1, 2, weed), (-1, -7.7, -2, 1, 1, 6, weed), (1.4, -7.7, -1, 1, 1, 4, weed),
+           ribbon(4.5, -6.6, -1.4, 10), ribbon(4.2, -3, 4.6, 5), ribbon(4.6, -6.4, 2.8, 7), ribbon(-5.5, -6.6, -1, 8), ribbon(-5.2, -4, 4.6, 7), ribbon(-5.6, -6.4, 2.8, 10), ribbon(3.7, -4, -4.6, 6), ribbon(-4.7, -4, -4.6, 5))
+    g.part('drowned_drip', 'mark_drowned', (0, 0, 0), *[(x, 2.4, z, 1, h, 1, drop, {'grow': 0.1}) for x, z, h in ((2.8, -2.4, 3), (-3.4, 1.2, 2), (0.4, 3.4, 3), (-1.6, -3.4, 2), (1.6, 0.6, 2), (-3, -1.6, 3), (3, 2.6, 2))])
+    bone = flat((250, 246, 232), 6)
+    g.part('drowned_bone', 'mark_drowned', (-0.6, -7.2, 2.4), (-0.5, -0.5, 0, 1, 1, 6, bone), *[(-0.5, -1.5 - (i == 1) * 0.5, z, 1, 3 + (i == 1), 1, bone, {'grow': -0.1}) for i, z in enumerate((0.4, 2.2, 4))], (-0.5, -1.5, 5.4, 1, 1, 2, bone), (-0.5, 0.5, 5.4, 1, 1, 2, bone), (-1, -1.2, -2, 2, 2, 2, bone), rot=(28, 24, 0))
+    g.part('drowned_star', 'mark_drowned', (3.4, -7.2, -0.6), (-2.5, 0, -0.5, 5, 1, 1, flat(SHELL[1], 8)), (-0.5, 0, -2.5, 1, 1, 5, flat(SHELL[1], 8)), (-1, -0.4, -1, 2, 1, 2, flat(SHELL[2], 6)), rot=(-14, 20, 26))
     ice = lambda p: pick(FROST, 1.4 + 0.45 * p.y + 0.4 * p.light + p.r.uniform(-0.4, 0.4))
     snow = flat(FROST[4], 4)
     g.part('mark_frozen', 'trunk', (0, 0, 0), *[(x, 1.8, z, 1, h, 1, ice, {'grow': -0.05}) for x, z, h in ((-3.2, -5, 2), (-2.4, -2.6, 3), (2.4, -4, 3), (1.9, -1, 2), (-1.6, -0.4, 2))], (-2, -6.6, -0.4, 4, 1, 2, snow))
@@ -474,14 +502,18 @@ def last_marks(g):
     petal = lambda p: pick(BLOSSOM, 2.2 + (0.8 if p.edge else -0.6) + p.r.uniform(-0.3, 0.3))
     g.part('netzach_blossom', 'netzach_bend_right', (-0.2, -3.6, -0.6), (-1.5, -2, -1.5, 3, 2, 3, cup), (-2.5, -3, -2.5, 5, 1, 5, lambda p: None if p.face in ('top', 'bottom') and p.x in (0, 4) and p.y in (0, 4) else petal(p)), (-1, -4, -1, 2, 1, 2, flat((255, 214, 92), 14)), (-2.9, -3.8, -0.5, 1, 1, 1, petal), (1.9, -3.8, -0.5, 1, 1, 1, petal), (-0.5, -3.8, -2.9, 1, 1, 1, petal), (-0.5, -3.8, 1.9, 1, 1, 1, petal), rot=(38, 0, -4))
 
-    # Labels with nothing on them. Each hangs from its own knot, so that it can lift.
-    paper = lambda p: (196, 178, 140) if p.face in ('left', 'right', 'top', 'bottom') else pick(CREAM, 3.4 - 0.2 * p.y + p.r.uniform(-0.3, 0.3))
-    g.part('mark_hod', 'trunk', (0, 0, 0))
-    for i, (x, y, z, turn, tilt) in enumerate(((3.9, -4.4, -7.2, 90, -6), (4.6, -1.6, -5, 90, 8), (4, -3.2, 0, 90, -4), (-3.9, -4.4, -6.8, -90, 7), (-4.6, -1.2, -3, -90, -8), (-4, -3, 0.2, -90, 5), (-1.6, -4.2, 1.8, 180, 9), (1.4, -1.4, -9, 0, -7))):
+    # Labels with nothing on them, on a red string round it. Each hangs from its own knot, so that it can lift, and the last four hang out from it and swing.
+    def paper(p):
+        """Pale enough to be made out in the dark."""
+        c = (206, 190, 152) if p.face in ('left', 'right', 'top', 'bottom') else pick([tuple(int(v * 0.93) for v in PAPER), PAPER], p.r.uniform(0, 1.4))
+        return c, (*c, 112)
+    cord = flat(RED[2], 8)
+    g.part('mark_hod', 'trunk', (0, 0, 0), *[(x, -0.8, -8.6, 1, 1, 9, cord, {'grow': -0.2}) for x in (3.7, -4.7)], (-4.4, -0.8, -9.4, 9, 1, 1, cord, {'grow': -0.2}), (-4.4, -0.8, 1.2, 9, 1, 1, cord, {'grow': -0.2}))
+    for i, (x, y, z, turn, out, tilt, down) in enumerate(((4.7, -5, -5, 90, -8, -5, 0), (4.6, -0.6, -6.6, 90, -14, 6, 0), (4.6, -0.6, -1.8, 90, -14, -6, 0), (-4.7, -5, -4.6, -90, -8, 5, 0), (-4.6, -0.6, -6.4, -90, -14, -7, 0), (-4.6, -0.6, -1.6, -90, -14, 6, 0), (-2, -0.6, 2, 180, -14, 7, 0), (0.4, -0.8, -9.4, 0, -10, -5, 0),
+                                                          (4.2, -4.8, -8.4, 48, -52, 0, 2), (-4.2, -4.8, -8.2, -48, -52, 0, 2), (3.4, -4.8, 1.4, 138, -56, 0, 2), (-3.4, -4.8, 1.4, -138, -50, 0, 2))):
         n = f'hod_tag_{i + 1}'
-        g.part(n, 'mark_hod', (x, y, z), (-1.5, 0.9, -0.5, 3, 4, 1, paper, {'grow': -0.12}), (-0.5, -0.4, -0.5, 1, 1, 1, flat(RED[2])), (-0.5, 0.4, -0.5, 1, 1, 1, flat(RED[1]), {'grow': -0.2}), rot=(-14, turn, tilt))
-        g.paint(n, 0, 'front', 0, 0, ['chc'], {'c': CREAM[1], 'h': (74, 56, 44)})
-        g.paint(n, 0, 'back', 0, 0, ['chc'], {'c': CREAM[1], 'h': (74, 56, 44)})
+        g.part(n, 'mark_hod', (x, y, z), (-2, 0.8 + down, -0.5, 4, 5 if down else 4, 1, paper, {'grow': -0.1}), (-0.5, -0.4, -0.5, 1, 1, 1, cord), (-0.5, 0.4, -0.5, 1, 1 + down, 1, flat(RED[1]), {'grow': -0.15}), rot=(out, turn, tilt))
+        for face in ('front', 'back'): g.paint(n, 0, face, 0, 1, ['_kk_'], {'k': (96, 70, 48)})
 
     # Its right eye is the moon. As it stands the moon is full; yesod_0 to yesod_7 each paint one phase over it, by the game's own number.
     def moon(phase):
@@ -931,8 +963,8 @@ def hangs(g):
         hang = [[-0.85 * cap(v, 80) for v in sits[k]] for k in (0, 1)]
         ring = [spring(hang[0], lambda i: 5 * cap(pull(high, i), 200), 2.2, 0.16), spring(hang[1], lambda i: -9 * cap(pull(side, i), 200), 2.0, 0.16)]
         put_('bell_swings', 'r', [(cap(hang[0][i], 70) + cap(ring[0][i], 30), 0, cap(hang[1][i], 70) + cap(ring[1][i], 30)) for i in range(n + 1)], 1.5)
-        for i in range(8):
-            f = lambda j, t: 4 * math.sin(2 * math.pi * (max(1, round(seconds * (0.7 + 0.12 * (i % 3)))) * t / seconds + i * 0.37)) - cap(0.9 * max(0, fall(j)), 66)
+        for i in range(12):
+            f = lambda j, t: (4 if i < 8 else 11) * math.sin(2 * math.pi * (max(1, round(seconds * (0.7 + 0.12 * (i % 3)))) * t / seconds + i * 0.37)) - cap(0.9 * max(0, fall(j)), 66)
             first = 0 if loop else f(0, 0)
             put_(f'hod_tag_{i + 1}', 'r', [(f(j, t) if loop else (f(j, t) if 0 < j < n else 0), 0, 0) for j, t in enumerate(ts)], 2.0)
         # A beard goes where there's room for it.
