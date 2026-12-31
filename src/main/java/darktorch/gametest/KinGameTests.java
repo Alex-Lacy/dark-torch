@@ -1098,7 +1098,6 @@ final class KinGameTests {
     private static void honey(GameTestHelper helper) {
         floor(helper, 4);
         BlockPos nest = new BlockPos(-2, 2, 0), flower = new BlockPos(2, 1, 0);
-        helper.setBlock(nest, Blocks.BEE_NEST);
         helper.setBlock(flower.below(), Blocks.GRASS_BLOCK);
         helper.setBlock(flower, AbyssBlocks.MERCY_BLOSSOM.get());
         check(helper, net.minecraft.world.entity.animal.bee.Bee.attractsBees(helper.getBlockState(flower)) && net.minecraft.world.entity.animal.bee.Bee.attractsBees(AbyssBlocks.BLUE_LOTUS.get().defaultBlockState()), "bees should come to Chesed's flowers");
@@ -1108,9 +1107,10 @@ final class KinGameTests {
         it.setPersistenceRequired();
         boolean[] full = new boolean[1];
         helper.onEachTick(() -> {
-            // One that has been in the nest meanwhile, for the night or the rain, comes out as another bee.
-            var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(helper.absolutePos(new BlockPos(-4, 1, -4)), helper.absolutePos(new BlockPos(4, 5, 4)));
-            if (!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.bee.Bee.class, box, b -> b.hasNectar()).isEmpty()) full[0] = true;
+            if (full[0] || !it.isAlive() || !it.hasNectar()) return;
+            full[0] = true;
+            // Only now, or by night it goes in before it has drunk and stays there till morning.
+            helper.setBlock(nest, Blocks.BEE_NEST);
         });
         helper.succeedWhen(() -> {
             check(helper, full[0], "it never drank from the flower: " + helper.relativePos(it.blockPosition()) + it.getRemovalReason() + (helper.getLevel().isBrightOutside() ? " by day" : " by night") + (helper.getLevel().isRaining() ? ", in rain" : ""));
