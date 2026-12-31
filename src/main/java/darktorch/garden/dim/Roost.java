@@ -28,6 +28,8 @@ public final class Roost extends SavedData {
     private final Map<UUID, Household> households = new HashMap<>();
     final List<Nook> nooks = new ArrayList<>();
     private long made;
+    /** Households that couldn't be read, written back as they were. */
+    private final List<CompoundTag> unread = new ArrayList<>();
 
     // Not saved.
     private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<List<Nook>>> watched = new HashMap<>();
@@ -105,6 +107,7 @@ public final class Roost extends SavedData {
         CompoundTag t = new CompoundTag();
         ListTag homes = new ListTag();
         for (Household h : households.values()) homes.add(h.save());
+        for (CompoundTag u : unread) homes.add(u.copy());
         t.put("households", homes);
         ListTag places = new ListTag();
         for (Nook n : nooks) places.add(n.save());
@@ -117,11 +120,30 @@ public final class Roost extends SavedData {
         Roost r = new Roost();
         ListTag homes = t.getListOrEmpty("households");
         for (int i = 0; i < homes.size(); i++) {
-            Household h = Household.load(homes.getCompoundOrEmpty(i));
-            r.households.put(h.owner, h);
+            CompoundTag saved = homes.getCompoundOrEmpty(i);
+            if (saved.isEmpty()) continue;
+            Household h = null;
+            // One household that can't be read must not take the others with it: a record that throws is saved over, empty.
+            try {
+                h = Household.load(saved);
+            } catch (RuntimeException e) {
+                DarkTorchMod.LOGGER.warn("A household of Dims can't be read", e);
+            }
+            if (h != null) r.households.putIfAbsent(h.owner, h);
+            else r.unread.add(saved);
         }
         ListTag places = t.getListOrEmpty("nooks");
-        for (int i = 0; i < places.size(); i++) r.nooks.add(Nook.load(places.getCompoundOrEmpty(i)));
+        for (int i = 0; i < places.size(); i++) {
+            Nook n = null;
+            try {
+                n = Nook.load(places.getCompoundOrEmpty(i));
+            } catch (RuntimeException e) {
+                DarkTorchMod.LOGGER.warn("A nook can't be read", e);
+            }
+            // Touching its glass finds it again.
+            if (n != null) r.nooks.add(n);
+            else DarkTorchMod.LOGGER.warn("A nook is left out of the Dark Room's record; its Dims are safe in theirs");
+        }
         r.made = t.getLongOr("made", r.nooks.size());
         r.reindex();
         r.setDirty(false);

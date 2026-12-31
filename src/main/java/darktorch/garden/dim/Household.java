@@ -1,5 +1,6 @@
 package darktorch.garden.dim;
 
+import darktorch.DarkTorchMod;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -19,6 +20,8 @@ public final class Household {
     public final UUID owner;
     private final Map<Kind, Resident> residents = new EnumMap<>(Kind.class);
     private int arrivals;
+    /** Dims of kinds this version doesn't know, as they were saved: they are written back untouched, and return when it does. */
+    final List<CompoundTag> unknown = new ArrayList<>();
 
     /** Kept for Tag, visitors, trust and the page (sections 8, 11 and 12). */
     int tricks, wins, bestFlare;
@@ -102,6 +105,7 @@ public final class Household {
         t.putBoolean("page_seen", pageSeen);
         ListTag list = new ListTag();
         for (Resident r : all()) list.add(r.save());
+        for (CompoundTag u : unknown) list.add(u.copy());
         t.put("residents", list);
         ListTag friends = new ListTag();
         for (UUID id : trusted) friends.add(StringTag.valueOf(id.toString()));
@@ -112,8 +116,11 @@ public final class Household {
         return t;
     }
 
-    static Household load(CompoundTag t) {
-        Household h = new Household(UUID.fromString(t.getStringOr("owner", new UUID(0, 0).toString())));
+    /** Null if it can't be told whose it was. Anything else that is damaged is left out, and the rest kept. */
+    static @Nullable Household load(CompoundTag t) {
+        UUID owner = id(t.getStringOr("owner", ""));
+        if (owner == null) return null;
+        Household h = new Household(owner);
         h.arrivals = t.getIntOr("arrivals", 0);
         h.tricks = t.getIntOr("tricks", 0);
         h.wins = t.getIntOr("wins", 0);
@@ -121,13 +128,35 @@ public final class Household {
         h.pageSeen = t.getBooleanOr("page_seen", false);
         ListTag list = t.getListOrEmpty("residents");
         for (int i = 0; i < list.size(); i++) {
-            Resident r = Resident.load(list.getCompoundOrEmpty(i));
-            if (r != null) h.residents.put(r.kind, r);
+            CompoundTag saved = list.getCompoundOrEmpty(i);
+            if (saved.isEmpty()) continue;
+            Resident r = Resident.load(saved);
+            if (r != null) h.residents.putIfAbsent(r.kind, r);
+            else {
+                DarkTorchMod.LOGGER.warn("A Dim of {}'s is of a kind this version doesn't know, {}; its data is kept", owner, saved.getStringOr("kind", "?"));
+                h.unknown.add(saved);
+            }
         }
         ListTag friends = t.getListOrEmpty("trusted");
-        for (int i = 0; i < friends.size(); i++) h.trusted.add(UUID.fromString(friends.getStringOr(i, "")));
+        for (int i = 0; i < friends.size(); i++) {
+            UUID friend = id(friends.getStringOr(i, ""));
+            if (friend != null) h.trusted.add(friend);
+        }
         CompoundTag known = t.getCompoundOrEmpty("visitors");
-        for (String id : known.keySet()) h.visitors.put(UUID.fromString(id), known.getIntOr(id, 0));
+        for (String id : known.keySet()) {
+            UUID visitor = id(id);
+            if (visitor != null) h.visitors.put(visitor, known.getIntOr(id, 0));
+        }
         return h;
+    }
+
+    /** A player's id as it was saved, or null (and a line in the log) if it isn't one. */
+    static @Nullable UUID id(String s) {
+        try {
+            return UUID.fromString(s);
+        } catch (IllegalArgumentException e) {
+            DarkTorchMod.LOGGER.warn("The Dark Room's record has \"{}\" where a player's id should be; it is left out", s);
+            return null;
+        }
     }
 }

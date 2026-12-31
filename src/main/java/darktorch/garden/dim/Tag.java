@@ -36,7 +36,7 @@ public final class Tag {
     /** Taps on its pane within this many ticks of each other are a double tap. */
     private static final int DOUBLE_TAP = 10;
     /** It invites after this long with somebody near and nothing done, waits this long for a tap, and doesn't ask again for this long. */
-    static final int IDLE_TICKS = 120, INVITE_TICKS = 100, ASK_AGAIN = 1200;
+    static final int IDLE_TICKS = 120, INVITE_TICKS = 100, ASK_AGAIN = 1200, ASK_FOR_PAGE = 500;
     private static final double INVITE_REACH = 4;
     /** The player has gone when they are this far from the nook. */
     private static final double GONE = 16;
@@ -186,6 +186,8 @@ public final class Tag {
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
         if (!Nooks.mayFlare(level, near.getUUID())) {
+            // Somebody new may not know what it wants the first time.
+            n.askAgain = now + ASK_FOR_PAGE;
             Nooks.asksForPage(level, n);
             return;
         }

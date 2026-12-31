@@ -272,6 +272,13 @@ public final class Hands {
                 if (p.isShiftKeyDown() && !in.isAir()) {
                     if (mine && Claims.mayTake(level, cell, p.getUUID())) takeOut(p, level, cell, in);
                     else ring(level, shape, touched, hit, 0);
+                } else if (n != null && now < n.asking && !Nooks.mayFlare(level, p.getUUID())) {
+                    // It is holding a page up to them: any pane opens it.
+                    ring(level, shape, touched, hit, 0);
+                    n.asking = 0;
+                    Resident yours = roost.household(n.owner).yours();
+                    if (yours != null && yours.nook == n && yours.body() != null) yours.body.act(Dim.IDLE, 0);
+                    PageNet.open(p);
                 } else tap(p, level, n, shape, touched, cell, hit);
             }
             case THING -> {

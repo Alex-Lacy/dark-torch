@@ -539,7 +539,8 @@ public final class Nooks {
         if (n.show != null) return;
         if (n.touched == 0) n.touched = now;
         Tag.invite(level, n, h, near);
-        if (quiet) return;
+        // It may just have begun something.
+        if (quiet || now < n.quietUntil) return;
         for (Resident r : here) {
             if (r.at.equals(r.home) || now < r.awayUntil) continue;
             Resident there = isAt(h, n, r.home);
@@ -604,18 +605,25 @@ public final class Nooks {
      */
     static final boolean PAGE_FIRST = true;
 
+    /** How long your Dim holds its page up, in ticks. */
+    static final int ASKING = 200;
+
     /** Whether flares may play for a player. */
     static boolean mayFlare(ServerLevel level, UUID player) {
         return !PAGE_FIRST || Roost.of(level.getServer()).household(player).pageSeen;
     }
 
-    /** Instead of any flare, for a player who hasn't seen the page: your Dim holds a small page up to the glass. */
+    /** Instead of any flare, for a player who hasn't seen the page: your Dim holds a small page up to the glass, and until it puts it down a tap on any pane opens the real one. */
     static void asksForPage(ServerLevel level, Nook n) {
         Resident r = Roost.of(level.getServer()).household(n.owner).yours();
         if (n.held || r == null || r.nook != n || r.body() == null || r.body.is(Dim.OUTLINE)) return;
         r.body.lookAtPlayer();
-        r.body.act(Dim.SHOW_PAGE, 0);
-        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 60);
+        r.body.act(Dim.HOLD_PAGE, 0);
+        n.asking = level.getGameTime() + ASKING;
+        n.quietUntil = Math.max(n.quietUntil, n.asking);
+        later(level, ASKING, () -> {
+            if (r.body() != null && r.body.act() == Dim.HOLD_PAGE && level.getGameTime() >= n.asking) r.body.act(Dim.IDLE, 0);
+        });
     }
 
     /** The page calls this once a player has seen the sliders. */

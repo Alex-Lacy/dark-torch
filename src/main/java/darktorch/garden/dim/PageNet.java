@@ -46,13 +46,33 @@ public final class PageNet {
         }
     }
 
+    /** Tells a client as it joins whether its player has seen the page, so that nothing flashes for them before (see DimPage.flash). */
+    public record Known(boolean seen) implements CustomPacketPayload {
+        static final Type<Known> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page_known"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Known> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Known::seen, Known::new);
+
+        @Override
+        public Type<Known> type() {
+            return TYPE;
+        }
+    }
+
     /** Set by the client. */
     public static Consumer<Open> page = o -> {};
+    /** On a client: whether its player has seen the page in this world. */
+    public static volatile boolean seen;
+
+    @SubscribeEvent
+    static void joins(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(Known.TYPE))
+            PacketDistributor.sendToPlayer(p, new Known(Roost.of(p.level().getServer()).household(p.getUUID()).pageSeen));
+    }
 
     @SubscribeEvent
     static void payloads(RegisterPayloadHandlersEvent event) {
         var net = event.registrar("1");
         net.playToClient(Open.TYPE, Open.CODEC, (m, c) -> page.accept(m));
+        net.playToClient(Known.TYPE, Known.CODEC, (m, c) -> seen = m.seen());
         net.playToServer(Seen.TYPE, Seen.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Nooks.sawPage(p.level(), p.getUUID());
         });

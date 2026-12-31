@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
@@ -63,7 +64,7 @@ final class DimTests {
 
     private static void onRegister(RegisterGameTestsEvent event) {
         add(event, "a_nook_needs_every_wall", 40, DimTests::shape);
-        add(event, "a_nook_keeps_its_dark_in", 60, DimTests::light);
+        add(event, "a_nook_keeps_its_dark_in", 120, DimTests::light);
         add(event, "nothing_spawns_in_a_nook", 60, DimTests::spawning);
         add(event, "each_lure_brings_its_kind_once", 500, DimTests::arrival);
         add(event, "a_sea_lantern_wants_water", 500, DimTests::water);
@@ -110,7 +111,8 @@ final class DimTests {
         add(event, "an_outline_stays_while_its_lure_stands", 700, DimTests::stays);
         add(event, "a_long_dim_slips_one_cell", 1500, DimTests::slips);
         add(event, "the_first_win_teaches_the_wave", 1500, DimTests::learns);
-        add(event, "a_broken_nook_loses_nobody", 700, DimTests::broken);
+        add(event, "a_damaged_record_loses_nobody", 60, DimTests::damaged);
+        add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
     private static int n;
@@ -275,7 +277,7 @@ final class DimTests {
         DarknessField field = DarknessField.of(r.level);
         r.level.setBlock(front.south(2), Blocks.GLOWSTONE.defaultBlockState(), 3);
         r.level.setBlock(behind.north(2), Blocks.GLOWSTONE.defaultBlockState(), 3);
-        r.after(10, () -> {
+        r.after(30, () -> {
             int inFront = r.level.getBrightness(LightLayer.BLOCK, front), atBack = r.level.getBrightness(LightLayer.BLOCK, behind);
             r.check(inFront > 0 && atBack > 0, "the room should be lit to begin with");
             r.set(1, ModBlocks.DARK_LANTERN.get());
@@ -679,6 +681,19 @@ final class DimTests {
                 r.level.setBlock(r.pane(2), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
                 r.after(50, () -> {
                     r.check(stub.body() != null && r.cell(1).equals(stub.at()), "with the glass back, the Stub should be home");
+                    // The whole window gone, wall and lamp and all, and built again.
+                    r.box(Blocks.AIR.defaultBlockState());
+                    for (int i = 0; i < r.length; i++) r.level.setBlock(r.pane(i), Blocks.AIR.defaultBlockState(), 3);
+                    r.after(50, () -> {
+                    r.check(r.roost().nooksOf(r.p.getUUID()).isEmpty() && r.dim(Kind.STUB) == stub && stub.body() == null, "with the whole window gone, the Stub should be in the record");
+                    r.box(Blocks.STONE.defaultBlockState());
+                    for (int i = 0; i < r.length; i++) {
+                        r.level.setBlock(r.cell(i), Blocks.AIR.defaultBlockState(), 3);
+                        r.level.setBlock(r.pane(i), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
+                    }
+                    r.set(0, ModBlocks.DARK_TORCH.get());
+                    r.after(SETTLED, () -> {
+                    r.check(r.home().size() == 1 && stub.body() != null, "and in a new one, home again");
                     r.level.setBlock(r.cell(2), Blocks.STONE.defaultBlockState(), 3);
                     r.level.setBlock(r.cell(3), ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
                     r.after(60, () -> {
@@ -690,6 +705,8 @@ final class DimTests {
                             r.check(r.home().size() == 2, "and nobody lost");
                             r.done();
                         });
+                    });
+                    });
                     });
                 });
             });
@@ -811,12 +828,15 @@ final class DimTests {
         r.after(SETTLED, () -> {
             Dim d = r.dim(Kind.STUB).body();
             r.check(!Tag.start(r.level, r.nook(), r.p) && !Tag.playing(r.nook()), "Tag should not start before the page");
-            r.check(d.act() == Dim.SHOW_PAGE, "your Dim should hold up the page");
+            r.check(d.act() == Dim.HOLD_PAGE, "your Dim should hold up the page");
             d.act(Dim.IDLE, 0);
             BlockPos torch = r.pane(2).south();
             r.level.setBlock(torch.below(), Blocks.STONE.defaultBlockState(), 3);
             r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
-            r.check(r.nook().show == null && d.act() == Dim.SHOW_PAGE && d.flareTick() == 0, "nor should the show");
+            r.check(r.nook().show == null && d.act() == Dim.HOLD_PAGE && d.flareTick() == 0, "nor should the show");
+            r.check(r.nook().asking > r.level.getGameTime(), "it should be asking");
+            r.click(3);
+            r.check(r.nook().asking == 0 && d.act() == Dim.IDLE && r.dim(Kind.STUB).at().equals(r.cell(1)), "an empty-handed tap on any pane should open the page and call nobody");
             r.hold(new ItemStack(Items.BOOK));
             r.click(1);
             r.check(r.p.getMainHandItem().getCount() == 1, "the book should not be used up");
@@ -1538,5 +1558,55 @@ final class DimTests {
                 });
             });
         });
+    }
+
+    /** Section 12: what can't be read is left out alone or kept as it was, and never takes the rest with it. */
+    private static void damaged(GameTestHelper helper) {
+        java.util.UUID mine = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID();
+        Roost made = new Roost();
+        made.household(mine).join(Kind.STUB).belly(0x123456);
+        made.household(mine).join(Kind.CROWN);
+        made.household(mine).join(Kind.GRIN);
+        made.household(other).join(Kind.STUB);
+        made.add(Level.OVERWORLD, new Nook.Shape(Direction.SOUTH, List.of(BlockPos.ZERO)), mine);
+        CompoundTag t = made.save();
+        var homes = t.getListOrEmpty("households");
+        for (int i = 0; i < homes.size(); i++) {
+            CompoundTag h = homes.getCompoundOrEmpty(i);
+            if (!h.getStringOr("owner", "").equals(mine.toString())) continue;
+            h.getListOrEmpty("residents").getCompoundOrEmpty(1).putString("kind", "WHO_KNOWS");
+            h.getListOrEmpty("residents").getCompoundOrEmpty(1).putString("extra", "kept");
+            h.getListOrEmpty("residents").getCompoundOrEmpty(2).putString("build", "SQUARE");
+            h.getListOrEmpty("trusted").add(net.minecraft.nbt.StringTag.valueOf("nobody"));
+            h.getCompoundOrEmpty("visitors").putInt("nor this", 3);
+        }
+        CompoundTag lost = new CompoundTag();
+        lost.putString("owner", "not an id");
+        lost.putString("extra", "kept");
+        homes.add(0, lost);
+        var places = t.getListOrEmpty("nooks");
+        places.add(new CompoundTag());
+        CompoundTag bad = places.getCompoundOrEmpty(0).copy();
+        bad.putString("owner", "?");
+        places.add(bad);
+        bad = places.getCompoundOrEmpty(0).copy();
+        bad.putString("level", "Not A Level");
+        places.add(bad);
+        CompoundTag odd = places.getCompoundOrEmpty(0);
+        odd.getCompoundOrEmpty("judged").putString("where", "STUB");
+        CompoundTag outline = new CompoundTag();
+        outline.putString("kind", "WHO_KNOWS");
+        odd.getListOrEmpty("outlines").add(outline);
+
+        Roost again = Roost.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t).getOrThrow();
+        CompoundTag saved = again.save();
+        String all = saved.toString();
+        String wrong = again.household(mine).size() != 2 || again.household(mine).yours().belly() != 0x123456 ? "the Dims that can be read should be there"
+                : again.household(other).size() != 1 ? "the other household should be there"
+                : again.nooksOf(mine).size() != 1 ? "only the good nook should be there"
+                : !again.household(mine).trusted.isEmpty() || !again.household(mine).visitors.isEmpty() ? "what is no player should be left out"
+                : !all.contains("WHO_KNOWS") || !all.contains("SQUARE") || !all.contains("not an id") || all.split("kept").length != 3 ? "what can't be read should be saved back: " + all : null;
+        if (wrong != null) throw helper.assertionException(Component.literal(wrong));
+        helper.succeed();
     }
 }

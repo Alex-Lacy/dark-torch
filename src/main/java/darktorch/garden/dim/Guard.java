@@ -28,6 +28,8 @@ final class Guard {
 
     /** Further than an Enderman can take a block from, in blocks from the glass. */
     private static final double ENDERMAN_REACH = 7;
+    /** Further than a piston moves a block of a nook: twelve pushed, and one for the wall. */
+    private static final int PISTON_REACH = 14;
 
     /** The live nooks a block is part of: a pane, a wall, or a thing in a cell. */
     private static List<Nook> holding(ServerLevel level, BlockPos pos) {
@@ -71,11 +73,22 @@ final class Guard {
 
     @SubscribeEvent
     static void onPiston(PistonEvent.Pre event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || Roost.of(level.getServer()).nooks.isEmpty()) return;
+        if (!(event.getLevel() instanceof ServerLevel level) || Roost.of(level.getServer()).nooks.isEmpty() || !near(level, event.getPos())) return;
         var moves = event.getStructureHelper();
         if (moves == null || !moves.resolve()) return;
         for (BlockPos p : moves.getToPush()) if (kept(level, p)) event.setCanceled(true);
         for (BlockPos p : moves.getToDestroy()) if (kept(level, p)) event.setCanceled(true);
+    }
+
+    /** Whether a piston could reach a live nook's blocks at all; only then is it worth working out what it moves, as the game will anyway. */
+    private static boolean near(ServerLevel level, BlockPos piston) {
+        for (Nook n : Roost.of(level.getServer()).nooks) {
+            if (n.level != level.dimension() || !n.live()) continue;
+            BlockPos a = n.cells().getFirst(), b = n.cells().getLast();
+            if (piston.getX() >= a.getX() - PISTON_REACH && piston.getX() <= b.getX() + PISTON_REACH && piston.getZ() >= a.getZ() - PISTON_REACH
+                    && piston.getZ() <= b.getZ() + PISTON_REACH && Math.abs(piston.getY() - a.getY()) <= PISTON_REACH) return true;
+        }
+        return false;
     }
 
     /** An Enderman takes a block without a word about which, so near a live nook it takes none. */

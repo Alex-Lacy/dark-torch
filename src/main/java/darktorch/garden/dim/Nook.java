@@ -1,5 +1,6 @@
 package darktorch.garden.dim;
 
+import darktorch.DarkTorchMod;
 import darktorch.block.Absorption;
 import darktorch.block.DarkSource;
 import darktorch.block.SingularityBlock;
@@ -115,6 +116,8 @@ public final class Nook {
     @Nullable BlockPos nextTap;
     /** Tag (section 8.2): the round being played, when an invitation ends, when it may ask again, and what was last tapped. */
     @Nullable Tag round;
+    /** Until when your Dim holds up its page. */
+    long asking;
     long invited, askAgain, touched, tappedAt = Long.MIN_VALUE / 2, giftUntil;
     int taps;
     /** Who won the build gift that is open until {@code giftUntil}. */
@@ -284,28 +287,36 @@ public final class Nook {
         return t;
     }
 
-    static Nook load(CompoundTag t) {
-        Nook n = new Nook(ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getStringOr("level", "minecraft:overworld"))),
-                UUID.fromString(t.getStringOr("owner", new UUID(0, 0).toString())), t.getLongOr("number", 0));
+    /** Null if it can't be read. An outline or a lure that can't is left out alone. */
+    static @Nullable Nook load(CompoundTag t) {
+        Identifier where = Identifier.tryParse(t.getStringOr("level", ""));
+        UUID owner = Household.id(t.getStringOr("owner", ""));
         List<BlockPos> cells = new ArrayList<>();
         for (long c : t.getLongArray("cells").orElse(new long[0])) cells.add(BlockPos.of(c));
+        if (where == null || owner == null || cells.isEmpty()) return null;
+        Nook n = new Nook(ResourceKey.create(Registries.DIMENSION, where), owner, t.getLongOr("number", 0));
         n.shape = new Shape(Direction.from2DDataValue(t.getIntOr("front", 0)), List.copyOf(cells));
         CompoundTag known = t.getCompoundOrEmpty("judged");
         for (String at : known.keySet()) {
-            for (Kind k : Kind.values()) if (k.name().equals(known.getStringOr(at, ""))) n.judged.put(BlockPos.of(Long.parseLong(at)), k);
+            try {
+                n.judged.put(BlockPos.of(Long.parseLong(at)), Kind.valueOf(known.getStringOr(at, "")));
+            } catch (IllegalArgumentException e) {
+                // It is only judged once more.
+                DarkTorchMod.LOGGER.warn("A nook's lure can't be read: {} at {}", known.getStringOr(at, ""), at);
+            }
         }
         n.outlined = t.getIntOr("outlined", 0);
         ListTag list = t.getListOrEmpty("outlines");
         for (int i = 0; i < list.size(); i++) {
             CompoundTag o = list.getCompoundOrEmpty(i);
-            Kind kind;
             try {
-                kind = Kind.valueOf(o.getStringOr("kind", ""));
+                Kind kind = Kind.valueOf(o.getStringOr("kind", ""));
+                n.outlines.add(new Outline(kind, BlockPos.of(o.getLongOr("lure", 0)), o.contains("mate") ? BlockPos.of(o.getLongOr("mate", 0)) : null,
+                        o.contains("cell") ? BlockPos.of(o.getLongOr("cell", 0)) : null, o.getIntOr("tuft", kind.tuft), o.getIntOr("order", i)));
             } catch (IllegalArgumentException e) {
-                continue;
+                DarkTorchMod.LOGGER.warn("An outline is of a kind this version doesn't know, {}; its lure will be judged again", o.getStringOr("kind", "?"));
+                n.judged.remove(BlockPos.of(o.getLongOr("lure", 0)));
             }
-            n.outlines.add(new Outline(kind, BlockPos.of(o.getLongOr("lure", 0)), o.contains("mate") ? BlockPos.of(o.getLongOr("mate", 0)) : null,
-                    o.contains("cell") ? BlockPos.of(o.getLongOr("cell", 0)) : null, o.getIntOr("tuft", kind.tuft), o.getIntOr("order", i)));
         }
         return n;
     }

@@ -81,7 +81,7 @@ final class DimCommands {
                 .then(staging("show").executes(c -> run(c, (p, l, r, h) -> {
                     Nook n = nearest(l, r, p);
                     if (!Nooks.mayFlare(l, p.getUUID())) return "Open the page once first: /darktorch garden_dim page";
-                    return n != null && Show.begin(l, r, n, p.blockPosition()) ? "The show has begun." : "No live nook of yours with anyone in it here.";
+                    return n != null && Show.begin(l, r, n, p.blockPosition()) ? "The show has begun." : "No live window of yours with anyone in it here.";
                 })))));
     }
 
@@ -149,6 +149,6 @@ final class DimCommands {
         }
         Nooks.seat(level, roost, h);
         if (r.nook != null && r.nook == n && r.body() == null && Nooks.watched(level, n)) Nooks.opensEyes(level, Nooks.show(level, r), Arrivals.EYES_TICKS);
-        return k.name() + (r.nook == null ? " is in the record; no nook of yours has room." : " lives with you now.");
+        return k.name() + (r.nook == null ? " is in the record; no window of yours has room." : " lives with you now.");
     }
 }

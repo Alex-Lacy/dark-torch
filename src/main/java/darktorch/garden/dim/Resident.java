@@ -1,5 +1,6 @@
 package darktorch.garden.dim;
 
+import darktorch.DarkTorchMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import org.jspecify.annotations.Nullable;
@@ -17,6 +18,8 @@ public final class Resident {
     public final Kind kind;
     /** The build it took from your Dim when it filled in. Your own Dim's follows its lean instead. */
     Build build = Build.PLAIN;
+    /** A build this version doesn't know, kept as it was saved; it looks plain meanwhile. */
+    @Nullable String oldBuild;
     int belly, tuft, pattern;
     /** Which arrival it was in its household, from 1. */
     int arrival;
@@ -84,7 +87,7 @@ public final class Resident {
     CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putString("kind", kind.name());
-        t.putString("build", build.name());
+        t.putString("build", oldBuild != null && build == Build.PLAIN ? oldBuild : build.name());
         t.putInt("belly", belly);
         t.putInt("tuft", tuft);
         t.putInt("pattern", pattern);
@@ -96,11 +99,17 @@ public final class Resident {
         return t;
     }
 
-    /** Null for a kind this version doesn't know. */
+    /** Null for a kind this version doesn't know, whose data the household keeps as it is. */
     static @Nullable Resident load(CompoundTag t) {
         try {
             Resident r = new Resident(Kind.valueOf(t.getStringOr("kind", "")));
-            r.build = Build.valueOf(t.getStringOr("build", Build.PLAIN.name()));
+            String build = t.getStringOr("build", Build.PLAIN.name());
+            try {
+                r.build = Build.valueOf(build);
+            } catch (IllegalArgumentException e) {
+                DarkTorchMod.LOGGER.warn("A Dim ({}) has a build this version doesn't know, {}; it looks plain, and keeps it", r.kind, build);
+                r.oldBuild = build;
+            }
             r.belly = t.getIntOr("belly", r.kind.tuft);
             r.tuft = t.getIntOr("tuft", r.kind.tuft);
             r.pattern = t.getIntOr("pattern", 0);

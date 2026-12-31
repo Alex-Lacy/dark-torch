@@ -72,9 +72,9 @@ public final class DimPage extends Screen {
         return v >= 0 && v <= 1 ? v : 1;
     }
 
-    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. */
+    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. None until they have had these sliders before them. */
     public static float flash() {
-        return flash;
+        return PageNet.seen ? flash : 0;
     }
 
     /** How loud the Dims are for this player, from 0 to 1. */
@@ -137,6 +137,7 @@ public final class DimPage extends Screen {
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left + half + 6, height - 28, half, 20).build());
         write();
         // The sliders are on the screen now, which is all the server needs to know.
+        PageNet.seen = true;
         ClientPacketDistributor.sendToServer(new PageNet.Seen());
     }
 
