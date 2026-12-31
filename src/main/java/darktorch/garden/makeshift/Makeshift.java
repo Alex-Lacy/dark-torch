@@ -126,7 +126,7 @@ public final class Makeshift extends PathfinderMob {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (BLOCKS[FEET].equals(key)) walk = null;
+        if (BLOCKS[FEET].equals(key) || STILTS.equals(key)) walk = null;
     }
 
     // ---- What it is made of ----
@@ -147,9 +147,9 @@ public final class Makeshift extends PathfinderMob {
         return b == null ? Family.STONE : Family.of(b);
     }
 
-    /** How it walks, by its feet. */
+    /** How it walks: by its feet, unless it is up on stilts. */
     public Walk walk() {
-        if (walk == null) walk = Walks.of(family(FEET));
+        if (walk == null) walk = stilts() ? Walks.stilts() : Walks.of(family(FEET));
         return walk;
     }
 
@@ -213,7 +213,10 @@ public final class Makeshift extends PathfinderMob {
     }
 
     public void stilts(boolean on) {
+        if (on == stilts()) return;
+        walk().halt(this);
         entityData.set(STILTS, on);
+        walk().begin(this);
     }
 
     public boolean star() {
@@ -273,10 +276,10 @@ public final class Makeshift extends PathfinderMob {
         }
     }
 
-    /** While it plans a way, it says how high it can get. Walking, it steps up no more than half a block. */
+    /** While it plans a way, it says how high it can get. Walking, it steps up no more than half a block, unless it is on stilts. */
     @Override
     public float maxUpStep() {
-        return planning ? Math.max(1, walk().climbs) : 0.6f;
+        return planning ? Math.max(1, walk().climbs) : stilts() ? walk().climbs : 0.6f;
     }
 
     @Override
@@ -373,6 +376,12 @@ public final class Makeshift extends PathfinderMob {
     @Override
     public boolean dampensVibrations() {
         return true;
+    }
+
+    /** Nor does it wake a sculk sensor or light redstone ore by standing on it. */
+    @Override
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 
     @Override
