@@ -67,7 +67,10 @@ public final class NestBoxBlock extends LoftBlock {
         if (!player.getMainHandItem().isEmpty() || !mine && !low) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         Lofts lofts = Lofts.of(p.level().getServer());
-        if (!low) lofts.useBox(p, pos);
+        // The wood itself does nothing for an empty back.
+        if (!low) {
+            if (lofts.loft(p.getUUID()).carried(Stage.EGG) != null || atEgg(state, pos, player, hit)) lofts.useBox(p, pos);
+        }
         // Anywhere but at an egg, it's the page, and anybody may read it.
         else if (!mine || !atEgg(state, pos, player, hit) || !lofts.turn(p, pos)) FledgePage.open(p, level.getBlockEntity(pos) instanceof Owned o ? o.owner() : null);
         return InteractionResult.SUCCESS;

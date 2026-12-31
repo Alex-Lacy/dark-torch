@@ -3,8 +3,6 @@ package darktorch.garden.fledge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -56,12 +54,16 @@ public final class PerchBlock extends LoftBlock {
             if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
             Lofts lofts = Lofts.of(p.level().getServer());
             Bird up = Lofts.longestUp(lofts.loft(p.getUUID()));
-            return up != null && lofts.callDown(p, up.id) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            // Not from one with a bird on it.
+            Vec3 tip = tip(pos, state);
+            if (up == null || Lofts.bodies(p.getUUID()).stream().anyMatch(b -> b.position().distanceTo(tip) < 0.3)) return InteractionResult.PASS;
+            lofts.callDown(p, up.id, pos);
+            return InteractionResult.SUCCESS;
         }
         if (!player.getMainHandItem().isEmpty() || !owns(level, pos, player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) {
             level.setBlock(pos, state.setValue(ARM, state.getValue(ARM).getClockWise()), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5f, 0.6f);
+            Sounds.creak(level, Vec3.atCenterOf(pos));
             Lofts.of(p.level().getServer()).reconcile(p);
         }
         return InteractionResult.SUCCESS;

@@ -38,6 +38,7 @@ final class FledgeCommand {
                 .then(Commands.literal("stray").executes(FledgeCommand::stray))
                 .then(Commands.literal("release").executes(FledgeCommand::release))
                 .then(Commands.literal("play").executes(FledgeCommand::play))
+                .then(Commands.literal("approach").then(one("manoeuvre", Manoeuvre.values()).executes(FledgeCommand::approach)))
                 .then(Commands.literal("round").executes(FledgeCommand::round))
                 .then(Commands.literal("flock").then(Commands.argument("n", IntegerArgumentType.integer(0, 500)).executes(FledgeCommand::flock)))
                 .then(Commands.literal("hop").executes(FledgeCommand::hop))
@@ -231,7 +232,7 @@ final class FledgeCommand {
 
     /** The nearest of somebody's birds that is at rest, or null. */
     private static @Nullable FledgeBird nearest(ServerPlayer p, Stage stage) {
-        return Lofts.bodies(p.getUUID()).stream().filter(b -> b.level() == p.level() && b.stage() == stage && b.idle()).min(Comparator.comparingDouble(b -> b.distanceToSqr(p))).orElse(null);
+        return Lofts.bodies(p.getUUID()).stream().filter(b -> b.level() == p.level() && b.stage() == stage && b.free()).min(Comparator.comparingDouble(b -> b.distanceToSqr(p))).orElse(null);
     }
 
     /** The nearest flier comes straight to the fist, with no round first. */
@@ -239,6 +240,16 @@ final class FledgeCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         FledgeBird body = nearest(p, Stage.FLIER);
         if (body == null || !Play.start(p, body, 0)) return fail(c, "nobody");
+        say(c, "play");
+        return 1;
+    }
+
+    /** The nearest flier comes straight to the fist this way, whatever it knows, and does so until it's caught twice or left alone. */
+    private static int approach(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Manoeuvre m = read(c, "manoeuvre", Manoeuvre.values());
+        FledgeBird body = nearest(p, Stage.FLIER);
+        if (body == null || !Play.start(p, body, 0, m)) return fail(c, "nobody");
         say(c, "play");
         return 1;
     }

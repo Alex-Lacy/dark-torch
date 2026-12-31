@@ -157,6 +157,20 @@ final class BirdArt {
             show("leg_right", !s.basket);
         }
 
+        /** Quick nibbles with little stops between them: at the feathers of whoever it looks at, or else at its own, one side and then the other. */
+        void preens(float t, float much, BirdState s) {
+            float in = ramp(t, 0, 7) * much;
+            float nibble = Mth.sin(t * 1.5f) * (Mth.sin(t * 0.16f) > -0.4f ? 0.13f : 0);
+            if (s.looks > 0.05f) {
+                head.xRot += (0.35f + nibble) * in;
+                head.zRot += Mth.sin(t * 0.09f) * 0.35f * in;
+                return;
+            }
+            float side = Mth.clamp(Mth.sin(t * 0.075f) * 3, -1, 1);
+            head.yRot += side * 1.75f * in;
+            head.xRot += (0.55f + nibble) * in;
+        }
+
         /** What no movement does itself. */
         void after(BirdState s, boolean crowned) {
             if (crowned && s.look.crown() == BirdLook.Head.SHARD) head.zRot += COCKED;
@@ -168,7 +182,10 @@ final class BirdArt {
     private static final class Flier extends FledgeFlierModel {
         /** A wingbeat pair is this much of FLAP; the rest of it is a glide. TAKE_OFF ends flying. */
         static final float BEATS = 18, ROUND = 38, UP = 30;
+        /** How fast it goes over in a tumble (radians a tick). */
+        private static final float ROLLS = 0.42f;
         private static final float LOOK_UP = -45 * Mth.DEG_TO_RAD;
+        private static final float SHAKES = 0.75f;
         /** In the basket its body is this much of its length, or it would come out through the back. */
         private static final float SHORT = 0.65f;
         private final Parts parts;
@@ -219,6 +236,11 @@ final class BirdArt {
                 idle.at(s.clock, (1 - leans) * (1 - ducks));
                 leanOut.at(s.clock, leans);
                 if (s.duck > 0) duck.at(s.duck, 1);
+                if (s.shakes > 0) {
+                    // No, not on that; and it shuffles its feet.
+                    parts.head.yRot += Mth.sin(s.clock * 1.1f) * SHAKES * s.shakes;
+                    parts.named.apply("bird").zRot += Mth.sin(s.clock * 0.55f) * 0.14f * s.shakes;
+                }
             } else {
                 play(s.before, s.beforeInto, 1 - s.much, s);
                 play(s.does, s.into, s.much, s);
@@ -232,7 +254,22 @@ final class BirdArt {
             switch (does) {
                 case SIT, ON_FIST, HATCH, GLARE, COPY_TOPPLE, DANGLE -> idle.at(s.clock, much);
                 case SLEEP -> sleep.at(s.clock, much);
-                case FLY_IN -> fly(much, s);
+                case FLY_IN, BOARD, LEAVE -> fly(much, s);
+                case SAIL -> glide.at(s.clock, much);
+                // Hard beats, held up in one place.
+                case HOVER -> flap.at(s.clock % BEATS, much);
+                // Wings loose, and all of it going over and over.
+                case TUMBLE -> {
+                    glide.at(s.clock, much * 0.6f);
+                    flap.at(t * 0.7f % BEATS, much * 0.4f);
+                    ModelPart bird = parts.named.apply("bird");
+                    bird.zRot += t * ROLLS * much;
+                    bird.xRot += Mth.sin(t * 0.35f) * 0.7f * much;
+                }
+                case PREEN -> {
+                    idle.at(s.clock, much);
+                    parts.preens(t, much, s);
+                }
                 case CLIMB, ROUND -> {
                     if (!s.launched) fly(much, s);
                     else if (t < UP) takeOff.at(t, much);
@@ -329,6 +366,10 @@ final class BirdArt {
                     parts.named.apply("bird").zRot += Mth.sin(t * 0.7f) * 0.35f * much;
                 }
                 case GLARE -> glare.once(t, much, idle, s.clock);
+                case PREEN -> {
+                    idle.at(s.clock, much);
+                    parts.preens(t, much, s);
+                }
                 default -> {
                     float slips = s.look.crown() == BirdLook.Head.CROOKED ? s.clock % SLIPS : SLIPS;
                     float slipping = ramp(slips, 0, 3) * (1 - ramp(slips, slip.ticks - 3, slip.ticks));
@@ -354,9 +395,12 @@ final class BirdArt {
         }
     }
 
+    /** It keeps the end of the joke with its crown for this long (ticks), for whoever was slow to look. */
+    private static final float HELD = 22;
+
     /** The tick of its hatching at which a chick has done with its crown. */
     static float hatched(BirdLook look) {
-        return Does.CROWN_COMES + switch (look.crown()) {
+        return Does.CROWN_COMES + HELD + switch (look.crown()) {
             case BARE -> 16;
             case HALO -> 20;
             case CAP -> 32;

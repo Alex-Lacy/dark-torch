@@ -40,6 +40,14 @@ public record Fist(boolean up, @Nullable Marks bird, boolean stray, boolean chic
         return of(p, p.getXRot());
     }
 
+    /** Where a flier's feet are in the basket on somebody's back: up, behind them, and to their left (blocks). */
+    private static final double BASKET_UP = 1.15, BASKET_BEHIND = 0.5, BASKET_LEFT = 0.32;
+
+    static Vec3 basket(Player p) {
+        Vec3 ahead = Vec3.directionFromRotation(0, p.yBodyRot);
+        return p.position().add(0, p.isCrouching() ? BASKET_UP - 0.2 : BASKET_UP, 0).add(ahead.scale(-BASKET_BEHIND)).add(new Vec3(ahead.z, 0, -ahead.x).scale(BASKET_LEFT));
+    }
+
     /** The same, if they looked up or down by this much. */
     static Vec3 of(Player p, float pitch) {
         Vec3 look = Vec3.directionFromRotation(pitch, p.getYRot());

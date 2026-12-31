@@ -42,7 +42,7 @@ final class FledgeTests {
     /** How far off a bird is let go, well out of its owner's sight of home; and how much of the world round home and round there is kept running. */
     static final int AWAY = 200, ROUND_HOME = 48, ROUND_AWAY = 16;
     /** Long enough for a climb, a flight in, and the seconds they wait for. */
-    private static final int LONG = 700;
+    private static final int LONG = 1400;
 
     private static int n;
 
@@ -223,10 +223,18 @@ final class FledgeTests {
             return at;
         }
 
+        private static final int FLOOR = 6;
+
         /** A home with a nest box, no stray, and no bird but those a test adds. */
         BlockPos box() {
             loft().home = null;
             loft().birds.clear();
+            // Something to stand on.
+            for (BlockPos at : BlockPos.betweenClosed(home.offset(-FLOOR, -1, -FLOOR), home.offset(FLOOR, -1, FLOOR))) {
+                if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) continue;
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                placed.add(at.immutable());
+            }
             place(Fledge.NEST_BOX.get(), home);
             loft().strayIn = -1;
             return home;

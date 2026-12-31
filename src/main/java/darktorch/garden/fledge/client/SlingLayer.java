@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -32,8 +33,10 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     // On the body part, in blocks: how far up the model's own ground is from the harness; how much further out it goes over something else;
     // and where the flier's feet are, on the wearer's left and under the rim. It is drawn smaller, as the egg is, to fit beside it.
     private static final float HARNESS = -13 / 16f, FURTHER = 3 / 16f, FEET_LEFT = 5 / 16f, FEET_DOWN = 8 / 16f, FEET_BACK = 8.5f / 16, SMALLER = 0.75f;
-    /** Leaning out takes it this much further to the side, clear of the egg. */
-    private static final float LEANS = 4 / 16f;
+    /** Leaning out takes it this much further to the side, up, and over (degrees), so that its open wings are clear of the egg. */
+    private static final float LEANS = 5 / 16f, LEANS_UP = 7 / 16f, LEANS_OVER = 24;
+    /** Getting in, it begins this much higher. */
+    private static final float SETTLES = 5 / 16f;
     private static final float GROUND = 1.5f;
     /** Along the arm to the wrist, and out to the side of it that is up when it's raised. */
     private static final float WRIST = 8.5f / 16, UPSIDE = -2 / 16f;
@@ -88,8 +91,10 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         eggs.submit(sling.egg(), pose, collector, light);
         pose.popPose();
         if (sling.flier() != null) {
-            pose.translate(FEET_LEFT + LEANS * sling.flier().lean, FEET_DOWN, FEET_BACK);
-            pose.scale(SMALLER, SMALLER, SMALLER);
+            float lean = Mth.smoothstep(sling.flier().lean) * (1 - BirdArt.ramp(sling.flier().duck, 0, 3)), in = Mth.smoothstep(sling.in()), size = Mth.lerp(in, 1, SMALLER);
+            pose.translate(FEET_LEFT + LEANS * lean, FEET_DOWN - LEANS_UP * lean - SETTLES * (1 - in), FEET_BACK);
+            pose.rotateDegrees(Axis.ZP, LEANS_OVER * lean);
+            pose.scale(size, size, size);
             pose.translate(0, -GROUND, 0);
             birds.submit(sling.flier(), pose, collector, light, s.outlineColor);
         }

@@ -36,7 +36,7 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
 
     /** What was seen of one box before: its turn, and when that changed. */
     private static final class Seen {
-        int turn, turns, kept, keptBefore;
+        int turn, turns, kept, keptBefore, also, alsoBefore;
         double turned = -1000;
     }
 
@@ -77,15 +77,18 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
             Seen first = new Seen();
             first.turn = nest.turn();
             first.kept = first.keptBefore = nest.egg().kept();
+            first.also = first.alsoBefore = nest.egg().also();
             return first;
         });
         if (was.turn != nest.turn()) {
             was.turn = nest.turn();
             was.turns++;
             was.keptBefore = was.kept;
+            was.alsoBefore = was.also;
             was.turned = now;
         }
         was.kept = nest.egg().kept();
+        was.also = nest.egg().also();
         EggState e = new EggState();
         e.look = nest.egg();
         e.hatch = nest.hatchStart() < 0 ? -1 : (float) (now - nest.hatchStart());
@@ -93,6 +96,7 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
         boolean turning = into < TURNS;
         e.turn = turning ? into : -1;
         e.kept = turning && into < MARK_CHANGES ? was.keptBefore : was.kept;
+        e.also = turning && into < MARK_CHANGES ? was.alsoBefore : was.also;
         // One that has been out has its cracks to the front, and isn't turned any more.
         e.yaw = e.hatch >= 0 || e.look.crack() > 0 ? 0 : 90 * ((turning ? was.turns - 1 : was.turns) % 4);
         e.peep = e.look.peepAt() < 0 ? -1 : (float) (now - e.look.peepAt());

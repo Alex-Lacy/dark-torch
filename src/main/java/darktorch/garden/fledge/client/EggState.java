@@ -10,6 +10,6 @@ final class EggState extends LivingEntityRenderState {
     float clock, peep = -1, turn = -1, rock = -1, hatch = -1;
     /** In a nest, the way its cracks face. */
     float yaw;
-    /** The mark on its cap, which changes partway through a turn. */
-    int kept;
+    /** The mark on its cap, and the second one it keeps, which both change partway through a turn. */
+    int kept, also;
 }

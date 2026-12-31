@@ -49,7 +49,7 @@ public record Course(long start, int ticks, int every, List<Vec3> points, List<B
     }
 
     /** Ways no longer than this are sent tick by tick, and longer ones every other tick. */
-    private static final int FINE = 60;
+    private static final int FINE = 100;
 
     public Vec3 at(double tick) {
         tick = Math.clamp(tick, 0, ticks);

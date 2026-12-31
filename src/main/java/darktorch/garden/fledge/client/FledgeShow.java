@@ -152,7 +152,7 @@ final class FledgeShow {
             case "basket" -> {
                 BirdLook rider = null;
                 for (String w : words) if (w.startsWith("rider=")) rider = bird(new ArrayList<>(List.of(("flier," + w.substring(6)).split(","))), new Shown());
-                sling = new SlingLook(words.contains("noegg") ? null : egg(words, new Shown()), rider, words.contains("duck"), words.contains("lean"));
+                sling = new SlingLook(words.contains("noegg") ? null : egg(words, new Shown()), rider, words.contains("duck"), words.contains("lean"), false, -1);
             }
             case "fist" -> FistBird.show(mc.player.getUUID(), bird(words, new Shown()), now());
             default -> {
@@ -200,16 +200,17 @@ final class FledgeShow {
 
     private static EggLook egg(List<String> words, Shown s) {
         String fill = null;
-        int filled = -1, crack = 0, mark = 0;
+        int filled = -1, crack = 0, mark = 0, also = 0;
         for (String w : words) {
             place(w, s);
             if (Palette.knows(w.toUpperCase(Locale.ROOT))) fill = w.toUpperCase(Locale.ROOT);
             else if (w.startsWith("mark=")) mark = w.charAt(5) - '0';
+            else if (w.startsWith("also=")) also = w.charAt(5) - '0';
             else if (w.length() == 1 && Character.isDigit(w.charAt(0))) {
                 if (filled < 0) filled = w.charAt(0) - '0';
                 else crack = w.charAt(0) - '0';
             }
         }
-        return new EggLook(fill, null, filled < 0 ? EggLook.FULL : filled, crack, words.contains("askew"), mark, words.contains("peep") ? now() : -1);
+        return new EggLook(fill, null, filled < 0 ? EggLook.FULL : filled, crack, words.contains("askew"), mark, also, words.contains("peep") ? now() : -1);
     }
 }

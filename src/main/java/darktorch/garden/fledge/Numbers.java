@@ -33,13 +33,17 @@ final class Numbers {
 
     static final int STRAY_ARRIVES = 100;
     static final int ARRIVE_FROM_BLOCKS = 30, WAKE_BLOCKS = 8;
-    static final int CLIMB_TICKS = 80, STRETCH_TICKS = 40, LAY_TICKS = 50, HATCH_TICKS = 210;
+    static final int CLIMB_TICKS = 80, STRETCH_TICKS = 40, LAY_TICKS = 50;
+    /** From the first rock until the chick leaves the nest: the crown comes at 174, its longest joke is 34 long, and the end of it is held a little. After that, how long the nest stays empty for it to get clear. */
+    static final int HATCH_TICKS = 244, CLEARS_TICKS = 40;
     /** When in laying the egg is there. */
     static final int LAID_AT = 31;
     /** The colour climbs the shell in so many steps, this long each. */
     static final int FILL_STEPS = 6, FILL_STEP_TICKS = 3;
     /** How long a rider keeps its head down after its owner is hit. */
     static final int DUCK_TICKS = 34;
+    /** How long it shakes its head at a hand that isn't empty. */
+    static final int SHRUG_TICKS = 26;
 
     static final int FLIGHT_BLOCKS_PER_SECOND = 6;
     /** Seconds. */
@@ -49,17 +53,19 @@ final class Numbers {
 
     /** How far off a bird can be called from, and how near its owner stands for it to bob at them. */
     static final int CALL_BLOCKS = 24, BOB_BLOCKS = 10;
-    /** Standing this near its perch, or within the second, or farther: how long the dive is, and how long the window is open. */
+    /** Standing this near its perch, or within the second, or farther: how long the dive is. */
     static final int NEAR_BLOCKS = 8, MIDDLE_BLOCKS = 16;
-    static final int[] DIVE_TICKS = {20, 16, 12}, WINDOW_TICKS = {10, 8, 6};
+    static final int[] DIVE_TICKS = {20, 16, 12};
+    /** How long its wings are open and a press is right, however it comes; and for the gentlest way of coming. */
+    static final int WINDOW_TICKS = 8, WINDOW_TICKS_HOMECOMING = 12;
     /** Ticks a press may be late in coming, over and above the time it takes to travel; and the most of both. */
     static final int PING_EXTRA = 3, PING_MAX = 10;
     /** The fist follows whoever holds it, but a bird this far off when it's pressed isn't caught. */
     static final int REACH_BLOCKS = 8;
     /** How long a caught bird stays; with another waiting its turn, how long until that one sets off. */
     static final int ON_FIST_TICKS = 100, STRING_TICKS = 34;
-    /** Missed too late, it comes again until it has gone by this often. */
-    static final int PASSES = 2;
+    /** Never pressed for, it comes again until it has gone by this often. */
+    static final int PASSES = 3;
     static final int LAND_TICKS = 27, BOB_TICKS = 40, EARLY_MISS_TICKS = 34, NO_PERCH_TICKS = 34;
     static final int FAIL_HOP_TICKS = 58, TOPPLE_TICKS = 52;
     /** How long a chick hangs by its beak, and how long one that has landed on the fist stays there. */

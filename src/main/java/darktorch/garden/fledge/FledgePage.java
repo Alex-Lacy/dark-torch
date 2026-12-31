@@ -21,17 +21,16 @@ public final class FledgePage {
     private FledgePage() {}
 
     /** One bird on its owner's list. */
-    public record Row(UUID id, int number, boolean chick, boolean overhead, boolean home, boolean stray, Marks marks, List<Integer> learned) {
+    public record Row(UUID id, boolean chick, boolean overhead, boolean home, boolean stray, Marks marks, List<Integer> learned) {
         static final StreamCodec<ByteBuf, Row> STREAM = StreamCodec.of((buf, r) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, r.id);
-            ByteBufCodecs.VAR_INT.encode(buf, r.number);
             buf.writeByte((r.chick ? 1 : 0) | (r.overhead ? 2 : 0) | (r.home ? 4 : 0) | (r.stray ? 8 : 0));
             buf.writeLong(r.marks.packed());
             NUMBERS.encode(buf, r.learned);
         }, buf -> {
             UUID id = UUIDUtil.STREAM_CODEC.decode(buf);
-            int number = ByteBufCodecs.VAR_INT.decode(buf), n = buf.readByte();
-            return new Row(id, number, (n & 1) != 0, (n & 2) != 0, (n & 4) != 0, (n & 8) != 0, Marks.unpacked(buf.readLong()), NUMBERS.decode(buf));
+            int n = buf.readByte();
+            return new Row(id, (n & 1) != 0, (n & 2) != 0, (n & 4) != 0, (n & 8) != 0, Marks.unpacked(buf.readLong()), NUMBERS.decode(buf));
         });
 
         public List<Manoeuvre> knows() {
@@ -106,7 +105,7 @@ public final class FledgePage {
         boolean mine = p.getUUID().equals(boxOf) && loft != null;
         List<Row> rows = new ArrayList<>();
         if (mine) loft.birds.stream().filter(b -> b.stage != Stage.EGG).sorted(Comparator.comparingInt(b -> b.order)).limit(MOST_ROWS)
-                .forEach(b -> rows.add(new Row(b.id, rows.size() + 1, b.stage == Stage.CHICK, b.where == Where.WHEEL, b.where == Where.NEST && !b.hatching(), b.stray, b.marks, b.learned.stream().map(Enum::ordinal).toList())));
+                .forEach(b -> rows.add(new Row(b.id, b.stage == Stage.CHICK, b.where == Where.WHEEL, b.where == Where.NEST && !b.hatching(), b.stray, b.marks, b.learned.stream().map(Enum::ordinal).toList())));
         send(p, new Page(false, mine, loft != null && loft.places() >= Numbers.MAX_BODIES, loft == null ? Settings.FIRST : loft.settings, loft == null ? List.of(0, 0, 0, 0) : loft.seen(), rows));
     }
 
