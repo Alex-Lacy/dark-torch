@@ -41,6 +41,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class GoatGames {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
     static final Supplier<AttachmentType<Kept>> KEPT = ATTACHMENTS.register("garden_goat_troubles", () -> AttachmentType.builder(() -> Kept.NONE).serialize(Kept.CODEC, k -> !k.equals(Kept.NONE)).copyOnDeath().build());
+    /** The earth in a chunk that somebody placed: nothing comes up on that. */
+    static final Supplier<AttachmentType<List<Integer>>> PLACED = ATTACHMENTS.register("garden_goat_placed",
+            () -> AttachmentType.<List<Integer>>builder(() -> List.of()).serialize(com.mojang.serialization.Codec.INT.listOf().fieldOf("earth"), l -> !l.isEmpty()).build());
     /** Ticks between one look at a player and the next. */
     private static final int EVERY = 10;
 
@@ -76,6 +79,12 @@ public final class GoatGames {
         });
         bus.addListener((BlockEvent.EntityPlaceEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Follow.placed(p, e.getPos());
+        });
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (BlockEvent.EntityPlaceEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Rains.placed(p.level(), e.getPos());
+        });
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.level.block.BreakBlockEvent e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) Rains.broken(level, e.getPos());
         });
         bus.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && !e.isEndConquered()) Homecoming.respawned(p);

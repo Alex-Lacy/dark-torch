@@ -63,6 +63,14 @@ enum HopKind {
         return flub;
     }
 
+    /** One that has landed this kind clean shows it to others, and it has more to show whoever hasn't seen it this often. */
+    static final int CLEAN = 7, COPIES = 6;
+
+    /** One more try of this kind that it copied from another goat. That goes no further than the sixth, and never into how it moves every day: the rest comes from its owner. */
+    void copies(GoatRecord g) {
+        if (this != PLAIN && g.tries[ordinal()] < COPIES) g.tries[ordinal()]++;
+    }
+
     static @Nullable HopKind named(String name) {
         return List.of(values()).stream().filter(k -> k.name().toLowerCase(Locale.ROOT).equals(name)).findFirst().orElse(null);
     }

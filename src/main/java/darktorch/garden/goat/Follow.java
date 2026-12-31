@@ -929,7 +929,7 @@ final class Follow {
         if (!p.isAlive() || p.isSpectator() || game(p) != null) return;
         List<Kid> all = Lick.bodies(p);
         if (OldGoat.body(p) instanceof Kid o) all.add(o);
-        for (Kid kid : p.level().getEntitiesOfClass(Kid.class, p.getBoundingBox().inflate(ASKS), k -> p.getUUID().equals(STROKED.get(k.of())))) {
+        for (Kid kid : p.level().getEntitiesOfClass(Kid.class, p.getBoundingBox().inflate(FOLD), k -> p.getUUID().equals(STROKED.get(k.of())))) {
             if (kid.busy() || kid.heldBy() != null || !p.onGround()) continue;
             STROKED.remove(kid.of());
             if (starts(p, kid, true) != null) return;

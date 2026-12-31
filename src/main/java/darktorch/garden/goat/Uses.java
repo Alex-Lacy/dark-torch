@@ -60,7 +60,7 @@ final class Uses {
 
     /** A plain use: it licks if it may, and if not it's petted, or tastes whatever that is. */
     static void uses(ServerPlayer p, Kid kid, boolean food) {
-        if (Lick.body(Fold.of(p.level().getServer()), kid.of()) != kid || Follow.accepted(p, kid) || Lick.licks(p, kid) || kid.busy() || kid.heldBy() != null) return;
+        if (Lick.body(Fold.of(p.level().getServer()), kid.of()) != kid || Lick.licks(p, kid) || Follow.accepted(p, kid) || kid.busy() || kid.heldBy() != null) return;
         kid.face(p);
         if (food) {
             kid.play(Kid.Act.MUNCH);

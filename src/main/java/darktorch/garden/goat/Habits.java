@@ -76,6 +76,8 @@ final class Habits {
                 DUE.remove(g.id);
                 continue;
             }
+            // From when it's over, or one that takes long would begin again at once.
+            if (kid.heldBy() instanceof GoatHabits.Routine) DUE.put(g.id, now + between(g.id));
             int due = DUE.computeIfAbsent(g.id, k -> now + between(g.id));
             if (now < due || !GoatHabits.bored(kid)) continue;
             if (!begins(kid, mark, false)) DUE.put(g.id, now + AGAIN);
@@ -284,11 +286,8 @@ final class Habits {
                     if (!(plant(level, to) instanceof Direction d)) return;
                     kid.setYRot(d.toYRot());
                     // On to what's growing there, from as high as its cloud. It's none the wetter for it.
-                    Vec3 over = Vec3.atBottomCenterOf(to.above().relative(d)).add(0, 1.4, 0);
-                    for (int t = 4; t <= 100; t += 4) r.in(t, () -> {
-                        level.sendParticles(ParticleTypes.FALLING_WATER, over.x, over.y, over.z, 1, 0.28, 0.05, 0.28, 0);
-                        level.sendParticles(ParticleTypes.SPLASH, over.x, over.y - 0.9, over.z, 1, 0.25, 0.05, 0.25, 0);
-                    });
+                    Vec3 there = Vec3.atBottomCenterOf(to.above().relative(d));
+                    Rains.falls(r, level, there, 100);
                 }).rests(100);
                 yield true;
             }

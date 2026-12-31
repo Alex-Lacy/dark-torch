@@ -38,7 +38,7 @@ final class GoatPlayTests {
             add(e, "a_stranger_pets_and_feeds", 200, GoatPlayTests::feeds);
             add(e, "a_stranger_changes_nothing_below", 100, GoatPlayTests::refused);
             add(e, "it_leaves_a_stranger_when_its_owner_rests", 700, GoatPlayTests::owner);
-            for (Mark mark : PICKY) add(e, "style_" + mark.getSerializedName(), 60, h -> style(h, mark));
+            for (Mark mark : PICKY) add(e, "style_" + mark.getSerializedName(), 1200, h -> style(h, mark));
             for (Mark mark : List.of(Mark.BURNED, Mark.MAULED, Mark.THROWN, Mark.FROZEN, Mark.SCULKED, Mark.DAAT)) add(e, "style_" + mark.getSerializedName(), 900, h -> manner(h, mark));
             add(e, "every_style_leads_a_whole_route", 3500, GoatPlayTests::whole);
             add(e, "netzach_adds_two_and_tries_again", 2400, GoatPlayTests::netzach);
@@ -48,6 +48,7 @@ final class GoatPlayTests {
             add(e, "the_wheel_closes_its_ring", 900, GoatPlayTests::ring);
             add(e, "sculked_hops_while_you_are_still", 900, GoatPlayTests::hears);
             add(e, "routes_have_their_shapes", 40, GoatPlayTests::shapes);
+            add(e, "a_zigzag_turns_at_the_edge", 5000, GoatPlayTests::turns);
             add(e, "routes_go_over_hills", 40, GoatPlayTests::hills);
             add(e, "a_block_that_was_really_jumped_joins", 60, GoatPlayTests::joins);
             add(e, "a_flub_from_a_real_jump", 1500, GoatPlayTests::flub);
@@ -57,7 +58,7 @@ final class GoatPlayTests {
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_goat_play_" + name));
-        event.registerTest(DarkTorchMod.id("garden_goat_play_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+        event.registerTest(DarkTorchMod.id("garden_goat_play_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 20), name, body));
     }
 
     /** Using it as a click does. */
@@ -338,8 +339,9 @@ final class GoatPlayTests {
         }
         Styles.Look look = new Styles.Look(mark, List.of(first, from), s.post, who, proven, again);
         BlockPos start = from, one = good, other = bad;
-        // The light has to settle under a roof first.
-        helper.runAfterDelay(20, () -> {
+        // Only these two go by the light.
+        java.util.function.Consumer<Runnable> once = mark == Mark.DARK || mark == Mark.TIFERET ? then -> s.lit(side, mark == Mark.DARK ? on : null, then) : Runnable::run;
+        once.accept(() -> {
             boolean plain = false;
             for (int k = 0; k < 40; k++) {
                 List<BlockPos> all = Perches.styled(s.level, start, before, s.post, Follow.FOLD, Perches.MOST, List.of(), Set.of(), look, s.level.getRandom());
@@ -639,14 +641,16 @@ final class GoatPlayTests {
         Scene s = new Scene(helper);
         s.perches();
         BlockPos corner = s.post.offset(-6, 0, -6), side = s.post.offset(2, 0, 0);
-        int crossed = 0;
+        int crossed = 0, zigzags = 0;
         for (int k = 0; k < 100; k++) {
             List<BlockPos> ring = goes(s, Mark.WHEEL, side, 5, 4, 3);
             s.check(turns(ring).stream().allMatch(t -> t > 0), "a ring turns one way: " + turns(ring) + " over " + ring);
             List<BlockPos> zigzag = goes(s, Mark.STRUCK, corner, 5, 2, 2);
             List<Double> t = turns(zigzag);
-            for (int n = 1; n < t.size(); n++) s.check(t.get(n) * t.get(n - 1) < 0, "left and then right: " + t + " over " + zigzag);
-            for (int n = 1; n < zigzag.size(); n++) s.check(zigzag.get(n).distSqr(corner) > zigzag.get(n - 1).distSqr(corner), "it gains ground every time: " + zigzag);
+            boolean sharp = true;
+            for (int n = 1; n < t.size(); n++) sharp &= t.get(n) * t.get(n - 1) < 0;
+            // Against the very edge there may be nothing on that side.
+            if (sharp) zigzags++;
             List<BlockPos> dizzy = goes(s, Mark.DIZZY, side, 7, 4, 3);
             boolean crosses = false;
             for (int n = 3; n < dizzy.size(); n++) crosses |= Styles.crosses(dizzy.subList(0, n), dizzy.get(n - 1), dizzy.get(n));
@@ -662,8 +666,46 @@ final class GoatPlayTests {
             List<BlockPos> quarters = goes(s, Mark.MALKUTH, side, 4, 4, 3);
             s.check(quarters.stream().map(q -> Styles.quarter(q, s.post)).distinct().count() == 4, "one in each quarter: " + quarters);
         }
+        s.check(zigzags >= 95, "left and then right, but only " + zigzags + " of a hundred");
         s.check(crossed >= 95, "in seven perches it crosses its own path, but only in " + crossed + " of a hundred");
         s.done();
+    }
+
+    /** A whole fold of perches, with ground beyond it. A zigzag that comes to the edge of that turns round, and it's left and right all the way back. */
+    private static void turns(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) s.level.setChunkForced((s.post.getX() >> 4) + x, (s.post.getZ() >> 4) + z, true);
+        // They only run once all the land round them is there.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) s.level.getChunk((s.post.getX() >> 4) + x, (s.post.getZ() >> 4) + z);
+        int wide = Follow.FOLD + 2;
+        s.when(4000, "all of it's running", () -> s.level.isPositionEntityTicking(s.post.offset(-wide, 0, -wide)) && s.level.isPositionEntityTicking(s.post.offset(wide, 0, wide)), () -> {
+            for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
+                s.block(s.post.offset(x, -1, z));
+                for (int y = 0; y < 4; y++) s.level.setBlockAndUpdate(s.post.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                if (x % 2 == 0 && z % 2 == 0) s.block(s.post.offset(x, 0, z));
+            }
+            int turned = 0;
+            for (int k = 0; k < 50; k++) {
+                List<BlockPos> route = goes(s, Mark.STRUCK, s.post.offset(-4, 0, -4), 20, 2, 2);
+                List<Double> t = turns(route);
+                for (int n = 1; n < t.size(); n++) {
+                    double was = t.get(n - 1);
+                    if (t.get(n) * was < 0) continue;
+                    // Right at the edge there's sometimes no block left on that side.
+                    List<BlockPos> been = route.subList(0, n + 2);
+                    BlockPos at = been.getLast(), way = HopKind.way(been.get(n), at);
+                    s.check(Perches.next(s.level, at, way, s.post, Follow.FOLD, 2, been, Set.of(), (Mark) null, s.level.getRandom()).stream()
+                            .noneMatch(q -> Perches.raised(s.level, q) && Styles.turn(way, HopKind.way(at, q)) * was < 0 && Math.abs(Styles.turn(way, HopKind.way(at, q))) >= 30), "it could have gone to the other side after " + been.stream().map(q -> q.subtract(s.post)).toList());
+                }
+                BlockPos set = route.getFirst();
+                for (int n = 2; n < route.size(); n++) if (route.get(n).distSqr(set) < route.get(n - 1).distSqr(set)) {
+                    turned++;
+                    break;
+                }
+            }
+            s.check(turned == 50, "it should turn round every time, but only " + turned + " of 50 did");
+            s.done();
+        });
     }
 
     /** Over a hill, and over steps. */
