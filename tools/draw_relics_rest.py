@@ -137,8 +137,11 @@ def fruit_of_life():
 
 @art('3c3d40')
 def nobodys_face():
-    c = {(x, y): '949598' for x in range(16) for y in range(16) if round_(7.5 + (y - 8) * .12, 7.5, 5.6, 7.2)(x, y)}
-    return c | {p: '7b7c80' for p in ((4, 6), (5, 6), (4, 7), (5, 7), (9, 6), (10, 6), (9, 7), (10, 7))} | {(x, y): '7b7c80' for (x, y) in c if (x + 1, y) not in c or (x, y + 1) not in c}
+    # A whole head, smooth and empty: front face, top and one side.
+    c = {(x, y): 'cfd0d2' for x in range(2, 11) for y in range(5, 14)}
+    c |= {(x + (4 - y), y): 'e6e7e8' for x in range(3, 12) for y in range(2, 5)}
+    c |= {(x, y): '8b8d94' for x in range(11, 14) for y in range(5 - (x - 10), 14 - (x - 11))}
+    return c | {(x, y): 'a6a8ad' for x in (3, 4, 5, 7, 8, 9) for y in (8, 9)} | {(x, 8): '8b8d94' for x in (4, 8)} | {(6, y): 'dbdcdd' for y in (8, 9, 10)} | {(x, 13): 'b4b5b9' for x in range(2, 11)}
 
 
 @art('14161a')

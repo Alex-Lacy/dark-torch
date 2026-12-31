@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -72,6 +71,7 @@ public final class TiferetRelics {
         by.getPersistentData().putLong(RESTED, level.getGameTime() + RESTS);
         Hole h = new Hole(level, at, by.getUUID(), level.getGameTime() + OPEN);
         HOLES.add(h);
+        RelicShow.at(level, RelicShow.Kind.HOLE, at, OPEN);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.PLAYERS, 2f, 0.4f);
         return h;
     }
@@ -101,14 +101,6 @@ public final class TiferetRelics {
         }
         // The thrower falls toward it however far they stand.
         if (level.getEntity(h.by) instanceof ServerPlayer by && by.distanceToSqr(h.at) > PULLS * PULLS) drawIn(h, by, false);
-        if (level.getGameTime() % 2 == 0) {
-            double r = 1 + left / (double) OPEN;
-            for (int i = 0; i < 16; i++) {
-                double a = i * Math.PI / 8 + level.getGameTime() * 0.2;
-                level.sendParticles(ParticleTypes.SQUID_INK, h.at.x + Math.cos(a) * r, h.at.y, h.at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-            }
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, h.at.x, h.at.y, h.at.z, 8, PULLS / 3, PULLS / 3, PULLS / 3, -0.2);
-        }
     }
 
     /** Not pets, players only where fighting is allowed, and nothing it may not move. */

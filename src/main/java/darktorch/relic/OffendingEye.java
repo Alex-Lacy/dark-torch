@@ -93,6 +93,7 @@ public final class OffendingEye extends RelicItem {
     public static void answer(ServerPlayer p, DamageSource source, float cost) {
         if (!seeing(p) || cost <= 0) return;
         if (source.is(net.minecraft.world.damagesource.DamageTypes.THORNS) || !(source.getEntity() instanceof LivingEntity by) || by == p || !by.isAlive() || source.getDirectEntity() == null) return;
+        RelicShow.on(by, RelicShow.Kind.OFFENDED, 22);
         if (by instanceof Mob && !ClarentItem.great(by)) by.kill(p.level());
         else by.hurtServer(p.level(), p.damageSources().thorns(p), cost);
     }

@@ -50,6 +50,7 @@ public final class JacobsLadder extends RelicItem {
         int made = raise(level, player, c.getClickedPos(), player.isShiftKeyDown() ? Direction.DOWN : Direction.UP);
         if (made == 0) return InteractionResult.FAIL;
         player.getCooldowns().addCooldown(stack, EVERY);
+        RelicShow.at(level, RelicShow.Kind.LADDER, Vec3.atBottomCenterOf(c.getClickedPos()).add(0, player.isShiftKeyDown() ? 0 : 1, 0), new Vec3(0, player.isShiftKeyDown() ? -made : made, 0), 30);
         level.playSound(null, c.getClickedPos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.5f);
         return InteractionResult.SUCCESS_SERVER;
     }
