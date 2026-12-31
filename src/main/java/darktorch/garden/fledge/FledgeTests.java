@@ -176,7 +176,8 @@ final class FledgeTests {
             check(now.size() < 2, "there were " + now.size() + " bodies at once");
             for (FledgeBird b : now) {
                 climbed |= b.act() == Act.CLIMB;
-                if (b.act() == Act.FLY_IN && !flewIn) {
+                // Where nothing is in its way it's first seen far out, flying in. Where something is (the tests beside this one build things), it's first seen already over the loft, going round.
+                if ((b.act() == Act.FLY_IN || b.circles()) && !flewIn) {
                     flewIn = true;
                     seenAt = b.position().distanceTo(Vec3.atBottomCenterOf(home));
                 }
