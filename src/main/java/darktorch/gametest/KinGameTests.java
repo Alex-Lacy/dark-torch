@@ -1080,7 +1080,10 @@ final class KinGameTests {
         helper.setBlock(flower.below(), Blocks.GRASS_BLOCK);
         helper.setBlock(flower, AbyssBlocks.MERCY_BLOSSOM.get());
         check(helper, net.minecraft.world.entity.animal.bee.Bee.attractsBees(helper.getBlockState(flower)) && net.minecraft.world.entity.animal.bee.Bee.attractsBees(AbyssBlocks.BLUE_LOTUS.get().defaultBlockState()), "bees should come to Chesed's flowers");
+        // Shut in, and there to stay: a wild one may fly off, or be gone with nobody near.
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-4, 1, -4), new BlockPos(4, 5, 4))) if (Math.abs(p.getX()) == 4 || Math.abs(p.getZ()) == 4 || p.getY() == 5) helper.setBlock(p, Blocks.GLASS);
         var it = helper.spawn(UpperMobs.BEE.get(), new BlockPos(0, 2, 0));
+        it.setPersistenceRequired();
         boolean[] full = new boolean[1];
         helper.onEachTick(() -> {
             if (it.isAlive() && it.hasNectar()) full[0] = true;

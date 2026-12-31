@@ -272,7 +272,16 @@ public final class UpperMobs {
 
         @Override
         public @Nullable Bee getBreedOffspring(ServerLevel level, AgeableMob partner) {
-            return BEE.get().create(level, EntitySpawnReason.BREEDING);
+            DewBee young = BEE.get().create(level, EntitySpawnReason.BREEDING);
+            if (young != null) young.setPersistenceRequired();
+            return young;
+        }
+
+        /** One that somebody has fed doesn't go away when they do. */
+        @Override
+        public void setInLove(net.minecraft.world.entity.player.@Nullable Player by) {
+            super.setInLove(by);
+            if (by != null) setPersistenceRequired();
         }
 
         @Override
