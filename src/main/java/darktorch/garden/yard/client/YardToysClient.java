@@ -261,6 +261,7 @@ final class YardToysClient {
 
     private static final class Out extends EntityRenderer<Toy, Held> {
         private static final Identifier CHILD = DarkTorchMod.id("textures/entity/garden_yard/child.png");
+        private static final Identifier PENNANT = DarkTorchMod.id("textures/item/garden_yard_pennant.png");
         private static final BlockDisplayContext CONTEXT = BlockDisplayContext.create();
         private final Map<Part, Only> parts = new EnumMap<>(Part.class);
         private final BlockModelResolver blocks;
@@ -300,6 +301,13 @@ final class YardToysClient {
                 pose.scale(0.5f, 0.5f, 0.5f);
                 pose.translate(-0.5f, 0, -0.5f);
                 s.flower.submit(pose, collector, s.lightCoords, OverlayTexture.NO_OVERLAY, s.outlineColor);
+            } else if (s.what == Toy.What.PENNANT) {
+                // Both sides of it, a head above hers, the way she's going.
+                pose.rotate(Axis.YP.rotationDegrees(90 - s.yaw));
+                collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(PENNANT), (p, vc) -> {
+                    for (float[] c : new float[][] {{-0.45f, 0.9f, 0, 0}, {-0.45f, 0, 0, 1}, {0.45f, 0, 1, 1}, {0.45f, 0.9f, 1, 0}})
+                        vc.addVertex(p, c[0], c[1], 0).setColor(-1).setUv(c[2], c[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(s.lightCoords).setNormal(p, 0, 0, 1);
+                });
             } else if (parts.get(s.part) instanceof Only it) {
                 if (s.part == Part.BOAT) pose.translate(0, 0.02f * s.bob, 0);
                 // They're made going along x: the snail's horns are at that end, and so is the boat's prow.

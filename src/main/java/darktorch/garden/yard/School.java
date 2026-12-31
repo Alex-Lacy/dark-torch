@@ -33,6 +33,21 @@ enum School {
         this.picture = picture;
     }
 
+    /** One of them, the nth, in what they wear. */
+    YardChild child(net.minecraft.server.level.ServerLevel level, int n) {
+        YardChild c = Yard.CHILD.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        c.addTag(Tricks.PASSING);
+        c.freed(true);
+        c.face(2);
+        c.leaning(lean);
+        Part p = wears.get(n % wears.size());
+        c.wear(p.place, p, Math.min(Part.LARGEST, 1 + ordinal() / 2));
+        List<Temperament> as = List.of(Temperament.BOLD, Temperament.CAREFUL, Temperament.KIND);
+        c.temperament(as.get((n + ordinal()) % as.size()));
+        c.setData(FieldDay.STONE, ordinal() + 1);
+        return c;
+    }
+
     String id() {
         return name().toLowerCase(java.util.Locale.ROOT);
     }

@@ -48,7 +48,8 @@ final class FieldDayClient {
     }
 
     static final class Flying extends EntityRenderState {
-        int won;
+        int won, own;
+        boolean ring;
         float yaw, age;
     }
 
@@ -72,6 +73,8 @@ final class FieldDayClient {
         public void extractRenderState(Pennant e, Flying s, float partial) {
             super.extractRenderState(e, s, partial);
             s.won = e.won();
+            s.own = e.own();
+            s.ring = e.ring();
             s.yaw = e.getYRot();
             s.age = e.tickCount + partial;
         }
@@ -91,9 +94,23 @@ final class FieldDayClient {
                 quad(p, vc, light, -0.5f, TOPS + 1, 0, 0.5f, TOPS, 0, 0, 0, 1, 1, 0, 1);
             });
             if (s.won == 0) cloth(pose, collector, s, PLAIN, 0, 1, 4 / 16f, 1 / 16f, 15 / 16f, 9 / 16f);
-            for (int i = 0; i < Math.min(7, s.won); i++) cloth(pose, collector, s, DarkTorchMod.id("textures/block/garden_yard_pennant_" + (i + 1) + ".png"), i / 2, i % 2 == 0 ? 1 : -1, 0, 0, 13 / 16f, 11 / 16f);
+            for (int i = 0; i < Math.min(7, s.won); i++) hung(pose, collector, s, DarkTorchMod.id("textures/block/garden_yard_pennant_" + (i + 1) + ".png"), i, 0, 0, 13 / 16f, 11 / 16f);
+            // The yard's own comes last. Its mark is to go on it.
+            if (s.own > 0) hung(pose, collector, s, PLAIN, Math.min(7, s.won), 4 / 16f, 1 / 16f, 15 / 16f, 9 / 16f);
             pose.popPose();
             super.submit(s, pose, collector, camera);
+        }
+
+        /** Where the nth of them goes: down the two sides, or round in a ring. */
+        private static void hung(PoseStack pose, SubmitNodeCollector collector, Flying s, Identifier skin, int n, float u0, float v0, float u1, float v1) {
+            if (!s.ring) {
+                cloth(pose, collector, s, skin, n / 2, n % 2 == 0 ? 1 : -1, u0, v0, u1, v1);
+                return;
+            }
+            pose.pushPose();
+            pose.rotate(Axis.YP.rotationDegrees(Pennant.round(n, true)));
+            cloth(pose, collector, s, skin, 0, 1, u0, v0, u1, v1);
+            pose.popPose();
         }
 
         private static void cloth(PoseStack pose, SubmitNodeCollector collector, Flying s, Identifier skin, int row, int side, float u0, float v0, float u1, float v1) {

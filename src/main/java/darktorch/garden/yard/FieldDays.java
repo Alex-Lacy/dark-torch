@@ -53,16 +53,21 @@ final class FieldDays extends SavedData {
      * @param handed  the parts whose tricks she had from whoever carved her, without the parts
      * @param twice   she has the player's move, and may be in two events
      * @param further it's her own calling as well, and she does better in the second of them
+     * @param moves   every move she has, by the name of its tally
      */
-    record Raised(Map<String, Integer> ranks, String stone, List<Part> handed, boolean twice, boolean further) {
+    record Raised(Map<String, Integer> ranks, String stone, List<Part> handed, boolean twice, boolean further, List<String> moves) {
+        Raised(Map<String, Integer> ranks, String stone, List<Part> handed, boolean twice, boolean further) {
+            this(ranks, stone, handed, twice, further, List.of());
+        }
+
         static final Raised NEW = new Raised(Map.of(), "", List.of(), false, false);
         static final Codec<Raised> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(Raised::ranks), Codec.STRING.optionalFieldOf("stone", "").forGetter(Raised::stone),
-                Life.PART.listOf().optionalFieldOf("handed", List.of()).forGetter(Raised::handed), Codec.BOOL.optionalFieldOf("twice", false).forGetter(Raised::twice), Codec.BOOL.optionalFieldOf("further", false).forGetter(Raised::further)).apply(i, Raised::new));
+                Life.PART.listOf().optionalFieldOf("handed", List.of()).forGetter(Raised::handed), Codec.BOOL.optionalFieldOf("twice", false).forGetter(Raised::twice), Codec.BOOL.optionalFieldOf("further", false).forGetter(Raised::further), Codec.STRING.listOf().optionalFieldOf("moves", List.of()).forGetter(Raised::moves)).apply(i, Raised::new));
 
         static Raised of(Life l) {
             Map<String, Integer> ranks = new HashMap<>();
             for (Raising.Tally t : Raising.Tally.values()) if (l.raised.rank(t) > 0) ranks.put(t.getSerializedName(), l.raised.rank(t));
-            return new Raised(Map.copyOf(ranks), l.stone, l.raised.above().stream().flatMap(m -> m.part().stream()).distinct().toList(), l.raised.has(Raising.Tally.GAMES), l.raised.further(Raising.Tally.GAMES));
+            return new Raised(Map.copyOf(ranks), l.stone, l.raised.above().stream().flatMap(m -> m.part().stream()).distinct().toList(), l.raised.has(Raising.Tally.GAMES), l.raised.further(Raising.Tally.GAMES), l.raised.moves().stream().map(Raising.Tally::getSerializedName).toList());
         }
 
         int rank(String tally) {
@@ -73,15 +78,16 @@ final class FieldDays extends SavedData {
     /**
      * @param rally how many rings they won with
      * @param mirror whether they've beaten the mirror's
+     * @param founding their own yard's day
      */
-    record Sheet(int won, boolean abyss, List<Kid> best, int rally, boolean mirror) {
+    record Sheet(int won, boolean abyss, List<Kid> best, int rally, boolean mirror, Founders.Founding founding) {
         Sheet(int won, boolean abyss, List<Kid> best, int rally) {
-            this(won, abyss, best, rally, false);
+            this(won, abyss, best, rally, false, Founders.Founding.NONE);
         }
 
         static final Sheet NEW = new Sheet(0, false, List.of(), 0);
         static final Codec<Sheet> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("won").forGetter(Sheet::won), Codec.BOOL.fieldOf("abyss").forGetter(Sheet::abyss), Kid.CODEC.listOf().fieldOf("best").forGetter(Sheet::best),
-                Codec.INT.fieldOf("rally").forGetter(Sheet::rally), Codec.BOOL.optionalFieldOf("mirror", false).forGetter(Sheet::mirror)).apply(i, Sheet::new));
+                Codec.INT.fieldOf("rally").forGetter(Sheet::rally), Codec.BOOL.optionalFieldOf("mirror", false).forGetter(Sheet::mirror), Founders.Founding.CODEC.optionalFieldOf("founding", Founders.Founding.NONE).forGetter(Sheet::founding)).apply(i, Sheet::new));
 
         /** The mirror's, between the third school and the first way down, and after the last. */
         boolean mirrored() {
@@ -117,12 +123,17 @@ final class FieldDays extends SavedData {
     /** They've been down. */
     void abyss(UUID player) {
         Sheet s = sheet(player);
-        if (!s.abyss) set(player, new Sheet(s.won, true, s.best, s.rally, s.mirror));
+        if (!s.abyss) set(player, new Sheet(s.won, true, s.best, s.rally, s.mirror, s.founding));
     }
 
     /** A day won by these three, against a school, or null for the mirror's. */
     void won(UUID player, @org.jspecify.annotations.Nullable School over, List<Kid> by, int rally) {
         Sheet s = sheet(player);
-        set(player, new Sheet(over == null ? s.won : Math.max(s.won, over.ordinal() + 1), s.abyss, List.copyOf(by), rally, s.mirror || over == null));
+        set(player, new Sheet(over == null ? s.won : Math.max(s.won, over.ordinal() + 1), s.abyss, List.copyOf(by), rally, s.mirror || over == null, s.founding));
+    }
+
+    void founding(UUID player, Founders.Founding to) {
+        Sheet s = sheet(player);
+        set(player, new Sheet(s.won, s.abyss, s.best, s.rally, s.mirror, to));
     }
 }

@@ -22,6 +22,8 @@ public final class Scratch extends Entity {
         STEPS, POSTS, WATER, PERCH, BELL, HOOP, SAND, COLUMN, LADDER, FLOWERS, MARK, CHILDREN, PRINT,
         /** Each school's own event. */
         SCHOOL_HILL, SCHOOL_POND, SCHOOL_NIGHT, SCHOOL_RAIN, SCHOOL_FORGE, SCHOOL_PAPER, SCHOOL_OLD,
+        /** The events of a yard's own day. */
+        OVER_THE_WATER, TWO_ON_THE_WIND, INTO_THE_DARK, FERRY, DRY_FEET, HOME_FROM_THE_DARK,
         /** What a child who's done enough of everything would be dressed in. */
         SMOCK_AIR, SMOCK_WATER, SMOCK_GAMES, SMOCK_COMPANY, SMOCK_AWAY;
 
@@ -47,6 +49,7 @@ public final class Scratch extends Entity {
     private @Nullable BooleanSupplier done;
     private @Nullable Runnable then;
     private int faded;
+    private boolean lasts;
     /** On a screen: when it began to fade. */
     private int since = -1;
 
@@ -56,7 +59,7 @@ public final class Scratch extends Entity {
         setNoGravity(true);
     }
 
-    static Scratch put(ServerLevel level, YardChild by, Of of, Vec3 at, float yaw, @Nullable BooleanSupplier done, @Nullable Runnable then) {
+    static Scratch put(ServerLevel level, @Nullable YardChild by, Of of, Vec3 at, float yaw, @Nullable BooleanSupplier done, @Nullable Runnable then) {
         Scratch s = new Scratch(YardToys.SCRATCH.get(), level);
         s.entityData.set(OF, of.ordinal());
         s.by = by;
@@ -64,6 +67,13 @@ public final class Scratch extends Entity {
         s.then = then;
         s.snapTo(at.x, at.y, at.z, yaw, 0);
         level.addFreshEntity(s);
+        return s;
+    }
+
+    /** Nobody's in particular, and it stays till something's built on it. */
+    static Scratch lasting(ServerLevel level, Of of, Vec3 at, float yaw) {
+        Scratch s = put(level, null, of, at, yaw, null, null);
+        s.lasts = true;
         return s;
     }
 
@@ -88,7 +98,7 @@ public final class Scratch extends Entity {
             return;
         }
         // Somebody has built on it, or she isn't here any more.
-        if (by == null || by.isRemoved() || tickCount % 10 == 0 && (!level().getBlockState(blockPosition()).getCollisionShape(level(), blockPosition()).isEmpty() || !level().getBlockState(blockPosition().below()).isFaceSturdy(level(), blockPosition().below(), net.minecraft.core.Direction.UP))) {
+        if (!lasts && (by == null || by.isRemoved()) || tickCount % 10 == 0 && (!level().getBlockState(blockPosition()).getCollisionShape(level(), blockPosition()).isEmpty() || !level().getBlockState(blockPosition().below()).isFaceSturdy(level(), blockPosition().below(), net.minecraft.core.Direction.UP))) {
             fades();
             return;
         }

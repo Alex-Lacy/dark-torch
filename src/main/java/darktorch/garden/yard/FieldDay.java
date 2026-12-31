@@ -90,8 +90,16 @@ public final class FieldDay {
 
     enum Phase {ARRIVES, CHOOSES, PLAYS, LEAVES, OVER}
 
-    /** @param by where a child's set down for it @param theirs the one the school brought */
-    record Event(Kind kind, List<Vec3> by, boolean theirs) {
+    /** @param by where a child's set down for it @param theirs the one the school brought @param both what it is on the yard's own day */
+    record Event(Kind kind, List<Vec3> by, boolean theirs, Founders.@Nullable Both both) {
+        Event(Kind kind, List<Vec3> by, boolean theirs) {
+            this(kind, by, theirs, null);
+        }
+
+        Component title() {
+            return both == null ? kind.title() : both.title();
+        }
+
         double from(Vec3 at) {
             return by.stream().mapToDouble(v -> Math.abs(v.y - at.y) > 3 ? 99 : v.subtract(at).horizontalDistance()).min().orElse(99);
         }
@@ -105,8 +113,10 @@ public final class FieldDay {
     final ServerLevel level;
     final Pennant pennant;
     final UUID owner;
-    /** Null for the mirror's. */
+    /** Null for the mirror's, and on the yard's own day. */
     final @Nullable School school;
+    /** It's Founders' Day: one comes from every school, and there are the yard's own three events. */
+    final boolean founders;
     private final FieldDays.Sheet sheet;
     private final Life.Spot yard;
     /** Everybody as she was when the third was set down. */
@@ -129,6 +139,11 @@ public final class FieldDay {
     private int tries;
     /** Whether they've shown what one of yours has taught them, for how long, and what it was, for tests. */
     private boolean shared;
+    /** On the yard's own day: ticks they wait at the edge for whoever's to bring them in, whether she has got there, and whether she's gone for them. */
+    private static final int OPENS = 500;
+    private boolean[] leader = {true};
+    private boolean opened;
+    private @Nullable UUID opener;
     private static final int SHARES = 28;
     @Nullable Part taught;
     private final Map<UUID, Life.Where> was = new HashMap<>();
@@ -151,7 +166,8 @@ public final class FieldDay {
     private @Nullable HoopGame hoop;
     private final List<GateRing> shown = new ArrayList<>();
 
-    private FieldDay(ServerLevel level, Pennant pennant, UUID owner, @Nullable School school, FieldDays.Sheet sheet, Life.Spot yard, Gate gate, Vec3 edge) {
+    private FieldDay(ServerLevel level, Pennant pennant, UUID owner, @Nullable School school, FieldDays.Sheet sheet, Life.Spot yard, Gate gate, Vec3 edge, boolean founders) {
+        this.founders = founders;
         this.level = level;
         this.pennant = pennant;
         this.owner = owner;
@@ -170,7 +186,7 @@ public final class FieldDay {
     }
 
     static boolean in(YardChild c) {
-        return ALL.stream().anyMatch(d -> d.visitors.contains(c) || c.life() != null && d.team.containsValue(c.life()));
+        return ALL.stream().anyMatch(d -> d.visitors.contains(c) || c.life() != null && (d.team.containsValue(c.life()) || d.phase == Phase.ARRIVES && c.life().equals(d.opener)));
     }
 
     /** Nobody changes what their children wear once the third has been set down. */
@@ -207,7 +223,7 @@ public final class FieldDay {
         return all;
     }
 
-    private static List<Playthings.Perch> perches(ServerLevel level, Things t) {
+    static List<Playthings.Perch> perches(ServerLevel level, Things t) {
         return t.first().perches().stream().filter(p -> !(level.getBlockState(net.minecraft.core.BlockPos.containing(p.top().add(0, -0.1, 0))).getBlock() instanceof Plinth)).toList();
     }
 
@@ -225,7 +241,12 @@ public final class FieldDay {
             return null;
         }
         List<YardChild> all = theirs(level, p.getUUID());
-        if (all.size() < TEAM - 1 || all.size() < TEAM && all.stream().map(c -> Lives.of(level.getServer()).get(c.life())).noneMatch(l -> l != null && FieldDays.Kid.of(l).raised().twice())) {
+        FieldDays.Sheet sheet = FieldDays.of(level.getServer()).sheet(p.getUUID());
+        boolean founders = school == null && !mirror && Founders.next(sheet);
+        // Whoever opens the yard's own day comes home for it.
+        Life opens = founders ? Founders.first(level.getServer(), p.getUUID()) : null;
+        int many = all.size() + (opens != null && opens.where() == Life.Where.SCHOOL ? 1 : 0);
+        if (many < TEAM - 1 || many < TEAM && all.stream().map(c -> Lives.of(level.getServer()).get(c.life())).noneMatch(l -> l != null && FieldDays.Kid.of(l).raised().twice())) {
             // More of them, please.
             all.stream().filter(c -> Plays.asked(c) == null).findFirst().ifPresent(c -> Plays.draws(c, level, Scratch.Of.CHILDREN));
             Gifts.says(p, "pennant_three");
@@ -233,14 +254,21 @@ public final class FieldDay {
         }
         List<Event> events = events(level, yard.at());
         List<Gate> gates = Gate.round(level, yard.at(), Playthings.REACH - 2);
-        if (gates.isEmpty() || events.size() < KINDS) {
+        Scratch.Of missing = founders ? gates.isEmpty() ? Scratch.Of.POSTS : Founders.missing(level, yard.at(), sheet.founding().events()) : null;
+        if (founders && (missing != null || Founders.chalked(p.getUUID()).isEmpty())) {
+            // Not till they're all there to be set down at.
+            if (missing == null) Founders.tick(p);
+            else if (all.stream().noneMatch(c -> Plays.draws(c, level, missing))) Gifts.says(p, "founders_more");
+            else Gifts.says(p, "pennant_draws");
+            if (missing != null || Founders.chalked(p.getUUID()).isEmpty()) return null;
+        }
+        if (!founders && (gates.isEmpty() || events.size() < KINDS)) {
             Scratch.Of wants = gates.isEmpty() ? Scratch.Of.POSTS : events.stream().noneMatch(e -> e.kind == Kind.SLIDE) ? Scratch.Of.STEPS : Scratch.Of.PERCH;
             if (all.stream().noneMatch(c -> Plays.draws(c, level, wants))) Gifts.says(p, "pennant_more");
             else Gifts.says(p, "pennant_draws");
             return null;
         }
-        FieldDays.Sheet sheet = FieldDays.of(level.getServer()).sheet(p.getUUID());
-        if (school == null && !mirror) {
+        if (school == null && !mirror && !founders) {
             mirror = sheet.mirrored();
             if (!mirror) school = School.of(Math.min(sheet.won(), School.values().length - 1));
         }
@@ -254,8 +282,11 @@ public final class FieldDay {
             Gifts.says(p, "pennant_room");
             return null;
         }
-        FieldDay d = new FieldDay(level, pennant, p.getUUID(), mirror ? null : school, sheet, yard, gates.getFirst(), edge);
-        d.events.addAll(events);
+        FieldDay d = new FieldDay(level, pennant, p.getUUID(), mirror ? null : school, sheet, yard, gates.getFirst(), edge, founders);
+        if (founders) {
+            List<Scratch> chalked = Founders.chalked(p.getUUID());
+            for (int i = 0; i < chalked.size(); i++) d.events.add(new Event(sheet.founding().events().get(i).kind, List.of(chalked.get(i).position()), false, sheet.founding().events().get(i)));
+        } else d.events.addAll(events);
         for (Life l : Lives.of(level.getServer()).ofOwner(d.owner)) if (l.freed) d.kids.put(l.id, FieldDays.Kid.of(l));
         d.come();
         ALL.add(d);
@@ -263,50 +294,81 @@ public final class FieldDay {
     }
 
     private void come() {
-        List<Temperament> as = List.of(Temperament.BOLD, Temperament.CAREFUL, Temperament.KIND);
-        List<Life> yours = school == null ? List.of() : Pupils.at(level, owner, school);
-        for (int i = 0; i < TEAM; i++) {
+        boolean[] leads = {!founders || !opens()};
+        // One from each, or as many of one; and yours if you have any there.
+        List<YardChild> all = new ArrayList<>();
+        if (founders) for (School s : School.values()) {
+            Life l = Pupils.at(level, owner, s).stream().findFirst().orElse(null);
+            all.add(l == null ? s.child(level, 0) : like(l));
+        } else {
+            List<Life> yours = school == null ? List.of() : Pupils.at(level, owner, school);
             // Yours come last: whoever's first has all the talking to do.
-            Life l = i < TEAM - yours.size() ? null : yours.get(i - TEAM + yours.size());
-            YardChild c = l == null ? Yard.CHILD.get().create(level, EntitySpawnReason.COMMAND) : Pupils.like(level, l);
-            c.addTag(Tricks.PASSING);
-            Vec3 at = Hops.nearest(level, edge, 3, v -> visitors.stream().allMatch(o -> o.position().distanceTo(v) > 0.8));
+            for (int i = 0; i < TEAM; i++) all.add(school == null ? copy(sheet.best().get(i)) : i < TEAM - yours.size() ? school.child(level, i) : like(yours.get(i - TEAM + yours.size())));
+        }
+        for (int i = 0; i < all.size(); i++) {
+            YardChild c = all.get(i);
+            Vec3 at = Hops.nearest(level, edge, 4, v -> visitors.stream().allMatch(o -> o.position().distanceTo(v) > 0.8));
             c.snapTo(at == null ? edge : at, 0, 0);
-            c.freed(true);
-            c.face(2);
-            if (l != null) pupils.put(l.id, c);
-            else if (school != null) {
-                c.leaning(school.lean);
-                Part p = school.wears.get(i % school.wears.size());
-                c.wear(p.place, p, Math.min(Part.LARGEST, 1 + school.ordinal() / 2));
-                c.temperament(as.get((i + school.ordinal()) % as.size()));
-                c.setData(STONE, school.ordinal() + 1);
-            } else {
-                FieldDays.Kid k = sheet.best().get(i);
-                c.leaning(k.lean());
-                for (Part p : k.on()) c.wear(p.place, p, Math.clamp(k.gifts().getOrDefault(p, 1), 1, Part.LARGEST));
-                c.temperament(k.temperament());
-            }
             c.livesAt(yard.at());
             level.addFreshEntity(c);
             visitors.add(c);
-            Vec3 by = pennant.position().add(Vec3.directionFromRotation(0, 120 * i).scale(1.6));
-            List<Step> in = new ArrayList<>(List.of(Steps.doing(Acts.IDLE, 4 + 14 * i, null), (x, w) -> {
+            Vec3 by = pennant.position().add(Vec3.directionFromRotation(0, 360f / all.size() * i).scale(founders ? 2.6 : 1.6));
+            List<Step> in = new ArrayList<>(List.of(Moves.until(Acts.IDLE, () -> leads[0], OPENS), Steps.doing(Acts.IDLE, 4 + 14 * i, null), (x, w) -> {
                 Vec3 to = Moves.near(w, x, by, 0, 2);
                 if (to != null) x.goes(w, to);
                 return Step.How.DONE;
             }, Steps.doing(Acts.WAVE, 24, pennant.position())));
             // She knows you.
             ServerPlayer you = you();
-            if (l != null) in.add(1, Steps.doing(Acts.WAVE, 24, you == null ? null : you.position()));
+            if (pupils.containsValue(c)) in.add(2, Steps.doing(Acts.WAVE, 24, you == null ? null : you.position()));
             c.starts(in, null);
         }
+        if (founders) leader = leads;
         note(1);
+    }
+
+    private YardChild like(Life l) {
+        YardChild c = Pupils.like(level, l);
+        pupils.put(l.id, c);
+        return c;
+    }
+
+    private YardChild copy(FieldDays.Kid k) {
+        YardChild c = Yard.CHILD.get().create(level, EntitySpawnReason.COMMAND);
+        c.addTag(Tricks.PASSING);
+        c.freed(true);
+        c.face(2);
+        c.leaning(k.lean());
+        for (Part p : k.on()) c.wear(p.place, p, Math.clamp(k.gifts().getOrDefault(p, 1), 1, Part.LARGEST));
+        c.temperament(k.temperament());
+        return c;
+    }
+
+    /** The first of yours to have signed carries the pennant in from the edge, with all of them after her. She comes home from school for it. False if she can't. */
+    private boolean opens() {
+        Life l = Founders.first(level.getServer(), owner);
+        if (l != null && l.where() == Life.Where.SCHOOL) Pupils.home(level, l, null);
+        opener = l != null && l.where() == Life.Where.HOME && body(l.id) != null ? l.id : null;
+        return opener != null;
+    }
+
+    private void leads() {
+        if (opened || leader[0]) return;
+        YardChild c = body(opener);
+        if (c == null) {
+            leader[0] = true;
+            return;
+        }
+        opened = c.starts(List.of(Steps.doing(Acts.CHEER, 16, pennant.position()), Floors.ifCan(edge, 0, 4), Steps.doing(Acts.WAVE, 24, edge), Steps.then(() -> {
+            Toy.over(level, c, Toy.What.PENNANT, 0.55);
+            leader[0] = true;
+        }), Floors.ifCan(pennant.position(), 0.8, 2), Steps.doing(Acts.CHEER, 32, pennant.position())), () -> opened = false);
     }
 
     // ---- How well each does ----
 
     int theirScore(Event e) {
+        if (founders) return Founders.SCORE;
         if (school != null) return school.score + pupils.size();
         // As well as whoever it was did, or as the best of them would have.
         for (FieldDays.Kid k : sheet.best()) if (k.did().equals(e.kind.name())) return score(e.kind, k, null, null);
@@ -314,12 +376,23 @@ public final class FieldDay {
     }
 
     int rally() {
-        return school != null ? school.rally : Math.max(School.HILL.rally, sheet.rally());
+        return founders ? Founders.RALLY : school != null ? school.rally : Math.max(School.HILL.rally, sheet.rally());
     }
 
     /** What they're best at: a school's own event, or for the mirror's, the one that was won most narrowly. */
     Kind theirKind() {
         return school != null ? school.best : sheet.best().stream().filter(k -> !k.did().isEmpty() && k.by() > 0).min(Comparator.comparingInt(FieldDays.Kid::by)).map(k -> Kind.valueOf(k.did())).orElse(Kind.SLIDE);
+    }
+
+    /** What she's cut from is good at that. */
+    static boolean stone(Kind kind, FieldDays.Kid k) {
+        return !k.raised().stone().isEmpty() && k.raised().stone().equals(STONES.get(kind));
+    }
+
+    /** She can do some trick that is, with the part or only by having been told of it. */
+    static boolean tricked(Kind kind, FieldDays.Kid k) {
+        List<Part> suits = kind == Kind.OVER ? School.RAIN.suits : kind == Kind.THROW ? School.PAPER.suits : SUITS.getOrDefault(kind, List.of());
+        return k.on().stream().anyMatch(suits::contains) || k.raised().handed().stream().anyMatch(suits::contains);
     }
 
     /** The whole of it: nothing here is left to chance. */
@@ -338,7 +411,7 @@ public final class FieldDay {
         }
         if (trick != null && k.tricks().contains(trick)) s += 2;
         s += kind.rank(k.raised());
-        if (!k.raised().stone().isEmpty() && k.raised().stone().equals(STONES.get(kind))) s += 2;
+        if (stone(kind, k)) s += 2;
         return s;
     }
 
@@ -352,6 +425,7 @@ public final class FieldDay {
     }
 
     int score(Event e, UUID child) {
+        if (e.both != null) return Founders.score(e.both, kids.get(child));
         // The second of two is where a player who comes of players does best.
         boolean second = kids.get(child).raised().further() && order.stream().filter(x -> child.equals(team.get(x))).skip(1).anyMatch(e::equals);
         return score(e.kind, kids.get(child), e.theirs && school != null ? school.suits : null, school == null ? null : school.trick()) + (second ? 2 : 0);
@@ -391,17 +465,20 @@ public final class FieldDay {
         }
         switch (phase) {
             case ARRIVES -> {
-                if (since < ARRIVES && !visitors.stream().allMatch(c -> c.playing() == null || c.playing() != YardChild.Play.GAME)) return;
-                draws();
+                leads();
+                if (since < (founders ? ARRIVES + OPENS : ARRIVES) && !visitors.stream().allMatch(c -> c.playing() == null || c.playing() != YardChild.Play.GAME)) return;
+                if (!founders) draws();
+                told |= founders;
                 phase(Phase.CHOOSES);
                 for (Life l : Lives.of(level.getServer()).ofOwner(owner)) was.put(l.id, l.where());
-                says("day_come", theirKind().title());
+                if (founders) says("founders_come");
+                else says("day_come", theirKind().title());
                 gathers();
             }
             case CHOOSES -> {
                 // A line at a time: no more than that fits on a screen.
-                if (since == TELLS) says("day_carry");
-                if (!sketching && since % 5 == 0) sketch.run();
+                if (since == TELLS) says(founders ? "founders_carry" : "day_carry");
+                if (!founders && !sketching && since % 5 == 0) sketch.run();
                 shares();
                 if (since % 20 == 0) clears();
                 waits(visitors);
@@ -523,7 +600,7 @@ public final class FieldDay {
             Event e = events.stream().filter(x -> x.from(c.position()) <= AT).min(Comparator.comparingDouble(x -> x.from(c.position()))).orElse(null);
             if (e == null) {
                 team.values().removeIf(l.id::equals);
-                says("day_where");
+                says(founders ? "founders_where" : "day_where");
                 continue;
             }
             puts(e, l.id);
@@ -546,7 +623,7 @@ public final class FieldDay {
         had.remove(e);
         while (had.size() > (twice ? 1 : 0)) team.remove(had.removeFirst());
         team.remove(e);
-        if (!e.theirs && team.keySet().stream().filter(x -> !x.theirs).count() >= TEAM - 1) {
+        if (!founders && !e.theirs && team.keySet().stream().filter(x -> !x.theirs).count() >= TEAM - 1) {
             says("day_theirs");
             return false;
         }
@@ -554,7 +631,7 @@ public final class FieldDay {
         YardChild c = body(child);
         if (c != null) c.startsSoon(List.of(Steps.doing(Acts.CHEER, 16, null), new Watches()));
         note(1.2f);
-        says(twice && had.isEmpty() ? "day_in_one" : "day_in", e.kind.title());
+        says(twice && had.isEmpty() ? "day_in_one" : "day_in", e.title());
         if (team.size() == TEAM) begins();
         return true;
     }
@@ -580,7 +657,7 @@ public final class FieldDay {
             ends();
             return;
         }
-        says("day_event", order.get(turn).kind.title());
+        says("day_event", order.get(turn).title());
         part(0);
     }
 
@@ -620,12 +697,12 @@ public final class FieldDay {
             // The visitors go first.
             case 0 -> {
                 if (partSince == CLEARS) performs(on, e, () -> theirsDone = true);
-                if (theirsDone || partSince > TURN) part(1);
+                if (theirsDone || partSince > turnTicks()) part(1);
             }
             case 1 -> {
                 if (our == null) oursDone = true;
                 else if (partSince == 1) performs(our, e, () -> oursDone = true);
-                if (!oursDone && partSince <= TURN) return;
+                if (!oursDone && partSince <= turnTicks()) return;
                 int ours = score(e, team.get(e)), theirs = theirScore(e);
                 settles(new Result(e, team.get(e), ours, theirs, ours > theirs));
             }
@@ -642,11 +719,16 @@ public final class FieldDay {
         }
     }
 
+    /** Two moves take their time. */
+    private int turnTicks() {
+        return founders ? 2 * TURN : TURN;
+    }
+
     private void settles(Result r) {
         results.add(r);
         part(2);
         note(r.won ? 1.5f : 0.7f);
-        says(r.won ? "day_won" : "day_lost", r.event.kind.title());
+        says(r.won ? "day_won" : "day_lost", r.event.title());
         YardChild on = visitor(turn), our = body(r.child);
         on.startsSoon(List.of(Steps.doing(r.won ? Acts.CLAP : Acts.CHEER, LOOKS - 6, our == null ? null : our.position())));
         for (YardChild c : ours()) c.startsSoon(List.of(Steps.doing(r.won ? c == our || our == null ? Acts.GLAD : Acts.CHEER : Acts.CLAP, r.won ? YardChild.GLADDENS : 24, on.position())));
@@ -678,6 +760,10 @@ public final class FieldDay {
     }
 
     private void performs(YardChild c, Event e, Runnable done, int tried) {
+        if (e.both != null) {
+            both(c, e, done, tried);
+            return;
+        }
         List<Step> steps = new ArrayList<>(tried > 0 ? List.of() : Joins.first(c, level, e.by.getFirst()));
         Things t = Things.look(level, yard.at());
         // With what she has on, if it's for that. After one try that came to nothing she keeps to what anybody can do.
@@ -719,6 +805,34 @@ public final class FieldDay {
             stopped++;
             done.run();
         })) c.startsSoon(steps);
+    }
+
+    /** The visitors have both moves, as they do each other's. One of yours has whatever she has. */
+    private void both(YardChild c, Event e, Runnable done, int tried) {
+        FieldDays.Kid k = c.life() == null ? null : kids.get(c.life());
+        List<String> has = k == null ? List.of(e.both.one.getSerializedName(), e.both.other.getSerializedName()) : k.raised().moves();
+        // After a few goes that came to nothing it's done with, however well she'd have done.
+        List<Step> steps = tried >= GIVES_UP ? new ArrayList<>(List.of(Steps.doing(Acts.CHEER, 32, e.by.getFirst()))) : Founders.steps(c, level, e.both, friend(c), has.contains(e.both.one.getSerializedName()), has.contains(e.both.other.getSerializedName()));
+        steps.addFirst(Moves.beside(x -> e.by.getFirst(), 0.6, 1.8));
+        steps.add(back());
+        steps.add(Steps.then(done));
+        int in = turn, as = part;
+        if (!c.starts(steps, () -> {
+            if (turn != in || part != as || (as == 0 ? theirsDone : oursDone)) return;
+            if (tried < GIVES_UP) {
+                again = () -> performs(c, e, done, tried + 1);
+                againIn = YardChild.LOOKS + 6;
+                return;
+            }
+            stopped++;
+            done.run();
+        })) c.startsSoon(steps);
+    }
+
+    /** Whoever's with her in it: one of her own lot, and nobody who's to be in something if there's anybody else. */
+    private @Nullable YardChild friend(YardChild of) {
+        List<YardChild> all = visitors.contains(of) ? visitors : theirs(level, owner);
+        return all.stream().filter(c -> c != of && !c.airborne()).min(Comparator.<YardChild>comparingInt(c -> c.life() != null && team.containsValue(c.life()) ? 1 : 0).thenComparingDouble(c -> c.distanceToSqr(of))).orElse(null);
     }
 
     private @Nullable List<Step> worn(YardChild c, Kind kind) {
@@ -802,7 +916,7 @@ public final class FieldDay {
         HoopGame.clears(level, gate);
         on.wear(Part.Place.HANDS, Part.HOOP, 1);
         hoop = HoopGame.start(level, on, gate, p);
-        if (hoop == null && partSince > TURN) rallied(best);
+        if (hoop == null && partSince > turnTicks()) rallied(best);
     }
 
     /** That many rings were got. */
@@ -821,6 +935,7 @@ public final class FieldDay {
 
     boolean won() {
         long won = results.stream().filter(Result::won).count();
+        if (founders) return won >= Founders.WINS;
         return won >= 3 || won >= 2 && results.stream().anyMatch(r -> r.won && r.event.kind == Kind.HOOP);
     }
 
@@ -986,7 +1101,14 @@ public final class FieldDay {
     private void ends() {
         ServerPlayer p = you();
         Deeds.stood(level, results.stream().filter(r -> r.child != null).collect(java.util.stream.Collectors.groupingBy(r -> r.child, java.util.stream.Collectors.mapping(r -> r.event.kind.name(), java.util.stream.Collectors.toList()))));
-        if (won()) {
+        if (founders) {
+            // All four have been played, and that's what a place comes of, however it went.
+            FieldDays days = FieldDays.of(level.getServer());
+            days.founding(owner, days.sheet(owner).founding().whenPlayed(won()));
+            pennant.shows();
+            note(won() ? 2 : 1);
+            says(won() ? "founders_won" : "founders_lost");
+        } else if (won()) {
             List<FieldDays.Kid> by = results.stream().filter(r -> r.child != null).map(r -> kids.get(r.child).did(r.event.kind, r.ours - r.theirs)).toList();
             FieldDays.of(level.getServer()).won(owner, school, by, best);
             pennant.shows();

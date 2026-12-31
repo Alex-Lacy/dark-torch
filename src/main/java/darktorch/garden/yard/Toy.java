@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Something of a child's that's out of her hands for a moment: her boat on the pond, her snail in a race, or a flower held up to be seen. Nobody can pick it up. */
 public final class Toy extends Entity {
-    public enum What {BOAT, SNAIL, FLOWER, PART}
+    public enum What {BOAT, SNAIL, FLOWER, PART, PENNANT}
 
     private static final int OLD = 1200;
     private static final EntityDataAccessor<Integer> WHAT = SynchedEntityData.defineId(Toy.class, EntityDataSerializers.INT);
@@ -73,6 +73,13 @@ public final class Toy extends Entity {
         return t;
     }
 
+    /** Held up over her wherever she goes. */
+    static Toy over(ServerLevel level, YardChild by, What what, double high) {
+        Toy t = put(level, by, what, by.position().add(0, high, 0));
+        t.over(by, high);
+        return t;
+    }
+
     void is(BlockState kind) {
         entityData.set(KIND, kind);
     }
@@ -114,7 +121,10 @@ public final class Toy extends Entity {
             discard();
             return;
         }
-        if (over != null) setPos(over.position().add(0, high, 0));
+        if (over != null) {
+            setPos(over.position().add(0, high, 0));
+            setYRot(over.getYRot());
+        }
         else if (!there()) {
             Vec3 next = way[++gone], by = next.subtract(position());
             if (by.horizontalDistanceSqr() > 1.0E-6) setYRot((float) Math.toDegrees(Math.atan2(-by.x, by.z)));
