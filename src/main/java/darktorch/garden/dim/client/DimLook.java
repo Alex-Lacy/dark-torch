@@ -84,7 +84,7 @@ final class DimLook {
     /** Everything one Dim is made of this time round. */
     private final class Work {
         final PoseStack pose;
-        final Pile skin = new Pile(), glow = new Pile(), spill = new Pile(), drawn = new Pile();
+        final Pile skin = new Pile(), glow = new Pile(), spill = new Pile(), drawn = new Pile(), waiting = new Pile();
 
         Work(PoseStack pose) {
             this.pose = pose;
@@ -170,13 +170,13 @@ final class DimLook {
             pose.pushPose();
             float bw = bellyWide / mesh[BELLY_WIDE] * p.belly, bh = bellyHigh / mesh[BELLY_HIGH] * p.belly, bd = deep / mesh[DEEP];
             pose.scale(bw, bh, bd);
-            if (s.outline) w.add(w.drawn, "belly_" + build, -1);
+            if (s.outline) w.add(w.waiting, "belly_" + build, -1);
             else {
                 if (s.socket > 0) {
                     // The empty place behind a belly that is closing or filling.
                     pose.pushPose();
                     pose.translate(0, 0, 0.012f);
-                    if (s.filling) w.add(w.drawn, "belly_" + build, -1);
+                    if (s.filling) w.add(w.waiting, "belly_" + build, -1);
                     else w.add(w.glow, "belly_" + build, 0xFF000000 | EMPTY);
                     pose.popPose();
                 }
@@ -207,7 +207,7 @@ final class DimLook {
             w.add(w.drawn, "head_" + name, -1);
             if (!s.outline) w.add(w.spill, "head_" + name, spill);
         }
-        float pop = s.filling && tuftLit ? DimPose.keys(s.fill, 30, 0.7f, 32, 1.7f, 34, 0.9f, 36, 1) : 1;
+        float pop = s.filling && tuftLit ? DimPose.keys(s.fill, 30, 0.7f, 32, 1.4f, 34, 0.92f, 36, 1) : 1;
         for (int i = 0; i < 5; i++) bit(w, s, kind, name, i, wickSize * pop * (s.eyesOnly ? 0.6f : 1), tuftLit);
         if (s.yours && kind != Kind.STUB) bit(w, s, Kind.STUB, "stub", 0, wickSize * pop, tuftLit);
         eyes(w, p, kind);
@@ -239,6 +239,9 @@ final class DimLook {
             int step = s.outline ? 0 : Mth.clamp(1 + (int) ((s.fill - 7) / 21 * 8), 0, 8);
             w.drawn.draw(collector, 0, pose, RenderTypes.entityCutout(DRAWN[step]), full);
             w.drawn.draw(collector, 3, pose, RenderTypes.eyes(DRAWN[step]), full);
+            // The belly's ring and the tuft stay chalk until their own turn comes.
+            w.waiting.draw(collector, 0, pose, RenderTypes.entityCutout(DRAWN[0]), full);
+            w.waiting.draw(collector, 3, pose, RenderTypes.eyes(DRAWN[0]), full);
         }
         w.glow.draw(collector, 4, pose, RenderTypes.eyes(BODY), full);
     }
@@ -298,7 +301,7 @@ final class DimLook {
             int colour = kind == Kind.TWIN && i == 1 ? Kind.FORK.tuft : kind == Kind.STUB && s.of.kind != Kind.STUB ? Kind.STUB.tuft : s.tuft;
             float much = p.bitLight[i] * (s.asleep ? 0.55f : 0.72f + 0.28f * Math.min(1, s.bright));
             if (much > 0.02f) w.add(w.glow, glow, roll, wide, high, lit(colour, much));
-        } else w.add(w.drawn, glow, roll, wide, high, -1);
+        } else w.add(w.waiting, glow, roll, wide, high, -1);
         w.pose.popPose();
     }
 
@@ -311,7 +314,8 @@ final class DimLook {
             float open = Math.max(0.16f, p.lid), big = p.eyeWide;
             w.add(w.glow, "eye", 0, big, big * open, p.lid < 0.2f ? 0xFF000000 | SHUT : -1);
             if (p.lid > 0.25f) {
-                w.move(p.eyeX, p.eyeY * open, -0.9f);
+                // Kept inside the eye.
+                w.move(0.78f * Mth.clamp(p.eyeX, -1, 1) * big, 0.8f * Mth.clamp(p.eyeY, -1, 1) * open * big, -0.7f);
                 float dot = 1 + (big - 1) * 0.5f;
                 w.add(w.glow, "pupil", 0, dot, dot * Math.min(1, open * 1.1f), -1);
             }

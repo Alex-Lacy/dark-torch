@@ -173,7 +173,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         double turn = Math.toRadians(s.yaw);
         // The way the viewer's right goes in the world.
         // It goes where the middle of the body goes as that leans, hangs or flattens.
-        float side = s.p.side + 0.36f * Mth.sin(s.p.roll * Mth.DEG_TO_RAD) * (1 - 2 * s.p.hung), rx = (float) -Math.cos(turn), rz = (float) -Math.sin(turn);
+        float side = s.p.side + 0.36f * Mth.sin(s.p.roll * Mth.DEG_TO_RAD) * (1 - 2 * s.p.hung), rx = (float) Math.cos(turn), rz = (float) Math.sin(turn);
         float mx = rx * side, my = 0.4f * Mth.clamp(s.p.high * Mth.cos(s.p.roll * Mth.DEG_TO_RAD), 0.6f, 1.1f) + Math.max(-0.2f, s.p.up) + 0.12f * s.p.hung, mz = rz * side;
         float vx = (float) (s.atX + mx - camera.pos.x), vy = (float) (s.atY + my - camera.pos.y), vz = (float) (s.atZ + mz - camera.pos.z);
         float far = Mth.sqrt(vx * vx + vy * vy + vz * vz);

@@ -591,8 +591,10 @@ final class DimPose {
         eyeX = Mth.lerp(there, eyeX, way * 1.15f);
         turn += way * 16 * there;
         float lean = during(t, 8, OWN + 2, 5);
-        roll += way * 11 * lean;
-        side += way * 0.07f * lean;
+        // Next to the spot it keeps to its own cell, or it would lean into the very thing it's showing.
+        boolean near = Math.abs(o.spot) > 0.1f && Math.abs(o.spot) < 1.4f;
+        roll += way * (near ? 7 : 11) * lean;
+        side += way * (near ? -0.13f : 0.07f) * lean;
         pat(way, during(t, PAT - 2, OWN, 3), t - PAT);
         // Turned to whoever's watching, and held: "you see?"
         float ask = during(t, ASK, ASK_ENDS, 3);
