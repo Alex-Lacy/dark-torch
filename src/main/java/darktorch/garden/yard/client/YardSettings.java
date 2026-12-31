@@ -44,6 +44,7 @@ public final class YardSettings {
         NeoForge.EVENT_BUS.addListener(YardSettings::sound);
         Slate.opens = () -> Minecraft.getInstance().gui.setScreen(new SlateScreen());
         Slate.totals = t -> SlateScreen.yours = t.yours();
+        Slate.pages = SlateScreen::has;
     }
 
     /** For whoever draws something bright and sudden. */

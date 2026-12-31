@@ -44,6 +44,7 @@ final class YardRaisingTests {
         }
         YardTests.add(event, "raised_a_minder_teaches_in_one_showing", 100, YardRaisingTests::teaches);
         YardTests.add(event, "raised_a_traveller_at_camps", 60, YardRaisingTests::camps);
+        YardTests.add(event, "raised_her_page_of_the_slate", 40, YardRaisingTests::page);
         YardTests.add(event, "raised_marks_above_hand_down_their_moves", 40, YardRaisingTests::marks);
     }
 
@@ -407,6 +408,30 @@ final class YardRaisingTests {
                 then(helper, () -> lives.body(l) != null, () -> ends(helper, l, p));
             });
         });
+    }
+
+    private static void page(GameTestHelper helper, BlockPos at) {
+        ServerPlayer p = player(helper, on(at, 2, 0, 0));
+        Lives lives = lives(helper);
+        Life l = lives.found(helper.getLevel(), on(at, 0, 0, 0), p.getUUID(), true);
+        l.done.clear();
+        Slate.Page was = Slate.pages(p).all().getFirst();
+        check(helper, was.ranks().equals(List.of(0, 0, 0, 0, 0)) && was.things() == 0 && was.of() == 25 && was.mark() == 0 && was.above().isEmpty(), "a new child's rows are empty: " + was);
+        for (int i = 0; i < 31; i++) l.did("thing_" + i);
+        l.raised.adds(Tally.WATER, 130);
+        l.raised.stage = Stage.DRESSED;
+        l.raised.calling = Tally.WATER;
+        l.raised.above.add(mark(Tally.AIR, Temperament.KIND, 1).with(Part.BUCKET));
+        Slate.Page now = Slate.pages(p).all().getFirst();
+        check(helper, now.ranks().equals(List.of(0, l.raised.rank(Tally.WATER), 0, 0, 0)) && now.ranks().get(1) == 2 && now.things() == 31 && now.of() == 60, "31 of 60, with two strokes for water: " + now);
+        check(helper, now.above().size() == 1 && now.above().getFirst().with() == Part.BUCKET, "and what was handed down with the mark");
+        check(helper, Slate.count(p).yours().get(6) == 1 && Slate.Totals.ALL.get(6) == 5, "one smock of five");
+        l.raised.stage = Stage.SIGNED;
+        check(helper, Slate.pages(p).all().getFirst().of() == 0, "after she's signed there's only the number");
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        Slate.Pages.CODEC.encode(buf, new Slate.Pages(List.of(now)));
+        check(helper, Slate.Pages.CODEC.decode(buf).all().equals(List.of(now)), "and it gets there whole");
+        ends(helper, l, p);
     }
 
     private static void marks(GameTestHelper helper, BlockPos at) {

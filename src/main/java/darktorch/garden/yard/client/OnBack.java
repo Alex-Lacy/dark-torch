@@ -68,14 +68,9 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
         });
     }
 
-    private static YardChildRenderer.State of(Avatar on, Carry.Carried c, AvatarRenderState player) {
-        YardChildRenderer.State s = new YardChildRenderer.State();
-        s.ageInTicks = player.ageInTicks;
-        s.act = s.was = ActMoves.RIDE;
-        s.into = s.wasInto = player.ageInTicks;
-        s.rides = true;
+    /** All that can be seen of her that's hers, wherever she is. */
+    static void looks(YardChildRenderer.State s, Carry.Carried c) {
         s.freed = c.freed();
-        s.seat = c.plinth();
         s.face = c.face();
         s.build = c.lean();
         s.stone = c.stone();
@@ -85,6 +80,16 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
             s.worn[p.ordinal()] = c.worn(p);
             s.size[p.ordinal()] = c.size(p);
         }
+    }
+
+    private static YardChildRenderer.State of(Avatar on, Carry.Carried c, AvatarRenderState player) {
+        YardChildRenderer.State s = new YardChildRenderer.State();
+        s.ageInTicks = player.ageInTicks;
+        s.act = s.was = ActMoves.RIDE;
+        s.into = s.wasInto = player.ageInTicks;
+        s.rides = true;
+        looks(s, c);
+        s.seat = c.plinth();
         s.duck = on.hurtTime <= 0 ? 0 : Mth.sin(Mth.clamp((on.hurtTime - player.partialTick) / 10, 0, 1) * Mth.PI);
         boolean dark = on.level().getBrightness(LightLayer.BLOCK, on.blockPosition()) < DARK && on.level().getRawBrightness(on.blockPosition(), on.level().getSkyDarken()) < DARK;
         s.hide = dark && c.worn(Part.Place.HEAD) != Part.SCARF ? 1 : 0;
