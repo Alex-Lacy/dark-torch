@@ -45,6 +45,11 @@ public final class Countenance {
         return at < 0 ? 0 : HIGH[mood][at];
     }
 
+    /** How high its skin stands somewhere when it's drowsy, for its picture as it comes. */
+    public static int lifted(int x, int z) {
+        return high(x, z, 0, 1);
+    }
+
     /** From 0 to 1, or less than 0 where there's no face. */
     public static float pale(int x, int z, int mood, int struck) {
         int at = place(x, z, struck);

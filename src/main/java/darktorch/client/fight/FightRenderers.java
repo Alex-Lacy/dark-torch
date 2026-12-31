@@ -254,6 +254,7 @@ public final class FightRenderers {
         protected AABB getBoundingBoxForCulling(T e, float partial) {
             // A thread goes up out of sight.
             if (e instanceof Prop p && p.kind().equals("skin")) return e.getBoundingBox().inflate(40, 6, 50);
+            if (e instanceof Prop p && p.kind().equals("rises")) return e.getBoundingBox().inflate(80, 90, 80);
             if (e instanceof Prop p && BROAD.contains(p.kind())) return e.getBoundingBox().inflate(16, 4, 16);
             return e instanceof Prop p && FAR.contains(p.kind()) ? e.getBoundingBox().inflate(40).expandTowards(0, 40, 0) : e.getBoundingBox().inflate(8);
         }
@@ -270,6 +271,10 @@ public final class FightRenderers {
             if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || owls.draws(p, pose, collector) || water.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector) || eel.draws(p, pose, collector) || dog.draws(p, pose, collector) || dancers.draws(p, pose, collector) || written.draws(p, pose, collector) || flock.draws(p, pose, collector) || knots.draws(p, pose, collector, camera))) return;
             if (s instanceof PropState p && p.kind.equals("skin")) {
                 FaceSkin.draw(p, pose, collector);
+                return;
+            }
+            if (s instanceof PropState p && p.kind.equals("rises")) {
+                FaceRise.draw(p, pose, collector);
                 return;
             }
             if (ghost != null && s instanceof PropState p && p.owner == FightMobs.HORN_GATE.get()) ghost.draws(p, pose, collector);

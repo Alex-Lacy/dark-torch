@@ -90,16 +90,42 @@ final class MotherTests {
     }
 
     static void seven(GameTestHelper helper) {
+        int[] up = {0};
         bowl(helper, (m, p, t) -> {
             to(p, m.position().add(0, 0, 28));
             if (t == 1) m.does("HOME_7");
             if (t == 5) m.does("BREAK_REST");
-            if (m.act() == Act.SWEET) {
+            if (t == 0) {
+                // Whoever else's test this is may have had it.
+                darktorch.relic.RelicRegister.of(helper.getLevel()).lost(darktorch.relic.Relics.MOTHERS_TEAR.get());
+            }
+            if (t == 3) check(helper, m.tear() != null && m.tear().getBbHeight() < 1.2, "with seven home it should be small: " + (m.tear() == null ? "none" : m.tear().getBbHeight()));
+            if (m.act() == Act.SWEET && !m.isRemoved()) {
+                if (++up[0] < 50) return;
                 check(helper, m.given() && !m.sweet(), "seven home should be enough, and not make the water sweet");
                 check(helper, !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(m.position(), m.position()).inflate(20)).isEmpty(), "her Tear should have fallen, or what's there in its place");
                 done(helper, m, p);
             }
             check(helper, t < 300, "it never ended: " + m.act());
+        });
+    }
+
+    /** All fourteen, and it's known who brought the last of them, and only the first time. */
+    static void fourteen(GameTestHelper helper) {
+        bowl(helper, (m, p, t) -> {
+            to(p, m.position().add(0, 0, 28));
+            if (t == 1) {
+                m.does("HOME_13");
+                m.does("BRING");
+            }
+            if (m.act() != Act.YOUNGEST && t < 250) return;
+            check(helper, m.act() == Act.YOUNGEST, "the last should be waiting to be fetched: " + m.act());
+            java.util.UUID was = WeepingMother.first(helper.getLevel());
+            m.lifts(p, 13);
+            m.does("HOME_LAST");
+            check(helper, m.homes() == 14, "all of them should be home: " + m.homes());
+            check(helper, (was == null ? p.getUUID() : was).equals(WeepingMother.first(helper.getLevel())), "whoever was first should be known, and stay so");
+            done(helper, m, p);
         });
     }
 

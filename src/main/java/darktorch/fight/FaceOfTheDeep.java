@@ -49,18 +49,20 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Face of the Deep (daat-face-of-the-deep.md). It's the ground. Nothing of it moves about: lids part over eyes in the Deep, brows and cheeks
- * come up and go down, and whoever stands on it reads how it feels by what's under their feet. It has no bar, no name, no music and no sound. A
- * blow struck in a long fall wakes it, if whoever struck it lives, and so does any blow on a lid by somebody in the Hollow Crown.
+ * come up and go down, and whoever stands on it reads how it feels by what's under their feet. It has no bar, no name, no music and no sound.
+ *
+ * <p>It isn't anywhere until somebody in the Hollow Crown comes near the bottom of Da'at (AL, 30 December). Then it comes up out of the Deep, far enough
+ * off to be seen whole, looks at them, and lies back down as the ground. Beaten or left, it sinks, and there's nothing there but the Deep.
  *
  * <p>Its home is the middle of its face, standing on the Deep; south is its chin.
  */
 public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
-    public enum Act { SLEEPS, WAKES, WATCHES, SPEAKS, GALE, TWITCHES, SINKS, LIT, CHANGES, REGARDS, FOUNTAINS }
+    public enum Act { SLEEPS, WAKES, WATCHES, SPEAKS, GALE, TWITCHES, SINKS, RISES, CHANGES, REGARDS, FOUNTAINS }
 
     public enum Mood { DROWSY, WINCING, FROWNING, PEERING, CALLING, FOUNTAINS }
 
-    /** What a pair of lids is at. The three after {@code SHUT} are only what a blow that's too gentle does to them while it sleeps. */
-    public enum Lid { SHUT, RIPPLES, SHIVERS, HAIR, SEAM, OPENS, OPEN, LASHES, PATTERS, FLUTTERS, SQUEEZES, SHUTS, FROZEN }
+    /** What a pair of lids is at. */
+    public enum Lid { SHUT, SEAM, OPENS, OPEN, LASHES, PATTERS, FLUTTERS, SQUEEZES, SHUTS, FROZEN }
 
     /** Its warnings are all to be seen and not heard, so they're half a second longer than they would be. */
     public static final int WAKE = 160, SINK = 120, SEAM = 40, OPENING = 6, LASH = 40, PATTER = 30, CLAP = 14, CREEP = 70, SHUTTING = 4, BREATH = 40, PUFF = 14, PULL = 10, HUM = 40;
@@ -68,6 +70,10 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     public static final int CHANGE = 200, RISES = 20, STARES = 60, FREEZES = 100;
     /** How long it looks at a lamp before it calls it, how far ahead a called lamp's mirror runs, and how long its skin beads before the water. */
     public static final int REGARD = 60, AHEAD = 60, BEADS = 50;
+    /** Its coming: when all of its head is out, when its eyes open, when it begins to lie back, and when it's the ground. */
+    public static final int RISE = 300, STANDS = 110, LOOKS = 125, LIES = 210;
+    /** How far over the Deep somebody in the crown is when it comes, how far they have to go back up before it would again, and how long until it would anyway. */
+    private static final int COMES = 56, LEFT = 80, AGAIN = 12000;
     /** How far down its face the water begins. */
     public static final int WET_Z = -8;
     /** Bits of its form: its second, beading, and under water. */
@@ -174,6 +180,16 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         return Bowls.ALL;
     }
 
+    /** The Deep as it was before there was ever a face in it, wherever anything of it still is. */
+    private static void smooths(ServerLevel level, BlockPos home) {
+        for (BlockPos o : Bowls.ALL.blocks().keySet()) {
+            BlockPos p = home.offset(o);
+            BlockState now = level.getBlockState(p);
+            if (o.getY() == -1) put(level, p, AbyssBlocks.DEEP.get());
+            else if (o.getY() < -1 || now.is(FightMobs.DEEP_FOLD.get()) || now.is(FightMobs.DEEP_EYE.get())) put(level, p, Blocks.AIR);
+        }
+    }
+
     // ---- What it has ----
 
     private final class Eye {
@@ -183,7 +199,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         int t, shut = 9999, open, met;
         double harm;
         @Nullable Prop show, pupil, soft;
-        final List<Prop> over = new ArrayList<>();
+        
 
         Eye(int side) {
             this.side = side;
@@ -237,8 +253,6 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     /** How far somebody was falling a moment ago, and when they came down from it. */
     private final Map<UUID, Double> fell = new HashMap<>();
     private final Map<UUID, Integer> landed = new HashMap<>();
-    /** Who has struck a lid in a long fall and hasn't come down yet. */
-    private final Map<UUID, Eye> dives = new HashMap<>();
     private final Map<UUID, Vec3> was = new HashMap<>();
     /** What it has already done to somebody in this fight. The first of each hurts them a third as much, and the second two thirds. */
     private final Map<String, Integer> known = new HashMap<>();
@@ -256,7 +270,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     private Vec3 aim = Vec3.ZERO, patch = Vec3.ZERO, itch = Vec3.ZERO;
     private double share;
     private int rest, struckSide = 1, turned = 1, dark, seen, frowns, squeezed, blind, words, soft, fedCd, gone, keepsFor;
-    private boolean settled, parted, died;
+    private boolean settled, parted, died, met;
     private Act last = Act.WATCHES, before = Act.WATCHES;
 
     public FaceOfTheDeep(EntityType<? extends FaceOfTheDeep> type, Level level) {
@@ -287,7 +301,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     }
 
     public boolean awake() {
-        return act() != Act.SLEEPS && act() != Act.LIT;
+        return act() != Act.SLEEPS && act() != Act.RISES;
     }
 
     /** Whether it has changed: its great eyes are frozen, and it calls lamps and opens lesser ones. */
@@ -427,23 +441,23 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             f.died = true;
             for (ItemEntity i : e.getDrops()) i.lifespan = 72000;
         });
-        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> ABOUT.clear());
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            ABOUT.clear();
+            LOW.clear();
+        });
     }
 
     /**
-     * Somebody has typed something in Da'at. Returns whether it comes back to them at once, as it does from its lips while it sleeps. Awake, it
-     * has what was typed on it for the next thing it says.
+     * Somebody has typed something in Da'at. What was typed on it, it has for the next thing it says.
      */
-    public static boolean hears(ServerPlayer p, String said) {
+    public static void hears(ServerPlayer p, String said) {
         FaceOfTheDeep f = under(p, 8);
-        if (f == null || f.home == null) return false;
-        if (f.act() == Act.SLEEPS) return MOUTH.contains(f.at(p.position()));
+        if (f == null || f.home == null) return;
         if (f.awake() && f.fedCd <= 0 && !said.isBlank()) {
             f.fed = said;
             f.author = p.getUUID();
             f.fedCd = f.ticks("feeds", 400);
         }
-        return false;
     }
 
     /** Nothing else comes up out of Da'at while it's awake under somebody. */
@@ -467,12 +481,16 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (soft > 0 && --soft == 0) part(level, false);
         hurts.removeIf(h -> tickCount - h[0] > 300);
         switch (act()) {
-            case SLEEPS -> mends(level);
-            case LIT -> {
-                if (since % 100 == 0 && recall(level, "lit") != 0 && recall(level, "lit") < System.currentTimeMillis()) sinks(level);
+            case SLEEPS -> {}
+            case RISES -> {
+                if (since >= RISE) begins(level);
             }
             case SINKS -> {
-                if (since >= SINK) sleeps(level);
+                if (since < SINK) break;
+                // There's nothing left of it, and nothing to show that there ever was.
+                notes(level);
+                discard();
+                return;
             }
             case WAKES -> {
                 if (!second()) {
@@ -488,7 +506,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             default -> awake(level);
         }
         lessers(level);
-        if (skin != null) skin.state(act() == Act.SLEEPS || act() == Act.SINKS ? 0 : act() == Act.LIT ? 0x400 : 0x200 | mood().ordinal() | (turned < 0 ? 8 : 0) | (form() & (BEADING | WET)) << 11);
+        if (skin != null) skin.state(!awake() ? 0 : act() == Act.SINKS ? 0x400 | (turned < 0 ? 8 : 0) : 0x200 | mood().ordinal() | (turned < 0 ? 8 : 0) | (form() & (BEADING | WET)) << 11);
         if (tickCount % 20 == 0) placed.removeIf(p -> level.getBlockState(p).isAir());
         if (tickCount % 400 == 0) for (Map<UUID, ?> m : List.of(was, still, stands, landed, scraped, fell)) m.keySet().removeIf(id -> level.getPlayerByUUID(id) == null);
     }
@@ -507,15 +525,10 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             Eye e = new Eye(side);
             eyes.add(e);
             e.show = Prop.put(level, this, "eye", e.at, 0, Prop.NOTHING, Prop.NOTHING);
-            for (int k = -1; k <= 1; k += 2) e.over.add(Prop.put(level, this, "target", e.at.add(k * 3.25, 0, 0), 0, 6.5, 4));
         }
         skin = Prop.put(level, this, "skin", home, 0, Prop.NOTHING, Prop.NOTHING);
         lips = Prop.put(level, this, "lips", home.add(0, 0, MOUTH_Z), 0, Prop.NOTHING, Prop.NOTHING);
         long now = System.currentTimeMillis();
-        if (recall(level, "lit") > now) {
-            lights(level);
-            return;
-        }
         if (recall(level, "left") <= 0) return;
         // It has been mending all the while.
         double had = recall(level, "left") / 1000.0, since = (now - recall(level, "at")) / 50.0;
@@ -523,14 +536,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         setHealth((float) (getMaxHealth() * Math.clamp(had + Math.max(0, since - recall(level, "keeps")) / ticks("mends", 600) / 20, 0.01, 1)));
     }
 
-    /** Left to itself it mends a twentieth every half minute, but if it has killed the last of them, not for an hour. */
-    private void mends(ServerLevel level) {
-        if (left() >= 1) return;
-        if (keepsFor > 0) keepsFor--;
-        else if (tickCount % ticks("mends", 600) == 0) mend(pool() / 20);
-        if (tickCount % 200 == 0) notes(level);
-    }
-
+    /** Left to itself it mends a twentieth every half minute, but if it has killed the last of them, not for an hour. That's counted when it's next here. */
     private void notes(ServerLevel level) {
         remember(level, "left", left() >= 1 ? 0 : Math.round(left() * 1000));
         remember(level, "at", System.currentTimeMillis());
@@ -546,11 +552,6 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
                 fell.put(id, broken ? 0.0 : p.fallDistance);
                 landed.put(id, tickCount);
             } else if (tickCount - landed.getOrDefault(id, -99) > LATE || broken) fell.remove(id);
-            Eye dived = dives.get(id);
-            if (dived != null && (p.onGround() || !on(p) || !p.isAlive() || fall(p) < 1)) {
-                dives.remove(id);
-                if (p.onGround() && lives(p) && dived.over(p.position())) wakes(level, p, dived);
-            }
             if (!Blows.fair(p) || !on(p)) {
                 burns.remove(id);
                 stands.remove(id);
@@ -579,10 +580,15 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         dark = lit ? 0 : dark + 1;
         seen = lit ? seen + 1 : 0;
         gone = on.isEmpty() ? gone + 1 : 0;
-        if (!on.isEmpty()) died = false;
+        if (!on.isEmpty()) {
+            died = false;
+            // Whoever's first on it has a while to see what they're standing on.
+            if (!met) rest = Math.max(rest, ticks("first_rest", 200));
+            met = true;
+        }
         if (act() == Act.SINKS) return;
         if (gone >= 200 && gone % ticks("mends", 600) == 0 && !died) mend(pool() / 20);
-        if (gone >= ticks("leaves", 1200)) {
+        if (gone >= (met ? ticks("leaves", 1200) : ticks("waits", 3600))) {
             keepsFor = died ? ticks("dead_keep", 72000) : 0;
             sinks(level);
         }
@@ -593,6 +599,93 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         return placed.stream().filter(p -> level().getBlockState(p).getLightEmission(level(), p) > 6);
     }
 
+    // ---- Its coming ----
+
+    /** Who has been near the bottom in the crown, and since when. It comes to each of them once, until they go back up or take the crown off. */
+    private static final Map<UUID, Long> LOW = new HashMap<>();
+
+    /** Once a second for everybody on Da'at. */
+    static void nears(ServerLevel level, ServerPlayer p) {
+        double up = p.getY() - darktorch.abyss.Daat.DEEP_Y - 1;
+        if (up < LEFT) tidies(level, p);
+        if (up > LEFT || !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.HOLLOW_CROWN.get())) {
+            LOW.remove(p.getUUID());
+            return;
+        }
+        long now = level.getGameTime();
+        if (up > COMES || now - LOW.getOrDefault(p.getUUID(), -(long) AGAIN) < AGAIN || Lairs.Ledger.of(level).away(LAIR + p.getUUID()) || near(p, 260) != null) return;
+        BlockPos at = place(level, p, up);
+        if (at == null) return;
+        LOW.put(p.getUUID(), now);
+        Lairs.Ledger.of(level).gone(MARK + at.getX() + "," + at.getZ(), 1);
+        Bowls.ALL.now(level, at);
+        FaceOfTheDeep f = Fights.place(level, FightMobs.FACE_OF_THE_DEEP.get(), Vec3.atBottomCenterOf(at), 0);
+        if (f == null) return;
+        f.lair(LAIR + p.getUUID());
+        f.rises(level, p);
+    }
+
+    /** They've gone from Da'at. */
+    static void leaves(ServerPlayer p) {
+        LOW.remove(p.getUUID());
+    }
+
+    private static final String LAIR = "face_of_the_deep/", MARK = "face_was_at/";
+
+    /** Any that was there when the world was shut, or when the last of them went off, left its lids and its folds behind. */
+    private static void tidies(ServerLevel level, ServerPlayer p) {
+        Lairs.Ledger all = Lairs.Ledger.of(level);
+        for (String key : all.keys(MARK)) {
+            String[] xz = key.substring(MARK.length()).split(",");
+            BlockPos at = new BlockPos(Integer.parseInt(xz[0]), darktorch.abyss.Daat.DEEP_Y + 1, Integer.parseInt(xz[1]));
+            if (Math.hypot(at.getX() - p.getX(), at.getZ() - p.getZ()) > 240 || !loaded(level, at)) continue;
+            if (ABOUT.stream().anyMatch(f -> !f.isRemoved() && f.level() == level && f.blockPosition().closerThan(at, 3))) continue;
+            smooths(level, at);
+            all.forgets(key);
+        }
+    }
+
+    private static boolean loaded(ServerLevel level, BlockPos at) {
+        return level.hasChunksAt(at.getX() - (int) WIDE - 1, at.getZ() - (int) HIGH - 1, at.getX() + (int) WIDE + 1, at.getZ() + (int) HIGH + 1);
+    }
+
+    /**
+     * Where it comes up: as far off as lets all of it be seen, clear of the trunks and of whatever hangs low, with nothing between it and them. Of those,
+     * the nearest there is to straight north of them, since that's how it'll lie.
+     */
+    private static @Nullable BlockPos place(ServerLevel level, ServerPlayer p, double up) {
+        var map = darktorch.abyss.AbyssLight.map(level);
+        Vec3 eye = p.getEyePosition();
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (int far : new int[] {96, 88, 104, 80, 72}) for (int k = 0; k < 24; k++) {
+            double a = Math.PI * 2 * k / 24;
+            BlockPos at = BlockPos.containing(p.getX() + Math.sin(a) * far, darktorch.abyss.Daat.DEEP_Y + 1, p.getZ() - Math.cos(a) * far);
+            if (darktorch.abyss.Slabs.slabAt(at.getX(), at.getZ()) != darktorch.abyss.AbyssMap.DAAT) continue;
+            Vec3 v = darktorch.abyss.Slabs.virtual(Vec3.atCenterOf(at));
+            double worth = Math.min(k, 24 - k) + Math.abs(far - 96) / 12.0;
+            if (worth >= least || !Faces.clear(map, v.x, v.z, 48)) continue;
+            // An island may hang in front of some of it if there's no better.
+            if (!Faces.clear(map, v.x, v.z, 86)) worth += 14;
+            if (!loaded(level, at) || !level.isPositionEntityTicking(at)) continue;
+            for (int y : new int[] {6, 34, 62}) if (level.clip(new ClipContext(eye, Vec3.atCenterOf(at).add(0, y, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) worth += 30;
+            if (worth >= least) continue;
+            least = worth;
+            best = at;
+        }
+        // Somebody who's still on the way down may see more of it from lower.
+        return least < 30 || up < 6 ? best : null;
+    }
+
+    private void rises(ServerLevel level, @Nullable ServerPlayer to) {
+        if (!settled) settles(level);
+        if (act() != Act.SLEEPS) return;
+        act(Act.RISES);
+        if (to != null) struckSide = to.getX() < home.x ? -1 : 1;
+        float yaw = to == null ? 0 : (float) Math.toDegrees(Math.atan2(home.x - to.getX(), to.getZ() - home.z));
+        Prop.put(level, this, "rises", home, yaw, Prop.NOTHING, Prop.NOTHING);
+    }
+
     // ---- Waking it ----
 
     /** How far somebody has fallen, or had a moment ago. */
@@ -600,39 +693,12 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         return fell.getOrDefault(p.getUUID(), 0.0);
     }
 
-    private static boolean lives(ServerPlayer p) {
-        return p.isAlive() && p.getHealth() > 0;
-    }
-
     @Override
     protected void hitsGround(ServerLevel level, ServerPlayer by, BlockPos p) {
-        if (!Blows.fair(by) || !settled) return;
-        if (act() == Act.SLEEPS) {
-            for (Eye e : eyes) if (e.over(Vec3.atCenterOf(p)) && p.getY() < home.y) falls(level, by, e);
-            return;
-        }
-        if (act() == Act.LIT || tickCount - scraped.getOrDefault(by.getUUID(), -20) < 10) return;
+        if (!Blows.fair(by) || !settled || !awake() || tickCount - scraped.getOrDefault(by.getUUID(), -20) < 10) return;
         scraped.put(by.getUUID(), tickCount);
         // Skin. Hardly anything goes through it.
         takes(level, damageSources().playerAttack(by), (float) by.getAttributeValue(Attributes.ATTACK_DAMAGE), number("skin", 0.1));
-    }
-
-    /** A blow on a lid while it sleeps, from as far up as whoever struck it has fallen. */
-    private void falls(ServerLevel level, ServerPlayer by, Eye e) {
-        double fall = fall(by);
-        // Hurt already, it has not gone back to sleep so soundly.
-        // And somebody who has been here before, and gave up a face of their own for it, need only knock.
-        if (left() < 1 || darktorch.relic.Relics.isWorn(by, darktorch.relic.Relics.HOLLOW_CROWN.get())) wakes(level, by, e);
-        else if (fall >= number("wakes", 23.5)) {
-            if (!by.onGround()) dives.put(by.getUUID(), e);
-            else if (lives(by)) wakes(level, by, e);
-        } else if (e.lid == Lid.SHUT && fall >= 3.5) e.lid(fall >= 15.5 ? Lid.HAIR : fall >= 7.5 ? Lid.SHIVERS : Lid.RIPPLES);
-    }
-
-    private void wakes(ServerLevel level, ServerPlayer by, Eye on) {
-        struckSide = on.side;
-        join(by);
-        begins(level);
     }
 
     @Override
@@ -645,10 +711,9 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         regards = wells = water = 0;
         known.clear();
         struckAt = null;
-        dives.clear();
+        met = false;
+        for (Prop p : risen(level)) p.discard();
         for (Eye e : eyes) {
-            for (Prop p : e.over) p.discard();
-            e.over.clear();
             lids(level, e, 1);
             e.lid(Lid.SHUT);
         }
@@ -658,6 +723,10 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         hurts.clear();
         mood(Mood.DROWSY);
         noise(struck().at, SoundEvents.DEEPSLATE_BREAK, 0.5f);
+    }
+
+    private List<Prop> risen(ServerLevel level) {
+        return level.getEntitiesOfClass(Prop.class, getBoundingBox().inflate(3), p -> p.owner() == this && p.kind().equals("rises"));
     }
 
     private void watches() {
@@ -822,9 +891,6 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (e.pupil != null) look(level, e);
         switch (e.lid) {
             case SHUT -> e.shut++;
-            case RIPPLES, SHIVERS, HAIR -> {
-                if (e.t >= 40) e.lid(Lid.SHUT);
-            }
             case SEAM -> {
                 if (e.t < SEAM) break;
                 lids(level, e, 2);
@@ -879,7 +945,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
 
     private void open(ServerLevel level, Eye e) {
         if (e.open++ == 0) for (ServerPlayer p : about(level)) says(p, "eye");
-        if (act() == Act.SINKS || act() == Act.LIT || act() == Act.CHANGES || second()) return;
+        if (act() == Act.SINKS || act() == Act.CHANGES || second()) return;
         e.harm = number("blink", 5);
         int in = bowl(level, e).size();
         if (mood() == Mood.WINCING && e.side == struckSide && squeezed <= 0) {
@@ -896,7 +962,6 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
 
     /** Its pupil slides after the brightest lamp over it, whoever's it is, and whether or not anybody's holding it. */
     private void look(ServerLevel level, Eye e) {
-        if (act() == Act.LIT) return;
         boolean frozen = e.lid == Lid.FROZEN;
         double wide = frozen ? 2.6 : 3.8, high = frozen ? 0.5 : 0.9;
         Vec3 to = gazes > 0 ? gaze : frozen && watched(level) != null ? watched(level).position() : brightest(level, e.at);
@@ -962,11 +1027,6 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     @Override
     protected boolean struck(ServerLevel level, Prop what, DamageSource source, float damage) {
         ServerPlayer by = source.getEntity() instanceof ServerPlayer p && source.getDirectEntity() == p ? p : null;
-        if (what.kind().equals("target")) {
-            if (by != null && Blows.fair(by) && act() == Act.SLEEPS) for (Eye e : eyes) if (e.over.contains(what)) falls(level, by, e);
-            // It isn't a blow on anything, so a mace doesn't break its bearer's fall on it.
-            return false;
-        }
         boolean fell = by != null && Math.max(fall(by), by.fallDistance) >= 2.9;
         if (what.kind().equals("tongue")) return takes(level, source, damage, fell ? number("more", 1.5) : 1);
         if (by != null) struckAt = by.position();
@@ -1519,7 +1579,6 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     /** Its place goes back to how it is asleep, a little at a time. */
     private void sinks(ServerLevel level) {
         for (ServerPlayer p : fighters(level)) leave(p);
-        if (act() == Act.LIT) setHealth(getMaxHealth());
         act(Act.SINKS);
         soft = 0;
         part(level, false);
@@ -1534,68 +1593,38 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         }
     }
 
-    private void sleeps(ServerLevel level) {
-        act(Act.SLEEPS);
-        form(0);
-        for (Eye e : eyes) {
-            e.lid(Lid.SHUT);
-            if (e.over.isEmpty()) for (int k = -1; k <= 1; k += 2) e.over.add(Prop.put(level, this, "target", e.at.add(k * 3.25, 0, 0), 0, 6.5, 4));
-        }
-        if (lips != null) lips.state(0);
-        remember(level, "lit", 0);
-        notes(level);
-    }
-
     /** Whoever began it is gone; it goes by who's on it. */
     @Override
     protected void alone(ServerLevel level) {}
 
-    /** It doesn't lie down. It has been opened, and stays so. */
+    /** Beaten, it goes back down into the Deep. It comes to nobody who was there for a week. */
     private void ends(ServerLevel level) {
         List<ServerPlayer> all = fighters(level);
         out.clear();
         for (BlockPos p : List.copyOf(placed)) level.destroyBlock(p, true);
         placed.clear();
-        remember(level, "lit", System.currentTimeMillis() + (long) (number("lit_days", 7) * 24 * 60 * 60 * 1000));
-        remember(level, "left", 0);
-        lights(level);
+        keepsFor = 0;
+        setHealth(getMaxHealth());
+        away(level, number("days_away", 7));
         for (ServerPlayer p : all) {
             says(p, "over");
+            Lairs.beaten(level, LAIR + p.getUUID(), number("days_away", 7));
             Faces.know(p);
             Vec3 at = p.position();
             net.minecraft.world.entity.ExperienceOrb.award(level, at, ticks("experience", 1200) / all.size());
             level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.4, at.z, new ItemStack(AbyssBlocks.OBOL.get(), ticks("obols", 6))));
             leave(p);
         }
-    }
-
-    private void lights(ServerLevel level) {
-        soft = 0;
-        part(level, false);
-        lets();
-        form(0);
-        act(Act.LIT);
-        setHealth(getMaxHealth());
-        entityData.set(MOOD, 0);
-        wants(null);
-        if (lips != null) lips.state(0);
-        for (Eye e : eyes) {
-            for (Prop p : e.over) p.discard();
-            e.over.clear();
-            if (!e.gapes() || e.lid == Lid.FROZEN) lids(level, e, 2);
-            e.lid(Lid.OPEN);
-            if (e.pupil != null) {
-                e.pupil.setPos(e.at.x, e.pupil.getY(), e.at.z);
-                e.pupil.state(3);
-            }
-            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) put(level, cell(e.side * EYES + x, -2, EYE_Z + z), FightMobs.DEEP_EYE.get().defaultBlockState().setValue(DeepEyeBlock.LIT, true));
-        }
+        sinks(level);
     }
 
     @Override
     public void remove(RemovalReason reason) {
-        // Its place is left as it would be asleep, so that nothing of it stands there with nobody to put it away.
-        if (reason == RemovalReason.DISCARDED && level() instanceof ServerLevel level && home != null && act() != Act.SLEEPS) Bowls.ALL.now(level, BlockPos.containing(home));
+        // Its place is left with nothing of it there. If it's only that nobody's near, that's done when somebody is again.
+        if (reason.shouldDestroy() && level() instanceof ServerLevel level && home != null) {
+            smooths(level, BlockPos.containing(home));
+            Lairs.Ledger.of(level).forgets(MARK + Mth.floor(home.x) + "," + Mth.floor(home.z));
+        }
         else if (level() instanceof ServerLevel level && settled && awake()) notes(level);
         super.remove(reason);
     }
@@ -1623,6 +1652,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (what.equals("ENDS")) ends(level);
         else if (what.equals("SINKS")) sinks(level);
         else if (what.equals("WAKES")) begins(level);
+        else if (what.equals("RISES")) rises(level, level.players().stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null));
         else if (what.equals("RESTS")) {
             watches();
             rest = 4000;

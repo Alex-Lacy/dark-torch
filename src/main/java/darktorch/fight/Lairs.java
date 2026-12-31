@@ -127,6 +127,14 @@ public final class Lairs {
             return until.getOrDefault(key, 0L) > System.currentTimeMillis();
         }
 
+        List<String> keys(String under) {
+            return until.keySet().stream().filter(k -> k.startsWith(under)).toList();
+        }
+
+        void forgets(String key) {
+            if (until.remove(key) != null) setDirty();
+        }
+
         void gone(String key, long until) {
             this.until.put(key, until);
             setDirty();
@@ -170,9 +178,9 @@ public final class Lairs {
             // He's in a living city's crypt, once its three lamps are lit.
             if (slab == AbyssMap.TIFERET && !p.isSpectator() && Nights.crypt(level, p.position()) instanceof darktorch.abyss.Hearts.Heart h) wakes(level, "wrestler/" + Long.toHexString(h.key()), FightMobs.WRESTLER, Nights.pillow(h), Nights.yaw(h));
             if (slab == AbyssMap.MALKUTH && !p.isSpectator()) pits(level, p);
-            // The Deep's own face, if there's one here. It has to be there before anybody has come down to it.
-            if (slab == AbyssMap.DAAT && !p.isSpectator() && p.getY() < darktorch.abyss.Daat.DEEP_Y + 160) for (darktorch.abyss.Faces.Face f : darktorch.abyss.Faces.near(AbyssLight.map(level), v.x, v.z, COMES + 40))
-                wakes(level, "face_of_the_deep/" + Long.toHexString(f.hash()), FightMobs.FACE_OF_THE_DEEP, new Vec3(Slabs.realX(AbyssMap.DAAT, f.x()) + 0.5, darktorch.abyss.Daat.DEEP_Y + 1, Slabs.realZ(AbyssMap.DAAT, f.z()) + 0.5), 0);
+            // The Deep's own face comes to whoever's in the Hollow Crown.
+            if (slab == AbyssMap.DAAT && !p.isSpectator()) FaceOfTheDeep.nears(level, p);
+            else FaceOfTheDeep.leaves(p);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : about(AbyssLight.map(level), slab, p.position(), COMES, 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
