@@ -67,7 +67,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     private final Set<UUID> struck = new HashSet<>();
     protected @Nullable Vec3 home;
     protected float homeYaw;
-    private @Nullable String lair;
+    @Nullable String lair;
     /** Ticks into what it's doing. */
     protected int since;
     private double pool, alone;

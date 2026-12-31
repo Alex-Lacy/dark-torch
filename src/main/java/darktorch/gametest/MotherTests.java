@@ -112,19 +112,28 @@ final class MotherTests {
 
     /** All fourteen, and it's known who brought the last of them, and only the first time. */
     static void fourteen(GameTestHelper helper) {
+        java.util.UUID other = java.util.UUID.randomUUID();
         bowl(helper, (m, p, t) -> {
             to(p, m.position().add(0, 0, 28));
             if (t == 1) {
-                m.does("HOME_13");
+                // Somebody else sets nine of them there, and this one the rest.
+                for (int k = 0; k < 13; k++) m.seats(k < 9 ? other : p.getUUID(), k);
                 m.does("BRING");
             }
             if (m.act() != Act.YOUNGEST && t < 250) return;
             check(helper, m.act() == Act.YOUNGEST, "the last should be waiting to be fetched: " + m.act());
-            java.util.UUID was = WeepingMother.first(helper.getLevel());
-            m.lifts(p, 13);
-            m.does("HOME_LAST");
+            var level = helper.getLevel();
+            check(helper, WeepingMother.first(level) == null, "nobody has brought them all yet");
+            m.mended(3, true);
+            m.seats(p.getUUID(), 13);
             check(helper, m.homes() == 14, "all of them should be home: " + m.homes());
-            check(helper, (was == null ? p.getUUID() : was).equals(WeepingMother.first(helper.getLevel())), "whoever was first should be known, and stay so");
+            check(helper, m.earned(p.getUUID()) == null && WeepingMother.first(level) == null, "with one mended nobody has earned it");
+            m.mended(3, false);
+            m.seats(p.getUUID(), 13);
+            check(helper, other.equals(m.earned(p.getUUID())) && other.equals(WeepingMother.first(level)), "it should be whoever set the most, not the last: " + WeepingMother.first(level));
+            for (int k = 7; k < 9; k++) m.seats(p.getUUID(), k);
+            check(helper, p.getUUID().equals(m.earned(p.getUUID())), "of two alike, whoever set the last");
+            check(helper, other.equals(WeepingMother.first(level)), "and whoever was first should stay so");
             done(helper, m, p);
         });
     }
