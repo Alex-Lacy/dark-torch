@@ -1,6 +1,5 @@
 package darktorch.garden.goat;
 
-import darktorch.darkness.DarknessField;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -13,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -93,8 +91,7 @@ final class Perches {
     }
 
     /**
-     * Where a goat might lead next, the best first. What it likes depends on the mark that leads it: sooty ones go up, feathered ones look
-     * for a drop, forked horns zigzag.
+     * Where a goat might lead next, the best first. What it likes depends on the mark that leads it: {@link Styles}.
      *
      * @param from   the perch it's on
      * @param before the way the last hop went, or null
@@ -102,41 +99,20 @@ final class Perches {
      * @param liked  what its owner has just built or stood on
      */
     static List<BlockPos> next(ServerLevel level, BlockPos from, @Nullable BlockPos before, BlockPos middle, int within, int reach, Collection<BlockPos> not, Set<BlockPos> liked, @Nullable Mark lead, RandomSource random) {
+        return styled(level, from, before, middle, within, reach, not, liked, Styles.Look.of(lead), random);
+    }
+
+    /** The same for one that knows more of how the route goes than the last hop: {@link Styles} says what that's for. */
+    static List<BlockPos> styled(ServerLevel level, BlockPos from, @Nullable BlockPos before, BlockPos middle, int within, int reach, Collection<BlockPos> not, Set<BlockPos> liked, Styles.Look look, RandomSource random) {
         Map<BlockPos, Double> all = new HashMap<>();
         for (int x = -reach - 1; x <= reach + 1; x++) for (int z = -reach - 1; z <= reach + 1; z++) for (int y = 1; y >= -FALL; y--) {
             BlockPos p = from.offset(x, y, z);
-            if (x == 0 && z == 0 || not.contains(p) || !within(p, middle, within) || HopKind.gap(from, p) < 1 && p.getY() == from.getY() || !perch(level, p, lead) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
-            all.put(p, likes(level, from, p, before, lead) + (liked.contains(p) ? 5 : 0) + (raised(level, p) ? 20 : 0) + (HopKind.gap(from, p) < 1 ? -2 : 0) + random.nextDouble() * 2);
+            if (x == 0 && z == 0 || not.contains(p) || !within(p, middle, within) || HopKind.gap(from, p) < 1 && p.getY() == from.getY() || !perch(level, p, look.lead()) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
+            all.put(p, Styles.likes(level, from, p, before, look) + (liked.contains(p) ? 5 : 0) + (raised(level, p) ? 20 : 0) + (HopKind.gap(from, p) < 1 ? -2 : 0) + random.nextDouble() * 2);
         }
         List<BlockPos> out = new ArrayList<>(all.keySet());
         out.sort(Comparator.comparingDouble(p -> -all.get(p)));
         return out;
-    }
-
-    private static double likes(ServerLevel level, BlockPos from, BlockPos p, @Nullable BlockPos before, @Nullable Mark lead) {
-        HopKind kind = HopKind.of(from, p, before);
-        if (lead == null) return 0;
-        return switch (lead) {
-            case BLASTED -> kind == HopKind.UP ? 4 : 0;
-            case FELL -> (kind == HopKind.DROP ? 4 : 0) + (p.getY() - from.getY()) * 1.5;
-            case STRUCK, DIZZY -> HopKind.turns(HopKind.way(from, p), before) ? 4 : 0;
-            case SHOT -> (HopKind.gap(from, p) >= 2 ? 2 + HopKind.gap(from, p) : 0) + (before != null && !HopKind.turns(HopKind.way(from, p), before) ? 1 : 0);
-            case WEBBED -> walled(level, p) ? 4 : 0;
-            case DARK -> (15 - level.getMaxLocalRawBrightness(p.above())) * 0.4 + (DarknessField.of(level).darknessIgnoring(p.getX(), p.getY() + 1, p.getZ(), -1) > 0 ? 3 : 0);
-            case PRICKED -> level.getBlockState(p).is(BlockTags.FENCES) || level.getBlockState(p).is(BlockTags.WALLS) ? 4 : 0;
-            case DROWNED -> watery(level, p) ? 4 : 0;
-            default -> 0;
-        };
-    }
-
-    private static boolean walled(ServerLevel level, BlockPos p) {
-        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.above().relative(d)).isFaceSturdy(level, p.above().relative(d), d.getOpposite())) return true;
-        return false;
-    }
-
-    private static boolean watery(ServerLevel level, BlockPos p) {
-        for (Direction d : Direction.values()) if (level.getFluidState(p.relative(d)).is(FluidTags.WATER)) return true;
-        return false;
     }
 
     private record Way(BlockPos at, @Nullable Way from, int hops, double left) {}

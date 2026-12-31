@@ -168,7 +168,7 @@ final class Habits {
             }
             case THROWN -> perches(kid, mark, GoatHabits.seek(kid, 6, p -> Perches.raised(level, p), p -> p.distSqr(kid.standing())));
             case PRICKED -> perches(kid, mark, GoatHabits.seek(kid, 8, p -> level.getBlockState(p).is(BlockTags.FENCES) || level.getBlockState(p).is(BlockTags.WALLS), p -> p.distSqr(kid.standing())));
-            case WEBBED -> perches(kid, mark, GoatHabits.seek(kid, 8, p -> walled(level, p) != null, p -> p.distSqr(kid.standing())));
+            case WEBBED -> perches(kid, mark, GoatHabits.seek(kid, 8, p -> Styles.walled(level, p) != null, p -> p.distSqr(kid.standing())));
             case DARK -> {
                 BlockPos to = GoatHabits.seek(kid, Idle.FOLD, p -> true, p -> gloom(level, p) + Math.sqrt(p.distSqr(kid.standing())) * 0.05);
                 if (to == null) yield false;
@@ -221,7 +221,7 @@ final class Habits {
         GoatHabits.Routine r = takes(kid, mark).goes(kid, at);
         if (mark == Mark.WEBBED) r.then(() -> {
             // Its back to the wall.
-            if (walled(level, at) instanceof Direction d) kid.setYRot(d.getOpposite().toYRot());
+            if (Styles.walled(level, at) instanceof Direction d) kid.setYRot(d.getOpposite().toYRot());
         });
         if (mark == Mark.THROWN) r.plays(kid, Kid.Act.BUTT);
         r.plays(kid, Kid.Act.PROUD);
@@ -258,11 +258,6 @@ final class Habits {
 
     private static boolean looks(ServerPlayer p, Kid kid, double how) {
         return p.getViewVector(1).dot(kid.getEyePosition().subtract(p.getEyePosition()).normalize()) > how;
-    }
-
-    private static @Nullable Direction walled(ServerLevel level, BlockPos p) {
-        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.above().relative(d)).isFaceSturdy(level, p.above().relative(d), d.getOpposite())) return d;
-        return null;
     }
 
     /** How light it is there, and less than nothing in the dark torches' own dark. */
