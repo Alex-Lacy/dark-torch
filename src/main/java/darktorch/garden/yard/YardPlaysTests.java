@@ -168,7 +168,10 @@ final class YardPlaysTests {
         water(level, at.offset(2, 0, 2));
         column(level, at.offset(-4, 0, 0));
         ladder(level, at.offset(-4, 0, 6), 3);
-        for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++) set(level, at, 4 + x, 0, -6 + z, Blocks.COARSE_DIRT);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++) {
+                set(level, at, 4 + x, -1, -6 + z, Blocks.STONE);
+                set(level, at, 4 + x, 0, -6 + z, Blocks.SAND);
+            }
         bed(level, at.offset(-6, 0, -6));
         set(level, at, 0, 1, -8, Blocks.BELL);
         for (int y = 1; y <= 2; y++) set(level, at, 10, y, 0, Blocks.SCAFFOLDING);
@@ -465,7 +468,10 @@ final class YardPlaysTests {
 
     private static void snail(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
-        for (int x = 0; x < 6; x++) for (int z = 0; z < 2; z++) set(level, at, 2 + x, 0, z, Blocks.COARSE_DIRT);
+        for (int x = 0; x < 6; x++) for (int z = 0; z < 2; z++) {
+                set(level, at, 2 + x, -1, z, Blocks.STONE);
+                set(level, at, 2 + x, 0, z, Blocks.SAND);
+            }
         YardChild c = with(level, on(at, 0, 0, 0), Part.SNAIL, 1);
         double[] far = {0};
         Vec3[] from = {null};

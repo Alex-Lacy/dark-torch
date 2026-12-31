@@ -46,7 +46,7 @@ public final class Gifts {
         if (item.is(ItemTags.BOATS) || item.is(ItemTags.CHEST_BOATS)) return Part.BOAT;
         if (item.is(Items.BELL)) return Part.BELL;
         if (item.is(Items.BUCKET)) return Part.BUCKET;
-        if (item.is(ItemTags.LEAVES)) return Part.LEAF_HAT;
+        if (item.is(ItemTags.LEAVES) || item.is(ItemTags.SAPLINGS)) return Part.LEAF_HAT;
         if (item.is(Items.FLOWER_POT)) return Part.POT;
         if (item.is(ModBlocks.DARK_WOOL.asItem())) return Part.SCARF;
         if (item.is(Items.CARVED_PUMPKIN) || item.is(ItemTags.SKULLS)) return Part.MASK;

@@ -98,8 +98,8 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
                 else if (s.is(ModBlocks.DARK_TORCH.get()) || s.is(ModBlocks.DARK_WALL_TORCH.get())) torches.add(Vec3.atBottomCenterOf(p));
                 else if (s.is(BlockTags.FENCES)) posts.add(p.immutable());
                 else if (s.isCollisionShapeFullBlock(level, p)) {
-                    if (bare(s) && open(level, p.above())) bare.add(p.immutable());
-                    if (!s.is(BlockTags.LEAVES)) solid.add(p.immutable());
+                    if (sand(s) && open(level, p.above())) bare.add(p.immutable());
+                    if (!s.is(BlockTags.LEAVES) && !Playthings.used(level, p, s)) solid.add(p.immutable());
                 }
             }
         }
@@ -127,6 +127,12 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
         return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
+    /** To play in. Dug earth isn't. */
+    static boolean sand(BlockState s) {
+        return s.is(Blocks.SAND) || s.is(Blocks.RED_SAND);
+    }
+
+    /** To draw on. */
     static boolean bare(BlockState s) {
         return s.is(BlockTags.SAND) || s.is(BlockTags.DIRT) || s.is(Blocks.GRAVEL);
     }
@@ -183,7 +189,7 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
     }
 
     private static @Nullable Hide hide(ServerLevel level, BlockPos foot) {
-        if (!level.getBlockState(foot.above()).isCollisionShapeFullBlock(level, foot.above())) return null;
+        if (!level.getBlockState(foot.above()).isCollisionShapeFullBlock(level, foot.above()) || Playthings.used(level, foot.above(), level.getBlockState(foot.above()))) return null;
         for (Direction d : new Direction[] {Direction.NORTH, Direction.WEST}) {
             Vec3 one = Vec3.atBottomCenterOf(foot.relative(d)), other = Vec3.atBottomCenterOf(foot.relative(d.getOpposite()));
             if (Hops.stands(level, one) && Hops.stands(level, other)) return new Hide(foot, one, other);
