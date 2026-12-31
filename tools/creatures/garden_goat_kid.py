@@ -1,0 +1,410 @@
+"""First draft by Opus. NEEDS ASTRA REVIEW.
+
+The kid: a coal-black baby goat with a head too big for it and ears too big for its head, a red thread round its left horn bud and a
+blanket in its owner's colours. It only ever hops. What went wrong for its owner it wears, delighted, in four places: horns, fleece, legs
+and eyes.
+
+Besides the usual model, animations and two textures, this writes one texture for each of OVERLAYS, laid out like the skin and clear
+everywhere else. HIDDEN names the parts that the renderer keeps out of sight until they're wanted."""
+import math
+import re
+
+from sculpt import *
+
+FLEECE = hexes('0b0d14 121620 1a202c 252c3b 333b4b 474e5b 5f6167 7a7674')
+FACE = hexes('15171d 1f2229 2b2e36 393c44 4a4c52 5e5d60')
+HORN = hexes('8d7f6a aa9a80 c6b799 ded1b4 f1e8d0')
+MUZZLE = hexes('6d5055 8a676b a88287 c29ca0 d8b6b7')
+EAR = hexes('5c4249 7a575e 96707a ad8890')
+HOOF = hexes('4a4540 645d55 80776c')
+RED = hexes('7d1018 a81a20 d22a2a f04a3e')
+GOLD = hexes('8a5a14 c08a22 eab63a ffe27c')
+TONGUE = hexes('b8485a d8647a ee8a9a')
+WOOL = hexes('a9a9a9 c4c4c4 d9d9d9 ebebeb fafafa')
+WHITE = hexes('a3adba c4ccd6 dfe5ec f3f6fa ffffff')
+SOOT = hexes('35302e 4b4441 645b56 7f746d 9b8f86 b8aca1')
+CHAR = hexes('0a0706 150e0c 221613 33211b')
+EMBER = hexes('a82a08 e2560e ff9222 ffd868')
+WEB = hexes('8d939b b0b6bd d0d5da eceff2')
+SCORCH = hexes('4a3d3a 6b5a55 8f8078 b8b0a8 dcdfe6')
+SPARK = hexes('8fd4ff c6ecff ffffff')
+LAMP = hexes('f2dc8a fff2b8 fffdea')
+SICK = hexes('17451a 2f8a2c 62d63c c6ff7a')
+SHAFT = hexes('5a4128 7c5c38 9c7a4c')
+
+HORNS = ('horns_buds', 'horns_grown', 'mark_struck')  # one of these at a time
+LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
+HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
+          'mark_dark_left', 'mark_dark_right', 'mark_poisoned_left', 'mark_poisoned_right', 'bead')
+OVERLAYS = ('burned', 'webbed', 'band_front', 'band_middle', 'band_back')
+
+
+class Marked(Sculpt):
+    """A creature with more than one skin. A box's 'over' says how it looks in each of the others; what doesn't say is left clear."""
+
+    def draw(self):
+        super().draw()
+        path, decals = self.path, self.decals
+        boxes = [b for p in self.parts.values() for b in p['boxes']]
+        own = [b['mat'] for b in boxes]
+        self.decals = []
+        for name in OVERLAYS:
+            for b in boxes: b['mat'] = b.get('over', {}).get(name, lambda s: None)
+            self.path = f'{path}_{name}'
+            super().draw()
+            glow = ART / f'{self.path}_glow.png'
+            if not Image.open(glow).getbbox(): glow.unlink()
+        for b, m in zip(boxes, own): b['mat'] = m
+        self.path, self.decals = path, decals
+
+    def animations(self):
+        """Each movement in a method of its own: together they are more than Java takes in one go."""
+        def own(m):
+            word = m[1].title().replace('_', '')
+            return f'    public static final AnimationDefinition {m[1]} = of{word}();\n\n    private static AnimationDefinition of{word}() {{\n        return {m[2]}\n    }}\n'
+        return re.sub(r'    public static final AnimationDefinition (\w+) = (AnimationDefinition\.Builder.*?\.build\(\);)\n', own, super().animations(), flags=re.S)
+
+
+def curls(ramp, base=3.0, much=1.15):
+    """Tight wool: rows of curls, each lit on its shoulder and dark in its eye."""
+    curl = ((0.7, 1.5, 0.2), (1.0, -0.9, -0.3), (-0.2, -0.7, -1.4))
+
+    def at(s):
+        i = s.round if s.face not in ('top', 'bottom') else s.x + 1
+        row = s.y // 3
+        t = base + 0.8 * s.light + much * curl[s.y % 3][(i + row * 2 + s.box['n']) % 3] + 0.7 * s.noise(s.X, s.Y, s.Z, 4)
+        return pick(ramp, t + s.r.uniform(-0.25, 0.25))
+    return at
+
+
+def make():
+    g = Marked('GoatKid', 'garden/goat/garden_goat_kid', seed=613, note='It wants what happened to you.')
+    g.thin = 0.12
+    wool = curls(FLEECE)
+    face = fur(FACE, base=2.5, shag=0.5)
+    burnt = {'grow': 0.05, 'over': {'burned': ember(curls(CHAR, base=1.6, much=0.7), EMBER, much=0.6, size=3.4)}}
+
+    def leg(p):
+        if p.face == 'bottom' or p.y >= p.h - 1: return pick(HOOF, 1.4 + 0.5 * p.light + p.r.uniform(-0.4, 0.4))
+        return pick(FACE, 2.2 + p.light - 0.25 * p.y + p.r.uniform(-0.4, 0.4))
+
+    def stocking(p):
+        """Cobweb: threads round it and down it, thick at the top."""
+        if p.face == 'bottom' or p.y >= p.h - 1: return None
+        return pick(WEB, (3 if p.y == 1 else 0.6 if (p.round + p.y) % 3 == 0 else 2) + p.r.uniform(-0.5, 0.5))
+
+    def ear(p):
+        if p.face == 'front' and 0 < p.y < p.h - 1: return pick(EAR, 2.2 - 0.2 * p.x + p.r.uniform(-0.4, 0.4))
+        return pick(FACE, 2.4 + 0.6 * p.light + p.r.uniform(-0.4, 0.4))
+
+    def tail(p):
+        return pick(FLEECE, 6.4 + p.r.uniform(-0.6, 0.6)) if p.face == 'back' and p.y < 2 else wool(p)
+
+    def blanket(p):
+        if p.face == 'bottom': return None
+        if p.face in ('left', 'right') and p.y == p.h - 1 and p.x % 2: return None
+        t = 3 + 0.4 * p.light + (0.8 if p.y % 2 else -0.1) + p.r.uniform(-0.3, 0.3)
+        return pick(WOOL, t - (1.2 if p.face in ('left', 'right') and p.y == p.h - 2 else 0))
+
+    def band(n):
+        """One of the three bands. It keeps the weave, so that a tint over it still looks like cloth."""
+        def at(p):
+            z = {'front': 0, 'back': 5}.get(p.face, math.floor(p.Z - p.box['at'][2]))
+            return blanket(p) if z // 2 == n else None
+        return at
+
+    def red(p): return pick(RED, 1.8 + 0.5 * p.light + p.r.uniform(-0.6, 0.6))
+
+    def soot(p):
+        """Frizz: every hair its own way, and pale where the blast turned it to ash."""
+        t = 2.5 + 0.9 * p.light + p.r.uniform(-1.3, 1.3) + 0.9 * p.noise(p.X, p.Y, p.Z, 3)
+        if p.edge and p.r.random() < 0.16: return None
+        return pick(SOOT, t)
+
+    horn_ = horn(HORN, ring=2, base=2.7)
+    plume = feathers(WHITE, base=2.9, w=2, h=2)
+    gold = metal(GOLD, base=1.7)
+
+    g.part('body', None, (0, 24, 0))
+    # Everything but the back legs hangs from its hips, so that it can rear.
+    g.part('trunk', 'body', (0, -6, 3.5),
+           (-3.5, -5, -8, 7, 7, 9, wool, burnt), (-4, -4, -7.4, 8, 5, 8, wool, burnt), (-2.5, -5.8, -7.2, 5, 1, 8, wool, burnt),
+           (-2.5, -4, 0.6, 5, 5, 1, wool, burnt), (-3, -4.2, -8.8, 6, 5, 2, wool, burnt), (-3, 1.4, -6.6, 6, 1, 6, wool, burnt))
+    g.part('blanket', 'trunk', (0, 0, -3.5), (-4, -6, -3, 8, 5, 6, blanket, {'grow': 0.3, 'over': {'band_front': band(0), 'band_middle': band(1), 'band_back': band(2)}}))
+    g.part('tail', 'trunk', (0, -3.6, 1), (-1, -3, -0.4, 2, 3, 2, tail, burnt), rot=(-32, 0, 0))
+    g.both('leg_front', 'trunk', (2.2, 1, -6.4), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking}}))
+    g.both('leg_back', 'body', (2.2, -5, 3), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking}}))
+
+    g.part('head', 'trunk', (0, -4, -7.5), (-4, -5, -5, 8, 6, 6, face), (-1.5, -5.9, -5.5, 3, 3, 2, wool, burnt), (-3, -5.6, -1.2, 6, 1, 3, wool, burnt),
+           (-2, -0.9, -7.2, 4, 2, 3, skin(MUZZLE, base=2.7, rough=0.2)))
+    g.paint('head', 3, 'front', 0, 0, ['nppn', '.dd.'], {'n': (66, 40, 46), 'p': MUZZLE[4], 'd': (112, 78, 84)})
+    g.part('jaw', 'head', (0, 1, -4.6), (-1.5, 0.05, -2.2, 3, 1, 3, skin(MUZZLE, base=1.2, rough=0.3)))
+    # Kept inside its mouth. Slide it forward to stick it out.
+    g.part('tongue', 'head', (0, 0.4, -4.6), (-1, -0.2, -2.4, 2, 1, 3, lambda p: pick(TONGUE, 1.3 + p.light * 0.6 + p.r.uniform(-0.3, 0.3))))
+    g.both('ear', 'head', (3.7, -3.4, -1.4), (0, -1.2, -0.5, 4, 3, 1, ear), rot=(0, 12, 4))
+    g.both('ear_tip', 'ear_{}', (3.8, -1.2, 0), (0, 0, -0.5, 4, 3, 1, ear, {'grow': 0.04}), rot=(0, 0, 38))
+    gold_eye = flat((246, 218, 112))
+    g.both('eye', 'head', (2.6, -1.9, -4), (-1.5, -2, -1.4, 3, 4, 2, gold_eye))
+    for side, looks in (('left', ('LLy', 'yWd', 'ydd', 'yyo')), ('right', ('yLL', 'dWy', 'ddy', 'oyy'))):
+        g.paint(f'eye_{side}', 0, 'front', 0, 0, looks, {'L': (255, 243, 178), 'y': (246, 218, 112), 'o': (214, 168, 66), 'd': (18, 14, 20), 'W': (255, 255, 255)})
+        g.paint(f'eye_{side}', 0, side, 0, 0, ['yy', *(['dy'] * 2 if side == 'left' else ['yd'] * 2), 'oo'], {'y': (246, 218, 112), 'o': (200, 152, 58), 'd': (18, 14, 20)})
+
+    # Kept inside its skull. SHUT brings them out over the eyes.
+    def lid(p):
+        # The lashes are pale, or a shut eye would be black on black.
+        return HOOF[2] if p.y == p.h - 1 and p.face not in ('top', 'bottom') else pick(FACE, 3.5 + p.r.uniform(-0.3, 0.3))
+    g.both('lid', 'head', (2.2, -1.9, -2.8), (-1.5, -2, -1.4, 3, 4, 2, lid, {'grow': 0.12}))
+
+    # ---- Horns ----
+    both = lambda *bs: [b for x, y, z, w, h, d, m in bs for b in ((x, y, z, w, h, d, m), (-x - w, y, z, w, h, d, m))]
+    g.part('horns_buds', 'head', (0, -5, -2.4), *both((0.6, -1.9, -1, 2, 2, 2, horn_), (1.2, -2.9, -0.2, 1, 1, 1, flat(HORN[4]))))
+    g.part('horns_grown', 'head', (0, -5, -2.4))
+    g.both('grown', 'horns_grown', (1.6, 0.2, 0), (-1, -3, -1, 2, 3, 2, horn_), rot=(-10, 0, 10))
+    g.both('grown_bend', 'grown_{}', (0, -2.7, 0), (-1, -3, -1, 2, 3, 2, horn(HORN, ring=2, base=3.1), {'grow': -0.15}), rot=(-38, 0, 8))
+    g.both('grown_tip', 'grown_bend_{}', (0, -2.6, 0), (-0.5, -3, -0.5, 1, 3, 1, flat(HORN[4], 6)), rot=(-42, 0, 8))
+    g.part('mark_struck', 'head', (0, -5, -2.4))
+    burnt_horn = lambda p: pick(SCORCH, 0.6 - 0.42 * p.Y + p.r.uniform(-0.5, 0.5))
+    tip = lambda p: pick(SCORCH, 3.4 - 0.3 * p.Y + p.r.uniform(-0.4, 0.4))
+    spark = lit(lambda p: SPARK[2] if not p.edge else SPARK[p.r.randint(0, 1)])
+    # Forked as lightning is: out, back in, and out again.
+    g.both('struck', 'mark_struck', (1.6, 0.2, 0), (-1, -4, -1, 2, 4, 2, burnt_horn), rot=(0, 0, 24))
+    g.both('struck_up', 'struck_{}', (0, -3.6, 0), (-0.5, -5, -0.5, 1, 5, 1, tip), (-0.5, -6.6, -0.5, 1, 2, 1, spark, {'grow': 0.25}), rot=(0, 0, -34))
+    g.both('struck_out', 'struck_{}', (0.4, -2.6, 0), (-0.5, -4, -0.5, 1, 4, 1, tip), (-0.5, -5.6, -0.5, 1, 2, 1, spark, {'grow': 0.25}), rot=(0, 0, 46))
+    quill = lambda p: pick(WHITE, 3.2 + p.r.uniform(-0.6, 0.6)) if p.x % 2 else (206, 58, 52)
+    g.part('mark_shot', 'head', (-1.6, -6.2, -2.4), (-6.5, -0.5, -0.5, 13, 1, 1, wood(SHAFT, along='x')), (-8, -1.5, 0, 4, 3, 1, lambda p: quill(p) if p.face in ('front', 'back') else pick(WHITE, 3)),
+           (-8, 0, -1.5, 4, 1, 3, lambda p: quill(p) if p.face in ('top', 'bottom') else pick(WHITE, 3)), (6, -1, -1, 2, 2, 2, iron(hexes('5d6268 7e848a a3a9ae ced3d6'))), rot=(0, -26, 14))
+    # The thread sits at the foot of whichever horn is there.
+    g.part('thread', 'head', (1.6, -5.2, -2.4), (-1, -0.6, -1, 2, 1, 2, red, {'grow': 0.32}), (1.1, -0.9, -0.4, 2, 1, 1, red))
+    g.part('thread_end', 'thread', (2.75, 0, 0.17), (-0.5, 0, -0.5, 1, 3, 1, red), rot=(0, 0, -14))
+    g.part('bead', 'thread_end', (0.1, 2, 0), (-1, 0, -1, 2, 2, 2, gold))
+
+    # ---- Fleece ----
+    # The blanket holds it in, so it stands out before and behind.
+    g.part('mark_blasted', 'trunk', (0, 0, 0), (-5, -7, -9.6, 10, 9, 3, soot), (-6, -5.6, -9, 12, 6, 2, soot), (-5, -7, -0.4, 10, 9, 3, soot), (-6, -5.6, 0, 12, 6, 2, soot), (-4, -5.6, 2, 8, 7, 2, soot),
+           (-4.6, -0.4, -6.8, 9, 3, 7, soot))
+    g.part('mark_blasted_head', 'head', (0, -5, 0), (-4.5, -3.4, -1.2, 9, 6, 4, soot), (-3, -4.8, -0.8, 6, 2, 3, soot), (-5.3, -2, -0.6, 11, 4, 3, soot))
+    g.part('mark_blasted_tail', 'tail', (0, -2, 0.6), (-2, -2.4, -2, 4, 4, 4, soot))
+
+    # ---- Legs ----
+    for n in LEGS:
+        k = 1 if n.endswith('left') else -1
+        # A cuff of down, and a small wing from the outside of it.
+        g.part(f'mark_fell_{n}', f'leg_{n}', (0, 2, 0), (-1.5, 0, -1.5, 3, 2, 3, plume), (1.3 if k > 0 else -2.3, -0.8, 0, 1, 2, 3, plume), (1.4 if k > 0 else -2.4, -1.8, 1.8, 1, 2, 2, flat(WHITE[4])))
+
+    # ---- Eyes ----
+    ring = {'L': LAMP[2], 'l': LAMP[1], 'e': LAMP[0], 'd': (40, 30, 34), 'g': SICK[2], 'G': SICK[3], 'k': SICK[0], 'm': SICK[1]}
+    for side in ('left', 'right'):
+        x, wide = (-1.2, -2) if side == 'left' else (-2.8, -3)
+        g.part(f'mark_dark_{side}', f'eye_{side}', (0, 0, 0), (x, -2.2, -2, 4, 4, 3, lit(flat(LAMP[1]))))
+        g.paint(f'mark_dark_{side}', 0, 'front', 0, 0, ['elle', 'lLLl', 'lddl', 'elle'], ring, 'Lle')
+        g.part(f'mark_poisoned_{side}', f'eye_{side}', (0, 0, 0), (wide, -2.8, -2, 5, 5, 3, lit(flat(SICK[2]))))
+        g.paint(f'mark_poisoned_{side}', 0, 'front', 0, 0, ['GGGGG', 'kkkkG', 'GGGkG', 'GkkkG', 'GGGGG'], ring, 'Gg')
+    moves(g)
+    return g
+
+
+# ---- Movements ----
+
+def ears(up, right=None, tip=None, fwd=0):
+    """How far up each ear is, and its tip; fwd turns them to the front."""
+    right = up if right is None else right
+    a, b = (up * 0.6, right * 0.6) if tip is None else (tip, tip)
+    return {'ear_left': (0, fwd, -up), 'ear_right': (0, -fwd, right), 'ear_tip_left': (0, 0, -a), 'ear_tip_right': (0, 0, b)}
+
+
+def look(how, but=None):
+    """Its eyes: open, shut, half (smug), wide. but: the side this leaves alone. These go straight from one to the next, with no overshoot."""
+    size, out = {'open': ((1, 1, 1), None), 'shut': ((1, 0.1, 1), (0.4, 0, -1.25)), 'half': ((1, 1, 1), (0.4, 2.4, -1.25)), 'wide': ((1.32, 1.32, 1.15), None)}[how]
+    pose = {}
+    for side, k in (('left', 1), ('right', -1)):
+        if side == but: continue
+        x, y, z = out or (0, 0, 0)
+        pose[f'eye_{side}'] = {'s': (*size, 1)}
+        pose[f'lid_{side}'] = {'p': (x * k, y, z, 1)}
+    return pose
+
+
+def legs(front, back=None, out=0):
+    back = front if back is None else back
+    return {'leg_front_left': (front, 0, -out), 'leg_front_right': (front, 0, out), 'leg_back_left': (back, 0, -out), 'leg_back_right': (back, 0, out)}
+
+
+def body(p=None, s=None, r=None):
+    return {'body': {k: v for k, v in (('p', p), ('s', s), ('r', r)) if v}}
+
+
+def eyes(*at, start='open'):
+    """[(time, how), ...], each held until just before the next."""
+    ks, was = [(0, look(start))], start
+    for t, how in at:
+        ks += [(t - 0.05, look(was)), (t, look(how))]
+        was = how
+    return ks
+
+
+def wag(a, b, reach=34, beat=0.16, up=0):
+    """The tail, from a to b."""
+    n = max(2, round((b - a) / (beat / 2)))
+    return [(a + (b - a) * i / n, {'tail': (up, 0, 0 if i in (0, n) else reach * (1 if i % 2 else -1))}) for i in range(n + 1)]
+
+
+def pronk(long, rise=0.0, a=0.0):
+    """One hop, begun at a: down, up with all four legs stiff, over, and flat on landing. Its feet are off the ground from 0.16 to 0.84 of it."""
+    ks = [(0, {**body((0, 0, 0), (1, 1, 1), (0, 0, 0)), **legs(0), 'head': (0, 0, 0), **ears(0), 'tail': (0, 0, 0), 'thread_end': (0, 0, 0)}),
+          (0.10, {**body((0, 0, 0), (1.12, 0.76, 1.1), (2, 0, 0)), 'head': (14, 0, 0), **ears(-22), 'tail': (34, 0, 0)}),
+          (0.17, {**body((0, 0, 0), (0.94, 1.12, 0.95), (-13, 0, 0)), **legs(6, 6, 0), 'head': (-10, 0, 0)}),
+          (0.26, {**body((0, rise * 0.62, 0), (0.92, 1.16, 0.94), (-13, 0, 0)), **legs(9, 9, 3), **ears(-34), 'thread_end': (0, 0, 20)}),
+          (0.50, {**body((0, rise, 0), (1, 1.02, 1), (0, 0, 0)), **legs(-5, 5, 5), 'head': (-8, 0, 0), **ears(26, tip=40), 'tail': (-30, 0, 0), 'thread_end': (0, 0, -60)}),
+          (0.76, {**body((0, rise * 0.55, 0), (0.95, 1.1, 0.96), (9, 0, 0)), **legs(-9, -9, 3), 'head': (-12, 0, 0), **ears(66, tip=62), 'thread_end': (0, 0, -120)}),
+          (0.84, {**body((0, 0, 0), (0.98, 1.04, 0.98), (3, 0, 0)), **legs(-3, -3, 2)}),
+          (0.90, {**body((0, 0, 0), (1.17, 0.7, 1.14), (0, 0, 0)), **legs(0, 0, 0), 'head': (16, 0, 0), **ears(30, tip=10), 'tail': (30, 0, 0)}),
+          (0.96, {**body((0, 0, 0), (0.98, 1.05, 0.98), (0, 0, 0)), 'head': (-3, 0, 0), **ears(-32, tip=-24), 'thread_end': (0, 0, 14)}),
+          (1.0, {**body((0, 0, 0), (1, 1, 1), (0, 0, 0)), 'head': (0, 0, 0), **ears(0), 'tail': (0, 0, 0), 'thread_end': (0, 0, 0)})]
+    return [(a + t * long, p) for t, p in ks]
+
+
+def shake(a, b, turn, part='body', beat=0.05, slide=0.0, grow=False):
+    """Trembling: to and fro about its length, harder and harder if it's to grow."""
+    n = round((b - a) / beat)
+    out = []
+    for i in range(n + 1):
+        k = (0 if i in (0, n) else 1 if i % 2 else -1) * ((0.3 + 0.7 * i / n) if grow else 1)
+        out.append((a + (b - a) * i / n, {part: {'r': (0, 0, turn * k), **({'p': (slide * k, 0, 0)} if slide else {})}}))
+    return out
+
+
+def moves(g):
+    rest = {**legs(0), 'trunk': (0, 0, 0), 'head': {'r': (0, 0, 0), 'p': (0, 0, 0)}, **ears(0), 'tail': (0, 0, 0)}
+
+    # Never quite still: it breathes, one ear goes and then the other, and something catches its interest.
+    breath = [(1.5 * i / 2, {'trunk': {'s': (1.035, 1.03, 1) if i % 2 else (1, 1, 1)}}) for i in range(9)]
+    g.move('IDLE', 6, breath + wag(0.4, 1.4) + wag(3.2, 4.9, 40, 0.14) + eyes((0.9, 'shut'), (1.02, 'open'), (4.3, 'shut'), (4.42, 'open'), (4.6, 'shut'), (4.72, 'open')) + [
+        (0, {'head': (0, 0, 0), **ears(0), 'thread_end': (0, 0, 0)}), (0.9, {'head': (3, -8, 0)}),
+        (1.5, ears(0)), (1.6, ears(0, 34)), (1.7, ears(0, -14)), (1.8, ears(0, 22)), (1.95, ears(0)),
+        (2.4, {'head': (3, -10, 0)}), (2.75, {'head': (-6, 8, 20), **ears(12, 20), 'thread_end': (0, 0, -20)}), (3.0, {'thread_end': (0, 0, 8)}), (3.9, {'head': (-6, 8, 18), **ears(10, 18)}), (4.2, {'head': (2, 0, -3), **ears(-10), 'thread_end': (0, 0, 0)}),
+        (5.0, ears(0)), (5.1, ears(34, 0)), (5.2, ears(-14, 0)), (5.35, ears(0)), (6, {'head': (0, 0, 0), **ears(0), 'thread_end': (0, 0, 0)})], loop=True)
+
+    # Feet leave the ground at 0.16 and are down at 0.84. The entity does the travelling, so this has no height of its own.
+    g.move('PRONK', 1, pronk(1))
+    g.move('PRONK_SPOT', 0.6, pronk(0.6, 5.5))
+
+    # Up on its back legs with its neck out. Two long laps, and then it thinks about the taste.
+    up = {'trunk': (-44, 0, 0), 'leg_front_left': (62, 0, -6), 'leg_front_right': (50, 0, 6), 'leg_back_left': (6, 0, 0), 'leg_back_right': (6, 0, 0), 'tail': (-20, 0, 0)}
+    g.move('LICK', 2.3, wag(0.5, 1.7, 36, 0.15, -20) + eyes((0.75, 'half'), (1.55, 'shut'), (1.95, 'open')) + [
+        (0.15, {'trunk': (5, 0, 0), 'head': {'r': (12, 0, 0), 'p': (0, 0, 0)}, **body((0, 0, 0), (1.08, 0.86, 1.06)), **ears(-16)}),
+        (0.42, {**up, 'trunk': (-50, 0, 0), 'head': {'r': (20, 0, 0), 'p': (0, 0.4, -0.9)}, **body((0, 0, 0), (0.96, 1.1, 0.98)), **ears(24)}),
+        (0.5, {'tongue': {'p': (0, 0, 0), 'r': (0, 0, 0)}, 'jaw': (0, 0, 0)}),
+        (0.62, {'trunk': (-44, 0, 0), 'head': {'r': (36, 0, 0), 'p': (0, 0, -1.4)}, 'tongue': {'p': (0, 0, -2.6), 'r': (24, 0, 0)}, 'jaw': (22, 0, 0), **ears(6)}),
+        (0.86, {'trunk': (-48, 0, 0), 'head': {'r': (4, 0, 6), 'p': (0, 0.7, -0.9)}, 'tongue': {'p': (0, 0, -2.6), 'r': (-34, 0, 0)}, **ears(-12)}),
+        (0.98, {'tongue': {'p': (0, 0, -0.6), 'r': (0, 0, 0)}, 'jaw': (6, 0, 0)}),
+        (1.1, {'trunk': (-44, 0, 0), 'head': {'r': (36, 0, 0), 'p': (0, 0, -1.4)}, 'tongue': {'p': (0, 0, -2.6), 'r': (24, 0, 0)}, 'jaw': (22, 0, 0), **ears(6)}),
+        (1.36, {'trunk': (-50, 0, 0), 'head': {'r': (0, 0, -6), 'p': (0, 0.8, -0.9)}, 'tongue': {'p': (0, 0, -2.6), 'r': (-38, 0, 0)}, **ears(-14), **body((0, 0, 0), (0.96, 1.1, 0.98))}),
+        (1.5, {**up, 'trunk': (-40, 0, 0), 'head': {'r': (14, 0, 0), 'p': (0, 0.4, -0.5)}, 'tongue': {'p': (0, 0, 0), 'r': (0, 0, 0)}, 'jaw': (0, 0, 0)}),
+        (1.7, {'trunk': (0, 0, 0), **legs(0), **body((0, 0, 0), (1.12, 0.8, 1.1)), 'head': {'r': (12, 0, 0), 'p': (0, 0, 0)}, **ears(34), 'tail': (0, 0, 0)}),
+        (1.85, {**body((0, 0, 0), (1, 1.03, 1)), 'head': (-4, 0, 9), **ears(-14), 'jaw': (14, 0, 0)}), (1.95, {'jaw': (0, 0, 0)}), (2.05, {'jaw': (12, 0, 0)}), (2.3, rest | {'jaw': (0, 0, 0)} | body((0, 0, 0), (1, 1, 1)))])
+
+    # It winds itself up for a second and then goes off. The mark should appear at 1.0.
+    g.move('SHIVER_POP', 1.7, shake(0, 1.0, 5.5, slide=0.45, grow=True) + eyes((0.15, 'shut'), (1.02, 'wide'), (1.5, 'open')) + [
+        (0.2, {'trunk': (4, 0, 0), 'head': (20, 0, 0), **ears(-34), 'tail': (50, 0, 0), 'body': {'s': (1.05, 0.93, 1.05)}, **legs(0, 0, 6)}),
+        (0.95, {'trunk': (6, 0, 0), 'head': (28, 0, 0), **ears(-44), 'tail': (60, 0, 0), 'body': {'s': (1.16, 0.78, 1.14)}, **legs(0, 0, 12)}),
+        (1.05, {'trunk': (-6, 0, 0), 'head': (-24, 0, 0), **ears(52, tip=58), 'tail': (-40, 0, 0), 'body': {'p': (0, 3.6, 0), 's': (0.84, 1.28, 0.86)}, **legs(0, 0, 24)}),
+        (1.16, {'body': {'p': (0, 2.8, 0), 's': (1, 1.05, 1)}, **ears(38, tip=50)}),
+        (1.26, {'trunk': (0, 0, 0), 'head': (10, 0, 0), 'body': {'p': (0, 0, 0), 's': (1.15, 0.8, 1.12)}, **legs(0, 0, 8), 'tail': (10, 0, 0)}),
+        (1.36, {'head': (-6, 0, 0), **ears(-20), 'body': {'p': (0, 0, 0), 's': (0.98, 1.05, 0.98)}, **legs(0)}), (1.5, {'head': (0, 0, 0), **ears(8)}), (1.7, rest)])
+
+    # Three hops to its left after a head that has got too heavy, a teeter, and one hop back to where it was.
+    ks = [(0, body((0, 0, 0), (1, 1, 1), (0, 0, 0)))]
+    for i, (x, lean) in enumerate(((2.2, 7), (4.6, 10), (7, 15))):
+        t = 0.2 + 0.3 * i
+        ks += [(t + 0.12, body((x - 1.2, 1.5, 0), (0.97, 1.06, 0.97), (0, 0, lean * 0.4))), (t + 0.22, body((x, 0, 0), (1.09, 0.86, 1.06), (0, 0, lean))), (t + 0.28, body((x, 0, 0), (1, 1, 1), (0, 0, lean * 0.6)))]
+    g.move('STAGGER', 2.0, ks + eyes((0.1, 'wide'), (1.65, 'open')) + [
+        (0.18, {'head': (8, 0, 34), **ears(24, -20)}), (0.42, {'head': (4, 6, 22), **ears(-24, 30)}), (0.6, {'head': (10, 0, 38), **ears(24, -20)}), (0.74, {'head': (4, 6, 26), **ears(-24, 34)}), (0.92, {'head': (12, 0, 38), **ears(24, -20)}),
+        (1.2, body((7, 0, 0), None, (0, 0, 17))), (1.2, {'head': (12, 0, 38), **ears(-10, 34), 'leg_back_right': (0, 0, 22), 'leg_front_right': (0, 0, 22)}),
+        (1.36, body((7, 0, 0), (1.1, 0.84, 1.06), (0, 0, 4))), (1.42, {'head': (0, 0, 4), 'leg_back_right': (0, 0, 0), 'leg_front_right': (0, 0, 0)}),
+        (1.52, body((3.6, 3, 0), (0.96, 1.08, 0.97), (0, 0, -6))), (1.52, {'head': (-10, 0, -14), **ears(40)}),
+        (1.68, body((0, 0, 0), (1.12, 0.8, 1.1), (0, 0, 0))), (1.68, {'head': (12, 0, 0), **ears(10)}), (1.8, body((0, 0, 0), (0.99, 1.03, 0.99))), (1.8, {'head': (-4, 0, 0), **ears(-18)}), (2.0, {**body((0, 0, 0), (1, 1, 1), (0, 0, 0)), 'head': (0, 0, 0), **ears(0)})])
+
+    # Look at it. Look at IT.
+    fl = lambda s, r=0: {'leg_front_left': {'s': (1, s, 1), 'r': (r, 0, -7)}, 'leg_front_right': {'s': (1, s, 1), 'r': (r, 0, 7)}}
+    high = {'trunk': {'r': (-13, 0, 0), 's': (1.08, 1.05, 1)}, **fl(1.36, 13), 'leg_back_left': (0, 0, -7), 'leg_back_right': (0, 0, 7)}
+    g.move('PROUD', 2.6, eyes((0.38, 'half'), (2.3, 'open')) + wag(0.8, 2.1, 30, 0.2, -26) + [
+        (0.16, {'trunk': {'r': (6, 0, 0), 's': (1, 1, 1)}, 'head': {'r': (20, 0, 0), 'p': (0, 0, 0)}, **ears(-20), 'body': {'s': (1.08, 0.86, 1.06)}, **fl(1)}),
+        (0.36, {**high, 'trunk': {'r': (-17, 0, 0), 's': (1.1, 1.08, 1)}, 'head': {'r': (-16, 0, 0), 'p': (0, 1.2, 0)}, **ears(34), 'body': {'s': (0.98, 1.06, 0.98)}, 'tail': (-26, 0, 0)}),
+        (0.55, {**high, 'head': {'r': (-6, 0, 0), 'p': (0, 1, 0)}, **ears(12), 'body': {'s': (1, 1, 1)}}),
+        (1.1, {'head': {'r': (-9, 20, 5), 'p': (0, 1, 0)}, 'trunk': {'r': (-13, 0, 0), 's': (1.11, 1.07, 1)}}), (1.35, {'head': {'r': (-9, 20, 5), 'p': (0, 1, 0)}}),
+        (1.8, {'head': {'r': (-9, -20, -5), 'p': (0, 1, 0)}, 'trunk': {'r': (-13, 0, 0), 's': (1.08, 1.05, 1)}, **ears(14)}), (2.15, {**high, 'head': {'r': (-9, -18, -5), 'p': (0, 1, 0)}}),
+        (2.4, {'head': {'r': (6, 0, 0), 'p': (0, 0, 0)}, **ears(-10), 'body': {'s': (1.03, 0.95, 1.02)}}), (2.6, {**rest, 'trunk': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'tail': (0, 0, 0), **fl(1), 'leg_front_left': {'s': (1, 1, 1), 'r': (0, 0, 0)}, 'leg_front_right': {'s': (1, 1, 1), 'r': (0, 0, 0)}, 'body': {'s': (1, 1, 1)}})])
+
+    # You. Stamp, stamp. This way.
+    ks = []
+    for t in (0.3, 0.68):
+        ks += [(t, {'leg_front_right': (-58, 0, 0), 'trunk': (-5, 0, -4), 'head': (-4, 0, 0), **ears(20)}), (t + 0.12, {'leg_front_right': (0, 0, 0), 'trunk': (3, 0, 0), 'head': (12, 0, 0), **ears(36)}), (t + 0.2, {'trunk': (0, 0, 0), 'head': (0, 0, 0), **ears(8)})]
+    g.move('INVITE', 2.8, ks + eyes((1.55, 'shut'), (1.67, 'open')) + wag(1.3, 2.3, 42, 0.13) + [
+        (0.12, {'head': (6, 0, 0), 'body': {'s': (1.04, 0.94, 1.03)}}), (0.3, {'body': {'s': (1, 1, 1)}}), (0.8, {'body': {'s': (1.05, 0.92, 1.04)}}), (0.95, {'body': {'s': (1, 1, 1)}}),
+        (1.0, {'head': {'r': (2, -10, 0), 'p': (0, 0, 0)}}), (1.3, {'head': {'r': (-14, 82, 6), 'p': (-1.4, 0.8, -0.8)}, 'trunk': (0, 9, 0), **ears(26, 10)}), (1.42, {'head': {'r': (-8, 74, 0), 'p': (-1.4, 0.6, -0.8)}, **ears(6)}),
+        (1.9, {'head': {'r': (-10, 74, 14), 'p': (-1.4, 0.6, -0.8)}, 'trunk': (0, 9, 0), **ears(16, 24)}), (2.3, {'head': {'r': (-8, 72, 0), 'p': (-1.4, 0.6, -0.8)}, 'trunk': (0, 8, 0), **ears(4)}),
+        (2.6, {'head': {'r': (4, -6, 0), 'p': (0, 0, 0)}, 'trunk': (0, 0, 0), **ears(-12)}), (2.8, {'head': {'r': (0, 0, 0), 'p': (0, 0, 0)}, **ears(0)})])
+
+    # Its tongue out at you, and its eyes half shut.
+    ks = []
+    for i in range(5):
+        t = 0.36 + 0.26 * i
+        ks += [(t, {'head': (-20, 0, 12), 'trunk': (-3, 0, 0), **ears(-10), 'body': {'s': (0.99, 1.03, 0.99)}}), (t + 0.13, {'head': (-4, 0, 9), 'trunk': (2, 0, 0), **ears(24), 'body': {'s': (1.05, 0.94, 1.04)}})]
+    out = {'tongue': {'p': (0, 0, -2.7), 'r': (28, 0, 0)}, 'jaw': (24, 0, 0)}
+    g.move('LAUGH', 2.0, ks + eyes((0.28, 'half'), (1.8, 'open')) + wag(0.4, 1.7, 36, 0.18) + [
+        (0.16, {'head': (12, 0, 0), 'tongue': {'p': (0, 0, 0), 'r': (0, 0, 0)}, 'jaw': (0, 0, 0)}), (0.3, out), (0.75, {'tongue': {'p': (0, 0, -2.7), 'r': (20, 14, 0)}}), (1.2, {'tongue': {'p': (0, 0, -2.7), 'r': (28, -14, 0)}}), (1.66, out),
+        (1.8, {'tongue': {'p': (0, 0, 0), 'r': (0, 0, 0)}, 'jaw': (0, 0, 0), 'head': (4, 0, 0)}), (2.0, {**rest, 'body': {'s': (1, 1, 1)}})])
+
+    # It can't wait. Four quick hops to a round, each facing another way.
+    ks = []
+    for i, turn in enumerate((26, -18, 14, -26)):
+        t, was = 0.28 * i, (-26, 26, -18, 14)[i]
+        ks += [(t, {**body((0, 0, 0), (1.1, 0.84, 1.08), (0, was, 0)), **ears(18, tip=0), 'head': (10, 0, 0)}), (t + 0.08, {**legs(0), **ears(-26)}),
+               (t + 0.14, {**body((0, 2.4, 0), (0.95, 1.1, 0.96), (0, (turn + was) / 2, 0)), 'head': (-10, 0, 5 if i % 2 else -5)}), (t + 0.18, {**legs(0, 0, 8), **ears(30, tip=40)})]
+    g.move('EAGER', 1.12, ks + wag(0, 1.12, 46, 0.112) + [(1.12, {**body((0, 0, 0), (1.1, 0.84, 1.08), (0, -26, 0)), **ears(18, tip=0), 'head': (10, 0, 0), **legs(0)})], loop=True)
+
+    # ---- And the rest ----
+    # Back, back, and then all of it at once behind its forehead. It meets what it's after at 0.5.
+    g.move('BUTT', 1.1, eyes((0.44, 'shut'), (0.7, 'open')) + [
+        (0.3, {**body((0, 0, 2.6), (1.08, 0.86, 0.96), (0, 0, 0)), 'trunk': (8, 0, 0), 'head': (44, 0, 0), **ears(-20), 'tail': (-20, 0, 0)}), (0.38, body((0, 0, 3), (1.1, 0.84, 0.94))),
+        (0.5, {**body((0, 0.8, -6), (0.94, 1, 1.14), (4, 0, 0)), 'trunk': (4, 0, 0), 'head': (56, 0, 0), **ears(-46), **legs(24, 24)}), (0.6, {**body((0, 0, -4.5), (1.08, 0.94, 0.9), (0, 0, 0)), 'head': (30, 0, 0), **ears(40), **legs(-10)}),
+        (0.8, {**body((0, 0, -1.4), (1, 1.02, 1)), 'head': (-10, 0, 8), 'trunk': (0, 0, 0), **ears(-16), **legs(0)}), (1.1, {**rest, **body((0, 0, 0), (1, 1, 1))})])
+    # Folded up with its nose along its side, and its side going up and down.
+    curl = {'body': {'p': (0, -3.8, 0)}, **legs(-86, -80, 0), 'head': {'r': (14, 74, 0), 'p': (-1.6, -2.6, -0.4)}, 'tail': (40, 0, 20), **ears(-34, -20)}
+    g.move('NAP', 5, [(0, {**curl, **look('shut'), 'trunk': {'s': (1, 1, 1)}}), (1.2, {'trunk': {'s': (1.08, 1.09, 1)}}), (1.5, {'trunk': {'s': (1.08, 1.09, 1)}}), (2.5, {'trunk': {'s': (1, 1, 1)}}), (3.7, {'trunk': {'s': (1.08, 1.09, 1)}}), (4, {'trunk': {'s': (1.08, 1.09, 1)}}),
+                      (3.0, ears(-34, -20)), (3.08, ears(-4, -20)), (3.16, ears(-44, -20)), (3.24, ears(-14, -20)), (3.4, ears(-34, -20)), (5, {**curl, **look('shut'), 'trunk': {'s': (1, 1, 1)}})], loop=True)
+    # Round and round, as a goat chews.
+    ks = [(0.2 * i, {'jaw': {'r': (0 if i % 2 else 16, 0, 0), 'p': ((0, 0.6, 0, -0.6)[i % 4], 0, 0)}, 'head': (6 if i % 2 else 2, 0, (0, 3, 0, -3)[i % 4]), **ears(-4 if i % 2 else 8)}) for i in range(9)]
+    g.move('MUNCH', 1.6, ks + wag(0, 1.6, 20, 0.4) + [(0, look('half')), (1.6, look('half'))], loop=True)
+    ks = [(0.4 + 0.12 * i, {'leg_front_left': (30 if i % 2 else -40, 0, -6), 'leg_front_right': (-40 if i % 2 else 30, 0, 6)}) for i in range(7)]
+    g.move('GREET', 1.7, ks + wag(0.3, 1.6, 44, 0.13, -10) + [
+        (0.16, {'trunk': (6, 0, 0), 'head': (14, 0, 0), **body((0, 0, 0), (1.1, 0.82, 1.08)), **ears(-20)}), (0.4, {'trunk': (-56, 0, 0), 'head': (38, 0, 0), **body((0, 0, 0), (0.95, 1.1, 0.97)), **ears(36)}),
+        (0.75, {'trunk': (-48, 0, 5), 'head': (34, 0, 8), **ears(-6)}), (1.12, {'trunk': (-54, 0, -5), 'head': (38, 0, -8), **ears(16), **body((0, 0, 0), (0.97, 1.06, 0.98))}),
+        (1.36, {'trunk': (0, 0, 0), **legs(0), **body((0, 0, 0), (1.14, 0.78, 1.1)), 'head': (14, 0, 0), **ears(40)}), (1.5, {**body((0, 0, 0), (0.99, 1.03, 0.99)), 'head': (-4, 0, 0), **ears(-16)}), (1.7, {**rest, **body((0, 0, 0), (1, 1, 1))})])
+    # In, in, in, and out, at 0.72, with all four feet off the ground.
+    def sneeze(a):
+        return [(a, {**body((0, 0, 0), None, (0, 0, 0)), 'jaw': (0, 0, 0)}), (a + 0.06, {'head': (28, 0, 0), 'trunk': (6, 0, 0), **ears(-46, tip=-10), 'jaw': (26, 0, 0), **body((0, 2, 2.4), (1.12, 0.84, 1.1)), **legs(0, 0, 20)}),
+                (a + 0.2, {**body((0, 0, 2), (1.08, 0.88, 1.06)), **legs(0, 0, 10), 'jaw': (0, 0, 0), **ears(34)}), (a + 0.34, {'head': (6, 0, 16), 'trunk': (0, 0, 0), **ears(-20), **body((0, 0, 1), (1, 1.02, 1))}), (a + 0.44, {'head': (4, 0, -12), **ears(14), **legs(0)})]
+    g.move('SNEEZE', 1.4, sneeze(0.72) + eyes((0.4, 'half'), (0.62, 'shut'), (0.98, 'open')) + [
+        (0.2, {'head': (-10, 0, 0), 'body': {'s': (1, 1.02, 1)}}), (0.3, {'head': (-6, 0, 0)}), (0.4, {'head': (-20, 0, 0), 'body': {'s': (1.02, 1.05, 1)}, **ears(12)}), (0.5, {'head': (-16, 0, 0)}), (0.64, {'head': (-34, 0, 0), 'trunk': (-6, 0, 0), 'body': {'s': (1.04, 1.1, 1)}, **ears(26)}), (1.4, {**rest, **body((0, 0, 0), (1, 1, 1))})])
+    # As a creeper does, at the wrong end of which nobody would laugh. Then it sneezes, at 1.7.
+    g.move('SWELL', 2.4, [(t, {'body': {'r': p['body']['r']}}) for t, p in shake(0.3, 1.64, 4, beat=0.0558, grow=True)] + sneeze(1.7) + eyes((0.3, 'wide'), (1.6, 'shut'), (1.98, 'open')) + [
+        (0.2, {'body': {'s': (1.06, 0.94, 1.06)}, 'trunk': {'s': (1, 1, 1)}, 'head': (6, 0, 0)}), (1.0, {'body': {'s': (1.08, 1.06, 1.06)}, 'trunk': {'s': (1.18, 1.16, 1.06)}, **ears(20), **legs(0, 0, 8), 'head': (-6, 0, 0)}),
+        (1.6, {'body': {'s': (1.14, 1.14, 1.1)}, 'trunk': {'s': (1.32, 1.28, 1.1)}, **ears(48), **legs(0, 0, 14), 'head': (-16, 0, 0), 'tail': (-40, 0, 0)}), (1.78, {'trunk': {'s': (0.92, 0.92, 0.96)}, 'tail': (30, 0, 0)}), (2.0, {'trunk': {'s': (1, 1, 1)}}), (2.4, {**rest, **body((0, 0, 0), (1, 1, 1))})])
+    ks = []
+    for i in range(1, 15):
+        k = (1 if i % 2 else -1) * math.sin(math.pi * i / 15)
+        ks.append((0.2 + 0.07 * i, {'trunk': (0, 0, 20 * k), 'head': (10, 0, -34 * k), 'ear_left': (0, 0, -60 * k), 'ear_right': (0, 0, -60 * k), 'ear_tip_left': (0, 0, 50 * k), 'ear_tip_right': (0, 0, 50 * k), 'tail': (0, 0, 50 * k), 'thread_end': (0, 0, 60 * k)}))
+    g.move('SHAKE_DRY', 1.6, ks + eyes((0.18, 'shut'), (1.3, 'open')) + [(0.2, {**legs(0, 0, 14), 'trunk': (0, 0, 0), 'head': (12, 0, 0), 'body': {'s': (1.05, 0.93, 1.03)}}), (1.25, {**legs(0, 0, 14), 'body': {'s': (1.03, 0.97, 1.02)}}), (1.42, {'head': (-4, 0, 0), 'body': {'s': (1, 1.03, 1)}}), (1.6, {**rest, 'body': {'s': (1, 1, 1)}})])
+    # Dead as anything, for nearly two seconds.
+    dead = {'body': {'r': (0, 0, -90), 'p': (7, 0, 0)}, **legs(-12, 12, 0), 'head': (-14, 0, -10), **ears(10, 84), 'tail': (0, 0, 0)}
+    g.move('PLAY_DEAD', 3.4, [(t, p) for t, p in eyes((0.4, 'shut'), (3.0, 'open')) if t < 1 or t > 2.9] + [
+        (0.16, {'body': {'r': (0, 0, 5), 'p': (0, 0, 0)}, 'head': (-26, 0, 10), **ears(20), **legs(0)}), (0.42, dead), (0.52, {'body': {'r': (0, 0, -82), 'p': (7, 0, 0)}}), (0.62, dead),
+        # Has everyone gone?
+        (1.7, {'eye_left': {'s': (1, 0.1, 1, 1)}, 'lid_left': {'p': (0.4, 0, -1.25, 1)}}), (1.8, {'eye_left': {'s': (1.15, 1.15, 1, 1)}, 'lid_left': {'p': (0, 0, 0, 1)}}), (2.3, dead), (2.5, {'head': (-14, 26, -10)}), (2.75, {**dead, 'eye_left': {'s': (1.15, 1.15, 1, 1)}}),
+        (2.95, {'body': {'r': (0, 0, -30), 'p': (3, 5, 0)}, **ears(-30), 'head': (0, 0, 0)}), (3.1, {'body': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1.12, 0.8, 1.1)}, **legs(0), **ears(30)}), (3.4, {**rest, 'body': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}})])
+    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'thread', 'horns', 'struck', 'lid', 'eye')))
+    g.settle(leave=limp, but=('PRONK',))
+
+
+MADE = [make()]
