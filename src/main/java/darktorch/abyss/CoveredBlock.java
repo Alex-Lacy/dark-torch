@@ -103,10 +103,10 @@ public final class CoveredBlock extends Block implements EntityBlock {
         if (level instanceof ServerLevel sl) uncover(sl, pos, player);
     }
 
-    /** A blast takes the cloth, and only the cloth. */
+    /** A blast takes the cloth, and only the cloth. It's only hit by blasts that touch blocks. */
     @Override
     protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion, java.util.function.BiConsumer<ItemStack, BlockPos> drops) {
-        if (explosion.canTriggerBlocks()) uncover(level, pos, null);
+        uncover(level, pos, null);
     }
 
     @Override
@@ -147,12 +147,12 @@ public final class CoveredBlock extends Block implements EntityBlock {
             in.setChanged();
             level.sendBlockUpdated(pos, was, was, Block.UPDATE_CLIENTS);
         }
-        for (ItemStack s : lying) Block.popResource(level, pos, s);
+        for (ItemStack s : lying) Pall.drop(level, pos, s);
         boolean black = pall.isEmpty();
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (black ? Blocks.WOOL.black() : Blocks.WOOL.gray()).defaultBlockState()), pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 30, 0.45, 0.25, 0.45, 0.04);
         level.playSound(null, pos, SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 1.2f, 0.6f);
         if (!pall.isEmpty()) Pall.goesBack(level, pos, thrower, pall);
-        else if (thrower == null && was.getBlock() instanceof net.minecraft.world.level.block.ChestBlock && level.getRandom().nextInt(PALL_IN) == 0) Block.popResource(level, pos, new ItemStack(darktorch.relic.Relics.PALL.get()));
+        else if (thrower == null && was.getBlock() instanceof net.minecraft.world.level.block.ChestBlock && level.getRandom().nextInt(PALL_IN) == 0) Pall.drop(level, pos, new ItemStack(darktorch.relic.Relics.PALL.get()));
     }
 
     // ---- The lamps ----
@@ -230,12 +230,17 @@ public final class CoveredBlock extends Block implements EntityBlock {
             if (level != null && getBlockState().getValue(LAMP) && level.isLoaded(worldPosition) && !level.getBlockState(worldPosition).is(AbyssBlocks.COVERED.get())) DARK.remove(key(worldPosition));
         }
 
-        /** Taken away by some other means than a hand, it leaves the Pall and whatever lay loose. */
+        /** Taken away by some other means than a hand, it leaves the Pall, whatever lay loose, and whatever the thing under it would have left. */
         @Override
         public void preRemoveSideEffects(BlockPos pos, BlockState state) {
             super.preRemoveSideEffects(pos, state);
             if (taken || !(level instanceof ServerLevel sl)) return;
-            for (ItemStack s : lying) Block.popResource(sl, pos, s);
+            taken = true;
+            if (data != null && BlockEntity.loadStatic(pos, under, data, sl.registryAccess()) instanceof BlockEntity was) {
+                was.setLevel(sl);
+                was.preRemoveSideEffects(pos, under);
+            }
+            for (ItemStack s : lying) Pall.drop(sl, pos, s);
             if (!pall.isEmpty()) Pall.goesBack(sl, pos, thrower, pall);
         }
 
