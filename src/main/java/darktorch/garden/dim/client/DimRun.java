@@ -155,7 +155,13 @@ final class DimRun {
         }
         // Lined up, and home again, they stand side by side.
         float aside = e.act() == Dim.RUN_READY ? 1 : e.act() == Dim.RUN_END ? Mth.clamp(o.into / 8, 0, 1) : r.ran < 1 ? 1 - r.ran : 0;
-        return r.shown - mid + (o.front ? -ASIDE : ASIDE) * aside;
+        float side = o.front ? -ASIDE : ASIDE;
+        if (e.act() == Dim.RUN_END && race != null) {
+            // One that was still a cell behind stops there, and stays on that side of the other.
+            float far = mid - along(DimRenderer.cell(race.a == e ? race.b : race.a), right);
+            if (Math.abs(far) > 0.5f) side = Math.signum(far) * ASIDE;
+        }
+        return r.shown - mid + side * aside;
     }
 
     private static void meet(Dim e, Dim d, Runner r, Runner q, Race race, DimPose.Of o, float t) {
@@ -208,9 +214,13 @@ final class DimRun {
         return m != null && m.getId() < e.getId();
     }
 
+    private static boolean over(Race q, Level level) {
+        return q.a.isRemoved() || q.b.isRemoved() || q.a.level() != level || !runs(q.a) && !runs(q.b);
+    }
+
     /** The race a Dim is in, or null if nobody runs against it. */
     private static Race race(Dim e, float t) {
-        RACES.removeIf(q -> q.a.isRemoved() || q.b.isRemoved() || q.a.level() != e.level() || !runs(q.a) && !runs(q.b));
+        RACES.removeIf(q -> over(q, e.level()));
         for (Race q : RACES) if (q.a == e || q.b == e) return q;
         if (mate(e) != null && (second(e) || RUNNERS.get(e).ran > 0)) return null;
         for (Dim d : RUNNERS.keySet()) {
@@ -236,6 +246,7 @@ final class DimRun {
         float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eye = mc.gameRenderer.mainCamera().position();
         PoseStack pose = event.getPoseStack();
+        RACES.removeIf(q -> over(q, mc.level));
         List<Race> now = List.copyOf(RACES);
         for (Race q : now) count(q, q.a.now() + part);
         event.getSubmitNodeCollector().order(DimFx.LAST).submitCustomGeometry(pose, AbyssSky.CLOUD, (p, out) -> {
