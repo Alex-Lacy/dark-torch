@@ -370,7 +370,12 @@ final class CountryLand {
         grow(Countries.BINAH_WEEPING, 6, 0.4, 2, k -> k.strew(2.4, 0.5, "ash_lichen[down=true]"));
 
         // ---- Chesed ----
-        grow(Countries.CHESED_MEADOW, 24, 0.55, 9, k -> tree(k, "mercywood_log", "mercy_leaves", 5 + (int) rand(k, 8, 0, 4), rand(k, 7, 2.6, 3.8)));
+        grow(Countries.CHESED_MEADOW, 24, 0.55, 9, k -> {
+            int high = 5 + (int) rand(k, 8, 0, 4);
+            tree(k, "mercywood_log", "mercy_leaves", high, rand(k, 7, 2.6, 3.8));
+            // The dew bees' own.
+            if (rand(k, 20, 0, 1) < 0.2) k.set(0, high - 2, 1, "bee_nest[facing=south]");
+        });
         grow(Countries.CHESED_MEADOW, 6, 0.4, 3, k -> k.strew(2.8, 0.4, "rain_reeds|short_grass|short_grass|mercy_blossom"));
         ground(Countries.CHESED_ICE, (i, x, z, deep, fine, broad) -> deep == 0 && i.kind() != Kind.ICE && broad + fine * 0.2 > 0.42 ? "snow_block" : deep > 0 && i.kind() != Kind.ICE ? null : line(i, 613, x, z, 9) < 0.03 ? "blue_ice" : null);
         grow(Countries.CHESED_ICE, 12, 0.5, 5, k -> spike(k, "packed_ice", "packed_ice|blue_ice", rand(k, 5, 2, 11), rand(k, 6, 0.9, 2.3), 0.2));

@@ -62,6 +62,10 @@ final class KinGameTests {
         add(event, env, "unicorn_leaves_at_a_drawn_sword", KinGameTests::flees);
         add(event, env, "unicorn_is_won_with_lotus", 600, KinGameTests::fed);
         add(event, env, "unicorn_struck_gores", KinGameTests::gored);
+        add(event, env, "whispers_are_known_however_typed", KinGameTests::whispers);
+        add(event, env, "frozen_blow_chills", KinGameTests::chills);
+        add(event, env, "dew_bees_take_nectar_home", 4800, KinGameTests::honey);
+        add(event, env, "dew_bees_breed_with_bees", 800, KinGameTests::bees);
         add(event, env, "frozen_is_let_out_by_lightning", KinGameTests::frozen);
         add(event, env, "reader_wants_its_book_back", KinGameTests::reader);
         add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
@@ -133,15 +137,26 @@ final class KinGameTests {
         BlockPos lamp = new BlockPos(1, 1, 0);
         helper.setBlock(lamp, Blocks.LANTERN);
         ServerPlayer p = player(helper, 0, 0);
-        var it = put(helper, MalkuthBeasts.JACKAL.get(), 10, 0);
+        // Light is worked out on a thread of its own, and on a busy machine it can come later than the jackal would.
+        MalkuthBeasts.Jackal[] made = new MalkuthBeasts.Jackal[1];
+        long[] since = new long[1];
         boolean[] called = {false};
         helper.onEachTick(() -> {
-            if (helper.getTick() > 20 && helper.getTick() < 200) check(helper, it.distanceTo(p) > 5 && it.act() == 0, "it should keep off: " + it.distanceTo(p) + ", " + it.act());
-            if (helper.getTick() == 200) helper.setBlock(lamp, Blocks.AIR);
+            if (made[0] == null) {
+                if (helper.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p.blockPosition()) < 10) return;
+                made[0] = put(helper, MalkuthBeasts.JACKAL.get(), 10, 0);
+                since[0] = helper.getTick();
+            }
+            var it = made[0];
+            long t = helper.getTick() - since[0];
+            if (t > 20 && t < 200) check(helper, it.distanceTo(p) > 5 && it.act() == 0, "it should keep off: " + it.distanceTo(p) + ", " + it.act());
+            if (t == 200) helper.setBlock(lamp, Blocks.AIR);
             if (it.act() == MalkuthBeasts.Jackal.CALL) called[0] = true;
         });
         helper.succeedWhen(() -> {
-            check(helper, helper.getTick() > 200 && called[0], "it should have called");
+            var it = made[0];
+            check(helper, it != null, "the lamp never lit");
+            check(helper, helper.getTick() - since[0] > 200 && called[0], "it should have called");
             check(helper, p.getHealth() < p.getMaxHealth(), "it should have bitten: " + it.distanceTo(p) + ", " + it.act());
             p.discard();
         });
@@ -288,20 +303,26 @@ final class KinGameTests {
         for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(0, y, 0), Blocks.OAK_LOG);
         var it = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(0, 6, 0));
         it.setPersistenceRequired();
+        // It can sit down, or fly, past the plot's edge, where nothing would tick: the ground goes with it.
+        var kept = new java.util.HashSet<net.minecraft.world.level.ChunkPos>();
+        helper.onEachTick(() -> net.minecraft.world.level.ChunkPos.rangeClosed(it.chunkPosition(), 1).forEach(c -> {
+            if (helper.getLevel().setChunkForced(c.x(), c.z(), true)) kept.add(c);
+        }));
         // How far its first flight goes is chance, so it is waited for.
         Vec3[] sat = new Vec3[1];
         ServerPlayer[] p = new ServerPlayer[1];
         helper.startSequence().thenIdle(20)
                 .thenWaitUntil(() -> check(helper, it.act() == 0, "it should be sitting, not " + it.act() + " " + it.way()))
                 .thenExecute(() -> {
-                    // Its first flight can end on ground past the plot's edge that never ticks, where nothing it does would happen; it's set back on its log.
-                    if (!helper.getLevel().isPositionEntityTicking(it.blockPosition())) it.snapTo(helper.absoluteVec(new Vec3(0.5, 6, 0.5)));
                     sat[0] = it.position();
                     p[0] = player(helper, 0, 0);
                     p[0].snapTo(it.position().add(2, 0, 0));
                 })
                 .thenWaitUntil(() -> check(helper, it.position().distanceTo(sat[0]) > 5, "it should have gone: " + it.act() + " " + it.way() + (helper.getLevel().isPositionEntityTicking(it.blockPosition()) ? "" : ", where nothing ticks")))
-                .thenExecute(() -> p[0].discard())
+                .thenExecute(() -> {
+                    p[0].discard();
+                    kept.forEach(c -> helper.getLevel().setChunkForced(c.x(), c.z(), false));
+                })
                 .thenSucceed();
     }
 
@@ -1034,6 +1055,84 @@ final class KinGameTests {
             check(helper, sat[0], "it never got up there");
             check(helper, !up && !cat.isInSittingPose() && !cat.isNoGravity(), "it should have jumped down");
             m.discard();
+        });
+    }
+
+    /** None of these may leave Da'at, and of a whisper only its words are kept. */
+    private static void whispers(GameTestHelper helper) {
+        var commands = helper.getLevel().getServer().getCommands().getDispatcher();
+        var by = helper.getLevel().getServer().createCommandSourceStack();
+        for (String typed : java.util.List.of("msg @a meet me at the pier", "tell @a[limit=1, sort=nearest] meet me at the pier", "w @a meet me at the pier", "execute as @a run msg @s meet me at the pier")) {
+            var s = darktorch.abyss.Hearsay.spoken(commands.parse(typed, by));
+            check(helper, s.speaks() && "meet me at the pier".equals(s.whisper()), typed + " gave " + s);
+        }
+        for (String typed : java.util.List.of("say hello to all of you", "execute as @a run say hello to all of you", "me waves at all of you")) {
+            var s = darktorch.abyss.Hearsay.spoken(commands.parse(typed, by));
+            check(helper, s.speaks() && s.whisper() == null, typed + " gave " + s);
+        }
+        check(helper, !darktorch.abyss.Hearsay.spoken(commands.parse("time set day", by)).speaks(), "that says nothing");
+        helper.succeed();
+    }
+
+    /** Its blow slows you while it's in ice, and not once it's out. */
+    private static void chills(GameTestHelper helper) {
+        floor(helper, 4);
+        ServerPlayer p = player(helper, 2, 0);
+        var it = helper.spawn(UpperMobs.FROZEN.get(), new BlockPos(0, 1, 0));
+        it.setNoAi(true);
+        check(helper, it.doHurtTarget(helper.getLevel(), p) && p.hasEffect(MobEffects.SLOWNESS), "its blow should slow you");
+        it.charge();
+        ServerPlayer next = player(helper, -2, 0);
+        check(helper, it.doHurtTarget(helper.getLevel(), next) && !next.hasEffect(MobEffects.SLOWNESS), "it has no ice left to chill you with");
+        helper.getLevel().getServer().getPlayerList().remove(p);
+        helper.getLevel().getServer().getPlayerList().remove(next);
+        helper.succeed();
+    }
+
+    /** A glass box over a floor four blocks each way: bees left to it fly off the plot, onto ground that never ticks. */
+    private static void shut(GameTestHelper helper) {
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-4, 1, -4), new BlockPos(4, 5, 4))) if (Math.abs(p.getX()) == 4 || Math.abs(p.getZ()) == 4 || p.getY() == 5) helper.setBlock(p, Blocks.GLASS);
+    }
+
+    /** It drinks from a flower of Chesed's own, and takes that home to a nest. */
+    private static void honey(GameTestHelper helper) {
+        floor(helper, 4);
+        BlockPos nest = new BlockPos(-2, 2, 0), flower = new BlockPos(2, 1, 0);
+        helper.setBlock(flower.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(flower, AbyssBlocks.MERCY_BLOSSOM.get());
+        check(helper, net.minecraft.world.entity.animal.bee.Bee.attractsBees(helper.getBlockState(flower)) && net.minecraft.world.entity.animal.bee.Bee.attractsBees(AbyssBlocks.BLUE_LOTUS.get().defaultBlockState()), "bees should come to Chesed's flowers");
+        // Shut in, and there to stay: a wild one may fly off, or be gone with nobody near.
+        shut(helper);
+        var it = helper.spawn(UpperMobs.BEE.get(), new BlockPos(0, 2, 0));
+        it.setPersistenceRequired();
+        boolean[] full = new boolean[1];
+        helper.onEachTick(() -> {
+            if (full[0] || !it.isAlive() || !it.hasNectar()) return;
+            full[0] = true;
+            // Only now, or by night it goes in before it has drunk and stays there till morning.
+            helper.setBlock(nest, Blocks.BEE_NEST);
+        });
+        helper.succeedWhen(() -> {
+            check(helper, full[0], "it never drank from the flower: " + helper.relativePos(it.blockPosition()) + it.getRemovalReason() + (helper.getLevel().isBrightOutside() ? " by day" : " by night") + (helper.getLevel().isRaining() ? ", in rain" : ""));
+            // The nest makes the honey, two minutes after a bee goes in with nectar.
+            var home = (net.minecraft.world.level.block.entity.BeehiveBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(nest));
+            check(helper, !home.isEmpty() || helper.getBlockState(nest).getValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL) > 0, "it never took it home");
+        });
+    }
+
+    private static void bees(GameTestHelper helper) {
+        floor(helper, 4);
+        shut(helper);
+        ServerPlayer p = player(helper, 0, 3);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.MERCY_BLOSSOM.get(), 2));
+        var dew = helper.spawn(UpperMobs.BEE.get(), new BlockPos(-1, 2, 0));
+        var plain = helper.spawn(net.minecraft.world.entity.EntityTypes.BEE, new BlockPos(1, 2, 0));
+        dew.mobInteract(p, InteractionHand.MAIN_HAND);
+        plain.mobInteract(p, InteractionHand.MAIN_HAND);
+        check(helper, dew.isInLove() && plain.isInLove(), "both should eat Chesed's flowers");
+        helper.succeedWhen(() -> {
+            check(helper, helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.bee.Bee.class, dew.getBoundingBox().inflate(8), b -> b.isBaby()).size() == 1, "there should be a young bee");
+            helper.getLevel().getServer().getPlayerList().remove(p);
         });
     }
 

@@ -561,7 +561,7 @@ public final class Trial {
     private static final Identifier GOLDEN_LINK = DarkTorchMod.id("golden_link_gevurah");
 
     private static void link(Fight f) {
-        net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(GOLDEN_LINK).filter(i -> darktorch.relic.RelicRegister.of(f.arena.level).claim(i)).ifPresent(i -> f.winnings.add(new ItemStack(i)));
+        net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(GOLDEN_LINK).filter(i -> darktorch.relic.RelicRegister.of(f.arena.level).claim(i)).ifPresent(i -> f.winnings.add(darktorch.relic.RelicRegister.of(f.arena.level).again(i)));
     }
 
     /** Winnings that are lost: a relic among them can be found again. */

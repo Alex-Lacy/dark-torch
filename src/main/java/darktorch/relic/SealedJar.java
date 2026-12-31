@@ -70,7 +70,7 @@ public final class SealedJar extends Block {
             return;
         }
         Captives.of(level.getServer()).found();
-        Block.popResource(level, pos, new ItemStack(Relics.BRAZEN_VESSEL.get()));
+        Block.popResource(level, pos, RelicRegister.of(level).again(Relics.BRAZEN_VESSEL.get()));
         Vec3 at = Vec3.atBottomCenterOf(pos).add(0, 1.2, 0);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 50, 0.3, 0.5, 0.3, 0.06);
         level.playSound(null, pos, SoundEvents.COPPER_BREAK, SoundSource.BLOCKS, 1.4f, 0.5f);

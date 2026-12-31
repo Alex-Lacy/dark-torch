@@ -81,7 +81,7 @@ public final class ThunderBand {
         var e = event.getEntity();
         if (!e.is(darktorch.abyss.mob.ChesedMobs.CHASHMAL.get()) || !(event.getSource().getEntity() instanceof ServerPlayer) || !(e.level() instanceof ServerLevel level)) return;
         if (level.getRandom().nextFloat() >= 0.25f || !RelicRegister.of(level).claim(Relics.THUNDER_BAND.get())) return;
-        var drop = new net.minecraft.world.entity.item.ItemEntity(level, e.getX(), e.getY() + 0.5, e.getZ(), new net.minecraft.world.item.ItemStack(Relics.THUNDER_BAND.get()));
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, e.getX(), e.getY() + 0.5, e.getZ(), RelicRegister.of(level).again(Relics.THUNDER_BAND.get()));
         drop.setDefaultPickUpDelay();
         event.getDrops().add(drop);
     }

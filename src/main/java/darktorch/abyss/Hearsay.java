@@ -1,5 +1,7 @@
 package darktorch.abyss;
 
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
@@ -7,9 +9,9 @@ import darktorch.ModConfigs;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What's said in Da'at goes nowhere: only whoever said it sees it. And now and then something they once typed comes back to them there
@@ -38,11 +41,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class Hearsay {
     private Hearsay() {}
 
-    private static final Set<String> ALOUD = Set.of("me", "say");
     private static final String LAST = "darktorch_hearsay_at";
 
     private static final Codec<HearsayRules.Line> LINE = RecordCodecBuilder.create(i -> i.group(Codec.STRING.fieldOf("text").forGetter(HearsayRules.Line::text), Codec.LONG.fieldOf("when").forGetter(HearsayRules.Line::when),
-            Codec.BOOL.optionalFieldOf("below", false).forGetter(HearsayRules.Line::below), Codec.BOOL.optionalFieldOf("shown", false).forGetter(HearsayRules.Line::shown)).apply(i, HearsayRules.Line::new));
+            Codec.BOOL.optionalFieldOf("below", false).forGetter(HearsayRules.Line::below), Codec.BOOL.optionalFieldOf("shown", false).forGetter(HearsayRules.Line::shown), Codec.BOOL.optionalFieldOf("whispered", false).forGetter(HearsayRules.Line::whispered)).apply(i, HearsayRules.Line::new));
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
     /** Never synced: it's nobody's business but the server's. */
     private static final Supplier<AttachmentType<List<HearsayRules.Line>>> LINES = ATTACHMENTS.register("hearsay", () -> AttachmentType.<List<HearsayRules.Line>>builder(() -> List.of())
@@ -56,7 +58,10 @@ public final class Hearsay {
     static void register(IEventBus modBus, IEventBus game) {
         ATTACHMENTS.register(modBus);
         game.addListener(EventPriority.HIGHEST, Hearsay::said);
-        game.addListener(Hearsay::whispered);
+        game.addListener(EventPriority.HIGHEST, Hearsay::whispered);
+        // Last, and only if nobody has stopped it: what a muted player tried to say isn't kept.
+        game.addListener(EventPriority.LOWEST, Hearsay::heardAbove);
+        game.addListener(EventPriority.LOWEST, Hearsay::whisperedAbove);
         game.addListener(Hearsay::tick);
         game.addListener(Hearsay::left);
         game.addListener(Hearsay::started);
@@ -68,30 +73,56 @@ public final class Hearsay {
 
     private static void keep(ServerPlayer p, String line, boolean whisper) {
         if (!ModConfigs.HEARSAY.getAsBoolean() || whisper && !ModConfigs.HEARSAY_WHISPERS.getAsBoolean()) return;
-        List<HearsayRules.Line> had = p.getData(LINES), now = HearsayRules.keep(had, new HearsayRules.Line(line, System.currentTimeMillis(), under(p), false), p.getRandom()::nextDouble);
+        List<HearsayRules.Line> had = p.getData(LINES), now = HearsayRules.keep(had, new HearsayRules.Line(line, System.currentTimeMillis(), under(p), false, whisper), p.getRandom()::nextDouble);
         if (now != had) p.setData(LINES, now);
     }
 
     private static void said(ServerChatEvent event) {
         ServerPlayer p = event.getPlayer();
-        keep(p, event.getRawText(), false);
         if (!under(p)) return;
+        keep(p, event.getRawText(), false);
         event.setCanceled(true);
         p.sendSystemMessage(Component.literal(event.getRawText()));
         darktorch.fight.FaceOfTheDeep.hears(p, event.getRawText());
         if (Faces.known(p) && p.getY() < Daat.DEEP_Y + 6) p.sendSystemMessage(echo(event.getRawText()));
     }
 
-    private static Component echo(String line) {
+    public static Component echo(String line) {
         return Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC);
+    }
+
+    private static void heardAbove(ServerChatEvent event) {
+        if (!under(event.getPlayer())) keep(event.getPlayer(), event.getRawText(), false);
+    }
+
+    /** Whether a command, or one that it runs, says something to somebody; and, if it's a whisper, what. */
+    public record Said(boolean speaks, @Nullable String whisper) {}
+
+    public static Said spoken(ParseResults<CommandSourceStack> typed) {
+        boolean speaks = false, whispers = false;
+        String words = null;
+        // "tell" goes on as "msg", and "execute ... run" as whatever comes after it.
+        for (var c = typed.getContext(); c != null; c = c.getChild()) for (var n : c.getNodes()) {
+            if (n.getNode() instanceof LiteralCommandNode<?> l) {
+                speaks |= HearsayRules.speaks(l.getName());
+                whispers |= HearsayRules.whispers(l.getName());
+            } else if (whispers && n.getNode().getName().equals("message")) words = n.getRange().get(typed.getReader().getString());
+        }
+        return new Said(speaks, typed.getExceptions().isEmpty() ? words : null);
     }
 
     /** Whispers don't leave Da'at either. Nothing says so. */
     private static void whispered(CommandEvent event) {
-        if (!(event.getParseResults().getContext().getSource().getEntity() instanceof ServerPlayer p)) return;
-        String line = event.getParseResults().getReader().getString().replaceFirst("^/", ""), first = line.split(" ", 2)[0], words = HearsayRules.whisper(line);
-        if (words != null && event.getParseResults().getExceptions().isEmpty()) keep(p, words, true);
-        if (under(p) && (HearsayRules.TO_ONE.contains(first) || HearsayRules.TO_SOME.contains(first) || ALOUD.contains(first))) event.setCanceled(true);
+        if (!(event.getParseResults().getContext().getSource().getEntity() instanceof ServerPlayer p) || !under(p)) return;
+        Said s = spoken(event.getParseResults());
+        if (s.whisper != null) keep(p, s.whisper, true);
+        if (s.speaks) event.setCanceled(true);
+    }
+
+    private static void whisperedAbove(CommandEvent event) {
+        if (!(event.getParseResults().getContext().getSource().getEntity() instanceof ServerPlayer p) || under(p)) return;
+        Said s = spoken(event.getParseResults());
+        if (s.whisper != null) keep(p, s.whisper, true);
     }
 
     private static void tick(PlayerTickEvent.Post event) {
@@ -109,6 +140,8 @@ public final class Hearsay {
     /** One of their own lines comes back. False if they have none that can. */
     static boolean comes(ServerPlayer p) {
         List<HearsayRules.Line> all = p.getData(LINES);
+        // Whoever runs the server has said whispers aren't to be kept, so any from before go.
+        if (!ModConfigs.HEARSAY_WHISPERS.getAsBoolean() && all.stream().anyMatch(HearsayRules.Line::whispered)) p.setData(LINES, all = all.stream().filter(l -> !l.whispered()).toList());
         long now = System.currentTimeMillis();
         int which = HearsayRules.next(all, now, p.getRandom()::nextDouble);
         if (which < 0) return false;

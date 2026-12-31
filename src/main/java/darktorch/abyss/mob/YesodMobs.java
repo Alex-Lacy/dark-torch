@@ -220,7 +220,7 @@ public final class YesodMobs {
             if (!removeTag(WEARS)) return;
             for (Entity e : List.copyOf(getPassengers())) if (e instanceof net.minecraft.world.entity.Display) e.discard();
             net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(darktorch.DarkTorchMod.id(LINK)).filter(i -> darktorch.relic.RelicRegister.of(level).claim(i))
-                    .ifPresent(i -> spawnAtLocation(level, new net.minecraft.world.item.ItemStack(i)));
+                    .ifPresent(i -> spawnAtLocation(level, darktorch.relic.RelicRegister.of(level).again(i)));
         }
 
         /** Somebody has broken into one. */

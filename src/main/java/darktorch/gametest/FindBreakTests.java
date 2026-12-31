@@ -102,6 +102,9 @@ final class FindBreakTests {
         return out;
     }
 
+    /** Finds that are no longer made. Nothing's left to build them from, but any already standing still break. */
+    private static final List<String> CUT = List.of("chesed_coat_cairn", "chesed_filled_boots", "chesed_umbrella", "tiferet_torn_coat");
+
     private static List<FindPart> parts(ServerLevel level, AABB box) {
         return level.getEntitiesOfClass(FindPart.class, box);
     }
@@ -133,6 +136,11 @@ final class FindBreakTests {
             }
             if (!any) wrong.add(name + " gives nothing");
         }
+        // These are cut, but the ones already standing in somebody's world must still break and pay.
+        for (String old : CUT) {
+            if (!FindBreaks.breaks(old)) wrong.add(old + " no longer breaks where it stands");
+            if (FindTesting.pieced().contains(old)) wrong.add(old + " was cut");
+        }
         // 26.3 reads a count only from "modifier", and skips the old "functions" without a word.
         if (most < 2) wrong.add("no find ever gives more than one of a thing: the tables' counts aren't being read");
         check(helper, wrong.isEmpty(), wrong.size() + " wrong: " + String.join("; ", wrong.subList(0, Math.min(12, wrong.size()))));
@@ -143,7 +151,7 @@ final class FindBreakTests {
     private static void every(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos at = new BlockPos(X, Y, Z);
-        List<String> all = FindBreaks.all().stream().filter(FindBreaks::breaks).filter(n -> !FindBreaks.info(n).mark()).sorted().toList();
+        List<String> all = FindBreaks.all().stream().filter(FindBreaks::breaks).filter(n -> !CUT.contains(n)).filter(n -> !FindBreaks.info(n).mark()).sorted().toList();
         List<String> wrong = new ArrayList<>();
         int[] next = {0};
         FindBreaks.forget();

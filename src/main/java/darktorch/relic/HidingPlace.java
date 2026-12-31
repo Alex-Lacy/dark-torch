@@ -68,7 +68,7 @@ public final class HidingPlace {
      * gives its bones. Only the first skeleton opened while none is held gets it.
      */
     public static ItemStack gift(ServerLevel level) {
-        return RelicRegister.of(level).claim(Relics.HIDING_PLACE.get()) ? new ItemStack(Relics.HIDING_PLACE.get()) : ItemStack.EMPTY;
+        return RelicRegister.of(level).claim(Relics.HIDING_PLACE.get()) ? RelicRegister.of(level).again(Relics.HIDING_PLACE.get()) : ItemStack.EMPTY;
     }
 
     public static Stone stone(Player p) {

@@ -143,7 +143,7 @@ public final class PolycratesRing extends RelicItem {
 
     /** A new copy for its finder; every older copy is now stale. */
     static ItemStack returned(ServerPlayer p) {
-        ItemStack ring = new ItemStack(Relics.RING_OF_POLYCRATES.get());
+        ItemStack ring = RelicRegister.of(p.level()).again(Relics.RING_OF_POLYCRATES.get());
         ring.set(Relics.BOND.get(), new Bond(p.getUUID(), Ages.of(p.level()).next(p.getUUID())));
         return ring;
     }
@@ -185,7 +185,7 @@ public final class PolycratesRing extends RelicItem {
         if (!away(p)) {
             if (found(p)) {
                 event.setCanceled(true);
-                p.getInventory().placeItemBackInInventory(new ItemStack(Relics.RING_OF_POLYCRATES.get()), net.minecraft.util.Prediction.SERVER_ONLY);
+                p.getInventory().placeItemBackInInventory(RelicRegister.of(p.level()).again(Relics.RING_OF_POLYCRATES.get()), net.minecraft.util.Prediction.SERVER_ONLY);
                 p.level().playSound(null, p.blockPosition(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.PLAYERS, 1f, 1.2f);
             }
             return;
