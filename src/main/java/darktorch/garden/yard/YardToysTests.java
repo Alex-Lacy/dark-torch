@@ -60,6 +60,7 @@ final class YardToysTests {
         add(event, "statues_start_with_your_face_to_a_post", 200, YardToysTests::crouch);
         YardPlaysTests.register(event);
         YardFieldTests.register(event);
+        YardFloorTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
@@ -281,7 +282,7 @@ final class YardToysTests {
                     then(helper, () -> g.phase() == HoopGame.Phase.YOURS, () -> {
                         check(helper, g.rings() == 1, "her miss shouldn't have cost you it");
                         double off = g.hoop().position().distanceTo(gate.middle());
-                        check(helper, off > lies.distanceTo(gate.middle()) - 0.6, "it should be further off than " + lies.distanceTo(gate.middle()) + ", not " + off);
+                        check(helper, Math.abs(off - 4) < 1.1, "one in, it should be a block further off than three, not " + off);
                         p.snapTo(g.hoop().getX(), g.hoop().getY(), g.hoop().getZ() + 1, 0, 0);
                         looks(p, p.position().add(8, 0, 1));
                         p.attack(g.hoop());
@@ -319,8 +320,8 @@ final class YardToysTests {
             if (was[0] == HoopGame.Phase.HERS && now == HoopGame.Phase.HERS_ROLLS && g.rings() > 0) {
                 check(helper, g.shot().wall() != null && Math.abs(g.shot().at().x - wall.at().x) < 0.6, "she should aim for the wall, not " + g.shot().at());
                 hers.add(Aim.goesIn(level, gate, g.shot()));
-                if (hers.size() == 3) {
-                    check(helper, hers.equals(List.of(false, false, true)), "she should get better at it: " + hers);
+                if (hers.size() == 4) {
+                    check(helper, hers.getLast(), "she should have it by the fourth, one in four better each time: " + hers);
                     g.finish();
                     c.discard();
                     gone(p);

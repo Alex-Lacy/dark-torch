@@ -80,10 +80,15 @@ final class HideSeek {
         List<YardChild> all = new ArrayList<>(Plays.friends(seeker, level, Plays.FRIENDS).stream().filter(c -> c.freed() && c != first).sorted(Comparator.comparingInt(Joins::turn)).toList());
         if (first != null) all.addFirst(first);
         if (all.isEmpty()) return null;
-        return List.of(Steps.then(() -> begin(level, seeker, all)));
+        return List.of(Steps.then(() -> begin(level, seeker, all, true)));
     }
 
     static @Nullable HideSeek begin(ServerLevel level, YardChild seeker, List<YardChild> all) {
+        return begin(level, seeker, all, false);
+    }
+
+    /** on: it's one of the seeker's own steps that's asking, and it's the rest of that. */
+    private static @Nullable HideSeek begin(ServerLevel level, YardChild seeker, List<YardChild> all, boolean on) {
         HideSeek g = new HideSeek(level, seeker);
         boolean night = night(level);
         List<Things.Hide> hides = new ArrayList<>(Plays.things(seeker, level).hides());
@@ -94,6 +99,8 @@ final class HideSeek {
             // She's the only one who'll go where it's dark.
             if (night && c.wears(Part.SCARF)) h = g.dark(c, hides);
             if (h != null) scarf = c;
+            // One she can be drawn up on top of, if she can be.
+            if (c.wears(Part.SMALL_SERPENT)) hides.sort(Comparator.comparingInt(by -> Hops.stands(level, Vec3.atBottomCenterOf(by.foot()).add(0, HIGH, 0)) ? 0 : 1));
             for (Things.Hide by : List.copyOf(hides)) {
                 if (h != null) break;
                 Vec3 spot = by.one().distanceToSqr(g.counts) > by.other().distanceToSqr(g.counts) ? by.one() : by.other();
@@ -115,7 +122,9 @@ final class HideSeek {
                 break;
             }
         }
-        seeker.startsSoon(List.of(g.new Counts(), g.new Seeks()));
+        List<Step> looks = List.of(g.new Counts(), g.new Seeks());
+        if (on) seeker.next(looks);
+        else seeker.startsSoon(looks);
         for (Hider h : g.hiders) {
             List<Step> steps = new ArrayList<>();
             if (Costs.late(h.child) > 0) steps.add(Steps.doing(Acts.IDLE, Costs.late(h.child), null));
@@ -236,11 +245,9 @@ final class HideSeek {
             return true;
         }
 
-        private int since = -1;
-
         @Override
         public How tick(YardChild c, ServerLevel level) {
-            if (since < 0) since = (int) (level.getGameTime());
+            if (since < 0) since = level.getGameTime();
             t++;
             hiders.removeIf(h -> h.child.isRemoved() || !h.found && h.there && h.child.playing() != YardChild.Play.GAME);
             Hider next = hiders.stream().filter(h -> !h.found).min(Comparator.comparingInt(h -> h.when)).orElse(null);
@@ -248,20 +255,17 @@ final class HideSeek {
                 ends(c);
                 return How.DONE;
             }
-            int now = clock + (int) (level.getGameTime() - since);
+            int now = (int) (level.getGameTime() - since);
             for (Hider h : hiders) if (!h.found && sniffs(c, h)) {
                 finds(c, h, h.dark ? Acts.TEACH : Acts.LOOK);
-                clock = now;
                 c.next(List.of(new Seeks()));
                 return How.DONE;
             }
             if (now < next.when) {
-                clock = now;
                 c.next(List.of(looks(c, next), new Seeks()));
                 return How.DONE;
             }
             // It's time, and she goes straight to her.
-            clock = now;
             c.next(List.of((x, l) -> {
                 Vec3 to = Moves.near(l, x, next.spot, 0.8, 2.4);
                 if (to != null) x.goes(l, to);
@@ -272,7 +276,8 @@ final class HideSeek {
 
     }
 
-    private int clock;
+    /** When she'd done counting. */
+    private long since = -1;
 
     /** A beetle finds anybody near, and a candle anybody near in the dark. */
     private boolean sniffs(YardChild c, Hider h) {

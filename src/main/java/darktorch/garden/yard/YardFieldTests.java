@@ -490,7 +490,7 @@ final class YardFieldTests {
             each(helper, () -> {
                 long air = all.stream().filter(YardChild::airborne).count(), sits = all.stream().filter(Caps::sits).count();
                 all.stream().filter(YardChild::airborne).forEach(moved::add);
-                check(helper, air <= Caps.MOVING, air + " are in the air at once");
+                check(helper, air <= Caps.MOVING, air + " are in the air at once: " + all.stream().filter(YardChild::airborne).map(c -> c.playing() + (Statues.in(c) ? " statues" : "") + (HoopGame.of(c) != null ? " hoop" : "") + (HideSeek.of(c) != null ? " seek" : "") + " doing " + c.act() + " for " + Caps.since(c)).toList());
                 if (many > Caps.AWAKE) check(helper, helper.getTick() < 12 || sits >= many - Caps.AWAKE, "only " + sits + " are sitting out");
                 sat[0] = Math.max(sat[0], (int) sits);
             });

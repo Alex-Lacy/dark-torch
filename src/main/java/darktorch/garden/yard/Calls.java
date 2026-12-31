@@ -104,7 +104,7 @@ final class Calls {
 
     /** Whoever saw you laughs; the third time, they'll have a go. */
     static void jumped(ServerLevel level, Vec3 at) {
-        Teach.seen(level, null, CampGames.HIGH_JUMP, at.add(0, 0.5, 0), Acts.CHEER);
+        Teach.seen(level, null, CampGames.HIGH_JUMP, at.add(0, 0.5, 0), Acts.GLAD);
     }
 
     // ---- From an owl ----

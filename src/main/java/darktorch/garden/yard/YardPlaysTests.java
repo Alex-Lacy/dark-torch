@@ -60,7 +60,7 @@ final class YardPlaysTests {
     // ---- Things to play on ----
 
     /** Six by three, going east from here, with stone under it. */
-    private static void water(ServerLevel level, BlockPos at) {
+    static void water(ServerLevel level, BlockPos at) {
         for (int x = 0; x < 6; x++) for (int z = 0; z < 3; z++) {
             set(level, at, x, -1, z, Blocks.STONE);
             set(level, at, x, 0, z, Blocks.WATER);
@@ -68,42 +68,42 @@ final class YardPlaysTests {
     }
 
     /** Climbing east from after here, with the ground clear west of it. */
-    private static void stairs(ServerLevel level, BlockPos at) {
+    static void stairs(ServerLevel level, BlockPos at) {
         for (int x = 1; x <= 3; x++) for (int y = 1; y <= x; y++) set(level, at, x, y, 0, Blocks.STONE_BRICKS);
     }
 
-    private static void column(ServerLevel level, BlockPos at) {
+    static void column(ServerLevel level, BlockPos at) {
         for (int y = 1; y <= 2; y++) set(level, at, 0, y, 0, Blocks.STONE_BRICKS);
     }
 
-    private static void ladder(ServerLevel level, BlockPos at, int high) {
+    static void ladder(ServerLevel level, BlockPos at, int high) {
         for (int y = 1; y <= high; y++) {
             set(level, at, 0, y, 0, Blocks.STONE_BRICKS);
             level.setBlock(at.offset(0, y, 1), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH), 3);
         }
     }
 
-    private static void bed(ServerLevel level, BlockPos at) {
+    static void bed(ServerLevel level, BlockPos at) {
         for (Block b : List.of(Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER)) {
             set(level, at, 0, 1, 0, b);
             at = at.east();
         }
     }
 
-    private static YardChild with(ServerLevel level, Vec3 at, @Nullable Part part, int gifts) {
+    static YardChild with(ServerLevel level, Vec3 at, @Nullable Part part, int gifts) {
         YardChild c = child(level, at, Temperament.KIND);
         if (part != null) c.wear(part.place, part, gifts);
         return c;
     }
 
-    private static void goes(GameTestHelper helper, YardChild c, String what) {
+    static void goes(GameTestHelper helper, YardChild c, String what) {
         List<Step> steps = Plays.ALL.get(what).choose(c, helper.getLevel());
         check(helper, steps != null, "there should be somewhere for her to " + what);
         check(helper, c.starts(steps, () -> c.addTag("cut")), "she should start");
     }
 
     /** Everything she's seen doing, and never inside a block or put back home. */
-    private static Set<Integer> watch(GameTestHelper helper, YardChild c) {
+    static Set<Integer> watch(GameTestHelper helper, YardChild c) {
         Set<Integer> acts = new HashSet<>();
         Vec3[] was = {c.position()};
         each(helper, () -> {
@@ -117,7 +117,7 @@ final class YardPlaysTests {
         return acts;
     }
 
-    private static void ends(GameTestHelper helper, Runnable then, YardChild... all) {
+    static void ends(GameTestHelper helper, Runnable then, YardChild... all) {
         then(helper, () -> helper.getTick() > 8 && java.util.Arrays.stream(all).allMatch(c -> c.playing() == null), () -> {
             then.run();
             for (YardChild c : all) c.discard();
@@ -125,7 +125,7 @@ final class YardPlaysTests {
         });
     }
 
-    private static <T extends Entity> List<T> all(ServerLevel level, BlockPos at, Class<T> what) {
+    static <T extends Entity> List<T> all(ServerLevel level, BlockPos at, Class<T> what) {
         return level.getEntitiesOfClass(what, new AABB(at).inflate(22));
     }
 

@@ -40,7 +40,7 @@ final class CampGames {
         add(School.FORGE.trick(), Poses.KING, CampGames::king);
         add(School.PAPER.trick(), Poses.THROW, (c, level) -> Floors.birds(c, level, 5, null));
         add(School.OLD.trick(), Acts.COUNT, (c, level) -> HideSeek.choose(c, level, null));
-        add(HIGH_JUMP, Acts.CHEER, CampGames::highJump);
+        add(HIGH_JUMP, Acts.GLAD, CampGames::highJump);
         add(SWOOP, Acts.FEEL, CampGames::swoops);
     }
 

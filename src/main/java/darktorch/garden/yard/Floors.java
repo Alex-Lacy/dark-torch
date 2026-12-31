@@ -670,18 +670,21 @@ final class Floors {
         Vec3 side = p == null ? null : Plays.nearest(c, p.beside());
         if (side == null) return null;
         int shut = SHUT + (int) (20 * c.reach(Part.SHELL_HAT));
-        return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Poses.KING, 40, null), Steps.then(() -> {
-            c.braces(shut);
-            c.playSound(SoundEvents.SHULKER_BOX_CLOSE, 0.4f, 1.4f);
+        boolean[] here = {false}, in = {false};
+        return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.then(() -> {
             for (Vec3 v : p.beside()) for (YardChild o : Plays.friends(c, level, Plays.FRIENDS)) {
                 if (v.equals(side) || !Moves.reaches(level, o, v)) continue;
-                o.starts(List.of(Steps.goTo(v), Steps.doing(Acts.BUTT, 20, p.top()), Steps.then(() -> {
-                    // She's only out again if she has been in there long enough.
+                o.starts(List.of(Steps.goTo(v), Steps.then(() -> here[0] = true), Moves.until(Acts.IDLE, () -> in[0], 60), Steps.doing(Acts.BUTT, 20, p.top()), Steps.then(() -> {
                     c.met(o);
                     o.met(c);
-                }), Moves.falls(null), Steps.doing(Acts.LAUGH, 24, p.top())), null);
+                }), Moves.falls(null), Steps.doing(Acts.LAUGH, 24, p.top())), () -> here[0] = true);
                 return;
             }
+            here[0] = true;
+        }), Moves.until(Poses.KING, () -> here[0], 160), Steps.then(() -> {
+            in[0] = true;
+            c.braces(shut);
+            c.playSound(SoundEvents.SHULKER_BOX_CLOSE, 0.4f, 1.4f);
         }), Steps.doing(Acts.SIT, shut, null), Steps.then(() -> c.playSound(SoundEvents.SHULKER_BOX_OPEN, 0.4f, 1.4f)), Steps.doing(Acts.LAUGH, 24, null), Steps.hopTo(side));
     }
 
