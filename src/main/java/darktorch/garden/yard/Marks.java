@@ -33,10 +33,21 @@ final class Marks {
     private static final Map<Best, Mark> BODIES = new HashMap<>();
     /** What each is on her way down. */
     private static final Map<YardChild, Playthings.Slide> DOWN = new WeakHashMap<>();
+    /** Whoever's off the length of the yard: that's a thing of its own, and nobody could beat it. And how long anybody has been still between the slide and the ground. */
+    private static final java.util.Set<YardChild> SOARS = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Map<YardChild, Integer> STILL = new WeakHashMap<>();
+    private static final int LANDED = 4;
 
     static void clear() {
         BODIES.clear();
         DOWN.clear();
+        SOARS.clear();
+        STILL.clear();
+    }
+
+    /** The next of hers doesn't count. */
+    static void soars(YardChild c) {
+        SOARS.add(c);
     }
 
     private static GlobalPos key(ServerLevel level, Playthings.Slide s) {
@@ -52,12 +63,17 @@ final class Marks {
     static void flies(ServerLevel level, List<YardChild> all) {
         if (level.getGameTime() % 10 == 0) for (YardChild c : all) if (c.playing() == YardChild.Play.SLIDE) clears(level, c, all);
         for (YardChild c : all) {
+            if (c.playing() == null) SOARS.remove(c);
             Playthings.Slide s = DOWN.get(c);
             if (s == null) {
                 if (c.act() != Acts.SLIDE || !c.airborne() || !c.freed() || Tricks.passing(c)) continue;
                 Playthings.round(level, Moves.home(c)).slides().stream().filter(x -> x.head().distanceTo(c.position()) < 1).findFirst().ifPresent(x -> DOWN.put(c, x));
             } else if (!c.airborne()) {
+                // Off the end of it and gliding on is two flights, and she's still for a moment between them, up in the air.
+                if (c.getY() > s.foot().y + 0.4 && c.playing() != null && STILL.merge(c, 1, Integer::sum) < LANDED) continue;
+                STILL.remove(c);
                 DOWN.remove(c);
+                if (SOARS.remove(c)) continue;
                 Vec3 way = new Vec3(s.down().getStepX(), 0, s.down().getStepZ()), off = c.position().subtract(s.foot());
                 double far = off.dot(way);
                 Best was = best(level, s);

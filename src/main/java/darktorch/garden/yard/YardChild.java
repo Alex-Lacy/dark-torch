@@ -1332,6 +1332,7 @@ public final class YardChild extends Quiet {
                 met(on);
                 on.met(child);
                 playSound(SoundEvents.STONE_HIT, 1, 0.8f);
+                Teach.seen(level, YardChild.this, "butt", position(), Acts.BUTT);
                 if (push() > on.hold()) on.tumble(off, position());
                 else {
                     // She doesn't budge, and it's the other who goes over.

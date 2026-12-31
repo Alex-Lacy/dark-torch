@@ -230,18 +230,33 @@ final class YardFieldTests {
             Life l = y.all.getFirst();
             BlockPos plinth = l.home.pos();
             FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
-            check(helper, d != null && FieldDay.locks(y.p.getUUID()), "they should come, and nobody changes");
+            check(helper, d != null && FieldDay.locks(y.p.getUUID()) && !FieldDay.dressed(y.p.getUUID()), "they should come, and there's time to change yet");
             var top = new BlockHitResult(Vec3.atCenterOf(plinth), Direction.UP, plinth, false);
             var use = new PlayerInteractEvent.RightClickBlock(y.p, InteractionHand.MAIN_HAND, plinth, top);
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(use);
-            check(helper, use.isCanceled(), "her plinth shouldn't change her");
+            YardToys.dresses(use);
+            check(helper, !use.isCanceled(), "her plinth changes her till the third's set down");
+            y.p.setShiftKeyDown(true);
+            YardToys.dresses(use);
+            check(helper, use.isCanceled(), "but nobody moves house");
+            y.p.setShiftKeyDown(false);
             y.p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
             var give = new PlayerInteractEvent.EntityInteract(y.p, InteractionHand.MAIN_HAND, lives.body(l), Vec3.ZERO);
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(give);
-            check(helper, give.isCanceled(), "nor should a gift");
-            // However she's changed, it's how she was that counts.
+            YardToys.gives(give);
+            check(helper, !give.isCanceled(), "and a gift's a gift");
+            // What she's given now counts.
             Gifts.given(level, null, l, Part.BUCKET, 4);
+            int had = FieldDay.score(FieldDay.Kind.POND, FieldDays.Kid.of(l), null, null);
             then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                check(helper, d.picks(), "three of them");
+                check(helper, d.phase() == FieldDay.Phase.PLAYS && FieldDay.dressed(y.p.getUUID()) && FieldDay.score(FieldDay.Kind.POND, d.kid(l.id), null, null) == had, "as she was when the third was set down");
+                // And what she's given after that doesn't.
+                Gifts.given(level, null, l, Part.BOAT, 4);
+                check(helper, FieldDay.score(FieldDay.Kind.POND, d.kid(l.id), null, null) == had, "not as she is now");
+                var late = new PlayerInteractEvent.RightClickBlock(y.p, InteractionHand.MAIN_HAND, plinth, top);
+                YardToys.dresses(late);
+                var gift = new PlayerInteractEvent.EntityInteract(y.p, InteractionHand.MAIN_HAND, lives.body(l), Vec3.ZERO);
+                YardToys.gives(gift);
+                check(helper, late.isCanceled() && gift.isCanceled(), "and nobody changes any more");
                 d.off();
                 check(helper, !FieldDay.locks(y.p.getUUID()), "and when it's over she may");
                 y.ends(helper);

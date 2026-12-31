@@ -94,8 +94,29 @@ final class Tunes {
     }
 
     private @Nullable BlockPos next(YardChild c) {
-        for (int i = 0; i < blocks.size(); i++) if (who.get((note + i) % blocks.size() % who.size()) == c) return blocks.get((note + i) % blocks.size());
+        for (int i = 0; i < blocks.size(); i++) if (whose(note + i) == c) return blocks.get((note + i) % blocks.size());
         return null;
+    }
+
+    /** Each has a stretch of the row to herself, so that nobody's for ever crossing anybody. */
+    private YardChild whose(int n) {
+        return who.get(n % blocks.size() * who.size() / blocks.size());
+    }
+
+    /** Where she can reach that one from, and as many of hers after it as may be, so that she needn't go back and forth. */
+    private @Nullable Vec3 stand(YardChild c, BlockPos first) {
+        int i = blocks.indexOf(first), end = i;
+        while (end < blocks.size() && whose(end) == c) end++;
+        for (int n = Math.min(end - i, 4); n > 1; n--) {
+            List<BlockPos> all = blocks.subList(i, i + n);
+            Vec3 middle = all.stream().map(Vec3::atBottomCenterOf).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / n);
+            Vec3 to = Hops.nearest(level, middle, 2, v -> Moves.inYard(c, v) && !Moves.taken(level, v, c) && all.stream().allMatch(p -> {
+                double d = v.subtract(Vec3.atCenterOf(p)).horizontalDistance();
+                return d >= 0.8 && d <= 1.7 && Math.abs(v.y - p.getY()) <= 1.01;
+            }));
+            if (to != null && Moves.reaches(level, c, to)) return to;
+        }
+        return Moves.near(level, c, Vec3.atBottomCenterOf(first), 0.8, 1.7);
     }
 
     private static boolean by(YardChild c, BlockPos p) {
@@ -114,7 +135,7 @@ final class Tunes {
             return;
         }
         BlockPos p = blocks.get(note % blocks.size());
-        YardChild c = who.get(note % blocks.size() % who.size());
+        YardChild c = whose(note);
         if (!level.getBlockState(p).is(Blocks.NOTE_BLOCK)) {
             note++;
             return;
@@ -170,7 +191,7 @@ final class Tunes {
     private final class At implements Step {
         private final YardChild of;
         private boolean begun;
-        private int struckAt = -99;
+        private int struckAt = -99, looks;
 
         At(YardChild of) {
             this.of = of;
@@ -203,8 +224,10 @@ final class Tunes {
             BlockPos p = next(c);
             if (p == null) return How.GOING;
             c.faces(Vec3.atCenterOf(p), 15);
-            if (by(c, p) || c.tickCount % 10 != 0) return How.GOING;
-            Vec3 to = Moves.near(l, c, Vec3.atBottomCenterOf(p), 0.8, 1.7);
+            if (by(c, p) || --looks > 0) return How.GOING;
+            Vec3 to = stand(c, p);
+            // Looked for again in a while, if there's nowhere.
+            looks = 10;
             if (to == null) return How.GOING;
             // Back to this after the way there.
             At again = new At(of);

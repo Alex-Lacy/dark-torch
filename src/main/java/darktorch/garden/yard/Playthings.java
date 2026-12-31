@@ -152,9 +152,9 @@ public record Playthings(List<Slide> slides, List<Perch> perches) {
         return BlockPos.containing(at.x, at.y - 0.01, at.z);
     }
 
-    /** A block that's for something else: whatever opens, or keeps something in it. Nobody plays on those. */
+    /** A block that's for something else: whatever opens, or keeps something in it, or is there to be tuned. Nobody plays on those. */
     static boolean used(Level level, BlockPos p, BlockState s) {
-        return s.hasBlockEntity() || s.getMenuProvider(level, p) != null;
+        return s.hasBlockEntity() || s.getMenuProvider(level, p) != null || s.is(net.minecraft.world.level.block.Blocks.NOTE_BLOCK);
     }
 
     private static boolean built(Level level, Vec3 at) {

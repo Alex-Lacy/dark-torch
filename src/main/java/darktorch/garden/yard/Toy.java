@@ -73,6 +73,10 @@ public final class Toy extends Entity {
         return t;
     }
 
+    void is(BlockState kind) {
+        entityData.set(KIND, kind);
+    }
+
     /** Out of whoever's hands it was in. */
     void lets(Vec3 at) {
         over = null;

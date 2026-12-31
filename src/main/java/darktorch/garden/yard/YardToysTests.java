@@ -54,6 +54,7 @@ final class YardToysTests {
         add(event, "hoop_game_copies_a_banked_shot", 3000, YardToysTests::banks);
         add(event, "hoop_game_follows_a_moved_post", 1200, YardToysTests::moved);
         add(event, "hoop_game_between_two_children", 4000, YardToysTests::two);
+        add(event, "hoop_silly_runs_after_it", 3000, YardToysTests::chases);
         add(event, "hoop_game_started_by_herself", 4000, YardToysTests::herself);
         add(event, "a_child_who_watches_three_times_learns_it", 400, YardToysTests::learns);
         add(event, "statues_never_move_while_seen", 3000, YardToysTests::unseen);
@@ -391,6 +392,33 @@ final class YardToysTests {
             check(helper, most[0] == 8 && from.size() == 8, "eight there and back, not " + most[0] + " of " + from.size());
             check(helper, (from.get(0).z - at.getZ() - 0.5) * (from.get(1).z - at.getZ() - 0.5) < 0, "from either side");
             check(helper, a.wears(Part.HOOP) && b.wears(Part.BELL) && b.size(Part.Place.HANDS) == 2, "and each has her own thing back");
+            a.discard();
+            b.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void chases(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        gate(level, at);
+        YardChild a = child(level, on(at, 1, 0, 5), Temperament.SILLY), b = child(level, on(at, 1, 0, -5), Temperament.KIND);
+        a.wear(Part.Place.HANDS, Part.HOOP, 1);
+        Tricks.of(level.getServer()).learns(b.getUUID(), Tricks.HOOP);
+        HoopGame g = HoopGame.start(level, a, null, null);
+        g.sure = true;
+        double[] from = {-1};
+        int[] most = {0};
+        boolean[] saw = {false, false};
+        each(helper, () -> {
+            most[0] = Math.max(most[0], g.rings());
+            if (g.phase() == HoopGame.Phase.HERS_ROLLS && from[0] < 0) from[0] = a.position().distanceTo(g.gate().middle());
+            if (from[0] < 0) return;
+            saw[0] |= a.position().distanceTo(g.gate().middle()) < from[0] - 0.8;
+            saw[1] |= saw[0] && a.act() == Acts.LAUGH;
+        });
+        then(helper, () -> HoopGame.of(a) == null, () -> {
+            check(helper, saw[0] && saw[1], "she should have been after it, and laughed: " + saw[0] + saw[1]);
+            check(helper, most[0] == 8, "and it's a game all the same, not " + most[0]);
             a.discard();
             b.discard();
             helper.succeed();

@@ -300,14 +300,17 @@ final class YardPlaysTests {
                 Vec3 first = Plays.mark(c, Part.LEAF_HAT);
                 double foot = on(at, -1, 0, 0).x;
                 check(helper, first != null && Math.abs(foot - first.x - 2) < 0.3, "she should land two past the foot, not at " + first);
-                check(helper, acts.contains(Acts.FEEL) && !acts.contains(Acts.DRAW), "holding her hat on");
+                check(helper, acts.contains(Acts.FEEL), "holding her hat on");
+                acts.clear();
+                boolean[] before = {false};
+                each(helper, () -> before[0] |= c.act() == Acts.DRAW && !acts.contains(Acts.SLIDE));
                 for (int i = 0; i < 2; i++) l.given(Part.LEAF_HAT);
                 l.lean = 0;
                 c.dress(l);
                 goes(helper, c, "glide");
                 then(helper, () -> c.playing() == null, () -> {
                     Vec3 now = Plays.mark(c, Part.LEAF_HAT);
-                    check(helper, acts.contains(Acts.DRAW), "she should have scratched her old mark");
+                    check(helper, before[0], "she should have scratched her old mark, and then gone");
                     check(helper, Math.abs(first.x - now.x - 0.5) < 0.05, "and landed half a block past it for two more gifts, not " + (first.x - now.x));
                     lives.forget(l);
                     YardToysTests.gone(p);

@@ -34,9 +34,16 @@ final class Calls {
     /** What you've used, while whoever's coming works out how to: the nearest to that will do, not the nearest to her. */
     static @Nullable Vec3 wanted;
     private static final Map<UUID, Double> UP = new HashMap<>();
+    /** The last note block each has tuned, and when. */
+    private record Tuned(net.minecraft.core.GlobalPos at, long when) {}
+
+    private static final Map<UUID, Tuned> TUNED = new HashMap<>();
+    /** Ticks you've left it alone for, before anybody comes to play it. */
+    private static final int LEFT = 40;
 
     static void clear() {
         UP.clear();
+        TUNED.clear();
         wanted = null;
     }
 
@@ -44,11 +51,25 @@ final class Calls {
         if (e.getHand() != InteractionHand.MAIN_HAND || !e.getItemStack().isEmpty() || !(e.getEntity() instanceof ServerPlayer p) || p.isSecondaryUseActive() || p.isSpectator()) return;
         ServerLevel level = p.level();
         if (level.getBlockState(e.getPos()).getMenuProvider(level, e.getPos()) != null) return;
+        // It's tuned as it always is, and once you've done with it somebody comes to play what you've made.
+        if (level.getBlockState(e.getPos()).is(Blocks.NOTE_BLOCK)) {
+            TUNED.put(p.getUUID(), new Tuned(Jobs.at(level, e.getPos()), level.getGameTime()));
+            return;
+        }
         // Water's looked straight through, so it's asked for again with that in mind.
         BlockPos at = p.pick(p.blockInteractionRange(), 1, true) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && level.getBlockState(hit.getBlockPos()).is(Blocks.WATER) ? hit.getBlockPos() : e.getPos();
         if (!asked(level, p, at)) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
+    }
+
+    static void tuned(ServerLevel level) {
+        for (Map.Entry<UUID, Tuned> e : List.copyOf(TUNED.entrySet())) {
+            Tuned t = e.getValue();
+            if (t.at.dimension() != level.dimension() || level.getGameTime() - t.when < LEFT) continue;
+            TUNED.remove(e.getKey());
+            if (level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p && !p.isSpectator()) asked(level, p, t.at.pos());
+        }
     }
 
     /** True if that's something to play on and somebody's coming. */
@@ -84,6 +105,7 @@ final class Calls {
 
     /** What a plain child does with that, by its name in {@link Plays#ALL}; null if it isn't anything. */
     static @Nullable String what(ServerLevel level, Things t, BlockPos on) {
+        if (level.getBlockState(on).is(Blocks.NOTE_BLOCK)) return Tunes.sounds(level, on) ? "tune" : null;
         if (Gate.at(level, on) != null) return "gate";
         if (t.ponds().stream().anyMatch(p -> p.water().contains(on))) return "pond";
         if (t.climbs().stream().anyMatch(k -> k.way().stream().anyMatch(v -> Math.abs(v.x - on.getX() - 0.5) < 0.6 && Math.abs(v.z - on.getZ() - 0.5) < 0.6) && on.getY() >= Math.floor(k.foot().y) && on.getY() < k.top().y + 0.1) && (level.getBlockState(on).is(Blocks.LADDER) || level.getBlockState(on).is(Blocks.SCAFFOLDING))) return "climb";

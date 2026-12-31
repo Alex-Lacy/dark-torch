@@ -91,7 +91,7 @@ public final class FieldDay {
     final @Nullable School school;
     private final FieldDays.Sheet sheet;
     private final Life.Spot yard;
-    /** Everybody as she was when the pennant went up. */
+    /** Everybody as she was when the third was set down. */
     private final Map<UUID, FieldDays.Kid> kids = new HashMap<>();
     final List<YardChild> visitors = new ArrayList<>();
     final List<Event> events = new ArrayList<>();
@@ -140,7 +140,12 @@ public final class FieldDay {
         return ALL.stream().anyMatch(d -> d.visitors.contains(c) || c.life() != null && d.team.containsValue(c.life()));
     }
 
-    /** Nobody changes what their children wear in the middle of it. */
+    /** Nobody changes what their children wear once the third has been set down. */
+    static boolean dressed(UUID owner) {
+        return locks(owner) && of(owner).phase == Phase.PLAYS;
+    }
+
+    /** Nor moves where any of them lives in the middle of it. */
     static boolean locks(UUID owner) {
         FieldDay d = of(owner);
         return d != null && d.phase != Phase.LEAVES && d.phase != Phase.OVER;
@@ -283,6 +288,10 @@ public final class FieldDay {
         }
         if (trick != null && k.tricks().contains(trick)) s += 2;
         return s;
+    }
+
+    FieldDays.Kid kid(UUID child) {
+        return kids.get(child);
     }
 
     private int score(Event e, UUID child) {
@@ -466,6 +475,8 @@ public final class FieldDay {
 
     /** Theirs, then the two that were chosen, and the hoop to end with. */
     private void begins() {
+        // As they are now, and nothing's changed after this.
+        for (Life l : Lives.of(level.getServer()).ofOwner(owner)) if (kids.containsKey(l.id)) kids.put(l.id, FieldDays.Kid.of(l));
         order = new ArrayList<>(team.keySet().stream().sorted(Comparator.comparingInt(e -> e.theirs ? 0 : 1)).toList());
         order.add(new Event(Kind.HOOP, List.of(gate.middle()), false));
         phase(Phase.PLAYS);
@@ -567,7 +578,8 @@ public final class FieldDay {
         if (partSince == 1) {
             // Said now, whatever becomes of the showing of it.
             Tricks.learnt(level, learns, school.trick());
-            on.startsSoon(List.of(Moves.beside(x -> learns.position(), 0.9, 2.5), Steps.doing(Acts.TEACH, 30, learns.position()), Steps.doing(Acts.CHEER, 16, learns.position()), Steps.then(() ->
+            // From wherever she is, if there's no way to her: it has to be shown.
+            on.startsSoon(List.of(Floors.ifCan(learns.position(), 0.9, 2.5), Steps.doing(Acts.TEACH, 30, learns.position()), Steps.doing(Acts.CHEER, 16, learns.position()), Steps.then(() ->
                     learns.startsSoon(List.of(Steps.doing(Acts.AIM, 20, on.position()), Moves.falls(null), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position()), Steps.then(() -> showsDone = true))))));
             says("day_shown");
         }

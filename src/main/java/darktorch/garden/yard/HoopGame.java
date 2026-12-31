@@ -634,6 +634,11 @@ public final class HoopGame {
         steps.add((child, l) -> {
             // The other one's waiting for it, if there is one.
             Vec3 to = t == turn && (friend == null || player != null) ? beside(ends, child) : null;
+            // A silly one can't help running after it all the same, as far as the gate, and laughs at herself.
+            if (child.temperament() == Temperament.SILLY && t == turn) {
+                if (to == null) to = Hops.nearest(l, child.position().lerp(gate.middle(), 0.6), 1, v -> v.distanceTo(gate.middle()) > 1.2 && !taken(v, child));
+                child.next(List.of(Steps.doing(Acts.LAUGH, 16, ends)));
+            }
             if (to != null) child.goes(l, to);
             return Step.How.DONE;
         });

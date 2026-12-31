@@ -224,7 +224,11 @@ final class Floors {
             for (int k = 1; k < hop.length; k++) way.add(hop[k]);
         }
         Toy[] stone = {null};
+        int size = c.size(Part.Place.HANDS);
+        boolean hers = c.wears(Part.SKIPPING_STONE);
         List<Step> steps = new ArrayList<>(List.of(Steps.goTo(bank), Steps.doing(Acts.AIM, 24, ends), partway(Poses.SKIM, Poses.THROWS, Poses.LETS_GO, ends, () -> {
+            // It isn't in her mitten as well.
+            if (hers) c.shows(Part.Place.HANDS, null, 0);
             stone[0] = Toy.part(level, c, Part.SKIPPING_STONE, way.getFirst());
             stone[0].goes(way.toArray(Vec3[]::new));
         }), follows(stone, 5, v -> {
@@ -236,7 +240,13 @@ final class Floors {
             stone[0].discard();
             if (mark != null) mark[0] = c.position();
         }), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)));
-        return steps;
+        if (!hers) return steps;
+        // There's another like it at the water's edge.
+        steps.add(Steps.doing(Acts.REACH, 16, from));
+        steps.add(Steps.then(() -> c.shows(Part.Place.HANDS, Part.SKIPPING_STONE, size)));
+        return Plays.whole(c, Part.Place.HANDS, Part.SKIPPING_STONE, size, () -> {
+            if (stone[0] != null) stone[0].discard();
+        }, steps);
     }
 
     /** She watches it go, and something happens every so often where it's got to. */
@@ -746,7 +756,7 @@ final class Floors {
             for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(by).offset(-3, 0, -3), BlockPos.containing(by).offset(3, 0, 3))) {
                 Vec3 v = Vec3.atBottomCenterOf(p);
                 double d = v.subtract(by).horizontalDistance();
-                if (d < 0.9 || d > far + 0.45 || !level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || !Things.bare(level.getBlockState(p.below())) || !Hops.stands(level, v) || Moves.taken(level, v, c)) continue;
+                if (d < 0.9 || d > far + 0.45 || !level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || !Things.bare(level.getBlockState(p.below())) || !Hops.stands(level, v) || Moves.taken(level, v, c) || !Jobs.mayTake(level, c, p)) continue;
                 if (at == null || d < Vec3.atBottomCenterOf(at).distanceTo(by)) at = p.immutable();
             }
             if (at == null) continue;

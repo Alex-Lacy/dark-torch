@@ -37,6 +37,7 @@ final class YardDayTests {
     static void register(RegisterGameTestsEvent event) {
         add(event, "in_her_block_only_a_slide_will_do", 60, YardDayTests::wants);
         add(event, "day_first_school_by_the_second_try", 40, YardDayTests::firstSchool);
+        add(event, "day_each_school_is_beaten_by_who_should", 40, YardDayTests::beaten);
         add(event, "a_hoop_gets_to_you_behind_the_slide", 1600, (h, at) -> hoop(h, at, false));
         add(event, "a_hoop_gets_to_you_where_she_cant", 1600, (h, at) -> hoop(h, at, true));
         add(event, "day_waits_for_you_at_the_hoop", 6000, YardDayTests::waits);
@@ -227,6 +228,26 @@ final class YardDayTests {
     }
 
     /** The first hour ends with a pennant by about the second try: worked out for whoever there'd be by then, wherever they'd play. */
+    /** The spec's table: who beats each of them at their own event, knowing what they've shown her, and with how many gifts of each. */
+    private static void beaten(GameTestHelper helper, BlockPos at) {
+        beats(helper, School.HILL, 2, 1, Part.LEAF_HAT);
+        beats(helper, School.POND, -3, 0);
+        beats(helper, School.NIGHT, 0, 1, Part.SCARF);
+        beats(helper, School.RAIN, 3, 2, Part.FROG, Part.LEAF_HAT);
+        beats(helper, School.FORGE, -3, 3, Part.RAVEN, Part.SHELL_HAT);
+        beats(helper, School.FORGE, -3, 3, Part.RAVEN, Part.HORNS);
+        beats(helper, School.PAPER, 3, 7, Part.PAPER_BIRD, Part.LEAF_HAT);
+        beats(helper, School.OLD, 0, 9, Part.SCARF, Part.SMALL_SERPENT);
+        helper.succeed();
+    }
+
+    private static void beats(GameTestHelper helper, School s, int lean, int gifts, Part... on) {
+        java.util.Map<Part, Integer> had = new java.util.HashMap<>();
+        for (Part p : on) had.put(p, gifts);
+        int n = FieldDay.score(s.best, new FieldDays.Kid(lean, List.of(on), had, java.util.Set.of(s.trick()), Temperament.KIND, "", 0), s.suits, s.trick());
+        check(helper, n > s.score, s + " should be beaten by " + List.of(on) + " with " + gifts + " each, not " + n + " to " + s.score);
+    }
+
     private static void firstSchool(GameTestHelper helper, BlockPos at) {
         FieldDays.Kid none = had(), hoop = had(Part.HOOP), leaf = had(Part.LEAF_HAT), bucket = had(Part.BUCKET), boat = had(Part.BOAT), feather = had(Part.FEATHER), pot = had(Part.POT);
         List<Hour> hours = List.of(new Hour("Hoop; bucket; leaf hat (the first hour)", List.of(hoop, bucket, leaf)), new Hour("Hoop; bucket; nothing", List.of(hoop, bucket, none)), new Hour("Hoop; leaf hat; nothing", List.of(hoop, leaf, none)),

@@ -61,9 +61,10 @@ final class YardFloorTests {
             double[] far = {0};
             each(p.helper, () -> {
                 Toy t = toy(p, Part.SKIPPING_STONE);
+                p.is(t == null || !p.c.wears(Part.SKIPPING_STONE), "it isn't in her mitten and over the water at once");
                 if (t != null) far[0] = Math.max(far[0], t.position().distanceTo(p.c.position()));
             });
-            return () -> p.is(p.hers.contains(Poses.SKIM) && far[0] > 3 && far[0] < 5.8, "it should have gone four or so, not " + far[0]);
+            return () -> p.is(p.c.wears(Part.SKIPPING_STONE) && p.hers.contains(Poses.SKIM) && far[0] > 3 && far[0] < 5.8, "it should have gone four or so, not " + far[0]);
         });
         part(event, "keeps", Part.RAVEN, 0, p -> {
             double[] off = {0};

@@ -110,6 +110,7 @@ public final class YardToys {
             if (all.isEmpty()) return;
             Caps.tick(level, java.util.List.copyOf(all));
             Calls.owls(level, java.util.List.copyOf(all));
+            Calls.tuned(level);
             Jobs.tick(level, java.util.List.copyOf(all));
             if (level.getGameTime() % 10 == 0) {
                 Joins.tick(level, java.util.List.copyOf(all));
@@ -160,16 +161,16 @@ public final class YardToys {
         e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
     }
 
-    /** What a child wears is as it was for the whole of a Field Day, and so is where her plinth stands. */
+    /** What a child wears is as it was from when the third's set down for a Field Day, and where her plinth stands is for the whole of it. */
     static void dresses(PlayerInteractEvent.RightClickBlock e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level().getBlockState(e.getPos()).getBlock() instanceof Plinth) || !FieldDay.locks(p.getUUID())) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level().getBlockState(e.getPos()).getBlock() instanceof Plinth) || !(p.isSecondaryUseActive() ? FieldDay.locks(p.getUUID()) : FieldDay.dressed(p.getUUID()))) return;
         Gifts.says(p, "day_locked");
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.CONSUME);
     }
 
     static void gives(PlayerInteractEvent.EntityInteract e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof YardChild) || Gifts.part(e.getItemStack()) == null || !FieldDay.locks(p.getUUID())) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof YardChild) || Gifts.part(e.getItemStack()) == null || !FieldDay.dressed(p.getUUID())) return;
         Gifts.says(p, "day_locked");
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.CONSUME);

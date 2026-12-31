@@ -114,7 +114,7 @@ final class Plays {
         CampGames.register();
         add("cannonball", null, 4, (c, level) -> c.leaning() == -3 ? pond(c, level, true) : null);
         add("fence_walk", null, 3, (c, level) -> c.leaning() == 3 ? fenceWalk(c, level) : null);
-        add("long_glide", null, 3, (c, level) -> c.leaning() == 3 ? slides(c, level, 2 * Hops.REACH) : null);
+        add("long_glide", null, 3, (c, level) -> c.leaning() == 3 ? soars(c, level) : null);
         add("piggyback", null, 2, (c, level) -> c.leaning() == 0 ? piggyback(c, level) : null);
         // Built nearly that way, she tries it all the same, and it goes wrong.
         add("tries_fence_walk", null, 1, (c, level) -> c.leaning() != 3 ? fenceFall(c, level) : null);
@@ -384,6 +384,13 @@ final class Plays {
         }, Acts.SLIDE));
         steps.add(Moves.flies(x -> lands[0] == null ? new Vec3[0] : Moves.glide(x.position(), lands[0]), c.wears(Part.LEAF_HAT) ? Acts.FEEL : Acts.GLAD));
         steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
+        return steps;
+    }
+
+    /** The length of the yard. */
+    private static @Nullable List<Step> soars(YardChild c, ServerLevel level) {
+        List<Step> steps = slides(c, level, 2 * Hops.REACH);
+        if (steps != null) steps.addFirst(now(() -> Marks.soars(c)));
         return steps;
     }
 

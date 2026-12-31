@@ -53,6 +53,8 @@ final class YardJobsTests {
         add(event, "jobs_a_tune_follows_the_blocks", 2400, YardJobsTests::tune);
         add(event, "jobs_one_child_plays_a_row_alone", 2400, YardJobsTests::alone);
         add(event, "jobs_a_band_breaks_up_when_shes_called", 900, YardJobsTests::breaksUp);
+        add(event, "jobs_two_at_a_tune_keep_to_their_ends", 1200, YardJobsTests::ends);
+        add(event, "jobs_tune_it_and_somebody_plays_it", 1200, YardJobsTests::tuned);
         add(event, "jobs_only_a_plate_thats_offered", 1200, YardJobsTests::plate);
         add(event, "jobs_a_plate_that_does_nothing", 900, YardJobsTests::idlePlate);
         add(event, "jobs_heavy_likes_stone_light_likes_wood", 60, YardJobsTests::kinds);
@@ -61,8 +63,12 @@ final class YardJobsTests {
         add(event, "jobs_bell_waves_to_a_visitor", 300, YardJobsTests::visitor);
         add(event, "jobs_castle_in_three_and_flat_once_seen", 3000, YardJobsTests::castle);
         add(event, "jobs_castles_only_on_open_sand_and_three", 60, YardJobsTests::sites);
+        add(event, "jobs_castles_stand_while_youre_away", 100, YardJobsTests::away);
+        add(event, "jobs_a_pot_stands_up", 100, YardJobsTests::pot);
+        add(event, "jobs_butts_are_learned_by_watching", 900, YardJobsTests::butts);
         add(event, "jobs_rain_and_a_tap_take_castles_down", 200, YardJobsTests::rain);
         add(event, "jobs_furthest_has_the_mark", 3000, YardJobsTests::mark);
+        add(event, "jobs_a_glide_leaves_a_mark_but_not_the_long_one", 1600, YardJobsTests::glides);
         add(event, "jobs_nobody_stands_where_shell_land", 600, YardJobsTests::foot);
         add(event, "jobs_no_bell_and_its_tidied_all_the_same", 2400, (h, at) -> noBell(h, at, true));
         add(event, "jobs_nobody_careful_and_nothings_put_down", 200, (h, at) -> noBell(h, at, false));
@@ -197,6 +203,24 @@ final class YardJobsTests {
         check(helper, level.getBlockState(p.above()).is(Blocks.CORNFLOWER), "the third puts up one like those here, not " + level.getBlockState(p.above()));
         level.destroyBlock(p.above(), true);
         check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(4)).isEmpty(), "and it drops nothing");
+        // Nor when it's washed away, or pushed, or has its ground dug from under it.
+        for (int i = 0; i < 3; i++) {
+            Jobs.of(level).grown.add(Jobs.at(level, p.above()));
+            level.setBlock(p, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+            level.setBlock(p.above(), Blocks.CORNFLOWER.defaultBlockState(), 3);
+            if (i == 0) ((net.minecraft.world.level.material.FlowingFluid) net.minecraft.world.level.material.Fluids.WATER).tick(level, p.above().north(), Blocks.WATER.defaultBlockState(), net.minecraft.world.level.material.Fluids.WATER.defaultFluidState());
+            else if (i == 1) {
+                level.setBlock(p.above().south(), Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.NORTH), 3);
+                level.setBlock(p.above().south(2), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                level.blockEvent(p.above().south(), Blocks.PISTON, 0, Direction.NORTH.get3DDataValue());
+                level.getBlockState(p.above().south()).triggerEvent(level, p.above().south(), 0, Direction.NORTH.get3DDataValue());
+            } else level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+            check(helper, !level.getBlockState(p.above()).is(Blocks.CORNFLOWER), "way " + i + " should have had it");
+            check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(4)).isEmpty(), "it still drops nothing, way " + i);
+            for (int z = 1; z <= 2; z++) level.setBlock(p.above().south(z), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 3);
+        }
+        for (BlockPos b : BlockPos.betweenClosed(p.above().offset(-9, 0, -9), p.above().offset(9, 0, 9))) if (level.getBlockState(b).is(Blocks.WATER)) level.setBlock(b, Blocks.AIR.defaultBlockState(), 3);
         level.destroyBlock(at.offset(2, 1, 0), true);
         after(helper, 2, () -> {
             List<ItemEntity> yours = level.getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(4));
@@ -213,7 +237,11 @@ final class YardJobsTests {
         Jobs.changed();
         check(helper, Watering.thirsty(c, level).contains(at.offset(3, 0, 0)), "grass by a flower's worth watering");
         for (int i = 0; i < Watering.MOST; i++) Jobs.of(level).grown.add(Jobs.at(level, at.offset(i % 6 - 8, 1, i / 6 - 8)));
+        Jobs.changed();
         check(helper, Watering.thirsty(c, level).equals(List.of(at.offset(2, 1, 0))), "till there are as many as there's to be");
+        // Nor from what was still in the bucket.
+        for (int i = 0; i < Watering.THIRD; i++) Watering.waters(level, c, at.offset(3, 0, 0));
+        check(helper, level.getBlockState(at.offset(3, 1, 0)).isAir(), "the next never comes");
         ends(helper, c);
     }
 
@@ -324,6 +352,7 @@ final class YardJobsTests {
         ServerLevel level = helper.getLevel();
         long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
         if (Arrival.day(level) && (time < 9000 || time > 23000)) return false;
+        System.out.println("NIGHT " + time);
         if (!Arrival.day(level)) check(helper, Plays.ALL.get("tune").choose(all.getLast(), level) == null, "not at night");
         ends(helper, all.toArray(YardChild[]::new));
         return true;
@@ -346,6 +375,65 @@ final class YardJobsTests {
                 });
             });
         }));
+    }
+
+    /** With each at her own end, neither has to pass the other, and close together neither has to move at all. */
+    private static void ends(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        for (int i = 0; i < 4; i++) set(level, at, 4 + i, 1, 3, Blocks.NOTE_BLOCK);
+        YardChild c = child(level, on(at, 0, 0, 0), Temperament.BOLD), o = child(level, on(at, 2, 0, 0), Temperament.BOLD);
+        after(helper, 3, () -> then(helper, () -> !c.airborne() && !o.airborne(), () -> {
+            if (night(helper, List.of(c, o))) return;
+            for (YardChild x : List.of(c, o)) x.stops();
+            goes(helper, c, "tune");
+            Vec3[] stood = new Vec3[2];
+            each(helper, () -> {
+                int n = played(c).size();
+                if (n < 3 || n >= 8 || c.isRemoved()) return;
+                if (stood[0] == null) {
+                    stood[0] = c.position();
+                    stood[1] = o.position();
+                }
+                check(helper, c.position().equals(stood[0]) && o.position().equals(stood[1]), "nobody should have to move");
+            });
+            then(helper, () -> played(c).size() == 8, () -> {
+                check(helper, stood[0] != null && stood[0].x < stood[1].x - 1, "one at each end: " + stood[0] + " " + stood[1]);
+                ends(helper, c, o);
+            });
+        }));
+    }
+
+    private static void tuned(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, on(at, 4, 0, 1));
+        Life l = Lives.of(level.getServer()).found(level, on(at, 0, 0, 0), p.getUUID(), true);
+        BlockPos note = at.offset(4, 1, 3);
+        set(level, at, 4, 1, 3, Blocks.NOTE_BLOCK);
+        after(helper, 12, () -> {
+            YardChild c = Lives.of(level.getServer()).body(l);
+            Runnable done = () -> {
+                Lives.of(level.getServer()).forget(l);
+                gone(p);
+                ends(helper);
+            };
+            check(helper, Playthings.round(level, on(at, 0, 0, 0)).perches().stream().noneMatch(x -> x.top().distanceTo(Vec3.atBottomCenterOf(note.above())) < 0.5), "it isn't for sitting on");
+            long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
+            c.starts(List.of(Steps.doing(Acts.SIT, 900, null)), null);
+            c.stops();
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(note), Direction.NORTH, note, false);
+            var e = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, note, hit);
+            Asks.used(e);
+            Calls.used(e);
+            check(helper, !e.isCanceled(), "you can still tune it");
+            Calls.tuned(level);
+            check(helper, c.playing() != YardChild.Play.GAME, "she lets you finish");
+            if (!Arrival.day(level) || time > 10000 && time < 23500) {
+                System.out.println("NIGHT " + time);
+                done.run();
+                return;
+            }
+            then(helper, () -> played(c).size() >= 2, done);
+        });
     }
 
     private static List<BlockPos> played(YardChild leads) {
@@ -583,10 +671,12 @@ final class YardJobsTests {
                                 then(helper, () -> h.seen >= 0 && !c.airborne() && o.stops(), () -> {
                                     Set<Integer> acts = YardPlaysTests.watch(helper, o);
                                     c.stops();
+                                    Set<Integer> hers = YardPlaysTests.watch(helper, c);
                                     goes(helper, c, "castle");
                                     then(helper, () -> body.isRemoved(), () -> {
                                         check(helper, !Jobs.of(level).castles.contains(h), "down it goes");
-                                        then(helper, () -> acts.contains(Acts.CLAP) || acts.contains(Acts.LAUGH), () -> {
+                                        then(helper, () -> (acts.contains(Acts.CLAP) || acts.contains(Acts.LAUGH)) && hers.contains(Acts.LAUGH), () -> {
+                                            check(helper, hers.containsAll(List.of(Poses.FLOP, Poses.FLOPPED)), "flat out on top of it: " + hers);
                                             check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(16)).isEmpty(), "and there's nothing in it");
                                             gone(p);
                                             Castles.round(c, level).forEach(x -> Castles.shows(level, x).discard());
@@ -617,6 +707,61 @@ final class YardJobsTests {
         for (int i = 0; i < 3; i++) Jobs.of(level).castles.add(new Castles.Heap(Jobs.at(level, at.offset(-9 + 2 * i, 0, 9)), 3, 3, Tricks.id(c), -1));
         check(helper, Plays.ALL.get("castle").choose(c, level) == null, "but no more than three in a yard");
         ends(helper, c);
+    }
+
+    private static void away(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        sand(level, at, 3, -1);
+        ServerPlayer p = player(helper, on(at, 0, 0, -6));
+        Life l = Lives.of(level.getServer()).found(level, on(at, 0, 0, 0), p.getUUID(), true);
+        Castles.Heap h = new Castles.Heap(Jobs.at(level, at.offset(4, 0, 0)), 3, 3, l.id, 5);
+        after(helper, 12, () -> {
+            check(helper, Castles.up(level, h), "you're here, and it can rain on it");
+            p.teleportTo(at.getX() + 26, at.getY() + 1, at.getZ());
+            then(helper, () -> !Lives.of(level.getServer()).body(l).awake(), () -> {
+                check(helper, !Castles.up(level, h), "and you're not");
+                Lives.of(level.getServer()).forget(l);
+                gone(p);
+                ends(helper);
+            });
+        });
+    }
+
+    private static void pot(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        set(level, at, 2, 1, 0, Blocks.POTTED_POPPY);
+        YardChild c = bucket(level, on(at, 0, 0, 0), Temperament.BOLD, 20);
+        Watering.waters(level, c, at.offset(2, 1, 0));
+        double[] high = {0};
+        after(helper, 1, () -> {
+            Toy t = level.getEntitiesOfClass(Toy.class, new AABB(at.offset(2, 1, 0)).inflate(0.5)).getFirst();
+            check(helper, t.kind().is(Blocks.POPPY), "it's the poppy, not " + t.kind());
+            each(helper, () -> high[0] = Math.max(high[0], t.getY() - at.getY() - 1));
+            then(helper, t::isRemoved, () -> {
+                check(helper, high[0] > 0.5 && level.getBlockState(at.offset(2, 1, 0)).is(Blocks.POTTED_POPPY), "up it stands, to " + high[0]);
+                ends(helper, c);
+            });
+        });
+    }
+
+    private static void butts(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        set(level, at, 3, 1, 0, Blocks.STONE_BRICKS);
+        YardChild on = child(level, on(at, 0, 0, 3), Temperament.BOLD), horns = child(level, on(at, 0, 0, 0), Temperament.BOLD), sees = child(level, on(at, 3, 0, 6), Temperament.KIND);
+        horns.wear(Part.Place.HEAD, Part.HORNS, 1);
+        for (int i = 0; i < 2; i++) Tricks.of(level.getServer()).watches(Tricks.id(sees), "butt");
+        Set<Integer> acts = YardPlaysTests.watch(helper, sees);
+        each(helper, () -> {
+            if (sees.playing() != YardChild.Play.GAME && !sees.airborne()) sees.stops();
+            if (Tricks.known(level, sees, "butt") || on.isRemoved()) return;
+            // Up she goes, and off she's to come.
+            if (on.free() && !on.airborne() && on.getY() < at.getY() + 1.1) on.play(level, YardChild.Play.PERCH);
+            if (horns.free() && !horns.airborne() && on.getY() > at.getY() + 1.9 && !on.airborne()) horns.play(level, YardChild.Play.BUTT);
+        });
+        then(helper, () -> Tricks.known(level, sees, "butt"), () -> {
+            check(helper, acts.contains(Acts.BUTT), "she tried it herself first: " + acts);
+            ends(helper, on, horns, sees);
+        });
     }
 
     private static void rain(GameTestHelper helper, BlockPos at) {
@@ -680,6 +825,33 @@ final class YardJobsTests {
                         });
                     });
                 });
+            });
+        });
+    }
+
+    private static void glides(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardPlaysTests.stairs(level, at.offset(2, 0, 0));
+        YardChild c = child(level, on(at, 1, 0, 3), Temperament.BOLD);
+        c.leaning(3);
+        after(helper, 3, () -> {
+            Playthings.Slide s = Playthings.round(level, Moves.home(c)).slides().getFirst();
+            double[] least = {99};
+            each(helper, () -> least[0] = Math.min(least[0], c.getX()));
+            then(helper, c::stops, () -> {
+                goes(helper, c, "long_glide");
+                then(helper, () -> c.playing() == null, () -> after(helper, 5, () -> {
+                    check(helper, least[0] < s.foot().x - 6 && Marks.best(level, s) == null, "that's a thing of its own: " + least[0]);
+                    c.wear(Part.Place.HEAD, Part.LEAF_HAT, 1);
+                    then(helper, c::stops, () -> {
+                        goes(helper, c, "glide");
+                        then(helper, () -> Marks.best(level, s) != null, () -> {
+                            Marks.Best b = Marks.best(level, s);
+                            check(helper, b.far() > 1.5 && b.far() < 6 && Math.abs(b.at().y - s.foot().y) < 0.1, "on the ground where she came down: " + b);
+                            ends(helper, c);
+                        });
+                    });
+                }));
             });
         });
     }

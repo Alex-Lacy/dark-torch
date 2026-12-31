@@ -133,11 +133,12 @@ final class Castles {
         steps.add(Moves.flies(x -> {
             Vec3[] way = Moves.arc(x.position(), h.at(), 1, 12);
             return Moves.clear(level, way) ? way : null;
-        }, Acts.GLAD));
+        }, Poses.FLOP));
         steps.add(Plays.now(() -> {
             Castle body = BODIES.get(h);
             if (body != null) flattens(level, body, c);
         }));
+        steps.add(Steps.doing(Poses.FLOPPED, Poses.LIES, null));
         steps.add(Steps.doing(Acts.LAUGH, 24, null));
         return steps;
     }
@@ -193,6 +194,8 @@ final class Castles {
                 h.seen = level.getGameTime();
                 jobs.setDirty();
             }
+            // While they're only stone it stands as it was.
+            if (!up(level, h)) continue;
             if (!level.isRainingAt(p.above())) {
                 h.wet = 0;
                 if (!level.isRaining()) h.rained = false;
@@ -200,6 +203,14 @@ final class Castles {
             }
             rains(level, h, 10);
         }
+    }
+
+    /** Whether the children of whoever built it are about: not when their owner's away. */
+    static boolean up(ServerLevel level, Heap h) {
+        Lives lives = Lives.of(level.getServer());
+        Life by = lives.get(h.by);
+        // With nobody to ask after, it's anybody's.
+        return by == null || lives.ofOwner(by.owner).stream().map(lives::body).anyMatch(c -> c != null && c.level() == level && c.awake());
     }
 
     /** One size for each time it rains. */

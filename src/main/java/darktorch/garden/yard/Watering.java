@@ -27,7 +27,7 @@ final class Watering {
     static final int THIRD = 3, MOST = 24;
     /** Goes before she spills only half of it on the way, and before she spills none. */
     static final int HALF = 5, NONE = 12;
-    private static final int FILLS = 16, POURS = 28, RUNS = 9, PEERS = 48;
+    private static final int FILLS = 16, POURS = 28, RUNS = 9, PEERS = 48, STANDS = 30;
 
     static void register() {
         Plays.LOOKS.put(NAME, Acts.REACH);
@@ -68,15 +68,19 @@ final class Watering {
         return !Jobs.round(level, Moves.home(c)).cauldrons().isEmpty();
     }
 
+    /** How many of the flowers in the yard they grew. */
+    private static long hers(YardChild c, ServerLevel level) {
+        return Jobs.of(level).grown.stream().filter(g -> g.dimension() == level.dimension() && Moves.inYard(c, Vec3.atCenterOf(g.pos()))).count();
+    }
+
     /** Anything here that likes a drink, by where it is. What there's a picture on now is left as it is. */
     static List<BlockPos> thirsty(YardChild c, ServerLevel level) {
         Jobs jobs = Jobs.of(level);
         Jobs.Round r = Jobs.round(level, Moves.home(c));
         List<BlockPos> all = new ArrayList<>(r.pots());
         all.addAll(r.flowers());
-        long hers = jobs.grown.stream().filter(g -> g.dimension() == level.dimension() && Moves.inYard(c, Vec3.atCenterOf(g.pos()))).count();
         List<BlockPos> ground = new ArrayList<>(r.dirt());
-        if (hers < MOST) ground.addAll(r.grass());
+        if (hers(c, level) < MOST) ground.addAll(r.grass());
         for (BlockPos p : ground) {
             if (Jobs.mayTake(level, c, p) && level.getEntitiesOfClass(Scratch.class, new net.minecraft.world.phys.AABB(p.above())).isEmpty()) all.add(p);
         }
@@ -187,7 +191,11 @@ final class Watering {
                     c.playSound(SoundEvents.BUCKET_EMPTY, 0.35f, 1.3f);
                     wets.run();
                 }
-                if (t >= RUNS && t < RUNS + 8) drop(level, c.position().lerp(on.get(), 0.6).add(0, 0.35, 0), 3);
+                // It falls: what splashes only does so where it lands.
+                if (t >= RUNS && t < RUNS + 8) {
+                    Vec3 v = c.position().lerp(on.get(), 0.6);
+                    level.sendParticles(ParticleTypes.FALLING_WATER, v.x, v.y + 0.45, v.z, 3, 0.1, 0.04, 0.1, 0);
+                }
                 if (++t < POURS) return How.GOING;
                 if (last) c.full(false);
                 return How.DONE;
@@ -213,6 +221,10 @@ final class Watering {
         Vec3 at = top(level, p);
         learns(level, c);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y + 0.4, at.z, 3, 0.2, 0.15, 0.2, 0);
+        if (s.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock pot && pot.getPotted() != Blocks.AIR) {
+            stands(level, c, p, pot.getPotted().defaultBlockState());
+            return;
+        }
         if (!Jobs.mayTake(level, c, p) || !level.getBlockState(p.above()).isAir()) return;
         if (s.is(Blocks.DIRT)) level.setBlock(p, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         else if (s.is(Blocks.GRASS_BLOCK)) {
@@ -220,7 +232,7 @@ final class Watering {
             if (n % THIRD == 0) {
                 jobs.watered.remove(Jobs.at(level, p));
                 BlockState kind = kind(c, level, p);
-                if (kind != null && kind.canSurvive(level, p.above())) {
+                if (kind != null && hers(c, level) < MOST && kind.canSurvive(level, p.above())) {
                     level.setBlock(p.above(), kind, Block.UPDATE_ALL);
                     jobs.grown.add(Jobs.at(level, p.above()));
                     c.playSound(SoundEvents.GRASS_PLACE, 0.4f, 1.3f);
@@ -229,6 +241,19 @@ final class Watering {
         } else return;
         jobs.setDirty();
         Jobs.changed();
+    }
+
+    /** What's in the pot stands up straight for a moment, taller than it was. */
+    private static void stands(ServerLevel level, YardChild c, BlockPos p, BlockState kind) {
+        Vec3 at = Vec3.atBottomCenterOf(p).add(0, 0.25, 0);
+        Toy t = Toy.put(level, c, Toy.What.FLOWER, at);
+        t.is(kind);
+        Vec3[] way = new Vec3[STANDS];
+        // Up quickly, and slowly back to how it was.
+        for (int i = 0; i < STANDS; i++) way[i] = at.add(0, 0.3 * (i < 6 ? i / 6.0 : (STANDS - 1.0 - i) / (STANDS - 7.0)), 0);
+        t.goes(way);
+        t.lasts(STANDS);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GRASS_PLACE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.3f, 1.5f);
     }
 
     /** One that's growing here already, and never a wither rose. */
