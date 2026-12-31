@@ -159,9 +159,12 @@ final class Knots {
         Kid kid = views.kid(g.id);
         if (!g.owner.equals(p.getUUID()) || !g.home() || g.post == null || g.old || loose.contains(g.id)) return false;
         if (!YourBook.reached(p, AbyssMap.floorKey(AbyssMap.CHOKMAH))) {
+            // The knot only pulls tighter, and the goat says no.
+            p.level().playSound(null, g.post.pos(), SoundEvents.LEAD_TIED, SoundSource.BLOCKS, 1, 0.7f);
             if (kid != null) {
                 kid.face(p);
                 kid.play(Kid.Act.SHAKE_HEAD);
+                kid.playAmbientSound();
             }
             return false;
         }

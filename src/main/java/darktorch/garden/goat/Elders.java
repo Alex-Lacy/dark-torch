@@ -20,6 +20,8 @@ final class Elders {
     static final UUID NOBODY = new UUID(0, 0);
     /** Perches in the route of the highest of them, and ticks before it looks at a camp again that had too few. */
     static final int SHORTEST = OldGoat.FIRST + 1, AGAIN = 1200;
+    /** Fewer than this isn't a route. Hod's only camp is a small room, with hardly more. */
+    static final int LEAST = 4;
 
     /** Camps with nowhere to lead anybody, and when it may look again. */
     private static final Map<BlockPos, Long> BARE = new HashMap<>();
@@ -67,7 +69,8 @@ final class Elders {
         for (int x = -Follow.FOLD; x <= Follow.FOLD; x += Follow.FOLD) for (int z = -Follow.FOLD; z <= Follow.FOLD; z += Follow.FOLD) if (!level.isPositionEntityTicking(lamp.offset(x, 0, z)) && WAITED.merge(lamp.immutable(), 1, Integer::sum) <= WAITS) return false;
         WAITED.remove(lamp);
         // Thought of in the same order every time, so that it's the same one.
-        List<BlockPos> route = OldGoat.route(level, lamp, length(Flourish.of(g.floor)), RandomSource.create(lamp.asLong() * 31 + g.floor));
+        List<BlockPos> route = null;
+        for (int n = length(Flourish.of(g.floor)); route == null && n >= LEAST; n--) route = OldGoat.route(level, lamp, n, RandomSource.create(lamp.asLong() * 31 + g.floor));
         if (route == null) {
             BARE.put(lamp.immutable(), now + AGAIN);
             return false;
