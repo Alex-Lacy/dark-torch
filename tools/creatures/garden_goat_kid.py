@@ -175,7 +175,7 @@ def make():
 
     def old_face(p):
         """Dark round the eyes and pale again below them."""
-        if p.face == 'front': return pick(AGED_FACE, (2.4, 1.2, 0.4, 0.6, 2.8, 4.6)[min(5, p.y)] + p.r.uniform(-0.5, 0.5))
+        if p.face == 'front': return pick(AGED_FACE, (2.8, 2, 1.4, 1.2, 2.8, 4.6)[min(5, p.y)] + p.r.uniform(-0.5, 0.5))
         return pick(AGED_FACE, 2.5 + 0.8 * p.light + 1.2 * p.noise(p.X, p.Y, p.Z, 2.5) + (0.8 if p.edge else 0))
 
     def old_muzzle(p):
@@ -406,10 +406,10 @@ def old_age(g):
     g.part('brows_old', 'head', (0, -4, -5.4), *[b for k in (1, -1) for b in ((1 if k > 0 else -4.6, -0.6, -0.8, 3.6, 1, 2, wisp), (3.6 if k > 0 else -4.6, -0.1, -0.6, 1, 2, 2, wisp))])
     # Its eyes are never all the way open.
     g.aged = [d for d in g.decals if not d[0].startswith('eye_')]
-    for side, rows in (('left', ('hhh', 'hhh', 'ddy', 'yyo')), ('right', ('hhh', 'hhh', 'ydd', 'oyy'))):
-        g.aged.append((f'eye_{side}', 0, 'front', 0, 0, rows, {'h': AGED_FACE[1], 'd': (18, 14, 20), 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
-        g.aged.append((f'eye_{side}', 0, side, 0, 0, ('hh', 'hh', 'yy', 'oo'), {'h': AGED_FACE[1], 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
-        g.aged.append((f'eye_{side}', 0, 'top', 0, 0, ('hhh', 'hhh'), {'h': AGED_FACE[2]}, ''))
+    for side, rows in (('left', ('hhh', 'lll', 'ydd', 'yyo')), ('right', ('hhh', 'lll', 'ddy', 'oyy'))):
+        g.aged.append((f'eye_{side}', 0, 'front', 0, 0, rows, {'h': AGED_FACE[4], 'l': AGED_FACE[2], 'd': (18, 14, 20), 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
+        g.aged.append((f'eye_{side}', 0, side, 0, 0, ('hh', 'll', 'yy', 'oo'), {'h': AGED_FACE[4], 'l': AGED_FACE[2], 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
+        g.aged.append((f'eye_{side}', 0, 'top', 0, 0, ('hhh', 'hhh'), {'h': AGED_FACE[4]}, ''))
 
 
 # ---- Movements ----
