@@ -106,7 +106,7 @@ final class Perches {
         for (int x = -reach - 1; x <= reach + 1; x++) for (int z = -reach - 1; z <= reach + 1; z++) for (int y = 1; y >= -FALL; y--) {
             BlockPos p = from.offset(x, y, z);
             if (x == 0 && z == 0 || not.contains(p) || !within(p, middle, within) || HopKind.gap(from, p) < 1 && p.getY() == from.getY() || !perch(level, p, lead) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
-            all.put(p, likes(level, from, p, before, lead) + (liked.contains(p) ? 5 : 0) + (raised(level, p) ? 3 : 0) + (HopKind.gap(from, p) < 1 ? -2 : 0) + random.nextDouble() * 2);
+            all.put(p, likes(level, from, p, before, lead) + (liked.contains(p) ? 5 : 0) + (raised(level, p) ? 20 : 0) + (HopKind.gap(from, p) < 1 ? -2 : 0) + random.nextDouble() * 2);
         }
         List<BlockPos> out = new ArrayList<>(all.keySet());
         out.sort(Comparator.comparingDouble(p -> -all.get(p)));
@@ -143,6 +143,15 @@ final class Perches {
 
     /** The hops that take a goat from one block to another, the last being that block; none if it's there already, or null if it can't get there. */
     static @Nullable List<BlockPos> path(ServerLevel level, BlockPos from, BlockPos goal) {
+        return path(level, from, goal, p -> true);
+    }
+
+    /** The same for a goat where it stands. The first hop is one it really can do, whatever hangs or stands in the way. */
+    static @Nullable List<BlockPos> path(Kid kid, BlockPos goal) {
+        return path((ServerLevel) kid.level(), kid.standing(), goal, kid::could);
+    }
+
+    private static @Nullable List<BlockPos> path(ServerLevel level, BlockPos from, BlockPos goal, java.util.function.Predicate<BlockPos> first) {
         if (from.equals(goal)) return List.of();
         PriorityQueue<Way> open = new PriorityQueue<>(Comparator.comparingDouble(w -> w.hops + w.left));
         Map<BlockPos, Integer> been = new HashMap<>();
@@ -155,12 +164,12 @@ final class Perches {
                 for (Way k = w; k.from != null; k = k.from) out.addFirst(k.at);
                 return out;
             }
-            if (hops(level, w.at, goal)) steps(open, been, w, goal, goal);
+            if (hops(level, w.at, goal) && (w.from != null || first.test(goal))) steps(open, been, w, goal, goal);
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int far = 1; far <= 3; far++) {
                 if (x == 0 && z == 0) continue;
                 for (int y = 2; y >= -3; y--) {
                     BlockPos p = w.at.offset(x * far, y, z * far);
-                    if (!stands(level, p) || !hops(level, w.at, p)) continue;
+                    if (!stands(level, p) || !hops(level, w.at, p) || w.from == null && !first.test(p)) continue;
                     steps(open, been, w, p, goal);
                     break;
                 }

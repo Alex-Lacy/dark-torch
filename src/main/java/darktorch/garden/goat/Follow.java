@@ -32,6 +32,8 @@ final class Follow {
     private static final int FIRST = 400, BETWEEN = 2400, ANSWER = 200, NEXT = 60, GLAD = 24;
     /** Perches in a route, at most; how few are always shown from the start; and the hops an owner leads. */
     static final int LONGEST = 32, SHOWN = 3, LED = 3;
+    /** Blocks: how far off a goat looks for the first perch of a new route. */
+    private static final int STARTS = 7;
     /** The hops it takes to get somewhere, at most. */
     private static final int FARTHEST = 24;
 
@@ -151,7 +153,7 @@ final class Follow {
                 @Override
                 public boolean getAsBoolean() {
                     if (kid.standing().equals(to)) return true;
-                    List<BlockPos> way = hops++ > FARTHEST ? null : Perches.path(level, kid.standing(), to);
+                    List<BlockPos> way = hops++ > FARTHEST ? null : Perches.path(kid, to);
                     // Something hangs in the way of that hop: another that brings it nearer, and it looks again from there.
                     if (way == null || way.isEmpty() || !kid.hop(way.getFirst(), 0) && !kid.hopToBest(q -> q.distSqr(to), 4)) cannot.run();
                     else next.addFirst(this);
@@ -185,7 +187,29 @@ final class Follow {
                     return true;
                 });
             }
+            if (!old && route.isEmpty()) begins();
             if (!old) for (int n = Math.max(more ? 1 : 0, 2 - route.size()); n > 0; n--) next.add(this::adds);
+        }
+
+        /** A route starts on something worth jumping onto, near it, with something else in reach to go on to. If there's nothing like that the grass will do. */
+        private void begins() {
+            // Near whoever's to follow it, not wherever it happened to be.
+            BlockPos here = p.blockPosition().below();
+            List<BlockPos> all = new ArrayList<>();
+            for (BlockPos q : BlockPos.betweenClosed(here.offset(-STARTS, -2, -STARTS), here.offset(STARTS, 3, STARTS)))
+                if (Perches.within(q, middle, within()) && Perches.perch(level, q, lead()) && Perches.raised(level, q) && Hop.top(level, q).y <= p.getY() + 1.2) all.add(q.immutable());
+            all.sort(java.util.Comparator.comparingDouble(q -> q.distSqr(here)));
+            for (BlockPos q : all.subList(0, Math.min(12, all.size()))) {
+                List<BlockPos> then = Perches.next(level, q, null, middle, within(), reach, List.of(q), liked, lead(), kid.getRandom());
+                if (then.isEmpty() || !Perches.raised(level, then.getFirst()) || Perches.path(kid, q) == null) continue;
+                route.add(q);
+                goes(q, () -> route.remove(q));
+                next.add(() -> {
+                    if (route.contains(q)) embers.add(q);
+                    return true;
+                });
+                return;
+            }
         }
 
         /** What's no longer there, or no longer in reach, is left out. */
@@ -196,7 +220,7 @@ final class Follow {
             for (int k = 0; k < was.size(); k++) {
                 BlockPos at = was.get(k);
                 if (!Perches.stands(level, at) || !Perches.within(at, middle, within())) continue;
-                if (route.isEmpty() ? Perches.path(level, kid.standing(), at) == null : !Perches.hops(level, route.getLast(), at)) continue;
+                if (route.isEmpty() ? Perches.path(kid, at) == null : !Perches.hops(level, route.getLast(), at) || !Perches.jumps(level, route.getLast(), at, Perches.MOST)) continue;
                 route.add(at);
                 if (k < fresh) kept++;
             }
@@ -217,7 +241,7 @@ final class Follow {
                 gone = true;
                 BlockPos before = k == 0 ? null : route.get(k - 1);
                 BlockPos other = BlockPos.betweenClosedStream(was.offset(-2, -2, -2), was.offset(2, 1, 2)).filter(q -> !route.contains(q) && Perches.perch(level, q, lead()) && Perches.within(q, middle, within())
-                        && (before == null || !Perches.stands(level, before) || Perches.jumps(level, before, q, reach))).map(BlockPos::immutable).min(java.util.Comparator.comparingDouble(q -> q.distSqr(was))).orElse(null);
+                        && (before == null || !Perches.stands(level, before) || Perches.jumps(level, before, q, reach))).map(BlockPos::immutable).min(java.util.Comparator.comparingDouble(q -> q.distSqr(was) + (Perches.raised(level, q) ? 0 : 100))).orElse(null);
                 if (other == null) route.remove(k);
                 else route.set(k, other);
             }
@@ -407,6 +431,8 @@ final class Follow {
                     }
                     run = new Run(route);
                     phase(Phase.FOLLOWS);
+                    // Whoever's standing on the first perch already is on the first perch.
+                    if (p.onGround() && stood.equals(route.getFirst())) run.stands(stood, false, true);
                     kid.face(p);
                     kid.play(Kid.Act.WATCH);
                 }

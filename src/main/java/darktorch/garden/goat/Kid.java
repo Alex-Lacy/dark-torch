@@ -222,6 +222,11 @@ public final class Kid extends Quiet {
         return true;
     }
 
+    /** Whether a plain hop would take it there from where it stands. */
+    boolean could(BlockPos stand) {
+        return plan(stand, 0, Hop.PLAIN) != null;
+    }
+
     /** Any one of its last forty hops, so that they mix as it practised them. Those it has yet to make are plain. */
     int style() {
         GoatRecord g = goat();
@@ -236,7 +241,7 @@ public final class Kid extends Quiet {
         if (across > HOP_FAR + 1.05 || rise > HOP_UP + 0.05 || rise < -HOP_DOWN - 0.05) return null;
         // As it likes first, and then whatever clears what's in the way.
         float high = Hop.height(style, across);
-        for (float h : new float[] {high, high + 0.4f, high + 0.9f, 0.5f, 0.25f}) {
+        for (float h : new float[] {high, high + 0.4f, high + 0.9f, high + 1.4f, 0.5f, 0.25f}) {
             Hop hop = Hop.of(from, to, h, style, flub);
             if (clear(hop)) return hop;
         }

@@ -79,12 +79,20 @@ final class Idle {
 
     private void comes(@Nullable ServerPlayer owner) {
         rest = 1;
-        if (owner == null || arriving > COMES_BY || kid.distanceTo(owner) < 3 || !kid.hopToBest(towards(owner.position(), 1.8), 8)) {
+        // Just put down, it hasn't found its feet yet.
+        if (arriving < 20 && !kid.onGround()) return;
+        if (owner == null || arriving > COMES_BY || kid.distanceTo(owner) < 3 || !nears(owner) && !kid.hopToBest(towards(owner.position(), 1.8), 8)) {
             arriving = -1;
             if (owner == null) return;
             kid.face(owner);
             kid.play(Kid.Act.GREET);
         }
+    }
+
+    /** By the shortest way there is, over a fence if need be. */
+    private boolean nears(ServerPlayer owner) {
+        var way = Perches.path(kid, Follow.support(owner));
+        return way != null && way.size() > 1 && kid.hop(way.getFirst(), 0);
     }
 
     private void laps(ServerLevel level) {
@@ -97,7 +105,7 @@ final class Idle {
             return;
         }
         // One that's gone, or out of reach, is left out.
-        var way = Perches.stands(level, to) && tries++ < 12 ? Perches.path(level, kid.standing(), to) : null;
+        var way = Perches.stands(level, to) && tries++ < 12 ? Perches.path(kid, to) : null;
         if (way != null && !way.isEmpty() && (kid.hop(way.getFirst(), 0) || kid.hopToBest(q -> q.distSqr(to), 4))) return;
         runs.poll();
         tries = 0;

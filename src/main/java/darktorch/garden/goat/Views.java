@@ -149,7 +149,8 @@ final class Views {
 
     private boolean stays(Body b, @Nullable GoatRecord g) {
         if (g == null || !b.stands()) return false;
-        if (b.why == Why.GOING) return (g.old || !g.home()) && !b.kid.idle.left();
+        // One that has gone out of the land that's running would hang there and never be gone.
+        if (b.why == Why.GOING) return (g.old || !g.home()) && !b.kid.idle.left() && b.level.isPositionEntityTicking(b.kid.blockPosition());
         if (b.why == Why.CAMP || b.why == Why.MET ? g.home() : !g.home()) return false;
         if (b.why == Why.OWNER) return place(g) == null && b.level.getServer().getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level() == b.level;
         if (b.why == Why.HOME && !(place(g) instanceof GlobalPos at && at.pos().equals(b.anchor) && at.dimension() == b.level.dimension())) return false;
