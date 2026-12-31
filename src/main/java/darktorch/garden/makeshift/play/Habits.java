@@ -4,6 +4,8 @@ import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
+import darktorch.garden.makeshift.life.LifeActs;
+import darktorch.garden.makeshift.life.Living;
 import darktorch.garden.makeshift.walk.Held;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,10 +35,72 @@ public final class Habits {
         long last, next;
         /** It has spun, and sits down next. */
         boolean sits;
+        /** What it was seen doing a tick ago, and how many times it has done this, and any other small thing, of its own accord. */
+        int act, own, other;
+        /** When what it does before it lies down is over. */
+        long lies;
+    }
+
+    /** Of all the small things it does by itself, at least one in this many is what it was born to do. */
+    private static final int SHARE = 3;
+
+    private static Was was(Makeshift m) {
+        return (Was) m.notes.computeIfAbsent("habit", k -> new Was());
+    }
+
+    /** Whether one more of anything else would leave its habit less than its share. */
+    public static boolean owed(Makeshift m) {
+        Was was = was(m);
+        return was.other >= (SHARE - 1) * was.own + 1 && m.block(Makeshift.HEAD) != null;
+    }
+
+    /** Its habit, now. It will be a while before it comes again by itself. */
+    static void shows(Makeshift m) {
+        Was was = was(m);
+        was.last = m.level().getGameTime();
+        was.next = was.last + NOW_AND_THEN + m.getRandom().nextInt(AND_UP_TO);
+        show(m, m.habit());
+    }
+
+    public static boolean showing(Makeshift m) {
+        return habitual(m.act());
+    }
+
+    /** Whether an act is one of the born habits. */
+    public static boolean habitual(int act) {
+        return act >= PlayActs.HABIT && act < PlayActs.HABIT + Makeshift.HABITS || act == PlayActs.STRAIGHTENS_ITS_OWN;
+    }
+
+    private static void counts(Makeshift m, Was was) {
+        int act = m.act();
+        boolean began = act != was.act || act != 0 && m.into(0) == 0;
+        if (began && habitual(act)) was.own++;
+        else if (began && (Move.ofAct(act) != null || act == PlayActs.TAPS_BROW)) was.other++;
+    }
+
+    /**
+     * It has just lain down to sleep: some have something to do before that. Nobody has seen it lie down yet, so it does that instead, and
+     * lies down as soon as it's over. Whatever put it to sleep doesn't know, and only sees to it that it does in the end.
+     */
+    private static void lies(Makeshift m, Was was) {
+        long now = m.level().getGameTime();
+        if (now == was.lies && m.act() == 0 && new Living.Sleeps().wants(m)) m.act(LifeActs.SLEEP);
+        if (m.act() != LifeActs.SLEEP || was.act == LifeActs.SLEEP || now <= was.lies + 1 || was.act == PlayActs.SIT || was.act == PlayActs.HABIT + SPINS) return;
+        m.act(0);
+        int first = beforeSitting(m);
+        if (first > 0) was.lies = now + first;
+        else m.act(LifeActs.SLEEP);
     }
 
     public static void tick(Makeshift m) {
-        Was was = (Was) m.notes.computeIfAbsent("habit", k -> new Was());
+        Was was = was(m);
+        lies(m, was);
+        tick(m, was);
+        counts(m, was);
+        was.act = m.act();
+    }
+
+    private static void tick(Makeshift m, Was was) {
         long now = m.level().getGameTime();
         boolean going = m.walk().going(m), living = m.act() >= 10 && !PlayActs.ours(m.act()), sets = going && !was.going, stops = !going && was.going, rises = was.living && !living;
         boolean swapped = false;
@@ -56,7 +120,7 @@ public final class Habits {
         }
         if (now - was.last < SOON) return;
         // Now and then can wait, when one of its moves has waited too long already.
-        boolean when = now >= was.next && !Learning.late(m) || switch (m.habit()) {
+        boolean when = now >= was.next && !Performs.waits(m) || switch (m.habit()) {
             case LOOKS_BACK -> sets;
             case COUNTS -> stops;
             case HUMS -> going && now % 20 == 0;
@@ -66,6 +130,8 @@ public final class Habits {
         };
         // Sent somewhere, it doesn't dawdle.
         if (!when || m.sent != null && (m.habit() == TRIPS || m.habit() == DAWDLES || m.habit() == SPINS)) return;
+        // Its owner is just home, and is greeted in the middle of whatever it does. A spin has to come out in sitting down, so that waits.
+        if (m.habit() == SPINS && new Living.Greets().wants(m)) return;
         if (m.habit() == TRIPS && !going && m.getRandom().nextInt(3) != 0) {
             was.next = now + SOON;
             return;
@@ -76,9 +142,7 @@ public final class Habits {
             Held.hold(m, 6);
             return;
         }
-        was.last = now;
-        was.next = now + NOW_AND_THEN + m.getRandom().nextInt(AND_UP_TO);
-        show(m, m.habit());
+        shows(m);
     }
 
     public static void show(Makeshift m, int habit) {
@@ -90,7 +154,7 @@ public final class Habits {
         if (habit != HUMS && habit != WAVES) Held.hold(m, PlayActs.length(PlayActs.HABIT + habit));
         switch (habit) {
             case SNEEZES -> Noise.sneeze(m, false);
-            case SPINS -> ((Was) m.notes.computeIfAbsent("habit", k -> new Was())).sits = true;
+            case SPINS -> was(m).sits = true;
             case PATS_ITS_HEAD -> Noise.of(m, Makeshift.HEAD, SoundType::getStepSound, 0.5f, 1.4f);
             case HUMS -> Noise.sing(m, 8, 0.45f);
             case TRIPS -> Noise.of(m, Makeshift.HEAD, SoundType::getFallSound, 0.5f, 1.2f);
@@ -119,7 +183,7 @@ public final class Habits {
     /** Beside its friend, having come over to be there: some see to their friend's head before anything else, or as soon as they've said hello. */
     public static void settlesBeside(Makeshift m, boolean greets) {
         if (m.habit() != STRAIGHTENS) return;
-        Was was = (Was) m.notes.computeIfAbsent("habit", k -> new Was());
+        Was was = was(m);
         was.last = 0;
         was.next = m.level().getGameTime() + (greets ? PlayActs.length(PlayActs.GREET) : 0);
         Held.hold(m, 10);
