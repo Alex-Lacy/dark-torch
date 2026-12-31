@@ -104,6 +104,7 @@ final class Knots {
             g.post = null;
             views.untied(g);
         }
+        OldGoat.undone(fold, post.owner);
         gives(level.getServer(), post.owner);
         fold.setDirty();
     }
@@ -211,6 +212,7 @@ final class Knots {
         if (!g.owner.equals(p.getUUID()) || g.home() || g.old) return;
         fold.call(g);
         views.enters(g, p);
+        if (views.kid(g.id) instanceof Kid kid) kid.idle.runs(g.route);
         p.level().playSound(null, p.blockPosition(), SoundEvents.LEAD_TIED, SoundSource.PLAYERS, 1, 0.9f);
     }
 
@@ -249,6 +251,7 @@ final class Knots {
             // The next one comes when the last is grown, or has been away.
             GoatRecord last = own.getLast();
             if (own.size() < FLOCK && (last.grew || last.went) && p.position().closerThan(Vec3.atCenterOf(post.pos()), Idle.FOLD)) arrives(p, post);
+            OldGoat.pass(fold, p, post);
             if (!Claims.mayTake(p.level(), post.pos(), p.getUUID())) GoatPost.undo(p.level(), post.pos());
         }
     }

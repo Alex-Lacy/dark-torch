@@ -14,15 +14,15 @@ import net.minecraft.world.phys.Vec3;
  * @param high   how far the curve bulges over the straight line between its ends
  * @param ticks  how long it all takes
  * @param style  what sort of pronk it is, as {@link GoatRecord#practised} numbers them
- * @param flub   0 clean, 1 short and scrabbling, 2 teetering, 3 stumbling
+ * @param flub   0 clean, 1 short, 2 teetering, 3 stumbling. One that falls short ends at the {@link #foot} of the ledge
  */
 record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
     static final int PLAIN = 0, UP = 1, LONG = 2, DROP = 3, TWIST = 4;
     /** When it leaves the ground and when it's back on it, as shares of the whole. */
     static final float LEAVES = 0.16f, LANDS = 0.84f;
-    /** How long a flub takes to get over, in ticks; how much of that the first kind scrabbles for before it drops back; and how far short it falls: its front over the edge and the rest of it not. */
-    static final int RECOVERS = 26, SCRABBLES = 16;
-    static final double SHORT = 0.62;
+    /** How long it rocks on its feet after a stumble, in ticks; and how far from the middle of a ledge it stands when it has fallen short of it. */
+    static final int RECOVERS = 16;
+    static final double SHORT = 0.95;
     /** What it's drawn down by, in blocks a tick a tick. A little less than a player, so that it hangs. */
     private static final double PULL = 0.065;
 
@@ -62,27 +62,23 @@ record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
         // The plunging kind hangs, and comes down late.
         double w = style == DROP ? Math.pow(u, 1.7) : u;
         double y = from.y + rise * w + 4 * high * w * (1 - w);
-        if (flub != 1) return new Vec3(Mth.lerp(along, from.x, to.x), y, Mth.lerp(along, from.z, to.z));
-        // It falls short, with its front feet on the edge, scrabbles there, and hops back to where it was.
-        Vec3 edge = to.subtract(back());
-        double home = Mth.clamp((t - ticks - SCRABBLES) / (RECOVERS - SCRABBLES), 0, 1);
-        if (home > 0) return edge.lerp(from, home).add(0, 4 * 0.45 * home * (1 - home), 0);
-        return new Vec3(Mth.lerp(along, from.x, edge.x), y, Mth.lerp(along, from.z, edge.z));
+        return new Vec3(Mth.lerp(along, from.x, to.x), y, Mth.lerp(along, from.z, to.z));
     }
 
-    /** Where it stands when it's all over. */
-    Vec3 ends() {
-        return flub == 1 ? from : to;
-    }
-
-    private Vec3 back() {
-        Vec3 way = to.subtract(from).multiply(1, 0, 1);
-        return way.lengthSqr() < 1.0E-4 ? Vec3.ZERO : way.normalize().scale(Math.min(SHORT, way.length()));
+    /** Where one that falls short of a block comes down: on the ground at the foot of the side it came from. Null if there's no ground there. */
+    static @org.jspecify.annotations.Nullable Vec3 foot(BlockGetter level, Vec3 from, BlockPos ledge) {
+        Vec3 way = from.subtract(Vec3.atCenterOf(ledge)).multiply(1, 0, 1);
+        if (way.lengthSqr() < 0.01) return null;
+        Direction side = Direction.getApproximateNearest(way);
+        BlockPos at = ledge.relative(side);
+        for (int down = 0; down <= 4; down++, at = at.below())
+            if (top(level, at) instanceof Vec3 t) return new Vec3(ledge.getX() + 0.5 + side.getStepX() * SHORT, t.y, ledge.getZ() + 0.5 + side.getStepZ() * SHORT);
+        return null;
     }
 
     /** Its feet are where they'll stay. */
     boolean done(float t) {
-        return t >= ticks + (flub == 0 || flub == 3 ? 0 : RECOVERS);
+        return t >= ticks + (flub == 3 ? RECOVERS : 0);
     }
 
     /** The middle of a block's top, or null if there's nothing there to stand on. */

@@ -78,11 +78,13 @@ final class Homecoming {
     private static void first(ServerPlayer p, Fold fold, boolean died) {
         GlobalPos bed = bed(p);
         if (!died && (bed.dimension() != p.level().dimension() || Vec3.atBottomCenterOf(bed.pos()).distanceToSqr(p.position()) > BED * BED || hunted(p))) return;
-        if (!p.onGround()) {
+        // Just back from the dead, the ground round them may not be running yet. It comes as soon as there's somewhere in sight to stand.
+        BlockPos at = p.onGround() ? beside(p) : null;
+        if (at == null) {
             if (died) DIED.add(p.getUUID());
             return;
         }
-        fold.arrive(p, beside(p));
+        fold.arrive(p, at);
         p.sendOverlayMessage(Component.translatable("garden_goat.games.waiting"));
     }
 
@@ -90,8 +92,8 @@ final class Homecoming {
         return !p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(HUNTED), m -> m.isAlive() && m.getTarget() == p).isEmpty();
     }
 
-    /** Somewhere in plain view of them, two to four blocks in front, or where they stand if there's nowhere. */
-    static BlockPos beside(ServerPlayer p) {
+    /** Somewhere in plain view of them, two to four blocks in front, or null. */
+    static @org.jspecify.annotations.Nullable BlockPos beside(ServerPlayer p) {
         ServerLevel level = p.level();
         for (int far = 3; far >= 1; far--) for (int turn : new int[] {0, 30, -30, 60, -60, 100, -100, 150, -150}) {
             double a = Math.toRadians(p.getYRot() + turn);
@@ -101,7 +103,7 @@ final class Homecoming {
                 break;
             }
         }
-        return p.blockPosition();
+        return null;
     }
 
     private static boolean sees(ServerPlayer p, BlockPos at) {

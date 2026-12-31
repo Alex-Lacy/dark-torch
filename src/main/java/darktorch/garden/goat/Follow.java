@@ -80,6 +80,8 @@ final class Follow {
         final BlockPos middle;
         /** Played at its post, so that the route and the notches are kept. */
         final boolean kept;
+        /** It's an old goat's: the whole route as it stands, until it's beaten. */
+        final boolean old;
         final List<BlockPos> route = new ArrayList<>();
         final List<Led> led = new ArrayList<>();
         final List<BlockPos> embers = new ArrayList<>();
@@ -102,17 +104,19 @@ final class Follow {
             this.phase = phase;
             level = p.level();
             GoatRecord g = kid.goat();
-            kept = g.home() && g.post != null;
+            old = g.old;
+            kept = !old && g.home() && g.post != null;
             BlockPos anchor = Fold.of(level.getServer()).views.anchor(kid);
-            middle = g.home() && !kept || anchor == null ? kid.standing() : anchor;
+            middle = g.home() && !kept && !old || anchor == null ? kid.standing() : anchor;
             // It starts again from what they've proved.
             if (kept) route.addAll(g.route.subList(0, Math.min(g.route.size(), Math.max(2, g.best))));
-            reach = Perches.reach(g.best > 0 ? route : List.of());
+            if (old) route.addAll(g.route);
+            reach = Perches.reach(old || g.best > 0 ? route : List.of());
             stood = tookOff = support(p);
         }
 
         int within() {
-            return kept ? FOLD : CAMP;
+            return kept || old ? FOLD : CAMP;
         }
 
         void phase(Phase to) {
@@ -181,7 +185,7 @@ final class Follow {
                     return true;
                 });
             }
-            for (int n = Math.max(more ? 1 : 0, 2 - route.size()); n > 0; n--) next.add(this::adds);
+            if (!old) for (int n = Math.max(more ? 1 : 0, 2 - route.size()); n > 0; n--) next.add(this::adds);
         }
 
         /** What's no longer there, or no longer in reach, is left out. */
@@ -341,6 +345,21 @@ final class Follow {
                 }
                 case DONE -> {
                     GoatRecord g = kid.goat();
+                    if (old) {
+                        if (run.clean) {
+                            over = true;
+                            OldGoat.beaten(Fold.of(level.getServer()), g, kid);
+                            return;
+                        }
+                        // It wants to see it done without a foot on the ground.
+                        leads(true, false);
+                        next.addFirst(() -> {
+                            kid.face(p);
+                            kid.play(Kid.Act.SHAKE_HEAD);
+                            return true;
+                        });
+                        return;
+                    }
                     fresh = route.size();
                     if (run.clean) reach = Perches.reach(route);
                     if (kept) notches(g, run);
@@ -443,7 +462,7 @@ final class Follow {
     /** It leads now, or first asks. Only for its owner. */
     static @Nullable Game starts(ServerPlayer p, Kid kid, boolean asks) {
         GoatRecord g = kid.goat();
-        if (g == null || g.old || !g.owner.equals(p.getUUID()) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
+        if (g == null || !g.owner.equals(p.getUUID()) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
         Game game = new Game(kid, p, Phase.OFFERS);
         GAMES.put(g.id, game);
         ABOUT.put(g.id, 0);
@@ -507,7 +526,9 @@ final class Follow {
     /** Every so many ticks: an owner who's been about for a while is asked. */
     static void offers(ServerPlayer p, int ticks) {
         if (!p.isAlive() || p.isSpectator() || game(p) != null) return;
-        for (Kid kid : Lick.bodies(p)) {
+        List<Kid> all = Lick.bodies(p);
+        if (OldGoat.body(p) instanceof Kid o) all.add(o);
+        for (Kid kid : all) {
             GoatRecord g = kid.goat();
             if (g.waits != null || loose(p, g) || kid.level() != p.level() || kid.distanceTo(p) > ASKS) continue;
             boolean petted = PETTED.contains(g.id);

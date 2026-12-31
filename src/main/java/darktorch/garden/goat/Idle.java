@@ -12,12 +12,17 @@ final class Idle {
     /** Blocks: the fold, how near its owner it stops, how far behind it gives up hopping, and where it turns up again. */
     static final int FOLD = 12, CLOSE = 4, LOST = 28, BEHIND = 9;
     /** Ticks: how long it tries to reach its owner when it comes, and by when it's gone when it goes. */
-    private static final int COMES_BY = 100, GONE_BY = 260;
+    private static final int COMES_BY = 100, GONE_BY = 260, ROUND = 5;
+    private static final double NEAR = 4.5;
     private final Kid kid;
     private int rest = 20, stuck;
     /** Ticks since it set out to its owner, or on its way down, or -1. */
     private int arriving = -1, leaving = -1, lap;
     private boolean left;
+    private Vec3 from = Vec3.ZERO;
+    /** The perches of its route that it has still to run over, home again. */
+    private final java.util.ArrayDeque<BlockPos> runs = new java.util.ArrayDeque<>();
+    private int tries;
 
     Idle(Kid kid) {
         this.kid = kid;
@@ -30,13 +35,22 @@ final class Idle {
     }
 
     /** It has been let go: once round its owner, and away. */
-    void leaves() {
+    void leaves(boolean round) {
         leaving = 0;
-        lap = 0;
+        lap = round ? 0 : ROUND;
+        from = kid.position();
+        runs.clear();
         arriving = -1;
         rest = 0;
         kid.hold(null);
         kid.play(Kid.Act.IDLE);
+    }
+
+    /** It's home, and has its own route to run once when it has said so. */
+    void runs(java.util.List<BlockPos> route) {
+        runs.clear();
+        if (route.size() > 1) runs.addAll(route);
+        tries = 0;
     }
 
     /** Out of sight, or as good as. */
@@ -55,6 +69,7 @@ final class Idle {
         if (leaving >= 0) goes(owner);
         else if (arriving >= 0) comes(owner);
         else if (Fold.of(level.getServer()).views.knots.isLoose(g.id)) loose(owner);
+        else if (!runs.isEmpty() && g.home() && g.post != null) laps(level);
         else if (g.home() && g.waits != null) waits(level, owner);
         else if (g.home() && g.post == null) follows(level, owner);
         else about(level, owner);
@@ -70,6 +85,22 @@ final class Idle {
         }
     }
 
+    private void laps(ServerLevel level) {
+        rest = 1;
+        BlockPos to = runs.peek();
+        if (kid.standing().equals(to)) {
+            runs.poll();
+            tries = 0;
+            if (runs.isEmpty()) kid.play(Kid.Act.PROUD);
+            return;
+        }
+        // One that's gone, or out of reach, is left out.
+        var way = Perches.stands(level, to) && tries++ < 12 ? Perches.path(level, kid.standing(), to) : null;
+        if (way != null && !way.isEmpty() && (kid.hop(way.getFirst(), 0) || kid.hopToBest(q -> q.distSqr(to), 4))) return;
+        runs.poll();
+        tries = 0;
+    }
+
     /** Nearest to a place, but not nearer than this. */
     private static java.util.function.ToDoubleFunction<BlockPos> towards(Vec3 to, double least) {
         return p -> {
@@ -81,9 +112,9 @@ final class Idle {
     /** Five hops round its owner, and then straight away from them. */
     private void goes(@Nullable ServerPlayer owner) {
         rest = 1;
-        Vec3 middle = owner == null ? kid.position() : owner.position(), out = kid.position().subtract(middle).multiply(1, 0, 1);
+        Vec3 middle = owner == null || lap >= ROUND && owner.position().distanceTo(from) > 32 ? from : owner.position(), out = kid.position().subtract(middle).multiply(1, 0, 1);
         if (out.lengthSqr() < 0.01) out = new Vec3(1, 0, 0);
-        boolean round = lap++ < 5 && owner != null;
+        boolean round = lap++ < ROUND && owner != null;
         if (!round && out.length() > 18) {
             left = true;
             return;
@@ -136,6 +167,12 @@ final class Idle {
         BlockPos middle = Fold.of(level.getServer()).views.anchor(kid);
         if (middle == null) return;
         boolean near = owner != null && kid.distanceTo(owner) < 8;
+        // Somebody who has come right up and is looking at it wants something of it. It stands still for them.
+        if (owner != null && kid.distanceTo(owner) < NEAR && owner.getViewVector(1).dot(kid.getEyePosition().subtract(owner.getEyePosition()).normalize()) > 0.85) {
+            kid.face(owner);
+            rest = 10;
+            return;
+        }
         int k = r.nextInt(12);
         if (k == 0 && near) {
             kid.face(owner);

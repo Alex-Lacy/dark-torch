@@ -30,6 +30,15 @@ final class GoatCommands {
     static void register(CommandDispatcher<CommandSourceStack> to) {
         to.register(Commands.literal("darktorch").then(Commands.literal("garden_goat").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("new").executes(c -> make(c.getSource())))
+                .then(Commands.literal("pick").then(Commands.argument("n", IntegerArgumentType.integer(0, 3)).executes(c -> pick = IntegerArgumentType.getInteger(c, "n"))))
+                .then(Commands.literal("stage").then(Commands.argument("n", IntegerArgumentType.integer(1, 3)).then(Commands.argument("marks", StringArgumentType.greedyString()).executes(c -> stage(c.getSource(), IntegerArgumentType.getInteger(c, "n"), StringArgumentType.getString(c, "marks"))))))
+                .then(Commands.literal("old").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Fold fold = Fold.of(c.getSource().getServer());
+                    if (fold.views.knots.post(c.getSource().getServer(), p.getUUID()) instanceof GlobalPos post && post.dimension() == p.level().dimension() && OldGoat.comes(fold, p, post)) return 1;
+                    c.getSource().sendFailure(Component.literal("It's here already, or there's no post, or there aren't perches enough"));
+                    return 0;
+                }))
                 .then(Commands.literal("send").executes(c -> send(c.getSource(), AbyssMap.BINAH))
                         .then(Commands.argument("floor", IntegerArgumentType.integer(0, AbyssMap.MALKUTH)).executes(c -> send(c.getSource(), IntegerArgumentType.getInteger(c, "floor")))))
                 .then(Commands.literal("call").executes(c -> call(c.getSource())))
@@ -75,9 +84,44 @@ final class GoatCommands {
         throw NOTHING.create();
     }
 
+    /** The one of somebody's goats that these commands are for, counting from one, or nought for the nearest. */
+    private static int pick;
+
+    static @org.jspecify.annotations.Nullable Kid picked(ServerPlayer p) {
+        Fold fold = Fold.of(p.level().getServer());
+        List<GoatRecord> own = fold.of(p.getUUID());
+        return pick < 1 || pick > own.size() ? null : Lick.body(fold, own.get(pick - 1).id);
+    }
+
+    /** Goat n, tied here if there wasn't one, wearing just these marks. The first of them leads. */
+    private static int stage(CommandSourceStack source, int n, String marks) throws CommandSyntaxException {
+        ServerPlayer p = source.getPlayerOrException();
+        Fold fold = Fold.of(source.getServer());
+        while (fold.of(p.getUUID()).size() < n) {
+            make(source);
+            List<GoatRecord> all = fold.of(p.getUUID());
+            if (fold.views.knots.post(source.getServer(), p.getUUID()) instanceof GlobalPos post) all.getLast().post = post;
+        }
+        GoatRecord g = fold.of(p.getUUID()).get(n - 1);
+        g.worn.clear();
+        g.lead = -1;
+        for (String name : marks.trim().split(" +")) {
+            if (name.equals("none")) continue;
+            Mark m = named(Mark.values(), name);
+            g.carried.add(m);
+            g.worn.put(m.place, m);
+            if (g.lead < 0) g.lead = m.place.ordinal();
+        }
+        fold.setDirty();
+        if (fold.views.kid(g.id) instanceof Kid kid) kid.refresh();
+        pick = n;
+        return n;
+    }
+
     /** The nearest body of the caller's own goats. */
     private static Kid nearest(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer p = source.getPlayerOrException();
+        if (picked(p) instanceof Kid k) return k;
         return p.level().getEntitiesOfClass(Kid.class, p.getBoundingBox().inflate(64), k -> k.goat() != null && k.goat().owner.equals(p.getUUID())).stream().min(Comparator.comparingDouble(k -> k.distanceToSqr(p))).orElseThrow(NO_GOAT::create);
     }
 

@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(Hop.RECOVERS), FLUB_SIT(30), TUG(0), WATCH(0), LIP_LICK(24), FLARE(30), SHAKE_HEAD(24);
+        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24);
 
         public final int ticks;
 
@@ -59,7 +59,11 @@ public final class Kid extends Quiet {
     private @Nullable Object holder;
     private @Nullable Hop hop;
     private int hopped, seenHop, count;
-    private @Nullable BlockPos stands, left;
+    private @Nullable BlockPos stands, left, ledge, back;
+    private @Nullable Mark forNow;
+    /** What it did before this, for a client to fade out of. */
+    private Act was = Act.IDLE, seen = Act.IDLE;
+    private int wasFrom, seenFrom;
     private Act then = Act.IDLE;
     final Idle idle = new Idle(this);
 
@@ -92,7 +96,9 @@ public final class Kid extends Quiet {
     }
 
     private void looks(GoatRecord g) {
-        entityData.set(WORN, g.packed());
+        int worn = g.packed();
+        if (forNow != null) worn = worn & ~(0xFF << forNow.place.ordinal() * 8) | forNow.ordinal() + 1 << forNow.place.ordinal() * 8;
+        entityData.set(WORN, worn);
         entityData.set(LEAD, g.lead);
         entityData.set(FRONT, g.blanket[0]);
         entityData.set(MIDDLE, g.blanket[1]);
@@ -105,6 +111,12 @@ public final class Kid extends Quiet {
     public void refresh() {
         GoatRecord g = goat();
         if (g != null) looks(g);
+    }
+
+    /** Shows a mark in its place whatever's worn there, until it's told null. Its record isn't touched. */
+    void wearsForNow(@Nullable Mark mark) {
+        forNow = mark;
+        refresh();
     }
 
     /** Its record, on the server. Never null while it lives: a body without one goes. */
@@ -155,9 +167,18 @@ public final class Kid extends Quiet {
         return Act.values()[Mth.clamp(act(), 0, Act.values().length - 1)];
     }
 
+    public Act before() {
+        return was;
+    }
+
+    /** Ticks since that began. */
+    public int beforeFor() {
+        return tickCount - wasFrom;
+    }
+
     /** In the middle of a hop, or of something that ends by itself. */
     public boolean busy() {
-        return hop != null || playing().ticks > 0;
+        return hop != null || back != null || playing().ticks > 0;
     }
 
     public void face(Entity at) {
@@ -208,7 +229,7 @@ public final class Kid extends Quiet {
     }
 
     private @Nullable Hop plan(BlockPos stand, int flub, int style) {
-        Vec3 to = Hop.top(level(), stand), from = position();
+        Vec3 from = position(), to = flub == 1 ? Hop.foot(level(), from, stand) : Hop.top(level(), stand);
         if (to == null || !fits(to)) return null;
         double across = to.subtract(from).horizontalDistance(), rise = to.y - from.y;
         if (across > HOP_FAR + 1.05 || rise > HOP_UP + 0.05 || rise < -HOP_DOWN - 0.05) return null;
@@ -222,8 +243,7 @@ public final class Kid extends Quiet {
     }
 
     private boolean clear(Hop h) {
-        int all = h.ticks() + (h.flub() == 1 ? Hop.RECOVERS : 0);
-        for (int t = 1; t <= all; t++) if (!fits(h.at(t))) return false;
+        for (int t = 1; t <= h.ticks(); t++) if (!fits(h.at(t))) return false;
         return true;
     }
 
@@ -237,11 +257,19 @@ public final class Kid extends Quiet {
         hop = h;
         hopped = 0;
         left = standing();
-        stands = stand;
+        ledge = h.flub() == 1 ? stand : null;
+        stands = ledge == null ? stand : BlockPos.containing(h.to().x, h.to().y - 0.01, h.to().z);
         faces(h.to().subtract(h.from()));
         setDeltaMovement(Vec3.ZERO);
         if (!level().isClientSide()) {
-            then = h.flub() == 1 || h.flub() == 3 ? Act.FLUB_SIT : Act.IDLE;
+            then = Act.IDLE;
+            if (h.flub() == 2) then = Act.FLUB_SIT;
+            if (ledge != null) {
+                // At the foot of something it can get its feet onto it tries to climb up. With nothing there to climb it only sits down hard. Then it goes back.
+                double high = Hop.top(level(), ledge) instanceof Vec3 t ? t.y - h.to().y : 0;
+                then = high > 0.4 && high < 2.1 ? Act.FLUB_SCRABBLE : Act.FLUB_SIT;
+                back = left;
+            }
             if (act() != Act.IDLE.ordinal()) act(Act.IDLE.ordinal());
         }
     }
@@ -290,12 +318,11 @@ public final class Kid extends Quiet {
         if (level() instanceof ServerLevel level) {
             if (hopped == Math.round(h.ticks() * Hop.LEAVES)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.5f, 1.4f);
             if (hopped == Math.round(h.ticks() * Hop.LANDS)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.8f, 1.1f);
-            if (hopped == h.ticks() && h.flub() == 1) act(Act.FLUB_SCRABBLE.ordinal());
         }
         if (!h.done(hopped)) return;
-        setPos(h.ends());
+        setPos(h.to());
         hop = null;
-        if (h.flub() == 1) stands = left;
+        if (ledge != null) faces(Vec3.atCenterOf(ledge).subtract(position()));
         setOnGround(true);
         if (!level().isClientSide() && then != Act.IDLE) {
             act(then.ordinal());
@@ -311,7 +338,15 @@ public final class Kid extends Quiet {
             discard();
             return;
         }
-        if (level().isClientSide()) hears();
+        if (level().isClientSide()) {
+            hears();
+            if (playing() != seen) {
+                was = seen;
+                wasFrom = seenFrom;
+                seen = playing();
+                seenFrom = tickCount;
+            }
+        }
         super.tick();
         if (hop != null) hops();
         yBodyRot = yHeadRot = getYRot();
@@ -327,8 +362,8 @@ public final class Kid extends Quiet {
         boolean new_ = tickCount > 1;
         seenHop = now;
         BlockPos stand = entityData.get(STAND);
-        Vec3 to = new_ ? Hop.top(level(), stand) : null;
-        if (to != null) begins(new Hop(hop == null ? position() : hop.ends(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3), stand);
+        Vec3 to = !new_ ? null : (now >> 16 & 3) == 1 ? Hop.foot(level(), hop == null ? position() : hop.to(), stand) : Hop.top(level(), stand);
+        if (to != null) begins(new Hop(hop == null ? position() : hop.to(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3), stand);
     }
 
     @Override
@@ -342,7 +377,16 @@ public final class Kid extends Quiet {
     @Override
     protected void step(ServerLevel level) {
         Act now = playing();
-        if (hop == null && now.ticks > 0 && at >= now.ticks) act(Act.IDLE.ordinal());
+        if (hop == null && now.ticks > 0 && at >= now.ticks) {
+            act(Act.IDLE.ordinal());
+            now = Act.IDLE;
+        }
+        if (hop == null && back != null && now.ticks == 0) {
+            BlockPos to = back;
+            back = null;
+            hop(to, 0, Hop.PLAIN);
+            return;
+        }
         if (holder == null) idle.step(level);
     }
 
@@ -386,7 +430,7 @@ public final class Kid extends Quiet {
     /** Put down somewhere else, out of any hop. */
     void putAt(Vec3 at) {
         hop = null;
-        stands = null;
+        stands = back = null;
         setDeltaMovement(Vec3.ZERO);
         teleportTo(at.x, at.y, at.z);
     }

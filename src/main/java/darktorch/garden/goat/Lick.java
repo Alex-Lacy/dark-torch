@@ -23,16 +23,20 @@ final class Lick {
 
     /** Ticks from the start of the shiver to the mark popping out. */
     static final int POPS = 20;
+    /** How long each part goes on before the next breaks in on it: the second lap of the tongue, the landing after the pop, the last of the three hops, and as much pride as it has time for. */
+    static final int LICKS = 29, SHIVERS = 27, STAGGERS = 32, PRIDE = 38, ALL = LICKS + SHIVERS + STAGGERS + PRIDE;
     /** Blocks: how near a goat notices what its owner carries, and one look in so many that it licks its lips. */
     private static final int NOTICES = 12, SELDOM = 12;
 
     private enum Step {
-        LICK(Kid.Act.LICK), SHIVER(Kid.Act.SHIVER_POP), STAGGER(Kid.Act.STAGGER), PROUD(Kid.Act.PROUD), FLARE(Kid.Act.FLARE);
+        LICK(Kid.Act.LICK, LICKS), SHIVER(Kid.Act.SHIVER_POP, SHIVERS), STAGGER(Kid.Act.STAGGER, STAGGERS), PROUD(Kid.Act.PROUD, PRIDE), FLARE(Kid.Act.FLARE, Kid.Act.FLARE.ticks);
 
         final Kid.Act act;
+        final int ticks;
 
-        Step(Kid.Act act) {
+        Step(Kid.Act act, int ticks) {
             this.act = act;
+            this.ticks = ticks;
         }
     }
 
@@ -45,8 +49,6 @@ final class Lick {
         Step step = Step.LICK;
         int at;
         boolean popped, started;
-        /** What it wore there before, given back at the end: its owner chose it. */
-        @Nullable Mark wore;
 
         Ceremony(Kid kid, ServerPlayer owner, Mark mark) {
             this.kid = kid;
@@ -81,14 +83,11 @@ final class Lick {
             at++;
             if (step == Step.SHIVER && at == POPS) {
                 popped = true;
-                wore = g.worn.get(mark.place);
                 takes(owner, kid, g, mark);
-                if (wore != null) {
-                    g.worn.put(mark.place, mark);
-                    kid.refresh();
-                }
+                // Whatever its owner has chosen for that place comes back at the end.
+                if (g.worn.get(mark.place) != mark) kid.wearsForNow(mark);
             }
-            if (at < step.act.ticks) return true;
+            if (at < step.ticks) return true;
             switch (step) {
                 case LICK -> {
                     if (again) {
@@ -107,14 +106,6 @@ final class Lick {
             return true;
         }
 
-        /** However it ended, it wears what it did. If the card has been used meanwhile, that stands. */
-        void restores() {
-            GoatRecord g = wore == null ? null : Fold.of(owner.level().getServer()).get(kid.of());
-            if (g == null || g.worn.get(mark.place) != mark) return;
-            g.worn.put(mark.place, wore);
-            if (!kid.isRemoved()) kid.refresh();
-        }
-
         private void ends(GoatRecord g) {
             // The first time, the red thread to tie it with.
             if (g.waits != null) {
@@ -131,11 +122,6 @@ final class Lick {
     private static final Map<Kid, Ceremony> NOW = new HashMap<>();
     /** The bodies met away from home that have licked. Another meeting is another body. */
     private static final Set<Kid> MET = java.util.Collections.newSetFromMap(new WeakHashMap<>());
-
-    /** The server's stopping, and about to save. */
-    static void stopping() {
-        NOW.values().forEach(Ceremony::restores);
-    }
 
     static void clear() {
         NOW.clear();
@@ -193,7 +179,7 @@ final class Lick {
         for (Iterator<Ceremony> i = NOW.values().iterator(); i.hasNext(); ) {
             Ceremony c = i.next();
             if (c.tick()) continue;
-            c.restores();
+            if (!c.kid.isRemoved()) c.kid.wearsForNow(null);
             c.kid.release(c);
             i.remove();
         }

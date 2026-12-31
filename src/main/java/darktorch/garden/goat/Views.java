@@ -52,6 +52,8 @@ final class Views {
         /** Somebody has come at this rest. The next comes at another. */
         boolean rested;
         final java.util.Set<UUID> met = new java.util.HashSet<>();
+        /** One that's on its way from somebody else's camp. */
+        @Nullable UUID coming;
     }
 
     private final Fold fold;
@@ -114,14 +116,23 @@ final class Views {
         fold.send(g, floor);
         if (b == null) return;
         bodies.put(g.id, new Body(b.kid, b.level, b.anchor, Why.GOING));
-        b.kid.idle.leaves();
+        b.kid.idle.leaves(true);
+    }
+
+    /** It goes off out of sight, and stays wherever its record says. */
+    void bounds(GoatRecord g) {
+        Body b = bodies.get(g.id);
+        if (b == null || b.why == Why.GOING) return;
+        Follow.stops(b.kid);
+        bodies.put(g.id, new Body(b.kid, b.level, b.anchor, Why.GOING));
+        b.kid.idle.leaves(false);
     }
 
     /** One look round: who shouldn't be seen goes first, and then whoever should be comes. */
     void pass(MinecraftServer server) {
         for (UUID id : List.copyOf(bodies.keySet())) if (!stays(bodies.get(id), fold.get(id))) gone(id);
         for (GoatRecord g : fold.goats()) {
-            if (!g.home() || bodies.containsKey(g.id)) continue;
+            if (!g.home() || bodies.containsKey(g.id) || g.old && g.post == null) continue;
             GlobalPos spot = place(g);
             if (spot != null) {
                 ServerLevel level = server.getLevel(spot.dimension());
@@ -136,7 +147,7 @@ final class Views {
 
     private boolean stays(Body b, @Nullable GoatRecord g) {
         if (g == null || !b.stands()) return false;
-        if (b.why == Why.GOING) return !g.home() && !b.kid.idle.left();
+        if (b.why == Why.GOING) return (g.old || !g.home()) && !b.kid.idle.left();
         if (b.why == Why.CAMP || b.why == Why.MET ? g.home() : !g.home()) return false;
         if (b.why == Why.OWNER) return place(g) == null && b.level.getServer().getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level() == b.level;
         if (b.why == Why.HOME && !(place(g) instanceof GlobalPos at && at.pos().equals(b.anchor) && at.dimension() == b.level.dimension())) return false;
@@ -191,6 +202,7 @@ final class Views {
             d.at = p.position();
             d.since = now;
             d.rested = false;
+            d.coming = null;
         } else if (!d.rested && now - d.since >= RESTS) meets(p, d);
         BlockPos lamp = Floors.lamp(level, p.position(), CAMP_COMES);
         if (lamp != null) camp(p, level, floor, lamp);
@@ -200,13 +212,21 @@ final class Views {
     private void meets(ServerPlayer p, Dive d) {
         for (GoatRecord g : fold.of(p.getUUID())) {
             if (g.home() || d.met.contains(g.id)) continue;
-            d.met.add(g.id);
             Body b = bodies.get(g.id);
             // One that's here already has met them.
-            if (b != null && b.level == p.level() && b.kid.distanceTo(p) <= CAMP_COMES) continue;
+            if (b != null && b.why != Why.GOING && b.level == p.level() && b.kid.distanceTo(p) <= CAMP_COMES) {
+                d.met.add(g.id);
+                continue;
+            }
+            // It leaves whoever it was with, for its owner comes first: off it goes from there, and then it comes here.
+            if (b != null) {
+                d.coming = g.id;
+                bounds(g);
+                return;
+            }
+            d.met.add(g.id);
+            d.coming = null;
             d.rested = true;
-            // It leaves whoever it was with: its owner comes first.
-            gone(g.id);
             Vec3 at = unseen(p.level(), p, Idle.BEHIND - 3);
             if (at == null) at = spot(p.level(), p.blockPosition());
             if (comes(g, p.level(), p.blockPosition(), at, Why.MET)) bodies.get(g.id).kid.idle.arrives();
@@ -217,7 +237,7 @@ final class Views {
     private void camp(ServerPlayer p, ServerLevel level, int floor, BlockPos lamp) {
         long here = bodies.values().stream().filter(b -> b.level == level && b.kid.position().closerThan(Vec3.atCenterOf(lamp), CAMP_COMES)).count();
         if (here >= TO_A_CAMP) return;
-        List<GoatRecord> could = new ArrayList<>(fold.goats().stream().filter(g -> !g.old && g.floor == floor && !bodies.containsKey(g.id)).toList());
+        List<GoatRecord> could = new ArrayList<>(fold.goats().stream().filter(g -> !g.old && g.floor == floor && !bodies.containsKey(g.id) && dives.values().stream().noneMatch(d -> g.id.equals(d.coming))).toList());
         // Anybody's may come, but the player's own first.
         Collections.shuffle(could);
         could.sort(java.util.Comparator.comparing(g -> !g.owner.equals(p.getUUID())));

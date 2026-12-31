@@ -31,7 +31,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -80,7 +79,6 @@ public final class GoatGames {
             TOLD.remove(who);
         });
         bus.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
-        bus.addListener((ServerStoppingEvent e) -> Lick.stopping());
         bus.addListener((ServerStoppedEvent e) -> {
             Troubles.clear();
             Homecoming.clear();
@@ -146,6 +144,11 @@ public final class GoatGames {
                             if (game == null || !Follow.stops(game.kid)) throw NOTHING.create();
                             return 1;
                         })))
+                .then(Commands.literal("route").executes(c -> {
+                    Follow.Game game = Follow.game(c.getSource().getPlayerOrException());
+                    if (game == null) throw NOTHING.create();
+                    return says(c.getSource(), "Route " + game.phase + " " + game.run.next + " of " + String.join(" ", game.route.stream().map(q -> q.getX() + "," + q.getY() + "," + q.getZ()).toList()));
+                }))
                 .then(Commands.literal("practise").then(Commands.argument("kind", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(HopKind.values()).map(k -> k.name().toLowerCase(Locale.ROOT)), b))
                         .then(Commands.argument("n", IntegerArgumentType.integer(1, 100)).executes(c -> {
                             GoatRecord g = kid(c.getSource().getPlayerOrException()).goat();
@@ -162,7 +165,7 @@ public final class GoatGames {
     }
 
     private static Kid kid(ServerPlayer p) throws CommandSyntaxException {
-        Kid kid = Lick.nearest(p);
+        Kid kid = GoatCommands.picked(p) instanceof Kid k ? k : Lick.nearest(p);
         if (kid == null) throw NO_GOAT.create();
         return kid;
     }

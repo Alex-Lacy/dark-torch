@@ -42,6 +42,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         Kid.Act act = Kid.Act.IDLE;
         /** Ticks into it. */
         float into;
+        /** What it was doing before, how far that had got, and which way whoever's looking is from its front, in radians. */
+        Kid.Act before = Kid.Act.IDLE;
+        float beforeInto, looker;
         final Map<Mark.Place, Mark> worn = new EnumMap<>(Mark.Place.class);
         final int[] bands = new int[3];
         boolean old;
@@ -51,6 +54,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     }
 
     private final Identifier skin, old;
+    private final @Nullable Identifier glow, oldGlow;
     private final @Nullable Identifier[] bands = new Identifier[3];
     private final Map<Mark, Identifier> over = new EnumMap<>(Mark.class), glows = new EnumMap<>(Mark.class);
 
@@ -65,14 +69,16 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             if (is(all, name) instanceof Identifier i) over.put(m, i);
             if (is(all, name + "_glow") instanceof Identifier i) glows.put(m, i);
         }
-        Identifier glow = is(all, "_glow");
+        glow = is(all, "_glow");
+        oldGlow = is(all, "_old_glow");
         addLayer(new RenderLayer<>(this) {
             @Override
             public void submit(PoseStack pose, SubmitNodeCollector to, int light, State s, float yRot, float xRot) {
                 if (s.isInvisible) return;
                 for (Mark m : s.worn.values()) if (over.get(m) instanceof Identifier i) to.order(1).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(i), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
                 if (!s.old) for (int k = 0; k < 3; k++) if (bands[k] != null) to.order(2).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(bands[k]), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.bands[k], null, s.outlineColor);
-                if (glow != null) to.order(3).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+                Identifier eyes = s.old && oldGlow != null ? oldGlow : glow;
+                if (eyes != null) to.order(3).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(eyes), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
                 for (Mark m : s.worn.values()) if (glows.get(m) instanceof Identifier i) to.order(4).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(i), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
             }
         });
@@ -98,6 +104,10 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         super.extractRenderState(e, s, partial);
         s.act = e.playing();
         s.into = Math.max(0, e.tickCount - e.since() + partial);
+        s.before = e.before();
+        s.beforeInto = e.beforeFor() + partial;
+        var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
+        s.looker = (float) Mth.atan2(-(eye.x - e.getX()), eye.z - e.getZ()) - e.getYRot() * Mth.DEG_TO_RAD;
         s.worn.clear();
         for (Mark.Place p : Mark.Place.values()) if (e.worn(p) instanceof Mark m) s.worn.put(p, m);
         for (int k = 0; k < 3; k++) s.bands[k] = e.band(k);
@@ -125,9 +135,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         // Once round in the air, as a corkscrew.
         if (s.hop >= 0 && s.style == 4) pose.rotate(Axis.YP.rotationDegrees(360 * Mth.smoothstep(s.aloft)));
         if (s.flubbing < 0) return;
-        if (s.flub == 2) {
+        if (s.flub == 3) {
             // Rocks from side to side on its feet, less and less.
-            float left = Mth.clamp(1 - s.flubbing / 24, 0, 1);
+            float left = Mth.clamp(1 - s.flubbing / 16, 0, 1);
             pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(s.flubbing * 0.9f) * 16 * left));
         }
     }
@@ -135,6 +145,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     /** Every movement by its name, whichever of them there are. */
     static final class Body extends GoatKidModel {
         private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class);
+        private static final String[] EYES = {"mark_dizzy_left", "mark_dizzy_right"};
         private final KeyframeAnimation idle, pronk;
         private final Map<String, ModelPart> named = new HashMap<>();
         private final Map<Mark, List<ModelPart>> marks = new EnumMap<>(Mark.class);
@@ -155,9 +166,6 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
                     if (n.equals(name) || n.startsWith(name + "_")) of.add(p);
                 });
             }
-            if (marks.get(Mark.DIZZY).isEmpty()) named.forEach((n, p) -> {
-                if (n.startsWith("mark_poisoned")) marks.get(Mark.DIZZY).add(p);
-            });
         }
 
         private static @Nullable AnimationDefinition find(String name) {
@@ -183,8 +191,12 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             }
             KeyframeAnimation does = acts.get(s.act);
             // What goes on and on comes in gently. The rest begin and end as it stands.
-            float much = does == null ? 0 : s.act.ticks > 0 ? 1 : Mth.clamp(s.into / 5, 0, 1);
-            if (much < 1) idle.apply((long) (s.ageInTicks * 50), 1 - much);
+            KeyframeAnimation did = s.before == s.act ? null : acts.get(s.before);
+            boolean cut = did != null && s.before.ticks > 0 && s.beforeInto < s.before.ticks;
+            float much = does == null ? 0 : s.act.ticks > 0 && !cut ? 1 : Mth.clamp(s.into / 5, 0, 1);
+            // One thing breaking in on another before it's over: the first fades as the second comes in.
+            if (much < 1 && cut) did.apply((long) (s.beforeInto * 50), 1 - much);
+            else if (much < 1) idle.apply((long) (s.ageInTicks * 50), 1 - much);
             if (much > 0) does.apply((long) (s.into * 50), much);
             if (s.act == Kid.Act.SHAKE_HEAD && named.get("head") instanceof ModelPart head) head.yRot += Mth.sin(s.into * 0.8f) * 0.6f * Mth.clamp((Kid.Act.SHAKE_HEAD.ticks - s.into) / 8, 0, 1);
             if (s.act == Kid.Act.FLARE) {
@@ -210,7 +222,13 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             shows("bell", s.old);
             shows("blanket", !s.old);
             shows("thread", !s.old);
+            shows("beard_old", s.old);
+            shows("brows_old", s.old);
             shows("cloud", s.worn.containsValue(Mark.CHESED));
+            if (named.get("cloud") instanceof ModelPart c) c.y += Mth.sin(s.ageInTicks * 0.07f) * 0.8f;
+            if (named.get("wheel_rim") instanceof ModelPart w) w.zRot += s.ageInTicks * 0.025f;
+            if (named.get("wheel_eye") instanceof ModelPart w) w.yRot += Mth.wrapDegrees(s.looker * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+            for (String eye : EYES) if (named.get(eye) instanceof ModelPart d) d.zRot += s.ageInTicks * 0.08f;
         }
     }
 }

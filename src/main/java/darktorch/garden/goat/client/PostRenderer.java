@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.garden.goat.GoatPost;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -31,15 +30,13 @@ final class PostRenderer implements BlockEntityRenderer<GoatPost.Knotted, PostRe
     }
 
     PostRenderer() {
-        // Until these are drawn, wool and coal do for them.
-        red = art("knot_red", "red_wool");
-        white = art("knot_white", "white_wool");
-        notch = art("notch", "coal_block");
+        red = art("knot_red");
+        white = art("knot_white");
+        notch = art("notch");
     }
 
-    private static Identifier art(String name, String meanwhile) {
-        Identifier id = DarkTorchMod.id("textures/block/garden_goat_" + name + ".png");
-        return Minecraft.getInstance().getResourceManager().getResource(id).isPresent() ? id : Identifier.withDefaultNamespace("textures/block/" + meanwhile + ".png");
+    private static Identifier art(String name) {
+        return DarkTorchMod.id("textures/block/garden_goat_" + name + ".png");
     }
 
     @Override
@@ -70,24 +67,16 @@ final class PostRenderer implements BlockEntityRenderer<GoatPost.Knotted, PostRe
             if (cuts > 0) to.submitCustomGeometry(pose, RenderTypes.entityCutout(notch), (p, out) -> {
                 for (int c = 0; c < cuts; c++) {
                     float x = c < COLUMN ? -1.6f : 0.3f, y = 7.2f - (c % COLUMN) * 0.8f;
-                    face(p, out, x, y - 0.4f, x + 1.3f, y, OUT, 0, 0, 0.5f, 0.2f, light);
+                    face(p, out, x, y - 0.65f, x + 1.3f, y, OUT, 5 / 16f, 7 / 16f, 11 / 16f, 10 / 16f, light);
                 }
             });
             pose.popPose();
         }
     }
 
-    /** A lump of thread that stands out from the wood, with its end hanging. */
+    /** A bow tied round the post, that stands out from the wood and hangs a little over its edges. Seen from behind too, past those edges. */
     private static void knot(PoseStack.Pose p, VertexConsumer out, int light) {
-        float deep = OUT + 1.2f * PIXEL;
-        face(p, out, -2.5f, 11, 2.5f, 14, deep, 0, 0, 5 / 16f, 3 / 16f, light);
-        face(p, out, 0.4f, 8.4f, 1.6f, 11.2f, OUT + 0.4f * PIXEL, 0, 0, 1 / 16f, 3 / 16f, light);
-        for (int side = -1; side <= 1; side += 2) {
-            float x = side * 2.5f * PIXEL;
-            quad(p, out, x, 11 * PIXEL, side < 0 ? 0 : deep, x, 14 * PIXEL, side < 0 ? 0 : deep, x, 14 * PIXEL, side < 0 ? deep : 0, x, 11 * PIXEL, side < 0 ? deep : 0, 3 / 16f, 3 / 16f, light, side, 0, 0);
-        }
-        quad(p, out, -2.5f * PIXEL, 14 * PIXEL, deep, 2.5f * PIXEL, 14 * PIXEL, deep, 2.5f * PIXEL, 14 * PIXEL, 0, -2.5f * PIXEL, 14 * PIXEL, 0, 5 / 16f, 3 / 16f, light, 0, 1, 0);
-        quad(p, out, -2.5f * PIXEL, 11 * PIXEL, 0, 2.5f * PIXEL, 11 * PIXEL, 0, 2.5f * PIXEL, 11 * PIXEL, deep, -2.5f * PIXEL, 11 * PIXEL, deep, 5 / 16f, 3 / 16f, light, 0, -1, 0);
+        face(p, out, -3.4f, 7.6f, 3.4f, 15.6f, OUT + 0.7f * PIXEL, 3 / 16f, 3 / 16f, 12 / 16f, 14 / 16f, light);
     }
 
     /** Facing south, in pixels. */
@@ -96,13 +85,6 @@ final class PostRenderer implements BlockEntityRenderer<GoatPost.Knotted, PostRe
         corner(p, out, x1 * PIXEL, y0 * PIXEL, z, u1, v1, light, 0, 0, 1);
         corner(p, out, x1 * PIXEL, y1 * PIXEL, z, u1, v0, light, 0, 0, 1);
         corner(p, out, x0 * PIXEL, y1 * PIXEL, z, u0, v0, light, 0, 0, 1);
-    }
-
-    private static void quad(PoseStack.Pose p, VertexConsumer out, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz, float u, float v, int light, float nx, float ny, float nz) {
-        corner(p, out, ax, ay, az, 0, 0, light, nx, ny, nz);
-        corner(p, out, bx, by, bz, u, 0, light, nx, ny, nz);
-        corner(p, out, cx, cy, cz, u, v, light, nx, ny, nz);
-        corner(p, out, dx, dy, dz, 0, v, light, nx, ny, nz);
     }
 
     private static void corner(PoseStack.Pose p, VertexConsumer out, float x, float y, float z, float u, float v, int light, float nx, float ny, float nz) {

@@ -1,0 +1,126 @@
+package darktorch.garden.goat;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The old goat, that walks up to a fold once there's a grown goat in it and leads a route of its own until somebody has followed all of it by
+ * jumping. It has a record like any other, one to an owner, with no post while it's gone and the length of the last route it led in its
+ * {@link GoatRecord#best}. It has {@link GoatRecord#went} if it was beaten.
+ */
+final class OldGoat {
+    private OldGoat() {}
+
+    /** Perches in its first route; how many more each time it comes back; routes it thinks of before it gives a fold up; and ticks before it looks at that fold again. */
+    static final int FIRST = 6, MORE = 2, THINKS = 24, AGAIN = 200;
+
+    static @Nullable GoatRecord of(Fold fold, UUID owner) {
+        return fold.goats().stream().filter(g -> g.old && g.owner.equals(owner)).findFirst().orElse(null);
+    }
+
+    static @Nullable Kid body(ServerPlayer p) {
+        Fold fold = Fold.of(p.level().getServer());
+        return of(fold, p.getUUID()) instanceof GoatRecord g && g.post != null ? Lick.body(fold, g.id) : null;
+    }
+
+    /** Somebody's by their post. It comes if it has a reason to and there's enough here to hop on. */
+    static void pass(Fold fold, ServerPlayer p, GlobalPos post) {
+        if (p.level().getGameTime() % AGAIN >= Views.EVERY || !p.position().closerThan(net.minecraft.world.phys.Vec3.atCenterOf(post.pos()), Idle.FOLD)) return;
+        List<GoatRecord> own = fold.of(p.getUUID());
+        GoatRecord g = of(fold, p.getUUID());
+        if (g == null ? own.stream().anyMatch(o -> o.grew) : g.post == null && (!g.went || best(own) >= g.best)) comes(fold, p, post);
+    }
+
+    private static int best(List<GoatRecord> own) {
+        return own.stream().mapToInt(o -> o.best).max().orElse(0);
+    }
+
+    /** How long a route it leads next. */
+    static int length(@Nullable GoatRecord last, int best) {
+        return Math.min(Follow.LONGEST, Math.max(best + 1, last == null ? FIRST : Math.max(FIRST, last.best + (last.went ? MORE : 0))));
+    }
+
+    /** False if there aren't perches enough. */
+    static boolean comes(Fold fold, ServerPlayer p, GlobalPos post) {
+        GoatRecord g = of(fold, p.getUUID());
+        if (g != null && (g.post != null || fold.views.body(g.id) != null)) return false;
+        List<BlockPos> route = route(p.level(), post.pos(), length(g, best(fold.of(p.getUUID()))));
+        if (route == null) return false;
+        if (g == null) {
+            g = Fold.blank(p);
+            g.name = "Old Goat";
+            g.old = true;
+        }
+        g.post = post;
+        g.route.clear();
+        g.route.addAll(route);
+        g.best = route.size();
+        g.went = false;
+        fold.add(g);
+        fold.views.enters(g, p);
+        return true;
+    }
+
+    /** So many different perches, each a jump from the last, with as many kinds of hop among them as it can find. */
+    static @Nullable List<BlockPos> route(ServerLevel level, BlockPos middle, int length) {
+        RandomSource random = level.getRandom();
+        List<BlockPos> starts = new ArrayList<>(), most = null;
+        for (BlockPos q : BlockPos.betweenClosed(middle.offset(-9, -2, -9), middle.offset(9, 4, 9)))
+            if (Perches.within(q, middle, Follow.FOLD) && Perches.perch(level, q, null) && Perches.raised(level, q)) starts.add(q.immutable());
+        if (starts.isEmpty()) return null;
+        int kinds = -1;
+        for (int k = 0; k < THINKS; k++) {
+            List<BlockPos> way = new ArrayList<>(List.of(starts.get(random.nextInt(starts.size()))));
+            Set<HopKind> has = EnumSet.noneOf(HopKind.class);
+            while (way.size() < length) {
+                BlockPos from = way.getLast(), before = way.size() < 2 ? null : HopKind.way(way.get(way.size() - 2), from);
+                BlockPos to = null;
+                for (BlockPos q : Perches.next(level, from, before, middle, Follow.FOLD, 3, way, Set.of(), null, random)) {
+                    // Only what somebody has to jump up onto, or the grass would do.
+                    if (!Perches.raised(level, q)) continue;
+                    if (to == null) to = q;
+                    HopKind kind = HopKind.of(from, q, before);
+                    if (kind == HopKind.PLAIN || has.contains(kind)) continue;
+                    to = q;
+                    break;
+                }
+                if (to == null) break;
+                has.add(HopKind.of(from, to, before));
+                way.add(to);
+            }
+            has.remove(HopKind.PLAIN);
+            if (way.size() < length || has.size() <= kinds) continue;
+            most = way;
+            kinds = has.size();
+            if (kinds == HopKind.values().length - 1) break;
+        }
+        return most;
+    }
+
+    /** All of it, and never a foot on the ground. It bows out. */
+    static void beaten(Fold fold, GoatRecord g, Kid kid) {
+        g.post = null;
+        g.went = true;
+        fold.setDirty();
+        fold.views.bounds(g);
+        kid.play(Kid.Act.PROUD);
+    }
+
+    /** The post has gone, and there's nothing here for it. The same route is still to be beaten. */
+    static void undone(Fold fold, UUID owner) {
+        GoatRecord g = of(fold, owner);
+        if (g == null || g.post == null) return;
+        g.post = null;
+        fold.views.bounds(g);
+        fold.setDirty();
+    }
+}

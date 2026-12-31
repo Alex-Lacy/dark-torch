@@ -46,7 +46,7 @@ final class GoatGamesTests {
 
     private static final DeferredRegister<MapCodec<? extends GameTestInstance>> KINDS = DeferredRegister.create(Registries.TEST_INSTANCE_TYPE, DarkTorchMod.MODID);
     /** The whole ceremony, in ticks, and a little over. */
-    private static final int LICKED = Kid.Act.LICK.ticks + Kid.Act.SHIVER_POP.ticks + Kid.Act.STAGGER.ticks + Kid.Act.PROUD.ticks + 10;
+    private static final int LICKED = Lick.ALL + 14;
 
     static void register(IEventBus modBus) {
         KINDS.register("garden_goat_games_test", () -> Instance.CODEC);
@@ -76,7 +76,9 @@ final class GoatGamesTests {
             add(e, "a_notch_needs_a_clean_run", 40, GoatGamesTests::notch);
             add(e, "a_first_lick_keeps_the_kid", LICKED + 80, GoatGamesTests::keeps);
             add(e, "a_mistake_and_a_broken_perch", 900, GoatGamesTests::mistakes);
-            add(e, "a_game_of_follow", 1200, GoatGamesTests::follow);
+            add(e, "an_old_goat_comes_and_is_beaten", 500, GoatGamesTests::old);
+            add(e, "a_goat_leaves_a_stranger_for_its_owner", 500, GoatGamesTests::bounds);
+            add(e, "a_game_of_follow", 1800, GoatGamesTests::follow);
         });
     }
 
@@ -187,7 +189,8 @@ final class GoatGamesTests {
         private void clear() {
             Floors.standIn = null;
             for (ServerPlayer q : players) {
-                for (GoatRecord g : fold().of(q.getUUID())) {
+                for (GoatRecord g : fold().goats()) {
+                    if (!g.owner.equals(q.getUUID())) continue;
                     if (Lick.body(fold(), g.id) instanceof Kid kid) Follow.stops(kid);
                     fold().views.gone(g.id);
                     fold().forget(g.id);
@@ -401,7 +404,7 @@ final class GoatGamesTests {
         Uses.uses(s.p, kid, true);
         s.check(Lick.licking(kid), "it should lick, whatever's in hand");
         s.check(!Lick.licks(s.p, kid), "and not twice at once");
-        int pops = Kid.Act.LICK.ticks + Lick.POPS;
+        int pops = Lick.LICKS + Lick.POPS;
         helper.runAfterDelay(pops - 6, () -> {
             s.check(g.carried.isEmpty() && Kept.waits(s.p, Mark.STRUCK), "nothing before it pops");
             s.check(kid.playing() == Kid.Act.SHIVER_POP, "it should be shivering, and it's " + kid.playing());
@@ -707,6 +710,50 @@ final class GoatGamesTests {
                 s.check(kid.heldBy() == null && Follow.game(s.p) == null, "stopped, it's let go");
                 s.done();
             }
+        });
+    }
+
+    /** It comes when it may, counts for nothing in the flock, leads six perches, and goes when they've all been jumped. */
+    private static void old(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        s.kid(g);
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(1, 0, 1)));
+        s.check(OldGoat.route(s.level, s.post, 200) == null, "there aren't two hundred perches here");
+        for (int x = -6; x <= 6; x += 2) for (int z = -6; z <= 6; z += 2) if (x != 0 || z != 0) s.block(s.post.offset(x, 0, z));
+        s.check(OldGoat.comes(s.fold(), s.p, g.post) && !OldGoat.comes(s.fold(), s.p, g.post), "it should come, once");
+        GoatRecord old = OldGoat.of(s.fold(), s.p.getUUID());
+        s.check(old.route.size() == OldGoat.FIRST && new HashSet<>(old.route).size() == OldGoat.FIRST, "six different perches, and it has " + old.route);
+        s.check(s.fold().of(s.p.getUUID()).equals(List.of(g)), "it's none of the flock");
+        g.best = 9;
+        s.check(OldGoat.length(old, 9) == 10 && OldGoat.length(null, 0) == OldGoat.FIRST, "one more than their best");
+        helper.runAfterDelay(130, () -> {
+            Kid kid = OldGoat.body(s.p);
+            s.check(kid != null && kid.old() && !Lick.could(s.p, kid) && !Card.opens(s.p, kid), "it should be here, and have no card");
+            Follow.Game game = Follow.starts(s.p, kid, false);
+            s.check(game != null && game.route.equals(old.route), "it should lead its own route, all of it: " + (game == null ? "no game, held by " + kid.heldBy() + ", with " + Follow.game(s.p) : game.route + " of " + old.route + " from " + kid.standing()));
+            Follow.stops(kid);
+            OldGoat.beaten(s.fold(), old, kid);
+            s.check(old.post == null && g.best == 9 && OldGoat.length(old, 0) == OldGoat.FIRST + OldGoat.MORE, "beaten, it goes, and the next is two longer");
+        });
+        helper.runAfterDelay(460, () -> {
+            s.check(s.fold().views.kid(old.id) == null, "it should have gone");
+            s.done();
+        });
+    }
+
+    /** With somebody else when its owner rests: it goes off first and is never in two places. */
+    private static void bounds(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        g.floor = darktorch.abyss.AbyssMap.BINAH;
+        s.fold().views.bounds(g);
+        s.check(!kid.isRemoved() && s.fold().views.kid(g.id) == kid, "it shouldn't just vanish");
+        helper.runAfterDelay(40, () -> s.check(kid.isRemoved() || kid.position().distanceTo(Vec3.atBottomCenterOf(s.post)) > 4, "it should be bounding off, and is at " + kid.position()));
+        helper.runAfterDelay(300, () -> {
+            s.check(kid.isRemoved() && s.fold().views.kid(g.id) == null, "it should have gone");
+            s.done();
         });
     }
 }

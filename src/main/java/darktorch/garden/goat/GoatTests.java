@@ -61,7 +61,7 @@ final class GoatTests {
             add(e, "two_to_a_camp_and_only_on_their_floor", 60, GoatTests::camp);
             add(e, "nobody_comes_in_keter", 60, GoatTests::keter);
             add(e, "one_comes_to_a_rest_and_once_a_dive", 900, GoatTests::met);
-            add(e, "hops_land_on_top", 260, GoatTests::lands);
+            add(e, "hops_land_on_top", 320, GoatTests::lands);
             add(e, "thread_on_a_fence_makes_a_post", 60, GoatTests::ties);
             add(e, "only_its_owner_breaks_a_post", 60, GoatTests::breaks);
             add(e, "only_its_own_thread_sends_it", 400, GoatTests::threads);
@@ -409,7 +409,7 @@ final class GoatTests {
         if (k == goes.length) {
             BlockPos was = kid.standing();
             s.check(kid.hop(goes[1], 1), "it should try, and fall short");
-            helper.runAfterDelay(70, () -> {
+            helper.runAfterDelay(110, () -> {
                 s.check(!kid.hopping() && kid.standing().equals(was) && Math.abs(kid.getY() - tops[0]) < 1.0E-6, "a hop that falls short should end where it began");
                 s.done();
             });
