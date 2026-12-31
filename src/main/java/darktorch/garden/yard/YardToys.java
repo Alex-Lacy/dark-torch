@@ -101,6 +101,7 @@ public final class YardToys {
             HideSeek.tick(level);
             FieldDay.tick(level);
             Jobs.tick(level);
+            Callings.tick(level);
             if (level == level.getServer().overworld()) Plays.tick();
             if (level.getGameTime() % 40 == 0) Bands.tick(level);
             if (level.getGameTime() % OldFriends.EVERY == 0) OldFriends.tick(level);

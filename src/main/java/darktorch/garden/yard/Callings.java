@@ -47,6 +47,7 @@ final class Callings {
 
     static void clear() {
         LED.clear();
+        LOST.clear();
         WAVED.clear();
         PLAYED.clear();
     }
@@ -193,7 +194,10 @@ final class Callings {
                         o.met(c);
                     }
                 }));
-                if (o.starts(follows, () -> LED.remove(o))) LED.add(o);
+                if (o.starts(follows, () -> {
+                    LED.remove(o);
+                    LOST.put(o, way[1]);
+                })) LED.add(o);
             }
         }));
         steps.add(Steps.doing(Acts.HOLD, 24, first.position()));
@@ -227,6 +231,27 @@ final class Callings {
             }
             return Step.How.DONE;
         };
+    }
+
+    /** Whoever was cut short on the way through, and where she was being taken: nobody's left in the dark. */
+    private static final Map<YardChild, Vec3> LOST = new WeakHashMap<>();
+
+    static boolean lost(YardChild c) {
+        return LOST.containsKey(c);
+    }
+
+    static void tick(ServerLevel level) {
+        if (LOST.isEmpty()) return;
+        for (YardChild o : List.copyOf(LOST.keySet())) {
+            if (o.level() != level) continue;
+            if (o.isRemoved() || !black(level, o.position())) LOST.remove(o);
+            else if (o.free()) {
+                Vec3 to = LOST.get(o);
+                // With no way out at all, she isn't at it for ever.
+                if (o.getRandom().nextInt(8) == 0) LOST.remove(o);
+                if (o.starts(List.of(out(to), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), () -> LED.remove(o))) LED.add(o);
+            }
+        }
     }
 
     /** One hop behind whoever leads, or two, in her very steps. */

@@ -258,7 +258,7 @@ final class YardRaisingTests {
             int was = level.getBrightness(LightLayer.BLOCK, by), sky = level.getBrightness(LightLayer.SKY, by);
             boolean[] out = {false};
             YardTests.each(helper, () -> out[0] |= c.act() == Acts.CHEER);
-            then(helper, () -> out[0] && led.stream().noneMatch(Callings::led), () -> after(helper, 1, () -> {
+            then(helper, () -> out[0] && led.stream().noneMatch(x -> Callings.led(x) || Callings.lost(x)), () -> after(helper, 1, () -> {
                 check(helper, c.getX() > at.getX() + 2, "she should be out on the far side, not at " + c.position().subtract(on(at, 0, 0, 0)));
                 for (int i = 0; i < many; i++) {
                     check(helper, in[i], "friend " + i + " should have gone through the dark");

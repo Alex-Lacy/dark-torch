@@ -190,6 +190,8 @@ final class Dressing {
         Set<YardChild> come = new HashSet<>();
         // Whoever's in the middle of something comes when she's done.
         Runnable calls = () -> {
+            // And whoever couldn't get there tries again.
+            come.removeIf(o -> o.free());
             for (YardChild o : others) if (!done[0] && !o.isRemoved() && Jobs.asked(o) && come.add(o)) o.startsSoon(List.of(round(plinth, p), Moves.until(Acts.LOOK, () -> done[0] || off[0], 400), (x, in) -> {
                 if (done[0]) x.next(List.of(Steps.doing(Acts.CLAP, 40, plinth), Steps.doing(Acts.CHEER, 32, plinth)));
                 return Step.How.DONE;
@@ -212,6 +214,7 @@ final class Dressing {
             public How tick(YardChild x, ServerLevel in) {
                 x.faces(p.position(), 12);
                 if (t == 0) x.does(Acts.SHAKE);
+                calls.run();
                 if (t % 5 == 0) {
                     in.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Yard.PLINTH.get().defaultBlockState()), x.getX(), x.getY() + 0.7, x.getZ(), 7, 0.25, 0.25, 0.25, 0);
                     x.playSound(SoundEvents.GRINDSTONE_USE, 0.12f, 1.6f);
