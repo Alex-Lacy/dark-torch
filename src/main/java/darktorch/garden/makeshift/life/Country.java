@@ -34,8 +34,12 @@ public enum Country {
         return wears[place].defaultBlockState();
     }
 
+    static boolean deep(int y, int sea, boolean sky) {
+        return y < sea - UNDER && !sky;
+    }
+
     static Country at(ServerLevel level, BlockPos p) {
-        if (p.getY() < level.getSeaLevel() - UNDER && !level.canSeeSky(p.above())) return DEEP;
+        if (deep(p.getY(), level.getSeaLevel(), level.canSeeSky(p.above()))) return DEEP;
         Holder<Biome> b = level.getBiome(p);
         if (b.value().coldEnoughToSnow(p, level.getSeaLevel())) return SNOW;
         if (b.is(Biomes.DESERT) || b.is(BiomeTags.IS_BADLANDS)) return SAND;

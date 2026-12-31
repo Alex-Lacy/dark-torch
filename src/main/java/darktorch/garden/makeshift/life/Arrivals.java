@@ -11,6 +11,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import org.jspecify.annotations.Nullable;
@@ -85,6 +86,7 @@ final class Arrivals {
     private static boolean stands(ServerLevel level, BlockPos q) {
         if (!level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)) return false;
         for (int i = 0; i < TALL; i++) if (!Bodies.open(level, q.above(i))) return false;
-        return true;
+        // Nor in another one that nobody has woken yet.
+        return level.getEntitiesOfClass(Makeshift.class, new AABB(q).expandTowards(0, TALL - 1, 0)).isEmpty();
     }
 }

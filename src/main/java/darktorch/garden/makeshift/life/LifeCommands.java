@@ -2,6 +2,8 @@ package darktorch.garden.makeshift.life;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Record;
@@ -21,46 +23,66 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** For operators, under {@code /darktorch garden_makeshift}: a wild one as on the first morning, one of your own, the page, and sending them to sleep. */
+/** Under {@code /darktorch garden_makeshift}: the page, for anyone, and for operators a wild one as on the first morning, one of your own, and sending them to sleep. */
 final class LifeCommands {
     private LifeCommands() {}
 
     private static final double NEAR = 32;
+    private static final String PAGE = "page";
+
+    /** The name that all of the makeshifts' commands are under. Anyone may use it, for the page; whatever else is put under it, by any part of them, is for operators. */
+    private static final class Root extends LiteralCommandNode<CommandSourceStack> {
+        Root() {
+            super("garden_makeshift", null, s -> true, null, null, false);
+        }
+
+        @Override
+        public void addChild(CommandNode<CommandSourceStack> child) {
+            if (child.getName().equals(PAGE)) {
+                super.addChild(child);
+                return;
+            }
+            var guarded = child.createBuilder().requires(child.getRequirement().and(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)));
+            child.getChildren().forEach(guarded::then);
+            super.addChild(guarded.build());
+        }
+    }
 
     static void register(RegisterCommandsEvent event) {
         CommandBuildContext with = event.getBuildContext();
         var wild = Commands.literal("wild").executes(c -> wild(c, null));
         for (Country k : Country.values()) wild.then(Commands.literal(k.name().toLowerCase(Locale.ROOT)).executes(c -> wild(c, k)));
-        event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("garden_makeshift").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(wild)
-                .then(Commands.literal("give").then(Commands.argument("feet", BlockStateArgument.block(with)).then(Commands.argument("belly", BlockStateArgument.block(with))
-                        .then(Commands.argument("head", BlockStateArgument.block(with)).executes(LifeCommands::give)))))
-                .then(Commands.literal("page").executes(c -> {
+        Root root = new Root();
+        for (var each : List.of(wild,
+                Commands.literal("give").then(Commands.argument("feet", BlockStateArgument.block(with)).then(Commands.argument("belly", BlockStateArgument.block(with))
+                        .then(Commands.argument("head", BlockStateArgument.block(with)).executes(LifeCommands::give)))),
+                Commands.literal(PAGE).executes(c -> {
                     PageMessage.open(c.getSource().getPlayerOrException());
                     return 1;
-                }))
-                .then(Commands.literal("sleep").executes(c -> {
+                }),
+                Commands.literal("sleep").executes(c -> {
                     List<Makeshift> all = near(c);
                     all.forEach(m -> {
                         Living.of(m).awakeUntil = 0;
                         Living.of(m).told = true;
                     });
                     return all.size();
-                }))
-                .then(Commands.literal("wake").executes(c -> {
+                }),
+                Commands.literal("wake").executes(c -> {
                     List<Makeshift> all = near(c);
                     all.forEach(m -> {
                         Living.of(m).told = false;
                         if (m.act() == LifeActs.SLEEP) Living.rouse(m);
                     });
                     return all.size();
-                }))
-                .then(Commands.literal("pocket").executes(c -> {
+                }),
+                Commands.literal("pocket").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     var mine = near(c).stream().filter(m -> p.getUUID().equals(m.owner)).min(Comparator.comparingDouble(m -> m.distanceTo(p)));
                     mine.ifPresent(m -> Hands.goesIn(m, p));
                     return mine.isPresent() ? 1 : 0;
-                }))));
+                }))) root.addChild(each.build());
+        event.getDispatcher().register(Commands.literal("darktorch").then(root));
     }
 
     private static List<Makeshift> near(CommandContext<CommandSourceStack> c) {
@@ -72,8 +94,8 @@ final class LifeCommands {
     private static int wild(CommandContext<CommandSourceStack> c, Country k) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Country here = k != null ? k : Country.at(p.level(), p.blockPosition());
-        Record was = Arrivals.from(p, here);
-        if (was != null && was.owner == null) {
+        for (Record was : List.copyOf(Records.book(p.level().getServer()).everybody())) {
+            if (was.owner != null || was.from != here.ordinal() || !p.getUUID().equals(was.meant)) continue;
             Makeshift body = Bodies.body(was.id);
             if (body != null) body.discard();
             Records.forget(p.level().getServer(), was);

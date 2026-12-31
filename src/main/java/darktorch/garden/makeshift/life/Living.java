@@ -29,15 +29,22 @@ public final class Living {
     private static final double LIFTED = 3, WOKEN = 3, LEFT = 6;
     /** How far its owner goes to have been away, and how near they come to be home again. */
     private static final double AWAY = 32, HOME = 12;
+    /** Degrees a tick it turns to somebody. */
+    private static final float TURNS = 15;
     /** How many of one owner's are up at once. */
     static final int UP = 12;
+    /** However busy it is, it is on its way into its new owner's pack once they have been gone this many ticks, and once they have been gone this many more even with its head off. */
+    private static final int LEFT_BUSY = 160, LEFT_HEADLESS = 200;
 
     /** The act it is seeing through, until when, for whom, and what comes of it. */
     private int scene = Acts.NONE;
     private long until;
     private @Nullable UUID with;
     private @Nullable Runnable then;
-    private boolean asking, ownerWasAway;
+    private boolean asking;
+    boolean ownerWasAway;
+    /** Ticks its new owner has been walking off without it. */
+    private int left;
     boolean leaving;
     /** Told to sleep by an operator. */
     boolean told;
@@ -72,6 +79,11 @@ public final class Living {
         m.act(act);
     }
 
+    /** Woken by a hand not long ago. */
+    boolean fresh(Makeshift m) {
+        return m.level().getGameTime() < awakeUntil;
+    }
+
     static void rouse(Makeshift m) {
         of(m).awakeUntil = m.level().getGameTime() + STAYS_UP;
         scene(m, LifeActs.ROUSE, LifeActs.ROUSE_TICKS, null, null);
@@ -90,8 +102,8 @@ public final class Living {
         return Math.round(towards(from, to) / 90) * 90f;
     }
 
-    private static void turn(Makeshift m, Vec3 to) {
-        float yaw = Mth.approachDegrees(m.getYRot(), towards(m.position(), to), 15);
+    static void turn(Makeshift m, Vec3 to, float most) {
+        float yaw = Mth.approachDegrees(m.getYRot(), towards(m.position(), to), most);
         m.setYRot(yaw);
         m.yBodyRot = m.yHeadRot = yaw;
     }
@@ -123,11 +135,13 @@ public final class Living {
             r.marksWorn |= 1L << m.mark().ordinal();
             r.changed();
         }
+        Settling.tick(m);
+        l.left = l.scene != LifeActs.GO_IN && GoesAlong.unsettled(m) && GoesAlong.gone(m) ? l.left + 1 : 0;
         if (l.scene != Acts.NONE) {
             m.walk().halt(m);
             // Nothing of it moves until it has popped down to its own size.
             boolean whole = l.scene == LifeActs.WAKE && l.until - now > LifeActs.WAKE_TICKS - LifeActs.POPS;
-            if (!whole && l.with != null && m.level().getPlayerByUUID(l.with) instanceof ServerPlayer p) turn(m, p.position());
+            if (!whole && l.with != null && m.level().getPlayerByUUID(l.with) instanceof ServerPlayer p) turn(m, p.position(), TURNS);
             if (now < l.until) return;
             if (m.act() == l.scene) m.act(Acts.NONE);
             Runnable then = l.then;
@@ -137,6 +151,11 @@ public final class Living {
             return;
         }
         ServerPlayer owner = owner(m);
+        // Whatever else has hold of it, a game or a friend, it isn't left behind.
+        if (l.left > LEFT_BUSY + (m.headOut() ? LEFT_HEADLESS : 0)) {
+            Hands.goesIn(m, owner);
+            return;
+        }
         boolean asks = owner != null && asks(m, owner);
         if (asks && m.act() == LifeActs.SLEEP) {
             rouse(m);
@@ -144,7 +163,7 @@ public final class Living {
         }
         if (asks) {
             m.walk().halt(m);
-            turn(m, owner.position());
+            turn(m, owner.position(), TURNS);
             if (m.act() != LifeActs.ASK) m.act(LifeActs.ASK);
         } else if (l.asking && m.act() == LifeActs.ASK) m.act(Acts.NONE);
         l.asking = asks;
@@ -238,8 +257,13 @@ public final class Living {
 
         @Override
         public boolean wants(Makeshift m) {
+            return unsettled(m) && gone(m);
+        }
+
+        /** Its owner has walked off. */
+        private static boolean gone(Makeshift m) {
             ServerPlayer p = owner(m);
-            return p != null && !p.isSpectator() && p.isAlive() && unsettled(m) && p.distanceTo(m) > LEFT;
+            return p != null && !p.isSpectator() && p.isAlive() && p.distanceTo(m) > LEFT;
         }
 
         @Override
@@ -268,28 +292,33 @@ public final class Living {
     }
 
     /** Sleeps while its owner does, while they're away, and while twelve others of theirs are up. */
-    static final class Sleeps implements Doing {
+    static final class Sleeps extends Settling {
         @Override
         public boolean wants(Makeshift m) {
-            if (m.level().getGameTime() < of(m).awakeUntil) return false;
-            if (of(m).told) return true;
+            Living l = of(m);
+            boolean fresh = l.fresh(m);
+            if (l.told && !fresh) return true;
             if (m.record == null) return false;
             Record r = Records.of(m);
             UUID whose = r.owner != null ? r.owner : r.meant;
             if (whose == null) return false;
-            if (!(m.level().getPlayerByUUID(whose) instanceof ServerPlayer p) || !Bodies.near(p, r)) return true;
-            return p.isSleeping() || r.owner != null && tooMany(r);
+            if (!(m.level().getPlayerByUUID(whose) instanceof ServerPlayer p) || !Bodies.near(p, r)) return !fresh;
+            return !fresh && p.isSleeping() || r.owner != null && tooMany(m, p);
         }
 
-        private static boolean tooMany(Record r) {
+        /** Whether twelve others who would be up here go before it. */
+        private static boolean tooMany(Makeshift m, ServerPlayer p) {
             int before = 0;
-            for (Makeshift o : Bodies.all()) if (r.owner.equals(o.owner) && o.record.compareTo(r.id) < 0) before++;
+            for (Makeshift o : Bodies.all()) if (o != m && m.owner.equals(o.owner) && !of(o).told && Bodies.near(p, Records.of(o)) && before(o, m)) before++;
             return before >= UP;
         }
 
-        @Override
-        public void start(Makeshift m) {
-            m.walk().halt(m);
+        /** Those that can't lie down go first, then whoever was woken last, so that a hand on a sleeper always gets it up and another lies down for it. */
+        private static boolean before(Makeshift a, Makeshift b) {
+            boolean lies = Unmade.size(a) == 3;
+            if (lies != (Unmade.size(b) == 3)) return !lies;
+            long now = a.level().getGameTime(), up = Math.max(now, of(a).awakeUntil), other = Math.max(now, of(b).awakeUntil);
+            return up != other ? up > other : a.record.compareTo(b.record) < 0;
         }
 
         @Override
@@ -300,11 +329,6 @@ public final class Living {
         @Override
         public void stop(Makeshift m) {
             if (m.act() == LifeActs.SLEEP) scene(m, LifeActs.ROUSE, LifeActs.ROUSE_TICKS, null, null);
-        }
-
-        @Override
-        public int act() {
-            return LifeActs.SLEEP;
         }
     }
 
@@ -405,7 +429,7 @@ public final class Living {
     }
 
     /** A minute's sleep, for no reason. */
-    static final class Naps implements Doing {
+    static final class Naps extends Settling {
         private static final int LONG = 1200, SELDOM = 90;
         private static final double BESIDE = 2;
 
@@ -415,8 +439,7 @@ public final class Living {
         }
 
         @Override
-        public void start(Makeshift m) {
-            m.walk().halt(m);
+        void lies(Makeshift m) {
             for (Makeshift o : ((ServerLevel) m.level()).getEntitiesOfClass(Makeshift.class, m.getBoundingBox().inflate(BESIDE), o -> o != m && o.act() == LifeActs.SLEEP)) Records.shared(m, o);
         }
 
@@ -430,11 +453,6 @@ public final class Living {
             if (m.act() != LifeActs.SLEEP) return;
             scene(m, LifeActs.ROUSE, LifeActs.ROUSE_TICKS, null, null);
             of(m).awakeUntil = m.level().getGameTime() + STAYS_UP;
-        }
-
-        @Override
-        public int act() {
-            return LifeActs.SLEEP;
         }
     }
 }
