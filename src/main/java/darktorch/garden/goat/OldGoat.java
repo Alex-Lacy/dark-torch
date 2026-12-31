@@ -141,7 +141,7 @@ final class OldGoat {
             fold.views.beaten(p, g.floor);
             fold.views.bounds(g);
             kid.flourishes(f);
-            kid.play(Kid.Act.PROUD);
+            kid.play(Kid.Act.LEAVE);
             return;
         }
         g.post = null;
@@ -151,7 +151,7 @@ final class OldGoat {
         fold.setDirty();
         fold.views.bounds(g);
         kid.flourishes(f);
-        kid.play(Kid.Act.PROUD);
+        kid.play(Kid.Act.LEAVE);
     }
 
     /** The post has gone, and there's nothing here for it. The same route is still to be beaten. */

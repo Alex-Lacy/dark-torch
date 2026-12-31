@@ -82,7 +82,7 @@ final class GoatGamesTests {
             add(e, "a_notch_needs_a_clean_run", 40, GoatGamesTests::notch);
             add(e, "a_first_lick_keeps_the_kid", LICKED + 80, GoatGamesTests::keeps);
             add(e, "a_mistake_and_a_broken_perch", 900, GoatGamesTests::mistakes);
-            add(e, "an_old_goat_comes_and_is_beaten", 500, GoatGamesTests::old);
+            add(e, "an_old_goat_comes_and_is_beaten", 600, GoatGamesTests::old);
             add(e, "each_floor_has_an_old_goat", 400, GoatGamesTests::elder);
             add(e, "tricks_land_where_hops_do", 900, GoatGamesTests::tricks);
             add(e, "a_laden_goat_has_carried_every_floor", 20, GoatGamesTests::laden);
@@ -827,7 +827,7 @@ final class GoatGamesTests {
             s.check(old.post == null && g.best == 0 && OldGoat.length(old, 0) == OldGoat.FIRST + OldGoat.MORE, "beaten, it goes, and the next is two longer");
             s.check(!OldGoat.again(old, OldGoat.FIRST) && OldGoat.again(old, OldGoat.FIRST + 1), "matching the route it was beaten on isn't enough to bring it back");
         });
-        helper.runAfterDelay(460, () -> {
+        helper.runAfterDelay(560, () -> {
             s.check(s.fold().views.kid(old.id) == null, "it should have gone");
             s.done();
         });
