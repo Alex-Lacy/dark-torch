@@ -32,5 +32,6 @@
  "message.darktorch.garden_yard.day_mirror_won": "You beat yourselves.",
  "message.darktorch.garden_yard.day_all_lost": "They won the day. Use the pennant to have them back.",
  "message.darktorch.garden_yard.day_locked": "Nobody changes until the Field Day's over.",
- "command.darktorch.garden_yard.no_day": "There's no Field Day at that point now."
+ "command.darktorch.garden_yard.no_day": "There's no Field Day at that point now.",
+ "block.darktorch.garden_yard_mud_pie": "Mud Pie"
 }

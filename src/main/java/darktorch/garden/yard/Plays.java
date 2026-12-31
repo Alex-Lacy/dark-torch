@@ -34,13 +34,16 @@ final class Plays {
     /** Riding on a friend's back: an act of its own, since the movement's there already. */
     static final int RIDE = Acts.OTHERS;
 
-    private static final int WAVES = 24, PICKS = 16, SINKS = 40, WET = 4;
-    /** Blocks for a gift past the third, how far a hat glides, a boat sails and a snail races, and how near friends have to be. */
-    private static final double MORE = 0.25, HAT = 2, SAILS = 4, RACES = 2, FRIENDS = 12;
+    private static final int WAVES = 24, PICKS = 16, WET = 4;
+    /** Blocks: how far a hat glides, a boat sails and a snail races, how near friends have to be, and how much further the next goes for a slide a rain hat has wetted. */
+    static final double HAT = 2, SAILS = 4, RACES = 2, FRIENDS = 12, SLICK = 1;
 
     /** Slides that have had a bucket tipped down them, and how many goes that's good for. */
     private static final Map<Object, Integer> WETTED = new HashMap<>();
     /** The last mark each landed on with each part, and how far she could reach then. */
+    /** Slides a rain hat has been down, and how much further whoever's next will go. */
+    private static final Map<Object, Double> LIFTED = new HashMap<>();
+
     private record Mark(Vec3 at, int gifts, Scratch line) {}
 
     private static final Map<String, Mark> MARKS = new HashMap<>();
@@ -49,12 +52,13 @@ final class Plays {
 
     static void clear() {
         WETTED.clear();
+        LIFTED.clear();
         MARKS.clear();
         ASKED.clear();
         Things.clear();
     }
 
-    private static void add(String name, @Nullable Part suits, int weight, Activities.Activity what) {
+    static void add(String name, @Nullable Part suits, int weight, Activities.Activity what) {
         // Out of her block, and with the part it takes.
         Activities.Activity a = (c, level) -> {
             List<Step> steps = !c.freed() || suits != null && !c.wears(suits) ? null : what.choose(c, level);
@@ -63,10 +67,7 @@ final class Plays {
             steps = new ArrayList<>(steps);
             steps.add(now(() -> {
                 if (suits == null) c.did(name);
-                else {
-                    c.learns(name);
-                    Teach.seen(level, c, name, c.position(), LOOKS.getOrDefault(name, Acts.CHEER));
-                }
+                else shown(level, c, name);
             }));
             return steps;
         };
@@ -74,8 +75,14 @@ final class Plays {
         Activities.add(a, weight, suits);
     }
 
+    /** She has done something it takes knowing how to do. Whoever saw has seen it once more. */
+    static void shown(ServerLevel level, YardChild c, String name) {
+        c.learns(name);
+        Teach.seen(level, c, name, c.position(), LOOKS.getOrDefault(name, Acts.CHEER));
+    }
+
     /** What somebody trying it for the first time is seen doing, before she falls over. */
-    private static final Map<String, Integer> LOOKS = Map.of("tickle", Acts.TICKLE, "glide", Acts.FEEL, "tip", Acts.REACH, "sail", Acts.REACH, "chase", Acts.PEEK, "bloom", Acts.SIT, "dark", Acts.PEEK, "race", Acts.AIM);
+    static final Map<String, Integer> LOOKS = new HashMap<>(Map.of("tickle", Acts.TICKLE, "glide", Acts.FEEL, "tip", Acts.REACH, "sail", Acts.REACH, "chase", Acts.PEEK, "bloom", Acts.SIT, "dark", Acts.PEEK, "race", Acts.AIM));
 
     /** Sets her on scratching a picture of something that's wanted. False if she can't. */
     static boolean draws(YardChild c, ServerLevel level, Scratch.Of of) {
@@ -97,19 +104,22 @@ final class Plays {
         add("glide", Part.LEAF_HAT, 5, Plays::glide);
         add("tip", Part.BUCKET, 5, Plays::tips);
         add("sail", Part.BOAT, 5, Plays::sails);
-        add("ring", Part.BELL, 4, Plays::rings);
+        add("ring", Part.BELL, 4, (c, level) -> about(level, Moves.home(c), 2 * FRIENDS, c).isEmpty() ? null : rings(c, level));
         add("chase", Part.MASK, 5, Plays::chases);
         add("bloom", Part.POT, 5, Plays::blooms);
         add("dark", Part.SCARF, 5, Plays::dark);
         add("race", Part.SNAIL, 5, Plays::races);
+        add("gate", null, 1, Plays::gate);
+        Floors.register();
+        CampGames.register();
         add("cannonball", null, 4, (c, level) -> c.leaning() == -3 ? pond(c, level, true) : null);
         add("fence_walk", null, 3, (c, level) -> c.leaning() == 3 ? fenceWalk(c, level) : null);
         add("long_glide", null, 3, (c, level) -> c.leaning() == 3 ? slides(c, level, 2 * Hops.REACH) : null);
         add("piggyback", null, 2, (c, level) -> c.leaning() == 0 ? piggyback(c, level) : null);
         // Built nearly that way, she tries it all the same, and it goes wrong.
-        add("tries_fence_walk", null, 1, (c, level) -> c.leaning() == 1 || c.leaning() == 2 ? fenceFall(c, level) : null);
-        add("tries_cannonball", null, 1, (c, level) -> c.leaning() == -1 || c.leaning() == -2 ? plop(c, level) : null);
-        add("tries_piggyback", null, 1, (c, level) -> Math.abs(c.leaning()) == 1 ? dropsHer(c, level) : null);
+        add("tries_fence_walk", null, 1, (c, level) -> c.leaning() != 3 ? fenceFall(c, level) : null);
+        add("tries_cannonball", null, 1, (c, level) -> c.leaning() != -3 ? plop(c, level) : null);
+        add("tries_piggyback", null, 1, (c, level) -> c.leaning() != 0 ? dropsHer(c, level) : null);
         // Last for each part, so that she only asks for something when nothing she has suits it.
         for (Part p : Part.values()) Activities.add((c, level) -> c.wears(p) ? asks(c, level, p) : null, 1, p);
         Activities.add((c, level) -> asks(c, level, null), 1);
@@ -121,11 +131,7 @@ final class Plays {
         return Things.round(level, c);
     }
 
-    private static double more(YardChild c, Part part) {
-        return MORE * Mth.clamp(c.gifts(part) - Part.LARGEST, 0, Part.MOST - Part.LARGEST);
-    }
-
-    private static List<YardChild> friends(YardChild c, ServerLevel level, double within) {
+    static List<YardChild> friends(YardChild c, ServerLevel level, double within) {
         return level.getEntitiesOfClass(YardChild.class, c.getBoundingBox().inflate(within, 5, within), o -> o != c && o.free() && o.distanceTo(c) <= within).stream()
                 .sorted(Comparator.comparingDouble(o -> o.distanceToSqr(c))).toList();
     }
@@ -134,46 +140,53 @@ final class Plays {
         return level.getEntitiesOfClass(YardChild.class, new net.minecraft.world.phys.AABB(at, at).inflate(within, 3, within), o -> o != but && o.awake() && o.position().distanceTo(at) <= within);
     }
 
-    private static <T> @Nullable T nearest(YardChild c, List<T> of, Function<T, Vec3> where) {
-        return of.stream().min(Comparator.comparingDouble(t -> where.apply(t).distanceToSqr(c.position()))).orElse(null);
+    static <T> @Nullable T nearest(YardChild c, List<T> of, Function<T, Vec3> where) {
+        return of.stream().min(Comparator.comparingDouble(t -> where.apply(t).distanceToSqr(Calls.wanted == null ? c.position() : Calls.wanted))).orElse(null);
     }
 
-    private static @Nullable Vec3 nearest(YardChild c, List<Vec3> of) {
+    static @Nullable Vec3 nearest(YardChild c, List<Vec3> of) {
         return nearest(c, of, v -> v);
     }
 
-    private static void splash(ServerLevel level, Vec3 at, int much) {
+    static void splash(ServerLevel level, Vec3 at, int much) {
         level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 1, at.z, 20 * much, 0.3 * much, 0.1, 0.3 * much, 0.2);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.NEUTRAL, 0.2f + 0.1f * much, 1.4f - 0.2f * much);
     }
 
-    private static Step now(Runnable what) {
+    static Step now(Runnable what) {
         return Steps.then(what);
-    }
-
-    /** She can't get up ladders with both hands full. */
-    private static boolean handsFull(YardChild c) {
-        return c.wears(Part.HOOP) || c.wears(Part.BOAT);
     }
 
     // ---- The pond ----
 
     /** Off the bank and in, and out again. The heaviest child goes in like a stone and has everybody over. */
     static @Nullable List<Step> pond(YardChild c, ServerLevel level, boolean cannon) {
+        return pond(c, level, cannon, false);
+    }
+
+    static @Nullable List<Step> pond(YardChild c, ServerLevel level, boolean cannon, boolean high) {
         Things.Pond p = nearest(c, things(c, level).ponds(), Things.Pond::shallows);
         Vec3 bank = p == null ? null : nearest(c, p.bank());
         if (bank == null) return null;
         Vec3 floor = p.floor(bank), way = floor.subtract(bank).multiply(1, 0, 1);
         // A little further in, if there's more of it.
         Vec3 in = p.holds(floor.add(way)) ? floor.add(way) : floor;
+        List<Step> steps = new ArrayList<>(List.of(Steps.goTo(bank), Steps.doing(Acts.LOOK, 14, in)));
+        steps.addAll(into(c, level, p, in, cannon, cannon || high ? 1.3 : 0.6, cannon || high ? 14 : 9));
+        return steps;
+    }
+
+    /** From wherever she is, and so far up over the straight way there. */
+    static List<Step> into(YardChild c, ServerLevel level, Things.Pond p, Vec3 in, boolean cannon, double rise, int ticks) {
+        Vec3 bank = nearest(c, p.bank());
         double floats = c.leaning() > 0 ? 0.5 : c.leaning() < 0 ? 0 : 0.2;
         Vec3 wet = in.add(0, floats, 0);
-        List<Step> steps = new ArrayList<>(List.of(Steps.goTo(bank), Steps.doing(Acts.LOOK, 14, wet)));
-        steps.add(Moves.flies(x -> Moves.arc(x.position(), wet, cannon ? 1.3 : 0.6, cannon ? 14 : 9), cannon ? Acts.SIT : Acts.GLAD));
+        List<Step> steps = new ArrayList<>();
+        steps.add(Moves.flies(x -> Moves.arc(x.position(), wet, rise, ticks), cannon ? Acts.SIT : Acts.GLAD));
         steps.add(now(() -> {
             splash(level, wet, cannon ? 4 : 2);
             for (YardChild o : about(level, wet, cannon ? 4 : 2.5, c)) {
-                if (cannon) o.startsSoon(List.of(Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null)));
+                if (cannon) o.startsSoon(List.of(Moves.falls(null)));
                 else if (o.free()) o.starts(List.of(Steps.doing(Acts.LAUGH, 24, wet)), null);
             }
         }));
@@ -187,14 +200,15 @@ final class Plays {
             if (walk.size() > 1) steps.add(Moves.flies(Moves.along(0.09, walk), Acts.HOP, 11));
         }
         // With a bucket or horns on her head she's a while getting out.
-        if (c.wears(Part.BUCKET) || c.wears(Part.HORNS)) steps.add(Moves.stays(Acts.IDLE, SINKS, bank));
+        if (Costs.sinks(c) > 0) steps.add(Moves.stays(Acts.IDLE, Costs.sinks(c), bank));
+        steps.add(now(() -> Costs.soaks(c)));
         steps.add(Moves.flies(x -> out(level, x, p), Acts.HOP));
         steps.add(Steps.doing(Acts.SHAKE, 16, null));
         return steps;
     }
 
     /** As far toward somewhere as it's all water. */
-    private static List<Vec3> straight(Things.Pond p, Vec3 from, Vec3 to) {
+    static List<Vec3> straight(Things.Pond p, Vec3 from, Vec3 to) {
         Vec3 way = to.subtract(from).multiply(1, 0, 1);
         double far = way.length(), d = 0;
         if (far < 0.5) return List.of(from);
@@ -202,6 +216,16 @@ final class Plays {
         // Room for the width of her too.
         while (d + 0.1 <= far && p.holds(from.add(way.scale(d + 0.4))) && p.holds(from.add(way.scale(d + 0.1)).add(-way.z * 0.25, 0, way.x * 0.25)) && p.holds(from.add(way.scale(d + 0.1)).add(way.z * 0.25, 0, -way.x * 0.25))) d += 0.1;
         return d < 0.3 ? List.of(from) : List.of(from, from.add(way.scale(d)));
+    }
+
+    /** Up to a gate and through it. */
+    private static @Nullable List<Step> gate(YardChild c, ServerLevel level) {
+        Gate g = nearest(c, things(c, level).gates(), Gate::middle);
+        if (g == null || HoopGame.at(level, g) != null) return null;
+        Vec3 way = g.through().scale(g.side(c.position()));
+        Vec3 here = Hops.nearest(level, g.middle().add(way), 0, v -> true), mid = Hops.nearest(level, g.middle(), 0, v -> true), there = Hops.nearest(level, g.middle().subtract(way), 0, v -> true);
+        if (here == null || mid == null || there == null) return null;
+        return List.of(Steps.goTo(here), Steps.hopTo(mid), Steps.hopTo(there), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
     }
 
     /** To the nearest bank there's a way out onto. */
@@ -227,12 +251,12 @@ final class Plays {
         return List.of(Steps.goTo(by), Steps.doing(Acts.PEEK, 80, Vec3.atBottomCenterOf(h.foot())), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
     }
 
-    private static Step up(Things.Climb k) {
+    static Step up(Things.Climb k) {
         return Moves.flies(Moves.along(0.12, k.way()), Acts.HOP, 9);
     }
 
     static @Nullable List<Step> climb(YardChild c, ServerLevel level) {
-        Things.Climb k = handsFull(c) ? null : nearest(c, things(c, level).climbs(), Things.Climb::foot);
+        Things.Climb k = !Costs.climbs(c) ? null : nearest(c, things(c, level).climbs(), Things.Climb::foot);
         if (k == null) return null;
         return List.of(Steps.goTo(k.foot()), up(k), Steps.doing(Acts.WAVE, WAVES, null),
                 k.landing() != null ? Steps.hopTo(k.landing()) : Moves.flies(Moves.along(0.12, k.way().reversed()), Acts.HOP, 9), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
@@ -253,11 +277,13 @@ final class Plays {
     }
 
     /** Everybody who isn't busy comes to see what it is. The shy ones hide first. */
-    private static void gathers(ServerLevel level, YardChild c, double within) {
+    static void gathers(ServerLevel level, YardChild c, double within) {
         for (YardChild o : friends(c, level, within)) {
             List<Step> comes = new ArrayList<>();
             // Not all in the one tick, so that no more than may be about at once set off.
             comes.add(Steps.doing(Acts.LOOK, 4, c.position()));
+            // It's louder than a shy one likes.
+            if (o.temperament() == Temperament.SHY && c.cost(Part.Cost.SHY) > 0) comes.add(Steps.doing(Acts.PEEK, (int) (20 * c.cost(Part.Cost.SHY)), c.position()));
             comes.addAll(Joins.first(o, level, c.position()));
             comes.add(Moves.beside(x -> c.position(), 1.2, 3.2));
             comes.add(Steps.doing(Acts.CHEER, 16, c.position()));
@@ -293,7 +319,7 @@ final class Plays {
 
     // ---- Slides ----
 
-    private static Object key(ServerLevel level, Playthings.Slide s) {
+    static Object key(ServerLevel level, Playthings.Slide s) {
         return List.of(level.dimension(), s.head(), s.down());
     }
 
@@ -301,18 +327,29 @@ final class Plays {
         return WETTED.getOrDefault(key(level, s), 0) > 0;
     }
 
-    /** How far past the foot she's built to fly. */
-    static double built(YardChild c) {
-        return c.leaning() <= 0 ? 0 : c.leaning() == 3 ? 2 : c.leaning() * 0.5;
+    /** Whoever comes down after a rain hat goes further, once. */
+    static double lifted(ServerLevel level, Playthings.Slide s) {
+        Double more = LIFTED.remove(key(level, s));
+        return more == null ? 0 : more;
     }
 
-    private static @Nullable List<Step> slides(YardChild c, ServerLevel level, double past) {
+    static void lifts(ServerLevel level, Playthings.Slide s, double more) {
+        LIFTED.put(key(level, s), more);
+    }
+
+    /** How far past the foot she's built to fly. */
+    static double built(YardChild c) {
+        int lean = Costs.build(c);
+        return lean <= 0 ? 0 : lean == 3 ? 2 : lean * 0.5;
+    }
+
+    static @Nullable List<Step> slides(YardChild c, ServerLevel level, double past) {
         Playthings.Slide s = nearest(c, things(c, level).first().slides(), Playthings.Slide::base);
         return s == null ? null : slides(c, level, s, past, null);
     }
 
     /** Up it, down it and off the end of it, as far past the foot as is asked for or there's room. */
-    static List<Step> slides(YardChild c, ServerLevel level, Playthings.Slide s, double past, @Nullable Runnable atTheTop) {
+    static List<Step> slides(YardChild c, ServerLevel level, Playthings.Slide s, double goes, @Nullable Runnable atTheTop) {
         Vec3 way = new Vec3(s.down().getStepX(), 0, s.down().getStepZ());
         List<Step> steps = new ArrayList<>();
         steps.add(Steps.goTo(s.base()));
@@ -328,6 +365,7 @@ final class Plays {
             if (arc == null) return null;
             Vec3[] all = arc.at();
             int last = all.length - 1;
+            double past = goes + Costs.flies(c, level, s) - c.cost(Part.Cost.FLIES);
             if (past > 0) for (int i = 0; i < all.length; i++) if (all[i].y > s.foot().y + 0.45) last = i;
             if (past > 0) lands[0] = Moves.lands(level, x, all[last], way, s.foot(), 0.25, past);
             if (lands[0] == null) last = all.length - 1;
@@ -358,7 +396,7 @@ final class Plays {
      * She has come down further than she used to, for what she's been given. From the fourth gift on she goes and scratches the mark she last
      * landed on, and then does the thing, and lands past it.
      */
-    private static List<Step> marked(YardChild c, ServerLevel level, Part part, List<Step> steps, Supplier<@Nullable Vec3> landed) {
+    static List<Step> marked(YardChild c, ServerLevel level, Part part, List<Step> steps, Supplier<@Nullable Vec3> landed) {
         String key = Tricks.id(c) + " " + part;
         List<Step> all = new ArrayList<>();
         Mark old = MARKS.get(key);
@@ -411,7 +449,7 @@ final class Plays {
         }
         YardChild on = sits;
         Playthings.Perch p = perch;
-        double reach = 1.6 + more(c, Part.FEATHER);
+        double reach = 1.6 + c.reach(Part.FEATHER);
         List<Step> steps = new ArrayList<>();
         steps.add(Moves.beside(x -> p.top(), 0.9, reach));
         steps.add(Steps.until(Acts.LOOK, () -> on.isRemoved() || on.position().distanceTo(p.top()) < 0.1 && !on.airborne(), 200));
@@ -425,17 +463,19 @@ final class Plays {
             on.then(new Moves.Flight(x -> off.at(), Acts.TUMBLE, 0, c.position()));
             on.then(Moves.stays(Acts.LAUGH, 24, null));
         }));
-        steps.add(Steps.doing(Acts.LAUGH, 40, p.top()));
+        // She laughs as well, for longer the better she is at it.
+        steps.add(Steps.doing(Acts.LAUGH, (int) (20 * c.cost(Part.Cost.LAUGHS)), p.top()));
+        steps.add(now(() -> c.met(on)));
         return steps;
     }
 
     /** Holding on to the brim, off the end of a slide or off the top of a climb. */
     private static @Nullable List<Step> glide(YardChild c, ServerLevel level) {
-        double far = HAT + built(c) + more(c, Part.LEAF_HAT);
+        double far = HAT + built(c) + c.reach(Part.LEAF_HAT);
         Vec3[] at = {null};
         List<Step> steps = slides(c, level, far);
         Things.Climb k = nearest(c, things(c, level).climbs(), Things.Climb::foot);
-        if (k != null && !handsFull(c) && (steps == null || c.getRandom().nextInt(3) == 0)) {
+        if (k != null && Costs.climbs(c) && (steps == null || c.getRandom().nextInt(3) == 0)) {
             Vec3 off = null, foot = new Vec3(k.top().x, k.foot().y, k.top().z);
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 Vec3 v = Moves.lands(level, c, k.top(), new Vec3(d.getStepX(), 0, d.getStepZ()), foot, 1, 2 + far);
@@ -461,7 +501,7 @@ final class Plays {
         if (bank == null || s == null) return null;
         List<Step> steps = new ArrayList<>(List.of(Steps.goTo(bank), Steps.doing(Acts.REACH, 16, p.floor(bank)), now(() -> splash(level, p.floor(bank), 1))));
         steps.addAll(slides(c, level, s, 0, () -> {
-            WETTED.put(key(level, s), WET + (int) Math.round(more(c, Part.BUCKET) * 2));
+            WETTED.put(key(level, s), WET + (int) Math.round(c.reach(Part.BUCKET) * 2));
             for (Vec3 v : s.steps()) level.sendParticles(ParticleTypes.SPLASH, v.x, v.y + 0.2, v.z, 14, 0.3, 0.1, 0.3, 0.1);
             c.playSound(SoundEvents.BUCKET_EMPTY, 0.5f, 1.2f);
         }));
@@ -479,7 +519,7 @@ final class Plays {
         List<Vec3> best = List.of(from);
         for (BlockPos w : p.water()) {
             Vec3 to = Vec3.atBottomCenterOf(w).multiply(1, 0, 1).add(0, top, 0);
-            if (to.distanceTo(from) > SAILS + more(c, Part.BOAT)) continue;
+            if (to.distanceTo(from) > SAILS + c.reach(Part.BOAT)) continue;
             List<Vec3> way = straight(p, from, to);
             if (way.getLast().distanceTo(from) > best.getLast().distanceTo(from)) best = way;
         }
@@ -503,7 +543,7 @@ final class Plays {
     }
 
     /** Whatever happens to these, she has her own thing back after: anything that isn't there any more is looked for each second. */
-    private static List<Step> whole(YardChild c, Part.Place place, Part part, int size, Runnable tidies, List<Step> steps) {
+    static List<Step> whole(YardChild c, Part.Place place, Part part, int size, Runnable tidies, List<Step> steps) {
         LENT.add(new Lent(c, place, part, size, tidies));
         return steps;
     }
@@ -529,7 +569,7 @@ final class Plays {
     private static List<Step> rings(YardChild c, ServerLevel level) {
         return List.of(Steps.doing(Acts.CHEER, 16, null), now(() -> {
             level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.2f);
-            gathers(level, c, 6 + more(c, Part.BELL));
+            gathers(level, c, 6 + c.reach(Part.BELL));
         }), Steps.doing(Acts.CHEER, 40, null), Steps.doing(Acts.CLAP, 20, null));
     }
 
@@ -544,7 +584,7 @@ final class Plays {
             c.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.4f, 0.7f);
             if (runs != null) {
                 runs.starts(List.of(Steps.doing(Acts.WOBBLE, 12, c.position()), new Runs(c, 4)), null);
-                c.next(List.of(Steps.doing(Acts.CHEER, 12, runs.position()), new Chases(runs, 4 + (int) (more(c, Part.MASK) / MORE / 2))));
+                c.next(List.of(Steps.doing(Acts.CHEER, 12, runs.position()), new Chases(runs, 4 + (int) (2 * c.reach(Part.MASK)))));
             }
             return Step.How.DONE;
         });
@@ -571,7 +611,7 @@ final class Plays {
     }
 
     /** And away from somebody. */
-    private record Runs(YardChild from, int hops) implements Step {
+    record Runs(YardChild from, int hops) implements Step {
         @Override
         public How tick(YardChild c, ServerLevel level) {
             if (from.isRemoved() || hops == 0) return How.DONE;
@@ -595,7 +635,7 @@ final class Plays {
         Toy[] flower = {null};
         return List.of(Steps.goTo(by), Steps.doing(Acts.SIT, 40, null), now(() -> {
             flower[0] = Toy.flower(level, c, f.kind(), 1.25);
-            for (YardChild o : friends(c, level, 4 + more(c, Part.POT)))
+            for (YardChild o : friends(c, level, 4 + c.reach(Part.POT)))
                 o.starts(List.of(Moves.beside(x -> c.position(), 1.1, 2.6), Steps.doing(Acts.LOOK, YardChild.LOOKS, c.position()), Steps.doing(Acts.CLAP, 20, c.position())), null);
         }), Steps.doing(Acts.SIT, 140, null), now(() -> {
             if (flower[0] != null) flower[0].discard();
@@ -609,9 +649,27 @@ final class Plays {
 
     static @Nullable List<Step> dark(YardChild c, ServerLevel level, boolean night) {
         Things t = things(c, level);
+        if (!night) return hide(c, level);
+        // From behind something, and on out of the light.
+        for (Things.Hide h : t.hides().stream().sorted(Comparator.comparingDouble(h -> h.one().distanceToSqr(c.position()))).toList()) {
+            double far = 4 + c.reach(Part.SCARF);
+            Vec3 at = null;
+            for (int i = 0; i < 16; i++) {
+                Vec3 v = Hops.nearest(level, h.one().add(Vec3.directionFromRotation(0, i * 45).scale(i < 8 ? far - 0.5 : far / 2)), 1, x -> Moves.inYard(c, x) && x.distanceTo(h.one()) <= far && HideSeek.unlit(level, x) && !Moves.taken(level, x, c));
+                if (v != null && Moves.reaches(level, c, v) && (at == null || v.distanceTo(h.one()) > at.distanceTo(h.one()) + 0.1)) at = v;
+            }
+            if (at == null || !Moves.reaches(level, c, h.one())) continue;
+            Vec3 out = at;
+            for (YardChild o : friends(c, level, FRIENDS)) {
+                // As far as the light goes, and no further.
+                o.starts(List.of(Moves.beside(x -> h.one(), 0, 2.5), Steps.doing(Acts.PEEK, 160, out), Steps.doing(Acts.WAVE, WAVES, out)), null);
+                break;
+            }
+            return List.of(Steps.goTo(h.one()), Steps.doing(Acts.PEEK, 30, out), Steps.goTo(out), Steps.doing(Acts.CHEER, 32, null), Moves.beside(x -> out, 0.6, 2), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.doing(Acts.SIT, 60, null), Steps.goTo(h.one()));
+        }
         Vec3 torch = nearest(c, t.torches());
-        if (torch == null || !night) return hide(c, level);
-        Vec3 in = Hops.nearest(level, torch.add(c.getRandom().nextInt(3) - 1, 0, c.getRandom().nextInt(3) - 1), 3, v -> Moves.inYard(c, v) && v.distanceTo(torch) < 4 + more(c, Part.SCARF));
+        if (torch == null) return null;
+        Vec3 in = Hops.nearest(level, torch.add(c.getRandom().nextInt(3) - 1, 0, c.getRandom().nextInt(3) - 1), 3, v -> Moves.inYard(c, v) && v.distanceTo(torch) < 4 + c.reach(Part.SCARF));
         if (in == null) return null;
         for (YardChild o : friends(c, level, FRIENDS)) {
             o.starts(List.of(Moves.beside(x -> torch, 6, 8), Steps.doing(Acts.PEEK, 120, torch), Steps.doing(Acts.WAVE, WAVES, torch)), null);
@@ -626,7 +684,7 @@ final class Plays {
         if (s == null) return null;
         Vec3 way = s.middle().subtract(s.edge()).multiply(1, 0, 1).normalize();
         Vec3 from = s.edge().add(way.scale(0.7)), to = null;
-        for (double d = RACES + more(c, Part.SNAIL); d >= 0.5 && to == null; d -= 0.25) {
+        for (double d = RACES + c.reach(Part.SNAIL); d >= 0.5 && to == null; d -= 0.25) {
             Vec3 v = from.add(way.scale(d));
             if (Hops.stands(level, v) && Hops.inTheWay(level, Hops.box(v).minmax(Hops.box(from)), null) == null) to = v;
         }
@@ -650,7 +708,7 @@ final class Plays {
     // ---- Only for how she's built ----
 
     /** Along the tops of the posts, a little hop from each to the next. */
-    private static @Nullable List<Step> fenceWalk(YardChild c, ServerLevel level) {
+    static @Nullable List<Step> fenceWalk(YardChild c, ServerLevel level) {
         Things.Fence f = nearest(c, things(c, level).fences(), Things.Fence::up);
         if (f == null) return null;
         List<Step> steps = new ArrayList<>(List.of(Steps.goTo(f.up()), Steps.doing(Acts.AIM, 24, f.down())));
@@ -689,13 +747,13 @@ final class Plays {
         YardChild o = friends(c, level, FRIENDS).stream().findFirst().orElse(null);
         if (o == null) return null;
         return List.of(now(() -> o.startsSoon(List.of(Steps.doing(Acts.HOLD, 100, c.position())))), Moves.beside(x -> o.position(), 0.8, 1.6), Steps.doing(Acts.SIT, 16, null), Steps.doing(Acts.WOBBLE, 20, null),
-                Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null), now(() -> {
+                Moves.falls(null), now(() -> {
                     if (!o.isRemoved()) o.startsSoon(List.of(Steps.doing(Acts.LAUGH, 24, c.position())));
                 }), Steps.doing(Acts.LAUGH, 24, null));
     }
 
     /** Up on her back and round the yard, and if they're both that way built, the other way about after. */
-    private static @Nullable List<Step> piggyback(YardChild c, ServerLevel level) {
+    static @Nullable List<Step> piggyback(YardChild c, ServerLevel level) {
         for (YardChild o : friends(c, level, FRIENDS)) {
             if (!o.freed()) continue;
             List<Step> steps = new ArrayList<>(carries(c, o));
@@ -784,18 +842,23 @@ final class Plays {
     static Scratch.@Nullable Of wants(YardChild c, ServerLevel level, @Nullable Part part) {
         Things t = things(c, level);
         Scratch.Of of = null;
+        // A tree or a bank's a hiding place too, so those don't count as something built.
         if (part == null) {
-            if (t.first().slides().isEmpty() && t.first().perches().isEmpty() && t.gates().isEmpty() && t.ponds().isEmpty() && t.hides().isEmpty() && t.climbs().isEmpty() && t.bells().isEmpty() && t.flowers().isEmpty()) of = Scratch.Of.STEPS;
+            if (t.first().slides().isEmpty() && t.first().perches().isEmpty() && t.gates().isEmpty() && t.ponds().isEmpty() && t.climbs().isEmpty() && t.bells().isEmpty() && t.flowers().isEmpty()) of = Scratch.Of.STEPS;
         } else switch (part) {
-            case HOOP -> of = t.gates().isEmpty() ? Scratch.Of.POSTS : null;
-            case BOAT -> of = t.ponds().isEmpty() ? Scratch.Of.WATER : null;
+            case HOOP, TONGS -> of = t.gates().isEmpty() ? Scratch.Of.POSTS : null;
+            case BOAT, SKIPPING_STONE, FROG -> of = t.ponds().isEmpty() ? Scratch.Of.WATER : null;
             case BUCKET -> of = t.ponds().isEmpty() ? Scratch.Of.WATER : t.first().slides().isEmpty() ? Scratch.Of.STEPS : null;
             case LEAF_HAT -> of = t.first().slides().isEmpty() && t.climbs().isEmpty() ? Scratch.Of.STEPS : null;
-            // Nearly anything in the yard is a perch, her own plinth first, but her horns and feather are for one of those.
-            case HORNS, FEATHER -> of = t.first().perches().isEmpty() ? Scratch.Of.PERCH : null;
-            case SNAIL -> of = t.sands().isEmpty() ? Scratch.Of.SAND : null;
-            case MASK, SCARF -> of = t.hides().isEmpty() ? Scratch.Of.COLUMN : null;
-            case POT -> of = t.flowers().isEmpty() ? Scratch.Of.FLOWERS : null;
+            case STAR_WREATH, RAIN_HAT, PAPER_HAT, MOON_BALL -> of = t.first().slides().isEmpty() ? Scratch.Of.STEPS : null;
+            // Nearly anything in the yard is a perch, her own plinth first, but these are for one of those.
+            case HORNS, FEATHER, RAVEN, GILT_CIRCLET, SHELL_HAT -> of = t.first().perches().isEmpty() ? Scratch.Of.PERCH : null;
+            case SNAIL, BROKEN_TOY, HAND_MIRROR, SKIPPING_VINE, CLOD -> of = t.sands().isEmpty() ? Scratch.Of.SAND : null;
+            case MASK, SCARF, ASH_CAP, GLIMMER_BEETLE, SMALL_SERPENT, MINERS_CANDLE -> of = t.hides().isEmpty() ? Scratch.Of.COLUMN : null;
+            case POT, GREY_APPLE, BEE -> of = t.flowers().isEmpty() ? Scratch.Of.FLOWERS : null;
+            case PAPER_BIRD -> of = t.climbs().isEmpty() ? Scratch.Of.LADDER : null;
+            // Nobody to ring it for.
+            case BELL -> of = about(level, Moves.home(c), 2 * FRIENDS, c).isEmpty() ? Scratch.Of.CHILDREN : null;
             default -> {}
         }
         return of != null && of.drawn ? of : null;
@@ -806,7 +869,7 @@ final class Plays {
         return s == null || s.isRemoved() || s.fading() ? null : s;
     }
 
-    private static @Nullable List<Step> asks(YardChild c, ServerLevel level, @Nullable Part part) {
+    static @Nullable List<Step> asks(YardChild c, ServerLevel level, @Nullable Part part) {
         Scratch.Of of = wants(c, level, part);
         Scratch before = asked(c);
         if (of == null || before != null && before.of() == of) return null;

@@ -48,6 +48,11 @@ final class YardFieldTests {
         add(event, "day_every_event_can_be_done", 6000, YardFieldTests::every);
         add(event, "day_mirror_copies_the_last_winners", 1200, YardFieldTests::mirror);
         add(event, "day_scores_as_written", 100, YardFieldTests::scores);
+        add(event, "day_each_school_can_be_beaten", 100, YardFieldTests::beaten);
+        add(event, "day_schools_wear_their_own", 3000, YardFieldTests::dressed);
+        add(event, "day_summit_makes_friends_who_drop_in", 9000, YardFieldTests::summit);
+        add(event, "best_rally_is_round_her_plinth", 200, YardFieldTests::bands);
+        add(event, "kind_fetches_the_hoop", 1200, YardFieldTests::fetches);
         add(event, "guest_is_copied_and_sends_them_off", 1200, YardFieldTests::guest);
         add(event, "a_part_trick_is_learned_by_watching", 600, YardFieldTests::teaches);
         add(event, "each_joins_in_her_own_way", 600, YardFieldTests::joins);
@@ -387,6 +392,137 @@ final class YardFieldTests {
         helper.succeed();
     }
 
+    private static FieldDays.Kid kid(int lean, Map<Part, Integer> on, School knows) {
+        return new FieldDays.Kid(lean, List.copyOf(on.keySet()), on, knows == null ? Set.of() : Set.of(knows.trick()), Temperament.KIND, "", 0);
+    }
+
+    /** By whoever the spec says beats them, and not by anybody plain. */
+    private static void beaten(GameTestHelper helper, BlockPos at) {
+        Map<School, FieldDays.Kid> by = Map.of(School.HILL, kid(2, Map.of(Part.LEAF_HAT, 1), null), School.POND, kid(-3, Map.of(Part.BUCKET, 1), null), School.NIGHT, kid(0, Map.of(Part.SCARF, 3), School.NIGHT),
+                School.RAIN, kid(3, Map.of(Part.FROG, 3, Part.LEAF_HAT, 3), null), School.FORGE, kid(-3, Map.of(Part.SHELL_HAT, 3, Part.RAVEN, 3), School.FORGE), School.PAPER, kid(3, Map.of(Part.PAPER_BIRD, 12, Part.LEAF_HAT, 3), School.PAPER),
+                School.OLD, kid(0, Map.of(Part.SCARF, 12, Part.SMALL_SERPENT, 12), null));
+        for (School s : School.values()) {
+            int does = FieldDay.score(s.best, by.get(s), s.suits, s.trick()), plain = FieldDay.score(s.best, kid(0, Map.of(), null), s.suits, s.trick());
+            check(helper, does > s.score, s + " should be beaten by that, not " + does + " to " + s.score);
+            check(helper, plain <= s.score, s + " shouldn't be beaten by just anybody: " + plain);
+        }
+        helper.succeed();
+    }
+
+    private static void dressed(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        for (int x = 0; x < 6; x++) for (int z = 0; z < 3; z++) {
+            set(helper.getLevel(), at, x + 3, -1, z - 12, Blocks.STONE);
+            set(helper.getLevel(), at, x + 3, 0, z - 12, Blocks.WATER);
+        }
+        Things.clear();
+        List<School> left = new ArrayList<>(List.of(School.values()));
+        Runnable[] next = {null};
+        next[0] = () -> {
+            if (left.isEmpty()) {
+                y.ends(helper);
+                return;
+            }
+            School s = left.removeFirst();
+            FieldDay d = FieldDay.begins(y.p, y.pennant, s, false);
+            check(helper, d != null, s + " should come");
+            for (int i = 0; i < 3; i++) {
+                YardChild c = d.visitors.get(i);
+                check(helper, c.wears(s.wears.get(i % s.wears.size())) && c.leaning() == s.lean, "in what they wear at " + s);
+            }
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES && helper.getLevel().getEntitiesOfClass(Scratch.class, new net.minecraft.world.phys.AABB(at).inflate(20)).stream().anyMatch(x -> x.of() == s.picture), () -> {
+                d.off();
+                after(helper, 60, next[0]);
+            });
+        };
+        after(helper, 5, next[0]);
+    }
+
+    /** The last of the seven, for a team that's fit for it, and then who comes to play. */
+    private static void summit(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Yards y = yard(helper, at, 0);
+        FieldDays all = FieldDays.of(level.getServer());
+        all.set(y.p.getUUID(), new FieldDays.Sheet(6, true, List.of(), 0));
+        for (Life l : y.all) {
+            l.gifts.clear();
+            l.on.clear();
+            for (Part p : List.of(Part.SCARF, Part.SMALL_SERPENT)) {
+                l.gifts.put(p, 12);
+                l.on.put(p.place, p);
+            }
+        }
+        check(helper, !OldFriends.comes(y.p), "they aren't friends yet");
+        after(helper, 5, () -> day(helper, y, null, 10, d -> {
+            check(helper, d.school == School.OLD && d.results.getFirst().won() && d.results.getLast().won(), "theirs and the hoop should be won: " + told(d));
+            check(helper, d.won() && all.sheet(y.p.getUUID()).won() == 7 && y.pennant.won() == 7, "and seven pennants on the pole");
+            then(helper, () -> y.day() == null, () -> {
+                check(helper, all.sheet(y.p.getUUID()).mirrored(), "after them there's only yourselves");
+                check(helper, OldFriends.comes(y.p), "and they drop in");
+                List<YardChild> here = List.copyOf(OldFriends.here(y.p.getUUID()));
+                check(helper, !here.isEmpty() && here.stream().allMatch(c -> FieldDay.stone(c).equals("old") && Tricks.passing(c)), "worn smooth");
+                // By night they go home by themselves, and only then.
+                then(helper, () -> here.getFirst().isRemoved() ? !Arrival.day(level) : here.getFirst().playing() == null, () -> {
+                    OldFriends.leave(y.p.getUUID());
+                    then(helper, () -> here.stream().allMatch(YardChild::isRemoved), () -> y.ends(helper));
+                });
+            });
+        }));
+    }
+
+    private static void bands(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Yards y = yard(helper, at, 0);
+        Life l = y.all.getFirst();
+        Tricks.of(level.getServer()).rallied(l.id, 5);
+        then(helper, () -> Bands.rings(l.id) == 5, () -> {
+            Vec3 home = l.home.at();
+            long there = level.getEntitiesOfClass(GateRing.class, new net.minecraft.world.phys.AABB(home, home).inflate(1)).size();
+            check(helper, there == 5, "round her plinth, not " + there);
+            check(helper, Bands.rings(y.all.get(1).id) == 0, "and nobody else's");
+            Tricks.of(level.getServer()).rallied(l.id, 7);
+            then(helper, () -> Bands.rings(l.id) == 7, () -> y.ends(helper));
+        });
+    }
+
+    private static void fetches(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Gate gate = gate(level, at);
+        YardChild c = child(level, on(at, 3, 0, 3), Temperament.BOLD);
+        c.wear(Part.Place.HANDS, Part.HOOP, 1);
+        ServerPlayer p = player(helper, on(at, 0.5, 0, 7));
+        after(helper, 5, () -> {
+            HoopGame g = HoopGame.start(level, c, gate, p);
+            check(helper, g != null, "it should start");
+            YardChild kind = child(level, on(at, 1, 0, -6), Temperament.KIND);
+            // Hers goes wide, and yours goes a good way past the gate, to where the kind one is.
+            g.sure = false;
+            then(helper, () -> g.phase() == HoopGame.Phase.YOURS, () -> {
+                p.snapTo(g.hoop().getX(), g.hoop().getY(), g.hoop().getZ() + 1, 180, 0);
+                kind.starts(List.of(Steps.doing(Acts.SIT, 20, null)), null);
+                p.attack(g.hoop());
+            });
+            // She'd only fetch it if she's nearer and has nothing else on, so she isn't to wander off meanwhile.
+            Vec3 stays = kind.position();
+            each(helper, () -> {
+                if (g.phase() != HoopGame.Phase.YOURS_ROLLS || kind.playing() != YardChild.Play.WANDER && kind.position().distanceTo(stays) < 0.5) return;
+                kind.starts(List.of(Steps.doing(Acts.SIT, 1, null)), null);
+                kind.snapTo(stays.x, stays.y, stays.z);
+            });
+            kind.wear(Part.Place.HANDS, Part.FEATHER, 2);
+            boolean[] had = {false};
+            each(helper, () -> had[0] |= kind.wears(Part.HOOP));
+            then(helper, () -> had[0], () -> then(helper, () -> c.wears(Part.HOOP), () -> after(helper, 3, () -> {
+                check(helper, kind.wears(Part.FEATHER) && kind.size(Part.Place.HANDS) == 2 && kind.distanceTo(c) < 3, "she should have brought it, and have her own back");
+                g.finish();
+                c.discard();
+                kind.discard();
+                gone(p);
+                helper.succeed();
+            })));
+        });
+    }
+
     private static FieldDays.Kid kid(int lean, @Nullable Part p, int gifts) {
         return new FieldDays.Kid(lean, p == null ? List.of() : List.of(p), p == null ? Map.of() : Map.of(p, gifts), Set.of(), Temperament.KIND, "", 0);
     }
@@ -490,7 +626,7 @@ final class YardFieldTests {
             each(helper, () -> {
                 long air = all.stream().filter(YardChild::airborne).count(), sits = all.stream().filter(Caps::sits).count();
                 all.stream().filter(YardChild::airborne).forEach(moved::add);
-                check(helper, air <= Caps.MOVING, air + " are in the air at once");
+                check(helper, air <= Caps.MOVING, air + " are in the air at once: " + all.stream().filter(YardChild::airborne).map(c -> c.playing() + (Statues.in(c) ? " statues" : "") + (HoopGame.of(c) != null ? " hoop" : "") + (HideSeek.of(c) != null ? " seek" : "") + " doing " + c.act() + " for " + Caps.since(c)).toList());
                 if (many > Caps.AWAKE) check(helper, helper.getTick() < 12 || sits >= many - Caps.AWAKE, "only " + sits + " are sitting out");
                 sat[0] = Math.max(sat[0], (int) sits);
             });

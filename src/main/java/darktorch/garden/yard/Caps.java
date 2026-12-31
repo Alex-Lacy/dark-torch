@@ -22,15 +22,20 @@ final class Caps {
     private static final Map<YardChild, Long> BUSY = new WeakHashMap<>();
     private static final Map<YardChild, Watch> WATCHING = new WeakHashMap<>();
 
+    /** For how long she's been at whatever it is. For tests. */
+    static long since(YardChild c) {
+        return c.level().getGameTime() - BUSY.getOrDefault(c, c.level().getGameTime());
+    }
+
     static void clear() {
         BUSY.clear();
         WATCHING.clear();
     }
 
-    /** Whether she's been sat down to watch. */
+    /** Whether she's been sat down to watch, and is at it still: somebody else's game may have had her up out of it since. */
     static boolean sits(YardChild c) {
         Watch w = WATCHING.get(c);
-        return w != null && !w.over && c.playing() == YardChild.Play.GAME;
+        return w != null && !w.over && c.playing() == YardChild.Play.GAME && c.level().getGameTime() - w.last <= 1;
     }
 
     /** Those who are in something with a player, which sees to its own numbers. */
@@ -82,7 +87,7 @@ final class Caps {
                 continue;
             }
             if (!busy && room) continue;
-            Watch w = new Watch(seen);
+            Watch w = new Watch(seen, now);
             WATCHING.put(c, w);
             c.starts(List.of(w), null);
         }
@@ -91,10 +96,12 @@ final class Caps {
     private static final class Watch implements Step {
         private @Nullable YardChild who;
         private int t;
+        private long last;
         private boolean room = true, over;
 
-        Watch(@Nullable YardChild who) {
+        Watch(@Nullable YardChild who, long now) {
             this.who = who;
+            last = now;
         }
 
         void over(boolean room, @Nullable YardChild who) {
@@ -104,6 +111,7 @@ final class Caps {
 
         @Override
         public How tick(YardChild c, ServerLevel level) {
+            last = level.getGameTime();
             if (t++ == 0) c.does(Acts.SIT);
             if (who != null && !who.isRemoved()) c.faces(who.position(), 8);
             if (t < SITS || !room) return How.GOING;

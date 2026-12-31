@@ -42,10 +42,12 @@ public final class FieldDay {
         }
     }
 
-    /** The parts that do well in each, and those whose cost gets in the way of it. */
-    private static final Map<Kind, List<Part>> SUITS = Map.of(Kind.SLIDE, List.of(Part.LEAF_HAT, Part.BUCKET), Kind.PERCH, List.of(Part.HORNS, Part.FEATHER), Kind.POND, List.of(Part.BOAT, Part.BUCKET), Kind.SAND, List.of(Part.SNAIL),
-            Kind.HIDE, List.of(Part.SCARF, Part.MASK), Kind.CLIMB, List.of(Part.LEAF_HAT), Kind.BELL, List.of(Part.BELL), Kind.FLOWERS, List.of(Part.POT)),
-            COSTS = Map.of(Kind.PERCH, List.of(Part.LEAF_HAT), Kind.POND, List.of(Part.HORNS), Kind.CLIMB, List.of(Part.HOOP, Part.BOAT), Kind.HIDE, List.of(Part.FEATHER, Part.BELL), Kind.BELL, List.of(Part.POT, Part.SNAIL));
+    /** The parts that do well in each, and what a part costs that gets in the way of it. */
+    private static final Map<Kind, List<Part>> SUITS = Map.of(Kind.SLIDE, List.of(Part.LEAF_HAT, Part.BUCKET, Part.STAR_WREATH, Part.RAIN_HAT, Part.PAPER_HAT, Part.MOON_BALL), Kind.PERCH, List.of(Part.HORNS, Part.FEATHER, Part.RAVEN, Part.GILT_CIRCLET, Part.SHELL_HAT),
+            Kind.POND, List.of(Part.BOAT, Part.BUCKET, Part.SKIPPING_STONE, Part.FROG), Kind.SAND, List.of(Part.SNAIL, Part.BROKEN_TOY, Part.HAND_MIRROR, Part.SKIPPING_VINE, Part.CLOD),
+            Kind.HIDE, List.of(Part.SCARF, Part.MASK, Part.ASH_CAP, Part.GLIMMER_BEETLE, Part.SMALL_SERPENT, Part.MINERS_CANDLE), Kind.CLIMB, List.of(Part.LEAF_HAT, Part.PAPER_BIRD), Kind.BELL, List.of(Part.BELL), Kind.FLOWERS, List.of(Part.POT, Part.GREY_APPLE, Part.BEE));
+    private static final Map<Kind, List<Part.Cost>> COSTS = Map.of(Kind.SLIDE, List.of(Part.Cost.FLIES), Kind.PERCH, List.of(Part.Cost.HOLD), Kind.POND, List.of(Part.Cost.SINKS), Kind.CLIMB, List.of(Part.Cost.HANDS_FULL), Kind.THROW, List.of(Part.Cost.HANDS_FULL),
+            Kind.OVER, List.of(Part.Cost.SHORT, Part.Cost.HANDS_FULL), Kind.HIDE, List.of(Part.Cost.FOUND, Part.Cost.LAUGHS, Part.Cost.SHY), Kind.BELL, List.of(Part.Cost.LATE), Kind.FLOWERS, List.of(Part.Cost.SHY_OFF));
 
     static final int TEAM = 3, KINDS = 2;
     /** Ticks: for the ground to be cleared, for them to hop in, for anybody's turn, for the rings to be shown, for a look at how it went, and to hop off home. */
@@ -177,6 +179,8 @@ public final class FieldDay {
         }
         List<YardChild> all = theirs(level, p.getUUID());
         if (all.size() < TEAM) {
+            // More of them, please.
+            all.stream().filter(c -> Plays.asked(c) == null).findFirst().ifPresent(c -> Plays.draws(c, level, Scratch.Of.CHILDREN));
             Gifts.says(p, "pennant_three");
             return null;
         }
@@ -197,15 +201,8 @@ public final class FieldDay {
             Gifts.says(p, "pennant_mirror");
             return null;
         }
-        Vec3 near = pennant.position(), edge = null;
         // From the edge of it, where nobody's looking if there's anywhere like that.
-        for (int i = 0; i < 32 && edge == null; i++) {
-            Vec3 way = Vec3.directionFromRotation(0, i * 45 + (i >= 16 ? 22 : 0)).scale(i % 16 >= 8 ? 10 : 14);
-            Vec3 v = Hops.nearest(level, yard.at().add(way), 2, x -> true);
-            if (v == null || i < 16 && Arrival.seen(level, v)) continue;
-            Vec3 there = Hops.nearest(level, near, 3, x -> x.distanceTo(near) > 1);
-            if (there != null && Hops.route(level, v, there, yard.at(), List.of()) != null) edge = v;
-        }
+        Vec3 edge = OldFriends.edge(level, yard.at(), pennant.position());
         if (edge == null) {
             Gifts.says(p, "pennant_room");
             return null;
@@ -277,7 +274,7 @@ public final class FieldDay {
         for (Part p : k.on()) {
             int gifts = k.gifts().getOrDefault(p, 1), size = Math.clamp(gifts, 1, Part.LARGEST), better = Math.clamp(gifts - Part.LARGEST, 0, Part.MOST - Part.LARGEST);
             if ((suits != null ? suits : SUITS.getOrDefault(kind, List.of())).contains(p)) s += 4 + size - 1 + better / 2;
-            else if (COSTS.getOrDefault(kind, List.of()).contains(p)) s -= better > 0 ? 6 : 3;
+            else if (COSTS.getOrDefault(kind, List.of()).contains(p.cost)) s -= better > 0 ? 6 : 3;
         }
         if (trick != null && k.tricks().contains(trick)) s += 2;
         return s;
@@ -351,7 +348,10 @@ public final class FieldDay {
             case POND, OVER -> Scratch.Of.WATER;
             case BELL -> Scratch.Of.BELL;
             case SAND -> Scratch.Of.SAND;
-            case PERCH, HIDE -> Scratch.Of.PERCH;
+            case PERCH -> Scratch.Of.PERCH;
+            case HIDE -> Scratch.Of.COLUMN;
+            case CLIMB, THROW -> Scratch.Of.LADDER;
+            case FLOWERS -> Scratch.Of.FLOWERS;
             default -> Scratch.Of.STEPS;
         };
         c.starts(List.of(Moves.beside(x -> on, 0.8, 1.8), Steps.then(() -> drawn = Scratch.put(level, c, of, on, c.getYRot(), () -> phase == Phase.OVER, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, on), Steps.doing(Acts.TEACH, 30, on)), null);
@@ -532,7 +532,7 @@ public final class FieldDay {
             // Said now, whatever becomes of the showing of it.
             Tricks.learnt(level, learns, school.trick());
             on.startsSoon(List.of(Moves.beside(x -> learns.position(), 0.9, 2.5), Steps.doing(Acts.TEACH, 30, learns.position()), Steps.doing(Acts.CHEER, 16, learns.position()), Steps.then(() ->
-                    learns.startsSoon(List.of(Steps.doing(Acts.AIM, 20, on.position()), Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position()), Steps.then(() -> showsDone = true))))));
+                    learns.startsSoon(List.of(Steps.doing(Acts.AIM, 20, on.position()), Moves.falls(null), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position()), Steps.then(() -> showsDone = true))))));
             says("day_shown");
         }
         if (showsDone || partSince > TURN / 2) next();
@@ -546,9 +546,13 @@ public final class FieldDay {
     private void performs(YardChild c, Event e, Runnable done, int tried) {
         List<Step> steps = new ArrayList<>(tried > 0 ? List.of() : Joins.first(c, level, e.by.getFirst()));
         Things t = Things.look(level, yard.at());
-        List<Step> how = switch (e.kind) {
-            case SLIDE, THROW -> t.first().slides().isEmpty() ? null : Plays.slides(c, level, t.first().slides().getFirst(), Plays.built(c), null);
-            case POND, OVER -> t.ponds().isEmpty() ? null : Plays.pond(c, level, c.leaning() == -3);
+        // With what she has on, if it's for that. After one try that came to nothing she keeps to what anybody can do.
+        List<Step> how = tried > 0 ? null : worn(c, e.kind);
+        if (how == null) how = switch (e.kind) {
+            case THROW -> Floors.birds(c, level, 5 + 0.5 * c.leaning(), null);
+            case SLIDE -> t.first().slides().isEmpty() ? null : Plays.slides(c, level, t.first().slides().getFirst(), Plays.built(c), null);
+            case OVER -> Floors.leaps(c, level, 4, null);
+            case POND -> t.ponds().isEmpty() ? null : Plays.pond(c, level, c.leaning() == -3);
             case PERCH -> up(c, perches(level, t));
             case HIDE -> Plays.hide(c, level);
             case CLIMB -> Plays.climb(c, level);
@@ -580,6 +584,18 @@ public final class FieldDay {
         })) c.startsSoon(steps);
     }
 
+    private @Nullable List<Step> worn(YardChild c, Kind kind) {
+        for (Part.Place at : Part.Place.values()) {
+            Part p = c.worn(at);
+            // Hers is good off a climb as well, and that isn't what they're here to see.
+            if (p == Part.LEAF_HAT && kind == Kind.SLIDE) return Plays.slides(c, level, Plays.HAT + Plays.built(c) + c.reach(p));
+            Activities.Activity does = p == null || !(kind == Kind.OVER ? List.of(Part.FROG) : kind == Kind.THROW ? List.of(Part.PAPER_BIRD) : SUITS.getOrDefault(kind, List.of())).contains(p) ? null : Plays.ALL.get(Floors.TRICKS.get(p));
+            List<Step> steps = does == null ? null : does.choose(c, level);
+            if (steps != null) return steps;
+        }
+        return null;
+    }
+
     /** To somewhere round the pennant, out of the way of whoever's next. */
     private Step back() {
         return (x, l) -> {
@@ -592,7 +608,7 @@ public final class FieldDay {
     private @Nullable List<Step> up(YardChild c, List<Playthings.Perch> all) {
         // The lowest, which is the least trouble to get to, unless somebody's there.
         for (Playthings.Perch p : all.stream().sorted(Comparator.comparingDouble(p -> p.top().y)).toList()) for (Vec3 side : p.beside())
-            if (!Moves.taken(level, p.top(), c) && !Moves.taken(level, side, c) && Hops.route(level, c.position(), side, Moves.home(c), List.of()) != null) return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.doing(Acts.LOOK, YardChild.LOOKS, null), Steps.hopTo(side));
+            if (!Moves.taken(level, p.top(), c) && !Moves.taken(level, side, c) && Hops.route(level, c.position(), side, Moves.home(c), List.of()) != null) return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Poses.KING, 80, null), Steps.hopTo(side));
         return null;
     }
 
@@ -604,8 +620,7 @@ public final class FieldDay {
             waits(theirs(level, owner));
             if (partSince == 1) {
                 if (!gate.stands(level)) Gate.round(level, yard.at(), Playthings.REACH - 2).stream().findFirst().ifPresent(g -> gate = g);
-                HoopGame was = HoopGame.at(level, gate);
-                if (was != null) was.finish();
+                HoopGame.clears(level, gate);
             }
             if (partSince <= 5 * rally() && partSince % 5 == 0) {
                 shown.add(GateRing.put(level, gate, shown.size()));
@@ -635,8 +650,7 @@ public final class FieldDay {
         ServerPlayer p = you();
         if (p == null) return;
         // Some of the children have got to it first.
-        HoopGame other = HoopGame.at(level, gate);
-        if (other != null) other.finish();
+        HoopGame.clears(level, gate);
         on.wear(Part.Place.HANDS, Part.HOOP, 1);
         hoop = HoopGame.start(level, on, gate, p);
         if (hoop == null && partSince > TURN) rallied(best);
@@ -646,6 +660,7 @@ public final class FieldDay {
     void rallied(int rings) {
         if (phase != Phase.PLAYS || order.get(turn).kind != Kind.HOOP || part >= 2) return;
         if (hoop != null) hoop.finish();
+        HoopGame.clears(level, gate);
         hoop = null;
         shown.forEach(GateRing::discard);
         shown.clear();
@@ -684,7 +699,10 @@ public final class FieldDay {
         if (phase == Phase.OVER) return;
         phase = Phase.OVER;
         ALL.remove(this);
-        if (hoop != null) hoop.finish();
+        if (hoop != null) {
+            hoop.finish();
+            HoopGame.clears(level, gate);
+        }
         shown.forEach(GateRing::discard);
         if (drawn != null) drawn.fades();
         for (YardChild c : visitors) if (!c.isRemoved()) {

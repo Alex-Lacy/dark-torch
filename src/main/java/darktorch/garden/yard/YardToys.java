@@ -17,6 +17,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +33,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -64,7 +68,12 @@ public final class YardToys {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
     public static final DeferredItem<Pennant.Plain> PENNANT_ITEM = ITEMS.registerItem("garden_yard_pennant", Pennant.Plain::new, p -> p.stacksTo(16));
 
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
+    /** Only ever made by a child with a clod: there's no item of it. */
+    public static final DeferredBlock<MudPie> MUD_PIE = BLOCKS.registerBlock("garden_yard_mud_pie", MudPie::new, p -> p.mapColor(MapColor.TERRACOTTA_CYAN).strength(0.3f).sound(SoundType.MUD).noLootTable().pushReaction(PushReaction.POPPED));
+
     public YardToys(IEventBus modBus) {
+        BLOCKS.register(modBus);
         ITEMS.register(modBus);
         FieldDay.ATTACHMENTS.register(modBus);
         TYPES.register(modBus);
@@ -80,8 +89,11 @@ public final class YardToys {
             if (!(e.getLevel() instanceof ServerLevel level)) return;
             HoopGame.tick(level);
             Statues.tick(level);
+            HideSeek.tick(level);
             FieldDay.tick(level);
             if (level == level.getServer().overworld()) Plays.tick();
+            if (level.getGameTime() % 40 == 0) Bands.tick(level);
+            if (level.getGameTime() % OldFriends.EVERY == 0) OldFriends.tick(level);
         });
         // Before any of them stirs, whatever she's been set on since.
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre e) -> {
@@ -89,21 +101,35 @@ public final class YardToys {
             java.util.List<? extends YardChild> all = level.getEntities(Yard.CHILD.get(), c -> c.isAlive() && c.awake());
             if (all.isEmpty()) return;
             Caps.tick(level, java.util.List.copyOf(all));
-            if (level.getGameTime() % 10 == 0) Joins.tick(level, java.util.List.copyOf(all));
+            Calls.owls(level, java.util.List.copyOf(all));
+            if (level.getGameTime() % 10 == 0) {
+                Joins.tick(level, java.util.List.copyOf(all));
+                Floors.tick(level, java.util.List.copyOf(all));
+            }
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Statues.crouches(p);
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            Statues.crouches(p);
+            Calls.falls(p);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> HoopGame.stop());
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             HoopGame.clear();
             Statues.clear();
             Plays.clear();
+            HideSeek.clear();
+            Floors.clear();
+            Bands.clear();
+            OldFriends.clear();
+            Calls.clear();
+            Costs.clear();
             FieldDay.clear();
             Guest.clear();
             Caps.clear();
         });
         NeoForge.EVENT_BUS.addListener(YardToys::taps);
+        // After slides and perches have been asked for.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Calls::used);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, YardToys::dresses);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, YardToys::gives);
         NeoForge.EVENT_BUS.addListener((LivingEvent.LivingJumpEvent e) -> {
