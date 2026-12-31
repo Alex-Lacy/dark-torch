@@ -233,7 +233,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         }
 
         /** Heaviest first: how many units across her chest is, how deep she is, how far her neck shows and how tall she is, against how she was drawn. */
-        private static final float[] ACROSS = {9, 8, 7, 6, 5.35f, 4.7f, 4}, DEEP = {1.45f, 1.3f, 1.15f, 1, 0.95f, 0.9f, 0.85f}, NECK = {0, 0, 0, 0.4f, 1.3f, 2.2f, 3}, TALL = {0.85f, 0.9f, 0.95f, 1, 1.03f, 1.06f, 1.09f};
+        private static final float[] ACROSS = {11, 9.2f, 7.5f, 6, 5.3f, 4.6f, 3.8f}, DEEP = {1.45f, 1.3f, 1.15f, 1, 0.95f, 0.9f, 0.85f}, NECK = {0, 0, 0, 0.4f, 1.3f, 2.2f, 3}, TALL = {0.85f, 0.9f, 0.95f, 1, 1.03f, 1.06f, 1.09f};
         /** What her chest and hips were drawn as. */
         private static final float CHEST = 5, HIPS = 6;
 
@@ -251,6 +251,10 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             }
             armLeft.x += (across - 1) * CHEST / 2;
             armRight.x -= (across - 1) * CHEST / 2;
+            // Held out round a broad chest, and in by a narrow one, or they'd hide which it is.
+            float out = leans < 0 ? leans * 0.1f : leans * 0.05f;
+            armLeft.zRot += out;
+            armRight.zRot -= out;
             legLeft.x += 1.5f * (leg - 1);
             legRight.x -= 1.5f * (leg - 1);
             head.y -= NECK[i];

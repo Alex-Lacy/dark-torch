@@ -36,6 +36,11 @@ public record Playthings(List<Slide> slides, List<Perch> perches) {
 
         /** Down it from the top, touching each step's edge and never inside one. Null if something's in the way. */
         Hops.@Nullable Arc path(Level level, boolean first) {
+            return path(level, first, false);
+        }
+
+        /** heavy: whoever goes down it is, so she only gets faster, and at the foot she stops dead. */
+        Hops.@Nullable Arc path(Level level, boolean first, boolean heavy) {
             Vec3 head = head(), end = first ? rest : foot, way = new Vec3(down.getStepX(), 0, down.getStepZ());
             double length = end.subtract(head).horizontalDistance();
             int n = (int) Math.round(length / FINE);
@@ -54,10 +59,10 @@ public record Playthings(List<Slide> slides, List<Perch> perches) {
             // Along the line itself, so that it's as quick down the steep of it as along the flat.
             double[] far = new double[n + 1];
             for (int i = 1; i <= n; i++) far[i] = far[i - 1] + Math.hypot(FINE, y[i] - y[i - 1]);
-            int ticks = TICKS + A_STEP * steps.size();
+            int ticks = (TICKS + A_STEP * steps.size()) * (heavy ? 3 : 5) / 5;
             Vec3[] at = new Vec3[ticks + 1];
             for (int t = 0, i = 0; t <= ticks; t++) {
-                double k = Math.pow(t / (double) ticks, 1.25), want = far[n] * k * k * (3 - 2 * k);
+                double k = Math.pow(t / (double) ticks, 1.25), want = far[n] * k * k * (heavy ? 1 : 3 - 2 * k);
                 while (i < n - 1 && far[i + 1] < want) i++;
                 double f = Mth.clamp((want - far[i]) / (far[i + 1] - far[i]), 0, 1), s = (i + f) * FINE;
                 at[t] = new Vec3(head.x + way.x * s, Mth.lerp(f, y[i], y[i + 1]), head.z + way.z * s);

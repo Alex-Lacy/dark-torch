@@ -176,6 +176,10 @@ public final class YardChild extends Quiet {
         keep(l -> l.lean = leaning());
     }
 
+    private boolean heavy() {
+        return freed() && leaning() <= -2;
+    }
+
     public Temperament temperament() {
         return Temperament.values()[Mth.clamp(entityData.get(TEMPERAMENT), 0, Temperament.values().length - 1)];
     }
@@ -922,7 +926,7 @@ public final class YardChild extends Quiet {
                 if (t++ == 0) act(Acts.SIT);
                 face(way, TURNS / 2);
                 if (t <= SITS) return How.GOING;
-                path = slide.path(level, !freed());
+                path = slide.path(level, !freed(), heavy());
                 if (path == null) {
                     obstacle = BlockPos.containing(slide.head().add(way));
                     return How.REFUSED;
@@ -938,6 +942,11 @@ public final class YardChild extends Quiet {
             if (i % 5 == 1) playSound(SoundEvents.STONE_STEP, 0.25f, 0.7f);
             if (i < path.ticks()) return How.GOING;
             did("slide");
+            if (heavy()) {
+                puff(level);
+                playSound(SoundEvents.STONE_HIT, 0.7f, 0.7f);
+                steps.add(new Doing(Acts.STILL, 6, null));
+            }
             steps.add(freed() ? new Doing(Acts.GLAD, GLADDENS, null) : new Frees(slide.down()));
             return How.DONE;
         }

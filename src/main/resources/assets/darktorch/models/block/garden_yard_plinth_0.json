@@ -1,4 +1,5 @@
 {
+ "ambientocclusion": false,
  "parent": "minecraft:block/block",
  "textures": {
   "particle": "darktorch:block/garden_yard_plinth_side",
