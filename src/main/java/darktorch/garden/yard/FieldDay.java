@@ -812,6 +812,7 @@ public final class FieldDay {
         FieldDays.Kid k = c.life() == null ? null : kids.get(c.life());
         List<String> has = k == null ? List.of(e.both.one.getSerializedName(), e.both.other.getSerializedName()) : k.raised().moves();
         // After a few goes that came to nothing it's done with, however well she'd have done.
+        if (tried >= GIVES_UP) stopped++;
         List<Step> steps = tried >= GIVES_UP ? new ArrayList<>(List.of(Steps.doing(Acts.CHEER, 32, e.by.getFirst()))) : Founders.steps(c, level, e.both, friend(c), has.contains(e.both.one.getSerializedName()), has.contains(e.both.other.getSerializedName()));
         steps.addFirst(Moves.beside(x -> e.by.getFirst(), 0.6, 1.8));
         steps.add(back());

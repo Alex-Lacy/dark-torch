@@ -174,6 +174,16 @@ final class Callings {
         Vec3[] way = through(c, level);
         // With no dark to be had, she draws what makes it.
         if (way == null) return c.getRandom().nextInt(3) == 0 ? wants(c, level) : null;
+        return leads(c, friends, way);
+    }
+
+    /** These ones, whatever they're at, or null if there's no dark to be had. */
+    static @Nullable List<Step> leads(YardChild c, ServerLevel level, List<YardChild> friends) {
+        Vec3[] way = through(c, level);
+        return way == null ? null : leads(c, friends, way);
+    }
+
+    private static List<Step> leads(YardChild c, List<YardChild> friends, Vec3[] way) {
         List<Step> steps = new ArrayList<>();
         List<Vec3> trail = new ArrayList<>();
         YardChild first = friends.getFirst();
