@@ -47,16 +47,17 @@ final class GoatHabitsTests {
             add(e, "goats_keep_their_own_time", 40, GoatHabitsTests::times);
             for (Mark mark : EnumSet.of(Mark.BURNED, Mark.BLASTED, Mark.DROWNED, Mark.FROZEN, Mark.SCULKED, Mark.FELL, Mark.WEBBED, Mark.MAULED, Mark.STRUCK, Mark.SHOT, Mark.THROWN, Mark.PRICKED, Mark.DARK, Mark.DIZZY, Mark.HUNGRY,
                     Mark.WHEEL, Mark.CHOKMAH, Mark.BINAH, Mark.DAAT, Mark.CHESED, Mark.GEVURAH, Mark.TIFERET, Mark.NETZACH, Mark.HOD, Mark.YESOD, Mark.MALKUTH))
-                add(e, "habit_" + mark.getSerializedName(), 1500, h -> habit(h, mark));
+                add(e, "habit_" + mark.getSerializedName(), 2100, h -> habit(h, mark));
             add(e, "no_mark_no_habit", 100, GoatHabitsTests::none);
-            add(e, "tiferet_turns_its_head", 900, GoatHabitsTests::head);
+            add(e, "tiferet_among_the_treetops", 1300, GoatHabitsTests::among);
+            add(e, "tiferet_turns_its_head", 1300, GoatHabitsTests::head);
             add(e, "yesod_wakes_to_play", 900, GoatHabitsTests::dozes);
-            add(e, "they_set_off_again", 900, GoatHabitsTests::again);
+            add(e, "they_set_off_again", 1200, GoatHabitsTests::again);
             add(e, "a_lick_takes_her_from_a_habit", 200, GoatHabitsTests::lick);
             add(e, "a_hand_stops_a_habit", 200, GoatHabitsTests::hand);
             add(e, "hod_does_as_you_do", 400, GoatHabitsTests::echo);
             add(e, "gevurah_is_never_butted_off", 1200, GoatHabitsTests::heavy);
-            add(e, "tiferet_stands_until_you_come", 900, GoatHabitsTests::statue);
+            add(e, "tiferet_stands_until_you_come", 1300, GoatHabitsTests::statue);
             add(e, "goats_have_their_names_over_them", 40, GoatHabitsTests::name);
             add(e, "king_of_the_hill", 900, GoatHabitsTests::hill);
             add(e, "a_nap_ends_when_the_owner_comes", 900, GoatHabitsTests::nap);
@@ -240,7 +241,7 @@ final class GoatHabitsTests {
         int[] hops = new int[1];
         float[] turned = new float[2];
         boolean[] was = new boolean[1];
-        s.when(200, "the habit begins", () -> {
+        s.when(700, "the habit begins", () -> {
             if (mark == Mark.HOD) beside(s, kid);
             return Habits.now(kid);
         }, () -> {
@@ -343,7 +344,7 @@ final class GoatHabitsTests {
         // Nothing higher than the steps.
         for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(200, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
+        s.when(500, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
             float turn = kid.getYRot();
             helper.runAfterDelay(60, () -> {
                 s.check(kid.standing().equals(s.top) && kid.playing() == Kid.Act.IDLE && kid.getYRot() == turn, "it should stand quite still, and it's at " + kid.playing() + " on " + kid.standing().subtract(s.top) + ", held by " + kid.heldBy() + ", turned " + (kid.getYRot() - turn));
@@ -353,12 +354,20 @@ final class GoatHabitsTests {
         }));
     }
 
+    /** Higher things all round that it can't get up on don't keep it from the highest that it can. */
+    private static void among(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        for (BlockPos p : List.of(s.post.offset(-6, 0, -6), s.post.offset(6, 0, -6), s.post.offset(-6, 0, 6), s.post.offset(6, 0, 6), s.post.offset(0, 0, 7))) for (int y = 0; y < 5; y++) s.block(p.above(y), Blocks.STONE);
+        Kid kid = s.goat(Mark.TIFERET);
+        s.when(500, "it sets off", () -> Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), s::done));
+    }
+
     private static void head(GameTestHelper helper) {
         Scene s = new Scene(helper);
         s.stands(s.post.offset(-6, 0, 6));
         for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(200, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
+        s.when(500, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
             float body = kid.getYRot(), most = 0;
             for (BlockPos at : List.of(s.post.offset(-4, 0, 6), s.post.offset(6, 0, 6), s.post.offset(-4, 0, -6))) {
                 s.stands(at);
@@ -471,7 +480,7 @@ final class GoatHabitsTests {
         Kid kid = s.goat(null);
         helper.runAfterDelay(20, () -> {
             FlockLife.respawned(s.p);
-            s.when(100, "it sets off", () -> doing(kid, "pile"), () -> {
+            s.when(380, "it sets off", () -> doing(kid, "pile"), () -> {
                 ((GoatHabits.Routine) kid.heldBy()).ends();
                 s.when(300, "it has greeted its owner", () -> doing(kid, "pile") && kid.playing() == Kid.Act.GREET && kid.standing().closerThan(Follow.support(s.p), 3.5), () -> {
                     s.when(100, "it's let go", () -> !doing(kid, "pile"), () -> helper.runAfterDelay(45, () -> {

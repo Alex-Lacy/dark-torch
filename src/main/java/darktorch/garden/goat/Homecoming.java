@@ -28,13 +28,24 @@ final class Homecoming {
 
     /** Those who've just come back from the dead. */
     private static final Set<UUID> DIED = new HashSet<>();
+    /** Those who've gone a long way from their post, and those who are back, until when their goats say so and which of them have. */
+    private static final Set<UUID> OUT = new HashSet<>();
+    private static final Map<UUID, Back> BACK = new HashMap<>();
+    /** Ticks: how long after somebody's back a goat still greets them, if it was busy. */
+    private static final int GREETS = 200;
+
+    private record Back(int until, Set<UUID> greeted) {}
 
     static void clear() {
         DIED.clear();
+        OUT.clear();
+        BACK.clear();
     }
 
     static void left(UUID who) {
         DIED.remove(who);
+        OUT.remove(who);
+        BACK.remove(who);
     }
 
     /** They died, or went to another dimension: whichever goats have licked, that's behind them now. */
@@ -64,10 +75,34 @@ final class Homecoming {
             if (far > AWAY) Kept.licked(p, g.id, true);
             else if (away && far <= HOME) Kept.licked(p, g.id, null);
         }
+        greets(p, own);
         // Goats that are nobody's now, or never were.
         for (UUID gone : licked.keySet()) if (fold.get(gone) == null) Kept.licked(p, gone, null);
         boolean died = DIED.remove(p.getUUID());
         if (own.isEmpty() && !Kept.of(p).waiting().isEmpty()) first(p, fold, died);
+    }
+
+    /** When their owner comes home the goats at the post greet them, one after another. After a death they do more than that: {@link FlockLife}. */
+    private static void greets(ServerPlayer p, List<GoatRecord> own) {
+        GlobalPos post = own.stream().filter(g -> g.home() && g.post != null).map(g -> g.post).findFirst().orElse(null);
+        if (post == null) return;
+        double far = post.dimension() == p.level().dimension() ? Math.sqrt(Vec3.atBottomCenterOf(post.pos()).distanceToSqr(p.position())) : Double.MAX_VALUE;
+        int now = p.level().getServer().getTickCount();
+        if (far > AWAY) OUT.add(p.getUUID());
+        else if (far <= HOME && OUT.remove(p.getUUID())) BACK.put(p.getUUID(), new Back(now + GREETS, new HashSet<>()));
+        Back b = BACK.get(p.getUUID());
+        if (b == null) return;
+        if (now > b.until || b.greeted.size() >= own.size()) {
+            BACK.remove(p.getUUID());
+            return;
+        }
+        for (Kid kid : Lick.bodies(p)) {
+            if (b.greeted.contains(kid.of()) || kid.level() != p.level() || kid.busy() || kid.heldBy() != null || kid.idle.going() || !kid.onGround()) continue;
+            b.greeted.add(kid.of());
+            kid.face(p);
+            kid.play(Kid.Act.GREET);
+            return;
+        }
     }
 
     /** Where they wake up if they die: their bed, or where the world begins. */

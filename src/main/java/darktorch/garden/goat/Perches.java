@@ -65,6 +65,11 @@ final class Perches {
         return Math.clamp((int) Math.floor(most) + 1, LEAST, MOST);
     }
 
+    /** A block's gap between them, or one higher than the other. From one to the next on the flat is only a step. */
+    static boolean apart(BlockPos a, BlockPos b) {
+        return a.getY() != b.getY() || HopKind.gap(a, b) >= 1;
+    }
+
     /** Whether a player could jump from one to the other. */
     static boolean jumps(ServerLevel level, BlockPos from, BlockPos to, int reach) {
         Vec3 a = Hop.top(level, from), b = Hop.top(level, to);
@@ -107,7 +112,7 @@ final class Perches {
         Map<BlockPos, Double> all = new HashMap<>();
         for (int x = -reach - 1; x <= reach + 1; x++) for (int z = -reach - 1; z <= reach + 1; z++) for (int y = 1; y >= -FALL; y--) {
             BlockPos p = from.offset(x, y, z);
-            if (x == 0 && z == 0 || not.contains(p) || !within(p, middle, within) || HopKind.gap(from, p) < 1 && p.getY() == from.getY() || !perch(level, p, look.lead()) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
+            if (x == 0 && z == 0 || not.contains(p) || !within(p, middle, within) || !apart(from, p) || !perch(level, p, look.lead()) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
             all.put(p, Styles.likes(level, from, p, before, look) + (liked.contains(p) ? 5 : 0) + (raised(level, p) ? 20 : 0) + (HopKind.gap(from, p) < 1 ? -2 : 0) + random.nextDouble() * 2);
         }
         List<BlockPos> out = new ArrayList<>(all.keySet());
@@ -152,6 +157,26 @@ final class Perches {
             }
         }
         return null;
+    }
+
+    /** Everywhere it can get to from where it stands, the nearest first, as far as it's worth looking. */
+    static Set<BlockPos> reached(Kid kid) {
+        ServerLevel level = (ServerLevel) kid.level();
+        Set<BlockPos> out = new java.util.LinkedHashSet<>(List.of(kid.standing()));
+        java.util.Deque<BlockPos> open = new java.util.ArrayDeque<>(out);
+        for (int looks = 0; looks < LOOKS * 2 && !open.isEmpty(); looks++) {
+            BlockPos at = open.poll();
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int far = 1; far <= 3; far++) {
+                if (x == 0 && z == 0) continue;
+                for (int y = 2; y >= -3; y--) {
+                    BlockPos p = at.offset(x * far, y, z * far);
+                    if (!stands(level, p) || !hops(level, at, p) || looks == 0 && (!kid.could(p) || kid.taken(p))) continue;
+                    if (out.add(p)) open.add(p);
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     private static void steps(PriorityQueue<Way> open, Map<BlockPos, Integer> been, Way from, BlockPos to, BlockPos goal) {

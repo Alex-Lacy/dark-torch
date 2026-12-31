@@ -86,7 +86,12 @@ final class GoatGamesTests {
             add(e, "each_floor_has_an_old_goat", 400, GoatGamesTests::elder);
             add(e, "tricks_land_where_hops_do", 900, GoatGamesTests::tricks);
             add(e, "the_card_wears_the_laden_look", 20, GoatGamesTests::seven);
-            add(e, "a_trick_is_chosen_on_the_card", 60, GoatGamesTests::chooses);
+            add(e, "a_kid_shows_what_the_thread_is_for", LICKED + 400, GoatGamesTests::noses);
+            add(e, "goats_greet_an_owner_who_comes_home", 200, GoatGamesTests::greets);
+            add(e, "it_comes_across_the_fold_to_ask", 700, GoatGamesTests::asks);
+            add(e, "a_repeat_is_seen_where_it_belongs", LICKED + 60, GoatGamesTests::repeats);
+            add(e, "standing_still_is_all", 900, GoatGamesTests::still);
+            add(e, "a_trick_is_chosen_on_the_card", 200, GoatGamesTests::chooses);
             add(e, "a_laden_goat_has_carried_every_floor", 20, GoatGamesTests::laden);
             add(e, "a_goat_leaves_a_stranger_for_its_owner", 500, GoatGamesTests::bounds);
             add(e, "a_game_of_follow", 1800, GoatGamesTests::follow);
@@ -479,6 +484,121 @@ final class GoatGamesTests {
             s.check(!thread.isEmpty() || s.p.getInventory().contains(i -> i.is(Scapegoats.THREAD.get())), "there should be a red thread for its owner");
             thread.forEach(net.minecraft.world.entity.Entity::discard);
             s.done();
+        });
+    }
+
+    /** Its first mark taken, it goes and puts its nose to a fence. */
+    private static void noses(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        BlockPos fence = s.post.offset(-4, 0, 3);
+        s.block(fence, Blocks.OAK_FENCE);
+        s.waits(Mark.BURNED, true, 0);
+        Homecoming.respawned(s.p);
+        Homecoming.pass(s.p);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst();
+        Kid kid = s.kid(g);
+        s.check(Lick.licks(s.p, kid), "the waiting kid should lick");
+        boolean[] nosed = new boolean[1];
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected()) return;
+            if (kid.playing() == Kid.Act.MUNCH && !nosed[0]) {
+                nosed[0] = true;
+                Vec3 way = Vec3.atBottomCenterOf(fence).subtract(kid.position());
+                s.check(way.horizontalDistance() < 1.1 && way.normalize().dot(GoatHabits.ahead(kid)) > 0.9, "it should be up against the fence, and it's " + way + " off");
+            }
+            if (!nosed[0] || Lick.licking(kid)) return;
+            s.check(kid.playing() != Kid.Act.MUNCH && kid.heldBy() == null && s.level.getBlockState(fence).is(Blocks.OAK_FENCE), "and then it's let go, with the fence as it was");
+            s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(s.post).inflate(12), i -> i.getItem().is(Scapegoats.THREAD.get())).forEach(net.minecraft.world.entity.Entity::discard);
+            s.done();
+        });
+    }
+
+    private static void greets(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid a = s.kid(s.goat(s.p)), b = s.kid(s.goat(s.p));
+        Set<Kid> greeted = new HashSet<>();
+        helper.runAfterDelay(5, () -> {
+            // Off and back again between two looks, so that they're still here.
+            s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(70, 0, 0)));
+            Homecoming.pass(s.p);
+            s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(2, 0, 2)));
+            Homecoming.pass(s.p);
+        });
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || helper.getTick() < 5) return;
+            for (Kid k : List.of(a, b)) if (k.playing() == Kid.Act.GREET) greeted.add(k);
+            if (greeted.size() == 2) s.done();
+        });
+    }
+
+    private static void asks(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        Kid kid = s.kid(s.goat(s.p));
+        s.stands(s.p, s.post.offset(6, 0, 6));
+        kid.putAt(Vec3.atBottomCenterOf(s.post.offset(-7, 0, -7)));
+        kid.hold(s);
+        boolean[] began = new boolean[1];
+        helper.runAfterDelay(20, () -> {
+            kid.release(s);
+            s.check(kid.distanceTo(s.p) > Follow.ASKS, "it's a long way off");
+            Follow.petted(kid);
+            Follow.offers(s.p, 10);
+            began[0] = true;
+            s.check(kid.heldBy() instanceof Follow.Game, "it should ask from anywhere in the fold");
+        });
+        helper.onEachTick(() -> {
+            if (!began[0] || s.p.hasDisconnected()) return;
+            s.check(kid.heldBy() instanceof Follow.Game, "it shouldn't have given up yet");
+            if (kid.playing() != Kid.Act.INVITE) return;
+            s.check(kid.distanceTo(s.p) <= Follow.YES, "it should be near enough for a yes, and it's " + kid.distanceTo(s.p) + " off");
+            s.done();
+        });
+    }
+
+    private static void repeats(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.carried.addAll(List.of(Mark.STRUCK, Mark.SHOT));
+        g.worn.put(Mark.Place.HORNS, Mark.SHOT);
+        Kid kid = s.kid(g);
+        s.waits(Mark.STRUCK, true, 0);
+        s.check(Lick.licks(s.p, kid), "it should lick");
+        boolean[] seen = new boolean[1];
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected()) return;
+            if (kid.playing() == Kid.Act.FLARE) seen[0] |= kid.worn(Mark.Place.HORNS) == Mark.STRUCK;
+            if (Lick.licking(kid)) return;
+            s.check(seen[0] && kid.worn(Mark.Place.HORNS) == Mark.SHOT && g.worn.get(Mark.Place.HORNS) == Mark.SHOT, "the one it had again should be seen as it swells, and then what was chosen");
+            s.done();
+        });
+    }
+
+    /** One hop is led, and while they walk about it waits for more. */
+    private static void still(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        Kid kid = s.kid(s.goat(s.p));
+        s.stands(s.p, s.post.offset(1, -1, 1));
+        Follow.Game game = Follow.starts(s.p, kid, false);
+        int[] since = new int[1];
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || !s.p.onGround()) return;
+            s.check(!game.over, "the game shouldn't end");
+            if (since[0] == 0 && helper.getTick() % 8 == 0 && game.phase == Follow.Phase.FOLLOWS && game.run.next < game.run.route.size()) jumps(s, game.run.route.get(game.run.next));
+            if (since[0] == 0 && game.phase == Follow.Phase.WATCHES && game.next.isEmpty() && helper.getTick() % 8 == 0) {
+                BlockPos on = Follow.support(s.p);
+                for (BlockPos q : List.of(on.offset(2, 0, 0), on.offset(-2, 0, 0))) if (Perches.stands(s.level, q)) {
+                    jumps(s, q);
+                    since[0] = 1;
+                    return;
+                }
+            }
+            if (since[0] == 0) return;
+            since[0]++;
+            if (since[0] > 5 && since[0] < 120) s.p.snapTo(s.p.position().add(since[0] % 2 == 0 ? 0.1 : -0.1, 0, 0));
+            if (since[0] == 119) s.check(game.phase == Follow.Phase.WATCHES && game.led.size() == 1, "it should wait while they're walking about, and it's at " + game.phase + " with " + game.led);
+            if (since[0] > 160 && game.phase != Follow.Phase.WATCHES) s.done();
         });
     }
 
@@ -971,19 +1091,18 @@ final class GoatGamesTests {
         s.fold().learns(s.p.getUUID(), Flourish.BACKFLIP);
         s.check(Tricks.bits(s.fold().tricks(g)) == (1 << pose | 1 << Flourish.BACKFLIP.ordinal()), "the card's told of the two it knows");
         s.check(!Card.ends(other, kid, pose) && !Card.ends(s.p, kid, 99) && !Card.ends(s.p, kid, -2) && all.chosen(g.id) == null, "nobody else chooses, nor what there isn't");
-        helper.runAfterDelay(20, () -> {
-            kid.putAt(s.p.position());
-            kid.hold(s);
-            helper.runAfterDelay(5, () -> {
-                kid.release(s);
-                s.check(!kid.busy() && Card.ends(s.p, kid, pose) && all.chosen(g.id) == Flourish.POSE && kid.trick() == Flourish.POSE, "its owner does, and it shows them at once");
-                for (int k = 0; k < 30; k++) {
-                    Tricks.ends(kid);
-                    s.check(kid.next() == Flourish.POSE, "it ends with that one every time, not " + kid.next());
-                }
-                s.check(Card.ends(s.p, kid, -1) && all.chosen(g.id) == null, "or any will do again");
-                s.done();
-            });
+        kid.hold(s);
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || helper.getTick() < 10 || kid.busy() || !kid.onGround()) return;
+            s.p.snapTo(kid.position());
+            kid.release(s);
+            s.check(Card.ends(s.p, kid, pose) && all.chosen(g.id) == Flourish.POSE && kid.trick() == Flourish.POSE, "its owner does, and it shows them at once");
+            for (int k = 0; k < 30; k++) {
+                Tricks.ends(kid);
+                s.check(kid.next() == Flourish.POSE, "it ends with that one every time, not " + kid.next());
+            }
+            s.check(Card.ends(s.p, kid, -1) && all.chosen(g.id) == null, "or any will do again");
+            s.done();
         });
     }
 

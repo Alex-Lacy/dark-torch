@@ -305,12 +305,31 @@ final class Follow {
             return Math.abs(a.getX() - b.getX()) < 2 && Math.abs(a.getZ() - b.getZ()) < 2;
         }
 
+        /** Somewhere it can stamp from by whoever it's asking, that it can get to, or null. */
+        private @Nullable BlockPos near() {
+            BlockPos on = support(p);
+            List<BlockPos> all = new ArrayList<>();
+            for (BlockPos q : BlockPos.betweenClosed(on.offset(-4, -2, -4), on.offset(4, 2, 4)))
+                if (Perches.within(q, middle, within()) && !q.closerThan(on, 2) && Perches.stands(level, q)) all.add(q.immutable());
+            all.sort(java.util.Comparator.comparingDouble(q -> Math.sqrt(q.distSqr(kid.standing())) + (Perches.raised(level, q) ? 0 : 20)));
+            for (int k = 0; k < Math.min(4, all.size()); k++) if (Perches.path(kid, all.get(k)) != null) return all.get(k);
+            return null;
+        }
+
         void offers() {
-            next.add(() -> {
+            // From across the fold it comes over first.
+            BlockPos by = kid.distanceTo(p) > YES - 1 ? near() : null;
+            if (by != null) goes(by, () -> {});
+            else next.add(() -> {
                 kid.hopToBest(q -> (Perches.stands(level, q) && Perches.raised(level, q) ? 0 : 20) + Math.sqrt(q.distSqr(p.blockPosition())) + (q.closerThan(p.blockPosition(), 2) ? 10 : 0), 6);
                 return true;
             });
             invites();
+            // They have as long to answer however long that took.
+            next.add(() -> {
+                since = 0;
+                return true;
+            });
         }
 
         /** Shows the route: all of it, or only what's new if it's long, and then one more of its own. */
@@ -451,9 +470,9 @@ final class Follow {
                 BlockPos was = route.get(k);
                 if (Perches.stands(level, was)) continue;
                 gone = true;
-                BlockPos before = k == 0 ? null : route.get(k - 1);
+                BlockPos before = k == 0 ? null : route.get(k - 1), after = k + 1 < route.size() ? route.get(k + 1) : null;
                 BlockPos other = BlockPos.betweenClosedStream(was.offset(-2, -2, -2), was.offset(2, 1, 2)).filter(q -> !route.contains(q) && Perches.perch(level, q, lead()) && Perches.within(q, middle, within())
-                        && (before == null || !Perches.stands(level, before) || Perches.jumps(level, before, q, reach))).map(BlockPos::immutable).min(java.util.Comparator.comparingDouble(q -> q.distSqr(was) + (Perches.raised(level, q) ? 0 : 100))).orElse(null);
+                        && (before == null || Perches.apart(before, q)) && (after == null || Perches.apart(q, after)) && (before == null || !Perches.stands(level, before) || Perches.jumps(level, before, q, reach))).map(BlockPos::immutable).min(java.util.Comparator.comparingDouble(q -> q.distSqr(was) + (Perches.raised(level, q) ? 0 : 100))).orElse(null);
                 if (other == null) route.remove(k);
                 else {
                     route.set(k, other);
@@ -761,7 +780,7 @@ final class Follow {
                 }
                 case WATCHES -> {
                     if (level.getGameTime() % 10 == 0) kid.face(p);
-                    if (led.size() >= LED && !leapt || !led.isEmpty() && quiet > NEXT && !leapt) copies();
+                    if (led.size() >= LED && !leapt || !led.isEmpty() && Math.min(quiet, still) > NEXT && !leapt) copies();
                 }
                 case COPIES -> leads(false, true);
                 case ENDS -> over = true;
@@ -893,6 +912,17 @@ final class Follow {
         }
     }
 
+    /** Near enough to be asked: anywhere in the fold, if that's where it is. */
+    private static boolean about(ServerPlayer p, Kid kid, GoatRecord g) {
+        return g.home() && g.post != null ? Perches.within(p.blockPosition(), g.post.pos(), FOLD) : kid.distanceTo(p) <= ASKS;
+    }
+
+    /** However they come down after this, it wasn't by jumping. */
+    static void pearls(ServerPlayer p) {
+        Game g = game(p);
+        if (g != null) g.leapt = false;
+    }
+
     /** Every so many ticks: an owner who's been about for a while is asked. */
     static void offers(ServerPlayer p, int ticks) {
         if (!p.isAlive() || p.isSpectator() || game(p) != null) return;
@@ -905,7 +935,7 @@ final class Follow {
         }
         for (Kid kid : all) {
             GoatRecord g = kid.goat();
-            if (g.waits != null || loose(p, g) || kid.level() != p.level() || kid.distanceTo(p) > ASKS) continue;
+            if (g.waits != null || loose(p, g) || kid.level() != p.level() || !about(p, kid, g)) continue;
             boolean petted = PETTED.contains(g.id);
             int about = ABOUT.merge(g.id, ticks, (a, b) -> Math.min(BETWEEN * 2, a + b));
             if (!petted && about < (ASKED.contains(g.id) ? BETWEEN : FIRST) || !p.onGround() || kid.busy() || kid.heldBy() != null && !GoatHabits.dozes(kid) || Lick.could(p, kid) || !petted && kid.getRandom().nextInt(8) != 0) continue;

@@ -142,12 +142,16 @@ public final class GoatHabits {
         for (BlockPos p : BlockPos.betweenClosed(here.offset(-within, -4, -within), here.offset(within, 8, within)))
             if (Perches.within(p, middle, Idle.FOLD) && Perches.stands(level, p) && only.test(p)) all.add(new Spot(p.immutable(), mark.applyAsDouble(p)));
         all.sort(java.util.Comparator.comparingDouble(Spot::mark));
+        List<Spot> every = List.copyOf(all);
         // What's right beside somewhere it couldn't get to, such as the rest of that roof, isn't tried either.
         for (int tries = 0; tries < 3 && !all.isEmpty(); tries++) {
             BlockPos to = all.getFirst().at;
             if (Perches.path(kid, to) != null) return to;
             all.removeIf(s -> s.at.closerThan(to, 4));
         }
+        // With treetops and roofs all round that isn't enough: then the best of wherever it can get to.
+        java.util.Set<BlockPos> can = every.isEmpty() ? java.util.Set.of() : Perches.reached(kid);
+        for (Spot s : every) if (can.contains(s.at) && Perches.path(kid, s.at) != null) return s.at;
         return null;
     }
 

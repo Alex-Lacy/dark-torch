@@ -6,9 +6,14 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,6 +29,9 @@ final class Lick {
     static final int LICKS = 29, SHIVERS = 27, STAGGERS = 32, PRIDE = 38, ALL = LICKS + SHIVERS + STAGGERS + PRIDE;
     /** Blocks: how near a goat notices what its owner carries, and one look in so many that it licks its lips. */
     private static final int NOTICES = 12, SELDOM = 12;
+
+    /** Blocks: how far off a fence is worth showing. Ticks: how long its nose is against it, and how long it takes over that at most. */
+    private static final int FENCE = 10, NOSES = 50, GOES = 260;
 
     private enum Step {
         LICK(Kid.Act.LICK, LICKS), SHIVER(Kid.Act.SHIVER_POP, SHIVERS), STAGGER(Kid.Act.STAGGER, STAGGERS), PROUD(Kid.Act.PROUD, PRIDE), FLARE(Kid.Act.FLARE, Kid.Act.FLARE.ticks);
@@ -44,8 +52,10 @@ final class Lick {
         final Mark mark;
         final boolean again;
         Step step = Step.LICK;
-        int at;
+        int at, nosed;
         boolean popped, started;
+        /** What it noses at last, the first time, and where it stands to. */
+        @Nullable BlockPos fence, beside;
 
         Ceremony(Kid kid, ServerPlayer owner, Mark mark) {
             this.kid = kid;
@@ -77,6 +87,7 @@ final class Lick {
                 begins(Step.LICK);
                 return true;
             }
+            if (fence != null) return nosing(g);
             at++;
             if (step == Step.SHIVER && at == POPS) {
                 popped = true;
@@ -91,15 +102,55 @@ final class Lick {
                         popped = true;
                         takes(owner, kid, g, mark);
                     }
+                    // It's seen where it belongs while it swells, even if something else is worn there.
+                    if (again && g.worn.get(mark.place) != mark) kid.wearsForNow(mark);
                     begins(again ? Step.FLARE : Step.SHIVER);
                 }
                 case SHIVER -> begins(Step.STAGGER);
                 case STAGGER -> begins(Step.PROUD);
                 default -> {
+                    boolean first = g.waits != null;
                     ends(g);
-                    return false;
+                    return first && noses();
                 }
             }
+            return true;
+        }
+
+        /** Whether there's a fence it can show its owner what the thread's for on. */
+        private boolean noses() {
+            ServerLevel level = (ServerLevel) kid.level();
+            BlockPos here = kid.standing();
+            List<BlockPos> all = new ArrayList<>();
+            for (BlockPos q : BlockPos.betweenClosed(here.offset(-FENCE, -3, -FENCE), here.offset(FENCE, 4, FENCE))) if (level.getBlockState(q).is(BlockTags.FENCES)) all.add(q.immutable());
+            all.sort(java.util.Comparator.comparingDouble(q -> q.distSqr(here)));
+            int tries = 0;
+            for (BlockPos q : all) for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos by = q.relative(d).below();
+                if (!Perches.stands(level, by)) continue;
+                if (++tries > 6) return false;
+                if (Perches.path(kid, by) == null) continue;
+                fence = q;
+                beside = by;
+                at = 0;
+                return true;
+            }
+            return false;
+        }
+
+        /** To it, and its nose against it for a while. False once that's over, or it has been tied. */
+        private boolean nosing(GoatRecord g) {
+            if (++at > GOES || g.post != null || owner.hasDisconnected() || owner.level() != kid.level()) return false;
+            if (kid.busy() || !kid.onGround()) return true;
+            if (nosed > 0) return --nosed > 0;
+            if (!kid.standing().equals(beside)) {
+                List<BlockPos> way = Perches.path(kid, beside);
+                return way != null && !way.isEmpty() && kid.hop(way.getFirst(), 0);
+            }
+            Vec3 to = Vec3.atCenterOf(fence).subtract(kid.position());
+            kid.setYRot((float) (net.minecraft.util.Mth.atan2(-to.x, to.z) * net.minecraft.util.Mth.RAD_TO_DEG));
+            kid.play(Kid.Act.MUNCH);
+            nosed = NOSES;
             return true;
         }
 
@@ -174,6 +225,7 @@ final class Lick {
             Ceremony c = i.next();
             if (c.tick()) continue;
             if (!c.kid.isRemoved()) c.kid.wearsForNow(null);
+            if (!c.kid.isRemoved() && c.fence != null && c.kid.playing() == Kid.Act.MUNCH) c.kid.play(Kid.Act.IDLE);
             c.kid.release(c);
             i.remove();
         }
@@ -184,7 +236,9 @@ final class Lick {
         if (Kept.of(p).waiting().isEmpty()) return;
         for (Kid kid : bodies(p)) {
             if (kid.busy() || kid.heldBy() != null || kid.level() != p.level() || kid.distanceTo(p) > NOTICES || !could(p, kid)) continue;
-            if (kid.getRandom().nextInt(SELDOM) != 0 || kid.goat().carried.containsAll(Kept.marks(p))) continue;
+            // It hardly takes its eyes off them.
+            if (kid.getRandom().nextInt(3) == 0) kid.face(p);
+            if (kid.getRandom().nextInt(SELDOM) != 0) continue;
             kid.face(p);
             kid.play(Kid.Act.LIP_LICK);
         }
