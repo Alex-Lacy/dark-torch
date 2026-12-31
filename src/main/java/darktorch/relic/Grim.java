@@ -159,7 +159,7 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
             getNavigation().stop();
         } else if (d > FOLLOWS) {
             if (act() != 0) act(0);
-            if (tickCount % 5 == 0) getNavigation().moveTo(p, d > 8 ? 1.5 : 1.1);
+            if (tickCount % 5 == 0) getNavigation().moveTo(p, d > 8 ? 1.5 : d > 5 ? 1.1 : 0.75); // close by it walks, so its slow walk shows
         } else {
             getNavigation().stop();
             if (p.getKnownMovement().horizontalDistanceSqr() < 0.0025 && act() == 0 && tickCount % 40 == 0) act(SIT);
