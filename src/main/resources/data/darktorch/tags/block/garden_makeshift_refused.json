@@ -1,0 +1,26 @@
+{
+  "values": [
+    "minecraft:bedrock",
+    "minecraft:budding_amethyst",
+    "minecraft:reinforced_deepslate",
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    "minecraft:command_block",
+    "minecraft:chain_command_block",
+    "minecraft:repeating_command_block",
+    "minecraft:structure_block",
+    "minecraft:jigsaw",
+    "minecraft:test_block",
+    "minecraft:test_instance_block",
+    "minecraft:barrier",
+    "minecraft:light",
+    "minecraft:infested_chiseled_stone_bricks",
+    "minecraft:infested_cobblestone",
+    "minecraft:infested_cracked_stone_bricks",
+    "minecraft:infested_deepslate",
+    "minecraft:infested_mossy_stone_bricks",
+    "minecraft:infested_stone",
+    "minecraft:infested_stone_bricks"
+  ]
+}
