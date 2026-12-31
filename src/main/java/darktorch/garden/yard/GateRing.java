@@ -23,6 +23,9 @@ public final class GateRing extends Entity {
     private static final int LIES = 30;
     private static final EntityDataAccessor<Integer> NUMBER = SynchedEntityData.defineId(GateRing.class, EntityDataSerializers.INT);
 
+    /** On a plinth, how wide it is; on a post that goes by its number, and this is 0. */
+    private static final EntityDataAccessor<Float> WIDE = SynchedEntityData.defineId(GateRing.class, EntityDataSerializers.FLOAT);
+
     private int dropping = -1;
     private Vec3 falls = Vec3.ZERO;
     private double floor;
@@ -39,6 +42,16 @@ public final class GateRing extends Entity {
         r.snapTo(at.x, at.y, at.z, number * 67 % 360, 0);
         r.entityData.set(NUMBER, number);
         r.floor = gate.a().getY();
+        level.addFreshEntity(r);
+        return r;
+    }
+
+    /** Round the foot of a plinth: two high, and then outside those. */
+    static GateRing round(ServerLevel level, Vec3 foot, int number) {
+        GateRing r = new GateRing(YardToys.RING.get(), level);
+        r.snapTo(foot.x, foot.y + 0.03 + 0.07 * (number % 2), foot.z, number * 67 % 360, 0);
+        r.entityData.set(WIDE, 1.12f + 0.1f * (number / 2));
+        r.floor = foot.y;
         level.addFreshEntity(r);
         return r;
     }
@@ -68,7 +81,7 @@ public final class GateRing extends Entity {
 
     /** How big it is: bigger once both posts are full, to go outside those there. */
     public float wide() {
-        return 0.55f + 0.2f * Math.min(3, entityData.get(NUMBER) / (2 * ON_A_POST));
+        return entityData.get(WIDE) > 0 ? entityData.get(WIDE) : 0.55f + 0.2f * Math.min(3, entityData.get(NUMBER) / (2 * ON_A_POST));
     }
 
     @Override
@@ -79,6 +92,7 @@ public final class GateRing extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(NUMBER, 0);
+        builder.define(WIDE, 0f);
     }
 
     @Override

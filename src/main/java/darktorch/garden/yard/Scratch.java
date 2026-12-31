@@ -19,9 +19,9 @@ import org.jspecify.annotations.Nullable;
 public final class Scratch extends Entity {
     /** What it's of. Nobody asks for anything there's no picture of. A mark is only a line, and a print only a foot. */
     public enum Of {
-        STEPS, POSTS, WATER, PERCH, BELL, HOOP, SAND, COLUMN, LADDER, FLOWERS, MARK, THREE, PRINT,
+        STEPS, POSTS, WATER, PERCH, BELL, HOOP, SAND, COLUMN, LADDER, FLOWERS, MARK, CHILDREN, PRINT,
         /** Each school's own event. */
-        HILL, POND, NIGHT, RAIN, FORGE, PAPER, OLD;
+        SCHOOL_HILL, SCHOOL_POND, SCHOOL_NIGHT, SCHOOL_RAIN, SCHOOL_FORGE, SCHOOL_PAPER, SCHOOL_OLD;
 
         /** There's a picture of it. A mark and a footprint are only shapes. */
         final boolean drawn;

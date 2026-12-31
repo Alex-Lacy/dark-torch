@@ -104,7 +104,7 @@ final class Plays {
         add("glide", Part.LEAF_HAT, 5, Plays::glide);
         add("tip", Part.BUCKET, 5, Plays::tips);
         add("sail", Part.BOAT, 5, Plays::sails);
-        add("ring", Part.BELL, 4, Plays::rings);
+        add("ring", Part.BELL, 4, (c, level) -> about(level, Moves.home(c), 2 * FRIENDS, c).isEmpty() ? null : rings(c, level));
         add("chase", Part.MASK, 5, Plays::chases);
         add("bloom", Part.POT, 5, Plays::blooms);
         add("dark", Part.SCARF, 5, Plays::dark);
@@ -649,8 +649,26 @@ final class Plays {
 
     static @Nullable List<Step> dark(YardChild c, ServerLevel level, boolean night) {
         Things t = things(c, level);
+        if (!night) return hide(c, level);
+        // From behind something, and on out of the light.
+        for (Things.Hide h : t.hides().stream().sorted(Comparator.comparingDouble(h -> h.one().distanceToSqr(c.position()))).toList()) {
+            double far = 4 + c.reach(Part.SCARF);
+            Vec3 at = null;
+            for (int i = 0; i < 16; i++) {
+                Vec3 v = Hops.nearest(level, h.one().add(Vec3.directionFromRotation(0, i * 45).scale(i < 8 ? far - 0.5 : far / 2)), 1, x -> Moves.inYard(c, x) && x.distanceTo(h.one()) <= far && HideSeek.unlit(level, x) && !Moves.taken(level, x, c));
+                if (v != null && Moves.reaches(level, c, v) && (at == null || v.distanceTo(h.one()) > at.distanceTo(h.one()) + 0.1)) at = v;
+            }
+            if (at == null || !Moves.reaches(level, c, h.one())) continue;
+            Vec3 out = at;
+            for (YardChild o : friends(c, level, FRIENDS)) {
+                // As far as the light goes, and no further.
+                o.starts(List.of(Moves.beside(x -> h.one(), 0, 2.5), Steps.doing(Acts.PEEK, 160, out), Steps.doing(Acts.WAVE, WAVES, out)), null);
+                break;
+            }
+            return List.of(Steps.goTo(h.one()), Steps.doing(Acts.PEEK, 30, out), Steps.goTo(out), Steps.doing(Acts.CHEER, 32, null), Moves.beside(x -> out, 0.6, 2), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.doing(Acts.SIT, 60, null), Steps.goTo(h.one()));
+        }
         Vec3 torch = nearest(c, t.torches());
-        if (torch == null || !night) return hide(c, level);
+        if (torch == null) return null;
         Vec3 in = Hops.nearest(level, torch.add(c.getRandom().nextInt(3) - 1, 0, c.getRandom().nextInt(3) - 1), 3, v -> Moves.inYard(c, v) && v.distanceTo(torch) < 4 + c.reach(Part.SCARF));
         if (in == null) return null;
         for (YardChild o : friends(c, level, FRIENDS)) {
@@ -839,6 +857,8 @@ final class Plays {
             case MASK, SCARF, ASH_CAP, GLIMMER_BEETLE, SMALL_SERPENT, MINERS_CANDLE -> of = t.hides().isEmpty() ? Scratch.Of.COLUMN : null;
             case POT, GREY_APPLE, BEE -> of = t.flowers().isEmpty() ? Scratch.Of.FLOWERS : null;
             case PAPER_BIRD -> of = t.climbs().isEmpty() ? Scratch.Of.LADDER : null;
+            // Nobody to ring it for.
+            case BELL -> of = about(level, Moves.home(c), 2 * FRIENDS, c).isEmpty() ? Scratch.Of.CHILDREN : null;
             default -> {}
         }
         return of != null && of.drawn ? of : null;

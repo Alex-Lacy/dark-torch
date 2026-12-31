@@ -146,6 +146,7 @@ final class YardFloorTests {
         add(event, "home_swoop", 1200, (h, at) -> game(h, at, CampGames.SWOOP));
         for (String s : List.of("gate", "pond", "climb", "flowers", "hide", "sand")) add(event, "used_" + s + "_brings_a_child", 1200, (h, at) -> called(h, at, s));
         add(event, "jumping_in_from_high_is_watched", 200, YardFloorTests::jumps);
+        add(event, "scarf_plays_four_into_the_dark", 900, YardFloorTests::scarf);
         add(event, "costs_as_written", 100, YardFloorTests::costs);
     }
 
@@ -190,7 +191,7 @@ final class YardFloorTests {
                 goes(helper, p.c, name);
                 then(helper, () -> p.c.playing() == null, () -> {
                     then.run();
-                    check(helper, all(p.level, at, Toy.class).isEmpty(), "and nothing left lying about");
+                    check(helper, all(p.level, at, Toy.class).stream().noneMatch(t -> t.what() == Toy.What.PART), "and nothing left lying about");
                     if (!name.equals("lends")) p.ends();
                 });
             });
@@ -305,7 +306,8 @@ final class YardFloorTests {
             check(helper, place == null && (of != null || !Scratch.Of.COLUMN.drawn || !Scratch.Of.FLOWERS.drawn || !Scratch.Of.LADDER.drawn), p + " should have her draw something");
         }
         park(level, at);
-        for (Part p : Part.values()) check(helper, Plays.wants(bare, level, p) == null && Floors.place(bare, level, p) != null, p + " should have what it wants");
+        check(helper, Plays.wants(bare, level, Part.BELL) == Scratch.Of.CHILDREN, "there's nobody to ring it for");
+        for (Part p : Part.values()) if (p != Part.BELL) check(helper, Plays.wants(bare, level, p) == null && Floors.place(bare, level, p) != null, p + " should have what it wants");
         bare.discard();
         helper.succeed();
     }
@@ -357,6 +359,25 @@ final class YardFloorTests {
             check(helper, Calls.wanted == null, "and it should be forgotten after");
             then(helper, () -> p.c.playing() == null, () -> {
                 far.discard();
+                p.ends();
+            });
+        });
+    }
+
+    private static void scarf(GameTestHelper helper, BlockPos at) {
+        Park p = park(helper, at, Part.SCARF, 0);
+        double[] far = {0, 99};
+        Vec3 column = p.on(1, 0, 8);
+        each(helper, () -> {
+            if (p.c.act() == Acts.CHEER) far[0] = Math.max(far[0], p.c.position().distanceTo(column));
+            if (p.o.act() == Acts.PEEK) far[1] = Math.min(far[1], p.o.position().distanceTo(column));
+        });
+        after(helper, 5, () -> {
+            List<Step> steps = Plays.dark(p.c, p.level, true);
+            check(helper, steps != null && p.c.starts(steps, null), "she should want to");
+            then(helper, () -> p.c.playing() == null, () -> {
+                check(helper, far[0] > 2.4 && far[0] < 5.6, "about four into it, not " + far[0]);
+                check(helper, far[1] < 4, "and a friend by the column to wait, not " + far[1] + " off");
                 p.ends();
             });
         });

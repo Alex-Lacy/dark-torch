@@ -500,6 +500,38 @@ public final class HoopGame {
             steps.add(Steps.doing(Acts.REACH, REACHES, at));
         }
         steps.add(now(() -> picksUp(who)));
+        YardChild kind = level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> !hands.containsKey(c) && c.temperament() == Temperament.KIND && c.freed() && c.free() && !Tricks.passing(c)).stream().min(Comparator.comparingDouble(c -> c.position().distanceTo(at))).orElse(null);
+        // Somebody kind who's nearer gets it for her.
+        if (kind == null || who.position().distanceTo(at) < kind.position().distanceTo(at) + 1.5) return;
+        Vec3 there = Moves.near(level, kind, at, 0.4, 2.2), to = Moves.near(level, kind, who.position(), 0.8, 2.2);
+        if (there == null || to == null) return;
+        steps.clear();
+        Hands had = new Hands(kind.worn(Part.Place.HANDS), kind.size(Part.Place.HANDS));
+        boolean[] here = {false};
+        Runnable done = () -> {
+            if (!here[0]) kind.shows(Part.Place.HANDS, had.part, had.size);
+            here[0] = true;
+        };
+        steps.add(now(() -> {
+            RollingHoop it = hoop;
+            if (it == null || !kind.free()) {
+                here[0] = true;
+                return;
+            }
+            if (!kind.starts(List.of(Steps.goTo(there), Steps.doing(Acts.REACH, REACHES, at), Steps.then(() -> {
+                if (over || hoop != it) return;
+                hoop.discard();
+                hoop = null;
+                kind.shows(Part.Place.HANDS, Part.HOOP, hands.get(lead).size);
+            }), Moves.beside(x -> who.position(), 0.8, 2.2), Steps.doing(Acts.HOLD, 12, who.position()), Steps.then(() -> {
+                done.run();
+                kind.did("fetch");
+                kind.met(who);
+                who.met(kind);
+            }), Steps.doing(Acts.GLAD, YardChild.GLADDENS, who.position())), done)) here[0] = true;
+        }));
+        steps.add(Moves.until(Acts.WAVE, () -> here[0] || kind.isRemoved(), 300));
+        steps.add(now(() -> picksUp(who)));
     }
 
     private @Nullable Vec3 beside(Vec3 at, YardChild who) {

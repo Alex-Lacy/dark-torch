@@ -20,6 +20,7 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -64,16 +65,24 @@ final class YardToysClient {
         event.registerEntityRenderer(YardToys.SCRATCH.get(), Scratched::new);
         event.registerEntityRenderer(YardToys.TOY.get(), Out::new);
         ActMoves.put(Acts.OTHERS, YardChildAnimations.RIDE);
-        // The nearest there is to each, till they've movements of their own.
-        ActMoves.put(Poses.SKIP, YardChildAnimations.HOP);
-        ActMoves.put(Poses.SNATCH, YardChildAnimations.CLAP);
-        ActMoves.put(Poses.SKIM, YardChildAnimations.ROLL);
-        ActMoves.put(Poses.COPY, YardChildAnimations.GLAD);
-        ActMoves.put(Poses.KING, YardChildAnimations.CHEER);
-        ActMoves.put(Poses.STATUE, YardChildAnimations.WOBBLE);
-        ActMoves.put(Poses.THROW, YardChildAnimations.ROLL);
-        ActMoves.put(Poses.SLEEPWALK, YardChildAnimations.HOLD);
-        ActMoves.put(Poses.KNEAD, YardChildAnimations.PAT);
+        // Its own movement if she has one by that name, and if not the nearest there is to it.
+        moves(Poses.SKIP, "SKIP", YardChildAnimations.HOP);
+        moves(Poses.SNATCH, "SNATCH", YardChildAnimations.CLAP);
+        moves(Poses.SKIM, "SKIM", YardChildAnimations.ROLL);
+        moves(Poses.COPY, "COPY", YardChildAnimations.GLAD);
+        moves(Poses.KING, "KING", YardChildAnimations.CHEER);
+        moves(Poses.STATUE, "STATUE", YardChildAnimations.WOBBLE);
+        moves(Poses.THROW, "THROW", YardChildAnimations.ROLL);
+        moves(Poses.SLEEPWALK, "SLEEPWALK", YardChildAnimations.HOLD);
+        moves(Poses.KNEAD, "KNEAD", YardChildAnimations.PAT);
+    }
+
+    private static void moves(int act, String name, AnimationDefinition nearest) {
+        try {
+            ActMoves.put(act, (AnimationDefinition) YardChildAnimations.class.getField(name).get(null));
+        } catch (ReflectiveOperationException e) {
+            ActMoves.put(act, nearest);
+        }
     }
 
     static final class State extends LivingEntityRenderState {

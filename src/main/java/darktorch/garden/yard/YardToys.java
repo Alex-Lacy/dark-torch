@@ -92,6 +92,8 @@ public final class YardToys {
             HideSeek.tick(level);
             FieldDay.tick(level);
             if (level == level.getServer().overworld()) Plays.tick();
+            if (level.getGameTime() % 40 == 0) Bands.tick(level);
+            if (level.getGameTime() % OldFriends.EVERY == 0) OldFriends.tick(level);
         });
         // Before any of them stirs, whatever she's been set on since.
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre e) -> {
@@ -117,6 +119,8 @@ public final class YardToys {
             Plays.clear();
             HideSeek.clear();
             Floors.clear();
+            Bands.clear();
+            OldFriends.clear();
             Calls.clear();
             Costs.clear();
             FieldDay.clear();
