@@ -47,6 +47,11 @@ public final class YesodRelics {
         Rings.set(p, Attributes.FALL_DAMAGE_MULTIPLIER, MOON, on ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
+    /** Each landing lifts the dust, and leaves two prints in it. */
+    static void moonLands(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && event.getDistance() > 1.5 && Relics.isWorn(p, Relics.MOON_BOOTS.get())) RelicShow.at(p.level(), RelicShow.Kind.LANDING, p.position(), net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()), 80);
+    }
+
     /** The price: every blow throws a wearer four times as far. */
     static void moonKnock(net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event) {
         if (event.getEntity() instanceof Player p && Relics.isWorn(p, Relics.MOON_BOOTS.get())) event.setStrength(event.getStrength() * 4);
@@ -122,7 +127,7 @@ public final class YesodRelics {
             return;
         }
         p.heal(Math.min(2, p.getMaxHealth() / 2 - p.getHealth()));
-        p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.WAX_OFF, p.getX(), p.getY() + 1, p.getZ(), 16, 0.35, 0.6, 0.35, 0.05);
+        RelicShow.on(p, RelicShow.Kind.SWARM, 24);
     }
 
     /** Each heart costs three hunger; with none left, a twentieth of the metal you wear. Returns false when there's nothing left to eat. */

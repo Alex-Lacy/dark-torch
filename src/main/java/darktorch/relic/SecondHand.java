@@ -23,7 +23,9 @@ public final class SecondHand {
     private SecondHand() {}
 
     public static final int LATER = 4 * 20;
-    static final double REACH = 1.2;
+    static final double REACH = 1.2, NEAR = 4.5;
+    /** How long before the echo the worn hand begins to reach, to look at only. */
+    static final int REACHES = 9;
     record Echo(ResourceKey<Level> level, Vec3 at, float harm, UUID by, long when) {}
     private static final List<Echo> ECHOES = new ArrayList<>();
     /** While an echo falls, its own blows aren't echoed. */
@@ -52,6 +54,8 @@ public final class SecondHand {
         long now = level.getGameTime();
         for (Echo e : List.copyOf(ECHOES)) {
             if (e.level != level.dimension()) continue;
+            // The hand reaches out with the echo, if you're still near enough for it to be yours.
+            if (e.when - now == REACHES && level.getPlayerByUUID(e.by) instanceof ServerPlayer p && p.position().distanceToSqr(e.at) < NEAR * NEAR) RelicShow.works(p, Relics.SECOND_HAND.get(), REACHES);
             if (now < e.when) continue;
             ECHOES.remove(e);
             fall(level, e);

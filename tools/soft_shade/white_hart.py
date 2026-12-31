@@ -51,6 +51,54 @@ def finish():
                         base,shade = (r,g,b),0
                     skin.putpixel((x,y),(*tint(base,shade),a))
 
+
+def blend(a, b, k):
+    return tuple(round(x + (y-x)*max(0, min(1, k))) for x, y in zip(a[:3], b))
+
+
+def marks():
+    """A buff saddle that fades to a white belly, with a fallow deer's rows of white spots in it; a ruff in locks; dark shins. Needs Astra review."""
+    saddle = {(0,0): (.95, 0), (52,0): (.75, .12)}
+    ruff = [(72,0), (160,0), (18,26)]
+    shins = [(216,0), (224,0), (236,0), (244,0)]
+    thighs = [(132,0), (146,0), (100,0), (116,0)]
+    buff, white, dusk, slate, spine = (188,160,122), (252,250,242), (156,150,146), (78,84,90), (124,98,76)
+    for u,v,w,h,d in boxes:
+        faces = [(d,0,w,d),(d+w,0,w,d),(0,d,d,h),(d,d,w,h),(d+w,d,d,h),(2*d+w,d,w,h)]
+        for face,(sx,sy,W,H) in enumerate(faces):
+            for j in range(H):
+                for i in range(W):
+                    x,y = u+sx+i, v+sy+j
+                    r,g,b,a = skin.getpixel((x,y))
+                    if not a: continue
+                    here = (r,g,b)
+                    if (u,v) in saddle:
+                        top, foot = saddle[(u,v)]
+                        # Uneven where the two colours meet, as a coat is.
+                        t = 0 if face == 0 else 1 if face == 1 else min(1, max(0, (j + (i*5 % 3 == 0) - .5)/(H*.62)))
+                        here = blend(blend(here, white, .45), buff, (top+(foot-top)*t)*.8)
+                        if (u,v) == (0,0):
+                            if face == 0 and i in (3,4): here = blend(here, spine, .55)
+                            elif face == 0 and i in (1,6) and j % 3 == 1: here = white
+                            elif face in (2,4) and (j == 1 and i % 3 == 1 or j == 3 and i % 3 == 2 and i % 9 != 8): here = white
+                        elif face == 5 and i == 2: here = blend(here, spine, .4)
+                    elif (u,v) in ruff and face != 1:
+                        # Locks, each ending at its own length.
+                        lock = (i*3 + face*2 + u) % 4
+                        here = blend(here, dusk, .3 if lock == 0 else .15) if lock < 2 and j < H-1-(lock == 0) else blend(here, white, .7)
+                    elif (u,v) == (172,0):
+                        # A buff brow and bridge between pale cheeks.
+                        if face == 0 or face == 3 and j < 3 and 0 < i < W-1: here = blend(here, buff, .6)
+                    elif (u,v) in thighs:
+                        part = (j+.5)/H if face >= 2 else face
+                        here = blend(blend(here, white, .3), buff, .5*(1-part))
+                    elif (u,v) in shins:
+                        part = (j+.5)/H if face >= 2 else face
+                        here = blend(here, slate, .15+.75*part)
+                    skin.putpixel((x,y), (*here,a))
+
+
 finish()
+marks()
 assert skin.getchannel('A').tobytes() == alpha.tobytes()
 skin.save(source)

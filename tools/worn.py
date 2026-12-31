@@ -34,14 +34,19 @@ class Worn(sculpt.Sculpt):
         else:
             sculpt.Sculpt.dot(body, glow, x, y, c)
 
-    def on(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), sway=0, spin=0, beat=0, hem=0, wide=False, gun=0, flash=False):
+    def on(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), sway=0, spin=0, beat=0, hem=0, wide=False, gun=0, flash=False, under=None, open=None, slide=None, late=0, strike=None, coil=None, blink=False):
         """over: how far it moves when there is armour on that part. sway: degrees it swings as its wearer walks.
         spin: degrees it turns in a tick, round its own z. beat: how much it swells, slowly. hem: degrees it lifts behind a runner.
         wide: on an arm, it keeps its width on a wearer whose arms are thin, as armour does.
-        gun: its number, from 1, if it follows what the relic fires at and kicks back. flash: it's only there while that gun fires."""
+        gun: its number, from 1, if it follows what the relic fires at and kicks back. flash: it's only there while that gun fires.
+        While the relic is at work (RelicShow.Kind.WORKS): open turns it so many degrees more and slide moves it so far, late (0 to 1)
+        after the others; strike is a turn it makes and takes back as the work ends. under: the piece it hangs from, by the name on()
+        gave; it then stands at a point on that one. coil: (where on the ring in degrees, how wide, how tilted, how high it creeps,
+        degrees a tick, True if it always goes) for a piece that goes round what it's on (hardly wide at all, it only bobs).
+        blink: an eyelid, there only for a moment now and then; 2 for the half that comes down last."""
         n = f'p{len(self.pieces)}'
         self.part(n, None, at, *boxes, rot=rot)
-        self.pieces.append({'on': body, 'at': at, **{k: v for k, v in (('rot', rot), ('over', over)) if any(v)}, **{k: v for k, v in (('sway', sway), ('spin', spin), ('beat', beat), ('hem', hem), ('wide', wide), ('gun', gun), ('flash', flash)) if v}})
+        self.pieces.append({'on': body, 'at': at, **{k: v for k, v in (('rot', rot), ('over', over)) if any(v)}, **{k: v for k, v in (('sway', sway), ('spin', spin), ('beat', beat), ('hem', hem), ('wide', wide), ('gun', gun), ('flash', flash), ('open', open), ('slide', slide), ('late', late), ('strike', strike), ('coil', coil and [float(n) for n in coil]), ('blink', int(blink))) if v}, **({} if under is None else {'under': int(under[1:])})})
         return n
 
     def pair(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), **more):

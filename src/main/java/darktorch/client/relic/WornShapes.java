@@ -50,6 +50,9 @@ public final class WornShapes {
     /** With the drum empty the guns sink back this far, in degrees, over so many ticks, away from the head. */
     private static final float SINKS = 70, SINKING = 12;
 
+    /** An eyelid comes down once in so many ticks, for so many: its upper half first, and that goes up last. */
+    private static final float BLINKS = 83, SHUT = 7;
+
     private WornShapes() {}
 
     /** The file for a worn relic: its item's name, and after it the state it's in. */
@@ -69,11 +72,23 @@ public final class WornShapes {
         }
         if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
         if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
+        if (stack.is(Relics.BEAK.get()) && darktorch.relic.Beak.breath(stack).hasEffects()) return name + "_full";
         if (stack.is(Relics.CANARY.get()) && stack.getOrDefault(Relics.HUSHED.get(), false)) return name + "_asleep";
         return name;
     }
 
-    private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, boolean wide, int gun, boolean flash, ModelPart part) {}
+    private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, boolean wide, int gun, boolean flash, Work work, ModelPart part) {}
+
+    /** How a piece moves while its relic works, and what it hangs from. See tools/worn.py. */
+    private record Work(int under, float[] open, float[] slide, float late, float[] strike, float @org.jspecify.annotations.Nullable [] coil, int blink) {}
+
+    /** A relic at work on this wearer: how far it has opened, 0 to 1, how hard it's striking, and how many ticks it has gone. {@code rests}: how far it is back to rest. */
+    public record AtWork(float open, float strike, float ran, float rests) {
+        static final AtWork NOT = new AtWork(0, 0, 0, 1);
+    }
+
+    /** By the relic's item name. */
+    public static final ContextKey<Map<String, AtWork>> WORK = new ContextKey<>(DarkTorchMod.id("worn_work"));
 
     private record Shape(Identifier skin, Identifier glow, List<Piece> pieces) {}
 
@@ -102,6 +117,7 @@ public final class WornShapes {
             MeshDefinition mesh = new MeshDefinition();
             mesh.getRoot().addOrReplaceChild("it", boxes, PartPose.ZERO);
             pieces.add(new Piece(p.get("on").getAsString(), numbers(p.getAsJsonArray("at")), three(p, "rot"), three(p, "over"), one(p, "sway"), one(p, "spin"), one(p, "beat"), one(p, "hem"), p.has("wide"), (int) one(p, "gun"), p.has("flash"),
+                    new Work(p.has("under") ? p.get("under").getAsInt() : -1, three(p, "open"), three(p, "slide"), one(p, "late"), three(p, "strike"), p.has("coil") ? numbers(p.getAsJsonArray("coil")) : null, p.has("blink") ? (int) one(p, "blink") : 0),
                     LayerDefinition.create(mesh, sheet.get(0).getAsInt(), sheet.get(1).getAsInt()).bakeRoot()));
         }
         return new Shape(DarkTorchMod.id("textures/entity/worn/" + name + ".png"), file.has("glow") ? DarkTorchMod.id("textures/entity/worn/" + name + "_glow.png") : null, pieces);
@@ -131,9 +147,10 @@ public final class WornShapes {
         if (shape == null) return;
         float run = Math.min(1, s.walkAnimationSpeed);
         Guns guns = s.getRenderData(GUNS);
+        AtWork at = s.getRenderDataOrDefault(WORK, Map.<String, AtWork>of()).getOrDefault(name, AtWork.NOT);
         for (Piece p : shape.pieces) {
             boolean fired = guns != null && p.gun > 0 && guns.gun == p.gun;
-            if (p.flash && (!fired || guns.since > FLASH)) continue;
+            if (p.flash && (!fired || guns.since > FLASH) || p.work.blink > 0 && Math.abs(s.ageInTicks % BLINKS - SHUT / 2) > SHUT / 2 - (p.work.blink - 1) * 2) continue;
             ModelPart body;
             EquipmentSlot slot;
             switch (p.on) {
@@ -153,14 +170,14 @@ public final class WornShapes {
                 pose.scale(0.76f, 1, 1);
                 pose.translate(-inner, 0, 0);
             }
-            pose.translate((p.at[0] + over * p.over[0]) / 16, (p.at[1] + over * p.over[1]) / 16, (p.at[2] + over * p.over[2]) / 16);
+            pose.translate(over * p.over[0] / 16, over * p.over[1] / 16, over * p.over[2] / 16);
+            hung(pose, shape, p, at, s.ageInTicks);
             if (guns != null && p.gun > 0 && guns.dry > 0) {
                 float t = Math.min(1, guns.dry / SINKING);
                 pose.rotate(Axis.XP.rotationDegrees(-SINKS * t * t * (3 - 2 * t)));
             } else if (guns != null && p.gun > 0 && guns.at != null) pose.rotate(turned(p, guns.at, s.bodyRot));
-            pose.rotate(Axis.ZP.rotationDegrees(p.rot[2] + p.spin * s.ageInTicks));
-            pose.rotate(Axis.YP.rotationDegrees(p.rot[1]));
-            pose.rotate(Axis.XP.rotationDegrees(p.rot[0] + p.sway * run * Mth.sin(s.walkAnimationPos * 0.66f + 0.6f) + p.hem * run + (p.sway + p.hem) * 0.06f * Mth.sin(s.ageInTicks * 0.09f)));
+            turn(pose, p, at, p.spin * s.ageInTicks,
+                    p.sway * run * Mth.sin(s.walkAnimationPos * 0.66f + 0.6f) + p.hem * run + (p.sway + p.hem) * 0.06f * Mth.sin(s.ageInTicks * 0.09f));
             float size = 0.5f * (1 + p.beat * (0.5f + 0.5f * Mth.sin(s.ageInTicks * 0.13f)));
             pose.scale(size, size, size);
             if (fired) pose.translate(0, KICK / 16 * Math.min(1, guns.since * 1.5f) * (float) Math.exp(-Math.max(0, guns.since - 0.7f) * 0.45f), 0);
@@ -168,6 +185,39 @@ public final class WornShapes {
             if (shape.glow != null) out.order(2).submitModelPart(p.part, pose, RenderTypes.entityTranslucentEmissive(shape.glow), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
             pose.popPose();
         }
+    }
+
+    /** To where a piece is, by way of whatever it hangs from. */
+    private static void hung(PoseStack pose, Shape shape, Piece p, AtWork at, float age) {
+        if (p.work.under >= 0) {
+            Piece from = shape.pieces.get(p.work.under);
+            hung(pose, shape, from, at, age);
+            turn(pose, from, at, from.spin * age, 0);
+        }
+        float open = opened(p, at);
+        pose.translate((p.at[0] + open * p.work.slide[0]) / 16, (p.at[1] + open * p.work.slide[1]) / 16, (p.at[2] + open * p.work.slide[2]) / 16);
+        float[] c = p.work.coil;
+        if (c == null) return;
+        // Once it rests it goes on to the end of the round it's in, so it never jumps back.
+        float ran = c[4] * (c[5] > 0 ? age : at.ran), whole = Mth.ceil(ran / 360) * 360;
+        float t = (c[0] + (c[5] > 0 ? ran : Mth.lerp(at.rests, ran, whole))) * Mth.DEG_TO_RAD, x = Mth.cos(t), z = Mth.sin(t);
+        // Round something square, or round nothing.
+        float r = c[1] / (c[5] > 0 ? 1 : Math.max(Math.abs(x), Math.abs(z)) * 0.8f + 0.2f);
+        float creep = c[5] > 0 ? 0 : c[3] * (0.5f - 0.5f * Mth.cos(at.ran * 0.045f)) * at.open;
+        pose.translate(x * r / 16, (Mth.sin(t) * r * Mth.sin(c[2] * Mth.DEG_TO_RAD) + creep) / 16, z * r / 16);
+        if (c[1] > 1) pose.rotate(Axis.YP.rotation(-t));
+    }
+
+    private static float opened(Piece p, AtWork at) {
+        float k = Mth.clamp(at.open * (1 + p.work.late) - p.work.late, 0, 1);
+        return k * k * (3 - 2 * k);
+    }
+
+    private static void turn(PoseStack pose, Piece p, AtWork at, float spun, float swung) {
+        float open = opened(p, at);
+        pose.rotate(Axis.ZP.rotationDegrees(p.rot[2] + spun + open * p.work.open[2] + at.strike * p.work.strike[2]));
+        pose.rotate(Axis.YP.rotationDegrees(p.rot[1] + open * p.work.open[1] + at.strike * p.work.strike[1]));
+        pose.rotate(Axis.XP.rotationDegrees(p.rot[0] + swung + open * p.work.open[0] + at.strike * p.work.strike[0]));
     }
 
     /** The turn that brings a gun from where it stands towards what it follows: only so far, and never in towards the wearer's head. */
