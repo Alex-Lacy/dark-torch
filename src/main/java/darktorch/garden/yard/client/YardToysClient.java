@@ -243,10 +243,10 @@ final class YardToysClient {
         /** How far under its own middle the bottom of it is, in sixteenths. */
         private final float under;
 
-        Only(ModelPart part) {
+        Only(ModelPart part, boolean flat) {
             super(part);
             part.setPos(0, 0, 0);
-            part.setRotation(0, 0, 0);
+            part.setRotation(flat ? Mth.HALF_PI : 0, 0, 0);
             float[] low = {0};
             part.getExtentsForGui(new PoseStack(), v -> low[0] = Math.max(low[0], v.y()));
             under = low[0];
@@ -266,8 +266,9 @@ final class YardToysClient {
             super(context);
             Function<String, ModelPart> named = context.bakeLayer(YardChildRenderer.LAYER).createPartLookup();
             for (Part p : Part.values()) {
-                ModelPart it = named.apply(p.id());
-                if (it != null) parts.put(p, new Only(it));
+                // A hoop's under another name when it's in her mitten, and lies flat when it isn't.
+                ModelPart it = named.apply(p == Part.HOOP ? "hoop_held" : p.id());
+                if (it != null) parts.put(p, new Only(it, p == Part.HOOP));
             }
             blocks = context.getBlockModelResolver();
         }
