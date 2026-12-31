@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * /garden_fledge_show, in development only: puts birds and eggs of any look, doing anything, where a camera can see them. They are on this screen and nowhere else.
  * <pre>
- * bird [chick|flier|stray] [down] [crown] [1-3] [tail] [act] [at=x,y,z] [yaw=] [from=down] [kept=crown,wings,tail] [tips=down] [path=circle|climb|catch]
+ * bird [chick|flier|stray] [down] [crown] [1-3] [tail, or tail=bob] [act] [at=x,y,z] [yaw=] [from=down] [kept=crown,wings,tail] [tips=down] [path=circle|climb|catch]
  * egg [down] [filled 0-6] [crack 0-2] [askew] [mark=0-4] [at=] [yaw=] [act=hatch|peep|turn|rock]
  * basket [down] [filled] [crack] [askew] [mark=] [peep] [noegg] [rider=stray|down,crown,pairs,tail] [duck] [lean]
  * fist [as for bird]    clear
@@ -181,6 +181,8 @@ final class FledgeShow {
             place(w, s);
             if (w.startsWith("from=")) from = up.substring(5);
             else if (w.startsWith("tips=")) tips = up.substring(5);
+            // A bob is a tail and also something a bird does.
+            else if (w.startsWith("tail=")) tail = up.substring(5);
             else if (w.startsWith("kept=")) kept = w.substring(5);
             else if (w.contains("=")) continue;
             else if (w.equals("chick")) chick = true;
