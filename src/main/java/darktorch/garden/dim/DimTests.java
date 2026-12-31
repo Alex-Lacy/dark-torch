@@ -93,6 +93,15 @@ final class DimTests {
         add(event, "a_name_tag_names_a_dim", 300, DimTests::naming);
         add(event, "a_visitor_is_known_after_three_taps", 400, DimTests::visitor);
         add(event, "a_floors_thing_leaves_a_spark", 300, DimTests::spark);
+        add(event, "a_spire_wants_height", 300, h -> height(h, Kind.SPIRE, ModBlocks.DARK_END_ROD.get(), Arrivals.HIGH));
+        add(event, "a_tear_wants_depth", 300, h -> height(h, Kind.TEAR, ModBlocks.DARK_CRYING_OBSIDIAN.get(), Arrivals.DEEP + 1));
+        add(event, "what_the_others_want_can_be_brought", 900, DimTests::brought);
+        add(event, "other_things_go_through_the_glass", 200, DimTests::others);
+        add(event, "an_outline_minds_your_hand", 400, DimTests::minds);
+        add(event, "it_raps_and_a_tap_begins_tag", 600, DimTests::raps);
+        add(event, "two_taps_begin_tag", 400, DimTests::doubleTap);
+        add(event, "a_win_gives_the_next_one_tapped_a_build", 1500, DimTests::gift);
+        add(event, "joined_nooks_are_the_older_owners", 600, DimTests::joined);
         add(event, "a_broken_nook_loses_nobody", 700, DimTests::broken);
     }
 
@@ -144,10 +153,15 @@ final class DimTests {
         boolean cleaned;
 
         Room(GameTestHelper helper, int length) {
+            this(helper, length, helper.absolutePos(new BlockPos(1, 4, 0)).getY());
+        }
+
+        /** One at a height of its own. */
+        Room(GameTestHelper helper, int length, int y) {
             this.helper = helper;
             this.length = length;
             level = helper.getLevel();
-            west = helper.absolutePos(new BlockPos(1, 4, 0));
+            west = helper.absolutePos(new BlockPos(1, 4, 0)).atY(y);
             for (int x = (west.getX() - 8) >> 4; x <= (west.getX() + length + 8) >> 4; x++)
                 for (int z = (west.getZ() - 16) >> 4; z <= (west.getZ() + 24) >> 4; z++) {
                     level.setChunkForced(x, z, true);
@@ -1044,6 +1058,212 @@ final class DimTests {
                 r.after(40, () -> {
                     r.check(r.dim(Kind.STUB).belly() == Hands.food(new ItemStack(Items.LAPIS_LAZULI)), "then the lapis");
                     r.check(r.dim(Kind.STUB).sparks == 1 << floor && r.dim(Kind.STUB).body().sparks() == 1 << floor, "the spark should stay");
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Section 5.1: on the right side of its height a kind fills in, and one block over it only waits. */
+    private static void height(GameTestHelper helper, Kind k, Block lamp, int edge) {
+        // The Spire is met at the edge and not below it; the Tear below its edge and not at it.
+        boolean high = k == Kind.SPIRE;
+        Room wrong = new Room(helper, 3, high ? edge - 1 : edge);
+        wrong.set(0, lamp);
+        wrong.after(SETTLED, () -> {
+            boolean waits = wrong.nook().outlines.size() == 1 && wrong.home().size() == 0;
+            wrong.check(waits, k + " should only wait at " + wrong.west.getY());
+            wrong.clean();
+            Room right = new Room(helper, 3, high ? edge : edge - 1);
+            right.set(0, lamp);
+            right.after(SETTLED, () -> {
+                right.check(right.dim(k) != null, k + " should come at " + right.west.getY());
+                right.done();
+            });
+        });
+    }
+
+    /** Section 5.1 and 5.2: a potted mushroom for the Cap, lava for the Coal, and powder snow for the Drift, one after another. */
+    private static void brought(GameTestHelper helper) {
+        Room r = new Room(helper, 12);
+        r.set(0, ModBlocks.DARK_SHROOMLIGHT.get());
+        r.set(4, ModBlocks.DARK_MAGMA_BLOCK.get());
+        r.set(8, ModBlocks.DARK_SEA_LANTERN.get());
+        r.set(10, ModBlocks.DARK_CAMPFIRE.get());
+        r.after(SETTLED + 20, () -> {
+            r.check(r.home().size() == 1 && r.dim(Kind.PLUME) != null && r.nook().outlines.size() == 4, "the Plume should be here and four waiting: " + r.home().size() + ", " + r.nook().outlines.size());
+            r.set(11, Blocks.POTTED_BROWN_MUSHROOM);
+            r.after(80, () -> {
+                r.check(r.dim(Kind.CAP) != null && r.home().size() == 2, "a mushroom should bring the Cap, and only it");
+                r.set(11, Blocks.LAVA_CAULDRON);
+                r.after(80, () -> {
+                    r.check(r.dim(Kind.COAL) != null && r.home().size() == 3, "lava should bring the Coal, and only it");
+                    r.set(11, Blocks.POWDER_SNOW_CAULDRON);
+                    r.after(80, () -> {
+                        r.check(r.dim(Kind.DRIFT) != null && r.home().size() == 4, "powder snow should bring the Drift, and only it");
+                        r.check(r.nook().outlines.size() == 1 && r.nook().outlines.getFirst().kind == Kind.FIN, "the Fin should still be waiting for water");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 6: what a candle, a campfire, a skull, a crystal, a dark lamp, and lava and snow do through the glass. */
+    private static void others(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+        r.hold(new ItemStack(ModBlocks.DARK_CANDLE.get()));
+        r.click(0);
+        r.check(r.level.getBlockState(r.cell(0)).is(ModBlocks.DARK_CANDLE.get()) && r.level.getBlockState(r.cell(0)).getValue(lit), "a candle should go in lit");
+        r.hold(new ItemStack(ModBlocks.DARK_CAMPFIRE.get()));
+        r.click(1);
+        r.check(r.level.getBlockState(r.cell(1)).is(ModBlocks.DARK_CAMPFIRE.get()) && r.level.getBlockState(r.cell(1)).getValue(lit), "a campfire should go in lit");
+        r.hold(new ItemStack(Items.SKELETON_SKULL));
+        r.click(2);
+        r.check(r.level.getBlockState(r.cell(2)).is(Blocks.SKELETON_SKULL) && r.level.getBlockState(r.cell(2)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ROTATION_16) == 8, "a skull should face the glass");
+        r.hold(new ItemStack(Items.AMETHYST_CLUSTER));
+        r.click(3);
+        r.check(r.level.getBlockState(r.cell(3)).is(Blocks.AMETHYST_CLUSTER), "a crystal should go in");
+        r.hold(new ItemStack(ModBlocks.DARK_REDSTONE_LAMP.get()));
+        r.click(4);
+        r.check(r.level.getBlockState(r.cell(4)).is(ModBlocks.DARK_REDSTONE_LAMP.get()) && !r.level.getBlockState(r.cell(4)).getValue(lit), "a dark redstone lamp needs power to be lit");
+        r.set(5, Blocks.CAULDRON);
+        for (var pour : List.of(java.util.Map.entry(Items.LAVA_BUCKET, Blocks.LAVA_CAULDRON), java.util.Map.entry(Items.POWDER_SNOW_BUCKET, Blocks.POWDER_SNOW_CAULDRON))) {
+            r.hold(new ItemStack(pour.getKey()));
+            r.click(5);
+            r.check(r.level.getBlockState(r.cell(5)).is(pour.getValue()) && r.p.getMainHandItem().is(Items.BUCKET), pour.getKey() + " should fill the cauldron");
+            r.click(5);
+            r.check(r.level.getBlockState(r.cell(5)).is(Blocks.CAULDRON) && r.p.getMainHandItem().is(pour.getKey()), "and an empty bucket should take it out again");
+        }
+        r.hold(new ItemStack(Items.WATER_BUCKET));
+        r.click(6);
+        r.check(r.p.getMainHandItem().is(Items.WATER_BUCKET) && r.level.getBlockState(r.pane(6).south()).isAir(), "water should not be poured into the room");
+        r.done();
+    }
+
+    /** Section 5, rule 5: the wrong thing in the hand makes an outline look away, the right one brings its paws to the glass. */
+    private static void minds(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_SEA_LANTERN.get());
+        r.after(SETTLED, () -> {
+            Dim d = r.nook().outlines.getFirst().body();
+            r.hold(new ItemStack(Items.LAVA_BUCKET));
+            r.after(12, () -> {
+                r.check(d.act() == Dim.LOOK_AWAY, "lava should make the Fin look away");
+                r.hold(new ItemStack(Items.WATER_BUCKET));
+                r.after(12, () -> {
+                    r.check(d.act() == Dim.PAWS_ON_GLASS && d.is(Dim.LOOKS_AT_PLAYER), "water should bring its paws to the glass");
+                    r.hold(ItemStack.EMPTY);
+                    r.after(24, () -> {
+                        r.check(d.act() == Dim.MIME, "with nothing in the hand it should mime again");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 8.2: left alone with somebody near, it raps; a tap on any pane then begins a round, and doing nothing costs nothing. */
+    private static void raps(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Resident stub = r.dim(Kind.STUB);
+            n.touched = r.level.getGameTime() - Tag.IDLE_TICKS;
+            n.askAgain = n.quietUntil = 0;
+            r.after(12, () -> {
+                r.check(stub.body().act() == Dim.RAP && n.invited > r.level.getGameTime(), "it should rap on the glass");
+                r.after(Tag.INVITE_TICKS + 12, () -> {
+                    r.check(n.invited == 0 && !Tag.playing(n) && stub.body().act() == Dim.SHRUG, "let be, it should shrug");
+                    n.touched = r.level.getGameTime() - Tag.IDLE_TICKS;
+                    n.askAgain = n.quietUntil = 0;
+                    r.after(12, () -> {
+                        r.check(n.invited != 0, "it should rap again");
+                        r.click(4);
+                        r.check(Tag.playing(n), "a tap on any pane should begin the round");
+                        r.stand(30);
+                        r.after(5, () -> {
+                            r.check(!Tag.playing(n) && !n.held && r.home().wins == 0, "walking off should end it, with nothing won or lost");
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 8.2: two taps on its pane begin a round, and a button held down there doesn't. */
+    private static void doubleTap(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            holdOn(r, 1, 24);
+            r.after(50, () -> {
+                r.check(!Tag.playing(r.nook()), "a held button should not begin a round");
+                // As far apart as a held button's clicks are, which is also how fast people double-click.
+                holdOn(r, 1, 4);
+                r.after(14, () -> {
+                    r.check(Tag.playing(r.nook()), "two taps should begin one");
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Sections 7 and 8.2: it feints from the third catch, twice over from the fifth; and after a win the next one tapped takes your Dim's build. */
+    private static void gift(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.set(6, ModBlocks.DARK_GLOWSTONE.get());
+        r.after(SETTLED + 30, () -> {
+            Resident stub = r.dim(Kind.STUB), crown = r.dim(Kind.CROWN);
+            r.check(crown != null && crown.build() == Build.PLAIN, "the Crown should be plain to begin with");
+            stub.lean(4);
+            int[] seen = {0, 0};
+            play(r, (g, t) -> {
+                if (stub.body().act() == Dim.FEINT) {
+                    r.check(g.catches >= Tag.FEINT_FROM, "a feint before the third catch");
+                    r.check(Math.abs(stub.body().actArg()) == (g.catches >= Tag.DOUBLE_FROM ? 2 : 1), "the wrong feint at " + g.catches + " catches");
+                    seen[g.catches >= Tag.DOUBLE_FROM ? 1 : 0]++;
+                }
+                if (g.flaring() != null) r.click(r.nook().cells().indexOf(g.flaring()));
+            }, g -> {
+                r.check(seen[0] > 0 && seen[1] > 0, "it should have feinted both ways");
+                r.after(100, () -> {
+                    r.click(r.nook().cells().indexOf(crown.at()));
+                    r.check(crown.build() == Build.ROUND && crown.body().stage() == 1, "the Crown should take the build");
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Section 4: two players' runs joined into one are the older nook's owner's, and the younger's residents stay their own. */
+    private static void joined(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        r.level.setBlock(r.cell(3), Blocks.STONE.defaultBlockState(), 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            ServerPlayer other = helper.makeMockServerPlayerInLevel();
+            other.connection.markClientLoaded();
+            other.snapTo(r.p.position());
+            r.level.setBlock(r.cell(6), ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 2);
+            Nooks.changed(r.level, r.cell(6), other.getUUID());
+            r.after(60, () -> {
+                Household theirs = r.roost().household(other.getUUID());
+                boolean two = r.roost().nooksOf(other.getUUID()).size() == 1 && theirs.has(Kind.CROWN) && r.nook().owner().equals(r.p.getUUID());
+                r.level.setBlock(r.cell(3), Blocks.AIR.defaultBlockState(), 3);
+                r.after(60, () -> {
+                    boolean one = r.roost().nooksOf(other.getUUID()).isEmpty() && r.nook().owner().equals(r.p.getUUID()) && r.nook().cells().size() == 7;
+                    boolean stays = theirs.has(Kind.CROWN) && theirs.get(Kind.CROWN).body() == null;
+                    Nooks.empty(r.level, r.roost(), other.getUUID());
+                    r.level.getServer().getPlayerList().remove(other);
+                    r.check(two, "each should have a nook to begin with");
+                    r.check(one, "joined, it should be the older one's");
+                    r.check(stays, "the younger's Dim should be in their record");
+                    r.check(r.dim(Kind.CROWN) != null, "and the lamp should draw one for the owner");
                     r.done();
                 });
             });
