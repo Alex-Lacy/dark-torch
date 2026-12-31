@@ -733,8 +733,10 @@ final class GoatGamesTests {
             Follow.Game game = Follow.starts(s.p, kid, false);
             s.check(game != null && game.route.equals(old.route), "it should lead its own route, all of it: " + (game == null ? "no game, held by " + kid.heldBy() + ", with " + Follow.game(s.p) : game.route + " of " + old.route + " from " + kid.standing()));
             Follow.stops(kid);
+            // With a record as long as its route it would be back at once.
+            g.best = 0;
             OldGoat.beaten(s.fold(), old, kid);
-            s.check(old.post == null && g.best == 9 && OldGoat.length(old, 0) == OldGoat.FIRST + OldGoat.MORE, "beaten, it goes, and the next is two longer");
+            s.check(old.post == null && g.best == 0 && OldGoat.length(old, 0) == OldGoat.FIRST + OldGoat.MORE, "beaten, it goes, and the next is two longer");
         });
         helper.runAfterDelay(460, () -> {
             s.check(s.fold().views.kid(old.id) == null, "it should have gone");

@@ -13,9 +13,11 @@ final class Idle {
     static final int FOLD = 12, CLOSE = 4, LOST = 28, BEHIND = 9;
     /** Ticks: how long it tries to reach its owner when it comes, and by when it's gone when it goes. */
     private static final int COMES_BY = 100, GONE_BY = 260, ROUND = 5;
+    /** Blocks, and half seconds: how near its owner has to be to make it stand still by looking at it, and for how long that works. */
     private static final double NEAR = 4.5;
+    private static final int STANDS = 20;
     private final Kid kid;
-    private int rest = 20, stuck;
+    private int rest = 20, stuck, stood;
     /** Ticks since it set out to its owner, or on its way down, or -1. */
     private int arriving = -1, leaving = -1, lap;
     private boolean left;
@@ -168,7 +170,9 @@ final class Idle {
         if (middle == null) return;
         boolean near = owner != null && kid.distanceTo(owner) < 8;
         // Somebody who has come right up and is looking at it wants something of it. It stands still for them.
-        if (owner != null && kid.distanceTo(owner) < NEAR && owner.getViewVector(1).dot(kid.getEyePosition().subtract(owner.getEyePosition()).normalize()) > 0.85) {
+        boolean looked = owner != null && kid.distanceTo(owner) < NEAR && owner.getViewVector(1).dot(kid.getEyePosition().subtract(owner.getEyePosition()).normalize()) > 0.85;
+        if (!looked) stood = 0;
+        else if (stood++ < STANDS) {
             kid.face(owner);
             rest = 10;
             return;
