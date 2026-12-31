@@ -193,12 +193,15 @@ final class GoatTests {
         g.route.addAll(List.of(new BlockPos(1, 0, 2), new BlockPos(-3, 4, 5)));
         g.best = 7;
         g.beads.add(0x112233);
+        g.practised.addAll(List.of(1, 4, 4));
+        g.tries[4] = 3;
+        g.waits = g.post;
         Tag once = Fold.CODEC.encodeStart(NbtOps.INSTANCE, s.fold()).getOrThrow();
         Fold read = Fold.CODEC.parse(NbtOps.INSTANCE, once).getOrThrow();
         GoatRecord r = read.get(g.id);
-        s.check(r != null && r.owner.equals(g.owner) && r.ownerName.equals(g.ownerName) && r.name.equals(g.name) && r.post.equals(g.post) && r.floor == g.floor, "who it is and where should be read back");
+        s.check(r != null && r.owner.equals(g.owner) && r.ownerName.equals(g.ownerName) && r.name.equals(g.name) && r.post.equals(g.post) && g.post.equals(r.waits) && r.floor == g.floor, "who it is and where should be read back");
         s.check(r.carried.equals(g.carried) && r.worn.equals(g.worn) && r.lead == g.lead && r.packed() == g.packed() && java.util.Arrays.equals(r.blanket, g.blanket), "how it looks should be read back");
-        s.check(r.route.equals(g.route) && r.best == g.best && r.beads.equals(g.beads), "its game should be read back");
+        s.check(r.route.equals(g.route) && r.best == g.best && r.beads.equals(g.beads) && r.practised.equals(g.practised) && java.util.Arrays.equals(r.tries, g.tries), "its game should be read back");
         s.check(Mark.worn(g.packed(), Mark.Place.HORNS) == Mark.STRUCK && Mark.worn(g.packed(), Mark.Place.FLEECE) == Mark.BURNED && Mark.worn(g.packed(), Mark.Place.EYES) == null, "the packed marks should unpack");
         s.check(Fold.CODEC.encodeStart(NbtOps.INSTANCE, read).getOrThrow().equals(once), "saved again it should be the same");
         s.done();
@@ -267,7 +270,7 @@ final class GoatTests {
         GoatRecord g = s.goat(s.p.getUUID());
         Kid real = seen(s, g), other = Scapegoats.KID.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         other.snapTo(s.p.position());
-        other.wears(g, s.post);
+        other.wears(g);
         helper.getLevel().addFreshEntity(other);
         s.expects(2, "with a second one forced in");
         helper.runAfterDelay(5, () -> {

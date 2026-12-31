@@ -2,13 +2,20 @@ package darktorch.garden.goat;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import darktorch.abyss.AbyssMap;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -27,11 +34,68 @@ final class GoatCommands {
                         .then(Commands.argument("floor", IntegerArgumentType.integer(0, AbyssMap.MALKUTH)).executes(c -> send(c.getSource(), IntegerArgumentType.getInteger(c, "floor")))))
                 .then(Commands.literal("call").executes(c -> call(c.getSource())))
                 .then(Commands.literal("list").executes(c -> list(c.getSource())))
+                .then(Commands.literal("wear").then(Commands.argument("mark", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Mark.values()).map(Mark::getSerializedName), b)).executes(c -> {
+                    Mark m = named(Mark.values(), StringArgumentType.getString(c, "mark"));
+                    return changes(c.getSource(), g -> {
+                        g.carried.add(m);
+                        g.worn.put(m.place, m);
+                        if (g.lead < 0) g.lead = m.place.ordinal();
+                    });
+                })))
+                .then(Commands.literal("lead").then(Commands.argument("place", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("horns", "fleece", "legs", "eyes"), b)).executes(c -> {
+                    int at = named(Mark.Place.values(), StringArgumentType.getString(c, "place")).ordinal();
+                    return changes(c.getSource(), g -> g.lead = at);
+                })))
+                .then(Commands.literal("act").then(Commands.argument("act", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Kid.Act.values()).map(a -> a.name().toLowerCase(Locale.ROOT)), b)).executes(c -> {
+                    Kid kid = nearest(c.getSource());
+                    kid.hold(STAGED);
+                    kid.play(named(Kid.Act.values(), StringArgumentType.getString(c, "act")));
+                    return 1;
+                })))
+                .then(Commands.literal("hop").then(Commands.argument("to", BlockPosArgument.blockPos()).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), 0, -1))
+                        .then(Commands.argument("flub", IntegerArgumentType.integer(0, 3)).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), IntegerArgumentType.getInteger(c, "flub"), -1))
+                                .then(Commands.argument("style", IntegerArgumentType.integer(0, GoatRecord.KINDS - 1)).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), IntegerArgumentType.getInteger(c, "flub"), IntegerArgumentType.getInteger(c, "style")))))))
+                .then(Commands.literal("free").executes(c -> {
+                    nearest(c.getSource()).release(STAGED);
+                    return 1;
+                }))
                 .then(Commands.literal("count").executes(c -> {
                     int n = living(c.getSource().getServer(), null);
                     c.getSource().sendSuccess(() -> Component.literal("Goat bodies in every world: " + n), false);
                     return n;
                 }))));
+    }
+
+    /** What holds a goat that's told what to do here, until "free". */
+    private static final Object STAGED = new Object();
+    private static final SimpleCommandExceptionType NO_GOAT = new SimpleCommandExceptionType(Component.literal("No goat of yours is near")), NOTHING = new SimpleCommandExceptionType(Component.literal("There's nothing of that name"));
+
+    private static <E extends Enum<E>> E named(E[] all, String name) throws CommandSyntaxException {
+        for (E e : all) if (e.name().equalsIgnoreCase(name)) return e;
+        throw NOTHING.create();
+    }
+
+    /** The nearest body of the caller's own goats. */
+    private static Kid nearest(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer p = source.getPlayerOrException();
+        return p.level().getEntitiesOfClass(Kid.class, p.getBoundingBox().inflate(64), k -> k.goat() != null && k.goat().owner.equals(p.getUUID())).stream().min(Comparator.comparingDouble(k -> k.distanceToSqr(p))).orElseThrow(NO_GOAT::create);
+    }
+
+    private static int changes(CommandSourceStack source, java.util.function.Consumer<GoatRecord> how) throws CommandSyntaxException {
+        Kid kid = nearest(source);
+        how.accept(kid.goat());
+        Fold.of(source.getServer()).setDirty();
+        kid.refresh();
+        return 1;
+    }
+
+    /** To stand on top of the block given. */
+    private static int hop(CommandSourceStack source, BlockPos to, int flub, int style) throws CommandSyntaxException {
+        Kid kid = nearest(source);
+        kid.hold(STAGED);
+        if (style < 0 ? kid.hop(to, flub) : kid.hop(to, flub, style)) return 1;
+        source.sendFailure(Component.literal("It can't hop there"));
+        return 0;
     }
 
     /** How many bodies there really are, counted in the worlds and not taken from what {@link Views} thinks. All of them, or one goat's. */
@@ -44,10 +108,9 @@ final class GoatCommands {
     private static int make(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer p = source.getPlayerOrException();
         Fold fold = Fold.of(source.getServer());
-        int n = fold.of(p.getUUID()).size() + 1;
-        // Until the blanket is read from the owner's skin, three colours that are at least theirs alone.
-        int h = p.getUUID().hashCode();
-        GoatRecord g = new GoatRecord(UUID.randomUUID(), p.getUUID(), p.getGameProfile().name(), "Goat " + n, GlobalPos.of(p.level().dimension(), p.blockPosition()), new int[] {h & 0xFFFFFF, h * 31 & 0xFFFFFF, h * 961 & 0xFFFFFF});
+        GoatRecord g = Fold.blank(p);
+        g.name = "Goat " + (fold.of(p.getUUID()).size() + 1);
+        g.post = GlobalPos.of(p.level().dimension(), p.blockPosition());
         fold.add(g);
         source.sendSuccess(() -> Component.literal(g.name + " is at home at " + g.post.pos().toShortString()), false);
         return 1;
@@ -60,7 +123,7 @@ final class GoatCommands {
             return 0;
         }
         Fold fold = Fold.of(source.getServer());
-        GoatRecord g = fold.of(p.getUUID()).stream().filter(r -> r.home() && r.post.dimension() == p.level().dimension()).min(Comparator.comparingDouble(r -> r.post.pos().distSqr(p.blockPosition()))).orElse(null);
+        GoatRecord g = fold.of(p.getUUID()).stream().filter(r -> r.home() && r.post != null && r.post.dimension() == p.level().dimension()).min(Comparator.comparingDouble(r -> r.post.pos().distSqr(p.blockPosition()))).orElse(null);
         if (g == null) {
             source.sendFailure(Component.literal("None of your goats is at home in this world"));
             return 0;
@@ -80,7 +143,7 @@ final class GoatCommands {
 
     private static int list(CommandSourceStack source) {
         var goats = Fold.of(source.getServer()).goats();
-        for (GoatRecord g : goats) source.sendSuccess(() -> Component.literal(g.name + " of " + g.ownerName + ": " + (g.home() ? "home at " + g.post.pos().toShortString() : "away on " + AbyssMap.floorKey(g.floor)) + ", bodies " + living(source.getServer(), g.id)), false);
+        for (GoatRecord g : goats) source.sendSuccess(() -> Component.literal(g.name + " of " + g.ownerName + ": " + (!g.home() ? "away on " + AbyssMap.floorKey(g.floor) : g.waits != null ? "waiting at " + g.waits.pos().toShortString() : g.post != null ? "home at " + g.post.pos().toShortString() : "with its owner") + ", bodies " + living(source.getServer(), g.id)), false);
         return goats.size();
     }
 }

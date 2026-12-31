@@ -1,37 +1,67 @@
 package darktorch.garden.goat;
 
 import darktorch.abyss.kin.Quiet;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A goat's body, while somebody's near enough to see it. It's never written to disk, and it goes the moment {@link Views} doesn't know it:
  * the goat itself is a {@link GoatRecord}. It isn't one of Minecraft's goats, or the Altar would take it for an offering.
+ * It never walks: whatever moves it is a {@link Hop}.
  */
 public final class Kid extends Quiet {
+    /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
+    public enum Act {
+        IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
+        FLUB_SCRABBLE(Hop.RECOVERS), FLUB_SIT(Hop.RECOVERS), TUG(0), WATCH(0), LIP_LICK(24), FLARE(30);
+
+        public final int ticks;
+
+        Act(int ticks) {
+            this.ticks = ticks;
+        }
+    }
+
+    /** What one hop can cover: the gap between two blocks, a rise, and a fall. */
+    public static final double HOP_FAR = 4, HOP_UP = 2, HOP_DOWN = 4;
+
     private static final EntityDataAccessor<String> RECORD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> WORN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEAD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
-            HAIR = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEGS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
-    /** How far it plays from where it belongs, and the ticks between one hop and the next. */
-    private static final double ROAMS = 4;
-    private static final int LEAST = 25, MORE = 60;
+            FRONT = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), MIDDLE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), BACK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
+            BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> OLD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN);
+    /** The block a hop ends on. Its {@link #HOP} says the rest. A position of floats would be half a block out in the Abyss. */
+    private static final EntityDataAccessor<BlockPos> STAND = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BLOCK_POS);
 
     private @Nullable UUID of;
-    private @Nullable BlockPos anchor;
-    private int hop = LEAST;
+    private @Nullable Object holder;
+    private @Nullable Hop hop;
+    private int hopped, seenHop, count;
+    private @Nullable BlockPos stands;
+    private Act then = Act.IDLE;
+    final Idle idle = new Idle(this);
 
     public Kid(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -43,21 +73,43 @@ public final class Kid extends Quiet {
         builder.define(RECORD, "");
         builder.define(WORN, 0);
         builder.define(LEAD, -1);
-        builder.define(HAIR, 0);
-        builder.define(TOP, 0);
-        builder.define(LEGS, 0);
+        builder.define(FRONT, 0);
+        builder.define(MIDDLE, 0);
+        builder.define(BACK, 0);
+        builder.define(BEADS, 0);
+        builder.define(OLD, false);
+        builder.define(HOP, 0);
+        builder.define(STAND, BlockPos.ZERO);
     }
 
-    /** Makes it look like its record. */
-    void wears(GoatRecord g, BlockPos anchor) {
+    // ---- Its record ----
+
+    /** Makes it the body of a goat. */
+    void wears(GoatRecord g) {
         of = g.id;
-        this.anchor = anchor;
         entityData.set(RECORD, g.id.toString());
+        looks(g);
+    }
+
+    private void looks(GoatRecord g) {
         entityData.set(WORN, g.packed());
         entityData.set(LEAD, g.lead);
-        entityData.set(HAIR, g.blanket[0]);
-        entityData.set(TOP, g.blanket[1]);
-        entityData.set(LEGS, g.blanket[2]);
+        entityData.set(FRONT, g.blanket[0]);
+        entityData.set(MIDDLE, g.blanket[1]);
+        entityData.set(BACK, g.blanket[2]);
+        entityData.set(BEADS, g.beads.size());
+        entityData.set(OLD, g.old);
+    }
+
+    /** Makes it look as its record says now. */
+    public void refresh() {
+        GoatRecord g = goat();
+        if (g != null) looks(g);
+    }
+
+    /** Its record, on the server. Never null while it lives: a body without one goes. */
+    public GoatRecord goat() {
+        return Fold.of(((ServerLevel) level()).getServer()).get(of);
     }
 
     /** Whose body it is, on the server. */
@@ -78,10 +130,182 @@ public final class Kid extends Quiet {
         return entityData.get(LEAD);
     }
 
-    /** The blanket's bands, from the top: hair, top, legs. */
+    /** The blanket's bands, from the front. */
     public int band(int k) {
-        return entityData.get(k == 0 ? HAIR : k == 1 ? TOP : LEGS);
+        return entityData.get(k == 0 ? FRONT : k == 1 ? MIDDLE : BACK);
     }
+
+    public int beads() {
+        return entityData.get(BEADS);
+    }
+
+    public boolean old() {
+        return entityData.get(OLD);
+    }
+
+    // ---- What it's doing ----
+
+    /** Starts something now, from its beginning. In the air it waits for the ground. */
+    public void play(Act act) {
+        if (hop != null) then = act;
+        else act(act.ordinal());
+    }
+
+    public Act playing() {
+        return Act.values()[Mth.clamp(act(), 0, Act.values().length - 1)];
+    }
+
+    /** In the middle of a hop, or of something that ends by itself. */
+    public boolean busy() {
+        return hop != null || playing().ticks > 0;
+    }
+
+    public void face(Entity at) {
+        if (hop == null) faces(at.position().subtract(position()));
+    }
+
+    private void faces(Vec3 way) {
+        if (way.horizontalDistanceSqr() < 1.0E-4) return;
+        setYRot((float) (Mth.atan2(-way.x, way.z) * Mth.RAD_TO_DEG));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    /** A game takes it: it chooses nothing for itself until it's let go. */
+    public void hold(Object by) {
+        holder = by;
+    }
+
+    public void release(Object by) {
+        if (holder == by) holder = null;
+    }
+
+    public @Nullable Object heldBy() {
+        return holder;
+    }
+
+    // ---- Hopping ----
+
+    /** One pronk to stand on top of a block, in the way it moves every day. False if it can't: too far, or no room. */
+    public boolean hop(BlockPos stand, int flub) {
+        return hop(stand, flub, style());
+    }
+
+    /** The same, in a style of the caller's choosing, as {@link GoatRecord#practised} numbers them. */
+    public boolean hop(BlockPos stand, int flub, int style) {
+        if (hop != null || !(level() instanceof ServerLevel) || !(onGround() || stands != null)) return false;
+        Hop h = plan(stand, flub, style);
+        if (h == null) return false;
+        entityData.set(STAND, stand.immutable());
+        entityData.set(HOP, pack(h, ++count));
+        begins(h, stand.immutable());
+        return true;
+    }
+
+    /** Any one of its last hops, so that they mix as it practised them. */
+    private int style() {
+        GoatRecord g = goat();
+        return g == null || g.practised.isEmpty() ? Hop.PLAIN : g.practised.get(random.nextInt(g.practised.size()));
+    }
+
+    private @Nullable Hop plan(BlockPos stand, int flub, int style) {
+        Vec3 to = Hop.top(level(), stand), from = position();
+        if (to == null || !fits(to)) return null;
+        double across = to.subtract(from).horizontalDistance(), rise = to.y - from.y;
+        if (across > HOP_FAR + 1.05 || rise > HOP_UP + 0.05 || rise < -HOP_DOWN - 0.05) return null;
+        // As it likes first, and then whatever clears what's in the way.
+        float high = Hop.height(style, across);
+        for (float h : new float[] {high, high + 0.4f, high + 0.9f, 0.5f, 0.25f}) {
+            Hop hop = Hop.of(from, to, h, style, flub);
+            if (clear(hop)) return hop;
+        }
+        return null;
+    }
+
+    private boolean clear(Hop h) {
+        int all = h.ticks() + (h.flub() == 1 ? Hop.RECOVERS : 0);
+        for (int t = 1; t <= all; t++) if (!fits(h.at(t))) return false;
+        return true;
+    }
+
+    private boolean fits(Vec3 at) {
+        AABB box = getDimensions(getPose()).makeBoundingBox(at).deflate(0.03);
+        // The feet are let sink a little, or the edge of a block would stop what only brushes it.
+        return level().noBlockCollision(this, new AABB(box.minX, box.minY + 0.05, box.minZ, box.maxX, box.maxY, box.maxZ));
+    }
+
+    private void begins(Hop h, BlockPos stand) {
+        hop = h;
+        hopped = 0;
+        stands = stand;
+        faces(h.to().subtract(h.from()));
+        setDeltaMovement(Vec3.ZERO);
+        if (!level().isClientSide()) {
+            then = switch (h.flub()) { case 1 -> Act.FLUB_SCRABBLE; case 3 -> Act.FLUB_SIT; default -> Act.IDLE; };
+            if (act() != Act.IDLE.ordinal()) act(Act.IDLE.ordinal());
+        }
+    }
+
+    private static int pack(Hop h, int count) {
+        return Math.round(h.high() * 16) & 0x7F | h.ticks() << 7 | h.style() << 13 | h.flub() << 16 | (count & 0xFFF) << 18;
+    }
+
+    public boolean hopping() {
+        return hop != null;
+    }
+
+    /** The hop it's in and how long it has been, for whoever draws it. */
+    public float through(float partial) {
+        return hop == null ? -1 : hop.through(hopped - 1 + partial);
+    }
+
+    public float aloft(float partial) {
+        return hop == null ? 0 : hop.aloft(hopped - 1 + partial);
+    }
+
+    public int hopStyle() {
+        return hop == null ? Hop.PLAIN : hop.style();
+    }
+
+    /** Ticks since it landed badly, or -1, and in which way. */
+    public float flubbing(float partial) {
+        return hop == null || hop.flub() == 0 || hopped - 1 + partial < hop.ticks() ? -1 : hopped - 1 + partial - hop.ticks();
+    }
+
+    public int flub() {
+        return hop == null ? 0 : hop.flub();
+    }
+
+    /** The block it stands on, or is about to. */
+    public BlockPos standing() {
+        return stands != null ? stands : getOnPos();
+    }
+
+    private void hops() {
+        hopped++;
+        Hop h = hop;
+        setPos(h.at(hopped));
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+        if (level() instanceof ServerLevel level) {
+            if (hopped == Math.round(h.ticks() * Hop.LEAVES)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.5f, 1.4f);
+            if (hopped == Math.round(h.ticks() * Hop.LANDS)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.8f, 1.1f);
+            // It has come down, and the rest is getting over it.
+            if (hopped == h.ticks() && then != Act.IDLE && h.flub() != 0) {
+                act(then.ordinal());
+                then = Act.IDLE;
+            }
+        }
+        if (!h.done(hopped)) return;
+        setPos(h.to());
+        hop = null;
+        setOnGround(true);
+        if (!level().isClientSide() && then != Act.IDLE) {
+            act(then.ordinal());
+            then = Act.IDLE;
+        }
+    }
+
+    // ---- Every tick ----
 
     @Override
     public void tick() {
@@ -89,24 +313,85 @@ public final class Kid extends Quiet {
             discard();
             return;
         }
+        if (level().isClientSide()) hears();
         super.tick();
+        if (hop != null) hops();
+        yBodyRot = yHeadRot = getYRot();
+        // Whatever it stood on has gone.
+        if (hop == null && stands != null && !level().isClientSide() && (Hop.top(level(), stands) == null || position().distanceToSqr(Hop.top(level(), stands)) > 0.3)) stands = null;
     }
 
-    /** Rough: it hops about near where it belongs, and never off an edge. */
+    /** A client works out the hop for itself, from where it sees the goat stand. */
+    private void hears() {
+        int now = entityData.get(HOP);
+        if (now == seenHop) return;
+        // What it did before anybody was here to see it is over.
+        boolean new_ = tickCount > 1;
+        seenHop = now;
+        BlockPos stand = entityData.get(STAND);
+        Vec3 to = new_ ? Hop.top(level(), stand) : null;
+        if (to != null) begins(new Hop(hop == null ? position() : hop.to(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3), stand);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        // Only its own hops move it over the ground. It falls like anything else if what it stands on goes.
+        if (hop != null) return;
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        super.travel(Vec3.ZERO);
+    }
+
     @Override
     protected void step(ServerLevel level) {
-        if (anchor == null || !onGround() || --hop > 0) return;
-        hop = LEAST + random.nextInt(MORE);
-        Vec3 home = Vec3.atBottomCenterOf(anchor);
-        double a = random.nextDouble() * Math.PI * 2;
-        Vec3 way = position().subtract(home).horizontalDistanceSqr() > ROAMS * ROAMS ? home.subtract(position()).multiply(1, 0, 1).normalize() : new Vec3(Math.cos(a), 0, Math.sin(a));
-        turn(way, 180);
-        BlockPos lands = BlockPos.containing(position().add(way.scale(2)));
-        boolean ground = false;
-        for (int d = 1; d <= 2; d++) ground |= level.getBlockState(lands.below(d)).isFaceSturdy(level, lands.below(d), net.minecraft.core.Direction.UP);
-        double along = ground && level.getFluidState(lands).isEmpty() ? 0.22 : 0;
-        setDeltaMovement(way.x * along, 0.42, way.z * along);
-        needsSync = true;
+        Act now = playing();
+        if (hop == null && now.ticks > 0 && at >= now.ticks) act(Act.IDLE.ordinal());
+        if (holder == null) idle.step(level);
+    }
+
+    // ---- Where it could go ----
+
+    /** Every block it could hop to from here, best first, by a mark that the lowest of is best. Nothing that would look as if it hurt. */
+    List<BlockPos> perches(ToDoubleFunction<BlockPos> mark) {
+        BlockPos here = BlockPos.containing(getX(), getY() - 0.01, getZ());
+        List<BlockPos> all = new ArrayList<>();
+        int far = (int) HOP_FAR;
+        for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
+            if (x == 0 && z == 0 || x * x + z * z > far * far) continue;
+            for (int y = (int) HOP_UP; y >= -HOP_DOWN; y--) {
+                BlockPos p = here.offset(x, y, z);
+                if (kind(p) && Hop.top(level(), p) instanceof Vec3 top && fits(top)) all.add(p);
+            }
+        }
+        all.sort(Comparator.comparingDouble(mark));
+        return all;
+    }
+
+    private boolean kind(BlockPos p) {
+        BlockState s = level().getBlockState(p);
+        return !s.isAir() && !s.is(BlockTags.FIRE) && !s.is(BlockTags.CAMPFIRES) && !s.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) && !s.is(net.minecraft.world.level.block.Blocks.CACTUS)
+                && level().getFluidState(p.above()).isEmpty() && !level().getBlockState(p.above()).is(BlockTags.FIRE);
+    }
+
+    /** Hops to the best of them that it can really reach. */
+    boolean hopToBest(ToDoubleFunction<BlockPos> mark, int tries) {
+        for (BlockPos p : perches(mark)) {
+            if (tries-- <= 0) return false;
+            if (hop(p, 0)) return true;
+        }
+        return false;
+    }
+
+    /** Put down somewhere else, out of any hop. */
+    void putAt(Vec3 at) {
+        hop = null;
+        stands = null;
+        setDeltaMovement(Vec3.ZERO);
+        teleportTo(at.x, at.y, at.z);
+    }
+
+    @Nullable ServerPlayer owner() {
+        GoatRecord g = goat();
+        return g == null ? null : ((ServerLevel) level()).getServer().getPlayerList().getPlayer(g.owner);
     }
 
     // ---- Nothing can happen to it ----
@@ -121,6 +406,17 @@ public final class Kid extends Quiet {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         return false;
     }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity other) {}
+
+    @Override
+    public void knockback(double power, double x, double z, @Nullable DamageSource source, float damage) {}
 
     @Override
     public boolean canBeLeashed() {
@@ -149,7 +445,13 @@ public final class Kid extends Quiet {
 
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.GOAT_AMBIENT;
+        // One that's waiting to be met makes no sound.
+        return !level().isClientSide() && goat() != null && goat().waits == null ? SoundEvents.GOAT_AMBIENT : null;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 400;
     }
 
     @Override

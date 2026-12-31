@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -30,7 +32,7 @@ final class Views {
     /** Ticks an owner has to stand still before their goats come to them. */
     static final int RESTS = 100;
 
-    enum Why { HOME, CAMP, MET }
+    enum Why { HOME, OWNER, CAMP, MET }
 
     /** A body, and the spot it was put at: the post, the camp's lamp, or where its owner stood. */
     record Body(Kid kid, ServerLevel level, BlockPos anchor, Why why) {
@@ -74,8 +76,12 @@ final class Views {
         for (UUID id : List.copyOf(bodies.keySet())) if (!stays(bodies.get(id), fold.get(id))) gone(id);
         for (GoatRecord g : fold.goats()) {
             if (!g.home() || bodies.containsKey(g.id)) continue;
-            ServerLevel level = server.getLevel(g.post.dimension());
-            if (level != null && near(level, g.post.pos(), HOME_COMES)) comes(g, level, g.post.pos(), Why.HOME);
+            GlobalPos spot = place(g);
+            if (spot != null) {
+                ServerLevel level = server.getLevel(spot.dimension());
+                if (level != null && near(level, spot.pos(), HOME_COMES)) comes(g, level, spot.pos(), Why.HOME);
+            } else if (server.getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level().dimension() == Level.OVERWORLD && !p.isSpectator() && p.isAlive() && unseen(p.level(), p, Idle.BEHIND) instanceof Vec3 at)
+                comes(g, p.level(), BlockPos.containing(at), at, Why.OWNER);
         }
         dives.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) dives(p);
@@ -83,15 +89,43 @@ final class Views {
 
     private boolean stays(Body b, @Nullable GoatRecord g) {
         if (g == null || !b.stands()) return false;
-        if (b.why == Why.HOME ? !g.home() || !g.post.pos().equals(b.anchor) || g.post.dimension() != b.level.dimension() : g.home()) return false;
+        if (b.why == Why.CAMP || b.why == Why.MET ? g.home() : !g.home()) return false;
+        if (b.why == Why.OWNER) return place(g) == null && b.level.getServer().getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level() == b.level;
+        if (b.why == Why.HOME && !(place(g) instanceof GlobalPos at && at.pos().equals(b.anchor) && at.dimension() == b.level.dimension())) return false;
         if (!near(b.level, b.anchor, b.why == Why.HOME ? HOME_GOES : CAMP_GOES)) return false;
-        // Knocked or fallen a long way off, it's put back.
-        if (b.kid.position().distanceToSqr(Vec3.atBottomCenterOf(b.anchor)) > STRAYS * STRAYS) {
-            Vec3 at = spot(b.level, b.anchor);
-            b.kid.setDeltaMovement(Vec3.ZERO);
-            b.kid.teleportTo(at.x, at.y, at.z);
-        }
+        // Fallen a long way off, it's put back.
+        if (b.kid.position().distanceToSqr(Vec3.atBottomCenterOf(b.anchor)) > STRAYS * STRAYS) b.kid.putAt(spot(b.level, b.anchor));
         return true;
+    }
+
+    /** Where it belongs while it's at home, or null if it goes about with its owner. */
+    private static @Nullable GlobalPos place(GoatRecord g) {
+        return g.waits != null ? g.waits : g.post;
+    }
+
+    /** The post, lamp or resting place its body keeps to, or null. */
+    @Nullable BlockPos anchor(Kid kid) {
+        Body b = kid.of() == null ? null : bodies.get(kid.of());
+        return b == null ? null : b.anchor;
+    }
+
+    /** Somewhere to stand about so far from somebody, behind their back, or null. */
+    static @Nullable Vec3 unseen(ServerLevel level, ServerPlayer p, int far) {
+        var r = level.getRandom();
+        for (int tries = 0; tries < 24; tries++) {
+            double a = (p.getYRot() + 180 + (r.nextDouble() - 0.5) * 140) * Math.PI / 180;
+            Vec3 at = ground(level, BlockPos.containing(p.getX() - Math.sin(a) * far, p.getY() + 4, p.getZ() + Math.cos(a) * far), 9);
+            if (at != null) return at;
+        }
+        return null;
+    }
+
+    /** The first place to stand going down from here, or null. */
+    private static @Nullable Vec3 ground(ServerLevel level, BlockPos at, int down) {
+        for (int k = 0; k < down; k++, at = at.below())
+            if (level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP) && level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getFluidState(at).isEmpty()
+                    && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) return Vec3.atBottomCenterOf(at);
+        return null;
     }
 
     private void dives(ServerPlayer p) {
@@ -134,7 +168,7 @@ final class Views {
     private void camp(ServerPlayer p, ServerLevel level, int floor, BlockPos lamp) {
         long here = bodies.values().stream().filter(b -> b.level == level && b.kid.position().closerThan(Vec3.atCenterOf(lamp), CAMP_COMES)).count();
         if (here >= TO_A_CAMP) return;
-        List<GoatRecord> could = new ArrayList<>(fold.goats().stream().filter(g -> g.floor == floor && !bodies.containsKey(g.id)).toList());
+        List<GoatRecord> could = new ArrayList<>(fold.goats().stream().filter(g -> !g.old && g.floor == floor && !bodies.containsKey(g.id)).toList());
         // Anybody's may come, but the player's own first.
         Collections.shuffle(could);
         could.sort(java.util.Comparator.comparing(g -> !g.owner.equals(p.getUUID())));
@@ -142,12 +176,16 @@ final class Views {
     }
 
     private boolean comes(GoatRecord g, ServerLevel level, BlockPos anchor, Why why) {
+        // One that waits is just where it was said to be.
+        return comes(g, level, anchor, why == Why.HOME && g.waits != null ? Vec3.atBottomCenterOf(anchor) : spot(level, anchor), why);
+    }
+
+    private boolean comes(GoatRecord g, ServerLevel level, BlockPos anchor, Vec3 at, Why why) {
         if (bodies.containsKey(g.id) || !level.isPositionEntityTicking(anchor)) return false;
         Kid kid = Scapegoats.KID.get().create(level, EntitySpawnReason.EVENT);
         if (kid == null) return false;
-        Vec3 at = spot(level, anchor);
         kid.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
-        kid.wears(g, anchor);
+        kid.wears(g);
         // Known before it's added, or its first tick would send it away.
         bodies.put(g.id, new Body(kid, level, anchor, why));
         if (level.addFreshEntity(kid)) return true;
@@ -166,10 +204,8 @@ final class Views {
         var r = level.getRandom();
         for (int tries = 0; tries < 24; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = 2 + r.nextDouble() * 2;
-            BlockPos at = anchor.offset((int) Math.round(Math.cos(a) * d), 2, (int) Math.round(Math.sin(a) * d));
-            for (int k = 0; k < 5; k++, at = at.below())
-                if (level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP) && level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getFluidState(at).isEmpty()
-                        && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) return Vec3.atBottomCenterOf(at);
+            Vec3 at = ground(level, anchor.offset((int) Math.round(Math.cos(a) * d), 2, (int) Math.round(Math.sin(a) * d)), 5);
+            if (at != null) return at;
         }
         return Vec3.atBottomCenterOf(anchor);
     }

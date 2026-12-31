@@ -7,7 +7,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
@@ -34,7 +37,7 @@ public final class Fold extends SavedData {
     }
 
     public List<GoatRecord> of(UUID owner) {
-        return goats.values().stream().filter(g -> g.owner.equals(owner)).toList();
+        return goats.values().stream().filter(g -> !g.old && g.owner.equals(owner)).toList();
     }
 
     public @Nullable GoatRecord get(UUID id) {
@@ -44,6 +47,20 @@ public final class Fold extends SavedData {
     public void add(GoatRecord g) {
         goats.put(g.id, g);
         setDirty();
+    }
+
+    /** A new kid for somebody, waiting for them at a spot with no post yet. The page and the first lick are what end its waiting (`waits = null`). */
+    public GoatRecord arrive(ServerPlayer owner, BlockPos at) {
+        GoatRecord g = blank(owner);
+        g.waits = GlobalPos.of(owner.level().dimension(), at);
+        add(g);
+        return g;
+    }
+
+    /** A kid with nothing on it yet, not kept until it's added. Its blanket is three colours of its owner's own until they're read from the skin. */
+    static GoatRecord blank(ServerPlayer owner) {
+        int h = owner.getUUID().hashCode();
+        return new GoatRecord(UUID.randomUUID(), owner.getUUID(), owner.getGameProfile().name(), "Goat", null, new int[] {h & 0xFFFFFF, h * 31 & 0xFFFFFF, h * 961 & 0xFFFFFF});
     }
 
     /** Only for tests: a goat is never lost in play. */
