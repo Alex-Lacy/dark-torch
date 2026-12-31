@@ -6,7 +6,10 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Eden;
 import darktorch.abyss.Paradise;
+import darktorch.abyss.Slabs;
 import darktorch.abyss.kin.QuietBeasts;
 import darktorch.abyss.mob.ChesedBeasts;
 import darktorch.abyss.mob.ChokmahMobs;
@@ -269,6 +272,19 @@ final class FledgeDeepTests {
         s.check(AbyssDeeds.tree(s.level, middle) == AbyssDeeds.LIFE, "that's Life");
         s.level.setBlock(beside, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         s.level.setBlock(middle, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // On the Abyss's own map, though there's no such ground here.
+        AbyssMap map = new AbyssMap(1234);
+        int groves = 0;
+        for (AbyssMap.Island i : map.islands(AbyssMap.DAAT, -1500, -1500, 1500, 1500, -10_000, 10_000)) {
+            Vec3 under = new Vec3(i.x() + 5, i.y() + 2, i.z() + 5);
+            if (Eden.clearing(map, under) != i) continue;
+            groves++;
+            long x = Slabs.realX(AbyssMap.DAAT, 0), z = Slabs.realZ(AbyssMap.DAAT, 0);
+            BlockPos found = AbyssDeeds.grove(map, under.add(x, 0, z));
+            s.check(found != null && found.distToCenterSqr(i.x() + x, i.y(), i.z() + z) < 3, "the Tree at " + i.x() + ", " + i.z() + " was looked for at " + found);
+            s.check(AbyssDeeds.grove(map, under.add(x + 40, 0, z)) == null, "forty blocks off isn't under it");
+        }
+        s.check(groves >= 2, "there should be true Trees, and there are " + groves);
         AbyssDeeds.stood(s.owner, s.loft().trip, AbyssDeeds.LIFE);
         AbyssDeeds.stood(s.owner, s.loft().trip, 0);
         AbyssDeeds.stood(s.owner, s.loft().trip, AbyssDeeds.LIFE);

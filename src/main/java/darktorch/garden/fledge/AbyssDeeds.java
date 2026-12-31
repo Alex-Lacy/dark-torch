@@ -183,9 +183,15 @@ final class AbyssDeeds {
     private static void trees(ServerPlayer p, Trip trip) {
         AbyssMap map = AbyssLight.map(p.level());
         if (map == null) return;
-        Vec3 at = p.position(), v = Slabs.virtual(at);
-        AbyssMap.Island grove = Eden.clearing(map, v);
-        if (grove != null) stood(p, trip, tree(p.level(), BlockPos.containing(at.x + grove.x() - v.x, grove.y(), at.z + grove.z() - v.z)));
+        BlockPos middle = grove(map, p.position());
+        if (middle != null) stood(p, trip, tree(p.level(), middle));
+    }
+
+    /** The middle of the grove whose clearing this is in, if there's a true Tree in it, or null. */
+    static @Nullable BlockPos grove(AbyssMap map, Vec3 at) {
+        Vec3 v = Slabs.virtual(at);
+        AbyssMap.Island i = Eden.clearing(map, v);
+        return i == null ? null : BlockPos.containing(at.x + i.x() - v.x, i.y(), at.z + i.z() - v.z);
     }
 
     /** They stand under this one. */
