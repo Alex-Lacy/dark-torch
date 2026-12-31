@@ -21,8 +21,8 @@ public final class PlayActs {
     public static final int FLOURISH = 40;
     /** Was found. */
     public static final int FOUND = 41;
-    /** The signature moves, in the order of {@link Move}. */
-    public static final int MOVE = 42;
+    /** The signature moves, in the order of {@link Move}: the first fourteen, and the rest. */
+    public static final int MOVE = 42, MORE_MOVES = 100;
     /** The born habits, by number. */
     public static final int HABIT = 56;
     public static final int GREET = 68;
@@ -30,17 +30,20 @@ public final class PlayActs {
     public static final int STATUE = 69;
 
     /** About to do a signature move: down, and up on its toes with its dots on whoever is by. {@link Learning} ends it. */
-    public static final int TELL = 100, TELLS = 18;
+    public static final int TELL = 123, TELLS = 18;
     /** Sat down for a bit, awake. */
-    public static final int SIT = 101;
+    public static final int SIT = 124;
     /** Its head is being set straight by its best friend, and goes crooked again. */
-    public static final int STRAIGHTENED = 102;
+    public static final int STRAIGHTENED = 125;
     /** Sets its own head straight, having nobody else's to see to. */
-    public static final int STRAIGHTENS_ITS_OWN = 103;
+    public static final int STRAIGHTENS_ITS_OWN = 126;
     /** Leans out to its left, and to its right, to see round something, for as long as it likes. */
-    public static final int LEANS_LEFT = 104, LEANS_RIGHT = 105;
+    public static final int LEANS_LEFT = 127, LEANS_RIGHT = 128;
 
-    private static final int FIRST = 30, LAST = 69, MORE = 100;
+    private static final int FIRST = 30, LAST = 69, MORE = 123;
+    private static final int[] MOVE_LENGTHS = {
+            30, 36, 44, 36, 48, 60, 28, 44, 40, 40, 48, 56,
+            36, 40, 48, 32, 40, 44, 28, 48, 48, 30, 56};
     private static final int[] MORE_LENGTHS = {0, 70, 84, 80, 0, 0};
     /** What a walk plays shows for this long at most, so that what comes next finds it doing nothing. */
     private static final int WALKS = 12;
@@ -57,12 +60,17 @@ public final class PlayActs {
 
     /** Whether it is an act of its own that another can do after it. */
     static boolean echoes(int act) {
-        return act >= FIRST && act <= LAST;
+        return act >= FIRST && act <= LAST || moreMoves(act);
+    }
+
+    private static boolean moreMoves(int act) {
+        return act >= MORE_MOVES && act < MORE_MOVES + MOVE_LENGTHS.length;
     }
 
     public static int length(int act) {
         if (act == Acts.DOWNSTAIRS) return Walks.DOWNSTAIRS;
         if (act > Acts.NONE && act < Acts.DOWNSTAIRS) return WALKS;
+        if (moreMoves(act)) return MOVE_LENGTHS[act - MORE_MOVES];
         return echoes(act) ? LENGTHS[act - FIRST] : ours(act) ? MORE_LENGTHS[act - MORE] : 0;
     }
 

@@ -45,7 +45,12 @@ public final class LifePoses {
             }),
             Map.entry(LifeActs.TRIP, (b, t, m) -> {
                 Family belly = m.family(BELLY);
-                if (belly == Family.STONE || belly == Family.LOOSE) fallApart(b, t);
+                boolean apart = belly == Family.STONE
+                        || belly == Family.LOOSE // borrowed for now
+                        || belly == Family.NIGHT // borrowed for now
+                        || belly == Family.WRATH // borrowed for now
+                        || belly == Family.KINGDOM; // borrowed for now
+                if (apart) fallApart(b, t);
                 else trip(b, t);
             }),
             Map.entry(LifeActs.GREET, (b, t, m) -> {

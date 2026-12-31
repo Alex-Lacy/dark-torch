@@ -375,16 +375,36 @@ public final class Heads implements Doing {
         return switch (feet) {
             case WOOL -> 0.24;
             case DARK -> 0.25;
-            case ICE, GLASS -> 0.34;
-            case HAY, SLIME -> 0.17;
-            case WOOD, STONE, LOOSE, GILT -> 0.18;
+            case ICE -> 0.34;
+            case HAY -> 0.17;
+            case WOOD, STONE, GILT -> 0.18;
             case METAL -> 0.07;
+            case SLIME -> runs(Family.HAY); // borrowed for now
+            case GLASS -> runs(Family.ICE); // borrowed for now
+            case LOOSE -> runs(Family.STONE); // borrowed for now
+            case ASH -> runs(Family.HAY); // borrowed for now
+            case STAR -> runs(Family.WOOL); // borrowed for now
+            case NIGHT -> runs(Family.STONE); // borrowed for now
+            case MERCY -> runs(Family.ICE); // borrowed for now
+            case WRATH -> runs(Family.STONE); // borrowed for now
+            case LAUREL -> runs(Family.WOOD); // borrowed for now
+            case PAPER -> runs(Family.WOOL); // borrowed for now
+            case DREAM -> runs(Family.WOOL); // borrowed for now
+            case KINGDOM -> runs(Family.STONE); // borrowed for now
         };
     }
 
     private void chase(Makeshift m, ThrownHead h) {
         double off = h.position().subtract(m.position()).horizontalDistance(), up = h.getY() - m.getY();
-        boolean wool = m.family(Makeshift.FEET) == Family.WOOL;
+        Family feet = m.family(Makeshift.FEET), head = m.family(Makeshift.HEAD);
+        boolean wool = feet == Family.WOOL
+                || feet == Family.STAR // borrowed for now
+                || feet == Family.PAPER // borrowed for now
+                || feet == Family.DREAM; // borrowed for now
+        boolean soft = head == Family.WOOL
+                || head == Family.STAR // borrowed for now
+                || head == Family.PAPER // borrowed for now
+                || head == Family.DREAM; // borrowed for now
         if (off < under(m) && up > 0.3 && up < REACHES + (m.onGround() ? 0 : 0.2) && h.getDeltaMovement().y < 0.15) {
             takes(m, h);
             return;
@@ -394,7 +414,7 @@ public final class Heads implements Doing {
             m.setDeltaMovement(m.getDeltaMovement().x, LEAPS, m.getDeltaMovement().z);
             m.act(GameActs.LEAP);
         }
-        if (t < LISTENS + (m.family(Makeshift.HEAD) == Family.WOOL ? 1 : 0)) return;
+        if (t < LISTENS + (soft ? 1 : 0)) return;
         Vec3 to = h.comesDown(m.getY() + 1.1);
         Vec3 from = to.subtract(mine).multiply(1, 0, 1);
         if (from.length() > LEASH) to = mine.add(from.normalize().scale(LEASH));
@@ -406,7 +426,11 @@ public final class Heads implements Doing {
         Vec3 way = to.subtract(m.position()).multiply(1, 0, 1);
         double far = way.length(), most = runs(m.family(Makeshift.FEET)) * hard;
         Vec3 v = m.getDeltaMovement();
-        if (m.family(Makeshift.FEET) == Family.ICE || m.family(Makeshift.FEET) == Family.GLASS) {
+        Family feet = m.family(Makeshift.FEET);
+        boolean slides = feet == Family.ICE
+                || feet == Family.GLASS // borrowed for now
+                || feet == Family.MERCY; // borrowed for now
+        if (slides) {
             // It pushes the way it wants to go, and goes the way it was going.
             going = going.scale(ICE_KEEPS).add(far < 0.05 ? Vec3.ZERO : way.normalize().scale(ICE_PUSHES * hard));
             if (going.length() > most) going = going.normalize().scale(most);

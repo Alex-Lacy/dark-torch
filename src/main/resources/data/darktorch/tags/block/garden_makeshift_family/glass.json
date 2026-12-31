@@ -17,6 +17,10 @@
     "minecraft:purple_stained_glass",
     "minecraft:red_stained_glass",
     "minecraft:white_stained_glass",
-    "minecraft:yellow_stained_glass"
+    "minecraft:yellow_stained_glass",
+    "darktorch:ashglass",
+    "darktorch:star_glass",
+    "darktorch:dark_glass",
+    "darktorch:amber_glass"
   ]
 }

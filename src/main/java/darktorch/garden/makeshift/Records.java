@@ -104,7 +104,7 @@ public final class Records {
         if (m.record != null) r.id = m.record;
         r.dots = m.dots();
         r.habit = m.habit();
-        r.learned = m.learned(0);
+        r.learned = m.learned();
         r.mark = m.mark().ordinal();
         r.star = m.star();
         for (int i = 0; i < 3; i++) r.wear(i, m.block(i));

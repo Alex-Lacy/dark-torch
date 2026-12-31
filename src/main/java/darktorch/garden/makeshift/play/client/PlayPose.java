@@ -47,14 +47,7 @@ public final class PlayPose {
             b.pitched[HEAD] -= 4 * taps;
             b.lookY = Math.max(b.lookY, on);
         });
-        all.put(PlayActs.FLOURISH, (b, t, m) -> {
-            float on = held(t, 2, 6, 20, 27), hop = bump(part(t, 3, 14));
-            b.squash(1 - 0.18f * bump(part(t, 0, 5)));
-            mitts(b, on, 6, 9, 0);
-            b.up += 4 * hop;
-            b.turn += 360 * smooth(part(t, 3, 14));
-            b.lookY = Math.max(b.lookY, on);
-        });
+        all.put(PlayActs.FLOURISH, (b, t, m) -> flourish(b, t, 4));
         all.put(PlayActs.FOUND, (b, t, m) -> {
             float hop = bump(part(t, 1, 9));
             b.up += 6 * hop;
@@ -111,10 +104,25 @@ public final class PlayPose {
         StiltPose.always(b, m, partial);
         int act = m.act();
         looks(b, m, partial);
-        if (m.family(FEET) == Family.WOOL && !m.stilts()) springs(b, m, partial);
+        Family feet = m.family(FEET);
+        boolean springy = feet == Family.WOOL
+                || feet == Family.STAR // borrowed for now
+                || feet == Family.PAPER // borrowed for now
+                || feet == Family.DREAM; // borrowed for now
+        if (springy && !m.stilts()) springs(b, m, partial);
         // Shoved along, it isn't walking.
         if ((act == PlayActs.KNOCKED || act == PlayActs.KNOCKED_ON) && !m.stilts()) still(b);
         else if (m.family(FEET) == Family.GILT && !m.stilts()) parades(b, m, partial);
+    }
+
+    /** Pleased with itself: a hop this many pixels high, right round, with its mitts up. */
+    static void flourish(Body b, float t, float high) {
+        float on = held(t, 2, 6, 20, 27), hop = bump(part(t, 3, 14));
+        b.squash(1 - 0.18f * bump(part(t, 0, 5)));
+        mitts(b, on, 6, 9, 0);
+        b.up += high * hop;
+        b.turn += 360 * smooth(part(t, 3, 14));
+        b.lookY = Math.max(b.lookY, on);
     }
 
     /** Right out over one foot from the bottom up, with its head further than the rest. */

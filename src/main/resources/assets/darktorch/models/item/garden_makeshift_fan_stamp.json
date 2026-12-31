@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "darktorch:item/garden_makeshift_fan_stamp"
+  }
+}

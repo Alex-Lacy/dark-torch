@@ -172,7 +172,7 @@ public final class Learning {
         Record r = Records.of(m);
         r.learned |= move.bit;
         r.changed();
-        m.learned(0, r.learned);
+        m.learned(r.learned);
         if (PlayActs.play(m, PlayActs.FLOURISH)) Noise.make(m, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 1.4f);
     }
 

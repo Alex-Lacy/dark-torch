@@ -51,7 +51,7 @@ public final class StackRules {
         int above = 0;
         for (int i = stack.size() - 1; i >= 0; i--) {
             Built b = stack.get(i);
-            each[i] = Math.max(0, above - b.bears()) + (above > 0 && b.belly == Family.WOOD ? ROCKS : 0);
+            each[i] = Math.max(0, above - b.bears()) + (above > 0 && rocks(b.belly) ? ROCKS : 0);
             above += b.weight();
         }
         return each;
@@ -69,17 +69,39 @@ public final class StackRules {
     static Answer answer(Built on, Built climber, int many, boolean friend) {
         if (on.belly == null) return Answer.STEADY;
         return switch (on.belly) {
-            case STONE, LOOSE -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY;
+            case STONE -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY;
             case WOOL -> friend ? Answer.STEADY : Answer.BOINGS;
             case HAY -> Answer.SNEEZES;
-            case ICE, GLASS -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES;
+            case ICE -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES;
             case DARK -> friend ? Answer.STEADY : Answer.DROPS;
-            case METAL, WOOD, SLIME, GILT -> Answer.STEADY;
+            case METAL, WOOD, GILT -> Answer.STEADY;
+            case SLIME -> Answer.STEADY; // borrowed for now
+            case GLASS -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES; // borrowed for now
+            case LOOSE -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
+            case ASH -> Answer.SNEEZES; // borrowed for now
+            case STAR -> friend ? Answer.STEADY : Answer.BOINGS; // borrowed for now
+            case NIGHT -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
+            case MERCY -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES; // borrowed for now
+            case WRATH -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
+            case LAUREL -> Answer.STEADY; // borrowed for now
+            case PAPER -> friend ? Answer.STEADY : Answer.BOINGS; // borrowed for now
+            case DREAM -> friend ? Answer.STEADY : Answer.BOINGS; // borrowed for now
+            case KINGDOM -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
         };
     }
 
+    private static boolean rocks(@Nullable Family belly) {
+        return belly == Family.WOOD
+                || belly == Family.LAUREL; // borrowed for now
+    }
+
     private static boolean grips(@Nullable Family feet) {
-        return feet == Family.HAY || feet == Family.WOOL || feet == Family.DARK || feet == Family.SLIME;
+        return feet == Family.HAY || feet == Family.WOOL || feet == Family.DARK
+                || feet == Family.SLIME // borrowed for now
+                || feet == Family.ASH // borrowed for now
+                || feet == Family.STAR // borrowed for now
+                || feet == Family.PAPER // borrowed for now
+                || feet == Family.DREAM; // borrowed for now
     }
 
     /** Whether these, climbing on one after another, end up in this order without a slip and without a sway. */

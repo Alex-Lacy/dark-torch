@@ -18,13 +18,25 @@ public final class Walks {
     public static Walk of(Family feet) {
         return switch (feet) {
             case WOOL -> new WoolBounce();
-            case HAY, SLIME -> new Walk(16, 12.8f, 1).floats(0.5).clambers(0.09);
+            case HAY -> new Walk(16, 12.8f, 1).floats(0.5).clambers(0.09);
             case METAL -> new MetalStomp();
-            case STONE, LOOSE -> new StoneRestack();
+            case STONE -> new StoneRestack();
             case WOOD -> new Walk(20, 16, 0.99f).floats(0.7).clambers(0.2);
-            case ICE, GLASS -> new IceGlide();
+            case ICE -> new IceGlide();
             case GILT -> new Walk(24, 17.3f, 0.5f);
             case DARK -> new Walk(14, 20.2f, 0.6f).floats(0.3).clambers(0.16);
+            case SLIME -> of(Family.HAY); // borrowed for now
+            case GLASS -> of(Family.ICE); // borrowed for now
+            case LOOSE -> of(Family.STONE); // borrowed for now
+            case ASH -> of(Family.HAY); // borrowed for now
+            case STAR -> of(Family.WOOL); // borrowed for now
+            case NIGHT -> of(Family.STONE); // borrowed for now
+            case MERCY -> of(Family.ICE); // borrowed for now
+            case WRATH -> of(Family.STONE); // borrowed for now
+            case LAUREL -> of(Family.WOOD); // borrowed for now
+            case PAPER -> of(Family.WOOL); // borrowed for now
+            case DREAM -> of(Family.WOOL); // borrowed for now
+            case KINGDOM -> of(Family.STONE); // borrowed for now
         };
     }
 }

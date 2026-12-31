@@ -48,7 +48,7 @@ public record PageMessage(CompoundTag found) implements CustomPacketPayload {
             CompoundTag s = new CompoundTag();
             s.putInt("dots", r.dots);
             s.putInt("habit", r.habit);
-            s.putInt("learned", r.learned);
+            s.putLong("learned", r.learned);
             s.putInt("won", r.headsWon);
             s.putInt("lost", r.headsLost);
             s.putInt("rally", r.longestRally);

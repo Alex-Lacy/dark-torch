@@ -23,7 +23,13 @@ public final class Play {
 
     public static final List<Supplier<Doing>> URGENT = List.of(Statue::new);
     public static final List<Supplier<Doing>> IDLE = List.of(Performs::new, TapsBrow::new, Friends::new);
-    public static final Map<Mark, Supplier<Doing>> WANTS = Map.of(Mark.FIST, FistWant::new, Mark.BELL, BellWant::new, Mark.DARK, DarkWant::new, Mark.EYE, EyeWant::new, Mark.ECHO, EchoWant::new);
+    public static final Map<Mark, Supplier<Doing>> WANTS = Map.ofEntries(
+            Map.entry(Mark.FIST, FistWant::new),
+            Map.entry(Mark.BELL, BellWant::new),
+            Map.entry(Mark.DARK, DarkWant::new),
+            Map.entry(Mark.EYE, EyeWant::new),
+            Map.entry(Mark.ECHO, EchoWant::new));
+
     /** What it was born to do before it settles into something that looks like this: played now, and how many ticks it takes. 0 if there is nothing. */
     public static int before(Makeshift m, int act) {
         return act == LifeActs.SLEEP ? Habits.beforeSitting(m) : 0;

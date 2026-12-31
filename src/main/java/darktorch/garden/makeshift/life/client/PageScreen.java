@@ -4,6 +4,7 @@ import darktorch.DarkTorchMod;
 import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Mark;
+import darktorch.garden.makeshift.life.Country;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,10 +21,10 @@ import net.minecraft.world.level.block.Blocks;
 
 /** The page: who you have met, what they have worn and been marked with, and how high they have stood. Pictures first, with gaps where there is more to find. */
 final class PageScreen extends Screen {
-    private static final int WIDE = 300, MARGIN = 12, HEAD = 34, ROW = 11, GAP = 8;
+    private static final int WIDE = 300, MARGIN = 12, HEAD = 34, ROW = 11, GAP = 8, ACROSS = 11;
     private static final int PAPER = 0xFFEFE4CC, EDGE = 0xFF3A3230, INK = 0xFF2A2422, FAINT = 0xFF85776A, EMPTY = 0xFFD8CAAE, SOOT = 0xFF1C1918, CREAM = 0xFFFFF8E6, GOLD = 0xFFD9A520;
     /** How many there are to meet, and crews to beat. */
-    private static final int EVERYBODY = 12, CREWS = 3;
+    private static final int EVERYBODY = Country.values().length, CREWS = 3;
     /** The marks whose pictures come from the Abyss. */
     private static final int ABYSS = Mark.ECHO.ordinal();
     /** One block to stand for each family, in the families' own order. */
@@ -134,11 +135,11 @@ final class PageScreen extends Screen {
             int place = 2 - i;
             g.text(font, words(places[place]), x, y + 5, FAINT, false);
             for (int f = 0; f < samples.size(); f++) {
-                int at = x + 44 + f * 20;
-                if ((worn[place] >> f & 1) != 0) g.item(new ItemStack(samples.get(f)), at, y);
-                else g.outline(at + 1, y + 1, 14, 14, EMPTY);
+                int at = x + 44 + f % ACROSS * 20, down = y + f / ACROSS * 18;
+                if ((worn[place] >> f & 1) != 0) g.item(new ItemStack(samples.get(f)), at, down);
+                else g.outline(at + 1, down + 1, 14, 14, EMPTY);
             }
-            y += 18;
+            y += 18 * Mth.positiveCeilDiv(samples.size(), ACROSS);
         }
         y = title(g, words("marks"), x, y + GAP);
         y = marks(g, x, y, "above", 1, ABYSS);
@@ -185,11 +186,11 @@ final class PageScreen extends Screen {
         String name = s.getStringOr("name", "");
         if (!name.isEmpty()) y = say(g, Component.literal(name), at, y, INK, wide);
         y = say(g, words("habit." + Math.floorMod(s.getIntOr("habit", 0), Makeshift.HABITS)), at, y, INK, wide);
-        int learned = s.getIntOr("learned", 0);
+        long learned = s.getLongOr("learned", 0);
         if (learned != 0) {
             MutableComponent list = Component.empty();
             boolean first = true;
-            for (int i = 0; i < 32; i++) if ((learned >> i & 1) != 0) {
+            for (int i = 0; i < Long.SIZE; i++) if ((learned >> i & 1) != 0) {
                 if (!first) list.append(", ");
                 list.append(Component.translatableWithFallback("garden_makeshift.life.move." + i, "?"));
                 first = false;
@@ -223,7 +224,7 @@ final class PageScreen extends Screen {
         g.text(font, words(where), x, y + 5, FAINT, false);
         long had = found.getLongOr("marks", 0) | Integer.toUnsignedLong(found.getIntOr("stamps", 0));
         for (int i = from; i < to; i++) {
-            int at = x + 64 + (i - from) * 22;
+            int at = x + 64 + (i - from) * 21;
             // First draft by Opus: needs Astra review
             if ((had >> i & 1) != 0) g.blit(DarkTorchMod.id("textures/entity/garden_makeshift_mark_" + Mark.of(i).id() + ".png"), at, y, at + 16, y + 16, 0, 1, 0, 1);
             else g.outline(at + 1, y + 1, 14, 14, EMPTY);

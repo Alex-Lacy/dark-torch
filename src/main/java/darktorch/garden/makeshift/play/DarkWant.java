@@ -64,7 +64,9 @@ final class DarkWant implements Doing {
             if (shut.stream().anyMatch(no -> no.distSqr(each.at) < APART * APART)) continue;
             // Ice never plans a way: it only tries.
             Family feet = m.family(Makeshift.FEET);
-            boolean sure = each.at.equals(m.blockPosition()) || feet == Family.ICE || feet == Family.GLASS;
+            boolean sure = each.at.equals(m.blockPosition()) || feet == Family.ICE
+                    || feet == Family.GLASS // borrowed for now
+                    || feet == Family.MERCY; // borrowed for now
             var path = sure ? null : m.getNavigation().createPath(each.at, 0);
             if (!sure && (path == null || !path.canReach())) {
                 shut.add(each.at);

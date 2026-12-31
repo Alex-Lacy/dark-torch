@@ -410,7 +410,7 @@ final class LivingTests {
             dots.add(r.dots);
             Records.forget(h.getLevel().getServer(), r);
         }
-        check(h, met.size() == Country.values().length && habits.size() == met.size() && dots.size() == met.size(), "each should have its own habit and its own dots");
+        check(h, met.size() == Country.CHOKMAH.ordinal() && habits.size() == met.size() && dots.size() == met.size(), "each should have its own habit and its own dots");
         done(h, p);
     }
 
@@ -448,7 +448,7 @@ final class LivingTests {
         for (int i = 0; i <= Bodies.PATIENCE + 1; i++) Bodies.keep(server);
         check(h, bodies(h, upAgain) == 1 && bodies(h, awayAgain) == 0, "the one that was about should have one body, and the one in the pack none");
         Makeshift again = Bodies.body(up.id);
-        check(h, again.block(Makeshift.FEET).is(COPPER) && again.block(Makeshift.HEAD).is(WOOL) && again.learned(0) == 5 && "Lintel".equals(again.getCustomName().getString()), "it should be who it was, in what it wore");
+        check(h, again.block(Makeshift.FEET).is(COPPER) && again.block(Makeshift.HEAD).is(WOOL) && again.learned() == 5 && "Lintel".equals(again.getCustomName().getString()), "it should be who it was, in what it wore");
         check(h, awayAgain.state == Record.POCKETED && awayAgain.size() == 0 && count(p, WOOL) == 2 && count(p, COPPER) == 1, "the other's blocks should be in the pack, once");
         p.setItemInHand(InteractionHand.MAIN_HAND, p.getInventory().removeItemNoUpdate(slot));
         use(h, p, new BlockPos(12, 2, 5));

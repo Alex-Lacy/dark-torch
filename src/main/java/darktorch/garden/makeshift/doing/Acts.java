@@ -15,5 +15,5 @@ public final class Acts {
 
     // Each part of the makeshifts numbers its own acts in its own range, so that they never meet:
     // living with them (waking, sleeping, swapping, being picked up) 10 to 29; play (tempers, knocks, marks, habits, learned acts) 30 to 69;
-    // games (Heads, the Stack, crews) 70 to 99; and more of play 100 to 119.
+    // games (Heads, the Stack, crews) 70 to 99; and more of play 100 to 139.
 }

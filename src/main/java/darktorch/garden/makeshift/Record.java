@@ -27,9 +27,9 @@ public final class Record {
     public int serial;
     public int dots, habit;
     /** One bit for each signature move it has learned. Never cleared. */
-    public int learned;
+    public long learned;
     /** Pats toward learning each signature move, and times it has watched its best friend do each. */
-    public final int[] pats = new int[32], watched = new int[32];
+    public final int[] pats = new int[64], watched = new int[64];
     public int mark;
     /** Feet, belly, head. Null where it has none. */
     public final @Nullable BlockState[] blocks = new BlockState[3];
@@ -84,7 +84,7 @@ public final class Record {
         t.putInt("serial", serial);
         t.putInt("dots", dots);
         t.putInt("habit", habit);
-        t.putInt("learned", learned);
+        t.putLong("learned", learned);
         t.putIntArray("pats", pats);
         t.putIntArray("watched", watched);
         t.putInt("mark", mark);
@@ -114,7 +114,7 @@ public final class Record {
         r.serial = t.getIntOr("serial", 0);
         r.dots = t.getIntOr("dots", 0);
         r.habit = t.getIntOr("habit", 0);
-        r.learned = t.getIntOr("learned", 0);
+        r.learned = t.getLongOr("learned", 0);
         t.getIntArray("pats").ifPresent(a -> System.arraycopy(a, 0, r.pats, 0, Math.min(a.length, r.pats.length)));
         t.getIntArray("watched").ifPresent(a -> System.arraycopy(a, 0, r.watched, 0, Math.min(a.length, r.watched.length)));
         r.mark = t.getIntOr("mark", 0);

@@ -16,7 +16,13 @@ final class TemperPoses {
     private static final int HEAVY = 5;
 
     static void pat(Body b, float t, Makeshift m) {
-        switch (m.family(BELLY)) {
+        pat(b, t, m, m.family(BELLY));
+        // It's pleased.
+        b.lookY = Math.max(b.lookY, 0.8f * held(t, 0, 3, 20, 28));
+    }
+
+    private static void pat(Body b, float t, Makeshift m, Family belly) {
+        switch (belly) {
             case WOOL -> {
                 float flat = held(t, 0, 3, 6, 9), up = bump(part(t, 8, 16));
                 b.squash(1 - 0.5f * flat);
@@ -24,13 +30,13 @@ final class TemperPoses {
                 b.squash(1 - 0.12f * bump(part(t, 16, 21)));
                 b.up += 3 * up;
             }
-            case HAY, SLIME -> sneeze(b, t, 1);
+            case HAY -> sneeze(b, t, 1);
             case METAL -> {
                 b.x[HEAD] += 0.7f * shake(t, 2.6f, 24);
                 b.x[BELLY] -= 0.35f * shake(t, 2.6f, 14);
                 b.gap[HEAD] += 0.7f * held(t, 0, 2, 16, 24);
             }
-            case STONE, LOOSE -> {
+            case STONE -> {
                 b.up += 1.2f * bump(part(t, 0, 5));
                 b.gap[BELLY] += 1.4f * bump(part(t, 1, 8));
                 b.gap[HEAD] += 1.8f * bump(part(t, 2, 11));
@@ -38,7 +44,7 @@ final class TemperPoses {
                 b.turned[HEAD] -= 8 * bump(part(t, 2, 11));
             }
             case WOOD -> rocks(b, t, 16);
-            case ICE, GLASS -> {
+            case ICE -> {
                 float round = smooth(part(t, 1, 20));
                 b.turn += 360 * round;
                 b.squash(1 - 0.1f * held(t, 0, 2, 3, 6));
@@ -46,15 +52,33 @@ final class TemperPoses {
             }
             case DARK -> puff(b, t, 0.75f);
             case GILT -> posed(b, held(t, 0, 3, 23, 29), 1);
+            case SLIME -> pat(b, t, m, Family.HAY); // borrowed for now
+            case GLASS -> pat(b, t, m, Family.ICE); // borrowed for now
+            case LOOSE -> pat(b, t, m, Family.STONE); // borrowed for now
+            case ASH -> pat(b, t, m, Family.HAY); // borrowed for now
+            case STAR -> pat(b, t, m, Family.WOOL); // borrowed for now
+            case NIGHT -> pat(b, t, m, Family.STONE); // borrowed for now
+            case MERCY -> pat(b, t, m, Family.ICE); // borrowed for now
+            case WRATH -> pat(b, t, m, Family.STONE); // borrowed for now
+            case LAUREL -> pat(b, t, m, Family.WOOD); // borrowed for now
+            case PAPER -> pat(b, t, m, Family.WOOL); // borrowed for now
+            case DREAM -> pat(b, t, m, Family.WOOL); // borrowed for now
+            case KINGDOM -> pat(b, t, m, Family.STONE); // borrowed for now
         }
-        // It's pleased.
-        b.lookY = Math.max(b.lookY, 0.8f * held(t, 0, 3, 20, 28));
     }
 
     static void knocked(Body b, float t, Makeshift m, boolean on) {
+        knocked(b, t, m, on, m.family(BELLY));
+    }
+
+    private static void knocked(Body b, float t, Makeshift m, boolean on, Family belly) {
         float way = on ? 1 : -1;
-        Family belly = m.family(BELLY);
-        boolean splits = belly == Family.STONE || belly == Family.LOOSE, stands = belly == Family.METAL || belly == Family.DARK || belly == Family.GILT;
+        boolean splits = belly == Family.STONE
+                || belly == Family.LOOSE // borrowed for now
+                || belly == Family.NIGHT // borrowed for now
+                || belly == Family.WRATH // borrowed for now
+                || belly == Family.KINGDOM; // borrowed for now
+        boolean stands = belly == Family.METAL || belly == Family.DARK || belly == Family.GILT;
         if (on && !splits && !stands && m.family(HEAD).weight >= HEAVY) {
             // Flat on its face, and up again.
             float over = part(t, 0, 7);
@@ -74,7 +98,7 @@ final class TemperPoses {
                 b.gap[HEAD] += 3 * hop;
                 for (int i = 0; i < 3; i++) b.squash(i, 1 - 0.3f * bump(part(t, 14 + i * 1.3f, 20 + i * 1.3f)));
             }
-            case HAY, SLIME -> {
+            case HAY -> {
                 b.lean += way * 16 * held(t, 0, 3, 5, 14);
                 b.tip += 7 * shake(t, 9, 28);
                 b.edge = b.tip > 0 ? 3 : -3;
@@ -87,14 +111,14 @@ final class TemperPoses {
                 b.x[BELLY] -= 0.5f * shake(t, 2.2f, 16);
                 b.gap[HEAD] += bump(part(t, 0, 6));
             }
-            case STONE, LOOSE -> splits(b, t, m, way);
+            case STONE -> splits(b, t, m, way);
             case WOOD -> {
                 // Right over, and rolled back up by its own round weight.
                 float over = held(t, 0, 6, 9, 17);
                 falls(b, way * (74 * over + 16 * shake(Math.max(0, t - 17), 10, 20) * part(t, 17, 19)));
                 b.turn += 20 * bump(part(t, 2, 16));
             }
-            case ICE, GLASS -> {
+            case ICE -> {
                 b.lean += way * -9 * held(t, 0, 3, 30, 39);
                 b.stub *= 1 - held(t, 0, 3, 32, 39);
                 mitts(b, held(t, 1, 4, 28, 36), 6.5f, 1, 0);
@@ -103,6 +127,18 @@ final class TemperPoses {
             }
             case DARK -> puff(b, t, 1);
             case GILT -> posed(b, held(t, 0, 2, 30, 39), way);
+            case SLIME -> knocked(b, t, m, on, Family.HAY); // borrowed for now
+            case GLASS -> knocked(b, t, m, on, Family.ICE); // borrowed for now
+            case LOOSE -> knocked(b, t, m, on, Family.STONE); // borrowed for now
+            case ASH -> knocked(b, t, m, on, Family.HAY); // borrowed for now
+            case STAR -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
+            case NIGHT -> knocked(b, t, m, on, Family.STONE); // borrowed for now
+            case MERCY -> knocked(b, t, m, on, Family.ICE); // borrowed for now
+            case WRATH -> knocked(b, t, m, on, Family.STONE); // borrowed for now
+            case LAUREL -> knocked(b, t, m, on, Family.WOOD); // borrowed for now
+            case PAPER -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
+            case DREAM -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
+            case KINGDOM -> knocked(b, t, m, on, Family.STONE); // borrowed for now
         }
     }
 

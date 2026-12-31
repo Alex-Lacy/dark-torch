@@ -106,10 +106,22 @@ public final class Knocked {
         switch (belly) {
             case WOOL -> back(hitter, m, way, strength * PASSES, by);
             case METAL -> back(hitter, m, way, strength * METAL_RETURNS, by);
-            case STONE, LOOSE -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by));
+            case STONE -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by));
             case DARK -> through(level, m, way, strength * PASSES, by);
-            case HAY, SLIME, WOOD, GILT -> launch(m, way, strength * HALF, false, hitter, by);
-            case ICE, GLASS -> launch(m, way, strength, true, hitter, by);
+            case HAY, WOOD, GILT -> launch(m, way, strength * HALF, false, hitter, by);
+            case ICE -> launch(m, way, strength, true, hitter, by);
+            case SLIME -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
+            case GLASS -> launch(m, way, strength, true, hitter, by); // borrowed for now
+            case LOOSE -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
+            case ASH -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
+            case STAR -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
+            case NIGHT -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
+            case MERCY -> launch(m, way, strength, true, hitter, by); // borrowed for now
+            case WRATH -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
+            case LAUREL -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
+            case PAPER -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
+            case DREAM -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
+            case KINGDOM -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
         }
     }
 
@@ -122,7 +134,9 @@ public final class Knocked {
 
     private static boolean slips(Makeshift m) {
         Family f = m.family(Makeshift.BELLY);
-        return f == Family.ICE || f == Family.GLASS;
+        return f == Family.ICE
+                || f == Family.GLASS // borrowed for now
+                || f == Family.MERCY; // borrowed for now
     }
 
     private static void launch(Makeshift m, Vec3 way, float strength, boolean ice, @Nullable Makeshift off, @Nullable Entity by) {
@@ -267,7 +281,10 @@ public final class Knocked {
     /** A hay belly's answer comes out a moment after the touch: sooner to a hand than to a knock, which it has to stagger from first. */
     private static void sneezes(Makeshift m) {
         Family belly = m.family(Makeshift.BELLY);
-        if (belly != Family.HAY && belly != Family.SLIME) return;
+        boolean sneezes = belly == Family.HAY
+                || belly == Family.SLIME // borrowed for now
+                || belly == Family.ASH; // borrowed for now
+        if (!sneezes) return;
         int out = m.act() == PlayActs.PAT ? PATTED : m.act() == PlayActs.KNOCKED || m.act() == PlayActs.KNOCKED_ON ? STAGGERED : -1;
         if ((int) m.into(0) != out) return;
         Noise.make(m, SoundEvents.PANDA_SNEEZE, 0.6f, 1.4f);
@@ -296,7 +313,7 @@ public final class Knocked {
                 Noise.of(m, Makeshift.BELLY, SoundType::getHitSound, loud, 0.8f);
                 Noise.make(m, SoundEvents.SLIME_BLOCK_FALL, loud * 0.4f, 1.6f);
             }
-            case HAY, SLIME -> {
+            case HAY -> {
                 // The breath. The sneeze comes when it's seen to.
                 Noise.of(m, Makeshift.BELLY, SoundType::getStepSound, loud, 1.4f);
             }
@@ -308,10 +325,22 @@ public final class Knocked {
                 Noise.of(m, Makeshift.BELLY, SoundType::getBreakSound, loud * 0.6f, 0.7f);
                 level.sendParticles(ModParticles.SOOT.get(), at.x, at.y + 0.5, at.z, 14, 0.2, 0.3, 0.2, 0.02);
             }
-            case STONE, LOOSE -> Noise.of(m, Makeshift.BELLY, SoundType::getPlaceSound, loud, 0.9f);
+            case STONE -> Noise.of(m, Makeshift.BELLY, SoundType::getPlaceSound, loud, 0.9f);
             case WOOD -> Noise.of(m, Makeshift.BELLY, SoundType::getPlaceSound, loud, 1.1f);
-            case ICE, GLASS -> Noise.of(m, Makeshift.BELLY, SoundType::getStepSound, loud, 1.5f);
+            case ICE -> Noise.of(m, Makeshift.BELLY, SoundType::getStepSound, loud, 1.5f);
             case GILT -> Noise.of(m, Makeshift.BELLY, SoundType::getHitSound, loud, 1.3f);
+            case SLIME -> sound(level, m, Family.HAY, strength); // borrowed for now
+            case GLASS -> sound(level, m, Family.ICE, strength); // borrowed for now
+            case LOOSE -> sound(level, m, Family.STONE, strength); // borrowed for now
+            case ASH -> sound(level, m, Family.HAY, strength); // borrowed for now
+            case STAR -> sound(level, m, Family.WOOL, strength); // borrowed for now
+            case NIGHT -> sound(level, m, Family.STONE, strength); // borrowed for now
+            case MERCY -> sound(level, m, Family.ICE, strength); // borrowed for now
+            case WRATH -> sound(level, m, Family.STONE, strength); // borrowed for now
+            case LAUREL -> sound(level, m, Family.WOOD, strength); // borrowed for now
+            case PAPER -> sound(level, m, Family.WOOL, strength); // borrowed for now
+            case DREAM -> sound(level, m, Family.WOOL, strength); // borrowed for now
+            case KINGDOM -> sound(level, m, Family.STONE, strength); // borrowed for now
         }
     }
 }

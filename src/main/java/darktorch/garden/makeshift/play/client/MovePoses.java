@@ -84,6 +84,29 @@ final class MovePoses {
                 if (t < 20) mitt(b, 0, held(t, 2, 6, 13, 18), 6, 5, 1);
                 else mitt(b, 1, held(t, 22, 26, 33, 38), 6, 5, 1);
             }
+            case WOBBLE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case TIPTOE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case HEAP -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case DUST -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case ORBIT -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case VIGIL -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case SHAKE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case FUME -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case LAP -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case FILE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case DOZE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case STAND -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case SPLASH -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case WARM -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case REGAL -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case CARTWHEEL -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case ROW -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case DRIZZLE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case PUFF -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case STRUT -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case POSE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case LEAP -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case PLANT -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
         }
     }
 

@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What a block is made of, as far as a makeshift minds: how much it weighs, and how it walks on it. A block's family is the first here whose tag,
- * {@code darktorch:garden_makeshift_family/<name>}, holds it, then what it sounds like, then stone.
+ * {@code darktorch:garden_makeshift_family/<name>}, holds it, those of the Abyss coming before the rest, then what it sounds like, then stone.
  */
 public enum Family {
     /** Before wool, which it also is. */
@@ -29,16 +29,28 @@ public enum Family {
     METAL(6),
     ICE(4),
     WOOD(3),
-    // These three borrow another's walk until they have one of their own.
     SLIME(3),
     GLASS(3),
     LOOSE(3),
     /** Gilt marble, from the Abyss. */
     GILT(5),
-    STONE(5);
+    STONE(5),
+    // The rest are from the floors of the Abyss. What a body has worn is kept by number, so add only at the end.
+    ASH(2),
+    STAR(2),
+    NIGHT(5),
+    MERCY(4),
+    WRATH(5),
+    LAUREL(3),
+    PAPER(1),
+    DREAM(2),
+    KINGDOM(6);
 
     /** Blocks that never make a body, whatever they're like. */
     public static final TagKey<Block> REFUSED = tag("garden_makeshift_refused");
+
+    /** Asked before the others: their logs, leaves and sands are also in the tags of everybody's. */
+    private static final Family[] FIRST = {GILT, ASH, STAR, NIGHT, MERCY, WRATH, LAUREL, PAPER, DREAM, KINGDOM};
 
     private static final Map<Family, Set<SoundType>> SOUNDS = Map.of(
             HAY, Set.of(SoundType.GRASS, SoundType.WET_GRASS, SoundType.MOSS, SoundType.AZALEA_LEAVES, SoundType.CHERRY_LEAVES, SoundType.SPONGE, SoundType.WET_SPONGE),
@@ -63,6 +75,7 @@ public enum Family {
 
     @SuppressWarnings("deprecation")
     public static Family of(BlockState b) {
+        for (Family f : FIRST) if (b.is(f.tag)) return f;
         for (Family f : values()) if (b.is(f.tag)) return f;
         SoundType s = b.getSoundType();
         for (Family f : values()) if (SOUNDS.getOrDefault(f, Set.of()).contains(s)) return f;

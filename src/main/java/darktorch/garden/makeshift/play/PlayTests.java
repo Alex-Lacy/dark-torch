@@ -519,7 +519,7 @@ final class PlayTests {
             });
         }
         h.runAfterDelay(145, () -> {
-            check(h, Learning.knows(m, Move.HOP) && (m.learned(0) & Move.HOP.bit) != 0, "patted in three hops, it should have learned the hop");
+            check(h, Learning.knows(m, Move.HOP) && (m.learned() & Move.HOP.bit) != 0, "patted in three hops, it should have learned the hop");
             for (int i = 0; i < 3; i++) m.wear(i, COPPER.defaultBlockState());
             check(h, m.family(Makeshift.FEET) == Family.METAL && !Move.HOP.ownedBy(m) && Learning.knows(m, Move.HOP), "copper feet have no hop of their own");
             Move first = Learning.next(m);

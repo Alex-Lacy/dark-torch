@@ -89,7 +89,7 @@ public final class Bodies {
         for (int i = 0; i < 3; i++) if (m.block(i) != r.blocks[i]) m.wear(i, r.blocks[i]);
         m.born(r.dots, r.habit);
         m.mark(darktorch.garden.makeshift.Mark.of(r.mark));
-        m.learned(0, r.learned);
+        m.learned(r.learned);
         m.star(r.star);
         m.owner = r.owner;
         m.setCustomName(r.name == null ? null : Component.literal(r.name));

@@ -2,10 +2,16 @@ package darktorch.garden.makeshift;
 
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
+import darktorch.garden.makeshift.life.Country;
+import darktorch.garden.makeshift.play.Learning;
+import darktorch.garden.makeshift.play.Move;
+import darktorch.garden.makeshift.play.PlayActs;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +48,9 @@ final class MakeshiftTests {
         add(event, "ice_slides_farther_on_ice", 260, MakeshiftTests::ice);
         add(event, "every_walk_arrives", 700, MakeshiftTests::arrives);
         add(event, "nothing_hurts_it", 40, MakeshiftTests::unhurt);
+        add(event, "learns_the_later_moves_for_good", 40, MakeshiftTests::laterMoves);
+        add(event, "an_old_save_keeps_what_it_learned", 20, MakeshiftTests::oldSave);
+        add(event, "every_move_has_an_act_of_its_own", 20, MakeshiftTests::moves);
     }
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
@@ -119,6 +129,17 @@ final class MakeshiftTests {
         sure.forEach((b, f) -> {
             if (Family.of(b.defaultBlockState()) != f || !Family.fits(new ItemStack(b))) wrong.add(b + " should fit, as " + f + ", and is " + Family.of(b.defaultBlockState()));
         });
+        // From the floors, some of them logs, leaves, sand and moss that others would claim.
+        Map.of("packed_ash", Family.ASH, "star_dust", Family.STAR, "black_sand", Family.NIGHT, "dew_moss", Family.MERCY, "wrathstone", Family.WRATH, "laurelwood_log", Family.LAUREL,
+                "whitewash", Family.PAPER, "moon_salt", Family.DREAM, "kingdomstone", Family.KINGDOM, "star_glass", Family.GLASS).forEach((id, f) -> {
+            Block b = BuiltInRegistries.BLOCK.getValue(DarkTorchMod.id(id));
+            if (Family.of(b.defaultBlockState()) != f) wrong.add(id + " should be " + f + ", and is " + Family.of(b.defaultBlockState()));
+        });
+        // Whatever is named for one of them can be worn, and is that one.
+        for (Family f : Family.values()) if (f.ordinal() > Family.STONE.ordinal() || f == Family.GLASS) for (Holder<Block> b : BuiltInRegistries.BLOCK.getTagOrEmpty(f.tag))
+            if (!Family.fits(new ItemStack(b.value())) || Family.of(b.value().defaultBlockState()) != f) wrong.add(b.value() + " is named for " + f + ", and doesn't fit it");
+        for (Country c : Country.values()) for (int i = 0; i < 3; i++) if (!Family.fits(new ItemStack(c.wears(i).getBlock()))) wrong.add(c + " wears " + c.wears(i) + ", which doesn't fit");
+        if (Family.fits(new ItemStack(BuiltInRegistries.BLOCK.getValue(DarkTorchMod.id("gravesoil"))))) wrong.add("gravesoil should not fit");
         for (Block b : List.of(Blocks.CHEST, Blocks.BEDROCK, Blocks.OAK_SLAB, Blocks.TORCH, Blocks.BUDDING_AMETHYST, Blocks.SPAWNER, Blocks.AIR)) if (Family.fits(new ItemStack(b))) wrong.add(b + " should not fit");
         check(h, wrong.isEmpty(), String.join("; ", wrong.subList(0, Math.min(6, wrong.size()))));
         org.slf4j.LoggerFactory.getLogger("makeshift").info("Makeshift families: {}", count);
@@ -219,6 +240,52 @@ final class MakeshiftTests {
         check(h, !m.canBeSeenAsEnemy() && !m.isPushable() && !m.getType().canSerialize(), "nothing should mind it, push it or save it with the chunk");
         m.kill(h.getLevel());
         check(h, m.isRemoved(), "an operator should be able to take it away");
+        h.succeed();
+    }
+
+    /** More moves than an int has bits. */
+    private static void laterMoves(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        Makeshift m = put(h, 4.5, 4.5, Blocks.WOOL.white());
+        Move late = Move.values()[35], early = Move.values()[35 - 32], top = Move.values()[31];
+        Learning.learn(m, late);
+        check(h, Learning.knows(m, late) && !Learning.knows(m, early), "it should have learned number 35, and not number 3");
+        check(h, m.learned() == late.bit, "what is sent about it should say so, and says " + m.learned());
+        Learning.learn(m, top);
+        check(h, m.learned() == (late.bit | top.bit), "the two halves should keep apart, and are " + Long.toBinaryString(m.learned()));
+        Record r = Records.of(m);
+        r.pats[35] = 3;
+        r.watched[36] = 7;
+        Record back = Record.load(r.save());
+        check(h, back.learned == (late.bit | top.bit) && back.pats[35] == 3 && back.watched[36] == 7, "it should have been kept, and what was is " + Long.toBinaryString(back.learned));
+        h.succeed();
+    }
+
+    /** What was written when there were 32 at most. */
+    private static void oldSave(GameTestHelper h) {
+        CompoundTag t = new Record().save();
+        int[] pats = new int[32], watched = new int[32];
+        pats[4] = 2;
+        watched[31] = 9;
+        t.putInt("learned", 1 << 13 | 5);
+        t.putIntArray("pats", pats);
+        t.putIntArray("watched", watched);
+        Record r = Record.load(t);
+        check(h, r.learned == (1 << 13 | 5) && r.pats[4] == 2 && r.watched[31] == 9, "what it knew should last, and is " + r.learned);
+        check(h, r.pats.length == 64 && r.watched.length == 64, "there should be room for more");
+        h.succeed();
+    }
+
+    /** Each is found by its own act, lasts for some time, and belongs to somebody's feet or mark. */
+    private static void moves(GameTestHelper h) {
+        Set<Move> owned = EnumSet.noneOf(Move.class);
+        for (Family f : Family.values()) owned.add(Move.of(f));
+        for (Mark k : Mark.values()) if (k != Mark.NONE) owned.add(Move.of(k));
+        for (Move move : Move.values()) {
+            check(h, Move.ofAct(move.act) == move && PlayActs.ours(move.act) && PlayActs.length(move.act) > 0, move + " should have an act of its own, and has " + move.act);
+            check(h, owned.contains(move), move + " should be somebody's");
+        }
+        check(h, Move.WOBBLE.act == 100 && Move.PLANT.act == 122 && Move.ofAct(PlayActs.TELL) == null, "the later ones should be 100 to 122");
         h.succeed();
     }
 }

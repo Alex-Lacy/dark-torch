@@ -66,7 +66,7 @@ public final class Makeshift extends PathfinderMob {
     private static final EntityDataAccessor<Integer> MARK = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DOTS = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HABIT = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
-    /** What it has learned: one bit for each signature move, kept for good. The second number is spare. */
+    /** What it has learned: one bit for each signature move, kept for good. The second number has the thirty-third and on. */
     private static final EntityDataAccessor<Integer> LEARNED = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LEARNED_NEXT = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
@@ -187,12 +187,14 @@ public final class Makeshift extends PathfinderMob {
         entityData.set(HABIT, Math.floorMod(habit, HABITS));
     }
 
-    public int learned(int which) {
-        return entityData.get(which == 0 ? LEARNED : LEARNED_NEXT);
+    /** One bit for each signature move it has learned. */
+    public long learned() {
+        return Integer.toUnsignedLong(entityData.get(LEARNED)) | (long) entityData.get(LEARNED_NEXT) << 32;
     }
 
-    public void learned(int which, int act) {
-        entityData.set(which == 0 ? LEARNED : LEARNED_NEXT, act);
+    public void learned(long moves) {
+        entityData.set(LEARNED, (int) moves);
+        entityData.set(LEARNED_NEXT, (int) (moves >>> 32));
     }
 
     public int act() {

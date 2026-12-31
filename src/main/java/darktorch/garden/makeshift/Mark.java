@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
  * {@code PlayParts.WANTS} or {@code GameParts.WANTS}.
  */
 public enum Mark {
-    NONE, FIST, BELL, LADDER, DARK, EYE, WAVE, FLAME, ECHO, CROWN;
+    NONE, FIST, BELL, LADDER, DARK, EYE, WAVE, FLAME, ECHO, CROWN, WHEEL, OAR, RAIN, PUFF, FAN, LAUREL, MOON, ROOT;
 
     /** Makes the thing it wants to do, one for each makeshift. Null if nothing has been written for it yet. */
     public @Nullable Supplier<Doing> want() {
