@@ -235,7 +235,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.halo *= 1 - s.p.shade;
         // The shadow of what it would become, while it flares; or of what two of them could make together.
         s.throwsAt = s.thrown = 0;
-        if (s.shadow != 0 && s.flare >= 0 && s.caller < 0) {
+        if (s.shadow != 0 && s.flare >= 0 && !DimRun.runs(e) && s.caller < 0) {
             s.thrown = DimPose.during(s.flare, 0, 1, 0.16f);
             s.throwsAt = side(e, right) * (0.86f + 0.06f * Math.max(0, s.stage));
         } else if (s.p.cast > 0) {
@@ -410,7 +410,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         if (p.behind > 0.02f) DimGrown.behind(s, p.behind, pose, collector);
         DimIcons.draw(p, pose, collector);
         DimIcons.print(s, pose, collector, 0.497f);
-        if (s.body == Dim.LIGHTHOUSE && (s.flare >= 0 || s.of.act == Dim.SIGNATURE && s.of.into < 40)) DimGrown.beam(s, s.flare >= 0 ? s.flare : s.of.into / 40, 0.47f, pose, collector);
+        if (s.body == Dim.LIGHTHOUSE && (s.flare >= 0 && s.of.act != Dim.RUN_CELL && s.of.act != Dim.RUN_READY || s.of.act == Dim.SIGNATURE && s.of.into < 40)) DimGrown.beam(s, s.flare >= 0 ? s.flare : s.of.into / 40, 0.47f, pose, collector);
         // Two of it, in two panes, for a blink.
         if (s.body == Dim.FLICKER && !s.outline && p.shade <= 0) {
             float c = (s.of.now + s.of.id * 31) % 96, on = DimPose.during(c, 0, 15, 2) * ((int) (c / 2) % 3 == 1 ? 0.45f : 1);

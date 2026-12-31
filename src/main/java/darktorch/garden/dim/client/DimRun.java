@@ -93,7 +93,21 @@ final class DimRun {
         Runner r = RUNNERS.computeIfAbsent(e, d -> new Runner());
         BlockPos to = DimRenderer.cell(e);
         float mid = along(to, right), t = e.now() + partial;
-        if (e.act() == Dim.RUN_READY && r.ready != e.actTick()) {
+        Dim mate = mate(e);
+        // Whichever of the Pair waits at the far end takes over what the other has run.
+        if (mate != null && e.act() == Dim.RUN_CELL && r.ran == 0 && RUNNERS.get(mate) instanceof Runner m && m.ran > 0 && r.to != 0) {
+            r.before = r.turned = m.ran;
+            r.ran = m.ran;
+            r.turn = m.to;
+            r.from = r.to = r.now = m.to;
+            for (Race q : RACES) {
+                if (q.b == mate) q.b = e;
+                if (q.a == mate) q.a = e;
+                if (q.leads == mate) q.leads = e;
+                q.first.replaceAll((k, d) -> d == mate ? e : d);
+            }
+        }
+        if (e.act() == Dim.RUN_READY && r.ready != e.actTick() && (mate == null || r.ran == 0)) {
             r.ready = e.actTick();
             r.from = r.to = r.now = mid;
             r.ran = r.before = 0;
@@ -181,12 +195,26 @@ final class DimRun {
         }
     }
 
+    /** The other of the Pair, or null. */
+    private static Dim mate(Dim e) {
+        if (e.caller() != Dim.PAIR) return null;
+        for (Dim d : RUNNERS.keySet()) if (d != e && d.caller() == Dim.PAIR && !d.isRemoved() && d.level() == e.level() && d.front() == e.front() && d.distanceToSqr(e) < 1600) return d;
+        return null;
+    }
+
+    /** Whether it is the one of the Pair that runs home, and only waits so far. */
+    private static boolean second(Dim e) {
+        Dim m = mate(e);
+        return m != null && m.getId() < e.getId();
+    }
+
     /** The race a Dim is in, or null if nobody runs against it. */
     private static Race race(Dim e, float t) {
         RACES.removeIf(q -> q.a.isRemoved() || q.b.isRemoved() || q.a.level() != e.level() || !runs(q.a) && !runs(q.b));
         for (Race q : RACES) if (q.a == e || q.b == e) return q;
+        if (mate(e) != null && (second(e) || RUNNERS.get(e).ran > 0)) return null;
         for (Dim d : RUNNERS.keySet()) {
-            if (d == e || d.isRemoved() || !runs(d) || d.level() != e.level() || d.front() != e.front()) continue;
+            if (d == e || d.isRemoved() || !runs(d) || second(d) || d.is(Dim.CALLER) == e.is(Dim.CALLER) && d.is(Dim.CALLER) || d.level() != e.level() || d.front() != e.front()) continue;
             BlockPos far = DimRenderer.cell(d).subtract(DimRenderer.cell(e));
             Direction right = e.front().getCounterClockWise();
             if (far.getY() != 0 || Math.abs(far.getX() * right.getStepX() + far.getZ() * right.getStepZ()) != Math.abs(far.getX()) + Math.abs(far.getZ())) continue;
@@ -222,7 +250,7 @@ final class DimRun {
     private static void count(Race q, float t) {
         Runner a = RUNNERS.get(q.a), b = RUNNERS.get(q.b);
         if (a == null || b == null) return;
-        if (q.a.act() == Dim.RUN_READY || q.b.act() == Dim.RUN_READY) {
+        if (q.a.act() == Dim.RUN_READY && a.ran == 0 || q.b.act() == Dim.RUN_READY && b.ran == 0) {
             q.leads = null;
             q.first.clear();
             return;
