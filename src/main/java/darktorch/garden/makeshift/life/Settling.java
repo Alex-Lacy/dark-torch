@@ -36,7 +36,7 @@ public abstract class Settling implements Doing {
     @Override
     public void tick(Makeshift m, int t) {
         if (m.act() == LifeActs.SLEEP || Living.busy(m) || down && (m.act() >= LifeActs.STACK || Living.of(m).fresh(m))) return;
-        Makeshift by = down ? null : friend(m);
+        Makeshift by = down || m.sits() ? null : friend(m);
         if (by != null && t < LONGEST && apart(m, by) > CLOSE + HOPS) {
             if (t % 10 == 0) m.walk().go(m, by.position());
             return;
@@ -73,7 +73,8 @@ public abstract class Settling implements Doing {
         float into = m.into(0);
         if (into < HOP) {
             ServerPlayer p = Living.owner(m);
-            if (p != null) Living.turn(m, p.position(), TURNS);
+            // One that was told to sit keeps to its place, and to the way it faces.
+            if (p != null && !m.sits()) Living.turn(m, p.position(), TURNS);
         } else if (into < DOWN) hop(m, DOWN - (int) into);
         else if (m.tickCount % 5 == 0) {
             Makeshift by = friend(m);
@@ -82,9 +83,9 @@ public abstract class Settling implements Doing {
         }
     }
 
-    /** The last of the way, in its hop. Of two that lie down together only the later goes. */
+    /** The last of the way, in its hop. Of two that lie down together only the later goes, and one that was told to sit stays put. */
     private static void hop(Makeshift m, int left) {
-        Makeshift by = friend(m);
+        Makeshift by = m.sits() ? null : friend(m);
         if (by == null || by.into(0) < m.into(0) || by.into(0) == m.into(0) && by.getId() > m.getId()) return;
         Vec3 way = by.position().subtract(m.position()).multiply(1, 0, 1);
         double far = way.length() - CLOSE;

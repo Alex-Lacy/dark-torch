@@ -11,7 +11,7 @@
  "darktorch.configuration.noPopFlash": "No pop flash",
  "darktorch.configuration.noPopFlash.tooltip": "No puff of soot at the moment a makeshift wakes and pops down to its own size.",
  "garden_makeshift.life.hurts": "What can hurt a makeshift: nothing.",
- "garden_makeshift.life.stays": "What is permanent: its dots, its born habit, its star.",
+ "garden_makeshift.life.stays": "What is permanent: its dots, its born habit, its star, everything it has learned.",
  "garden_makeshift.life.leaves": "What can leave: nothing.",
  "garden_makeshift.life.somebodies": "Somebodies met: %s of %s",
  "garden_makeshift.life.learned": "Has learned %s",
@@ -73,7 +73,7 @@
  "garden_makeshift.life.move.31": "the drizzle",
  "garden_makeshift.life.move.32": "the puff",
  "garden_makeshift.life.move.33": "the strut",
- "garden_makeshift.life.move.34": "the pose",
+ "garden_makeshift.life.move.34": "the cheer",
  "garden_makeshift.life.move.35": "the leap",
  "garden_makeshift.life.move.36": "the plant"
 }

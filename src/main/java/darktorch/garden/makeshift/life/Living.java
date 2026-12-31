@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 /** What one body has in mind of its owner: what it is in the middle of, whether it is being asked for, when it may next sleep. Kept on the body and never saved. */
 public final class Living {
     /** In the order they are asked. */
-    public static final List<Supplier<Doing>> URGENT = List.of(Busy::new, Unmade::new, GoesAlong::new, Sleeps::new, Toddles::new, Greets::new), IDLE = List.of(Sees::new, Naps::new);
+    public static final List<Supplier<Doing>> URGENT = List.of(Busy::new, Unmade::new, GoesAlong::new, Sleeps::new, Sitting::new, Toddles::new, Greets::new), IDLE = List.of(Sees::new, Naps::new);
     public static final List<Consumer<Makeshift>> TICKS = List.of(Living::tick);
 
     private static final String KEPT = "life";
@@ -135,6 +135,7 @@ public final class Living {
             r.marksWorn |= 1L << m.mark().ordinal();
             r.changed();
         }
+        if (r != null) Sitting.tick(m, r);
         Settling.tick(m);
         l.left = l.scene != LifeActs.GO_IN && GoesAlong.unsettled(m) && GoesAlong.gone(m) ? l.left + 1 : 0;
         if (l.scene != Acts.NONE) {
@@ -303,13 +304,14 @@ public final class Living {
             UUID whose = r.owner != null ? r.owner : r.meant;
             if (whose == null) return false;
             if (!(m.level().getPlayerByUUID(whose) instanceof ServerPlayer p) || !Bodies.near(p, r)) return !fresh;
-            return !fresh && p.isSleeping() || r.owner != null && tooMany(m, p);
+            // Told to stay, it does, however many others are up, and is none of the twelve itself.
+            return !fresh && p.isSleeping() || r.owner != null && !m.sits() && tooMany(m, p);
         }
 
         /** Whether twelve others who would be up here go before it. */
         private static boolean tooMany(Makeshift m, ServerPlayer p) {
             int before = 0;
-            for (Makeshift o : Bodies.all()) if (o != m && m.owner.equals(o.owner) && !of(o).told && Bodies.near(p, Records.of(o)) && before(o, m)) before++;
+            for (Makeshift o : Bodies.all()) if (o != m && m.owner.equals(o.owner) && !o.sits() && !of(o).told && Bodies.near(p, Records.of(o)) && before(o, m)) before++;
             return before >= UP;
         }
 

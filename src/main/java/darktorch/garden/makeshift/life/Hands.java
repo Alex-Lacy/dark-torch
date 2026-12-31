@@ -143,6 +143,7 @@ public final class Hands implements Touch {
     /** The same for one whose body may be out of reach, or gone. */
     public static void pocket(Record r, @Nullable Makeshift m, ServerPlayer p) {
         if (r.state == Record.POCKETED || !p.getUUID().equals(r.owner)) return;
+        Sitting.gone(p.level().getServer(), m, r);
         BlockState[] had = r.blocks.clone();
         for (int i = 0; i < 3; i++) r.blocks[i] = null;
         r.state = Record.POCKETED;

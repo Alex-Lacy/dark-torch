@@ -6,6 +6,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,8 +34,12 @@ public final class Life {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(PageMessage.TYPE, PageMessage.CODEC, (m, c) -> PageMessage.opens.accept(m.found())));
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(PageMessage.TYPE, PageMessage.CODEC, (m, c) -> PageMessage.opens.accept(m.found()))
+                .playToServer(SitMessage.TYPE, SitMessage.CODEC, (m, c) -> {
+                    if (c.player() instanceof ServerPlayer p) Sitting.held(p, m.body());
+                }));
         modBus.addListener(LifeTests::onRegister);
+        modBus.addListener(LifeTwoTests::onRegister);
         Floors.register(modBus);
         NeoForge.EVENT_BUS.addListener((PlayerWakeUpEvent e) -> Arrivals.morning(e));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {

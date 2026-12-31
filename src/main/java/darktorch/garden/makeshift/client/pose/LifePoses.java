@@ -6,6 +6,7 @@ import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.client.Body;
 import darktorch.garden.makeshift.life.LifeActs;
+import darktorch.garden.makeshift.life.Sitting;
 import java.util.Map;
 import net.minecraft.util.Mth;
 
@@ -45,15 +46,8 @@ public final class LifePoses {
             }),
             Map.entry(LifeActs.TRIP, (b, t, m) -> {
                 Family belly = m.family(BELLY);
-                boolean apart = belly == Family.STONE
-                        || belly == Family.LOOSE // borrowed for now
-                        || belly == Family.NIGHT // borrowed for now
-                        // -
-                        // -
-                        || belly == Family.WRATH // borrowed for now
-                        || belly == Family.KINGDOM // borrowed for now
-                        ;
-                if (apart) fallApart(b, t);
+                if (TripPoses.pose(belly, b, t)) return;
+                if (belly == Family.STONE) fallApart(b, t);
                 else trip(b, t);
             }),
             Map.entry(LifeActs.GREET, (b, t, m) -> {
@@ -66,10 +60,62 @@ public final class LifePoses {
                 b.squash(1 - 0.18f * bump(part(t, 0, 3)) - 0.18f * bump(part(t, 6, 8)) - 0.15f * bump(part(t, 12, 14)));
                 b.up += 3 * bump(part(t, 2, 7)) + 3 * bump(part(t, 7, 12));
                 b.lookY = Mth.lerp(bump(part(t, 0, 14)), b.lookY, 1);
+            }),
+            // A small hop, and down with a bump.
+            Map.entry(LifeActs.SITS_DOWN, (b, t, m) -> {
+                b.up += 2.5f * bump(part(t, 0, 6));
+                b.squash(1 - 0.2f * bump(part(t, 5, 11)));
+                b.shut = Math.max(b.shut, bump(part(t, 5, 10)));
+            }),
+            Map.entry(LifeActs.STANDS_UP, (b, t, m) -> {
+                b.squash(1 - 0.14f * bump(part(t, 0, 4)));
+                b.squash(1 + 0.1f * bump(part(t, 3, 10)));
+                b.up += 1.5f * bump(part(t, 3, 9));
             }));
 
     /** Run every frame for every makeshift, after its walk and before its act: for what shows whatever it is doing. */
-    public static void always(Body b, Makeshift m, float partial) {}
+    public static void always(Body b, Makeshift m, float partial) {
+        float seat = seat(m, partial);
+        if (seat > 0) sits(b, seat);
+    }
+
+    // ---- Sitting where it was told to ----
+
+    /** Sitting, how far its feet stick out in front, how thin they lie, how much lower and wider it is, and how far it leans back, in degrees. */
+    private static final float LEGS = 3.4f, LIE = 1.2f, LOWER = 0.1f, BACK = 4;
+    /** Ticks into sitting down that it touches the ground, and into getting up that it is on its feet. */
+    private static final float SAT = 6, STOOD = 5;
+
+    /** How far down it is, 0 to 1. */
+    public static float seat(Makeshift m, float partial) {
+        if (m.stilts()) return 0;
+        float t = m.into(partial);
+        if (m.act() == LifeActs.STANDS_UP) return 1 - smooth(part(t, 1, STOOD));
+        if (!m.sits() || !Sitting.seated(m.act())) return 0;
+        // Lying down to sleep, it draws its feet in.
+        float feet = m.act() == LifeActs.SLEEP ? 1 - smooth(part(t, 8, 13)) : 1;
+        return feet * (m.act() == LifeActs.SITS_DOWN ? smooth(part(t, 2, SAT)) : 1) * (1 - m.stride.going(partial));
+    }
+
+    /** Down on the ground with both feet out in front of it, square to where it was turned. It goes on looking where it was. */
+    public static void sits(Body b, float by) {
+        float lookX = b.lookX, lookY = b.lookY, head = b.turned[HEAD];
+        calm(b, by);
+        b.lookX = lookX;
+        b.lookY = lookY;
+        b.turned[HEAD] = head;
+        b.up = Mth.lerp(by, b.up, -LIE);
+        b.stub = Mth.lerp(by, b.stub, LIE);
+        for (int k = 0; k < 2; k++) {
+            b.stubLean[k] *= 1 - by;
+            b.stubZ[k] = Mth.lerp(by, b.stubZ[k], LEGS);
+            b.stubUp[k] = Mth.lerp(by, b.stubUp[k], LIE);
+            b.mittOut[k] *= 1 - by;
+        }
+        for (int i = 0; i < 3; i++) if (by > 0.5f) b.hidden[i] = false;
+        b.squash(1 - LOWER * by);
+        b.lean -= BACK * by;
+    }
 
     // ---- Pieces ----
 

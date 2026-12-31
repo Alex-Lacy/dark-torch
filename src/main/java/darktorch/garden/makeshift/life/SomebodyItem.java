@@ -43,6 +43,8 @@ import org.jspecify.annotations.Nullable;
 public final class SomebodyItem extends Item {
     /** Ticks the dots shake from side to side in the hand, on blocks they couldn't take, before they can be tried again. Nothing else makes them wait, so whoever holds them sees them shake for as long as they do. */
     public static final int SHAKES = 12;
+    /** How far up a pile its top is looked for: further than any hand reaches. */
+    private static final int TALLEST = 16;
 
     /** Who is in it, and which picking up it was. */
     public record Who(UUID id, int serial) {
@@ -114,7 +116,10 @@ public final class SomebodyItem extends Item {
     /** The dots go on to a stack, or sit where they are put. Null, and nothing has changed, if they can't. */
     public static @Nullable Makeshift putDown(ServerLevel level, ServerPlayer p, Record r, BlockPos on, Direction face) {
         List<BlockPos> stack = new ArrayList<>();
-        for (BlockPos at = on; stack.size() < 3 && fits(level, at); at = at.below()) stack.add(at);
+        BlockPos top = top(level, on);
+        // Not one that they would have to climb for.
+        if (!top.equals(on) && !p.isWithinBlockInteractionRange(top, 1) || Walled.up(level, top)) return null;
+        for (BlockPos at = top; stack.size() < 3 && fits(level, at); at = at.below()) stack.add(at);
         for (BlockPos at : stack) if (!mayTake(level, p, at)) return null;
         BlockPos home = stack.isEmpty() ? on.relative(face) : stack.getLast();
         if (stack.isEmpty() && (!Bodies.open(level, home) || !level.mayInteract(p, home))) return null;
@@ -140,6 +145,13 @@ public final class SomebodyItem extends Item {
         Makeshift m = Bodies.make(level, r, at, Living.squarely(at, p.position()));
         if (m != null && stack.size() == 3) Living.scene(m, LifeActs.WAKE, LifeActs.WAKE_TICKS, p, null);
         return m;
+    }
+
+    /** The top of the pile that a block is part of, which is what its head is made of, whichever of them it is used on. */
+    private static BlockPos top(ServerLevel level, BlockPos on) {
+        BlockPos top = on;
+        if (fits(level, on)) while (top.getY() - on.getY() < TALLEST && fits(level, top.above())) top = top.above();
+        return top;
     }
 
     private static boolean fits(ServerLevel level, BlockPos at) {

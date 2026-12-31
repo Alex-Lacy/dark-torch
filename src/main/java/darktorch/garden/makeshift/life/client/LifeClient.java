@@ -2,8 +2,10 @@ package darktorch.garden.makeshift.life.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
+import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.MakeshiftParticles;
+import darktorch.garden.makeshift.client.pose.TripPoses;
 import darktorch.garden.makeshift.life.Life;
 import darktorch.garden.makeshift.life.LifeActs;
 import darktorch.garden.makeshift.life.PageMessage;
@@ -41,6 +43,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import org.jspecify.annotations.Nullable;
 
 /** The client's side of living with makeshifts: the page, its two settings and where they can be set, the dots shaking in the hand, and the sounds that go with each thing they are seen doing. */
 @Mod(value = DarkTorchMod.MODID, dist = Dist.CLIENT)
@@ -55,14 +58,18 @@ public final class LifeClient {
         PageMessage.opens = found -> Minecraft.getInstance().gui.setScreen(new PageScreen(found));
     }
 
-    /** One sound, this far into an act. */
-    private record Cue(int act, float at, Function<Makeshift, SoundEvent> sound, float loud, float high) {}
+    /** One sound, this far into an act, or none for some. */
+    private record Cue(int act, float at, Function<Makeshift, @Nullable SoundEvent> sound, float loud, float high) {}
 
-    private static Function<Makeshift, SoundEvent> of(int place, Function<SoundType, SoundEvent> which) {
+    private static Function<Makeshift, @Nullable SoundEvent> of(int place, Function<SoundType, SoundEvent> which) {
         return m -> {
             BlockState b = m.block(place);
             return which.apply(b == null ? SoundType.WOOL : b.getSoundType(m.level(), m.blockPosition(), m));
         };
+    }
+
+    private static Function<Makeshift, @Nullable SoundEvent> falls(int place, Function<SoundType, SoundEvent> which) {
+        return m -> m.family(BELLY) == Family.STAR || m.family(BELLY) == Family.NIGHT || m.family(BELLY) == Family.DREAM ? null : of(place, which).apply(m);
     }
 
     private static final int FEET = Makeshift.FEET, BELLY = Makeshift.BELLY, HEAD = Makeshift.HEAD;
@@ -79,7 +86,10 @@ public final class LifeClient {
             new Cue(LifeActs.SWAP + FEET, 7, of(FEET, SoundType::getPlaceSound), 0.7f, 1.2f), new Cue(LifeActs.SWAP + BELLY, 7, of(BELLY, SoundType::getPlaceSound), 0.7f, 1.2f), new Cue(LifeActs.SWAP + HEAD, 7, of(HEAD, SoundType::getPlaceSound), 0.7f, 1.2f),
             new Cue(LifeActs.SWAP + FEET, 16, of(FEET, SoundType::getStepSound), 0.5f, 1.3f), new Cue(LifeActs.SWAP + BELLY, 15, of(BELLY, SoundType::getHitSound), 0.5f, 1.4f), new Cue(LifeActs.SWAP + HEAD, 15, of(HEAD, SoundType::getHitSound), 0.6f, 1.6f),
             new Cue(LifeActs.GO_IN, 14, m -> SoundEvents.CHICKEN_EGG, 0.5f, 1.5f),
-            new Cue(LifeActs.TRIP, 6, of(HEAD, SoundType::getFallSound), 0.7f, 1.1f),
+            // One goes down later than most, and one never comes to the ground at all.
+            new Cue(LifeActs.TRIP, 6, falls(HEAD, SoundType::getFallSound), 0.7f, 1.1f), new Cue(LifeActs.TRIP, TripPoses.TOPPLED, m -> m.family(BELLY) == Family.NIGHT ? of(BELLY, SoundType::getFallSound).apply(m) : null, 1, 0.7f),
+            new Cue(LifeActs.TRIP, 8, m -> m.family(BELLY) == Family.STAR ? SoundEvents.AMETHYST_BLOCK_CHIME : null, 0.5f, 1.6f),
+            new Cue(LifeActs.SITS_DOWN, 6, of(FEET, SoundType::getPlaceSound), 0.5f, 1.1f), new Cue(LifeActs.STANDS_UP, 3, of(FEET, SoundType::getStepSound), 0.4f, 1.4f),
             new Cue(LifeActs.GREET, 6, of(FEET, SoundType::getStepSound), 0.6f, 1.4f), new Cue(LifeActs.GREET, 11, of(FEET, SoundType::getStepSound), 0.6f, 1.5f),
             new Cue(LifeActs.SEE, 7, of(FEET, SoundType::getStepSound), 0.5f, 1.4f), new Cue(LifeActs.SEE, 12, of(FEET, SoundType::getStepSound), 0.5f, 1.5f));
 
@@ -103,8 +113,8 @@ public final class LifeClient {
             was[0] = act;
             was[1] = now;
             // One that only now came into sight has been at it a while.
-            if (act < LifeActs.STACK || act > LifeActs.SEE || now - from > 20) return;
-            for (Cue c : CUES) if (c.act == act && from < c.at && c.at <= now) level.playLocalSound(m, c.sound.apply(m), SoundSource.NEUTRAL, c.loud, c.high);
+            if (act < LifeActs.STACK || act > LifeActs.STANDS_UP || now - from > 20) return;
+            for (Cue c : CUES) if (c.act == act && from < c.at && c.at <= now && c.sound.apply(m) instanceof SoundEvent s) level.playLocalSound(m, s, SoundSource.NEUTRAL, c.loud, c.high);
             if (act == LifeActs.WAKE && from < 11 && now >= 11 && !LifeConfig.NO_POP.get()) for (int i = 0; i < 10; i++) {
                 double a = i * Math.PI / 5;
                 level.addParticle(MakeshiftParticles.SOOT_PUFF, m.getX() + Math.cos(a) * 0.6, m.getY() + 0.2 + i % 3 * 0.7, m.getZ() + Math.sin(a) * 0.6, Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05);
