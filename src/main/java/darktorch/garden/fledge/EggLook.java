@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param fill the colour climbing the shell: the down so far. Null before its trip has begun
  * @param was the colour before that one, still to be drawn under it while it climbs. Null if there was none
- * @param filled how far the colour has climbed, 0 to 6
+ * @param filled how far the colour has climbed, 1 to 6, or 0 with no colour
  * @param crack 0 none, 1 across the back, 2 all the way round
  * @param capAskew whoever carried it died
  * @param peepAt the game time it last peeped, or {@link #NEVER}

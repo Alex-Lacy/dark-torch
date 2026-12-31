@@ -127,7 +127,7 @@ final class Trip {
         if (now != shown) {
             was = shown;
             shown = now;
-            filled = 0;
+            filled = now == null ? 0 : 1;
             return true;
         }
         if (filled >= Numbers.FILL_STEPS) return false;
