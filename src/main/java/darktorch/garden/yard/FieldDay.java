@@ -1,0 +1,685 @@
+package darktorch.garden.yard;
+
+import darktorch.DarkTorchMod;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A Field Day (The Yard, section 11). A pennant planted in the yard brings three children from another school. The owner carries one of their own
+ * to each of three events, theirs and any two there's something here for, and plays the hoop themself. There's no luck in it: the same three in the same
+ * yard always do as well. Whatever's lost, the visitors show how they did it, and that's never forgotten.
+ */
+final class FieldDay {
+    /** What there can be an event at, and which build it favours: under nothing is heavy, over it light, and nothing's the middle. The last two are only ever a school's own. */
+    enum Kind {SLIDE(1), PERCH(-1), POND(-1), SAND(0), HIDE(0), CLIMB(1), BELL(0), FLOWERS(0), HOOP(0), OVER(1), THROW(1);
+
+        final int favours;
+
+        Kind(int favours) {
+            this.favours = favours;
+        }
+
+        Component title() {
+            return Component.translatable("garden_yard.darktorch.event." + name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    /** The parts that do well in each, and those whose cost gets in the way of it. */
+    private static final Map<Kind, List<Part>> SUITS = Map.of(Kind.SLIDE, List.of(Part.LEAF_HAT, Part.BUCKET), Kind.PERCH, List.of(Part.HORNS, Part.FEATHER), Kind.POND, List.of(Part.BOAT, Part.BUCKET), Kind.SAND, List.of(Part.SNAIL),
+            Kind.HIDE, List.of(Part.SCARF, Part.MASK), Kind.CLIMB, List.of(Part.LEAF_HAT), Kind.BELL, List.of(Part.BELL), Kind.FLOWERS, List.of(Part.POT)),
+            COSTS = Map.of(Kind.PERCH, List.of(Part.LEAF_HAT), Kind.POND, List.of(Part.HORNS), Kind.CLIMB, List.of(Part.HOOP, Part.BOAT), Kind.HIDE, List.of(Part.FEATHER, Part.BELL), Kind.BELL, List.of(Part.POT, Part.SNAIL));
+
+    static final int TEAM = 3, KINDS = 2;
+    /** Ticks: for them to hop in, for anybody's turn, for the rings to be shown, for a look at how it went, and to hop off home. */
+    private static final int ARRIVES = 700, TURN = 900, SHOWS = 60, LOOKS = 50, LEAVES = 400, AWAY = 200;
+    /** Goes at the hoop, and how far off sets a child down at an event. */
+    private static final int MISSES = 3;
+    private static final double AT = 3.2, FAR = 40;
+
+    static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
+    /** What a visitor's cut from: one more than her school's number, or 0 for field stone. The renderer reads it by {@link #stone}. */
+    static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> STONE = ATTACHMENTS.register("garden_yard_stone", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+
+    /** The end of the name of her skin, as binah, or nothing for field stone. */
+    static String stone(YardChild c) {
+        Integer n = c.getExistingDataOrNull(STONE);
+        School s = n == null ? null : School.of(n - 1);
+        return s == null ? "" : s.stone;
+    }
+
+    enum Phase {ARRIVES, CHOOSES, PLAYS, LEAVES, OVER}
+
+    /** @param by where a child's set down for it @param theirs the one the school brought */
+    record Event(Kind kind, List<Vec3> by, boolean theirs) {
+        double from(Vec3 at) {
+            return by.stream().mapToDouble(v -> Math.abs(v.y - at.y) > 3 ? 99 : v.subtract(at).horizontalDistance()).min().orElse(99);
+        }
+    }
+
+    /** @param child null for the hoop, which is the owner's, and is counted in rings */
+    record Result(Event event, @Nullable UUID child, int ours, int theirs, boolean won) {}
+
+    private static final List<FieldDay> ALL = new ArrayList<>();
+
+    final ServerLevel level;
+    final Pennant pennant;
+    final UUID owner;
+    /** Null for the mirror's. */
+    final @Nullable School school;
+    private final FieldDays.Sheet sheet;
+    private final Life.Spot yard;
+    /** Everybody as she was when the pennant went up. */
+    private final Map<UUID, FieldDays.Kid> kids = new HashMap<>();
+    final List<YardChild> visitors = new ArrayList<>();
+    final List<Event> events = new ArrayList<>();
+    /** Whose turn is where. */
+    final Map<Event, UUID> team = new LinkedHashMap<>();
+    final List<Result> results = new ArrayList<>();
+    private final Map<UUID, Life.Where> was = new HashMap<>();
+    private final Vec3 edge;
+    private @Nullable Scratch drawn;
+    private Gate gate;
+    private Phase phase = Phase.ARRIVES;
+    private int since, away, cheered;
+
+    // Where the turn that's on has got to.
+    private List<Event> order = List.of();
+    private int turn = -1, part, partSince, misses, best, games;
+    private boolean theirsDone, oursDone, showsDone;
+    private @Nullable HoopGame hoop;
+    private final List<GateRing> shown = new ArrayList<>();
+
+    private FieldDay(ServerLevel level, Pennant pennant, UUID owner, @Nullable School school, FieldDays.Sheet sheet, Life.Spot yard, Gate gate, Vec3 edge) {
+        this.level = level;
+        this.pennant = pennant;
+        this.owner = owner;
+        this.school = school;
+        this.sheet = sheet;
+        this.yard = yard;
+        this.gate = gate;
+        this.edge = edge;
+    }
+
+    // ---- Before it ----
+
+    static @Nullable FieldDay of(UUID owner) {
+        for (FieldDay d : ALL) if (d.owner.equals(owner)) return d;
+        return null;
+    }
+
+    static boolean in(YardChild c) {
+        return ALL.stream().anyMatch(d -> d.visitors.contains(c) || c.life() != null && d.team.containsValue(c.life()));
+    }
+
+    /** Nobody changes what their children wear in the middle of it. */
+    static boolean locks(UUID owner) {
+        FieldDay d = of(owner);
+        return d != null && d.phase != Phase.LEAVES && d.phase != Phase.OVER;
+    }
+
+    static List<YardChild> theirs(ServerLevel level, UUID owner) {
+        Lives lives = Lives.of(level.getServer());
+        return lives.ofOwner(owner).stream().filter(l -> l.freed && l.where() == Life.Where.HOME).map(lives::body).filter(c -> c != null && c.awake()).toList();
+    }
+
+    /** What there is to have an event at. Plinths don't count. */
+    static List<Event> events(ServerLevel level, Vec3 yard) {
+        Things t = Things.look(level, yard);
+        List<Event> all = new ArrayList<>();
+        java.util.function.BiConsumer<Kind, List<Vec3>> add = (k, by) -> {
+            if (!by.isEmpty()) all.add(new Event(k, by, false));
+        };
+        add.accept(Kind.SLIDE, t.first().slides().stream().flatMap(s -> java.util.stream.Stream.of(s.base(), s.foot())).toList());
+        add.accept(Kind.PERCH, perches(level, t).stream().map(Playthings.Perch::top).toList());
+        add.accept(Kind.POND, t.ponds().stream().flatMap(p -> p.bank().stream()).toList());
+        add.accept(Kind.SAND, t.sands().stream().map(Things.Sand::middle).toList());
+        add.accept(Kind.HIDE, t.hides().stream().flatMap(h -> java.util.stream.Stream.of(h.one(), h.other())).toList());
+        add.accept(Kind.CLIMB, t.climbs().stream().map(Things.Climb::foot).toList());
+        add.accept(Kind.BELL, t.bells().stream().flatMap(b -> b.beside().stream()).toList());
+        add.accept(Kind.FLOWERS, t.flowers().stream().flatMap(f -> f.beside().stream()).toList());
+        return all;
+    }
+
+    private static List<Playthings.Perch> perches(ServerLevel level, Things t) {
+        return t.first().perches().stream().filter(p -> !(level.getBlockState(net.minecraft.core.BlockPos.containing(p.top().add(0, -0.1, 0))).getBlock() instanceof Plinth)).toList();
+    }
+
+    /** Which school's next, or the mirror's. Null if there isn't one, and then whoever asked is told why, or one of the children draws what's missing. */
+    static @Nullable FieldDay begins(ServerPlayer p, Pennant pennant, @Nullable School school, boolean mirror) {
+        ServerLevel level = p.level();
+        if (of(p.getUUID()) != null) return null;
+        Life.Spot yard = Lives.of(level.getServer()).yard(p.getUUID());
+        if (yard == null || !Lives.inYard(yard, level, pennant.blockPosition())) {
+            Gifts.says(p, "pennant_yard");
+            return null;
+        }
+        List<YardChild> all = theirs(level, p.getUUID());
+        if (all.size() < TEAM) {
+            Gifts.says(p, "pennant_three");
+            return null;
+        }
+        List<Event> events = events(level, yard.at());
+        List<Gate> gates = Gate.round(level, yard.at(), Playthings.REACH - 2);
+        if (gates.isEmpty() || events.size() < KINDS) {
+            Scratch.Of wants = gates.isEmpty() ? Scratch.Of.POSTS : events.stream().noneMatch(e -> e.kind == Kind.SLIDE) ? Scratch.Of.STEPS : Scratch.Of.PERCH;
+            if (all.stream().noneMatch(c -> Plays.draws(c, level, wants))) Gifts.says(p, "pennant_more");
+            else Gifts.says(p, "pennant_draws");
+            return null;
+        }
+        FieldDays.Sheet sheet = FieldDays.of(level.getServer()).sheet(p.getUUID());
+        if (school == null && !mirror) {
+            mirror = sheet.mirrored();
+            if (!mirror) school = School.of(Math.min(sheet.won(), School.values().length - 1));
+        }
+        if (mirror && !sheet.mayMirror()) {
+            Gifts.says(p, "pennant_mirror");
+            return null;
+        }
+        Vec3 near = pennant.position(), edge = null;
+        // From the edge of it, where nobody's looking if there's anywhere like that.
+        for (int i = 0; i < 32 && edge == null; i++) {
+            Vec3 way = Vec3.directionFromRotation(0, i * 45 + (i >= 16 ? 22 : 0)).scale(i % 16 >= 8 ? 10 : 14);
+            Vec3 v = Hops.nearest(level, yard.at().add(way), 2, x -> true);
+            if (v == null || i < 16 && Arrival.seen(level, v)) continue;
+            Vec3 there = Hops.nearest(level, near, 3, x -> x.distanceTo(near) > 1);
+            if (there != null && Hops.route(level, v, there, yard.at(), List.of()) != null) edge = v;
+        }
+        if (edge == null) {
+            Gifts.says(p, "pennant_room");
+            return null;
+        }
+        FieldDay d = new FieldDay(level, pennant, p.getUUID(), mirror ? null : school, sheet, yard, gates.getFirst(), edge);
+        d.events.addAll(events);
+        for (Life l : Lives.of(level.getServer()).ofOwner(d.owner)) if (l.freed) d.kids.put(l.id, FieldDays.Kid.of(l));
+        d.come();
+        ALL.add(d);
+        return d;
+    }
+
+    private void come() {
+        List<Temperament> as = List.of(Temperament.BOLD, Temperament.CAREFUL, Temperament.KIND);
+        for (int i = 0; i < TEAM; i++) {
+            YardChild c = Yard.CHILD.get().create(level, EntitySpawnReason.COMMAND);
+            c.addTag(Tricks.PASSING);
+            Vec3 at = Hops.nearest(level, edge, 3, v -> visitors.stream().allMatch(o -> o.position().distanceTo(v) > 0.8));
+            c.snapTo(at == null ? edge : at, 0, 0);
+            c.freed(true);
+            c.face(2);
+            if (school != null) {
+                c.leaning(school.lean);
+                Part p = school.wears.get(i % school.wears.size());
+                c.wear(p.place, p, Math.min(Part.LARGEST, 1 + school.ordinal() / 2));
+                c.temperament(as.get((i + school.ordinal()) % as.size()));
+                c.setData(STONE, school.ordinal() + 1);
+            } else {
+                FieldDays.Kid k = sheet.best().get(i);
+                c.leaning(k.lean());
+                for (Part p : k.on()) c.wear(p.place, p, Math.clamp(k.gifts().getOrDefault(p, 1), 1, Part.LARGEST));
+                c.temperament(k.temperament());
+            }
+            c.livesAt(yard.at());
+            level.addFreshEntity(c);
+            visitors.add(c);
+            Vec3 by = pennant.position().add(Vec3.directionFromRotation(0, 120 * i).scale(1.6));
+            c.starts(List.of(Steps.doing(Acts.IDLE, 4 + 14 * i, null), (x, l) -> {
+                Vec3 to = Moves.near(l, x, by, 0, 2);
+                if (to != null) x.goes(l, to);
+                return Step.How.DONE;
+            }, Steps.doing(Acts.WAVE, 24, pennant.position())), null);
+        }
+        note(1);
+    }
+
+    // ---- How well each does ----
+
+    int theirScore(Event e) {
+        if (school != null) return school.score;
+        // As well as whoever it was did, or as the best of them would have.
+        for (FieldDays.Kid k : sheet.best()) if (k.did().equals(e.kind.name())) return score(e.kind, k, null, null);
+        return sheet.best().stream().mapToInt(k -> score(e.kind, k, null, null)).max().orElse(0);
+    }
+
+    int rally() {
+        return school != null ? school.rally : Math.max(School.HILL.rally, sheet.rally());
+    }
+
+    /** What they're best at: a school's own event, or for the mirror's, the one that was won most narrowly. */
+    Kind theirKind() {
+        return school != null ? school.best : sheet.best().stream().filter(k -> !k.did().isEmpty() && k.by() > 0).min(Comparator.comparingInt(FieldDays.Kid::by)).map(k -> Kind.valueOf(k.did())).orElse(Kind.SLIDE);
+    }
+
+    /** The whole of it: nothing here is left to chance. */
+    static int score(Kind kind, FieldDays.Kid k, @Nullable List<Part> suits, @Nullable String trick) {
+        int s = 10;
+        s += kind.favours == 0 ? 6 - 2 * Math.abs(k.lean()) : 2 * kind.favours * k.lean();
+        for (Part p : k.on()) {
+            int gifts = k.gifts().getOrDefault(p, 1), size = Math.clamp(gifts, 1, Part.LARGEST), better = Math.clamp(gifts - Part.LARGEST, 0, Part.MOST - Part.LARGEST);
+            if ((suits != null ? suits : SUITS.getOrDefault(kind, List.of())).contains(p)) s += 4 + size - 1 + better / 2;
+            else if (COSTS.getOrDefault(kind, List.of()).contains(p)) s -= better > 0 ? 6 : 3;
+        }
+        if (trick != null && k.tricks().contains(trick)) s += 2;
+        return s;
+    }
+
+    private int score(Event e, UUID child) {
+        return score(e.kind, kids.get(child), e.theirs && school != null ? school.suits : null, school == null ? null : school.trick());
+    }
+
+    // ---- Each tick ----
+
+    static void tick(ServerLevel level) {
+        for (FieldDay d : List.copyOf(ALL)) if (d.level == level) d.tick();
+    }
+
+    static void clear() {
+        ALL.clear();
+    }
+
+    private @Nullable ServerPlayer you() {
+        return level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.isAlive() ? p : null;
+    }
+
+    private void phase(Phase to) {
+        phase = to;
+        since = 0;
+    }
+
+    private void tick() {
+        since++;
+        ServerPlayer p = you();
+        away = p == null || p.position().distanceTo(pennant.position()) > FAR ? away + 1 : 0;
+        if (pennant.isRemoved() || away > AWAY || visitors.stream().anyMatch(YardChild::isRemoved)) {
+            off();
+            return;
+        }
+        switch (phase) {
+            case ARRIVES -> {
+                if (since < ARRIVES && !visitors.stream().allMatch(c -> c.playing() == null || c.playing() != YardChild.Play.GAME)) return;
+                draws();
+                phase(Phase.CHOOSES);
+                for (Life l : Lives.of(level.getServer()).ofOwner(owner)) was.put(l.id, l.where());
+                says("day_carry", theirKind().title());
+            }
+            case CHOOSES -> {
+                waits(visitors);
+                chooses();
+            }
+            case PLAYS -> plays();
+            case LEAVES -> {
+                if (since > LEAVES || visitors.stream().allMatch(c -> c.playing() == null)) off();
+            }
+            default -> {}
+        }
+    }
+
+    /** The first of them scratches what they've come to play on the ground. */
+    private void draws() {
+        YardChild c = visitors.getFirst();
+        Vec3 at = Plays.ground(c, level);
+        if (at == null) at = Hops.nearest(level, pennant.position(), 4, v -> v.distanceTo(pennant.position()) > 1.5);
+        if (at == null) at = pennant.position();
+        Vec3 on = at;
+        events.addFirst(new Event(theirKind(), List.of(at), true));
+        Scratch.Of of = school != null ? school.picture : switch (theirKind()) {
+            case POND, OVER -> Scratch.Of.WATER;
+            case BELL -> Scratch.Of.BELL;
+            case SAND -> Scratch.Of.SAND;
+            case PERCH, HIDE -> Scratch.Of.PERCH;
+            default -> Scratch.Of.STEPS;
+        };
+        c.starts(List.of(Moves.beside(x -> on, 0.8, 1.8), Steps.then(() -> drawn = Scratch.put(level, c, of, on, c.getYRot(), () -> phase == Phase.OVER, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, on), Steps.doing(Acts.TEACH, 30, on)), null);
+    }
+
+    /** Anybody who isn't doing anything stands and watches. */
+    private void waits(List<YardChild> all) {
+        for (YardChild c : all) if (c != null && c.playing() == null && !c.airborne()) c.starts(List.of(new Watches()), null);
+    }
+
+    private final class Watches implements Step {
+        private boolean begun;
+
+        @Override
+        public How tick(YardChild c, ServerLevel level) {
+            if (phase == Phase.OVER || phase == Phase.LEAVES) return How.DONE;
+            if (!begun) c.does(Acts.IDLE);
+            begun = true;
+            YardChild on = performer();
+            ServerPlayer p = you();
+            if (on != null && on != c) c.faces(on.position(), 12);
+            else if (p != null) c.faces(p.position(), 12);
+            return How.GOING;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+    }
+
+    private @Nullable YardChild performer() {
+        if (phase != Phase.PLAYS || turn < 0 || turn >= order.size()) return null;
+        return part == 0 ? visitor(turn) : body(team.get(order.get(turn)));
+    }
+
+    private YardChild visitor(int n) {
+        return visitors.get(n % visitors.size());
+    }
+
+    private @Nullable YardChild body(@Nullable UUID id) {
+        Lives lives = Lives.of(level.getServer());
+        Life l = lives.get(id);
+        return l == null ? null : lives.body(l);
+    }
+
+    private List<YardChild> ours() {
+        return team.values().stream().map(this::body).filter(java.util.Objects::nonNull).toList();
+    }
+
+    // ---- Choosing ----
+
+    private void chooses() {
+        Lives lives = Lives.of(level.getServer());
+        for (Life l : lives.ofOwner(owner)) {
+            Life.Where before = was.put(l.id, l.where());
+            if (l.where() == Life.Where.CARRIED) team.values().remove(l.id);
+            YardChild c = lives.body(l);
+            if (before != Life.Where.CARRIED || l.where() != Life.Where.HOME || c == null || !kids.containsKey(l.id)) continue;
+            Event e = events.stream().filter(x -> x.from(c.position()) <= AT).min(Comparator.comparingDouble(x -> x.from(c.position()))).orElse(null);
+            if (e == null) {
+                says("day_where");
+                continue;
+            }
+            puts(e, l.id);
+            if (phase != Phase.CHOOSES) return;
+        }
+        waits(ours());
+    }
+
+    /** She's to be in it, instead of anybody who was. False if there's no room: one of the three has to be in the visitors' own. */
+    boolean puts(Event e, UUID child) {
+        if (phase != Phase.CHOOSES || !kids.containsKey(child) || !events.contains(e)) return false;
+        team.values().remove(child);
+        team.remove(e);
+        if (!e.theirs && team.keySet().stream().filter(x -> !x.theirs).count() >= TEAM - 1) {
+            says("day_theirs", theirKind().title());
+            return false;
+        }
+        team.put(e, child);
+        YardChild c = body(child);
+        if (c != null) c.startsSoon(List.of(Steps.doing(Acts.CHEER, 16, null), new Watches()));
+        note(1.2f);
+        says("day_in", e.kind.title());
+        if (team.size() == TEAM) begins();
+        return true;
+    }
+
+    /** Theirs, then the two that were chosen, and the hoop to end with. */
+    private void begins() {
+        order = new ArrayList<>(team.keySet().stream().sorted(Comparator.comparingInt(e -> e.theirs ? 0 : 1)).toList());
+        order.add(new Event(Kind.HOOP, List.of(gate.middle()), false));
+        phase(Phase.PLAYS);
+        next();
+    }
+
+    private void next() {
+        turn++;
+        part = -1;
+        misses = best = games = 0;
+        hoop = null;
+        if (turn >= order.size()) {
+            ends();
+            return;
+        }
+        says("day_event", order.get(turn).kind.title());
+        part(0);
+    }
+
+    private void part(int to) {
+        part = to;
+        partSince = 0;
+        theirsDone = oursDone = showsDone = false;
+    }
+
+    // ---- Playing ----
+
+    private void plays() {
+        partSince++;
+        Event e = order.get(turn);
+        if (e.kind == Kind.HOOP && part < 2) {
+            hoops(e);
+            return;
+        }
+        YardChild on = visitor(turn), our = body(team.get(e));
+        waits(visitors.stream().filter(c -> part % 2 != 0 || c != on || partSince > 1).toList());
+        waits(ours().stream().filter(c -> part != 1 || c != our || partSince > 1).toList());
+        switch (part) {
+            // The visitors go first.
+            case 0 -> {
+                if (partSince == 1) performs(on, e, () -> theirsDone = true);
+                if (theirsDone || partSince > TURN) part(1);
+            }
+            case 1 -> {
+                if (our == null) oursDone = true;
+                else if (partSince == 1) performs(our, e, () -> oursDone = true);
+                if (!oursDone && partSince <= TURN) return;
+                int ours = score(e, team.get(e)), theirs = theirScore(e);
+                settles(new Result(e, team.get(e), ours, theirs, ours > theirs));
+            }
+            // How it went.
+            case 2 -> {
+                if (partSince <= LOOKS) return;
+                Result r = results.getLast();
+                if (r.won || school == null) next();
+                else part(3);
+            }
+            // Lost: they show her how it's done.
+            case 3 -> shows(e);
+            default -> {}
+        }
+    }
+
+    private void settles(Result r) {
+        results.add(r);
+        part(2);
+        note(r.won ? 1.5f : 0.7f);
+        says(r.won ? "day_won" : "day_lost", r.event.kind.title());
+        YardChild on = visitor(turn), our = body(r.child);
+        on.startsSoon(List.of(Steps.doing(r.won ? Acts.CLAP : Acts.CHEER, LOOKS - 6, our == null ? null : our.position())));
+        for (YardChild c : ours()) c.startsSoon(List.of(Steps.doing(r.won ? c == our || our == null ? Acts.GLAD : Acts.CHEER : Acts.CLAP, r.won ? YardChild.GLADDENS : 24, on.position())));
+    }
+
+    /** She does it again, slowly, and whoever lost it watches, tries it, falls over and knows it. */
+    private void shows(Event e) {
+        YardChild on = visitor(turn), who = body(team.get(e));
+        if (who == null) who = ours().stream().filter(c -> !c.knows(school.trick())).findFirst().orElse(ours().isEmpty() ? null : ours().getFirst());
+        if (who == null) {
+            next();
+            return;
+        }
+        YardChild learns = who;
+        if (partSince == 1) {
+            // Said now, whatever becomes of the showing of it.
+            Tricks.learnt(level, learns, school.trick());
+            on.startsSoon(List.of(Moves.beside(x -> learns.position(), 0.9, 2.5), Steps.doing(Acts.TEACH, 30, learns.position()), Steps.doing(Acts.CHEER, 16, learns.position()), Steps.then(() ->
+                    learns.startsSoon(List.of(Steps.doing(Acts.AIM, 20, on.position()), Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position()), Steps.then(() -> showsDone = true))))));
+            says("day_shown");
+        }
+        if (showsDone || partSince > TURN / 2) next();
+    }
+
+    /** She goes and does it, the way she joins anything. What she's like doing it decides nothing. */
+    private void performs(YardChild c, Event e, Runnable done) {
+        List<Step> steps = new ArrayList<>(Joins.first(c, level, e.by.getFirst()));
+        Things t = Things.look(level, yard.at());
+        List<Step> how = switch (e.kind) {
+            case SLIDE, THROW -> t.first().slides().isEmpty() ? null : Plays.slides(c, level, t.first().slides().getFirst(), Plays.built(c), null);
+            case POND, OVER -> t.ponds().isEmpty() ? null : Plays.pond(c, level, c.leaning() == -3);
+            case PERCH -> up(c, perches(level, t));
+            case HIDE -> Plays.hide(c, level);
+            case CLIMB -> Plays.climb(c, level);
+            case BELL -> Plays.bell(c, level);
+            case FLOWERS -> Plays.flowers(c, level);
+            default -> null;
+        };
+        if (how != null) steps.addAll(how);
+        else {
+            steps.add((x, l) -> {
+                Vec3 to = Moves.near(l, x, e.by.getFirst(), 0.8, 2.2);
+                if (to != null) x.goes(l, to);
+                return Step.How.DONE;
+            });
+            steps.add(Steps.doing(e.kind == Kind.SAND ? Acts.DRAW : Acts.CHEER, 40, e.by.getFirst()));
+            steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
+        }
+        steps.add(Steps.then(done));
+        if (!c.starts(steps, done)) c.startsSoon(steps);
+    }
+
+    private @Nullable List<Step> up(YardChild c, List<Playthings.Perch> all) {
+        for (Playthings.Perch p : all) for (Vec3 side : p.beside())
+            if (Hops.route(level, c.position(), side, Moves.home(c), List.of()) != null) return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.doing(Acts.LOOK, YardChild.LOOKS, null), Steps.hopTo(side));
+        return null;
+    }
+
+    /** The visitors show as many rings as they can keep up, and then it's the owner's go, with one of them to roll it back. */
+    private void hoops(Event e) {
+        YardChild on = visitors.getFirst();
+        if (part == 0) {
+            waits(visitors);
+            waits(ours());
+            if (partSince == 1) {
+                if (!gate.stands(level)) Gate.round(level, yard.at(), Playthings.REACH - 2).stream().findFirst().ifPresent(g -> gate = g);
+                HoopGame was = HoopGame.at(level, gate);
+                if (was != null) was.finish();
+            }
+            if (partSince <= 5 * rally() && partSince % 5 == 0) {
+                shown.add(GateRing.put(level, gate, shown.size()));
+                level.playSound(null, gate.middle().x, gate.middle().y, gate.middle().z, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.35f, 0.8f + 0.05f * shown.size());
+            }
+            if (partSince < 5 * rally() + SHOWS) return;
+            shown.forEach(GateRing::discard);
+            shown.clear();
+            says("day_hoop", rally());
+            part(1);
+            return;
+        }
+        waits(visitors.stream().filter(c -> c != on).toList());
+        waits(ours());
+        if (hoop != null && HoopGame.of(on) == hoop) {
+            best = Math.max(best, hoop.rings());
+            misses = Math.max(misses, hoop.missed());
+            if (best > rally() || misses >= MISSES) rallied(best);
+            return;
+        }
+        // Not begun yet, or they walked off for a moment.
+        if (hoop != null && ++games > MISSES || partSince > 4 * TURN) {
+            rallied(best);
+            return;
+        }
+        if (on.airborne() || partSince % 20 != 1) return;
+        ServerPlayer p = you();
+        if (p == null) return;
+        on.wear(Part.Place.HANDS, Part.HOOP, 1);
+        hoop = HoopGame.start(level, on, gate, p);
+        if (hoop == null && partSince > TURN) rallied(best);
+    }
+
+    /** That many rings were got. */
+    void rallied(int rings) {
+        if (phase != Phase.PLAYS || order.get(turn).kind != Kind.HOOP || part >= 2) return;
+        if (hoop != null) hoop.finish();
+        hoop = null;
+        shown.forEach(GateRing::discard);
+        shown.clear();
+        best = rings;
+        settles(new Result(order.get(turn), null, rings, rally(), rings > rally()));
+    }
+
+    // ---- After it ----
+
+    boolean won() {
+        long won = results.stream().filter(Result::won).count();
+        return won >= 3 || won >= 2 && results.stream().anyMatch(r -> r.won && r.event.kind == Kind.HOOP);
+    }
+
+    private void ends() {
+        ServerPlayer p = you();
+        if (won()) {
+            List<FieldDays.Kid> by = results.stream().filter(r -> r.child != null).map(r -> kids.get(r.child).did(r.event.kind, r.ours - r.theirs)).toList();
+            FieldDays.of(level.getServer()).won(owner, school, by, best);
+            pennant.shows();
+            note(2);
+            level.playSound(null, pennant.getX(), pennant.getY(), pennant.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 0.8f, 1.2f);
+            says(school == null ? "day_mirror_won" : "day_all_won");
+        } else says("day_all_lost");
+        phase(Phase.LEAVES);
+        for (YardChild c : ours()) c.startsSoon(List.of(Steps.doing(won() ? Acts.CHEER : Acts.WAVE, 40, pennant.position())));
+        for (YardChild c : visitors) c.startsSoon(List.of(Steps.doing(won() ? Acts.CLAP : Acts.WAVE, 40, p == null ? null : p.position()), (x, l) -> {
+            Vec3 to = Moves.near(l, x, edge, 0, 3);
+            if (to != null) x.goes(l, to);
+            return Step.How.DONE;
+        }));
+    }
+
+    /** It's over, however it went. */
+    void off() {
+        if (phase == Phase.OVER) return;
+        phase = Phase.OVER;
+        ALL.remove(this);
+        if (hoop != null) hoop.finish();
+        shown.forEach(GateRing::discard);
+        if (drawn != null) drawn.fades();
+        for (YardChild c : visitors) if (!c.isRemoved()) {
+            c.puff(level);
+            c.discard();
+        }
+    }
+
+    /** The owner has jumped: whoever's watching cheers. */
+    static void cheers(ServerPlayer p) {
+        FieldDay d = of(p.getUUID());
+        if (d == null || d.phase != Phase.PLAYS || p.tickCount - d.cheered < 30 && p.tickCount >= d.cheered) return;
+        d.cheered = p.tickCount;
+        YardChild on = d.performer();
+        for (YardChild c : d.ours()) if (c != on && !c.airborne() && c.act() == Acts.IDLE) c.starts(List.of(Steps.doing(Acts.CHEER, 20, on == null ? null : on.position())), null);
+    }
+
+    Phase phase() {
+        return phase;
+    }
+
+    /** For filming and tests: the first three children each to an event, theirs first. */
+    boolean picks() {
+        if (phase != Phase.CHOOSES) return false;
+        List<UUID> free = new ArrayList<>(theirs(level, owner).stream().map(YardChild::life).filter(id -> !team.containsValue(id)).toList());
+        for (Event e : List.copyOf(events)) if (phase == Phase.CHOOSES && !free.isEmpty() && !team.containsKey(e) && puts(e, free.getFirst())) free.removeFirst();
+        return phase == Phase.PLAYS;
+    }
+
+    private void note(float pitch) {
+        level.playSound(null, pennant.getX(), pennant.getY(), pennant.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.5f, pitch);
+    }
+
+    private void says(String what, Object... with) {
+        ServerPlayer p = you();
+        if (p != null) Gifts.says(p, what, with);
+    }
+}

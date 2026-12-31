@@ -155,7 +155,12 @@ public final class Statues {
         }
         if (s.kids.isEmpty()) return null;
         ALL.add(s);
-        for (Kid k : s.kids) k.child.starts(List.of(s.new Creeps(k)), () -> s.leaves(k));
+        for (Kid k : s.kids) {
+            // Lining up is the time for whatever she's like. Once it's on nobody stirs but to hop.
+            List<Step> joins = new ArrayList<>(Joins.first(k.child, level, seeker.position()));
+            joins.add(s.new Creeps(k));
+            k.child.starts(joins, () -> s.leaves(k));
+        }
         s.note(0.6f);
         return s;
     }
@@ -181,6 +186,11 @@ public final class Statues {
             }
         }
         return null;
+    }
+
+    /** Whether she's in one. */
+    static boolean in(YardChild c) {
+        return ALL.stream().anyMatch(s -> s.seeker == c || s.kids.stream().anyMatch(k -> k.child == c));
     }
 
     static @Nullable Statues of(LivingEntity seeker) {

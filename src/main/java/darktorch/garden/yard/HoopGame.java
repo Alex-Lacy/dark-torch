@@ -12,10 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.HitResult;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -62,9 +60,9 @@ public final class HoopGame {
     private Roll.@Nullable Bounce wall;
     private Aim.@Nullable Shot shot;
     /** Yours in a row, how far off the first was, and how far round the last was sent to. */
-    private int made;
+    private int made, missed;
     private double first, round;
-    private boolean scored, over;
+    private boolean scored, over, fell;
     private int since, gone, refusals, again = -1, goes;
     /** Steps given out for anything that's no longer happening do nothing: see {@link #now}. */
     private int turn;
@@ -103,7 +101,7 @@ public final class HoopGame {
             if (near != null) player = near.getUUID();
         }
         if (player == null) {
-            for (YardChild c : level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> c != lead && c.free() && of(c) == null)) {
+            for (YardChild c : level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> c != lead && c.free() && of(c) == null).stream().sorted(Comparator.comparingInt(Joins::turn)).toList()) {
                 if (!c.wears(Part.HOOP) && !Tricks.known(level, c, Tricks.HOOP)) continue;
                 friend = c;
                 hands.put(c, new Hands(c.worn(Part.Place.HANDS), c.size(Part.Place.HANDS)));
@@ -114,7 +112,12 @@ public final class HoopGame {
         int side = gate.side(lead.position());
         if (friend != null) {
             Vec3 there = Hops.nearest(level, spot(-side, 5).add(new Vec3(gate.along().getStepX(), 0, gate.along().getStepZ()).scale(gate.gap() / 2.0 + 1)), 2, v -> true);
-            if (there != null) friend.starts(List.of(Steps.goTo(there), new Watches(turn + 1)), null);
+            if (there != null) {
+                List<Step> joins = new ArrayList<>(Joins.first(friend, level, gate.middle()));
+                joins.add(Steps.goTo(there));
+                joins.add(new Watches(turn + 1));
+                friend.starts(joins, null);
+            }
         }
         hers(lead, spot(side, 4));
     }
@@ -293,6 +296,7 @@ public final class HoopGame {
                 return;
             }
             if (!scored) {
+                missed++;
                 drops();
                 made = 0;
                 wall = null;
@@ -310,6 +314,16 @@ public final class HoopGame {
 
     // ---- Rings ----
 
+    /** How often you've missed. */
+    int missed() {
+        return missed;
+    }
+
+    /** Whether there's a player in it. */
+    boolean played() {
+        return player != null;
+    }
+
     int rings() {
         return rings.size();
     }
@@ -318,7 +332,7 @@ public final class HoopGame {
         rings.add(GateRing.put(level, gate, rings.size()));
         Vec3 m = gate.middle();
         level.playSound(null, m.x, m.y, m.z, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.35f, (float) Math.pow(2, Math.min(12, rings.size()) / 12.0) * 0.8f);
-        Tricks.of(level.getServer()).rallied(Tricks.id(lead), rings.size());
+        if (!Tricks.passing(lead)) Tricks.of(level.getServer()).rallied(Tricks.id(lead), rings.size());
     }
 
     private void drops() {
@@ -331,15 +345,9 @@ public final class HoopGame {
 
     /** Others who can see it done pick it up: at the third time they try it, fall over, and then they know it. */
     private void watched(String trick) {
-        Tricks tricks = Tricks.of(level.getServer());
         Vec3 m = gate.middle();
         for (YardChild c : level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> c != active && c.isAlive())) {
-            if (level.clip(new ClipContext(c.getEyePosition(), m.add(0, 0.6, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, c)).getType() != HitResult.Type.MISS) continue;
-            boolean tries = !c.knows(trick) && tricks.watches(Tricks.id(c), trick);
-            if (hands.containsKey(c) || !c.free()) continue;
-            if (tries) c.starts(List.of(Steps.doing(Acts.AIM, AIMS, m), Steps.doing(Acts.ROLL, ROLLS, m), Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null),
-                    Steps.then(() -> Tricks.learnt(level, c, trick)), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), null);
-            else c.starts(List.of(Steps.doing(Acts.IDLE, 40, m)), null);
+            if (!Tricks.passing(c)) Teach.watched(level, c, trick, m, Acts.ROLL, hands.containsKey(c) ? List.of() : List.of(Steps.doing(Acts.IDLE, 40, m)));
         }
     }
 
@@ -473,6 +481,12 @@ public final class HoopGame {
         List<Step> steps = new ArrayList<>();
         fetch(steps, who);
         if (hoop == null && !who.wears(Part.HOOP)) holds(who, true);
+        // Once a game a silly one goes over on purpose, before anybody else can.
+        if (who == lead && who.temperament() == Temperament.SILLY && !fell) {
+            fell = true;
+            steps.add(Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null));
+            steps.add(Steps.doing(Acts.LAUGH, 16, null));
+        }
         steps.add(now(() -> linesUp(who)));
         order(who, steps);
     }
@@ -509,7 +523,7 @@ public final class HoopGame {
         shot = good;
         Aim.Shot goes = good;
         Vec3 ends = goes.tried(level).at;
-        List<Step> steps = new ArrayList<>(List.of(Steps.goTo(best), Steps.doing(Acts.AIM, AIMS, goes.at())));
+        List<Step> steps = new ArrayList<>(List.of(Steps.goTo(best), Steps.doing(Acts.AIM, who.temperament() == Temperament.CAREFUL ? AIMS + Joins.LINES_UP / 2 : who.temperament() == Temperament.BOLD ? AIMS / 2 : AIMS, goes.at())));
         int t = turn;
         steps.add(rolls(goes, () -> {
             if (t == turn) leaves(who, goes, Phase.HERS_ROLLS);

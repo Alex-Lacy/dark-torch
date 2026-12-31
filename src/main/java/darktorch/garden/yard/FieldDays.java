@@ -1,0 +1,89 @@
+package darktorch.garden.yard;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import darktorch.DarkTorchMod;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+/** Which schools each player has beaten, and the three who last did it, whom the mirror school is made like. Saved with the world. */
+final class FieldDays extends SavedData {
+    /** How many schools have to be beaten before the mirror's comes. */
+    static final int MIRROR = 3;
+    private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
+
+    /**
+     * Somebody just as she was when the pennant went up. Nothing done to her after that counts.
+     * @param did the event she was in, or an empty string
+     * @param by  how much she won it by, or lost it if it's under nothing
+     */
+    record Kid(int lean, List<Part> on, Map<Part, Integer> gifts, Set<String> tricks, Temperament temperament, String did, int by) {
+        static final Codec<Kid> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("lean").forGetter(Kid::lean), PART.listOf().fieldOf("on").forGetter(Kid::on), Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Kid::gifts),
+                Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).fieldOf("tricks").forGetter(Kid::tricks), Codec.STRING.xmap(s -> Temperament.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Temperament::id).fieldOf("temperament").forGetter(Kid::temperament),
+                Codec.STRING.fieldOf("did").forGetter(Kid::did), Codec.INT.fieldOf("by").forGetter(Kid::by)).apply(i, Kid::new));
+
+        static Kid of(Life l) {
+            return new Kid(l.lean, List.copyOf(l.on.values()), Map.copyOf(l.gifts), l.tricks(), l.temperament, "", 0);
+        }
+
+        Kid did(FieldDay.Kind what, int by) {
+            return new Kid(lean, on, gifts, tricks, temperament, what.name(), by);
+        }
+    }
+
+    /** @param rally how many rings they won with */
+    record Sheet(int won, boolean abyss, List<Kid> best, int rally) {
+        static final Sheet NEW = new Sheet(0, false, List.of(), 0);
+        static final Codec<Sheet> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("won").forGetter(Sheet::won), Codec.BOOL.fieldOf("abyss").forGetter(Sheet::abyss), Kid.CODEC.listOf().fieldOf("best").forGetter(Sheet::best),
+                Codec.INT.fieldOf("rally").forGetter(Sheet::rally)).apply(i, Sheet::new));
+
+        /** The mirror's, between the third school and the first way down, and after the last. */
+        boolean mirrored() {
+            return best.size() == 3 && (won == MIRROR && !abyss || won >= School.values().length);
+        }
+
+        boolean mayMirror() {
+            return best.size() == 3 && won >= MIRROR;
+        }
+    }
+
+    private final Map<UUID, Sheet> sheets = new HashMap<>();
+    private static final Codec<FieldDays> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sheet.CODEC).xmap(saved -> {
+        FieldDays all = new FieldDays();
+        all.sheets.putAll(saved);
+        return all;
+    }, all -> all.sheets);
+    private static final SavedDataType<FieldDays> TYPE = new SavedDataType<>(DarkTorchMod.id("garden_yard_field_days"), FieldDays::new, CODEC);
+
+    static FieldDays of(MinecraftServer server) {
+        return server.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    Sheet sheet(UUID player) {
+        return sheets.getOrDefault(player, Sheet.NEW);
+    }
+
+    void set(UUID player, Sheet to) {
+        sheets.put(player, to);
+        setDirty();
+    }
+
+    /** They've been down. */
+    void abyss(UUID player) {
+        Sheet s = sheet(player);
+        if (!s.abyss) set(player, new Sheet(s.won, true, s.best, s.rally));
+    }
+
+    /** A day won by these three, against a school, or null for the mirror's. */
+    void won(UUID player, @org.jspecify.annotations.Nullable School over, List<Kid> by, int rally) {
+        Sheet s = sheet(player);
+        set(player, new Sheet(over == null ? s.won : Math.max(s.won, over.ordinal() + 1), s.abyss, List.copyOf(by), rally));
+    }
+}

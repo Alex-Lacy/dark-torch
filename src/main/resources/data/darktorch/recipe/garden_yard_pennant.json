@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "#minecraft:wool"
+  ],
+  "result": {
+    "id": "darktorch:garden_yard_pennant",
+    "count": 1
+  }
+}

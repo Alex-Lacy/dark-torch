@@ -75,7 +75,15 @@ public final class Tricks extends SavedData {
         return child.knows(trick) || of(level.getServer()).knows(id(child), trick);
     }
 
+    /** On whoever's only passing through, a visitor from another school, and is never written down. */
+    static final String PASSING = "garden_yard_passing";
+
+    static boolean passing(YardChild child) {
+        return child.entityTags().contains(PASSING);
+    }
+
     static void learnt(ServerLevel level, YardChild child, String trick) {
+        if (passing(child)) return;
         of(level.getServer()).learns(id(child), trick);
         child.learns(trick);
     }

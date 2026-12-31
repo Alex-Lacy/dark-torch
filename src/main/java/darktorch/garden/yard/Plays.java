@@ -63,12 +63,26 @@ final class Plays {
             steps = new ArrayList<>(steps);
             steps.add(now(() -> {
                 if (suits == null) c.did(name);
-                else c.learns(name);
+                else {
+                    c.learns(name);
+                    Teach.seen(level, c, name, c.position(), LOOKS.getOrDefault(name, Acts.CHEER));
+                }
             }));
             return steps;
         };
         ALL.put(name, a);
         Activities.add(a, weight, suits);
+    }
+
+    /** What somebody trying it for the first time is seen doing, before she falls over. */
+    private static final Map<String, Integer> LOOKS = Map.of("tickle", Acts.TICKLE, "glide", Acts.FEEL, "tip", Acts.REACH, "sail", Acts.REACH, "chase", Acts.PEEK, "bloom", Acts.SIT, "dark", Acts.PEEK, "race", Acts.AIM);
+
+    /** Sets her on scratching a picture of something that's wanted. False if she can't. */
+    static boolean draws(YardChild c, ServerLevel level, Scratch.Of of) {
+        Vec3 at = c.airborne() ? null : ground(c, level);
+        if (at == null) return false;
+        long until = level.getGameTime() + 600;
+        return c.starts(List.of(Moves.beside(x -> at, 0.8, 1.6), now(() -> Scratch.put(level, c, of, at, c.getYRot(), () -> level.getGameTime() > until, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, at), Steps.doing(Acts.TEACH, 30, at)), null);
     }
 
     static void register() {
@@ -145,7 +159,7 @@ final class Plays {
     // ---- The pond ----
 
     /** Off the bank and in, and out again. The heaviest child goes in like a stone and has everybody over. */
-    private static @Nullable List<Step> pond(YardChild c, ServerLevel level, boolean cannon) {
+    static @Nullable List<Step> pond(YardChild c, ServerLevel level, boolean cannon) {
         Things.Pond p = nearest(c, things(c, level).ponds(), Things.Pond::shallows);
         Vec3 bank = p == null ? null : nearest(c, p.bank());
         if (bank == null) return null;
@@ -206,7 +220,7 @@ final class Plays {
 
     // ---- Hiding, climbing, bells and flowers ----
 
-    private static @Nullable List<Step> hide(YardChild c, ServerLevel level) {
+    static @Nullable List<Step> hide(YardChild c, ServerLevel level) {
         Things.Hide h = nearest(c, things(c, level).hides(), Things.Hide::one);
         if (h == null) return null;
         Vec3 by = c.getRandom().nextBoolean() ? h.one() : h.other();
@@ -217,14 +231,14 @@ final class Plays {
         return Moves.flies(Moves.along(0.12, k.way()), Acts.HOP, 9);
     }
 
-    private static @Nullable List<Step> climb(YardChild c, ServerLevel level) {
+    static @Nullable List<Step> climb(YardChild c, ServerLevel level) {
         Things.Climb k = handsFull(c) ? null : nearest(c, things(c, level).climbs(), Things.Climb::foot);
         if (k == null) return null;
         return List.of(Steps.goTo(k.foot()), up(k), Steps.doing(Acts.WAVE, WAVES, null),
                 k.landing() != null ? Steps.hopTo(k.landing()) : Moves.flies(Moves.along(0.12, k.way().reversed()), Acts.HOP, 9), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
     }
 
-    private static @Nullable List<Step> bell(YardChild c, ServerLevel level) {
+    static @Nullable List<Step> bell(YardChild c, ServerLevel level) {
         Things.Bell b = nearest(c, things(c, level).bells(), x -> Vec3.atCenterOf(x.at()));
         Vec3 by = b == null ? null : nearest(c, b.beside());
         if (by == null) return null;
@@ -238,7 +252,7 @@ final class Plays {
     private static void gathers(ServerLevel level, YardChild c, double within) {
         for (YardChild o : friends(c, level, within)) {
             List<Step> comes = new ArrayList<>();
-            if (o.temperament() == Temperament.SHY) comes.add(Steps.doing(Acts.PEEK, 60, c.position()));
+            comes.addAll(Joins.first(o, level, c.position()));
             comes.add(Moves.beside(x -> c.position(), 1.2, 3.2));
             comes.add(Steps.doing(Acts.CHEER, 16, c.position()));
             comes.add(Steps.doing(Acts.CLAP, 20, c.position()));
@@ -246,7 +260,7 @@ final class Plays {
         }
     }
 
-    private static @Nullable List<Step> flowers(YardChild c, ServerLevel level) {
+    static @Nullable List<Step> flowers(YardChild c, ServerLevel level) {
         Things.Flowers f = nearest(c, things(c, level).flowers(), x -> Vec3.atCenterOf(x.one()));
         Vec3 by = f == null ? null : nearest(c, f.beside());
         if (by == null) return null;
@@ -282,7 +296,7 @@ final class Plays {
     }
 
     /** How far past the foot she's built to fly. */
-    private static double built(YardChild c) {
+    static double built(YardChild c) {
         return c.leaning() <= 0 ? 0 : c.leaning() == 3 ? 2 : c.leaning() * 0.5;
     }
 
@@ -292,7 +306,7 @@ final class Plays {
     }
 
     /** Up it, down it and off the end of it, as far past the foot as is asked for or there's room. */
-    private static List<Step> slides(YardChild c, ServerLevel level, Playthings.Slide s, double past, @Nullable Runnable atTheTop) {
+    static List<Step> slides(YardChild c, ServerLevel level, Playthings.Slide s, double past, @Nullable Runnable atTheTop) {
         Vec3 way = new Vec3(s.down().getStepX(), 0, s.down().getStepZ());
         List<Step> steps = new ArrayList<>();
         steps.add(Steps.goTo(s.base()));
@@ -812,7 +826,7 @@ final class Plays {
     }
 
     /** Bare ground to scratch on, or grass if there's none, or whatever there is. */
-    private static @Nullable Vec3 ground(YardChild c, ServerLevel level) {
+    static @Nullable Vec3 ground(YardChild c, ServerLevel level) {
         List<Vec3> all = new ArrayList<>();
         BlockPos here = c.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(here.offset(-7, -2, -7), here.offset(7, 1, 7))) {
