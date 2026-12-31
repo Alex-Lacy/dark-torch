@@ -113,7 +113,6 @@ public final class PlayPose {
         looks(b, m, partial);
         Family feet = m.family(FEET);
         boolean springy = feet == Family.WOOL
-                || feet == Family.STAR // borrowed for now
                 // -
                 // -
                 || feet == Family.PAPER // borrowed for now

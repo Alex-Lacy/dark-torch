@@ -5,7 +5,8 @@ import net.minecraft.util.Mth;
 
 /**
  * Where a makeshift is in its walk, on the side that draws it. The cycle is driven by how far it has gone. Going slower than its walk's own
- * speed, it makes its moves as fast as ever and waits longer in the still part of the cycle, so nothing plays in slow motion.
+ * speed, it makes its moves as fast as ever and waits longer in the still part of the cycle, so nothing plays in slow motion. Going faster, it
+ * still moves no quicker than its walk says, and each step takes it further.
  */
 public final class Stride {
     /** Further than this in a tick, it was put there. In blocks. */
@@ -17,6 +18,8 @@ public final class Stride {
     private double posed, posed0, gone, gone0;
     /** Pixels the drawn body is still off from where it stands, closing. */
     private float slip, slip0;
+    /** Pixels it has gone beyond what its steps cover, which the moving part of its cycle makes up. */
+    private double owes, owes0;
     private float going, going0, air, air0;
     private int still, aloft;
     /** Ticks since it last came down from a real fall or leap. */
@@ -24,7 +27,8 @@ public final class Stride {
     private double x, y, z;
     private boolean begun;
 
-    void tick(Makeshift m, Walk walk) {
+    /** Once a tick, wherever it has got to. */
+    public void tick(Makeshift m, Walk walk) {
         double dx = m.getX() - x, dz = m.getZ() - z, far = Math.sqrt(dx * dx + dz * dz);
         x = m.getX();
         y = m.getY();
@@ -34,10 +38,12 @@ public final class Stride {
             far = 0;
             posed = gone = Math.ceil(posed);
             slip = 0;
+            owes = 0;
         }
         posed0 = posed;
         gone0 = gone;
         slip0 = slip;
+        owes0 = owes;
         going0 = going;
         air0 = air;
         slip *= 0.7f;
@@ -53,19 +59,24 @@ public final class Stride {
 
         double d = far * 16 / walk.stride, pace = 1.0 / walk.cycle;
         if (walk.hold >= 1) {
-            // It has no still part, so it takes shorter steps instead.
-            if (moving) posed += Math.max(d, pace);
+            // It has no still part, so it takes shorter steps instead, or longer ones.
+            if (moving) posed += pace;
             gone = posed;
+            owes = 0;
             return;
         }
-        gone += d;
+        // No tick counts for more of a step than it has time for. What is over goes to the next that has room, or lengthens the step.
+        double all = d + owes / walk.stride, took = Math.min(all, pace);
+        gone += took;
+        owes = (all - took) * walk.stride;
         double cycle = Math.floor(posed), into = posed - cycle;
-        if (moving || into > 0) posed = Math.min(posed + Math.max(d, pace), Math.max(cycle + walk.hold, gone));
-        if (gone - posed > 0.5) posed += (gone - posed) * 0.2;
+        if (moving || into > 0) posed = Math.min(posed + pace, Math.max(cycle + walk.hold, gone));
+        if (posed - cycle < walk.hold) owes -= owes / Math.max(1, (cycle + walk.hold - posed) * walk.cycle);
         if (landed == 0 || still >= STOPPED && (into == 0 || posed - cycle >= walk.hold)) {
             double end = into == 0 ? cycle : cycle + 1;
-            slip += (float) (end - gone) * walk.stride;
+            slip += (float) ((end - gone) * walk.stride - owes);
             slip0 = slip;
+            owes = owes0 = 0;
             posed = posed0 = gone = gone0 = end;
         }
     }
@@ -78,7 +89,7 @@ public final class Stride {
     /** Pixels forward from where it stands to where this cycle began. What is planted there then stays put on the ground. */
     public float back(float partial, Walk walk) {
         double p = Mth.lerp(partial, posed0, posed);
-        return (float) (Math.floor(p) - Mth.lerp(partial, gone0, gone)) * walk.stride + Mth.lerp(partial, slip0, slip);
+        return (float) (Math.floor(p) - Mth.lerp(partial, gone0, gone)) * walk.stride + Mth.lerp(partial, slip0, slip) - (float) Mth.lerp(partial, owes0, owes);
     }
 
     /** 0 standing, 1 walking. */

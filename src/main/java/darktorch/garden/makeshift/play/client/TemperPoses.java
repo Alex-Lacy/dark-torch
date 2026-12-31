@@ -52,12 +52,12 @@ public final class TemperPoses {
             }
             case DARK -> puff(b, t, 0.75f);
             case GILT -> posed(b, held(t, 0, 3, 23, 29), 1);
-            case SLIME -> pat(b, t, m, Family.HAY); // borrowed for now
-            case GLASS -> pat(b, t, m, Family.ICE); // borrowed for now
-            case LOOSE -> pat(b, t, m, Family.STONE); // borrowed for now
-            case ASH -> pat(b, t, m, Family.HAY); // borrowed for now
-            case STAR -> pat(b, t, m, Family.WOOL); // borrowed for now
-            case NIGHT -> pat(b, t, m, Family.STONE); // borrowed for now
+            case SLIME -> darktorch.garden.makeshift.play.client.more.SlimePoses.pat(b, t);
+            case GLASS -> darktorch.garden.makeshift.play.client.more.GlassPoses.pat(b, t);
+            case LOOSE -> darktorch.garden.makeshift.play.client.more.LoosePoses.pat(b, t);
+            case ASH -> darktorch.garden.makeshift.play.client.more.AshPoses.pat(b, t);
+            case STAR -> darktorch.garden.makeshift.play.client.more.StarPoses.pat(b, t);
+            case NIGHT -> darktorch.garden.makeshift.play.client.more.NightPoses.pat(b, t);
             // -
             // -
             case MERCY -> pat(b, t, m, Family.ICE); // borrowed for now
@@ -76,8 +76,7 @@ public final class TemperPoses {
     private static void knocked(Body b, float t, Makeshift m, boolean on, Family belly) {
         float way = on ? 1 : -1;
         boolean splits = belly == Family.STONE
-                || belly == Family.LOOSE // borrowed for now
-                || belly == Family.NIGHT // borrowed for now
+                || darktorch.garden.makeshift.play.client.more.FamiliesOnePoses.keepsItsFeet(belly)
                 // -
                 // -
                 || belly == Family.WRATH // borrowed for now
@@ -135,12 +134,12 @@ public final class TemperPoses {
             }
             case DARK -> puff(b, t, 1);
             case GILT -> posed(b, held(t, 0, 2, 30, 39), way);
-            case SLIME -> knocked(b, t, m, on, Family.HAY); // borrowed for now
-            case GLASS -> knocked(b, t, m, on, Family.ICE); // borrowed for now
-            case LOOSE -> knocked(b, t, m, on, Family.STONE); // borrowed for now
-            case ASH -> knocked(b, t, m, on, Family.HAY); // borrowed for now
-            case STAR -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
-            case NIGHT -> knocked(b, t, m, on, Family.STONE); // borrowed for now
+            case SLIME -> darktorch.garden.makeshift.play.client.more.SlimePoses.knocked(b, t);
+            case GLASS -> darktorch.garden.makeshift.play.client.more.GlassPoses.knocked(b, t, m, way);
+            case LOOSE -> darktorch.garden.makeshift.play.client.more.LoosePoses.knocked(b, t);
+            case ASH -> darktorch.garden.makeshift.play.client.more.AshPoses.knocked(b, t, way);
+            case STAR -> darktorch.garden.makeshift.play.client.more.StarPoses.knocked(b, t, way);
+            case NIGHT -> darktorch.garden.makeshift.play.client.more.NightPoses.knocked(b, t);
             // -
             // -
             case MERCY -> knocked(b, t, m, on, Family.ICE); // borrowed for now
