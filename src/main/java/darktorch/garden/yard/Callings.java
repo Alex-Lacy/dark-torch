@@ -196,7 +196,7 @@ final class Callings {
                 YardChild o = friends.get(i);
                 if (o.isRemoved()) continue;
                 int behind = i;
-                List<Step> follows = List.of(Steps.doing(Acts.HOLD, 16, c.position()), new Follows(c, trail, 0, behind, there), Floors.ifCan(way[1], 0.8, 2.4), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.then(() -> {
+                List<Step> follows = List.of(Steps.doing(Acts.HOLD, 16, c.position()), new Follows(c, trail, 0, behind, there), out(way[1]), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.then(() -> {
                     LED.remove(o);
                     if (there[0]) {
                         c.met(o);
@@ -226,6 +226,17 @@ final class Callings {
         }));
         steps.add(Steps.doing(Acts.CHEER, 32, null));
         return steps;
+    }
+
+    /** Out where she's brought them, clear of the dark, if there's room. */
+    private static Step out(Vec3 to) {
+        return (c, level) -> {
+            for (double far = 1; far <= 3; far++) for (int turn = 0; turn < 360; turn += 45) {
+                Vec3 at = Hops.nearest(level, to.add(Vec3.directionFromRotation(0, turn).scale(far)), 1, v -> !black(level, v) && Moves.inYard(c, v) && !Moves.taken(level, v, c));
+                if (at != null && c.goes(level, at)) return Step.How.DONE;
+            }
+            return Step.How.DONE;
+        };
     }
 
     /** One hop behind whoever leads, or two, in her very steps. */

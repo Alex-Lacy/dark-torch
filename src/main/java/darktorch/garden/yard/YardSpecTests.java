@@ -692,7 +692,7 @@ final class YardSpecTests {
         l.done.addAll(List.of("cannonball", "piggyback", "pond", "bell", "slide"));
         l.tricks.addAll(List.of("camp_fire", "camp_hod", "ring"));
         var t = Slate.count(p).yours();
-        check(helper, t.get(2) == 3 && t.get(5) == 2 && t.get(6) == 2, "three playthings, two moves and two tricks, not " + t);
+        check(helper, t.get(2) == 3 && t.get(5) == 2 && t.get(7) == 2, "three playthings, two moves and two tricks, not " + t);
         ends(helper, l, p);
     }
 }

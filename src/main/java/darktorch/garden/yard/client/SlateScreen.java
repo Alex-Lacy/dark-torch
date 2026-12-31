@@ -2,8 +2,12 @@ package darktorch.garden.yard.client;
 
 import darktorch.DarkTorchMod;
 import darktorch.garden.yard.Keeper;
+import darktorch.garden.yard.Part;
+import darktorch.garden.yard.Raising;
 import darktorch.garden.yard.Slate;
+import darktorch.garden.yard.Yard;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -14,6 +18,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** The slate: her picture first, then what's written on the back, with its switches, and the totals behind a button that's shut to begin with. */
 final class SlateScreen extends Screen {
@@ -22,10 +28,23 @@ final class SlateScreen extends Screen {
 
     static List<Integer> yours = List.of();
 
-    private enum Face {PICTURE, PAGE, TOTALS}
+    private static List<Slate.Page> children = List.of();
+
+    private enum Face {PICTURE, PAGE, TOTALS, CHILD}
 
     private Face face = Face.PICTURE;
     private boolean still;
+    /** Whose page it's open at. */
+    private int at;
+
+    /** They come a moment after it's opened. */
+    static void has(Slate.Pages pages) {
+        children = pages.all();
+        if (Minecraft.getInstance().gui.screen() instanceof SlateScreen s) {
+            s.at = 0;
+            s.rebuildWidgets();
+        }
+    }
 
     SlateScreen() {
         super(Component.translatable("item.darktorch.garden_yard_slate"));
@@ -54,13 +73,23 @@ final class SlateScreen extends Screen {
     protected void init() {
         int x = left() + MARGIN, w = WIDE - 2 * MARGIN, foot = top() + HIGH - 28;
         switch (face) {
-            case PICTURE -> button(text("turn"), x + w / 2 - 60, foot, 120, () -> {
-                turns(Face.PAGE);
-                sends();
-            });
+            case PICTURE -> {
+                button(text("turn"), children.isEmpty() ? x + w / 2 - 60 : x, foot, children.isEmpty() ? 120 : w / 2 - 2, () -> {
+                    turns(Face.PAGE);
+                    sends();
+                });
+                if (!children.isEmpty()) button(text("children"), x + w / 2 + 2, foot, w / 2 - 2, () -> turns(Face.CHILD));
+            }
+            case CHILD -> {
+                button(text("back"), x + w / 2 - 40, foot, 80, () -> turns(Face.PICTURE));
+                if (children.size() > 1) {
+                    button(text("before"), x, foot, 60, () -> goes(-1));
+                    button(text("after"), x + w - 60, foot, 60, () -> goes(1));
+                }
+            }
             case PAGE -> {
-                toggle("quiet", x, foot - 60, w, YardSettings.QUIET);
-                toggle("no_flashes", x, foot - 40, w, YardSettings.NO_FLASHES);
+                toggle("quiet", x, foot - 40, w / 2 - 2, YardSettings.QUIET);
+                toggle("no_flashes", x + w / 2 + 2, foot - 40, w / 2 - 2, YardSettings.NO_FLASHES);
                 button(text("still", text(still ? "on" : "off")), x, foot - 20, w, () -> {
                     still = !still;
                     sends();
@@ -90,6 +119,11 @@ final class SlateScreen extends Screen {
         rebuildWidgets();
     }
 
+    private void goes(int by) {
+        at = Math.floorMod(at + by, children.size());
+        rebuildWidgets();
+    }
+
     private void sends() {
         ClientPacketDistributor.sendToServer(new Slate.Turned(still));
     }
@@ -110,7 +144,7 @@ final class SlateScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
         super.extractRenderState(g, mx, my, a);
         int x = left() + MARGIN, y = top() + MARGIN, w = WIDE - 2 * MARGIN;
-        if (face == Face.PAGE) for (int i = 1; i <= 4; i++) {
+        if (face == Face.PAGE) for (int i = 1; i <= 5; i++) {
             for (FormattedCharSequence line : font.split(text("page_" + i), w)) {
                 g.text(font, line, x, y, CHALK, false);
                 y += 9;
@@ -126,5 +160,50 @@ final class SlateScreen extends Screen {
                 y += 16;
             }
         }
+        if (face == Face.CHILD && at < children.size()) child(g, children.get(at), x, y, w, a);
+    }
+
+    /** Which picture goes with which row, from the top. */
+    private static final Raising.Tally[] ROWS = Raising.Tally.values();
+    private static final int SIDE = 16, ROW = 24, STROKES = 5, APART = 11, DRAWN = 104;
+
+    /** Her on one side; on the other her strokes, and under them how many different things she's done. */
+    private void child(GuiGraphicsExtractor g, Slate.Page her, int x, int y, int w, float a) {
+        YardChildRenderer.State s = new YardChildRenderer.State();
+        s.entityType = Yard.CHILD.get();
+        s.boundingBoxWidth = s.entityType.getWidth();
+        s.boundingBoxHeight = s.entityType.getHeight();
+        s.scale = 1;
+        s.ageInTicks = Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.tickCount + a;
+        s.into = s.wasInto = s.ageInTicks;
+        s.bodyRot = 180 + 24;
+        OnBack.looks(s, her.looks());
+        g.entity(s, 84, new Vector3f(0, s.boundingBoxHeight / 2 + 0.06f, 0), new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), x, y, x + DRAWN, y + 132);
+
+        int left = x + DRAWN + 16, down = y + 2;
+        for (int i = 0; i < ROWS.length; i++, down += ROW) {
+            tally(g, ROWS[i], left, down);
+            // Cut one at a time, and no two quite the same.
+            for (int n = 0; n < Math.min(STROKES, her.ranks().get(i)); n++) {
+                int sx = left + SIDE + 16 + n * APART, up = (n * 7 + i * 3) % 3, on = (n + i) % 2;
+                g.fill(sx + on, down + up, sx + on + 2, down + 8, CHALK);
+                g.fill(sx, down + 8, sx + 2, down + SIDE - (up + n) % 3, CHALK);
+            }
+        }
+        g.text(font, her.of() == 0 ? Component.literal(String.valueOf(her.things())) : text("of", Math.min(her.things(), her.of()), her.of()), left, down + 6, CHALK, false);
+
+        // Those above hers first, as they stand on her plinth.
+        int across = x;
+        for (Slate.Handed h : her.above()) {
+            tally(g, ROWS[(h.mark() - 1) / 15 % ROWS.length], across, y + 148);
+            Part with = h.with();
+            if (with != null) g.text(font, Component.translatable("garden_yard.darktorch.part." + with.id()), across + SIDE + 4, y + 152, FAINT, false);
+            across += w / 3;
+        }
+        if (her.mark() > 0) tally(g, ROWS[(her.mark() - 1) / 15 % ROWS.length], across, y + 148);
+    }
+
+    private static void tally(GuiGraphicsExtractor g, Raising.Tally of, int x, int y) {
+        g.blit(RenderPipelines.GUI_TEXTURED, DarkTorchMod.id("textures/gui/garden_yard/tally_" + of.name().toLowerCase(Locale.ROOT) + ".png"), x, y, 0, 0, SIDE, SIDE, SIDE, SIDE);
     }
 }
