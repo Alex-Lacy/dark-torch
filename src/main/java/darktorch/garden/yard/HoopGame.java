@@ -407,7 +407,7 @@ public final class HoopGame {
     private void watched(String trick) {
         Vec3 m = gate.middle();
         for (YardChild c : level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> c != active && c.isAlive())) {
-            if (!Tricks.passing(c)) Teach.watched(level, c, trick, m, Acts.ROLL, hands.containsKey(c) ? List.of() : List.of(Steps.doing(Acts.IDLE, 40, m)));
+            if (!Tricks.passing(c)) Teach.watched(level, Tricks.passing(active) ? null : active, c, trick, m, Acts.ROLL, hands.containsKey(c) ? List.of() : List.of(Steps.doing(Acts.IDLE, 40, m)));
         }
     }
 
@@ -826,6 +826,8 @@ public final class HoopGame {
     void finish() {
         if (over) return;
         over = true;
+        // A rally's one thing done, for whoever had a hand in it.
+        if (turn > 0) hands.keySet().forEach(c -> c.deed(Raising.Tally.GAMES, "rally", played()));
         turn++;
         ALL.remove(this);
         LAST.put(lead, level.getGameTime());

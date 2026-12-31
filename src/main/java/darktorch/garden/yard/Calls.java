@@ -97,7 +97,7 @@ final class Calls {
             if (steps == null) continue;
             List<Step> comes = new ArrayList<>(Joins.asked(c, level, at));
             comes.addAll(steps);
-            c.startsSoon(comes);
+            c.startsAsked(comes);
             return true;
         }
         return false;

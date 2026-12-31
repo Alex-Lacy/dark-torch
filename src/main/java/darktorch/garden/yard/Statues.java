@@ -203,6 +203,11 @@ public final class Statues {
         return ALL.stream().anyMatch(s -> s.seeker == c || s.kids.stream().anyMatch(k -> k.child == c));
     }
 
+    /** Whether she's in one with a player looking round at her. */
+    static boolean withPlayer(YardChild c) {
+        return ALL.stream().anyMatch(s -> !(s.seeker instanceof YardChild) && s.kids.stream().anyMatch(k -> k.child == c));
+    }
+
     static @Nullable Statues of(LivingEntity seeker) {
         for (Statues s : ALL) if (s.seeker == seeker) return s;
         return null;
@@ -277,6 +282,9 @@ public final class Statues {
     void ends(End how) {
         if (end != null) return;
         end = how;
+        // Before it's over, so that it's known whose game it was.
+        if (on) kids.forEach(k -> k.child.did("statues"));
+        if (on && seeker instanceof YardChild s) s.did("statues");
         ALL.remove(this);
         if (how == End.NOBODY) return;
         note(how == End.THEY_WON ? 1.5f : 0.8f);

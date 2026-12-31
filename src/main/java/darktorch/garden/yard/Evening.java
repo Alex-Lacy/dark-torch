@@ -74,7 +74,7 @@ final class Evening {
         long clock = level.getOverworldClockTime(), time = Math.floorMod(clock, (long) Arrival.DAY), day = Math.floorDiv(clock, (long) Arrival.DAY);
         if (time < Arrival.DUSK || time > Arrival.DUSK + LATE || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
         Lives lives = Lives.of(level.getServer());
-        for (UUID owner : lives.all().stream().map(l -> l.owner).distinct().toList()) {
+        for (UUID owner : lives.owners()) {
             if (RUNG.getOrDefault(owner, -1L) == day) continue;
             List<YardChild> all = lives.ofOwner(owner).stream().filter(l -> l.freed && l.where() == Life.Where.HOME).map(lives::body).filter(c -> c != null && c.level() == level && c.awake()).toList();
             // Hoops and boats are seen to by whoever's careful, bell or no bell; and if she with the bell hasn't been free for it by now, without her.

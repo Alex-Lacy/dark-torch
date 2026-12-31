@@ -36,11 +36,13 @@ public final class Lives extends SavedData {
 
     /** In the order they were found. */
     private final Map<UUID, Life> lives = new LinkedHashMap<>();
+    /** The same, by whose they are. */
+    private final Map<UUID, List<Life>> owned = new LinkedHashMap<>();
     private final Map<UUID, YardChild> bodies = new HashMap<>();
 
     static final Codec<Lives> CODEC = Life.CODEC.listOf().xmap(saved -> {
         Lives all = new Lives();
-        saved.forEach(l -> all.lives.put(l.id, l));
+        saved.forEach(all::keeps);
         return all;
     }, all -> List.copyOf(all.lives.values()));
 
@@ -54,8 +56,17 @@ public final class Lives extends SavedData {
         return id == null ? null : lives.get(id);
     }
 
+    private void keeps(Life l) {
+        if (lives.put(l.id, l) == null) owned.computeIfAbsent(l.owner, o -> new java.util.ArrayList<>()).add(l);
+    }
+
     public List<Life> ofOwner(UUID owner) {
-        return lives.values().stream().filter(l -> l.owner.equals(owner)).toList();
+        return List.copyOf(owned.getOrDefault(owner, List.of()));
+    }
+
+    /** Everybody who has any. */
+    java.util.Set<UUID> owners() {
+        return java.util.Set.copyOf(owned.keySet());
     }
 
     Collection<Life> all() {
@@ -86,7 +97,7 @@ public final class Lives extends SavedData {
         l.faces = faces;
         Vec3 to = Hops.nearest(level, at, 2, v -> true);
         l.home = new Life.Spot(level.dimension(), to == null ? at : to);
-        lives.put(l.id, l);
+        keeps(l);
         setDirty();
         tend(level.getServer(), l);
         return l;
@@ -99,7 +110,7 @@ public final class Lives extends SavedData {
         l.faces = faces;
         l.where = Life.Where.WAITS;
         l.camp = l.visit = new Life.Spot(level.dimension(), at);
-        lives.put(l.id, l);
+        keeps(l);
         setDirty();
         tend(level.getServer(), l);
         return l;
@@ -119,6 +130,8 @@ public final class Lives extends SavedData {
     void forget(Life l) {
         gone(l);
         lives.remove(l.id);
+        owned.getOrDefault(l.owner, new java.util.ArrayList<>()).remove(l);
+        if (owned.getOrDefault(l.owner, List.of()).isEmpty()) owned.remove(l.owner);
         setDirty();
     }
 
@@ -139,6 +152,13 @@ public final class Lives extends SavedData {
         if (l.where == Life.Where.CARRIED) {
             gone(l);
             if (owner != null) Carry.matches(this, owner, l);
+            return;
+        }
+        if (l.where == Life.Where.SCHOOL) {
+            // There's only her plinth to see to, if anybody's by it.
+            gone(l);
+            ServerLevel there = l.home == null ? null : server.getLevel(l.home.dimension());
+            if (there != null && there.isLoaded(l.home.pos()) && there.players().stream().anyMatch(p -> p.position().distanceTo(l.home.at()) <= SEEN)) plinth(there, l);
             return;
         }
         if (l.where == Life.Where.GUEST && (l.visit == null || !within(owner, l.visit, VISITS))) {
@@ -213,13 +233,13 @@ public final class Lives extends SavedData {
 
     /** The first of a player's children, whose plinth their yard is round. */
     @Nullable Life first(UUID owner) {
-        for (Life l : lives.values()) if (l.owner.equals(owner) && l.camp == null) return l;
+        for (Life l : owned.getOrDefault(owner, List.of())) if (l.camp == null) return l;
         return null;
     }
 
     /** The middle of a player's yard, or null if they've none now. */
     Life.@Nullable Spot yard(UUID owner) {
-        for (Life l : lives.values()) if (l.owner.equals(owner) && l.home != null) return l.home;
+        for (Life l : owned.getOrDefault(owner, List.of())) if (l.home != null) return l.home;
         return null;
     }
 
@@ -235,7 +255,7 @@ public final class Lives extends SavedData {
     }
 
     boolean inAnyYard(Level level, BlockPos at) {
-        return lives.values().stream().map(l -> l.owner).distinct().anyMatch(o -> inYard(o, level, at));
+        return owned.keySet().stream().anyMatch(o -> inYard(o, level, at));
     }
 
     private static boolean within(@Nullable ServerPlayer who, Life.Spot at, int far) {
@@ -250,7 +270,16 @@ public final class Lives extends SavedData {
         if (body != null && !body.isRemoved()) body.discard();
     }
 
-    /** From a visit, or from wherever she's got to. False if she has no home to go to. */
+    /** Off with a school that's leaving. Her plinth and her place are kept, and she has no body till {@link #goesHome}. */
+    void goesToSchool(Life l, School to) {
+        gone(l);
+        l.where = Life.Where.SCHOOL;
+        l.visit = null;
+        l.raised.school = to.name();
+        setDirty();
+    }
+
+    /** From a visit, from school, or from wherever she's got to. False if she has no home to go to. */
     boolean goesHome(Life l) {
         if (l.home == null && l.camp == null) return false;
         YardChild body = body(l);
@@ -259,6 +288,7 @@ public final class Lives extends SavedData {
         // With no home yet, it's back to where she was found.
         l.where = l.home == null ? Life.Where.WAITS : Life.Where.HOME;
         l.visit = l.home == null ? l.camp : null;
+        l.raised.school = "";
         setDirty();
         return true;
     }
