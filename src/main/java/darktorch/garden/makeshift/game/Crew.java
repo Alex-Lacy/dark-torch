@@ -1,9 +1,11 @@
 package darktorch.garden.makeshift.game;
 
+import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.MakeshiftGarden;
 import darktorch.garden.makeshift.Mark;
 import darktorch.garden.makeshift.Records;
+import darktorch.garden.makeshift.parts.Touch;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -14,8 +16,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -29,6 +35,8 @@ import org.jspecify.annotations.Nullable;
 public final class Crew {
     static final List<Crew> ALL = new ArrayList<>();
     public static final int CREWS = 3;
+    /** The note on each of its bodies that says whose it is. */
+    static final String KEPT = "crew";
 
     /** How near another stack must be, and how close the two get. */
     private static final double NEAR = 6, TOUCH = 1.5, SHUFFLES = 0.045;
@@ -65,14 +73,28 @@ public final class Crew {
         this.level = level;
     }
 
+    /** Whether this is one of a crew's bodies. Those are nobody's, and stay so. Server only: nothing about it is sent. */
+    public static boolean member(Makeshift m) {
+        return m.notes.get(KEPT) instanceof Crew;
+    }
+
+    /** A hand may pat one of a crew, or play with it, but not change its blocks or its name. Marking and lifting are for an owner, and it has none. */
+    public static final Touch HANDS = new Touch() {
+        @Override
+        public InteractionResult use(Makeshift m, Player p, InteractionHand hand, int place) {
+            ItemStack held = p.getItemInHand(hand);
+            return member(m) && (Family.fits(held) || held.is(Items.NAME_TAG)) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        }
+    };
+
     static List<StackRules.Built> built(int which) {
         List<StackRules.Built> all = new ArrayList<>();
         for (Block[] b : BODIES[which - 1]) all.add(new StackRules.Built(family(b[0]), family(b[1]), family(b[2])));
         return all;
     }
 
-    private static darktorch.garden.makeshift.Family family(Block b) {
-        return darktorch.garden.makeshift.Family.of(b.defaultBlockState());
+    private static Family family(Block b) {
+        return Family.of(b.defaultBlockState());
     }
 
     /** Puts one in the world. Null if it couldn't be made. */
@@ -98,7 +120,7 @@ public final class Crew {
             if (m == null) continue;
             m.stays = true;
             m.home = at;
-            m.notes.put("crew", c);
+            m.notes.put(KEPT, c);
             m.mark(Mark.LADDER);
             c.members.add(m);
         }

@@ -12,12 +12,17 @@ import java.util.Map;
 public final class GamePoses {
     private GamePoses() {}
 
+    /** How much taller than usual its dots are when they go wide. */
+    private static final float WIDE = 0.4f;
+
     public static final Map<Integer, ActPose> ALL = Map.ofEntries(
             Map.entry(GameActs.SERVE, (b, t, m) -> serve(b, t)),
             Map.entry(GameActs.CATCH, (b, t, m) -> caught(b, t)),
             Map.entry(GameActs.BLIND, (b, t, m) -> blind(b, t, m)),
             Map.entry(GameActs.PUT_ON, (b, t, m) -> putOn(b, t)),
             Map.entry(GameActs.LEAP, (b, t, m) -> leap(b, t)),
+            Map.entry(GameActs.CLAPS, (b, t, m) -> claps(b, t)),
+            Map.entry(GameActs.HOPS, (b, t, m) -> hops(b, t)),
             Map.entry(GameActs.STACKED, (b, t, m) -> stacked(b, t, m)),
             Map.entry(GameActs.CLIMB, (b, t, m) -> climb(b, t)),
             Map.entry(GameActs.BOING, (b, t, m) -> {
@@ -33,6 +38,7 @@ public final class GamePoses {
                 b.squash(BELLY, 1 + 0.12f * in - 0.25f * go);
                 b.shut = Math.max(b.shut, part(t, 2, 5) * (1 - part(t, 10, 13)));
             }),
+            Map.entry(GameActs.TROUBLED, (b, t, m) -> troubled(b, t, m)),
             Map.entry(GameActs.TUMBLE, (b, t, m) -> tumble(b, t)),
             Map.entry(GameActs.CHEER, (b, t, m) -> {
                 if (m.isNoGravity()) stacked(b, t, m);
@@ -82,6 +88,24 @@ public final class GamePoses {
             float late = (BELLY - i) * 0.8f;
             b.squash(i, 1 - 0.3f * bump(part(t, late, late + 3.2f)) + 0.12f * bump(part(t, 4 + late, 8 + late)));
         }
+    }
+
+    /** Three claps, well out in front, with a little bow to each. It has no head on to nod with. */
+    private static void claps(Body b, float t) {
+        float on = smooth(part(t, 0, 2)) * (1 - smooth(part(t, 19, 22))), shut = Math.max(0, wave(t / 6 - 0.25f));
+        mitts(b, 1, 4.2f - (0.2f + 2.6f * shut) * on, 1.5f + 5 * on, 1.5f + 4 * on);
+        b.lean += 5 * shut * on;
+        b.squash(BELLY, 1 + 0.06f * shut * on);
+    }
+
+    /** Two hops for joy, mitts flung up. */
+    private static void hops(Body b, float t) {
+        float p = (t % 9) / 9, done = 1 - part(t, 18, 19), up = bump(part(p, 0.15f, 0.9f)) * done;
+        b.up += 6 * up;
+        b.squash(FEET, 1 - 0.25f * bump(part(p, 0, 0.2f)) * done - 0.25f * bump(part(p, 0.85f, 1)) * done);
+        b.squash(BELLY, 1 + 0.1f * up);
+        mitts(b, 1, 4.8f, 1.5f + 7 * up, 1.5f * (1 - up));
+        b.turn += (t < 9 ? 14 : -14) * up;
     }
 
     /** Leaning into it with both mitts out, patting one after the other. */
@@ -143,6 +167,21 @@ public final class GamePoses {
             b.mittY[k] = 1.5f + 1.8f * wave(n / 11 + k * 0.5f);
             b.mittZ[k] = 0;
         }
+    }
+
+    /** More on it than it can bear: its dots go wide and up to what is on top of it, its mitts go up to hold that, and its blocks shake, worse and worse. */
+    private static void troubled(Body b, float t, Makeshift m) {
+        stacked(b, t, m);
+        float on = out(part(t, 0, 5)), worse = 0.35f + 0.9f * part(t, 0, 30);
+        for (int i = FEET; i <= HEAD; i++) {
+            b.x[i] += worse * wave(t / 3.4f + i * 0.37f);
+            b.rolled[i] += 3 * worse * wave(t / 4.3f + i * 0.29f);
+            b.squash(i, 1 - 0.05f * on - 0.04f * worse * Math.abs(wave(t / 5 + i * 0.2f)));
+        }
+        // Less than open is wider than open.
+        b.shut = -WIDE * on;
+        b.lookY = on;
+        mitts(b, on, 4.4f, 8.5f + 0.8f * worse * wave(t / 3), 0.5f);
     }
 
     /** Down, a stretch, and down onto the next one, with its mitts up for a hold. */

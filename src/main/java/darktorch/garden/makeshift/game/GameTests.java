@@ -19,7 +19,10 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,15 +44,27 @@ public final class GameTests {
         add(event, "heads_bat_goes_where_you_look", 200, GameTests::bat);
         add(event, "heads_points_both_ways", 900, GameTests::points);
         add(event, "heads_rally_goes_back_and_forth", 500, GameTests::rally);
+        add(event, "heads_in_front_of_its_body_is_still_in_play", 400, GameTests::between);
+        add(event, "heads_every_habit_has_its_own_shot", 3000, GameTests::signatures);
+        add(event, "heads_is_a_fair_game", 60000, GameTests::fair);
         add(event, "heads_head_always_comes_back", 400, GameTests::back);
         add(event, "heads_skids_on_ice_dies_in_sand", 200, GameTests::skids);
         add(event, "ladder_alone_goes_up", 900, GameTests::alone);
         add(event, "stack_rules", 60, GameTests::rules);
         add(event, "stack_of_six_bows", 3200, GameTests::six);
         add(event, "stack_too_heavy_topples", 300, GameTests::heavy);
+        add(event, "stack_shows_its_trouble_first", 300, GameTests::trouble);
+        add(event, "stack_gets_over_a_little_trouble", 300, GameTests::recovers);
+        add(event, "stack_stands_as_tall_as_it_is_drawn", 100, GameTests::tall);
+        add(event, "stack_friend_is_held_on_ice", 400, h -> friend(h, Blocks.PACKED_ICE));
+        add(event, "stack_friend_is_not_thrown_by_wool", 400, h -> friend(h, Blocks.WOOL.white()));
+        add(event, "stack_friend_is_not_let_through_by_dark", 400, h -> friend(h, darktorch.ModBlocks.DARK_WOOL.get()));
         add(event, "stack_stone_under_three", 500, GameTests::stone);
         add(event, "stack_dark_lets_through_and_ice_sheds", 700, GameTests::through);
         add(event, "crew_first_is_beaten", 2400, GameTests::first);
+        add(event, "crew_second_beats_three", 3000, GameTests::secondHolds);
+        add(event, "crew_second_is_beaten_by_four", 3000, GameTests::second);
+        add(event, "crew_is_nobodys_to_take", 400, GameTests::nobodys);
         add(event, "crew_third_is_not", 3000, GameTests::third);
         add(event, "crew_third_falls_to_a_good_six", 3000, GameTests::goodSix);
     }
@@ -196,19 +211,94 @@ public final class GameTests {
         Makeshift m = put(h, 5, 4.5, COPPER, COPPER, Blocks.OAK_PLANKS);
         play(m, p);
         int[] hits = {0};
+        boolean[] claps = {false}, hops = {false};
         h.onEachTick(() -> {
+            var r = Records.of(m);
+            if (m.act() == GameActs.CLAPS) {
+                check(h, r.headsWon == 1 && m.headOut(), "it should only clap for the player's point");
+                claps[0] = true;
+            }
+            if (m.act() == GameActs.HOPS) {
+                check(h, r.headsWon == 0 && r.headsLost == 1 && m.headOut(), "it should only hop for its own point");
+                hops[0] = true;
+            }
             ThrownHead head = Heads.of(m);
             Vec3 back = m.getEyePosition();
             lookAt(p, back);
             if (head == null || head.last != null || head.doing() != ThrownHead.FLYING || head.position().distanceTo(p.getEyePosition()) > 2) return;
-            // First behind themselves, then well over its body.
-            lookAt(p, p.getEyePosition().add(hits[0]++ == 0 ? new Vec3(3, 0, 0) : new Vec3(-3, 1.6, 0)));
-            head.skipAttackInteraction(p);
+            // First behind themselves, then well past its body and to one side of it, wherever that is by now.
+            Vec3 way = m.position().subtract(p.position()).multiply(1, 0, 1).normalize();
+            if (hits[0]++ == 0) {
+                lookAt(p, p.getEyePosition().add(way.scale(-3)));
+                head.skipAttackInteraction(p);
+            } else head.send(ThrownHead.arc(head.position(), m.position().add(way.scale(2)).add(-way.z * 2, 0, way.x * 2), 14, head.falls()), 14, p);
         });
         h.succeedWhen(() -> {
             var r = Records.of(m);
             check(h, r.headsLost == 1 || hits[0] > 1, "the first should be its point");
             check(h, r.headsLost >= 1 && r.headsWon >= 1 && r.longestRally >= 1, "each should have a point: " + r.headsWon + " to " + r.headsLost);
+            check(h, claps[0] && hops[0], "it should have shown whose each point was");
+            leave(p);
+        });
+    }
+
+    /** Dropped in front of a body whose feet won't get it there in time: nobody's point, and back it comes. Then which side of what is whose, by itself. */
+    private static void between(GameTestHelper h) {
+        floor(h);
+        Vec3 you = new Vec3(0, 0, 0), it = new Vec3(6, 0, 0);
+        check(h, Heads.whose(new Vec3(2.9, 0, 1), it, it, you) == Heads.Whose.ITS && Heads.whose(new Vec3(-2, 0, 0), it, it, you) == Heads.Whose.ITS, "short of halfway, or behind the player, should be its point");
+        check(h, Heads.whose(new Vec3(3.1, 0, 0), it, it, you) == Heads.Whose.NOBODYS && Heads.whose(new Vec3(5.9, 0, 4), it, it, you) == Heads.Whose.NOBODYS, "in front of its body should be nobody's");
+        check(h, Heads.whose(new Vec3(6.1, 0, 0), it, it, you) == Heads.Whose.PLAYERS && Heads.whose(new Vec3(4.5, 0, 0), new Vec3(4, 0, 0), it, you) == Heads.Whose.PLAYERS, "past its body, wherever that has got to, should be the player's");
+        ServerPlayer p = player(h, 10.5, 4.5);
+        Makeshift m = put(h, 5.5, 4.5, COPPER, COPPER, Blocks.OAK_PLANKS);
+        play(m, p);
+        boolean[] dropped = {false}, lay = {false};
+        h.onEachTick(() -> {
+            ThrownHead head = Heads.of(m);
+            if (head == null) return;
+            lay[0] |= head.doing() == ThrownHead.LOOSE;
+            if (dropped[0] || head.flown < 9) return;
+            dropped[0] = true;
+            Vec3 way = p.position().subtract(m.position());
+            head.send(ThrownHead.arc(head.position(), m.position().add(way.scale(0.38)), 8, head.falls()), 8, p);
+        });
+        h.succeedWhen(() -> {
+            check(h, lay[0] && Heads.of(m) != null && Heads.of(m).last == null && Heads.of(m).doing() == ThrownHead.FLYING, "it should have come down, been scooped up and come back");
+            check(h, Records.of(m).headsWon + Records.of(m).headsLost == 0, "nobody should have a point for it");
+            leave(p);
+        });
+    }
+
+    /** One rally that never ends, against each habit in turn. */
+    private static void signatures(GameTestHelper h) {
+        floor(h);
+        check(h, Shot.BY_HABIT.length == Makeshift.HABITS && java.util.Set.of(Shot.BY_HABIT).size() == Makeshift.HABITS, "each habit should have a shot, and no two the same");
+        ServerPlayer p = player(h, 10.5, 4.5);
+        Makeshift m = put(h, 6, 4.5, Blocks.WOOL.white(), COPPER, Blocks.OAK_PLANKS);
+        m.born(0, 0);
+        play(m, p);
+        int[] flight = {0};
+        Vec3[] fell = new Vec3[Makeshift.HABITS];
+        int[] took = new int[Makeshift.HABITS];
+        h.onEachTick(() -> {
+            ThrownHead head = Heads.of(m);
+            if (head == null || !(m.notes.get("heads.on") instanceof Heads g) || head.last != null || head.doing() != ThrownHead.FLYING || head.throwsSoFar() == flight[0]) return;
+            flight[0] = head.throwsSoFar();
+            if (g.signature != null) {
+                check(h, g.signature == Shot.of(m.habit()), "it should play its own habit's shot");
+                fell[m.habit()] = head.comesDown(-64).subtract(p.position());
+                took[m.habit()] = head.flight();
+                check(h, head.comesDown(-64).distanceTo(g.aimed) < 0.6, "habit " + m.habit() + "'s shot should come down where it is meant to");
+                Vec3 deep = p.position().subtract(m.position()).multiply(1, 0, 1).normalize(), side = new Vec3(-deep.z, 0, deep.x), off = g.aimed.subtract(p.position());
+                check(h, Math.abs(off.dot(side) - g.signature.side()) < 0.1, "habit " + m.habit() + "'s shot should be " + g.signature.side() + " to the side, and is " + off.dot(side));
+                m.born(m.dots(), Math.min(m.habit() + 1, Makeshift.HABITS - 1));
+            }
+            // Straight back to where it stands.
+            head.send(ThrownHead.arc(head.position(), m.position().add(0, 0.9, 0), 16, head.falls()), 16, p);
+        });
+        h.succeedWhen(() -> {
+            for (int i = 0; i < Makeshift.HABITS; i++) check(h, fell[i] != null, "habit " + i + " should have played its shot");
+            for (int i = 0; i < Makeshift.HABITS; i++) for (int j = 0; j < i; j++) check(h, fell[i].distanceTo(fell[j]) > 0.35 || Math.abs(took[i] - took[j]) >= 3, "habits " + i + " and " + j + " should be told apart by their shots");
             leave(p);
         });
     }
@@ -229,6 +319,74 @@ public final class GameTests {
         h.succeedWhen(() -> {
             check(h, best[0] >= 5, "it should keep a rally going when it can reach, and got to " + best[0]);
             leave(p);
+        });
+    }
+
+    /** A round floor about the middle of the yard, with room to play all round whoever stands there. */
+    private static void court(GameTestHelper h, int y, Block of) {
+        for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) if (x * x + z * z <= WIDE * WIDE) h.setBlock(new BlockPos(9 + x, y, 4 + z), of);
+    }
+
+    /** What is outside a test's own yard only moves if it is kept awake. */
+    private static void awake(GameTestHelper h, boolean on) {
+        var at = net.minecraft.world.level.ChunkPos.containing(h.absolutePos(new BlockPos(9, 0, 4)));
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) h.getLevel().setChunkForced(at.x() + x, at.z() + z, on);
+    }
+
+    private static final int WIDE = 13;
+    private static final int COURTS = 4, EACH = 40;
+
+    /** Every kind of feet against somebody who looks and clicks no better than a player could, on courts one above another. */
+    private static void fair(GameTestHelper h) {
+        Block[] feet = {Blocks.WOOL.white(), COPPER, Blocks.PACKED_ICE, Blocks.STONE, Blocks.HAY_BLOCK, Blocks.OAK_PLANKS, darktorch.ModBlocks.DARK_WOOL.get()};
+        List<HeadsBot> all = new ArrayList<>();
+        awake(h, true);
+        int n = feet.length * COURTS;
+        for (int i = 0; i < n; i++) {
+            int y = 2 + 7 * i;
+            court(h, y, Blocks.STONE);
+            Makeshift m = put(h, 5, 4.5, feet[i % feet.length], COPPER, Blocks.OAK_PLANKS);
+            m.setPos(m.getX(), h.absoluteVec(new Vec3(0, y + 1, 0)).y, m.getZ());
+            m.born(i, i / feet.length * 3 + i);
+            m.getRandom().setSeed(i);
+            ServerPlayer p = player(h, 9.5, 4.5);
+            p.setPos(p.getX(), m.getY(), p.getZ());
+            all.add(new HeadsBot(p, m, i));
+        }
+        h.onEachTick(() -> {
+            for (int i = 0; i < n; i++) {
+                HeadsBot b = all.get(i);
+                if (b.points() >= EACH) continue;
+                if (!Heads.playing(b.m) && b.m.onGround()) play(b.m, b.p);
+                b.tick();
+            }
+        });
+        h.succeedWhen(() -> {
+            for (HeadsBot b : all) check(h, b.points() >= EACH, "every game should have been played");
+            List<String> unfair = new ArrayList<>();
+            for (int f = 0; f < feet.length; f++) {
+                int won = 0, lost = 0, swung = 0, hit = 0, longest = 0;
+                for (int i = f; i < n; i += feet.length) {
+                    HeadsBot b = all.get(i);
+                    var r = Records.of(b.m);
+                    won += r.headsWon;
+                    lost += r.headsLost;
+                    swung += b.swung;
+                    hit += b.hit;
+                    longest = Math.max(longest, r.longestRally);
+                }
+                org.slf4j.LoggerFactory.getLogger("makeshift").info("Heads against {} feet: won {} of {} ({}%), {} hits of {} swings, {} hits a point, longest rally {}", Family.of(feet[f].defaultBlockState()), won, won + lost, Math.round(100f * won / (won + lost)), hit, swung, Math.round(10f * hit / (won + lost)) / 10f, longest);
+                // A third to two thirds, and a little for luck.
+                double share = won / (double) (won + lost);
+                if (share < 0.27 || share > 0.73) unfair.add(Family.of(feet[f].defaultBlockState()) + " " + share);
+            }
+            for (int i = 0; i < n; i++) court(h, 2 + 7 * i, Blocks.AIR);
+            awake(h, false);
+            for (HeadsBot b : all) {
+                leave(b.p);
+                b.m.discard();
+            }
+            if (!unfair.isEmpty()) h.fail("a player should win between a third and two thirds of the points: " + unfair);
         });
     }
 
@@ -371,6 +529,73 @@ public final class GameTests {
         });
     }
 
+    /** Three, and it is the middle one that can't bear what is on it. */
+    private static void trouble(GameTestHelper h) {
+        floor(h);
+        Block w = Blocks.WOOL.white();
+        List<Makeshift> all = List.of(put(h, 8.5, 4.5, COPPER, COPPER, w), put(h, 7.5, 4.5, w, w, w), put(h, 9.5, 4.5, COPPER, COPPER, COPPER));
+        Stack s = new Stack(all.get(0));
+        s.add(all.get(1), 1);
+        s.add(all.get(2), 2);
+        long[] began = {0};
+        float[] lean = {0};
+        h.onEachTick(() -> {
+            if (s.over()) return;
+            for (int i = 0; i < 3; i++) check(h, all.get(i).act() != GameActs.TROUBLED || i == 1, "only the one that is the cause should show it, and number " + i + " does");
+            if (all.get(1).act() != GameActs.TROUBLED) return;
+            if (began[0] == 0) began[0] = h.getLevel().getGameTime();
+            float now = Math.abs(all.get(1).getXRot());
+            check(h, now >= lean[0] - 0.01 && now - lean[0] <= 1.01, "the lean should grow by no more than a degree at a time, and went from " + lean[0] + " to " + now);
+            lean[0] = now;
+        });
+        h.succeedWhen(() -> {
+            check(h, s.over(), "it should have gone over");
+            long took = h.getLevel().getGameTime() - began[0];
+            check(h, began[0] > 0 && took >= 20 && lean[0] > 5, "it should have shown it for a second, leaning, and did for " + took + " to " + lean[0]);
+        });
+    }
+
+    /** Pushed too far for less than a second, it steadies, and the one that was shaking stops. */
+    private static void recovers(GameTestHelper h) {
+        floor(h);
+        Block w = Blocks.WOOL.white();
+        List<Makeshift> all = List.of(put(h, 8.5, 4.5, COPPER, COPPER, w), put(h, 7.5, 4.5, w, w, w));
+        Stack s = new Stack(all.get(0));
+        s.add(all.get(1), 1);
+        h.runAfterDelay(10, () -> s.shake(StackRules.TOPPLES + 1, Stack.TROUBLE - 10, all.get(1)));
+        h.runAfterDelay(20, () -> check(h, all.get(1).act() == GameActs.TROUBLED, "the one that shook it should be in trouble"));
+        h.runAfterDelay(80, () -> {
+            check(h, !s.over() && all.get(1).act() == GameActs.STACKED && Math.abs(all.get(1).getXRot()) < 0.1, "it should have steadied");
+            h.succeed();
+        });
+    }
+
+    private static void tall(GameTestHelper h) {
+        floor(h);
+        Block w = Blocks.WOOL.white();
+        List<Makeshift> all = List.of(put(h, 8.5, 4.5, COPPER, COPPER, w), put(h, 7.5, 4.5, w, w, w));
+        Stack s = new Stack(all.get(0));
+        s.add(all.get(1), 1);
+        h.runAfterDelay(30, () -> {
+            double up = all.get(1).getY() - all.get(0).getY();
+            check(h, Math.abs(up - 22 / 16.0) < 0.01, "feet, belly and a head of 8 pixels on 2 of stub should carry the next one 22 pixels up, and carry it " + up * 16);
+            h.succeed();
+        });
+    }
+
+    /** On a belly that would throw, shed or let through anyone else with feet like its own, one's best friend just stands. */
+    private static void friend(GameTestHelper h, Block belly) {
+        floor(h);
+        Makeshift under = put(h, 8.5, 4.5, COPPER, belly, COPPER), climber = put(h, 6.5, 4.5, Blocks.OAK_PLANKS, Blocks.OAK_PLANKS, Blocks.WOOL.white());
+        Stack s = new Stack(under);
+        check(h, StackRules.answer(StackRules.Built.of(under), StackRules.Built.of(climber), 1, false) != StackRules.Answer.STEADY, "anyone else should have trouble there");
+        Records.of(climber).friends.put(Records.of(under).id, 5);
+        climber.mark(Mark.LADDER);
+        climber.notes.put(Climb.NOW, true);
+        h.onEachTick(() -> check(h, !Stack.fallen(climber) && under.act() != GameActs.BOING, "a friend should be neither shed nor thrown"));
+        h.succeedWhen(() -> check(h, !s.over() && s.size() == 2 && s.members.get(1) == climber, "a friend should have got on"));
+    }
+
     private static void stone(GameTestHelper h) {
         floor(h);
         Block w = Blocks.WOOL.white();
@@ -417,9 +642,13 @@ public final class GameTests {
 
     // ---- Crews ----
 
-    /** Four of stone and copper, near them. */
     private static void against(GameTestHelper h, Crew c, Runnable then) {
-        List<Makeshift> ours = List.of(put(h, 11, 4.5, COPPER, COPPER, Blocks.STONE), put(h, 10, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()), put(h, 11.5, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()), put(h, 13, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()));
+        against(h, c, 4, then);
+    }
+
+    /** Up to four of stone and copper, near them. */
+    private static void against(GameTestHelper h, Crew c, int many, Runnable then) {
+        List<Makeshift> ours = List.of(put(h, 11, 4.5, COPPER, COPPER, Blocks.STONE), put(h, 10, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()), put(h, 11.5, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()), put(h, 13, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white())).subList(0, many);
         boolean[] begun = {false};
         h.onEachTick(() -> {
             if (begun[0] || !c.stands()) return;
@@ -442,16 +671,81 @@ public final class GameTests {
     }
 
     private static void third(GameTestHelper h) {
+        holds(h, 3, 4);
+    }
+
+    private static void secondHolds(GameTestHelper h) {
+        holds(h, 2, 3);
+    }
+
+    /** A crew that so many of ours don't beat. */
+    private static void holds(GameTestHelper h, int which, int many) {
         floor(h);
-        Crew c = Crew.call(h.getLevel(), 3, h.absoluteVec(new Vec3(6, 3, 4.5)), -90);
+        Crew c = Crew.call(h.getLevel(), which, h.absoluteVec(new Vec3(6, 3, 4.5)), -90);
         boolean[] shoved = {false};
-        against(h, c, () -> h.onEachTick(() -> {
+        against(h, c, many, () -> h.onEachTick(() -> {
             if (c.shoving()) shoved[0] = true;
             else if (shoved[0]) {
-                check(h, !c.beaten && c.stack != null && !c.stack.over(), "four shouldn't beat the third crew");
+                check(h, !c.beaten && c.stack != null && !c.stack.over(), many + " shouldn't beat crew " + which);
                 h.succeed();
             }
         }));
+    }
+
+    /** Four as good as those that beat the first are as many as the second, and heavier. */
+    private static void second(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = player(h, 9, 1);
+        Crew c = Crew.call(h.getLevel(), 2, h.absoluteVec(new Vec3(6, 3, 4.5)), -90);
+        int[] shoving = {0};
+        h.onEachTick(() -> {
+            if (c.shoving()) shoving[0]++;
+        });
+        against(h, c, () -> h.succeedWhen(() -> {
+            check(h, c.beaten, "four good ones should beat the second crew");
+            check(h, shoving[0] >= 40, "they should have shoved each other for it, and did for " + shoving[0] + " ticks");
+            check(h, Records.finds(h.getLevel(), p.getUUID()).crews == 2, "only the second should be written down");
+            leave(p);
+        }));
+    }
+
+    /** With everything in hand that changes a makeshift, somebody tries it on one of a crew, and then on one that is nobody's yet. */
+    private static void nobodys(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = player(h, 9, 4.5);
+        Crew c = Crew.call(h.getLevel(), 1, h.absoluteVec(new Vec3(6, 3, 4.5)), -90);
+        Makeshift wild = put(h, 11, 4.5, COPPER, COPPER, COPPER);
+        check(h, Crew.member(c.members.getFirst()) && !Crew.member(wild), "only a crew's bodies should be members");
+        ItemStack tag = new ItemStack(Items.NAME_TAG);
+        tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Mine"));
+        ItemStack stamp = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(DarkTorchMod.id("garden_makeshift_fist_stamp")));
+        check(h, !stamp.isEmpty(), "there should be a stamp to try");
+        List<ItemStack> tries = List.of(new ItemStack(Blocks.STONE), tag, stamp, new ItemStack(Items.WET_SPONGE), ItemStack.EMPTY);
+        h.runAfterDelay(20, () -> {
+            for (Makeshift m : c.members) {
+                var before = List.of(m.block(0), m.block(1), m.block(2));
+                for (ItemStack each : tries) for (boolean sneaks : new boolean[] {false, true}) {
+                    p.setItemInHand(InteractionHand.MAIN_HAND, each.copy());
+                    p.setShiftKeyDown(sneaks);
+                    lookAt(p, m.getEyePosition());
+                    p.interactOn(m, InteractionHand.MAIN_HAND, m.position());
+                    check(h, p.getMainHandItem().getCount() == each.getCount(), each + " shouldn't be used up on one of a crew");
+                    check(h, m.owner == null && Records.of(m).owner == null && m.getCustomName() == null && m.mark() == Mark.LADDER && before.equals(List.of(m.block(0), m.block(1), m.block(2))), each + " should do nothing to one of a crew");
+                }
+            }
+            // One that came for this player can be had by the same hands.
+            Records.of(wild).meant = p.getUUID();
+            p.setShiftKeyDown(false);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.STONE));
+            lookAt(p, wild.getEyePosition());
+            p.interactOn(wild, InteractionHand.MAIN_HAND, wild.position());
+            check(h, p.getUUID().equals(wild.owner), "a wild one that came for them should be theirs for a block");
+        });
+        h.runAfterDelay(120, () -> {
+            for (Makeshift m : c.members) check(h, !m.isRemoved() && m.owner == null, "all of them should still be there, and nobody's");
+            leave(p);
+            h.succeed();
+        });
     }
 
     /** As heavy as a clean six can be. */

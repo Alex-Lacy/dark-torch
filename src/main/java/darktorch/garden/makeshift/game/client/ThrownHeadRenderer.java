@@ -96,7 +96,7 @@ public final class ThrownHeadRenderer extends EntityRenderer<ThrownHead, ThrownH
         // Lying there, it watches with its dots half shut, and blinks now and then.
         float blink = s.ageInTicks % 34;
         s.shut = doing == ThrownHead.LYING ? blink < 4 ? 1 : 0.45f : 0;
-        s.lookY = up ? 0.6f : 0;
+        s.lookY = up ? 0.6f : doing == ThrownHead.LOOSE ? 0.4f : 0;
         s.landing = up && h.landing != null ? h.landing.subtract(s.x, s.y, s.z) : null;
         s.closes = Body.part(t, 0, h.flight());
     }

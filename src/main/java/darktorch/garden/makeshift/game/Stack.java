@@ -23,7 +23,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Makeshifts standing on one another. The one at the bottom stands on its own feet, and the rest are put where that leaves them, every tick. It
- * leans a degree for each point of sway, and past six of them it goes over, and everyone gets up.
+ * leans a degree for each point of sway. Past six of them it is in trouble: whichever of them is the cause shakes, wide-eyed, while the lean grows,
+ * and if nothing changes it goes over, and everyone gets up.
  */
 public final class Stack {
     /** Every stack there is, on the server. Emptied when it stops. */
@@ -39,6 +40,10 @@ public final class Stack {
     static final int STEP = 16, STEPS = 3, BOW = 44;
     /** Pushed faster than this, one of them shakes the rest, by so much. */
     private static final double PUSHED = 0.1, PUSH_SHAKES = 2.5;
+    /** Ticks it is seen to be in trouble before it goes over, how often that is heard, and how far over it has got by the end. */
+    static final int TROUBLE = 30;
+    private static final int GROANS = 8;
+    private static final float GOING = 9;
     private static final double STEP_FAR = 0.45, LEANS = 0.6;
     /** The mark of a body that has just come down: what it came down with, and when it is up again. */
     static final String IN = "stack.in", FALLEN = "stack.fallen";
@@ -57,6 +62,11 @@ public final class Stack {
     private int alone, parade = -1;
     private double shake;
     private int shaking;
+    private @Nullable Makeshift shaker;
+    /** Ticks it has been in trouble, whose fault that is, and whether it is past helping. */
+    int troubled;
+    @Nullable Makeshift cause;
+    private boolean fails;
     /** What another stack's shoving has done to it, and which way that leans it. */
     double shoved;
     float shoves;
@@ -90,7 +100,7 @@ public final class Stack {
     }
 
     boolean settled() {
-        return !over && climber == null && held > STANDS && parade < 0;
+        return !over && troubled == 0 && climber == null && held > STANDS && parade < 0;
     }
 
     List<StackRules.Built> built() {
@@ -102,9 +112,45 @@ public final class Stack {
         return StackRules.sway(built()) + (shaking > 0 ? shake : 0) + shoved;
     }
 
-    void shake(double by, int ticks) {
+    void shake(double by, int ticks, Makeshift who) {
+        if (shaking <= 0 || by > shake) shaker = who;
         shake = shaking > 0 ? Math.max(shake, by) : by;
         shaking = Math.max(shaking, ticks);
+    }
+
+    // ---- Trouble ----
+
+    /** This one can't hold: once it has been seen that it can't, down they come. */
+    void fails(Makeshift who) {
+        fails = true;
+        if (troubled == 0) cause = who;
+    }
+
+    /** Whichever adds most to the sway. Where only a shove from outside does, the one that carries the rest. */
+    private Makeshift culprit() {
+        double[] each = StackRules.strains(built());
+        int worst = 0;
+        for (int i = 0; i < each.length; i++) {
+            if (shaking > 0 && members.get(i) == shaker) each[i] += shake;
+            if (each[i] > each[worst]) worst = i;
+        }
+        return members.get(worst);
+    }
+
+    /** One tick of trouble, or of getting over it. True when it is time to fall. */
+    private boolean trouble(boolean gives) {
+        if (!gives) {
+            troubled = Math.max(0, troubled - 2);
+            if (troubled == 0 && cause != null) {
+                if (cause.act() == GameActs.TROUBLED) cause.act(GameActs.STACKED);
+                cause = null;
+            }
+            return false;
+        }
+        if (cause == null || !members.contains(cause)) cause = culprit();
+        if (cause.act() != GameActs.TROUBLED) cause.act(GameActs.TROUBLED);
+        if (troubled % GROANS == 0) sound(cause, SoundKind.HITS, 0.6f + 0.02f * troubled);
+        return ++troubled > TROUBLE;
     }
 
     // ---- Getting on and off ----
@@ -128,7 +174,7 @@ public final class Stack {
         m.setNoGravity(false);
         m.setXRot(0);
         m.fallDistance = 0;
-        if (m.act() >= GameActs.STACKED && m.act() <= GameActs.PERCH) m.act(Acts.NONE);
+        if (m.act() >= GameActs.STACKED && m.act() <= GameActs.TROUBLED) m.act(Acts.NONE);
     }
 
     /** They've had enough: each hops down on its own side. */
@@ -190,9 +236,12 @@ public final class Stack {
 
     // ---- Standing ----
 
+    /** Pixels: as it is drawn, how tall its head is, each block below that, and its feet. */
+    private static final int HEAD_TALL = 8, EACH_TALL = 6, STUBS = 2;
+
     static double tall(Makeshift m) {
-        double px = 2;
-        for (int i = 0; i < 3; i++) if (m.block(i) != null) px += i == Makeshift.HEAD ? 7 : 6;
+        double px = STUBS;
+        for (int i = 0; i < 3; i++) if (m.block(i) != null) px += i == Makeshift.HEAD ? HEAD_TALL : EACH_TALL;
         return px / 16;
     }
 
@@ -245,8 +294,11 @@ public final class Stack {
         double sway = sway();
         // Shoved, it leans away; and it leans in to shove.
         float to = parade >= STEP * STEPS ? 0 : (float) (Math.min(sway, 12) * (shoved > 0 ? -1 : 1)) + shoves;
+        boolean gives = fails || sway > StackRules.TOPPLES;
+        // Going, it goes on the way it leans, a degree at a time.
+        if (gives) to = (lean < 0 || shoved > 0 ? -1 : 1) * Math.max(Math.abs(lean), GOING * troubled / TROUBLE);
         lean += Math.clamp(to - lean, -(float) LEANS, (float) LEANS);
-        if (sway > StackRules.TOPPLES && Math.abs(lean) > StackRules.TOPPLES * 0.9) {
+        if (trouble(gives)) {
             topple();
             return;
         }
@@ -263,7 +315,7 @@ public final class Stack {
             if (size() < SUMMIT || held != HOLDS) return;
             parade = 0;
             for (Makeshift m : members) {
-                if (m.notes.containsKey("crew")) continue;
+                if (Crew.member(m)) continue;
                 Record r = Records.of(m);
                 r.star = true;
                 r.changed();
@@ -297,7 +349,7 @@ public final class Stack {
 
     private void written() {
         for (Makeshift m : members) {
-            if (m.notes.containsKey("crew")) continue;
+            if (Crew.member(m)) continue;
             Record r = Records.of(m);
             if (size() > r.tallestStack) {
                 r.tallestStack = size();
@@ -316,7 +368,7 @@ public final class Stack {
     private void stand() {
         Makeshift bottom = members.getFirst();
         // A knock moves none of them off their feet, but they all feel it.
-        for (Makeshift m : members) if (m.getDeltaMovement().horizontalDistance() > PUSHED && held > 2) shake(PUSH_SHAKES, 40);
+        for (Makeshift m : members) if (m.getDeltaMovement().horizontalDistance() > PUSHED && held > 2) shake(PUSH_SHAKES, 40, m);
         bottom.getNavigation().stop();
         bottom.setDeltaMovement(walks.x, bottom.getDeltaMovement().y, walks.z);
         if (bottom.act() == Acts.NONE) bottom.act(GameActs.STACKED);
@@ -345,7 +397,7 @@ public final class Stack {
     // ---- What a belly does to one who steps on it ----
 
     static boolean friends(Makeshift a, Makeshift b) {
-        if (a.notes.containsKey("crew") || b.notes.containsKey("crew") || a.record == null || b.record == null) return false;
+        if (Crew.member(a) || Crew.member(b) || a.record == null || b.record == null) return false;
         return b.record.equals(Records.of(a).bestFriend());
     }
 
@@ -364,7 +416,7 @@ public final class Stack {
 
     void sneeze(Makeshift m) {
         m.act(GameActs.SNEEZE);
-        shake(2, 40);
+        shake(2, 40, m);
         BlockState b = m.block(Makeshift.BELLY);
         if (b != null) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), m.getX(), m.getY() + 0.7, m.getZ(), 14, 0.3, 0.15, 0.3, 0.08);
         level.playSound(null, m.getX(), m.getY() + 0.6, m.getZ(), SoundEvents.PANDA_SNEEZE, SoundSource.NEUTRAL, 0.6f, 1.5f);
