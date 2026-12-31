@@ -1,6 +1,7 @@
 package darktorch.garden.fledge.client;
 
 import darktorch.garden.fledge.FledgePage;
+import darktorch.garden.fledge.Order;
 import darktorch.garden.fledge.Settings;
 import java.util.List;
 import java.util.Locale;
@@ -94,6 +95,9 @@ final class PageScreen extends Screen {
     /** What they have had. How much there is to have is told only to whoever asks. */
     private void seen(LinearLayout rows) {
         for (int i = 0; i < KINDS.size(); i++) paragraph(rows, totals ? text("seen_of." + KINDS.get(i), page.seen().get(i), FledgePage.all().get(i)) : text("seen." + KINDS.get(i), page.seen().get(i)));
+        List<Order> orders = page.named();
+        if (!orders.isEmpty() || totals) paragraph(rows, totals ? text("seen_of.orders", orders.size(), Order.values().length) : text("seen.orders", orders.size()));
+        if (!orders.isEmpty()) paragraph(rows, Component.literal(orders.stream().map(o -> name("order", o).getString()).collect(Collectors.joining(", "))));
         if (!totals) rows.addChild(Button.builder(text("totals"), b -> {
             totals = true;
             rebuildWidgets();

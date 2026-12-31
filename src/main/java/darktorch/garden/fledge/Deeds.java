@@ -38,6 +38,7 @@ final class Deeds {
     private static final Map<UUID, Set<UUID>> HURT = new HashMap<>();
 
     static void listen(IEventBus bus) {
+        AbyssDeeds.listen(bus);
         bus.addListener(EventPriority.LOWEST, Deeds::hurt);
         bus.addListener(EventPriority.LOWEST, Deeds::died);
         bus.addListener((PlayerTickEvent.Post e) -> {
@@ -58,6 +59,7 @@ final class Deeds {
 
     static void forget() {
         HURT.clear();
+        AbyssDeeds.forget();
     }
 
     /** Changes the trip somebody is on, if they are on one. */
@@ -83,10 +85,11 @@ final class Deeds {
 
     static @Nullable Tail boss(EntityType<?> type) {
         return type == EntityTypes.ELDER_GUARDIAN ? Tail.SPINED_FAN : type == EntityTypes.WITHER ? Tail.BLACK_PLUMES : type == EntityTypes.ENDER_DRAGON ? Tail.STREAMER
-                : type == Endgame.ABADDON.get() ? Tail.BURNT_PINION : null;
+                : type == Endgame.ABADDON.get() ? Tail.BURNT_PINION : AbyssDeeds.boss(type);
     }
 
-    private static void fell(Entity boss, Tail tail) {
+    /** Credits whoever hurt it, wherever they are, and whoever stands near it. */
+    static void fell(Entity boss, Tail tail) {
         Set<UUID> helped = HURT.remove(boss.getUUID());
         if (boss.level().getServer() == null) return;
         for (ServerPlayer p : boss.level().getServer().getPlayerList().getPlayers())
@@ -97,8 +100,10 @@ final class Deeds {
 
     private static void hurt(LivingDamageEvent.Post event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (event.getSource().getEntity() instanceof ServerPlayer by && event.getInflictedDamage() > 0 && boss(event.getEntity().getType()) != null)
-            HURT.computeIfAbsent(event.getEntity().getUUID(), k -> new HashSet<>()).add(by.getUUID());
+        if (event.getSource().getEntity() instanceof ServerPlayer by && event.getInflictedDamage() > 0) {
+            Entity boss = boss(event.getEntity().getType()) != null ? event.getEntity() : AbyssDeeds.hurt(event.getEntity());
+            if (boss != null) HURT.computeIfAbsent(boss.getUUID(), k -> new HashSet<>()).add(by.getUUID());
+        }
         // Climbing through a veil sets the health outright and never comes here.
         if (!(event.getEntity() instanceof ServerPlayer p) || event.getHealthDamage() <= 0) return;
         Lofts lofts = Lofts.of(p.level().getServer());

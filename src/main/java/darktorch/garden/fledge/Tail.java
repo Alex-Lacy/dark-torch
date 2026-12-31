@@ -8,7 +8,10 @@ public enum Tail {
     /** Elder guardian, Wither, ender dragon, Abaddon. */
     SPINED_FAN(true), BLACK_PLUMES(true), STREAMER(true), BURNT_PINION(true),
     /** A night slept far from home, a fish caught, a ripe crop harvested, a trade with a villager. */
-    CRESCENT(false), FISH(false), WHEAT(false), BOB(false);
+    CRESCENT(false), FISH(false), WHEAT(false), BOB(false),
+    /** The Abyss, floor by floor: what each is for is in {@link AbyssDeeds}. Where its deed isn't a boss's end, it ranks with the peaceful ones. */
+    KETER_PLUME(false), CHOKMAH_STAR(true), BINAH_VEIL(false), DAAT_FORK(false), CHESED_LOTUS(false), GEVURAH_BLADE(true), TIFERET_TWIN(true), NETZACH_STEM(true),
+    HOD_ZIGZAG(true), YESOD_HORNS(false), MALKUTH_LINKS(true), PARADISE_SPRIG(false);
 
     /** It's for a boss, which counts above anything peaceful. */
     public final boolean boss;

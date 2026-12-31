@@ -80,6 +80,7 @@ public final class Lofts extends SavedData {
 
     /** The world has stopped, and its bodies with it. */
     static void forget() {
+        passed = 0;
         BODIES.clear();
         FLOCKS.clear();
     }
@@ -117,7 +118,7 @@ public final class Lofts extends SavedData {
     static void left(ServerPlayer p) {
         discard(p.getUUID());
         Loft loft = of(p.level().getServer()).get(p.getUUID());
-        if (loft != null) loft.asking = false;
+        if (loft != null) loft.asking = loft.onFist = false;
     }
 
     // ---- The switches, and the birds overhead ----
@@ -213,11 +214,19 @@ public final class Lofts extends SavedData {
 
     // ---- Each tick, and each second ----
 
+    /** The server's tick at the last of those seconds. */
+    private static int passed;
+
     static void tick(MinecraftServer server) {
         Lofts lofts = of(server);
+        AbyssDeeds.tick();
         long now = now(server);
         boolean second = server.getTickCount() % EVERY == 0;
         if (second) for (FledgeBird b : List.copyOf(BODIES)) if (server.getPlayerList().getPlayer(b.owner) == null) b.discard();
+        if (second) {
+            AbyssDeeds.second();
+            passed = server.getTickCount();
+        }
         for (Map.Entry<UUID, Loft> e : lofts.lofts.entrySet()) {
             Loft loft = e.getValue();
             // A hatching ends when it ends, whether or not anybody stayed for it.
@@ -239,7 +248,7 @@ public final class Lofts extends SavedData {
     void second(ServerPlayer p, Loft loft) {
         ServerLevel level = p.level();
         lost(level.getServer(), p.getUUID(), loft);
-        countDown(p.getUUID(), EVERY);
+        countDown(p.getUUID(), EVERY, now(level.getServer()));
         if (p.isAlive() && !p.isSpectator()) {
             travel(p, loft);
             // They left with the card still open, or it never came.
@@ -271,14 +280,16 @@ public final class Lofts extends SavedData {
             // The dark they stood in before doesn't count.
             loft.dark = 0;
         }
-        read(p, loft);
+        Down here = read(p, loft);
+        if (here != null) AbyssDeeds.look(p, loft, here);
     }
 
     /** Takes note of the place an owner is in, for the trip they are on. */
-    void read(ServerPlayer p, Loft loft) {
+    @Nullable Down read(ServerPlayer p, Loft loft) {
         Down here = Places.down(p.level(), p.position(), loft.dark);
         if (here != null) loft.trip.read(here, p.position(), loft.home != null && loft.home.dimension() == p.level().dimension() ? loft.middle() : null);
         setDirty();
+        return here;
     }
 
     /** Back home after being away: the chicks that were there have grown. */
@@ -307,11 +318,13 @@ public final class Lofts extends SavedData {
     }
 
     /** Brings an owner's flying birds nearer home. Only called while they're online. */
-    void countDown(UUID owner, int ticks) {
+    void countDown(UUID owner, int ticks, long now) {
         Loft loft = get(owner);
         if (loft == null) return;
         for (Bird b : loft.birds) {
             if (b.where != Where.FLYING || b.flightLeft <= 0) continue;
+            // Two that were let go moments apart get in moments apart, though they're only counted once a second.
+            if (b.flightLeft <= ticks) b.homeAt = now - ticks + b.flightLeft;
             b.flightLeft = Math.max(0, b.flightLeft - ticks);
             setDirty();
         }
@@ -653,7 +666,8 @@ public final class Lofts extends SavedData {
         for (Bird bird : List.copyOf(loft.birds)) {
             // One that can still be seen climbing goes out of sight before it comes in.
             if (have.contains(bird.id) || bird.stage == Stage.EGG) continue;
-            if (bird.where == Where.FLYING && in) arrive(level, owner, loft, bird);
+            // Whoever else is there sees it asleep, once it's back before its owner.
+            if (bird.where == Where.FLYING && (in || seen && bird.flightLeft <= 0)) arrive(level, owner, loft, bird);
             else if (bird.where == Where.NEST && bird.hatching()) hatch(server, owner, loft, bird);
             else if (bird.where == Where.NEST && seen) sit(level, owner, loft, bird);
         }
@@ -674,7 +688,7 @@ public final class Lofts extends SavedData {
         put(level, body);
     }
 
-    /** Its owner is home. If they beat it there it's seen flying in, and if not it's already on its perch, asleep. Either way it lays. The records are settled before there is a body. */
+    /** Its owner is home, or somebody else is and it got there first. If its owner beat it there it's seen flying in, and if not it's already on its perch, asleep. Either way it lays. The records are settled before there is a body. */
     private void arrive(ServerLevel level, UUID owner, Loft loft, Bird bird) {
         boolean beaten = bird.flightLeft > 0;
         bird.where = Where.NEST;
@@ -757,6 +771,7 @@ public final class Lofts extends SavedData {
         FledgeBird onFist = Play.onFist(p);
         if (onFist != null) return ride(p, onFist.bird);
         if (bird == null) return false;
+        if (loft.onFist) return offFist(p);
         if (loft.away(p.level(), p.position())) return release(p, bird);
         if (!loft.near(p.level(), p.position())) return false;
         if (p.getXRot() <= -LOOKS_UP) return sendUp(p, bird.id);
@@ -779,8 +794,17 @@ public final class Lofts extends SavedData {
         if (here != null) bird.marks = bird.marks.released(here);
         Manoeuvre taught = Places.teaches(level, p.position(), wet(p));
         if (taught != null) bird.learn(taught);
+        if (here == Down.KETER && FledgeConfig.keterStays()) {
+            loft.onFist = true;
+            setDirty();
+            Play.stays(p, bird);
+            sling(p);
+            return true;
+        }
         bird.where = Where.FLYING;
-        bird.flightLeft = Places.flight(loft, level, p.position());
+        bird.homeAt = 0;
+        // Part of the first second it's counted for has gone by already.
+        bird.flightLeft = Places.flight(loft, level, p.position()) + Math.clamp(level.getServer().getTickCount() - passed, 0, EVERY);
         bird.releasedFrom = GlobalPos.of(level.dimension(), p.blockPosition());
         bird.changedUnseen = false;
         setDirty();
@@ -790,6 +814,17 @@ public final class Lofts extends SavedData {
             put(level, body);
         }
         sling(p);
+        return true;
+    }
+
+    /** One that wouldn't leave its owner in Keter gets back in its basket. */
+    boolean offFist(ServerPlayer p) {
+        Loft loft = get(p.getUUID());
+        if (loft == null || !loft.onFist) return false;
+        loft.onFist = false;
+        Play.lower(p);
+        sling(p);
+        Sounds.wings(p);
         return true;
     }
 

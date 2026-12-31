@@ -61,6 +61,7 @@ final class FledgeTests {
         FledgePlayTests.register(event);
         FledgeLifeTests.register(event);
         FledgePageTests.register(event);
+        FledgeDeepTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {

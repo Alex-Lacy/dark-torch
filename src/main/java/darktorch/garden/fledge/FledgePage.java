@@ -48,11 +48,17 @@ public final class FledgePage {
      * @param mine the box is theirs, so their birds are listed
      * @param full no more birds can come down
      * @param seen how many downs, crowns, wings and tails they have had
+     * @param orders which order birds they have had, by number
      */
-    public record Page(boolean first, boolean mine, boolean full, Settings settings, List<Integer> seen, List<Row> birds) implements CustomPacketPayload {
+    public record Page(boolean first, boolean mine, boolean full, Settings settings, List<Integer> seen, List<Integer> orders, List<Row> birds) implements CustomPacketPayload {
         static final Type<Page> TYPE = FledgePage.type("page");
         static final StreamCodec<ByteBuf, Page> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Page::first, ByteBufCodecs.BOOL, Page::mine, ByteBufCodecs.BOOL, Page::full, Settings.STREAM, Page::settings,
-                NUMBERS, Page::seen, Row.STREAM.apply(ByteBufCodecs.list()), Page::birds, Page::new);
+                NUMBERS, Page::seen, NUMBERS, Page::orders, Row.STREAM.apply(ByteBufCodecs.list()), Page::birds, Page::new);
+
+        /** The order birds they have had. */
+        public List<Order> named() {
+            return orders.stream().map(n -> Named.at(Order.values(), n)).toList();
+        }
 
         @Override
         public Type<Page> type() {
@@ -107,7 +113,7 @@ public final class FledgePage {
         List<Row> rows = new ArrayList<>();
         if (mine) loft.birds.stream().filter(b -> b.stage != Stage.EGG).sorted(Comparator.comparingInt(b -> b.order)).limit(MOST_ROWS)
                 .forEach(b -> rows.add(new Row(b.id, rows.size() + 1, b.stage == Stage.CHICK, b.where == Where.WHEEL, b.where == Where.NEST && !b.hatching(), b.stray, b.marks, b.learned.stream().map(Enum::ordinal).toList())));
-        send(p, new Page(false, mine, loft != null && loft.places() >= Numbers.MAX_BODIES, loft == null ? Settings.FIRST : loft.settings, loft == null ? List.of(0, 0, 0, 0) : loft.seen(), rows));
+        send(p, new Page(false, mine, loft != null && loft.places() >= Numbers.MAX_BODIES, loft == null ? Settings.FIRST : loft.settings, loft == null ? List.of(0, 0, 0, 0) : loft.seen(), loft == null ? List.of() : loft.orders().stream().map(Enum::ordinal).toList(), rows));
     }
 
     private static final int MOST_ROWS = 200;
@@ -115,7 +121,7 @@ public final class FledgePage {
     /** Asks somebody with a new nest box about sounds and flashes. */
     static void ask(ServerPlayer p, Loft loft) {
         loft.asking = true;
-        send(p, new Page(true, true, false, loft.settings, List.of(0, 0, 0, 0), List.of()));
+        send(p, new Page(true, true, false, loft.settings, List.of(0, 0, 0, 0), List.of(), List.of()));
     }
 
     private static void send(ServerPlayer p, CustomPacketPayload payload) {

@@ -42,6 +42,10 @@ final class Trip {
     final double[] gone = new double[Way.values().length];
     @Nullable Tail boss, peaceful;
     long peepAt = EggLook.NEVER;
+    /** Which of Da'at's two Trees they have stood under, by {@link AbyssDeeds}. */
+    int trees;
+    /** Not saved: how many children each Weeping Mother had home when they first came near her on this trip. */
+    final Map<java.util.UUID, Integer> homes = new HashMap<>();
     /** By {@link Down#depth}. */
     private final TreeMap<Integer, Reach> reaches = new TreeMap<>();
     /** When each kind of lasting harm last hurt them, by game time. */
@@ -153,8 +157,9 @@ final class Trip {
             Tail.CODEC.optionalFieldOf("peaceful").forGetter(t -> Optional.ofNullable(t.peaceful)),
             Codec.LONG.optionalFieldOf("peep_at", EggLook.NEVER).forGetter(t -> t.peepAt),
             Reach.CODEC.listOf().optionalFieldOf("reaches", List.of()).forGetter(t -> List.copyOf(t.reaches.values())),
-            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("lasting", Map.of()).forGetter(t -> t.lasting))
-            .apply(i, (committed, hits, died, gone, boss, peaceful, peep, reaches, lasting) -> {
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("lasting", Map.of()).forGetter(t -> t.lasting),
+            Codec.INT.optionalFieldOf("trees", 0).forGetter(t -> t.trees))
+            .apply(i, (committed, hits, died, gone, boss, peaceful, peep, reaches, lasting, trees) -> {
                 Trip t = new Trip();
                 t.committed = committed;
                 t.hits = hits;
@@ -165,6 +170,7 @@ final class Trip {
                 t.peepAt = peep;
                 for (Reach r : reaches) t.reaches.put(r.down.depth, r);
                 t.lasting.putAll(lasting);
+                t.trees = trees;
                 if (committed) t.shown = t.down();
                 return t;
             }));

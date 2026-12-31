@@ -62,7 +62,7 @@ final class BirdArt {
         String kind = look.chick() ? "chick" : "flier";
         layer(model, s, pose, to, 0, kind, "down", light, look.body(), outline);
         Palette.Place place = Palette.of(look.down());
-        if (!look.stray() && place.twoTone()) layer(model, s, pose, to, 1, kind, "breast", light, place.breast(), 0);
+        if (!look.stray() && place.twoTone()) layer(model, s, pose, to, 1, kind, "breast", look.order() ? LightCoordsUtil.FULL_BRIGHT : light, place.breast(), 0);
         layer(model, s, pose, to, 0, kind, "wings", light, look.wings(), outline);
         if (!look.chick()) layer(model, s, pose, to, 0, kind, "tips", light, look.tips(), outline);
         layer(model, s, pose, to, 0, kind, "tail", light, look.tailRoot(), outline);
@@ -151,7 +151,12 @@ final class BirdArt {
             show("wings1", spread);
             show("wings2", look.pairs() > 1 && spread);
             show("wings3", look.pairs() > 2 && spread);
-            for (String t : TAILS) show(t, t.equals(look.tailPart()));
+            String tail = named.apply(look.tailPart()) == null ? TAILS.getFirst() : look.tailPart();
+            for (String t : TAILS) show(t, t.equals(tail));
+            for (darktorch.garden.fledge.Tail t : darktorch.garden.fledge.Tail.values()) {
+                String part = "tail_" + t.name().toLowerCase(java.util.Locale.ROOT);
+                if (!TAILS.contains(part)) show(part, part.equals(tail));
+            }
             show("tail", !s.basket);
             show("leg_left", !s.basket);
             show("leg_right", !s.basket);

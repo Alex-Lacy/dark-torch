@@ -21,7 +21,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -85,7 +87,8 @@ public final class Fledge {
         TESTS.register("garden_fledge_test", () -> FledgeTests.Instance.CODEC);
     }
 
-    public Fledge(IEventBus modBus) {
+    public Fledge(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.LOCAL, FledgeConfig.SPEC, "darktorch-garden-fledge.toml");
         TYPES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
