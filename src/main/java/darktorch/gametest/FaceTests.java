@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** The Face of the Deep: what wakes it, what it's hurt by, and that nobody's caught who has done what there was to do. */
+/** The Face of the Deep: how it comes and goes, what it's hurt by, and that nobody's caught who has done what there was to do. */
 final class FaceTests {
     private FaceTests() {}
 
@@ -50,14 +50,6 @@ final class FaceTests {
         return BlockPos.containing(at.x, b.home().y - 0.5, at.z);
     }
 
-    /** Somebody strikes a lid from as far down as that, with their hand or in the last of a fall. */
-    private static void blow(FaceOfTheDeep b, ServerPlayer p, int which) {
-        for (Prop t : p.level().getEntitiesOfClass(Prop.class, p.getBoundingBox().inflate(9), t -> t.kind().equals("target") && t.distanceToSqr(eye(b, which)) < 25)) {
-            t.hurtServer(p.level(), p.damageSources().playerAttack(p), 8);
-            return;
-        }
-    }
-
     private static double cuts(FaceOfTheDeep b, ServerPlayer p, Prop what, double worth) {
         if (what == null) return 0;
         b.damageCooldownTime = 0;
@@ -66,51 +58,20 @@ final class FaceTests {
         return (had - b.left()) * b.pool();
     }
 
-    /** Somebody in the Hollow Crown need only knock. */
-    static void knocked(GameTestHelper helper) {
+    /** It comes up out of the Deep, and only when it has lain back is it the ground. Nothing can be done to it until then. */
+    static void rises(GameTestHelper helper) {
         deep(helper, (b, p, t) -> {
-            if (t < 3) return;
-            at(p, eye(b, 1));
-            if (t == 4) {
-                blow(b, p, 1);
-                check(helper, b.act() == Act.SLEEPS, "a knock is nothing to it: " + b.act());
-                darktorch.relic.Relics.putOn(p, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.HOLLOW_CROWN.get()));
+            at(p, b.home().add(0, 0, 60));
+            if (t == 1) {
+                b.does("RISES");
+                check(helper, b.act() == Act.RISES && !b.awake(), "it should be on its way: " + b.act());
+                check(helper, !helper.getLevel().getEntitiesOfClass(Prop.class, b.getBoundingBox().inflate(3), k -> k.kind().equals("rises")).isEmpty(), "and be seen coming");
             }
-            if (t == 12) blow(b, p, 1);
-            if (t < 14) return;
-            check(helper, b.act() == Act.WAKES, "with the crown on it should have been woken: " + b.act());
+            if (t > 1 && t < FaceOfTheDeep.RISE - 2) check(helper, b.act() == Act.RISES, "it isn't there yet: " + b.act());
+            if (t < FaceOfTheDeep.RISE + 6) return;
+            check(helper, b.act() == Act.WAKES, "it should be the ground by now: " + b.act());
+            check(helper, helper.getLevel().getEntitiesOfClass(Prop.class, b.getBoundingBox().inflate(3), k -> k.kind().equals("rises")).isEmpty(), "and there should be only one of it");
             done(helper, b, p);
-        });
-    }
-
-    /** Nothing gentle wakes it, nor a long fall that's broken. A blow in a long one that's lived through does. */
-    static void woken(GameTestHelper helper) {
-        deep(helper, (b, p, t) -> {
-            Vec3 e = eye(b, 1);
-            if (t == 2) check(helper, b.act() == Act.SLEEPS, "it should be asleep: " + b.act());
-            if (t < 3) return;
-            if (t < 20) {
-                at(p, e);
-                blow(b, p, 1);
-                check(helper, b.act() == Act.SLEEPS, "a blow from the ground woke it");
-                return;
-            }
-            // Down 16, then into water from 30, then down 26 with nothing under them.
-            double[] from = {16, 30, 26};
-            int k = (t - 20) / 60, n = (t - 20) % 60;
-            if (k > 2) {
-                check(helper, false, "it's still asleep after a long dive: " + b.act());
-                return;
-            }
-            if (n < 30) {
-                double left = Math.max(0, from[k] - n);
-                p.snapTo(e.x, b.home().y + left, e.z);
-                p.setOnGround(left == 0);
-                p.fallDistance = left == 0 ? 0 : k == 1 && left < 2 ? 0 : from[k] - left;
-                if (left == 1) blow(b, p, 1);
-            } else at(p, e.add(12, 0, 0));
-            if (k < 2) check(helper, b.act() == Act.SLEEPS, (k == 0 ? "a fall of sixteen" : "a fall that was broken") + " woke it");
-            else if (b.act() == Act.WAKES) done(helper, b, p);
         });
     }
 
@@ -232,7 +193,7 @@ final class FaceTests {
             at(p, b.home().add(20, 0, 8));
             if (t < 50) return;
             if (t == 50) {
-                check(helper, !FaceOfTheDeep.hears(p, "one two three four five"), "awake, it doesn't give it straight back");
+                FaceOfTheDeep.hears(p, "one two three four five");
                 b.does("SPEAKS");
             }
             int n = t - 50 - FaceOfTheDeep.BREATH;
@@ -247,10 +208,12 @@ final class FaceTests {
         });
     }
 
-    /** Hurt to the last it doesn't die. Its eyes stay open and lit, whoever fought it is known, and what rose has gone down. */
+    /** Beaten, it sinks, and there's nothing there afterwards to say that there ever was a face. */
     static void opened(GameTestHelper helper) {
+        BlockPos[] o = {null};
         deep(helper, (b, p, t) -> {
             if (t == 1) {
+                o[0] = BlockPos.containing(b.home());
                 b.does("WAKES");
                 b.does("RESTS");
                 b.does("MOOD_FROWNING");
@@ -258,56 +221,47 @@ final class FaceTests {
             }
             at(p, b.home().add(20, 0, 8));
             int k = b.lid(0) == Lid.OPEN ? 0 : 1;
-            if (t < 60 || b.lid(k) != Lid.OPEN) return;
-            if (b.act() != Act.LIT) {
-                b.setHealth(2);
-                cuts(b, p, b.soft(k), 60);
-                check(helper, b.isAlive() && b.act() == Act.LIT, "it should have been opened: " + b.act());
-                check(helper, Faces.known(p), "the Deep should know them");
+            if (b.act() == Act.SINKS || b.isRemoved()) {
+                if (!b.isRemoved()) return;
+                bare(helper, o[0]);
+                done(helper, b, p);
                 return;
             }
-            if (t < 140) return;
-            for (int e = 0; e < 2; e++) check(helper, helper.getLevel().getBlockState(under(b, eye(b, e)).below()).getLightEmission() == 15, "there should be light in both its eyes");
-            check(helper, helper.getLevel().getBlockState(BlockPos.containing(b.home().add(16, 0, FaceOfTheDeep.EYE_Z - 8))).isAir(), "its brows should be down");
-            done(helper, b, p);
+            check(helper, t < 300, "it never went: " + b.act());
+            if (t < 60 || b.lid(k) != Lid.OPEN) return;
+            b.setHealth(2);
+            cuts(b, p, b.soft(k), 60);
+            check(helper, b.isAlive() && b.act() == Act.SINKS, "beaten, it should go straight back down: " + b.act());
+            check(helper, Faces.known(p), "the Deep should know them");
         });
     }
 
-    /** Whether all of it is as it was. Water runs where it likes in the land under a test. */
-    private static void as(GameTestHelper helper, java.util.Map<BlockPos, Block> was, BlockPos from) {
-        for (var e : was.entrySet()) {
-            var now = helper.getLevel().getBlockState(e.getKey());
-            check(helper, now.is(e.getValue()) || !now.getFluidState().isEmpty() || !e.getValue().defaultBlockState().getFluidState().isEmpty(), "it isn't as it was at " + e.getKey().subtract(from) + ": " + now);
+    /** Whether there's nothing of it anywhere. */
+    private static void bare(GameTestHelper helper, BlockPos o) {
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-37, -3, -49), o.offset(37, 5, 49))) {
+            Block now = helper.getLevel().getBlockState(q).getBlock();
+            check(helper, now != FightMobs.DEEP_LID.get() && now != FightMobs.DEEP_EYE.get() && now != FightMobs.DEEP_FOLD.get() && now != FightMobs.DEEP_FLESH.get() && now != FightMobs.DEEP_LASH.get(), "it has left " + now + " at " + q.subtract(o));
         }
+        for (int x = -10; x <= 10; x++) check(helper, helper.getLevel().getBlockState(o.offset(x, -1, FaceOfTheDeep.MOUTH_Z)).is(AbyssBlocks.DEEP.get()), "its mouth should be the Deep again");
     }
 
-    /** Left alone it goes back to how it was, all of it, and mends. Hurt, any blow wakes it. */
+    /** Left alone it goes, all of it. */
     static void sinks(GameTestHelper helper) {
-        java.util.Map<BlockPos, Block> was = new java.util.HashMap<>();
+        BlockPos[] o = {null};
         deep(helper, (b, p, t) -> {
-            BlockPos o = BlockPos.containing(b.home());
             if (t == 1) {
-                for (BlockPos q : BlockPos.betweenClosed(o.offset(-47, -2, -35), o.offset(47, 4, 35))) was.put(q.immutable(), helper.getLevel().getBlockState(q).getBlock());
+                o[0] = BlockPos.containing(b.home());
                 b.does("WAKES");
                 b.does("RESTS");
                 b.does("MOOD_FROWNING");
                 b.does("SEAM");
             }
             at(p, b.home().add(20, 0, 8));
-            if (t == 70) {
-                b.setHealth(b.getMaxHealth() * 0.7f);
-                b.does("SINKS");
-            }
+            if (t == 70) b.does("SINKS");
             if (t < 80 + FaceOfTheDeep.SINK) return;
-            check(helper, b.act() == Act.SLEEPS || b.act() == Act.WAKES, "it should be asleep: " + b.act());
-            if (b.act() == Act.WAKES) {
-                done(helper, b, p);
-                return;
-            }
-            as(helper, was, o);
-            at(p, eye(b, 0));
-            blow(b, p, 0);
-            check(helper, b.act() == Act.WAKES, "hurt, it should have been woken by that: " + b.act());
+            check(helper, b.isRemoved(), "it should be gone: " + b.act());
+            bare(helper, o[0]);
+            done(helper, b, p);
         });
     }
 
@@ -408,14 +362,13 @@ final class FaceTests {
         });
     }
 
-    /** From its second form too, and with an eye open in its cheek, it goes back to how it was asleep. */
+    /** From its second form too, and with an eye open in its cheek, all of it goes. */
     static void sunk(GameTestHelper helper) {
-        java.util.Map<BlockPos, Block> was = new java.util.HashMap<>();
+        BlockPos[] o = {null};
         deep(helper, (b, p, t) -> {
-            BlockPos o = BlockPos.containing(b.home());
             at(p, b.home().add(20, 0, 8));
             if (t == 1) {
-                for (BlockPos q : BlockPos.betweenClosed(o.offset(-35, -2, -47), o.offset(35, 4, 47))) was.put(q.immutable(), helper.getLevel().getBlockState(q).getBlock());
+                o[0] = BlockPos.containing(b.home());
                 b.does("WAKES");
                 b.does("SECOND");
             }
@@ -426,22 +379,26 @@ final class FaceTests {
                 check(helper, b.lesser().isEmpty(), "and none now");
             }
             if (t < 60 + FaceOfTheDeep.AHEAD + FaceOfTheDeep.SINK) return;
-            check(helper, b.act() == Act.SLEEPS && !b.second(), "it should be asleep: " + b.act());
-            as(helper, was, o);
+            check(helper, b.isRemoved(), "it should be gone: " + b.act());
+            bare(helper, o[0]);
             done(helper, b, p);
         });
     }
 
-    /** There's one here and there, far from every trunk, with nothing hanging over it. */
+    /** Wherever somebody comes down a trunk, there's somewhere near it for a face to come up, and never in its roots. */
     static void places(GameTestHelper helper) {
         AbyssMap map = new AbyssMap(7);
-        var all = Faces.near(map, 0, 0, 5000);
-        check(helper, all.size() > 6 && all.size() < 50, "there should be some, and not many: " + all.size());
-        for (Faces.Face f : all) {
-            AbyssMap.Trunk t = map.trunk(AbyssMap.DAAT, darktorch.abyss.Daat.DEEP_Y + 2, f.x(), f.z(), 2000);
-            check(helper, t == null || Math.hypot(t.x() - f.x(), t.z() - f.z()) - t.r() >= 300, "it's too near a trunk");
+        int feet = 0, some = 0;
+        for (int x = -4000; x <= 4000; x += 1000) for (int z = -4000; z <= 4000; z += 1000) {
+            AbyssMap.Trunk t = map.trunk(AbyssMap.DAAT, darktorch.abyss.Daat.DEEP_Y + 2, x, z, 2000);
+            if (t == null) continue;
+            check(helper, !Faces.clear(map, t.x() + t.r() + 40, t.z(), 48), "that's in its roots");
+            feet++;
+            boolean any = false;
+            for (int k = 0; k < 24; k++) any |= Faces.clear(map, t.x() + Math.sin(k * Math.PI / 12) * (t.r() + 100), t.z() + Math.cos(k * Math.PI / 12) * (t.r() + 100), 86);
+            if (any) some++;
         }
-        check(helper, all.equals(Faces.near(new AbyssMap(7), 0, 0, 5000)), "and always in the same places");
+        check(helper, feet > 20 && some >= feet * 0.95, "too few have room by them: " + some + " of " + feet);
         helper.succeed();
     }
 }

@@ -72,12 +72,40 @@ def bark(v):
     return model(f'eden_bark{f"_{v}" if v else ""}', {'parent': 'minecraft:block/cube_all', 'textures': {'all': TEX + f'eden_bark{f"_{v}" if v else ""}'}})
 
 
-# ---- Leaves: long and narrow, lying over one another, and nearly black. ----
+# ---- The other bark: black and plated, like something that burned and went on growing. What shows between the plates is pale. ----
 
-LEAF = hexes('080c0a 0f1612 18231c 243328 38493a')
+BLACK = hexes('b9ae9a 0b090c 141118 1f1a22 2c2630 40384a')
 
 
-def crown(v):
+def dark_bark(v):
+    r, long, fine = Random(90 + v), noise(47, 8, 16), noise(60 + v, 4, 4)
+    im = Image.new('RGBA', (16, 16))
+    # Plates, taller than wide, in columns that don't line up. The columns run on from block to block.
+    cols, tops = ((0, 5), (5, 11), (11, 16)), [sorted(r.sample(range(1, 15), 2)) for _ in range(3)]
+    for (a, b), cut in zip(cols, tops):
+        for y in range(16):
+            for x in range(a, b):
+                edge = 1.3 if x == a else -1.2 if x == b - 1 else 0
+                top = min((y - c) % 16 for c in cut)
+                im.putpixel((x, y), (*pick(BLACK[1:], 1.7 + long(x, y) * .7 + fine(x, y) * .7 * (0 < y < 15) + edge + (1.2 if top == 1 else -1.6 if top == 0 else 0)), 255))
+        # In a few of the cracks, a thread of the pale wood under it.
+        if v:
+            y = r.choice(cut)
+            for x in range(a + 1, b - 1 - r.randint(0, 1)): im.putpixel((x, y), (*(BLACK[0] if v == 3 else (112, 103, 96)), 255))
+    name = f'eden_dark_bark{f"_{v}" if v else ""}'
+    im.save(OUT / f'{name}.png')
+    return model(name, {'parent': 'minecraft:block/cube_all', 'textures': {'all': TEX + name}})
+
+
+# ---- Leaves: long and narrow, lying over one another, and dark. ----
+
+LEAF = hexes('0f1612 1a2620 293a2e 3c5342 587262')
+
+
+PALE = hexes('7d8a78 a3ad97 c6ccb4 e2e4cf f6f5e6')
+
+
+def crown(v, ramp=LEAF, name='eden_crown'):
     r = Random(70 + v)
     im = Image.new('RGBA', (16, 16))
     for _ in range(32):
@@ -85,9 +113,9 @@ def crown(v):
         tone = r.uniform(.6, 2.8)
         for i in range(n):
             q = ((x + a * (i // 2)) % 16, (y + i) % 16)
-            im.putpixel(q, (*pick(LEAF, tone + (1.2 if i == 1 else 0) - (1 if i == n - 1 else 0)), 255))
-            if 0 < i < n - 1: im.putpixel(((q[0] + 1) % 16, q[1]), (*pick(LEAF, tone - .9), 255))
-    name = f'eden_crown{f"_{v}" if v else ""}'
+            im.putpixel(q, (*pick(ramp, tone + (1.2 if i == 1 else 0) - (1 if i == n - 1 else 0)), 255))
+            if 0 < i < n - 1: im.putpixel(((q[0] + 1) % 16, q[1]), (*pick(ramp, tone - .9), 255))
+    name += f'_{v}' if v else ''
     im.save(OUT / f'{name}.png')
     return model(name, {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + name}})
 
@@ -131,8 +159,21 @@ def ball(size, x, y, squash=1.0):
     return -.55 * u - .75 * v, math.hypot(u, v)
 
 
+GREEN = hexes('1f3a1c 325329 58a040 83ae44 a9d060')
+AMBER = hexes('9a602f f0b850 ffe59e')
+
+
+def leaf_on(im, top, ramp):
+    """A leaf, eight long and four high, in the last quarter of a fruit's sheet."""
+    for y, row in enumerate(('..12220.', '12334421', '01233210', '..0110..')):
+        for x, c in enumerate(row):
+            im.putpixel((x, top + y), (*ramp[int(c)], 255) if c != '.' else (0, 0, 0, 0))
+    for y in range(4, 8):       # And under it the wood of its stem.
+        for x in range(8): im.putpixel((x, top + y), (*hexes('33211d 4a3228 5f4433')[(x + y) % 3], 255) if x < 4 else (0, 0, 0, 0))
+
+
 def dark_fruit():
-    """A black plum with a cut round it like a thin moon, that might be a smile. Its shine is one white point."""
+    """A black plum with a slit of amber in it, shut down to a line in the middle. It's what an eye does in the light."""
     im = Image.new('RGBA', (16, 32))
     for k in range(4):
         X, Y = k % 2 * 8, k // 2 * 8
@@ -140,14 +181,18 @@ def dark_fruit():
             for x in range(8):
                 lit, off = ball(8, x, y)
                 im.putpixel((X + x, Y + y), (*pick(PLUM, 1.9 + 1.7 * lit - .5 * off), 255))
-        im.putpixel((X + 2, Y + 1), (*PLUM[5], 255)), im.putpixel((X + 1, Y + 2), (*PLUM[5], 255)), im.putpixel((X + 1, Y + 1), (*PLUM[6], 255))
-    for x, y in ((5, 1), (6, 2), (6, 3), (6, 4), (5, 5), (4, 6), (3, 6)):       # Only on one side.
-        im.putpixel((x, y), (*PLUM[6], 255))
+        for x, y, c in ((2, 1, 5), (1, 2, 5), (1, 1, 6)): im.putpixel((X + x, Y + y), (*PLUM[c], 255))
+        if k % 2: continue
+        # Front and back: the slit, and the dark round it.
+        for x in range(0, 8): im.putpixel((X + x, Y + 2), (*PLUM[0], 255)), im.putpixel((X + x, Y + 6), (*PLUM[0], 255))
+        for y, row in ((3, '.211.10.'), (4, '2111.110'), (5, '.11..00.')):
+            for x, c in enumerate(row): im.putpixel((X + x, Y + y), (*(PLUM[0] if c == '.' else AMBER[int(c)]), 255))
     for y in range(8):      # Its top, and its underside.
         for x in range(8):
             off = math.hypot(x - 3.5, y - 3.5)
             im.putpixel((x, 16 + y), (*pick(PLUM, 3.4 - .45 * abs(off - 3) - (2.6 if off < 1.5 else 0)), 255))
             im.putpixel((8 + x, 16 + y), (*pick(PLUM, .6 + (1.4 if off < 1 else 0)), 255))
+    leaf_on(im, 24, GREEN)
     im.save(OUT / 'knowledge_fruit.png')
 
 
@@ -166,19 +211,20 @@ def pale_fruit():
                     im.putpixel((X + x, Y + y), (*pick(GOLD, 3.9 + .9 * lit - .5 * off + .9 * b), 255))
             for x, y in veins[k]:
                 im.putpixel((X + x, Y + y), (*pick(GOLD, 1.9 + 1.4 * b), 255))
-        # Torn open, on a slant, with its seeds in it.
-        tear = {(5, 1), (4, 2), (5, 2), (6, 2), (3, 3), (4, 3), (5, 3), (3, 4), (4, 4), (5, 4), (2, 5), (3, 5), (4, 5), (2, 6), (3, 6)}
-        for x, y in tear:
-            seed = (x, y) in ((5, 2), (3, 3), (5, 4), (3, 5))
-            im.putpixel((x, T + y), (*(SEED[4 if b > .6 else 3] if seed else SEED[1 if b > .6 else 0]), 255))
+        # Open down to its seeds, front and back.
+        for Y in (0, 8):
+            for y in range(1, 8):
+                for x in range(3, 8):
+                    q = math.hypot((x - 5) / 2.5, (y - 4) / 3.4)
+                    if q > 1: continue
+                    pip = (x, y) in ((5, 2), (6, 4), (4, 4), (5, 6))
+                    im.putpixel((x, T + Y + y), (*((122, 40, 24) if q > .78 else SEED[4] if pip else SEED[(2 if x < 5 else 1) + (b > .6)]), 255))
         for y in range(8):
             for x in range(8):
                 off = math.hypot(x - 3.5, y - 3.5)
                 im.putpixel((x, T + 16 + y), (*pick(GOLD, 4 - .5 * abs(off - 3) - (3 if off < 1.5 else 0) + .8 * b), 255))
                 im.putpixel((8 + x, T + 16 + y), (*pick(GOLD, 3 + (1.5 if off < 1 else 0) + b), 255))
-        for y in range(24, 32):     # Its two leaves.
-            for x in range(8):
-                im.putpixel((x, T + y), (*pick(LEAF, 3 + (x + y) % 2 - (x in (0, 7))), 255) if abs(y - 27.5) < 3.6 - abs(x - 3) * .8 else (0, 0, 0, 0))
+        leaf_on(im, T + 24, GREEN)
     im.save(OUT / 'life_fruit.png')
     (OUT / 'life_fruit.png.mcmeta').write_text(json.dumps({'animation': {'width': 16, 'height': 32, 'interpolate': True, 'frames': [{'index': i, 'time': 5 if i < 8 else 9} for i in range(len(beat))]}}) + '\n')
 
@@ -190,20 +236,27 @@ def fruit(name, glows):
     cut = lambda f, x, y, w, h: [sides[f][0] + x, sides[f][1] + y / 2, sides[f][0] + x + w, sides[f][1] + (y + h) / 2]
     # Life's is the brightest thing in the grove, or it would be lost against the bark.
     lit = {'light_emission': 15, 'shade': False} if glows else {}
-    body = [box((4, 4, 5), (12, 11, 11), '#all', {**{f: cut(f, 0, .5, 8, 7) if f in ('north', 'south') else cut(f, 1, .5, 6, 7) for f in SIDES}, 'up': cut('up', 0, 1, 8, 6), 'down': cut('down', 0, 1, 8, 6)}, **lit),
-            box((5, 4, 4), (11, 11, 12), '#all', {**{f: cut(f, 1, .5, 6, 7) if f in ('north', 'south') else cut(f, 0, .5, 8, 7) for f in SIDES}, 'up': cut('up', 1, 0, 6, 8), 'down': cut('down', 1, 0, 6, 8)}, **lit),
-            box((5, 3, 5), (11, 12, 11), '#all', {**{f: cut(f, 1, 0, 6, 8) for f in SIDES}, 'up': cut('up', 1, 1, 6, 6), 'down': cut('down', 1, 1, 6, 6)}, **lit)]
-    # The side with the cut in it stands a hair proud, so that it's whole.
-    face = box((5, 4.5, 3.9), (11, 10.5, 3.9), '#all', {'north': at(1, 1, 6, 6)}, ('north',), **lit)
-    neck = box((7, 12, 7), (9, 16, 9), '#cord', {f: [0, 0, 2, 4] for f in SIDES}, SIDES)
+    body = [box((4, 5, 5), (12, 10.5, 11), '#all', {**{f: cut(f, 0, .5, 8, 7) if f in ('north', 'south') else cut(f, 1, .5, 6, 7) for f in SIDES}, 'up': cut('up', 0, 1, 8, 6), 'down': cut('down', 0, 1, 8, 6)}, **lit),
+            box((5, 5, 4), (11, 10.5, 12), '#all', {**{f: cut(f, 1, .5, 6, 7) if f in ('north', 'south') else cut(f, 0, .5, 8, 7) for f in SIDES}, 'up': cut('up', 1, 0, 6, 8), 'down': cut('down', 1, 0, 6, 8)}, **lit),
+            box((5, 3.5, 5), (11, 11.5, 11), '#all', {**{f: cut(f, 1, 0, 6, 8) for f in SIDES}, 'up': cut('up', 1, 1, 6, 6), 'down': cut('down', 1, 1, 6, 6)}, **lit)]
+    # The sides with the cut in them stand a hair proud, so that it's whole.
+    face = [box((5, 4.5, z), (11, 11, z), '#all', {f: at(1, y, 6, 6.5)}, (f,), **lit) for f, z, y in (('north', 3.9, 1), ('south', 12.1, 9))]
+    neck = box((7, 13, 7), (9, 16, 9), '#cord', {f: [0, 0, 2, 3] for f in SIDES}, SIDES)
+    stem = box((6.6, 11.5, 6.6), (9.4, 13.4, 9.4), '#all', {f: at(0, 28, 3, 2) for f in ALL})
+    # They stand up out of it as they do in the picture of it, whichever side it's seen from.
+    leaf, back = at(0, 24, 8, 4), at(0, 24, 8, 4)[2:3] + at(0, 24, 8, 4)[1:2] + at(0, 24, 8, 4)[0:1] + at(0, 24, 8, 4)[3:4]
     more = []
-    if glows:
-        leaf = at(0, 24)
-        for x, turn in ((8, -22.5), (0, 22.5)):
-            more.append(box((x, 12.6, 4), (x + 8, 12.6, 12), '#all', {'up': leaf, 'down': leaf}, ('up', 'down'), rotation={'origin': [8, 12.6, 8], 'axis': 'z', 'angle': turn}))
-    else:               # What the flower left, underneath.
+    for turned in (0, 1):
+        for right in ((1, 0) if glows else (1,)):
+            a, b = ((8.6, 12, 8), (16.6, 16, 8)) if right else ((-0.6, 12, 8), (7.4, 16, 8))
+            one, other = (leaf, back) if right else (back, leaf)
+            faces, spin = {'south': one, 'north': other}, {'origin': [8, 12.4, 8], 'axis': 'z', 'angle': 10 if right else -10}
+            if turned:
+                a, b, faces, spin = (8, a[1], a[0]), (8, b[1], b[0]), {'west': one, 'east': other}, {'origin': [8, 12.4, 8], 'axis': 'x', 'angle': -10 if right else 10}
+            more.append(box(a, b, '#all', faces, tuple(faces), rotation=spin))
+    if not glows:       # What the flower left, underneath.
         more += [box((x, 2, z), (x + 1, 3, z + 1), '#all', {f: at(0, 16, 1, 1) for f in ALL}) for x, z in ((6, 6), (9, 6), (6, 9), (9, 9))]
-    return model(name, {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + name, 'all': TEX + name, 'cord': TEX + 'eden_stalk'}, 'elements': [*body, face, neck, *more]})
+    return model(name, {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + name, 'all': TEX + name, 'cord': TEX + 'eden_stalk'}, 'elements': [*body, *face, neck, stem, *more]})
 
 
 def state(blocks, variants):
@@ -213,11 +266,15 @@ def state(blocks, variants):
 
 barks = [bark(v) for v in range(4)]
 crowns = [crown(v) for v in range(3)]
+darks = [dark_bark(v) for v in range(4)]
+pales = [crown(v, PALE, 'eden_pale_crown') for v in range(3)]
 cord()
 dark_fruit()
 pale_fruit()
+state(('doubt_dark_bark', 'knowledge_dark_wood'), [{'model': m, 'weight': w} for m, w in zip(darks, (12, 12, 6, 1))])
 state(('doubt_bark', 'knowledge_wood', 'life_wood'), [{'model': m, 'weight': w} for m, w in zip(barks, (12, 12, 6, 1))])
-state(('doubt_crown', 'doubt_glow', 'knowledge_leaves', 'life_leaves'), [{'model': m} for m in crowns])
+state(('doubt_crown', 'knowledge_leaves'), [{'model': m} for m in crowns])
+state(('doubt_glow', 'life_leaves'), [{'model': m} for m in pales])
 state(('doubt_stalk', 'knowledge_stalk', 'life_stalk'), [{'model': stalk()}])
 state(('knowledge_fruit', 'doubt_dark_fruit'), [{'model': fruit('knowledge_fruit', False)}])
 state(('life_fruit', 'doubt_pale_fruit'), [{'model': fruit('life_fruit', True)}])

@@ -58,7 +58,8 @@ final class Unheard extends SavedData {
         if (!under(p)) return;
         event.setCanceled(true);
         p.sendSystemMessage(Component.literal(event.getRawText()));
-        if (darktorch.fight.FaceOfTheDeep.hears(p, event.getRawText()) || Faces.known(p) && p.getY() < Daat.DEEP_Y + 6) p.sendSystemMessage(echo(event.getRawText()));
+        darktorch.fight.FaceOfTheDeep.hears(p, event.getRawText());
+        if (Faces.known(p) && p.getY() < Daat.DEEP_Y + 6) p.sendSystemMessage(echo(event.getRawText()));
     }
 
     private static Component echo(String line) {

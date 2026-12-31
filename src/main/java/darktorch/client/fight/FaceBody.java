@@ -14,7 +14,7 @@ final class FaceBody {
     /** How far the lids are over it, from 0 to 1. */
     private static float cover(Lid lid, float t) {
         return switch (lid) {
-            case SHUT, RIPPLES, SHIVERS, HAIR, SEAM -> 1;
+            case SHUT, SEAM -> 1;
             case OPENS -> 1 - Mth.clamp(t / FaceOfTheDeep.OPENING, 0, 1);
             case OPEN, FROZEN -> 0;
             case LASHES -> 0.07f + 0.03f * Mth.sin(t * 2.1f);
@@ -35,7 +35,6 @@ final class FaceBody {
             case PATTERS, FLUTTERS -> 0.5f;
             case SQUEEZES -> 0.25f;
             case SHUTS, FROZEN -> 1;
-            case SHIVERS -> 0.3f * Mth.clamp((40 - t) / 10, 0, 1);
             default -> 0;
         };
     }
@@ -60,16 +59,12 @@ final class FaceBody {
                     r.box(SKIN, x - 0.5, top - 0.45, side > 0 ? a : -b, x + 0.5, top, side > 0 ? b : -a);
                 }
                 if (moves && over > 0.01f && over < 0.99f) r.box(RIM, x - 0.5, -0.42 + high * over, side * at - 0.05, x + 0.5, 0.05 + high * over, side * at + 0.05);
-                if (lid == Lid.SEAM || lid == Lid.HAIR) {
+                if (lid == Lid.SEAM) {
                     // Where it'll part, first a thread and then a finger wide.
-                    double w = lid == Lid.HAIR ? 0.05 * Mth.clamp((40 - t) / 10, 0, 1) : 0.03 + 0.14 * Mth.clamp(t / FaceOfTheDeep.SEAM, 0, 1);
+                    double w = 0.03 + 0.14 * Mth.clamp(t / FaceOfTheDeep.SEAM, 0, 1);
                     if (side > 0) r.bright(true).tint(0xFFB4B4B4).box(BALL, x - 0.5, high, -w, x + 0.5, high + 0.012, w).plain();
                 }
-                if (lid == Lid.RIPPLES && side > 0) for (int n = 0; n < 2; n++) {
-                    float out = t * 0.22f - n * 0.9f, z = Mth.sqrt(Math.max(0, out * out - x * x * 0.3f));
-                    if (out > 0 && z < edge) for (int o = -1; o <= 1; o += 2) r.box(SKIN, x - 0.5, 0, o * z - 0.18, x + 0.5, 0.16 * Mth.clamp((40 - t) / 20, 0, 1), o * z + 0.18);
-                }
-                if (!awake && lid != Lid.SHIVERS && lid != Lid.HAIR) continue;
+                if (!awake) continue;
                 for (int n = 0; n < 2; n++) {
                     float off = x - 0.25f + n * 0.5f, own = Mth.sin(off * 12.9f + side) * 7;
                     // Lying out over the skin, or stood on end.
@@ -247,7 +242,6 @@ final class FaceBody {
             case "column" -> water(r, s, (float) FaceOfTheDeep.column(s.age) - 1.8f, 0.5f, 3.2f);
             case "jet" -> water(r, s, (3 + s.seed % 3) * Mth.clamp(s.age / 15, 0, 1), 0.5f, 1.3f);
             case "pupil" -> {
-                boolean lit = s.state == 3;
                 if (s.state == 2) r.size(0.8f, 1, 0.8f);
                 if (s.state == 4) {
                     float to = 1 - 0.76f * Mth.clamp(s.since / 9, 0, 1) + 0.03f * Mth.sin(s.age * 2.7f);
@@ -259,8 +253,7 @@ final class FaceBody {
                 float blench = blench();
                 r.push().size(6, 1, 6).bright(blench > 0.2f).box(IRIS, -0.5, 0.01, -0.5, 0.5, 0.02, 0.5).plain().pop();
                 if (blench > 0.6f) for (int k = 0; k < 4; k++) r.push().turn(k * 22.5f).bright(true).box(LIGHT, -2, 0.02, -2, 2, 0.028 + k * 0.0015, 2).plain().pop();
-                if (lit) r.bright(true);
-                r.size(3 * breathes, 1, 3 * breathes).box(lit ? LIGHT : BLACK, -0.5, 0.02, -0.5, 0.5, 0.035, 0.5);
+                r.size(3 * breathes, 1, 3 * breathes).box(BLACK, -0.5, 0.02, -0.5, 0.5, 0.035, 0.5);
                 r.plain();
             }
             case "lips" -> lips(r, s);

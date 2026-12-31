@@ -2,13 +2,13 @@
  "variants": {
   "": [
    {
-    "model": "darktorch:block/abyss/eden_crown"
+    "model": "darktorch:block/abyss/eden_pale_crown"
    },
    {
-    "model": "darktorch:block/abyss/eden_crown_1"
+    "model": "darktorch:block/abyss/eden_pale_crown_1"
    },
    {
-    "model": "darktorch:block/abyss/eden_crown_2"
+    "model": "darktorch:block/abyss/eden_pale_crown_2"
    }
   ]
  }

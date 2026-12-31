@@ -1,86 +1,204 @@
-"""Retouch the original stone children using their existing stone ramp."""
-from io import BytesIO
+"""Repaint both marble children. UV nets follow the boxes in the Java layers."""
 from pathlib import Path
-from subprocess import check_output
 
-from PIL import Image
+from PIL import Image, ImageColor
 
-ROOT = Path(__file__).resolve().parents[1]
-BASE = "abe9bfda74f6bbd05e0f25be249bfb809cf9f3c7"
-ATLAS = Path("src/main/resources/assets/darktorch/textures/entity/binah")
-STONE = [(79, 75, 68), (111, 106, 96), (145, 139, 126), (178, 171, 155),
-         (206, 199, 182), (228, 222, 206), (244, 240, 228)]
+OUT = Path(__file__).resolve().parents[1] / "src/main/resources/assets/darktorch/textures/entity/binah"
+STONE = [ImageColor.getrgb("#" + c) for c in ("494e49", "a7a5a3", "d9d5ce", "f6f2ea")]
+MOSS = (126, 130, 101)
+MOUTH = (71, 66, 63)
+
+# Each entry gives the net's upper left corner, then width, height and depth.
+NETS = {
+    "son": {
+        "stone": (0, 0, 10, 2, 5),
+        "step": (30, 0, 5, 2, 6),
+        "chiton": (52, 0, 6, 7, 4),
+        "girdle": (72, 0, 6, 1, 4),
+        "neck": (92, 0, 3, 3, 3),
+        "skirt": (104, 0, 7, 3, 5),
+        "train": (0, 11, 7, 5, 3),
+        "fold-1": (20, 11, 2, 5, 4),
+        "pleat-1": (32, 11, 3, 4, 2),
+        "fold1": (42, 11, 2, 5, 4),
+        "pleat1": (54, 11, 3, 4, 2),
+        "face": (64, 11, 7, 7, 7),
+        "chin": (92, 11, 3, 2, 4),
+        "nose": (110, 11, 1, 1, 1),
+        "eye-1": (0, 100, 4, 3, 2),
+        "lid-1": (0, 25, 3, 1, 1),
+        "cheek-1": (8, 25, 2, 2, 2),
+        "ear-1": (16, 25, 1, 2, 1),
+        "eye1": (12, 100, 4, 3, 2),
+        "lid1": (28, 25, 3, 1, 1),
+        "cheek1": (36, 25, 2, 2, 2),
+        "ear1": (44, 25, 1, 2, 1),
+        "cap": (48, 25, 7, 2, 7),
+        "crown": (76, 25, 6, 2, 6),
+        "nape": (100, 25, 7, 4, 3),
+        "temple-1": (0, 34, 2, 3, 5),
+        "wave-1": (14, 34, 4, 2, 2),
+        "lock-1": (26, 34, 2, 3, 3),
+        "temple1": (36, 34, 2, 3, 5),
+        "wave1": (50, 34, 4, 2, 2),
+        "lock1": (62, 34, 2, 3, 3),
+        "curl": (72, 34, 2, 2, 2),
+        "knot": (80, 34, 3, 3, 2),
+        "sleeve-1": (90, 34, 3, 3, 3),
+        "arm-1": (102, 34, 2, 5, 2),
+        "wrist-1": (110, 34, 2, 4, 2),
+        "hand-1": (118, 34, 2, 3, 2),
+        "thumb-1": (0, 42, 1, 2, 1),
+        "thigh-1": (4, 42, 3, 6, 3),
+        "ankle-1": (16, 42, 2, 5, 2),
+        "calf-1": (24, 42, 3, 4, 3),
+        "foot-1": (36, 42, 2, 1, 4),
+        "arch-1": (48, 42, 2, 1, 3),
+        "sleeve1": (58, 42, 3, 3, 3),
+        "arm1": (70, 42, 2, 5, 2),
+        "wrist1": (78, 42, 2, 4, 2),
+        "hand1": (86, 42, 2, 3, 2),
+        "thumb1": (94, 42, 1, 1, 1),
+        "thigh1": (98, 42, 3, 6, 3),
+        "ankle1": (110, 42, 2, 5, 2),
+        "calf1": (0, 51, 3, 4, 3),
+        "foot1": (12, 51, 2, 1, 4),
+        "arch1": (24, 51, 2, 1, 3),
+        "split": (34, 51, 6, 7, 4),
+        "splitHead": (54, 51, 7, 7, 7),
+        "light": (82, 51, 1, 22, 1),
+        "flight": (86, 51, 3, 6, 1),
+        "barb": (94, 51, 1, 6, 3),
+    },
+    "daughter": {
+        "stone": (0, 0, 10, 2, 5),
+        "step": (30, 0, 5, 2, 6),
+        "chiton": (52, 0, 6, 7, 4),
+        "girdle": (72, 0, 6, 1, 4),
+        "neck": (92, 0, 3, 3, 3),
+        "skirt": (104, 0, 7, 3, 5),
+        "train": (0, 11, 8, 9, 3),
+        "fold-1": (22, 11, 2, 9, 4),
+        "pleat-1": (34, 11, 3, 4, 2),
+        "fold1": (44, 11, 2, 9, 4),
+        "pleat1": (56, 11, 3, 4, 2),
+        "face": (66, 11, 7, 7, 7),
+        "chin": (94, 11, 3, 2, 4),
+        "nose": (112, 11, 1, 1, 1),
+        "eye-1": (0, 100, 4, 3, 2),
+        "lid-1": (0, 25, 3, 1, 1),
+        "cheek-1": (8, 25, 2, 2, 2),
+        "ear-1": (16, 25, 1, 2, 1),
+        "eye1": (12, 100, 4, 3, 2),
+        "lid1": (28, 25, 3, 1, 1),
+        "cheek1": (36, 25, 2, 2, 2),
+        "ear1": (44, 25, 1, 2, 1),
+        "cap": (48, 25, 7, 2, 7),
+        "crown": (76, 25, 6, 2, 6),
+        "nape": (100, 25, 7, 4, 3),
+        "temple-1": (0, 34, 2, 3, 5),
+        "wave-1": (14, 34, 4, 2, 2),
+        "lock-1": (26, 34, 2, 7, 3),
+        "temple1": (36, 34, 2, 3, 5),
+        "wave1": (50, 34, 4, 2, 2),
+        "lock1": (62, 34, 2, 9, 3),
+        "tresses": (72, 34, 5, 9, 3),
+        "strand": (88, 34, 2, 8, 2),
+        "sleeve-1": (96, 34, 3, 3, 3),
+        "arm-1": (108, 34, 2, 5, 2),
+        "wrist-1": (116, 34, 2, 4, 2),
+        "hand-1": (0, 46, 2, 3, 2),
+        "thumb-1": (8, 46, 1, 2, 1),
+        "thigh-1": (12, 46, 3, 6, 3),
+        "drape-1": (24, 46, 4, 8, 5),
+        "ankle-1": (42, 46, 2, 5, 2),
+        "calf-1": (50, 46, 3, 4, 3),
+        "foot-1": (62, 46, 2, 1, 4),
+        "arch-1": (74, 46, 2, 1, 3),
+        "sleeve1": (84, 46, 3, 3, 3),
+        "arm1": (96, 46, 2, 5, 2),
+        "wrist1": (104, 46, 2, 4, 2),
+        "hand1": (112, 46, 2, 3, 2),
+        "thumb1": (120, 46, 1, 1, 1),
+        "thigh1": (0, 59, 3, 6, 3),
+        "drape1": (12, 59, 4, 8, 5),
+        "ankle1": (30, 59, 2, 5, 2),
+        "calf1": (38, 59, 3, 4, 3),
+        "foot1": (50, 59, 2, 1, 4),
+        "arch1": (62, 59, 2, 1, 3),
+        "split": (72, 59, 6, 7, 4),
+        "splitHead": (92, 59, 7, 7, 7),
+        "light": (120, 59, 1, 22, 1),
+        "flight": (0, 82, 3, 6, 1),
+        "barb": (8, 82, 1, 6, 3),
+    },
+}
 
 
-def draw(child):
-    path = ATLAS / f"stone_{child}.png"
-    data = check_output(["git", "show", f"{BASE}:{path.as_posix()}"], cwd=ROOT)
-    im = Image.open(BytesIO(data))
-    pixels = im.load()
-    son = child == "son"
+def marble(kind, side, x, y, w):
+    _, shade, body, light = STONE
+    if kind in ("stone", "step"):
+        if side == "top":
+            return MOSS if (x, y) in {(0, 2), (0, 3), (1, 3)} else body
+        return MOSS if y == 1 and x in (0, 1, w - 1) else shade
+    if side == "bottom":
+        return shade
+    if side == "top":
+        return light
+    if side == "front":
+        if kind == "lid":
+            return light
+        if kind == "face":
+            if y == 0 or (y == 4 and x in (1, 2, 4, 5)) or (y in (5, 6) and x in (1, 5)):
+                return shade
+        if kind == "chin" and x == 1 and y == 1:
+            return MOUTH
+        if kind == "eye":
+            # A pale ball with no pupil, cut deep all round, so it's still an open eye from eight blocks off.
+            if y == 0 or x in (0, 3) and y == 1:
+                return STONE[0]
+            return shade if x in (0, 3) else light
+        if kind == "nose":
+            return light
+    if kind in ("nape", "neck", "skirt", "girdle"):
+        return shade
+    if kind in ("pleat", "fold", "wave", "sleeve") and side == "front":
+        return light
+    if kind in ("train", "chiton", "drape") and side in ("left", "right"):
+        return shade
+    return body
 
-    def paint(x, y, *rows):
-        # Digits run from 0 (deep shadow) to 5 (highlight).
-        for j, row in enumerate(rows, y):
-            for i, tone in enumerate(row, x):
-                old = STONE.index(pixels[i, j][:3])
-                new = max(old - 2, min(old + 2, int(tone) + 1))
-                pixels[i, j] = (*STONE[new], 255)
 
-    # Keep the two grooves the same distance from the centre as the
-    # garment flares. Each strip wraps side, front, side, back.
-    def folds(x, y, depth, front, height, hem=False):
-        groove = depth // 2 if son else depth // 2 - 2
-        side = "3" * groove + "1" + "3" * (depth - groove - 1)
-        rows = []
-        for i in range(height):
-            shade = not son and (depth > 4 or i >= 3)
-            edge = side.replace("3", "2") if shade else side
-            row = edge + front + edge[::-1] + front
-            rows.append(row)
-        if hem:
-            rows[-1] = row.translate(str.maketrans("31", "21"))
-        paint(x, y, *rows)
-
-    folds(44 if son else 64, 4, 4, "313313", 8)
-    if son:
-        folds(0, 52, 5, "3133313", 4, True)
-        # Stagger the tips along the fringe, temples and nape.
-        paint(24, 42, "2222222" "2333332" "2222222" "2222222",
-                      "2223222" "2332332" "2223222" "2222222",
-                      "1212211" "1312312" "1122121" "1212212")
-        paint(29, 59, "2222222", "2212212", "1212112")
-        arms, shins, feet = (24, 48), [(40, 49), (0, 58)], (36, 46)
-        thighs = [(52, 26), (52, 38)]
-        y = 49
-    else:
-        folds(68, 29, 6, "33133133", 5)
-        folds(84, 8, 8, "3331331333", 4, True)
-        # Three long locks with a single step into shade at their tips.
-        paint(14, 3, *(["344"] * 4 + ["122"] * 6))
-        paint(17, 3, *(["4413414"] * 4 + ["3313313"] * 4 + ["2212202"] * 2))
-        paint(0, 42, "3433334" "3433334" "4333343" "3313313",
-                     "2322223" "2322223" "3222232" "3313313")
-        for x in (96, 106):
-            paint(x, 27, *(["4322343222"] * 3 + ["2211222111"] * 4))
-        arms, shins, feet = (40, 64), [(56, 37), (80, 37)], (96, 106)
-        thighs = [(28, 38), (116, 26)]
-        y = 37
-
-    # Round off the light on the plinth and keep a little grain on top.
-    base = 4 if son else 24
-    paint(base, 10, "2" * 40, "1" * 40)
-    for x in arms:
-        paint(x, y, *(["3" * 16] * 4 + ["2" * 16]))
-    for limbs, width in ((thighs, 12), (shins, 8)):
-        for x, top in limbs:
-            paint(x, top, *(["3" * width] * 3 + ["2" * width] * 2))
-    for x in feet:
-        paint(x, 59 if son else 38, "2221122222")
-
-    im.save(ROOT / path)
+def draw(name):
+    skin = Image.new("RGBA", (128, 128))
+    glow = Image.new("RGBA", skin.size)
+    for label, (u, v, w, h, d) in NETS[name].items():
+        kind = label.rstrip("-1")
+        faces = (("top", d, 0, w, d), ("bottom", d + w, 0, w, d),
+                 ("right", 0, d, d, h), ("front", d, d, w, h),
+                 ("left", d + w, d, d, h), ("back", 2*d + w, d, w, h))
+        for side, dx, dy, width, height in faces:
+            for y in range(height):
+                for x in range(width):
+                    at = u + dx + x, v + dy + y
+                    if kind.startswith("split"):
+                        if side in ("top", "bottom"):
+                            continue
+                        # A fork under the temple and another across the breast.
+                        line = (1, 2, 2, 3, 2, 2, 1) if side != "front" else (1, 1, 2, 1, 1, 2, 2)
+                        if x == line[y] or (y in (3, 4) and x == y):
+                            skin.putpixel(at, STONE[0])
+                        continue
+                    if kind in ("light", "flight", "barb"):
+                        color = (255, 249, 209) if kind == "light" else (255, 204, 112)
+                        glow.putpixel(at, color)
+                        skin.putpixel(at, color)
+                        continue
+                    skin.putpixel(at, marble(kind, side, x, y, width))
+    skin.save(OUT / f"stone_{name}.png")
+    glow.save(OUT / f"stone_{name}_glow.png")
 
 
 if __name__ == "__main__":
-    draw("son")
-    draw("daughter")
+    for child in NETS:
+        draw(child)

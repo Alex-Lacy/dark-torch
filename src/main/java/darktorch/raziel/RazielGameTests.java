@@ -708,6 +708,11 @@ final class RazielGameTests {
         return p;
     }
 
+    /** Whoever a test brought in goes with it: left standing there, they'd be a fighter to whatever boss is tested on the spot next. */
+    private static void leaves(ServerPlayer p) {
+        p.level().getServer().getPlayerList().remove(p);
+    }
+
     /** From a machine that answers for itself, to him in his seat, and back. */
     private static void seats(GameTestHelper h) {
         Direction f = Direction.WEST;
@@ -753,7 +758,7 @@ final class RazielGameTests {
             BlockState book = h.getLevel().getBlockState(socket);
             check(h, standing(h, f) == 17 && RazielBlock.seated(book) && book.getValue(RazielBlock.FACING) == f && h.getLevel().getBlockState(part(h, InterfacePartBlock.DESK, f)).getValue(InterfacePartBlock.SEATED), "a Book already there should be seated, was " + book);
             check(h, h.getLevel().getBlockEntity(socket) instanceof RazielBlockEntity r && r.speaksAs(Mode.SEATED) && !r.speaksAs(Mode.ALONE), "and answer from the machine");
-        }).thenSucceed();
+        }).thenExecute(() -> leaves(p)).thenSucceed();
     }
 
     /** Where someone may not build or break, they can neither seat the Book nor lift it out. */
@@ -788,7 +793,7 @@ final class RazielGameTests {
                 p.setShiftKeyDown(false);
             }
             check(h, RazielBlock.seated(h.getLevel().getBlockState(socket)) && p.getMainHandItem().isEmpty(), "refused, the Book should stay in its place");
-        }).thenSucceed();
+        }).thenExecute(() -> leaves(p)).thenSucceed();
     }
 
     /** By itself the Book opens for nobody. Seated in the machine, he says who he is to each player once. */

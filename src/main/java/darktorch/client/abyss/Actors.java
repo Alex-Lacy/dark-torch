@@ -54,7 +54,8 @@ public final class Actors {
         /** How fast the walk goes by, how far the legs are let swing, how large it's drawn, its shadow, and how much its head follows its eyes. */
         float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize, carryHigh = 0.12f, carryOut = 0.42f;
         String head = "head";
-        @Nullable AnimationDefinition rise;
+        @Nullable AnimationDefinition rise, run;
+        float runs;
         boolean falls;
         @Nullable Predicate<T> glows;
         @Nullable Tweak<T> tweak;
@@ -84,6 +85,16 @@ public final class Actors {
         /** Netzach's dead get up. This is how. */
         Part<T> rises(AnimationDefinition rise) {
             this.rise = rise;
+            return this;
+        }
+
+        /**
+         * A quicker gait for when it hurries, and how fast that goes by. Its feet are then taken to stand where they're put: they keep to the
+         * ground however slowly it goes, so its pace has to be right. A pace is the seconds its gait lasts, times 5, over the blocks that takes it.
+         */
+        Part<T> runs(AnimationDefinition run, float pace) {
+            this.run = run;
+            runs = pace;
             return this;
         }
 
@@ -173,7 +184,7 @@ public final class Actors {
 
     private static final class Body extends EntityModel<State> {
         private final KeyframeAnimation idle, walk, death;
-        private final @Nullable KeyframeAnimation rise;
+        private final @Nullable KeyframeAnimation rise, run;
         private final KeyframeAnimation[] acts;
         private final Part<?> part;
         private final @Nullable ModelPart head;
@@ -185,6 +196,7 @@ public final class Actors {
             walk = p.walk.bake(root);
             death = p.death.bake(root);
             rise = p.rise == null ? null : p.rise.bake(root);
+            run = p.run == null ? null : p.run.bake(root);
             acts = new KeyframeAnimation[p.acts.length];
             for (int i = 0; i < acts.length; i++) acts[i] = p.acts[i].bake(root);
             head = root.getAllParts().stream().filter(x -> x.hasChild(p.head)).findFirst().map(x -> x.getChild(p.head)).orElse(null);
@@ -214,8 +226,10 @@ public final class Actors {
                 still = 1 - in;
             }
             if (still > 0) {
-                float walks = still * Math.min(1, s.walkAnimationSpeed * 3);
-                if (walks > 0) walk.applyWalk(s.walkAnimationPos, walks, part.pace, 1);
+                float walks = still * Math.min(1, s.walkAnimationSpeed * (run == null ? 3 : 10));
+                float runs = run == null ? 0 : (float) Mth.smoothstep(Math.clamp((s.walkAnimationSpeed - 0.55f) / 0.2f, 0, 1));
+                if (walks > 0 && runs < 1) walk.applyWalk(s.walkAnimationPos, walks * (1 - runs), part.pace, 1);
+                if (walks > 0 && runs > 0) run.applyWalk(s.walkAnimationPos, walks * runs, part.runs, 1);
                 long round = Math.max(1, (long) (part.idle.lengthInSeconds() * 1000));
                 if (still > walks) idle.apply((long) (s.ageInTicks * 50) % round, still - walks);
             }
