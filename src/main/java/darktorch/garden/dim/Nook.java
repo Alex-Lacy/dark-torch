@@ -5,10 +5,9 @@ import darktorch.block.DarkSource;
 import darktorch.block.SingularityBlock;
 import darktorch.darkness.DarknessField;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -93,8 +92,8 @@ public final class Nook {
     private Shape shape = new Shape(Direction.SOUTH, List.of());
     final List<Outline> outlines = new ArrayList<>();
     int outlined;
-    /** The lures already judged, so that each is answered once, when it is placed. */
-    final Set<BlockPos> judged = new HashSet<>();
+    /** The lures already judged and what each drew, so that each is answered once, when it is placed. */
+    final Map<BlockPos, Kind> judged = new HashMap<>();
 
     // Worked out at each check, not saved.
     Map<BlockPos, Kind> lures = Map.of();
@@ -256,7 +255,9 @@ public final class Nook {
         t.putLong("number", number);
         t.putInt("front", front().get2DDataValue());
         t.putLongArray("cells", cells().stream().mapToLong(BlockPos::asLong).toArray());
-        t.putLongArray("judged", judged.stream().mapToLong(BlockPos::asLong).toArray());
+        CompoundTag known = new CompoundTag();
+        judged.forEach((at, kind) -> known.putString(Long.toString(at.asLong()), kind.name()));
+        t.put("judged", known);
         t.putInt("outlined", outlined);
         ListTag list = new ListTag();
         for (Outline o : outlines) {
@@ -279,7 +280,10 @@ public final class Nook {
         List<BlockPos> cells = new ArrayList<>();
         for (long c : t.getLongArray("cells").orElse(new long[0])) cells.add(BlockPos.of(c));
         n.shape = new Shape(Direction.from2DDataValue(t.getIntOr("front", 0)), List.copyOf(cells));
-        for (long c : t.getLongArray("judged").orElse(new long[0])) n.judged.add(BlockPos.of(c));
+        CompoundTag known = t.getCompoundOrEmpty("judged");
+        for (String at : known.keySet()) {
+            for (Kind k : Kind.values()) if (k.name().equals(known.getStringOr(at, ""))) n.judged.put(BlockPos.of(Long.parseLong(at)), k);
+        }
         n.outlined = t.getIntOr("outlined", 0);
         ListTag list = t.getListOrEmpty("outlines");
         for (int i = 0; i < list.size(); i++) {

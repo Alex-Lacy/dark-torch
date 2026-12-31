@@ -29,6 +29,8 @@ public final class Show {
     static void lit(ServerLevel level, Roost roost, BlockPos torch) {
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.level != level.dimension() || !n.live() || n.held) continue;
+            var near = level.getNearestPlayer(torch.getX(), torch.getY(), torch.getZ(), Nooks.SEEN_FROM, false);
+            if (near == null || !Nooks.mayFlare(level, near.getUUID())) continue;
             for (BlockPos c : n.cells()) {
                 BlockPos pane = n.pane(c), d = torch.subtract(pane);
                 int out = d.getX() * n.front().getStepX() + d.getZ() * n.front().getStepZ();

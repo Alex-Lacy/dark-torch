@@ -187,8 +187,14 @@ public final class Arrivals {
             if (o.filling == 0) leave(level, roost, n, o);
         }
         List<BlockPos> fresh = new ArrayList<>();
-        for (BlockPos p : n.lures.keySet()) if (!n.judged.contains(p)) fresh.add(p);
-        if (n.judged.retainAll(n.lures.keySet()) | n.judged.addAll(n.lures.keySet())) roost.setDirty();
+        n.lures.forEach((p, k) -> {
+            if (n.judged.get(p) != k) fresh.add(p);
+        });
+        if (!n.judged.equals(n.lures)) {
+            n.judged.clear();
+            n.judged.putAll(n.lures);
+            roost.setDirty();
+        }
         if (!n.live) return;
         int wait = 0;
         boolean shuffled = false;
@@ -321,17 +327,14 @@ public final class Arrivals {
 
     /** No room: everyone shuffles up, and the one nearest the end pats the wall there. */
     private static void full(ServerLevel level, Roost roost, Nook n, Household h) {
-        Resident last = null;
-        for (Resident r : h.each()) {
-            if (r.nook != n || r.body() == null || r.at == null) continue;
-            r.body.act(Dim.SHUFFLE, 0);
-            if (last == null || n.cells().indexOf(r.at) > n.cells().indexOf(last.at)) last = r;
-        }
-        if (last == null) return;
-        Resident end = last;
+        for (Resident r : h.each()) if (r.nook == n && r.body() != null) r.body.act(Dim.SHUFFLE, 0);
         n.quietUntil = level.getGameTime() + 50;
         Nooks.later(level, 16, () -> {
-            if (end.body() == null || end.nook != n) return;
+            // Chosen now, since the lamp itself may have taken somebody's cell.
+            Resident end = null;
+            for (Resident r : h.each())
+                if (r.nook == n && r.body() != null && (end == null || n.cells().indexOf(r.at) > n.cells().indexOf(end.at))) end = r;
+            if (end == null) return;
             end.body.lookAt(n.cells().getLast().relative(n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH));
             end.body.act(Dim.PAT_WALL, 0);
         });

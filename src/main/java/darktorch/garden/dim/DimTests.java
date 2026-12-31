@@ -78,6 +78,10 @@ final class DimTests {
         add(event, "outlines_wait_side_by_side", 600, DimTests::outlines);
         add(event, "things_go_in_and_out_through_the_glass", 500, DimTests::hands);
         add(event, "a_torch_starts_the_show", 700, DimTests::show);
+        add(event, "every_family_has_its_kind", 40, DimTests::families);
+        add(event, "a_pair_draws_the_twin", 500, DimTests::pair);
+        add(event, "no_lure_is_met_with_silence", 500, DimTests::answers);
+        add(event, "dusk_glass_is_made_and_drops_itself", 40, DimTests::made);
         add(event, "a_broken_nook_loses_nobody", 700, DimTests::broken);
     }
 
@@ -126,6 +130,7 @@ final class DimTests {
         final BlockPos west;
         final int length;
         final ServerPlayer p;
+        boolean cleaned;
 
         Room(GameTestHelper helper, int length) {
             this.helper = helper;
@@ -192,6 +197,7 @@ final class DimTests {
         void after(int ticks, Runnable what) { helper.runAfterDelay(ticks, what); }
 
         void clean() {
+            cleaned = true;
             Nooks.empty(level, roost(), p.getUUID());
             for (Nook at : roost().nooksOf(p.getUUID())) roost().drop(at);
             for (int i = 0; i < length; i++) level.setBlock(pane(i), Blocks.AIR.defaultBlockState(), 2);
@@ -398,15 +404,17 @@ final class DimTests {
     /** Runs something every tick once a game is on, until it says it is over. */
     private static void play(Room r, BiConsumer<Tag, Integer> tick, Consumer<Tag> over) {
         r.check(Tag.start(r.level, r.nook(), r.p), "Tag should start");
-        Tag round = r.nook().round;
-        boolean[] ended = {false};
-        int[] t = {0};
-        r.helper.onEachTick(() -> {
-            if (ended[0]) return;
+        step(r, r.nook().round, 0, tick, over);
+    }
+
+    private static void step(Room r, Tag round, int t, BiConsumer<Tag, Integer> tick, Consumer<Tag> over) {
+        r.after(1, () -> {
             if (r.nook().round != round) {
-                ended[0] = true;
                 over.accept(round);
-            } else tick.accept(round, t[0]++);
+                return;
+            }
+            tick.accept(round, t);
+            step(r, round, t + 1, tick, over);
         });
     }
 
@@ -650,5 +658,78 @@ final class DimTests {
                 });
             });
         });
+    }
+
+    /** Section 5.1: every dark light but the fires, waters and singularities draws a kind, all fifteen are drawn, and the abyssal twins draw the same ones. */
+    private static void families(GameTestHelper helper) {
+        java.util.Map<String, Kind> dark = new java.util.HashMap<>(), abyssal = new java.util.HashMap<>();
+        for (var held : ModBlocks.BLOCKS.getEntries()) {
+            BlockState s = held.get().defaultBlockState();
+            if (!Nook.isCellThing(s)) continue;
+            if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
+                BlockState out = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false);
+                if (Arrivals.lure(out) != null) throw helper.assertionException(Component.literal(held.getId() + " draws somebody while it is out"));
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true);
+            }
+            String id = held.getId().getPath();
+            if (Arrivals.lure(s) == null) throw helper.assertionException(Component.literal(id + " draws nobody"));
+            if (id.startsWith("abyssal_")) abyssal.put(id.substring(8), Arrivals.lure(s));
+            else dark.put(id.substring(5), Arrivals.lure(s));
+        }
+        if (new java.util.HashSet<>(dark.values()).size() != 15) throw helper.assertionException(Component.literal("the dark lights should draw fifteen kinds: " + dark));
+        if (!dark.equals(abyssal)) throw helper.assertionException(Component.literal("the abyssal twins should draw the same: " + dark + " / " + abyssal));
+        helper.succeed();
+    }
+
+    /** Section 5.2: a dark torch and a dark soul torch near each other draw the Twin as well; soul sand under the soul torch brings the Fork. */
+    private static void pair(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.level.setBlock(r.cell(3).below(), Blocks.SOUL_SAND.defaultBlockState(), 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.set(3, ModBlocks.DARK_SOUL_TORCH.get());
+        r.after(SETTLED + 60, () -> {
+            r.check(r.dim(Kind.STUB) != null && r.dim(Kind.FORK) != null, "soul sand under a dark soul torch should bring the Fork");
+            r.check(r.dim(Kind.TWIN) != null && r.home().size() == 3, "the two lamps together should bring the Twin");
+            java.util.Set<BlockPos> seats = new java.util.HashSet<>();
+            for (Resident d : r.home().all()) seats.add(d.at());
+            r.check(seats.size() == 3, "each should have a cell to itself");
+            r.done();
+        });
+    }
+
+    /** Section 5, rule 6: a second lamp gets a pleased puff, and a lamp with no room for its Dim gets a shuffle and a pat on the end wall. */
+    private static void answers(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            r.set(2, ModBlocks.DARK_TORCH.get());
+            r.after(15, () -> {
+                r.check(r.dim(Kind.STUB).body().act() == Dim.PUFF, "a second dark torch should get a puff");
+                r.set(2, ModBlocks.DARK_GLOWSTONE.get());
+                r.after(SETTLED, () -> {
+                    r.check(r.home().size() == 2, "there should be room for the Crown");
+                    r.set(3, ModBlocks.DARK_JACK_O_LANTERN.get());
+                    r.after(16, () -> {
+                        r.check(r.dim(Kind.STUB).body().act() == Dim.SHUFFLE, "a lamp with no room should make everyone shuffle up");
+                        r.after(20, () -> {
+                            r.check(r.dim(Kind.STUB).body().act() == Dim.PAT_WALL, "and the last one pat the end wall");
+                            r.check(r.home().size() == 2, "nobody should be lost, and the Grin has no cell");
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 3: the recipe is there, and a broken pane gives itself. */
+    private static void made(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var key = net.minecraft.resources.ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("garden_dim_dusk_glass"));
+        if (level.getServer().getRecipeManager().byKey(key).isEmpty()) throw helper.assertionException(Component.literal("Dusk Glass has no recipe"));
+        if (level.getServer().getAdvancements().get(DarkTorchMod.id("recipes/garden_dim_dusk_glass")) == null) throw helper.assertionException(Component.literal("nothing shows the recipe"));
+        List<ItemStack> drops = Block.getDrops(DimGarden.DUSK_GLASS.get().defaultBlockState(), level, helper.absolutePos(BlockPos.ZERO), null);
+        if (drops.size() != 1 || !drops.getFirst().is(DimGarden.DUSK_GLASS_ITEM.get())) throw helper.assertionException(Component.literal("Dusk Glass dropped " + drops));
+        helper.succeed();
     }
 }

@@ -203,7 +203,7 @@ public final class Nooks {
                 else wavesOff(level, o.body());
             }
             younger.outlines.clear();
-            older.judged.addAll(younger.judged);
+            older.judged.putAll(younger.judged);
             roost.drop(younger);
             older.shape(s);
             roost.reindex();
@@ -490,6 +490,7 @@ public final class Nooks {
         for (Nook.Outline o : n.outlines) show(level, n, o);
         if (!n.live || n.held) return;
         Arrivals.wait(level, roost, n, near);
+        if (n.touched == 0) n.touched = now;
         Tag.invite(level, n, h, near);
         if (quiet) return;
         for (Resident r : here) {
@@ -539,6 +540,24 @@ public final class Nooks {
     /** Lets one more greeting count, as after each finished round of Tag. */
     public static void allowGreeting(Household h) {
         h.greeting = true;
+    }
+
+    /**
+     * Section 11: no rap, no game and no show's flares for a player until they have seen the page's sound and flash
+     * sliders. The page isn't built yet, so this lets everyone through until it is.
+     */
+    static final boolean PAGE_FIRST = false;
+
+    /** Whether flares may play for a player. */
+    static boolean mayFlare(ServerLevel level, UUID player) {
+        return !PAGE_FIRST || Roost.of(level.getServer()).household(player).pageSeen;
+    }
+
+    /** The page calls this once a player has seen the sliders. */
+    public static void sawPage(ServerLevel level, UUID player) {
+        Roost roost = Roost.of(level.getServer());
+        roost.household(player).pageSeen = true;
+        roost.setDirty();
     }
 
     // ---- For staging ----

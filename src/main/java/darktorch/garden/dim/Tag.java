@@ -92,7 +92,7 @@ public final class Tag {
     public static boolean start(ServerLevel level, Nook n, ServerPlayer p) {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Resident dim = h.yours();
-        if (n.held || !n.live() || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
+        if (n.held || !n.live() || !Nooks.mayFlare(level, p.getUUID()) || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
         List<BlockPos> field = field(h, n, dim);
         if (field.size() < LEAST_FIELD) return false;
         n.invited = 0;
@@ -165,10 +165,14 @@ public final class Tag {
         }
         if (n.invited != 0 || now - n.touched < IDLE_TICKS || now < n.askAgain || now < n.quietUntil) return;
         if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(h, n, dim).size() < LEAST_FIELD) return;
-        n.invited = now + INVITE_TICKS;
         n.askAgain = now + ASK_AGAIN;
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
+        if (!Nooks.mayFlare(level, near.getUUID())) {
+            dim.body.act(Dim.SHOW_PAGE, 0);
+            return;
+        }
+        n.invited = now + INVITE_TICKS;
         dim.body.act(Dim.RAP, 0);
         Hands.fx(level, DimNet.Fx.FAINT_PRINT, n.shape(), dim.at, null, dim.belly, 0);
     }
