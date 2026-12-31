@@ -1,0 +1,377 @@
+package darktorch.garden.goat;
+
+import com.mojang.serialization.MapCodec;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
+import darktorch.relic.Captives;
+import darktorch.relic.Relics;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** That there's one of each goat, whatever becomes of its body. Registered only on a dedicated server: a client that's sent tests can't open its world. */
+final class GoatTests {
+    private GoatTests() {}
+
+    private static final DeferredRegister<MapCodec<? extends GameTestInstance>> KINDS = DeferredRegister.create(Registries.TEST_INSTANCE_TYPE, DarkTorchMod.MODID);
+    private static final BlockPos POST = new BlockPos(1, 1, 1);
+    /** Farther than any goat is seen from. */
+    private static final double FAR = 200;
+
+    static void register(IEventBus modBus) {
+        KINDS.register("garden_goat_test", () -> Instance.CODEC);
+        KINDS.register(modBus);
+        modBus.addListener((RegisterGameTestsEvent e) -> {
+            if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+            add(e, "record_survives_saving", 40, GoatTests::codec);
+            add(e, "altar_refuses_a_kid", 40, GoatTests::altar);
+            add(e, "nothing_hurts_or_saves_a_kid", 40, GoatTests::unhurt);
+            add(e, "home_has_one_body", 100, GoatTests::home);
+            add(e, "a_body_nobody_knows_goes", 60, GoatTests::stray);
+            add(e, "sent_then_called", 60, GoatTests::sent);
+            add(e, "restart_leaves_one_body", 100, GoatTests::restart);
+            add(e, "two_to_a_camp_and_only_on_their_floor", 60, GoatTests::camp);
+            add(e, "nobody_comes_in_keter", 60, GoatTests::keter);
+            add(e, "owner_is_met_once_a_dive", 700, GoatTests::met);
+        });
+    }
+
+    private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+        // An environment to each, so that they run one after another: they share one fold.
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_goat_" + name));
+        event.registerTest(DarkTorchMod.id("garden_goat_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+    }
+
+    private static final class Instance extends GameTestInstance {
+        static final MapCodec<Instance> CODEC = MapCodec.unit(() -> {
+            throw new UnsupportedOperationException("The goats' game tests are registered in code");
+        });
+        private final String name;
+        private final Consumer<GameTestHelper> body;
+
+        Instance(TestData<Holder<TestEnvironmentDefinition<?>>> data, String name, Consumer<GameTestHelper> body) {
+            super(data);
+            this.name = name;
+            this.body = body;
+        }
+
+        @Override
+        public void run(GameTestHelper helper) {
+            body.accept(helper);
+        }
+
+        @Override
+        public MapCodec<? extends GameTestInstance> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected MutableComponent typeDescription() {
+            return Component.literal("Scapegoats: " + name);
+        }
+    }
+
+    // ---- What they share ----
+
+    /** One test's player and goats, all taken away again when it's done. */
+    private static final class Scene {
+        final GameTestHelper helper;
+        final MinecraftServer server;
+        final ServerPlayer p;
+        final BlockPos post;
+        final List<UUID> goats = new ArrayList<>();
+
+        Scene(GameTestHelper helper) {
+            this.helper = helper;
+            server = helper.getLevel().getServer();
+            for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            post = helper.absolutePos(POST);
+            p = helper.makeMockServerPlayerInLevel();
+            p.connection.markClientLoaded();
+            p.setGameMode(GameType.SURVIVAL);
+            near();
+        }
+
+        void near() {
+            p.snapTo(Vec3.atBottomCenterOf(post));
+            p.setOnGround(true);
+        }
+
+        void leaves() {
+            p.snapTo(Vec3.atBottomCenterOf(post).add(FAR, 0, 0));
+        }
+
+        Fold fold() {
+            return Fold.of(server);
+        }
+
+        GoatRecord goat(UUID owner) {
+            GoatRecord g = new GoatRecord(UUID.randomUUID(), owner, "Somebody", "Goat", GlobalPos.of(Level.OVERWORLD, post), new int[] {1, 2, 3});
+            goats.add(g.id);
+            fold().add(g);
+            return g;
+        }
+
+        void pass() {
+            fold().views.pass(server);
+        }
+
+        int bodies() {
+            return goats.stream().mapToInt(id -> GoatCommands.living(server, id)).sum();
+        }
+
+        void expects(int n, String when) {
+            int is = bodies();
+            check(is == n, when + " there should be " + n + " and there are " + is);
+        }
+
+        void check(boolean right, String wrong) {
+            if (!right) {
+                clear();
+                throw helper.assertionException(Component.literal(wrong));
+            }
+        }
+
+        private void clear() {
+            Floors.standIn = null;
+            for (UUID id : goats) {
+                fold().views.gone(id);
+                fold().forget(id);
+            }
+            server.getPlayerList().remove(p);
+        }
+
+        void done() {
+            clear();
+            helper.succeed();
+        }
+
+        /** This place counts as a floor of the Abyss, and the player is on it wherever they go in the test. */
+        void floor(int floor) {
+            Floors.standIn = new Floors.StandIn(helper.getLevel(), new AABB(post).inflate(FAR * 2), floor);
+        }
+    }
+
+    // ---- The tests ----
+
+    private static void codec(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p.getUUID());
+        g.floor = AbyssMap.CHESED;
+        g.carried.addAll(List.of(Mark.STRUCK, Mark.BURNED, Mark.BLASTED));
+        g.worn.put(Mark.Place.HORNS, Mark.STRUCK);
+        g.worn.put(Mark.Place.FLEECE, Mark.BURNED);
+        g.lead = Mark.Place.FLEECE.ordinal();
+        g.route.addAll(List.of(new BlockPos(1, 0, 2), new BlockPos(-3, 4, 5)));
+        g.best = 7;
+        g.beads.add(0x112233);
+        Tag once = Fold.CODEC.encodeStart(NbtOps.INSTANCE, s.fold()).getOrThrow();
+        Fold read = Fold.CODEC.parse(NbtOps.INSTANCE, once).getOrThrow();
+        GoatRecord r = read.get(g.id);
+        s.check(r != null && r.owner.equals(g.owner) && r.ownerName.equals(g.ownerName) && r.name.equals(g.name) && r.post.equals(g.post) && r.floor == g.floor, "who it is and where should be read back");
+        s.check(r.carried.equals(g.carried) && r.worn.equals(g.worn) && r.lead == g.lead && r.packed() == g.packed() && java.util.Arrays.equals(r.blanket, g.blanket), "how it looks should be read back");
+        s.check(r.route.equals(g.route) && r.best == g.best && r.beads.equals(g.beads), "its game should be read back");
+        s.check(Mark.worn(g.packed(), Mark.Place.HORNS) == Mark.STRUCK && Mark.worn(g.packed(), Mark.Place.FLEECE) == Mark.BURNED && Mark.worn(g.packed(), Mark.Place.EYES) == null, "the packed marks should unpack");
+        s.check(Fold.CODEC.encodeStart(NbtOps.INSTANCE, read).getOrThrow().equals(once), "saved again it should be the same");
+        s.done();
+    }
+
+    private static Kid seen(Scene s, GoatRecord g) {
+        s.pass();
+        s.expects(1, "with its owner beside the post");
+        return s.fold().views.body(g.id).kid();
+    }
+
+    private static void altar(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = seen(s, s.goat(s.p.getUUID()));
+        kid.snapTo(s.p.position());
+        kid.setHealth(1);
+        ItemStack vessel = new ItemStack(Relics.BRAZEN_VESSEL.get());
+        // A sheep as near death is taken, so it's the kid that's refused and not the jar.
+        var sheep = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        sheep.snapTo(s.p.position());
+        sheep.setHealth(1);
+        s.check(Captives.refuses(s.p, vessel, sheep) == null, "a sheep near death should be taken");
+        s.check("".equals(Captives.refuses(s.p, vessel, kid)), "a kid isn't an offering, but it said " + Captives.refuses(s.p, vessel, kid));
+        s.done();
+    }
+
+    private static void unhurt(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = seen(s, s.goat(s.p.getUUID()));
+        float was = kid.getHealth();
+        kid.hurtServer(helper.getLevel(), helper.getLevel().damageSources().genericKill(), 1000);
+        kid.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(s.p), 1000);
+        s.check(kid.isAlive() && kid.getHealth() == was, "nothing should hurt it");
+        s.check(!kid.getType().canSerialize(), "it should never be saved");
+        s.check(!kid.canBeLeashed() && !kid.removeWhenFarAway(1.0E9), "it can't be led away, and it doesn't wander off");
+        s.done();
+    }
+
+    private static void home(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.goat(s.p.getUUID());
+        for (int k = 0; k < 5; k++) s.pass();
+        s.expects(1, "after five looks");
+        helper.runAfterDelay(30, () -> {
+            s.expects(1, "after thirty ticks");
+            for (int k = 0; k < 3; k++) {
+                s.leaves();
+                s.pass();
+                s.expects(0, "with nobody near");
+                s.near();
+                s.pass();
+                s.pass();
+                s.expects(1, "come back to");
+            }
+            // Its body taken away by something else, and it's there again.
+            for (GoatRecord g : s.fold().of(s.p.getUUID())) s.fold().views.body(g.id).kid().discard();
+            s.expects(0, "its body thrown away");
+            s.pass();
+            s.expects(1, "after the next look");
+            s.done();
+        });
+    }
+
+    private static void stray(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p.getUUID());
+        Kid real = seen(s, g), other = Scapegoats.KID.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        other.snapTo(s.p.position());
+        other.wears(g, s.post);
+        helper.getLevel().addFreshEntity(other);
+        s.expects(2, "with a second one forced in");
+        helper.runAfterDelay(5, () -> {
+            s.expects(1, "a moment later");
+            s.check(real.isAlive() && other.isRemoved(), "the one that isn't known should be the one to go");
+            s.done();
+        });
+    }
+
+    private static void sent(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p.getUUID());
+        s.pass();
+        s.expects(1, "at home");
+        s.fold().send(g, AbyssMap.BINAH);
+        s.pass();
+        s.expects(0, "sent away");
+        s.fold().call(g);
+        s.pass();
+        s.pass();
+        s.expects(1, "called home");
+        s.done();
+    }
+
+    private static void restart(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p.getUUID());
+        Kid old = seen(s, g);
+        Tag saved = Fold.CODEC.encodeStart(NbtOps.INSTANCE, s.fold()).getOrThrow();
+        // Worse than a restart: the old body is left standing, and nothing remembers it.
+        s.server.getDataStorage().set(Fold.TYPE, Fold.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
+        s.check(s.fold().get(g.id) != g, "the record should be a new one");
+        s.pass();
+        helper.runAfterDelay(15, () -> {
+            s.expects(1, "after the restart");
+            s.check(old.isRemoved(), "the body from before should be gone");
+            s.leaves();
+            s.pass();
+            s.expects(0, "after the restart, with nobody near");
+            s.near();
+            s.pass();
+            s.expects(1, "after the restart, come back to");
+            s.done();
+        });
+    }
+
+    private static void camp(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        helper.setBlock(new BlockPos(1, 1, 0), AbyssBlocks.VIGIL_LAMP.get());
+        s.floor(AbyssMap.BINAH);
+        GoatRecord other = s.goat(UUID.randomUUID());
+        s.fold().send(other, AbyssMap.CHESED);
+        s.pass();
+        s.expects(0, "at a camp, with the only goat on another floor");
+        GoatRecord first = s.goat(UUID.randomUUID());
+        s.fold().send(first, AbyssMap.BINAH);
+        for (int k = 0; k < 3; k++) s.pass();
+        s.expects(1, "at a camp on its floor");
+        for (int k = 0; k < 2; k++) s.fold().send(s.goat(UUID.randomUUID()), AbyssMap.BINAH);
+        for (int k = 0; k < 3; k++) s.pass();
+        s.expects(Views.TO_A_CAMP, "at a camp on a floor where three live");
+        s.leaves();
+        s.pass();
+        s.expects(0, "at a camp with nobody near");
+        s.near();
+        s.pass();
+        s.expects(Views.TO_A_CAMP, "at the camp again");
+        s.done();
+    }
+
+    private static void keter(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        helper.setBlock(new BlockPos(1, 1, 0), AbyssBlocks.VIGIL_LAMP.get());
+        s.floor(AbyssMap.KETER);
+        s.fold().send(s.goat(s.p.getUUID()), AbyssMap.BINAH);
+        helper.runAfterDelay(50, () -> {
+            s.expects(0, "in Keter");
+            s.done();
+        });
+    }
+
+    private static void met(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        // Not its own floor, and no camp.
+        s.floor(AbyssMap.GEVURAH);
+        s.fold().send(s.goat(s.p.getUUID()), AbyssMap.BINAH);
+        int rested = Views.RESTS + 3 * Views.EVERY;
+        helper.runAfterDelay(Views.RESTS / 2, () -> s.expects(0, "before its owner has rested"));
+        helper.runAfterDelay(rested, () -> {
+            s.expects(1, "once its owner has rested");
+            s.leaves();
+            s.pass();
+            s.expects(0, "when its owner has gone on");
+            s.near();
+        });
+        helper.runAfterDelay(rested * 2, () -> {
+            s.expects(0, "at a second rest in the same dive");
+            Floors.standIn = null;
+            s.pass();
+            s.floor(AbyssMap.GEVURAH);
+        });
+        helper.runAfterDelay(rested * 3 + 20, () -> {
+            s.expects(1, "in the next dive");
+            s.done();
+        });
+    }
+}
