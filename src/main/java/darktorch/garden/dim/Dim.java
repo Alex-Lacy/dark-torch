@@ -1,0 +1,226 @@
+package darktorch.garden.dim;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * A Dim's body (the Dark Room, spec sections 2 and 12): only a view of a resident in the server's record.
+ * It is not a living entity: nothing can hurt it, it cannot be clicked (so taps reach the glass), it has no
+ * gravity or collision, and it is never saved to a chunk. It knows the two cells of its hop and when the
+ * hop began; the client draws the arc. Everything the renderer needs is synced data set by the server
+ * (or by a summon's tags, for staging and films).
+ *
+ * Ticks here are the level's game time cut to an int; 0 means "never".
+ */
+public class Dim extends Entity {
+    private static <T> EntityDataAccessor<T> id(net.minecraft.network.syncher.EntityDataSerializer<T> s) {
+        return SynchedEntityData.defineId(Dim.class, s);
+    }
+
+    private static final EntityDataAccessor<Integer> KIND = id(EntityDataSerializers.INT);
+    /** -2 long 2, -1 long 1, 0 plain, 1 round 1, 2 round 2. Only a player's own first Dim reaches the ends. */
+    private static final EntityDataAccessor<Integer> STAGE = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> BELLY = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TUFT = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PATTERN = id(EntityDataSerializers.INT);
+    /** One bit for each floor's spark, Keter 0 to Malkuth 10 (section 10). */
+    private static final EntityDataAccessor<Integer> SPARKS = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FLAGS = id(EntityDataSerializers.INT);
+    /** Belly brightness: 1 is usual, 0.4 while holding still for another's turn, 1.3 just after eating. */
+    private static final EntityDataAccessor<Float> BRIGHT = id(EntityDataSerializers.FLOAT);
+    /** Which way its window faces, as {@link Direction#get2DDataValue()}. */
+    private static final EntityDataAccessor<Integer> FRONT = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<BlockPos> FROM = id(EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<BlockPos> TO = id(EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Integer> HOP_TICK = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> HOP_LENGTH = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT_TICK = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT_ARG = id(EntityDataSerializers.INT);
+    /** Where it looks when {@link #LOOKS_AT_SPOT} is set. */
+    private static final EntityDataAccessor<BlockPos> LOOK = id(EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Integer> FLARE_TICK = id(EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FLARE_LENGTH = id(EntityDataSerializers.INT);
+    /** When an outline began to fill with colour (belly first, tuft last, 36 ticks). */
+    private static final EntityDataAccessor<Integer> FILL_TICK = id(EntityDataSerializers.INT);
+
+    /** Flags. */
+    public static final int OUTLINE = 1, ASLEEP = 2, EYES_ONLY = 4, GUEST = 8, YOURS = 16, LOOKS_AT_SPOT = 32, LOOKS_AT_PLAYER = 64;
+
+    /** What a Dim is doing, for the renderer. The number after each is {@link #actArg()}'s meaning, where it has one. */
+    public static final int IDLE = 0, SIGNATURE = 1, FACE_PRESS = 2, PUFF = 3, WAVE = 4,
+            /** Acting out a want: 0 nook, 1 soul floor, 2 hang, 3 high, 4 water, 5 mushroom, 6 deep, 7 lava, 8 snow, 9 your Dim long, 10 your Dim round. */
+            MIME = 5, LOOK_AWAY = 6, PAWS_ON_GLASS = 7, RAP = 8, TUMBLE = 9, RASPBERRY = 10, BOW = 11, JUMP = 12,
+            GROW_ROUND = 13, GROW_LONG = 14, DRINK = 15, SHRUG = 16, BUMP = 17, SWAY = 18, LEAN_ON = 19, SAG = 20, COPY = 21,
+            SHUFFLE = 22, PAT_WALL = 23, SHOW_PAGE = 24,
+            /** Body leans one way before a hop and the wick the other: -1 body left (from the viewer), 1 body right; 2 and -2 for a double feint. */
+            FEINT = 25, HEAD_TILT = 26, FLOP = 27, PAWS_UP = 28, LEAN_IN = 29;
+
+    public Dim(EntityType<? extends Dim> type, Level level) {
+        super(type, level);
+        setNoGravity(true);
+        noPhysics = true;
+    }
+
+    public Kind kind() { return Kind.of(entityData.get(KIND)); }
+    public int stage() { return entityData.get(STAGE); }
+    public Build build() { return Build.of(stage()); }
+    public int belly() { return entityData.get(BELLY); }
+    public int tuft() { return entityData.get(TUFT); }
+    public int pattern() { return entityData.get(PATTERN); }
+    public int sparks() { return entityData.get(SPARKS); }
+    public int flags() { return entityData.get(FLAGS); }
+    public boolean is(int flag) { return (flags() & flag) != 0; }
+    public float bright() { return entityData.get(BRIGHT); }
+    public Direction front() { return Direction.from2DDataValue(entityData.get(FRONT)); }
+    public BlockPos from() { return entityData.get(FROM); }
+    public BlockPos to() { return entityData.get(TO); }
+    public int hopTick() { return entityData.get(HOP_TICK); }
+    public int hopLength() { return entityData.get(HOP_LENGTH); }
+    public int act() { return entityData.get(ACT); }
+    public int actTick() { return entityData.get(ACT_TICK); }
+    public int actArg() { return entityData.get(ACT_ARG); }
+    public BlockPos look() { return entityData.get(LOOK); }
+    public int flareTick() { return entityData.get(FLARE_TICK); }
+    public int flareLength() { return entityData.get(FLARE_LENGTH); }
+    public int fillTick() { return entityData.get(FILL_TICK); }
+
+    /** The level's time as these fields keep it. */
+    public int now() { return (int) level().getGameTime(); }
+
+    public void kind(Kind k) { entityData.set(KIND, k.ordinal()); entityData.set(TUFT, k.tuft); }
+    public void stage(int s) { entityData.set(STAGE, Math.clamp(s, -2, 2)); }
+    public void belly(int rgb) { entityData.set(BELLY, rgb & 0xFFFFFF); }
+    public void tuft(int rgb) { entityData.set(TUFT, rgb & 0xFFFFFF); }
+    public void pattern(int p) { entityData.set(PATTERN, p); }
+    public void sparks(int bits) { entityData.set(SPARKS, bits); }
+    public void flags(int f) { entityData.set(FLAGS, f); }
+    public void set(int flag, boolean on) { flags(on ? flags() | flag : flags() & ~flag); }
+    public void bright(float b) { entityData.set(BRIGHT, b); }
+    public void front(Direction d) { entityData.set(FRONT, d.get2DDataValue()); }
+
+    /** Sits it in a cell, with no hop. */
+    public void seat(BlockPos cell) {
+        entityData.set(FROM, cell);
+        entityData.set(TO, cell);
+        entityData.set(HOP_TICK, 0);
+        setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+    }
+
+    /** Starts a hop from where it sits to another cell of its run; the body's position goes there at once and the client draws the arc. */
+    public void hop(BlockPos cell, int ticks) {
+        entityData.set(FROM, to());
+        entityData.set(TO, cell);
+        entityData.set(HOP_LENGTH, Math.max(1, ticks));
+        entityData.set(HOP_TICK, now());
+        setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+    }
+
+    public boolean hopping() {
+        return hopTick() != 0 && now() - hopTick() < hopLength();
+    }
+
+    public void act(int act, int arg) {
+        entityData.set(ACT, act);
+        entityData.set(ACT_ARG, arg);
+        entityData.set(ACT_TICK, now());
+    }
+
+    public void lookAt(BlockPos spot) {
+        entityData.set(LOOK, spot);
+        flags(flags() & ~LOOKS_AT_PLAYER | LOOKS_AT_SPOT);
+    }
+
+    public void lookAtPlayer() {
+        flags(flags() & ~LOOKS_AT_SPOT | LOOKS_AT_PLAYER);
+    }
+
+    public void lookAhead() {
+        flags(flags() & ~(LOOKS_AT_SPOT | LOOKS_AT_PLAYER));
+    }
+
+    /** Its belly rises to full, holds, and closes like an iris as the ticks run out (Tag, and the torch show). */
+    public void flare(int ticks) {
+        entityData.set(FLARE_LENGTH, ticks);
+        entityData.set(FLARE_TICK, ticks <= 0 ? 0 : now());
+    }
+
+    /** An outline starts to fill with colour. */
+    public void fill() {
+        entityData.set(FILL_TICK, now());
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        b.define(KIND, 0).define(STAGE, 0).define(BELLY, 0xFFA028).define(TUFT, Kind.STUB.tuft).define(PATTERN, 0).define(SPARKS, 0)
+                .define(FLAGS, 0).define(BRIGHT, 1f).define(FRONT, Direction.SOUTH.get2DDataValue())
+                .define(FROM, BlockPos.ZERO).define(TO, BlockPos.ZERO).define(HOP_TICK, 0).define(HOP_LENGTH, 9)
+                .define(ACT, IDLE).define(ACT_TICK, 0).define(ACT_ARG, 0).define(LOOK, BlockPos.ZERO)
+                .define(FLARE_TICK, 0).define(FLARE_LENGTH, 0).define(FILL_TICK, 0);
+    }
+
+    @Override
+    public void tick() {
+        // It never moves by itself: the server seats it and the client draws its hops.
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return false;
+    }
+
+    @Override
+    public boolean isInvulnerable() {
+        return true;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
+
+    /** Tags for summoning one by hand: Kind, Stage, Belly, Tuft, Pattern, Sparks, Flags, Bright, Front. It sits in the cell it is summoned in. */
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        kind(Kind.of(in.getIntOr("Kind", 0)));
+        stage(in.getIntOr("Stage", 0));
+        belly(in.getIntOr("Belly", 0xFFA028));
+        in.getInt("Tuft").ifPresent(this::tuft);
+        pattern(in.getIntOr("Pattern", 0));
+        sparks(in.getIntOr("Sparks", 0));
+        flags(in.getIntOr("Flags", 0));
+        bright(in.getFloatOr("Bright", 1f));
+        entityData.set(FRONT, Math.floorMod(in.getIntOr("Front", Direction.SOUTH.get2DDataValue()), 4));
+        BlockPos cell = blockPosition();
+        entityData.set(FROM, cell);
+        entityData.set(TO, cell);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput out) {
+        out.putInt("Kind", kind().ordinal());
+        out.putInt("Stage", stage());
+        out.putInt("Belly", belly());
+        out.putInt("Tuft", tuft());
+        out.putInt("Pattern", pattern());
+        out.putInt("Sparks", sparks());
+        out.putInt("Flags", flags());
+        out.putFloat("Bright", bright());
+        out.putInt("Front", entityData.get(FRONT));
+    }
+}
