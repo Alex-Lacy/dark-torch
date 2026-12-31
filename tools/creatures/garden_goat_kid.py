@@ -808,19 +808,19 @@ def elder(g):
     The bands are white, for the renderer to tint."""
     wisp = lambda p: None if p.face == 'bottom' or p.face != 'top' and p.y >= p.h - (p.round * 2 + p.box['n']) % 3 else pick(ELDER, 2.9 + (0.8 if p.round % 2 else -0.5) + p.r.uniform(-0.4, 0.4))
     full = lambda p: pick(ELDER, 2.9 + (0.8 if p.round % 2 else -0.6) + p.r.uniform(-0.4, 0.4))
-    g.part('elder_beard', 'jaw', (0, 0.6, -1.2), (-2, 0, -1.2, 4, 3, 3, full, {'grow': 0.1}), (-1.5, 2.6, -0.9, 3, 3, 2, wisp, {'grow': 0.1}), rot=(-10, 0, 0))
-    g.part('elder_beard_end', 'elder_beard', (0, 4.6, 0), (-1, -0.2, -0.7, 2, 3, 2, wisp), (-0.5, 2, -0.3, 1, 2, 1, wisp), rot=(16, 0, 0))
+    g.part('elder_beard', 'jaw', (0, 0.6, -1.2), (-2, 0, -1.2, 4, 3, 3, full, {'grow': 0.1}), (-1.5, 2.8, -0.9, 3, 2, 2, wisp, {'grow': 0.1}), rot=(-10, 0, 0))
+    g.part('elder_beard_end', 'elder_beard', (0, 4.2, 0), (-0.5, -0.2, -0.4, 1, 3, 1, wisp, {'grow': 0.2}), rot=(16, 0, 0))
     # Hairs off either side of her nose, long enough to show past it.
     g.part('elder_grizzle', 'head', (0, 0.2, -6.4), (-2, -1.35, -0.95, 4, 1, 2, full, {'grow': -0.2}))
     for side, k in (('left', 1), ('right', -1)):
-        g.part(f'elder_whisker_{side}', 'elder_grizzle', (1.8 * k, 0.2, -0.2), (0 if k > 0 else -3, -0.6, -0.5, 3, 2, 1, full), (2.6 if k > 0 else -4.6, 0, -0.5, 2, 2, 1, wisp), rot=(0, -14 * k, 32 * k))
+        g.part(f'elder_whisker_{side}', 'elder_grizzle', (1.8 * k, 0.2, -0.2), (0 if k > 0 else -3, -0.6, -0.5, 3, 1, 1, full, {'grow': 0.15}), (2.8 if k > 0 else -3.8, 0.2, -0.5, 1, 2, 1, wisp, {'grow': 0.1}), rot=(0, -14 * k, 32 * k))
     weave = lambda p: pick(WOOL, 3.4 + (0.6 if (p.x + p.y) % 2 else -0.3) + 0.3 * p.light)
     shine = metal(GOLD, base=2.2)
     g.part('elder_bell', 'trunk', (0, -2.2, -7), rot=(-42, 0, 0))
     for i in range(3):
         z = i - 1.5
         g.part(f'elder_strap_{i + 1}', 'elder_bell', (0, 0, 0), *[(x, -4.5, z, 1, 9, 1, weave, {'share': 'strap'}) for x in (3.7, -4.7)], *[(-3.7, y, z, 7.4, 1, 1, weave, {'grow': 0.2, 'share': 'across'}) for y in (-4.6, 3.7)])
-    g.part('elder_bell_swings', 'elder_bell', (0, 4.3, -1), (-0.5, -0.4, -0.5, 1, 1, 1, shine, {'grow': 0.2}), (-1.5, 0.4, -1.5, 3, 1, 3, shine), (-2.5, 1.2, -2.5, 5, 2, 5, shine), (-3, 3, -3, 6, 1, 6, shine), (-0.5, 3.8, -0.5, 1, 1, 1, flat((58, 40, 20)), {'grow': 0.2}), rot=(42, 0, 0))
+    g.part('elder_bell_swings', 'elder_bell', (2.3, 4.3, -1), (-0.5, -0.4, -0.5, 1, 1, 1, shine, {'grow': 0.2}), (-1.5, 0.4, -1.5, 3, 1, 3, shine), (-2.5, 1.2, -2.5, 5, 2, 5, shine), (-3, 3, -3, 6, 1, 6, shine), (-0.5, 3.8, -0.5, 1, 1, 1, flat((58, 40, 20)), {'grow': 0.2}), rot=(42, 0, 0))
 
 
 def quilt(g):
@@ -833,7 +833,7 @@ def quilt(g):
     for n, turn in enumerate((-4, -52, -34, 0, 4, 10, 14), 1):
         # Whoever sewed them on had a goat to hold, too.
         g.part(f'patch_{n}', up, at, (-2.5, -1, 0, 5, 1, 2, sewn, {'grow': 0.02 * (n % 2)}), rot=(turn, 0, 0))
-        g.part(f'patch_{n}_stitch', f'patch_{n}', (0, 0, 0), *[(-2.5, -1.3, z, 5, 1, 1, gold, {'grow': -0.28}) for z in (-0.2, 1.2)], *[(x, -1.3, 0, 1, 1, 2, gold, {'grow': -0.28}) for x in (-2.7, 1.7)])
+        g.part(f'patch_{n}_stitch', f'patch_{n}', (0, 0, 0), *[(-2.5, -1.45, z, 5, 1, 1, gold, {'grow': -0.28}) for z in (-0.2, 1.2)], *[(x, -1.45, 0, 1, 1, 2, gold, {'grow': -0.28}) for x in (-2.7, 1.7)])
         up, at = f'patch_{n}', ((0.6, -1.0, 0.9, -0.8, 0.7, -0.8, 0)[n - 1], 0, 2)
 
 
@@ -853,8 +853,8 @@ def ripening(g):
     # Down both sides and across her chest, long and short.
     rows = [[], []]
     for i in range(8):
-        for k in (1, -1): rows[i % 2].append((3.4 if k > 0 else -4.4, 0.6, -8 + i * 1.1, 1, 4 if i % 2 == 0 else 3, 1, ends, {'share': f'hang{i % 2}', 'grow': 0.12}))
-    for i in range(3): rows[(i + 1) % 2].append((-2.4 + 2 * i, 0.4, -9, 1, 4 if i == 1 else 3, 1, ends, {'share': f'hang{(i + 1) % 2}', 'grow': 0.12}))
+        for k in (1, -1): rows[i % 2].append((3.4 if k > 0 else -4.4, 0.6, -8 + i * 1.1, 1, 3 if i % 2 == 0 else 2, 1, ends, {'share': f'hang{i % 2}', 'grow': 0.12}))
+    for i in range(3): rows[(i + 1) % 2].append((-2.4 + 2 * i, 0.4, -9, 1, 3 if i == 1 else 2, 1, ends, {'share': f'hang{(i + 1) % 2}', 'grow': 0.12}))
     for n in (1, 2): g.part(f'ripe_belly_fringe_{n}', 'trunk', (0, 0, 0), *rows[n - 1])
     # Out from under her eyes, as whiskers on a lord.
     for n, bs in ((1, ((3.6, -1.4, -3.4, 2, 3, 2), (5.2, -0.8, -2.8, 2, 2, 1), (3.6, 1, -3, 2, 2, 1))), (2, ((7, -1.4, -2.8, 1, 1, 1), (6.6, 0.4, -2.8, 2, 1, 1), (4.8, 1.6, -2.9, 2, 2, 1)))):
@@ -1172,11 +1172,11 @@ def moves(g):
     was, away = {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}, (0.04, 0.04, 0.04)
     ks = [(2.02 + 0.09 * i, {'trunk': (4, 0, (1 if i % 2 else -1) * (15 - i)), 'head': (4, 0, (-1 if i % 2 else 1) * 14), 'tail': (0, 0, (1 if i % 2 else -1) * 30)}) for i in range(6)]
     g.move('BELL_TAKEN', 4.0, ks + wag(0.2, 1.1, 26, 0.18) + wag(2.7, 3.9, 24, 0.3, -20) + eyes((0.55, 'shut'), (0.67, 'open'), (1.1, 'shut'), (1.75, 'open'), (2.62, 'half'), (3.1, 'shut'), (3.55, 'half'), (3.9, 'open')) + [
-        (0, rest | {'body': {'s': (1, 1, 1), 'p': (0, 0, 0)}, 'blanket': was, 'elder_beard': {'s': away}, 'elder_grizzle': {'s': away}, 'elder_bell': {'r': (42, 0, 0), 'p': (0, -1.6, -13), 's': (1, 1, 1)}}),
+        (0, rest | {'body': {'s': (1, 1, 1), 'p': (0, 0, 0)}, 'blanket': was, 'elder_beard': {'s': away}, 'elder_grizzle': {'s': away}, 'elder_bell': {'r': (42, 0, 0), 'p': (0, 0.2, -13), 's': (1, 1, 1)}}),
         (0.3, {'head': {'r': (16, 0, 0), 'p': (0, 0, 0)}, 'trunk': (4, 0, 0), **ears(20, tip=26)}), (0.5, {'head': {'r': (26, 0, 6), 'p': (0, -0.4, -1.2)}}), (0.62, {'head': {'r': (18, 0, 6), 'p': (0, 0, -0.6)}}), (0.76, {'head': {'r': (27, 0, -4), 'p': (0, -0.4, -1.2)}}), (0.95, {'head': {'r': (4, 0, -9), 'p': (0, 0.2, 0)}, **ears(-8)}),
-        (1.05, {'elder_bell': {'r': (42, 0, 0), 'p': (0, -1.6, -13), 's': (1, 1, 1)}}),
-        (1.35, {'head': {'r': (46, 0, 0), 'p': (0, -1, 0)}, 'trunk': (12, 0, 0), **ears(-46, tip=-20), 'body': {'s': (1.05, 0.92, 1.03)}, 'elder_bell': {'r': (34, 0, 0), 'p': (0, 1.4, -8), 's': (1.35, 1.3, 1)}}),
-        (1.6, {'head': {'r': (34, 0, 0), 'p': (0, -0.6, 0)}, 'elder_bell': {'r': (12, 0, 0), 'p': (0, 2, -3), 's': (1.3, 1.25, 1)}}), (1.8, {'head': {'r': (-12, 0, 0), 'p': (0, 0.4, 0)}, 'trunk': (-4, 0, 0), **ears(34), 'body': {'s': (0.98, 1.05, 0.99)}, 'elder_bell': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}}),
+        (1.05, {'elder_bell': {'r': (42, 0, 0), 'p': (0, 0.2, -13), 's': (1, 1, 1)}}),
+        (1.35, {'head': {'r': (46, 0, 0), 'p': (0, -1, 0)}, 'trunk': (6, 0, 0), **ears(-46, tip=-20), 'body': {'s': (1.05, 0.92, 1.03)}, 'elder_bell': {'r': (34, 0, 0), 'p': (0, 4, -8), 's': (1.35, 1.3, 1)}}),
+        (1.6, {'head': {'r': (34, 0, 0), 'p': (0, -0.6, 0)}, 'elder_bell': {'r': (12, 0, 0), 'p': (0, 3.6, -3), 's': (1.3, 1.25, 1)}}), (1.8, {'head': {'r': (-12, 0, 0), 'p': (0, 0.4, 0)}, 'trunk': (-4, 0, 0), **ears(34), 'body': {'s': (0.98, 1.05, 0.99)}, 'elder_bell': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}}),
         (1.95, {**ears(0), 'body': {'s': (1, 1, 1)}, 'blanket': was, 'head': {'r': (0, 0, 0), 'p': (0, 0, 0)}}), (2.25, {'blanket': {'r': (-6, 0, 8), 'p': (0, 0.8, 2.4), 's': (1, 1, 1)}}), (2.42, {'blanket': {'r': (-34, 0, -8), 'p': (0, 0.4, 7), 's': (1, 0.9, 1)}}), (2.6, {'blanket': {'r': (-78, 0, 10), 'p': (0, -5.4, 11), 's': (1, 0.6, 1)}, 'trunk': (0, 0, 0), 'head': (-4, 0, 0)}),
         (3.6, {'blanket': {'r': (-78, 0, 10), 'p': (0, -5.4, 11), 's': (1, 0.6, 1)}}), (4.0, {'blanket': was}),
         (2.5, {'elder_beard': {'s': away}, 'elder_grizzle': {'s': away}}), (2.66, {'elder_beard': {'s': (1.1, 1.3, 1.1)}, 'elder_grizzle': {'s': (1.25, 1.25, 1.1)}, 'head': (-12, 0, 0), **ears(26)}), (2.8, {'elder_beard': {'s': (1, 0.92, 1)}, 'elder_grizzle': {'s': (0.95, 0.95, 1)}}), (2.92, {'elder_beard': {'s': (1, 1, 1)}, 'elder_grizzle': {'s': (1, 1, 1)}, 'head': (-13, 0, 0), 'trunk': (-9, 0, 0), **ears(10)}),

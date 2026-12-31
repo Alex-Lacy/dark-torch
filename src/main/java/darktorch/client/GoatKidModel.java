@@ -222,32 +222,32 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(64, 0).addBox(-4F, -5F, -5F, 8F, 6F, 6F)
                         .texOffs(64, 69).addBox(-1.5F, -5.9F, -5.5F, 3F, 3F, 2F, new CubeDeformation(0.05F))
-                        .texOffs(214, 85).addBox(-3F, -5.6F, -1.2F, 6F, 1F, 3F, new CubeDeformation(0.05F))
+                        .texOffs(192, 85).addBox(-3F, -5.6F, -1.2F, 6F, 1F, 3F, new CubeDeformation(0.05F))
                         .texOffs(74, 69).addBox(-2F, -0.9F, -7.2F, 4F, 2F, 3F),
                 PartPose.offset(0F, -4F, -7.5F));
         PartDefinition jaw = head.addOrReplaceChild("jaw",
                 CubeListBuilder.create()
-                        .texOffs(232, 85).addBox(-1.5F, 0.05F, -2.2F, 3F, 1F, 3F),
+                        .texOffs(210, 85).addBox(-1.5F, 0.05F, -2.2F, 3F, 1F, 3F),
                 PartPose.offset(0F, 1F, -4.6F));
         head.addOrReplaceChild("tongue",
                 CubeListBuilder.create()
-                        .texOffs(244, 85).addBox(-1F, -0.2F, -2.4F, 2F, 1F, 3F),
+                        .texOffs(222, 85).addBox(-1F, -0.2F, -2.4F, 2F, 1F, 3F),
                 PartPose.offset(0F, 0.4F, -4.6F));
         PartDefinition earLeft = head.addOrReplaceChild("ear_left",
                 CubeListBuilder.create()
-                        .texOffs(0, 90).addBox(0F, -1.2F, -0.5F, 4F, 3F, 1F),
+                        .texOffs(232, 85).addBox(0F, -1.2F, -0.5F, 4F, 3F, 1F),
                 PartPose.offsetAndRotation(3.7F, -3.4F, -1.4F, 0F, 0.20944F, 0.069813F));
         PartDefinition earRight = head.addOrReplaceChild("ear_right",
                 CubeListBuilder.create()
-                        .texOffs(10, 90).addBox(-4F, -1.2F, -0.5F, 4F, 3F, 1F),
+                        .texOffs(242, 85).addBox(-4F, -1.2F, -0.5F, 4F, 3F, 1F),
                 PartPose.offsetAndRotation(-3.7F, -3.4F, -1.4F, 0F, -0.20944F, -0.069813F));
         PartDefinition earTipLeft = earLeft.addOrReplaceChild("ear_tip_left",
                 CubeListBuilder.create()
-                        .texOffs(20, 90).addBox(0F, 0F, -0.5F, 4F, 3F, 1F, new CubeDeformation(0.04F)),
+                        .texOffs(0, 90).addBox(0F, 0F, -0.5F, 4F, 3F, 1F, new CubeDeformation(0.04F)),
                 PartPose.offsetAndRotation(3.8F, -1.2F, 0F, 0F, 0F, 0.66323F));
         PartDefinition earTipRight = earRight.addOrReplaceChild("ear_tip_right",
                 CubeListBuilder.create()
-                        .texOffs(30, 90).addBox(-4F, 0F, -0.5F, 4F, 3F, 1F, new CubeDeformation(0.04F)),
+                        .texOffs(10, 90).addBox(-4F, 0F, -0.5F, 4F, 3F, 1F, new CubeDeformation(0.04F)),
                 PartPose.offsetAndRotation(-3.8F, -1.2F, 0F, 0F, 0F, -0.66323F));
         PartDefinition eyeLeft = head.addOrReplaceChild("eye_left",
                 CubeListBuilder.create()
@@ -270,13 +270,13 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, -5F, -2.4F));
         hornsBuds.addOrReplaceChild("bud_left",
                 CubeListBuilder.create()
-                        .texOffs(40, 90).addBox(-1F, -1.9F, -1F, 2F, 2F, 2F)
-                        .texOffs(238, 105).addBox(-0.4F, -2.9F, -0.2F, 1F, 1F, 1F),
+                        .texOffs(20, 90).addBox(-1F, -1.9F, -1F, 2F, 2F, 2F)
+                        .texOffs(210, 105).addBox(-0.4F, -2.9F, -0.2F, 1F, 1F, 1F),
                 PartPose.offset(1.6F, 0F, 0F));
         hornsBuds.addOrReplaceChild("bud_right",
                 CubeListBuilder.create()
-                        .texOffs(48, 90).addBox(-1F, -1.9F, -1F, 2F, 2F, 2F)
-                        .texOffs(242, 105).addBox(-0.6F, -2.9F, -0.2F, 1F, 1F, 1F),
+                        .texOffs(28, 90).addBox(-1F, -1.9F, -1F, 2F, 2F, 2F)
+                        .texOffs(214, 105).addBox(-0.6F, -2.9F, -0.2F, 1F, 1F, 1F),
                 PartPose.offset(-1.6F, 0F, 0F));
         PartDefinition hornsGrown = head.addOrReplaceChild("horns_grown",
                 CubeListBuilder.create(),
@@ -299,11 +299,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -2.7F, 0F, -0.66323F, 0F, -0.13963F));
         grownBendLeft.addOrReplaceChild("grown_tip_left",
                 CubeListBuilder.create()
-                        .texOffs(56, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F),
+                        .texOffs(252, 85).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F),
                 PartPose.offsetAndRotation(0F, -2.6F, 0F, -0.73304F, 0F, 0.13963F));
         grownBendRight.addOrReplaceChild("grown_tip_right",
                 CubeListBuilder.create()
-                        .texOffs(60, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F),
+                        .texOffs(36, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F),
                 PartPose.offsetAndRotation(0F, -2.6F, 0F, -0.73304F, 0F, -0.13963F));
         PartDefinition markStruck = head.addOrReplaceChild("mark_struck",
                 CubeListBuilder.create(),
@@ -319,30 +319,30 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         struckLeft.addOrReplaceChild("struck_up_left",
                 CubeListBuilder.create()
                         .texOffs(8, 57).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F)
-                        .texOffs(252, 94).addBox(-0.5F, -6.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
+                        .texOffs(36, 98).addBox(-0.5F, -6.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, 0F, 0F, -0.59341F));
         struckRight.addOrReplaceChild("struck_up_right",
                 CubeListBuilder.create()
                         .texOffs(12, 57).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F)
-                        .texOffs(48, 98).addBox(-0.5F, -6.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
+                        .texOffs(40, 98).addBox(-0.5F, -6.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, 0F, 0F, 0.59341F));
         struckLeft.addOrReplaceChild("struck_out_left",
                 CubeListBuilder.create()
                         .texOffs(252, 63).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F)
-                        .texOffs(52, 98).addBox(-0.5F, -5.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
+                        .texOffs(44, 98).addBox(-0.5F, -5.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0.4F, -2.6F, 0F, 0F, 0F, 0.80285F));
         struckRight.addOrReplaceChild("struck_out_right",
                 CubeListBuilder.create()
                         .texOffs(120, 69).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F)
-                        .texOffs(56, 98).addBox(-0.5F, -5.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
+                        .texOffs(48, 98).addBox(-0.5F, -5.6F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(-0.4F, -2.6F, 0F, 0F, 0F, -0.80285F));
         PartDefinition markShot = head.addOrReplaceChild("mark_shot",
                 CubeListBuilder.create()
-                        .texOffs(0, 108).addBox(-7F, -0.5F, -0.5F, 14F, 1F, 1F, new CubeDeformation(0.3F))
+                        .texOffs(218, 105).addBox(-7F, -0.5F, -0.5F, 14F, 1F, 1F, new CubeDeformation(0.3F))
                         .texOffs(16, 57).addBox(-10F, -2.5F, -0.5F, 6F, 5F, 1F, new CubeDeformation(-0.1F))
                         .texOffs(30, 57).addBox(-10F, -0.5F, -2.5F, 6F, 1F, 5F, new CubeDeformation(-0.1F))
                         .texOffs(124, 69).addBox(7F, -1.5F, -1F, 2F, 3F, 2F)
-                        .texOffs(246, 105).addBox(9F, -0.5F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(248, 105).addBox(9F, -0.5F, -0.5F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(-0.6F, -8F, -2.6F, 0F, -0.41888F, 0.22689F));
         markShot.addOrReplaceChild("shot_stub",
                 CubeListBuilder.create()
@@ -352,47 +352,47 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(3F, 0.6F, 0.4F, -0.27925F, 0.34907F, 0.27925F));
         PartDefinition thread = head.addOrReplaceChild("thread",
                 CubeListBuilder.create()
-                        .texOffs(60, 98).addBox(-1F, -0.6F, -1F, 2F, 1F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(250, 105).addBox(1.1F, -0.9F, -0.4F, 2F, 1F, 1F),
+                        .texOffs(52, 98).addBox(-1F, -0.6F, -1F, 2F, 1F, 2F, new CubeDeformation(0.32F))
+                        .texOffs(0, 108).addBox(1.1F, -0.9F, -0.4F, 2F, 1F, 1F),
                 PartPose.offset(1.6F, -5.2F, -2.4F));
         PartDefinition threadEnd = thread.addOrReplaceChild("thread_end",
                 CubeListBuilder.create()
-                        .texOffs(64, 90).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F),
+                        .texOffs(40, 90).addBox(-0.5F, 0F, -0.5F, 1F, 3F, 1F),
                 PartPose.offsetAndRotation(2.75F, 0F, 0.17F, 0F, 0F, -0.24435F));
         thread.addOrReplaceChild("bead",
                 CubeListBuilder.create()
-                        .texOffs(68, 90).addBox(-1F, -0.4F, -1F, 2F, 2F, 2F),
+                        .texOffs(44, 90).addBox(-1F, -0.4F, -1F, 2F, 2F, 2F),
                 PartPose.offset(2.9F, 0.9F, 0.2F));
         PartDefinition threadLow = threadEnd.addOrReplaceChild("thread_low",
                 CubeListBuilder.create(),
                 PartPose.offset(0F, 5.6F, 0F));
         threadEnd.addOrReplaceChild("bead_1",
                 CubeListBuilder.create()
-                        .texOffs(30, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
+                        .texOffs(252, 105).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
                 PartPose.offset(0F, 2.4F, 0F));
         threadEnd.addOrReplaceChild("bead_2",
                 CubeListBuilder.create()
-                        .texOffs(34, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(6, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 3.65F, 0F));
         threadEnd.addOrReplaceChild("bead_3",
                 CubeListBuilder.create()
-                        .texOffs(38, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
+                        .texOffs(10, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
                 PartPose.offset(0F, 4.9F, 0F));
         threadLow.addOrReplaceChild("bead_4",
                 CubeListBuilder.create()
-                        .texOffs(42, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(14, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.55F, 0F));
         threadLow.addOrReplaceChild("bead_5",
                 CubeListBuilder.create()
-                        .texOffs(46, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
+                        .texOffs(18, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
                 PartPose.offset(0F, 1.8F, 0F));
         threadLow.addOrReplaceChild("bead_6",
                 CubeListBuilder.create()
-                        .texOffs(50, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(22, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 3.05F, 0F));
         threadLow.addOrReplaceChild("bead_7",
                 CubeListBuilder.create()
-                        .texOffs(54, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
+                        .texOffs(26, 108).addBox(-0.5F, -0.5F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.28F)),
                 PartPose.offset(0F, 4.3F, 0F));
         trunk.addOrReplaceChild("mark_blasted",
                 CubeListBuilder.create()
@@ -415,42 +415,42 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, -2F, 0.6F));
         trunk.addOrReplaceChild("bristles",
                 CubeListBuilder.create()
-                        .texOffs(68, 98).addBox(-2.8F, -2.6F, -3F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-0.5F, -2.6F, -3.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(1.8F, -2.6F, -3F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-2.8F, -2.6F, 2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-0.5F, -2.6F, 2.6F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(1.8F, -2.6F, 2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-1.6F, -2.6F, 3F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(0.7F, -2.6F, -3.2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-2.6F, 0.6F, -2.8F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(1.6F, 0.6F, -1F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-2.4F, 0.6F, 0.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(1.8F, 0.6F, 2.2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-0.6F, 0.6F, -2.6F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(68, 98).addBox(-0.2F, 0.6F, 1.6F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(-3.3F, -1.6F, -3.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(-3.3F, 0.2F, -2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(-3.3F, 1.2F, -0.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(-3.3F, 0.6F, 1.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(-3.3F, -1.4F, 2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(-3.3F, 1F, 2.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(1.3F, -1.6F, -3.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(1.3F, 0.2F, -2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(1.3F, 1.2F, -0.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(1.3F, 0.6F, 1.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(1.3F, -1.4F, 2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(58, 108).addBox(1.3F, 1F, 2.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(-2.4F, -1.4F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(-0.6F, -0.4F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(1.4F, -1.6F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(-1.6F, 1F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(0.8F, 1.2F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(-2.4F, -1.4F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(-0.6F, -0.4F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(1.4F, -1.6F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(-1.6F, 1F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
-                        .texOffs(72, 98).addBox(0.8F, 1.2F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F)),
+                        .texOffs(60, 98).addBox(-2.8F, -2.6F, -3F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-0.5F, -2.6F, -3.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(1.8F, -2.6F, -3F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-2.8F, -2.6F, 2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-0.5F, -2.6F, 2.6F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(1.8F, -2.6F, 2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-1.6F, -2.6F, 3F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(0.7F, -2.6F, -3.2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-2.6F, 0.6F, -2.8F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(1.6F, 0.6F, -1F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-2.4F, 0.6F, 0.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(1.8F, 0.6F, 2.2F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-0.6F, 0.6F, -2.6F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(60, 98).addBox(-0.2F, 0.6F, 1.6F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(-3.3F, -1.6F, -3.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(-3.3F, 0.2F, -2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(-3.3F, 1.2F, -0.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(-3.3F, 0.6F, 1.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(-3.3F, -1.4F, 2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(-3.3F, 1F, 2.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(1.3F, -1.6F, -3.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(1.3F, 0.2F, -2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(1.3F, 1.2F, -0.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(1.3F, 0.6F, 1.2F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(1.3F, -1.4F, 2.4F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(30, 108).addBox(1.3F, 1F, 2.6F, 2F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(-2.4F, -1.4F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(-0.6F, -0.4F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(1.4F, -1.6F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(-1.6F, 1F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(0.8F, 1.2F, -4.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(-2.4F, -1.4F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(-0.6F, -0.4F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(1.4F, -1.6F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(-1.6F, 1F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F))
+                        .texOffs(64, 98).addBox(0.8F, 1.2F, 2.1F, 1F, 1F, 2F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, -1.6F, -3.5F));
         PartDefinition markFellFrontLeft = legFrontLeft.addOrReplaceChild("mark_fell_front_left",
                 CubeListBuilder.create()
@@ -494,8 +494,8 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(-1.4F, 0.4F, 0.2F, 0.20944F, -0.83776F, 0F));
         PartDefinition markWebbed = trunk.addOrReplaceChild("mark_webbed",
                 CubeListBuilder.create()
-                        .texOffs(64, 108).addBox(-3F, 3.4F, -6.9F, 6F, 1F, 1F, new CubeDeformation(-0.24F))
-                        .texOffs(78, 108).addBox(-3F, 5F, 0.6F, 6F, 1F, 1F, new CubeDeformation(-0.24F))
+                        .texOffs(36, 108).addBox(-3F, 3.4F, -6.9F, 6F, 1F, 1F, new CubeDeformation(-0.24F))
+                        .texOffs(50, 108).addBox(-3F, 5F, 0.6F, 6F, 1F, 1F, new CubeDeformation(-0.24F))
                         .texOffs(192, 26).addBox(2.3F, 3.2F, -6F, 1F, 1F, 7F, new CubeDeformation(-0.24F))
                         .texOffs(208, 26).addBox(-3.3F, 4.4F, -6F, 1F, 1F, 7F, new CubeDeformation(-0.24F)),
                 PartPose.offset(0F, 0F, 0F));
@@ -508,11 +508,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_0_0",
                 CubeListBuilder.create()
-                        .texOffs(78, 98).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.26F)),
+                        .texOffs(70, 98).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, 0F, 3.6F, 1.8859F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_0_1",
                 CubeListBuilder.create()
-                        .texOffs(76, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
+                        .texOffs(52, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, 0F, 6.4F, 1.8859F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_0_2",
                 CubeListBuilder.create()
@@ -524,11 +524,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.45379F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_1_0",
                 CubeListBuilder.create()
-                        .texOffs(84, 98).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.26F)),
+                        .texOffs(76, 98).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, -1.57814F, 3.23566F, 2.3396F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_1_1",
                 CubeListBuilder.create()
-                        .texOffs(84, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
+                        .texOffs(60, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, -2.80558F, 5.75228F, 2.3396F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_1_2",
                 CubeListBuilder.create()
@@ -540,11 +540,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.90757F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_2_0",
                 CubeListBuilder.create()
-                        .texOffs(90, 98).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.26F)),
+                        .texOffs(82, 98).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, -2.83684F, 2.21638F, 2.7934F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_2_1",
                 CubeListBuilder.create()
-                        .texOffs(92, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
+                        .texOffs(68, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, -5.04327F, 3.94023F, 2.7934F, 0F, 0F));
         webBehind.addOrReplaceChild("web_behind_across_2_2",
                 CubeListBuilder.create()
@@ -557,8 +557,8 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         webBehind.addOrReplaceChild("web_spider",
                 CubeListBuilder.create()
                         .texOffs(252, 69).addBox(-0.5F, -1F, -0.5F, 1F, 4F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(100, 90).addBox(-1F, 2.4F, -1F, 2F, 2F, 2F)
-                        .texOffs(92, 108).addBox(-2F, 2.9F, -0.5F, 4F, 1F, 1F, new CubeDeformation(-0.1F))
+                        .texOffs(76, 90).addBox(-1F, 2.4F, -1F, 2F, 2F, 2F)
+                        .texOffs(64, 108).addBox(-2F, 2.9F, -0.5F, 4F, 1F, 1F, new CubeDeformation(-0.1F))
                         .texOffs(60, 75).addBox(-0.5F, 2.9F, -2F, 1F, 1F, 4F, new CubeDeformation(-0.1F)),
                 PartPose.offset(0F, 0.6F, 10F));
         legFrontLeft.addOrReplaceChild("mark_webbed_front_left",
@@ -586,11 +586,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         webBefore.addOrReplaceChild("web_before_across_0_0",
                 CubeListBuilder.create()
-                        .texOffs(102, 108).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 1F, new CubeDeformation(-0.26F)),
+                        .texOffs(74, 108).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 1F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, 0F, 2.6F, 1.9342F, 0F, 0F));
         webBefore.addOrReplaceChild("web_before_across_0_1",
                 CubeListBuilder.create()
-                        .texOffs(108, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
+                        .texOffs(84, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, 0F, 4.6F, 1.9342F, 0F, 0F));
         webBefore.addOrReplaceChild("web_before_out_1",
                 CubeListBuilder.create()
@@ -598,11 +598,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.59341F, 0F, 0F));
         webBefore.addOrReplaceChild("web_before_across_1_0",
                 CubeListBuilder.create()
-                        .texOffs(106, 108).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 1F, new CubeDeformation(-0.26F)),
+                        .texOffs(78, 108).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 1F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, -1.4539F, 2.1555F, 2.5276F, 0F, 0F));
         webBefore.addOrReplaceChild("web_before_across_1_1",
                 CubeListBuilder.create()
-                        .texOffs(116, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
+                        .texOffs(92, 90).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F, new CubeDeformation(-0.26F)),
                 PartPose.offsetAndRotation(0F, -2.57229F, 3.81357F, 2.5276F, 0F, 0F));
         webBefore.addOrReplaceChild("web_before_out_2",
                 CubeListBuilder.create()
@@ -611,12 +611,12 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         eyeLeft.addOrReplaceChild("mark_dark_left",
                 CubeListBuilder.create()
                         .texOffs(28, 43).addBox(-1.55F, -2.2F, -2F, 4F, 4F, 3F)
-                        .texOffs(96, 98).addBox(-0.5F, -4.1F, -1.5F, 1F, 2F, 1F)
-                        .texOffs(110, 108).addBox(2.3F, -3.1F, -1.5F, 1F, 1F, 1F)
-                        .texOffs(114, 108).addBox(3.2F, -4F, -1.5F, 1F, 1F, 1F)
-                        .texOffs(118, 108).addBox(2.3F, -0.7F, -1.5F, 2F, 1F, 1F)
-                        .texOffs(124, 108).addBox(2.3F, 1.7F, -1.5F, 1F, 1F, 1F)
-                        .texOffs(128, 108).addBox(3.2F, 2.6F, -1.5F, 1F, 1F, 1F),
+                        .texOffs(88, 98).addBox(-0.5F, -4.1F, -1.5F, 1F, 2F, 1F)
+                        .texOffs(82, 108).addBox(2.3F, -3.1F, -1.5F, 1F, 1F, 1F)
+                        .texOffs(86, 108).addBox(3.2F, -4F, -1.5F, 1F, 1F, 1F)
+                        .texOffs(90, 108).addBox(2.3F, -0.7F, -1.5F, 2F, 1F, 1F)
+                        .texOffs(96, 108).addBox(2.3F, 1.7F, -1.5F, 1F, 1F, 1F)
+                        .texOffs(100, 108).addBox(3.2F, 2.6F, -1.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         eyeLeft.addOrReplaceChild("mark_dizzy_left",
                 CubeListBuilder.create()
@@ -629,12 +629,12 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         eyeRight.addOrReplaceChild("mark_dark_right",
                 CubeListBuilder.create()
                         .texOffs(42, 43).addBox(-2.45F, -2.2F, -2F, 4F, 4F, 3F)
-                        .texOffs(100, 98).addBox(-0.5F, -4.1F, -1.5F, 1F, 2F, 1F)
-                        .texOffs(132, 108).addBox(-3.3F, -3.1F, -1.5F, 1F, 1F, 1F)
-                        .texOffs(136, 108).addBox(-4.2F, -4F, -1.5F, 1F, 1F, 1F)
-                        .texOffs(140, 108).addBox(-4.3F, -0.7F, -1.5F, 2F, 1F, 1F)
-                        .texOffs(146, 108).addBox(-3.3F, 1.7F, -1.5F, 1F, 1F, 1F)
-                        .texOffs(150, 108).addBox(-4.2F, 2.6F, -1.5F, 1F, 1F, 1F),
+                        .texOffs(92, 98).addBox(-0.5F, -4.1F, -1.5F, 1F, 2F, 1F)
+                        .texOffs(104, 108).addBox(-3.3F, -3.1F, -1.5F, 1F, 1F, 1F)
+                        .texOffs(108, 108).addBox(-4.2F, -4F, -1.5F, 1F, 1F, 1F)
+                        .texOffs(112, 108).addBox(-4.3F, -0.7F, -1.5F, 2F, 1F, 1F)
+                        .texOffs(118, 108).addBox(-3.3F, 1.7F, -1.5F, 1F, 1F, 1F)
+                        .texOffs(122, 108).addBox(-4.2F, 2.6F, -1.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         eyeRight.addOrReplaceChild("mark_dizzy_right",
                 CubeListBuilder.create()
@@ -705,11 +705,11 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -3.2F, 0F, -0.97738F, 0F, -0.087266F));
         thrown5Left.addOrReplaceChild("thrown_6_left",
                 CubeListBuilder.create()
-                        .texOffs(124, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0.12F)),
+                        .texOffs(100, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0.12F)),
                 PartPose.offsetAndRotation(0F, -3.2F, 0F, -0.76794F, 0F, 0.087266F));
         thrown5Right.addOrReplaceChild("thrown_6_right",
                 CubeListBuilder.create()
-                        .texOffs(128, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0.12F)),
+                        .texOffs(104, 90).addBox(-0.5F, -3F, -0.5F, 1F, 3F, 1F, new CubeDeformation(0.12F)),
                 PartPose.offsetAndRotation(0F, -3.2F, 0F, -0.76794F, 0F, -0.087266F));
         PartDefinition markPricked = head.addOrReplaceChild("mark_pricked",
                 CubeListBuilder.create(),
@@ -718,28 +718,28 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(70, 43).addBox(-1.5F, -4F, -1.5F, 3F, 4F, 3F)
                         .texOffs(128, 75).addBox(-1F, -6.5F, -1F, 2F, 3F, 2F)
-                        .texOffs(154, 108).addBox(1.2F, -4F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(132, 90).addBox(2.2F, -6F, -0.5F, 1F, 3F, 1F)
-                        .texOffs(160, 108).addBox(-2.3F, -5F, -0.4F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
-                        .texOffs(164, 108).addBox(-0.4F, -3.6F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
-                        .texOffs(168, 108).addBox(-0.6F, -5.4F, 1.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
-                        .texOffs(172, 108).addBox(1.1F, -1.9F, -0.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F)),
+                        .texOffs(126, 108).addBox(1.2F, -4F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(108, 90).addBox(2.2F, -6F, -0.5F, 1F, 3F, 1F)
+                        .texOffs(132, 108).addBox(-2.3F, -5F, -0.4F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
+                        .texOffs(136, 108).addBox(-0.4F, -3.6F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
+                        .texOffs(140, 108).addBox(-0.6F, -5.4F, 1.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
+                        .texOffs(144, 108).addBox(1.1F, -1.9F, -0.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F)),
                 PartPose.offsetAndRotation(1.7F, 0.3F, 0F, -0.10472F, 0F, 0.27925F));
         PartDefinition prickedRight = markPricked.addOrReplaceChild("pricked_right",
                 CubeListBuilder.create()
                         .texOffs(82, 43).addBox(-1.5F, -4F, -1.5F, 3F, 4F, 3F)
                         .texOffs(136, 75).addBox(-1F, -6.5F, -1F, 2F, 3F, 2F)
-                        .texOffs(176, 108).addBox(-3.2F, -4F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(136, 90).addBox(-3.2F, -6F, -0.5F, 1F, 3F, 1F)
-                        .texOffs(182, 108).addBox(1.3F, -5F, -0.4F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
-                        .texOffs(186, 108).addBox(-0.6F, -3.6F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
-                        .texOffs(190, 108).addBox(-0.4F, -5.4F, 1.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
-                        .texOffs(194, 108).addBox(-2.1F, -1.9F, -0.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F)),
+                        .texOffs(148, 108).addBox(-3.2F, -4F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(112, 90).addBox(-3.2F, -6F, -0.5F, 1F, 3F, 1F)
+                        .texOffs(154, 108).addBox(1.3F, -5F, -0.4F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
+                        .texOffs(158, 108).addBox(-0.6F, -3.6F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
+                        .texOffs(162, 108).addBox(-0.4F, -5.4F, 1.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F))
+                        .texOffs(166, 108).addBox(-2.1F, -1.9F, -0.2F, 1F, 1F, 1F, new CubeDeformation(-0.3F)),
                 PartPose.offsetAndRotation(-1.7F, 0.3F, 0F, -0.10472F, 0F, -0.27925F));
         prickedRight.addOrReplaceChild("pricked_flower",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -6.5F, 0F));
         PartDefinition markTiferet = head.addOrReplaceChild("mark_tiferet",
                 CubeListBuilder.create(),
@@ -774,14 +774,14 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         markWheel.addOrReplaceChild("wheel_rim",
                 CubeListBuilder.create()
                         .texOffs(78, 16).addBox(-4.5F, -4.5F, -0.5F, 9F, 9F, 1F)
-                        .texOffs(198, 108).addBox(-2.5F, -5.5F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(202, 108).addBox(2F, -5.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(206, 108).addBox(4.4F, -2.5F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(210, 108).addBox(4.5F, 1.6F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(214, 108).addBox(1.5F, 4.5F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(218, 108).addBox(-2.4F, 4.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(222, 108).addBox(-5.4F, 1.5F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(226, 108).addBox(-5.5F, -2.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(170, 108).addBox(-2.5F, -5.5F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(174, 108).addBox(2F, -5.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(178, 108).addBox(4.4F, -2.5F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(182, 108).addBox(4.5F, 1.6F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(186, 108).addBox(1.5F, 4.5F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(190, 108).addBox(-2.4F, 4.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(194, 108).addBox(-5.4F, 1.5F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(198, 108).addBox(-5.5F, -2.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         markWheel.addOrReplaceChild("wheel_eye",
                 CubeListBuilder.create()
@@ -793,137 +793,137 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition netzachLeft = markNetzach.addOrReplaceChild("netzach_left",
                 CubeListBuilder.create()
                         .texOffs(184, 57).addBox(-1F, -4F, -1F, 2F, 4F, 2F)
-                        .texOffs(230, 108).addBox(0.8F, -2.6F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(236, 108).addBox(-0.5F, -3.4F, -2F, 1F, 1F, 1F),
+                        .texOffs(202, 108).addBox(0.8F, -2.6F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(208, 108).addBox(-0.5F, -3.4F, -2F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(1.6F, 0.5F, 0F, -0.10472F, 0F, 0.5236F));
         PartDefinition netzachRight = markNetzach.addOrReplaceChild("netzach_right",
                 CubeListBuilder.create()
                         .texOffs(192, 57).addBox(-1F, -4F, -1F, 2F, 4F, 2F)
-                        .texOffs(240, 108).addBox(-2.8F, -2.6F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(246, 108).addBox(-0.5F, -3.4F, -2F, 1F, 1F, 1F),
+                        .texOffs(212, 108).addBox(-2.8F, -2.6F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(218, 108).addBox(-0.5F, -3.4F, -2F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(-1.6F, 0.5F, 0F, -0.10472F, 0F, -0.5236F));
         PartDefinition netzachBendLeft = netzachLeft.addOrReplaceChild("netzach_bend_left",
                 CubeListBuilder.create()
                         .texOffs(200, 57).addBox(-1F, -4F, -1F, 2F, 4F, 2F, new CubeDeformation(-0.12F))
-                        .texOffs(250, 108).addBox(-2.4F, -2.2F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(104, 98).addBox(-0.5F, -3F, 0.8F, 1F, 1F, 2F),
+                        .texOffs(222, 108).addBox(-2.4F, -2.2F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(96, 98).addBox(-0.5F, -3F, 0.8F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.31416F, 0F, -0.73304F));
         PartDefinition netzachBendRight = netzachRight.addOrReplaceChild("netzach_bend_right",
                 CubeListBuilder.create()
                         .texOffs(208, 57).addBox(-1F, -4F, -1F, 2F, 4F, 2F, new CubeDeformation(-0.12F))
-                        .texOffs(0, 110).addBox(0.4F, -2.2F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(110, 98).addBox(-0.5F, -3F, 0.8F, 1F, 1F, 2F),
+                        .texOffs(228, 108).addBox(0.4F, -2.2F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(102, 98).addBox(-0.5F, -3F, 0.8F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.31416F, 0F, 0.73304F));
         netzachBendLeft.addOrReplaceChild("netzach_arch_left",
                 CubeListBuilder.create()
                         .texOffs(216, 57).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F)
-                        .texOffs(6, 110).addBox(0.3F, -2F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(116, 98).addBox(-0.5F, -3.6F, -2F, 1F, 1F, 2F),
+                        .texOffs(234, 108).addBox(0.3F, -2F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(108, 98).addBox(-0.5F, -3.6F, -2F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.5236F, 0F, 1.117F));
         netzachBendRight.addOrReplaceChild("netzach_arch_right",
                 CubeListBuilder.create()
                         .texOffs(220, 57).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F)
-                        .texOffs(12, 110).addBox(-2.3F, -2F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(122, 98).addBox(-0.5F, -3.6F, -2F, 1F, 1F, 2F),
+                        .texOffs(240, 108).addBox(-2.3F, -2F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(114, 98).addBox(-0.5F, -3.6F, -2F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.5236F, 0F, -1.117F));
         netzachLeft.addOrReplaceChild("netzach_shoot_left",
                 CubeListBuilder.create()
                         .texOffs(162, 75).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F)
-                        .texOffs(128, 98).addBox(-0.5F, -3F, 0.2F, 1F, 1F, 2F),
+                        .texOffs(120, 98).addBox(-0.5F, -3F, 0.2F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(0.6F, -2F, 0F, 0.34907F, 0F, 0.90757F));
         netzachRight.addOrReplaceChild("netzach_shoot_right",
                 CubeListBuilder.create()
                         .texOffs(166, 75).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F)
-                        .texOffs(134, 98).addBox(-0.5F, -3F, 0.2F, 1F, 1F, 2F),
+                        .texOffs(126, 98).addBox(-0.5F, -3F, 0.2F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(-0.6F, -2F, 0F, 0.34907F, 0F, -0.90757F));
         netzachBendRight.addOrReplaceChild("netzach_blossom",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(-0.2F, -3.6F, -0.6F, 0.66323F, 0F, -0.069813F));
         PartDefinition markHod = trunk.addOrReplaceChild("mark_hod",
                 CubeListBuilder.create()
                         .texOffs(98, 16).addBox(3.7F, -0.8F, -8.6F, 1F, 1F, 9F, new CubeDeformation(-0.2F))
                         .texOffs(118, 16).addBox(-4.7F, -0.8F, -8.6F, 1F, 1F, 9F, new CubeDeformation(-0.2F))
-                        .texOffs(34, 110).addBox(-4.4F, -0.8F, -9.4F, 9F, 1F, 1F, new CubeDeformation(-0.2F))
-                        .texOffs(54, 110).addBox(-4.4F, -0.8F, 1.2F, 9F, 1F, 1F, new CubeDeformation(-0.2F)),
+                        .texOffs(8, 110).addBox(-4.4F, -0.8F, -9.4F, 9F, 1F, 1F, new CubeDeformation(-0.2F))
+                        .texOffs(28, 110).addBox(-4.4F, -0.8F, 1.2F, 9F, 1F, 1F, new CubeDeformation(-0.2F)),
                 PartPose.offset(0F, 0F, 0F));
         markHod.addOrReplaceChild("hod_tag_1",
                 CubeListBuilder.create()
                         .texOffs(182, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(74, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(78, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(48, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(52, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(4.7F, -5F, -5F, -0.13963F, 1.5708F, -0.087266F));
         markHod.addOrReplaceChild("hod_tag_2",
                 CubeListBuilder.create()
                         .texOffs(192, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(82, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(86, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(56, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(60, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(4.6F, -0.6F, -6.6F, -0.24435F, 1.5708F, 0.10472F));
         markHod.addOrReplaceChild("hod_tag_3",
                 CubeListBuilder.create()
                         .texOffs(202, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(90, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(94, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(64, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(68, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(4.6F, -0.6F, -1.8F, -0.24435F, 1.5708F, -0.10472F));
         markHod.addOrReplaceChild("hod_tag_4",
                 CubeListBuilder.create()
                         .texOffs(212, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(98, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(102, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(72, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(76, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(-4.7F, -5F, -4.6F, -0.13963F, -1.5708F, 0.087266F));
         markHod.addOrReplaceChild("hod_tag_5",
                 CubeListBuilder.create()
                         .texOffs(222, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(106, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(110, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(80, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(84, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(-4.6F, -0.6F, -6.4F, -0.24435F, -1.5708F, -0.12217F));
         markHod.addOrReplaceChild("hod_tag_6",
                 CubeListBuilder.create()
                         .texOffs(232, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(114, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(118, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(88, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(92, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(-4.6F, -0.6F, -1.6F, -0.24435F, -1.5708F, 0.10472F));
         markHod.addOrReplaceChild("hod_tag_7",
                 CubeListBuilder.create()
                         .texOffs(242, 75).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(122, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(126, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(96, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(100, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(-2F, -0.6F, 2F, -0.24435F, 3.1416F, 0.12217F));
         markHod.addOrReplaceChild("hod_tag_8",
                 CubeListBuilder.create()
                         .texOffs(0, 80).addBox(-2F, 0.8F, -0.5F, 4F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(130, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(134, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(104, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(108, 110).addBox(-0.5F, 0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(0.4F, -0.8F, -9.4F, -0.17453F, 0F, -0.087266F));
         markHod.addOrReplaceChild("hod_tag_9",
                 CubeListBuilder.create()
                         .texOffs(244, 57).addBox(-2F, 2.8F, -0.5F, 4F, 5F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(138, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(152, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(112, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(128, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(4.2F, -4.8F, -8.4F, -0.90757F, 0.83776F, 0F));
         markHod.addOrReplaceChild("hod_tag_10",
                 CubeListBuilder.create()
                         .texOffs(0, 63).addBox(-2F, 2.8F, -0.5F, 4F, 5F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(142, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(156, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(116, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(132, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(-4.2F, -4.8F, -8.2F, -0.90757F, -0.83776F, 0F));
         markHod.addOrReplaceChild("hod_tag_11",
                 CubeListBuilder.create()
                         .texOffs(10, 63).addBox(-2F, 2.8F, -0.5F, 4F, 5F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(146, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(160, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(120, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(136, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(3.4F, -4.8F, 1.4F, -0.97738F, 2.4086F, 0F));
         markHod.addOrReplaceChild("hod_tag_12",
                 CubeListBuilder.create()
                         .texOffs(20, 63).addBox(-2F, 2.8F, -0.5F, 4F, 5F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(150, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(164, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
+                        .texOffs(124, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(140, 90).addBox(-0.5F, 0.4F, -0.5F, 1F, 3F, 1F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(-3.4F, -4.8F, 1.4F, -0.87266F, -2.4086F, 0F));
         eyeRight.addOrReplaceChild("mark_yesod",
                 CubeListBuilder.create()
@@ -931,8 +931,8 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(-0.5F, 0F, -1.3F));
         PartDefinition markDrowned = trunk.addOrReplaceChild("mark_drowned",
                 CubeListBuilder.create()
-                        .texOffs(148, 98).addBox(-4.6F, -6.9F, -1F, 9F, 1F, 2F)
-                        .texOffs(170, 98).addBox(-4.4F, -6.8F, 2.6F, 9F, 1F, 2F)
+                        .texOffs(140, 98).addBox(-4.6F, -6.9F, -1F, 9F, 1F, 2F)
+                        .texOffs(162, 98).addBox(-4.4F, -6.8F, 2.6F, 9F, 1F, 2F)
                         .texOffs(132, 43).addBox(-1F, -7.7F, -2F, 1F, 1F, 6F)
                         .texOffs(10, 80).addBox(1.4F, -7.7F, -1F, 1F, 1F, 4F)
                         .texOffs(192, 0).addBox(4.5F, -6.6F, -1.4F, 1F, 10F, 2F)
@@ -946,130 +946,130 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, -4F));
         markDrowned.addOrReplaceChild("drowned_drip",
                 CubeListBuilder.create()
-                        .texOffs(168, 90).addBox(2.8F, 2.4F, -2.4F, 1F, 3F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(192, 98).addBox(-3.4F, 2.4F, 1.2F, 1F, 2F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(172, 90).addBox(0.4F, 2.4F, 3.4F, 1F, 3F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(196, 98).addBox(-1.6F, 2.4F, -3.4F, 1F, 2F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(200, 98).addBox(1.6F, 2.4F, 0.6F, 1F, 2F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(176, 90).addBox(-3F, 2.4F, -1.6F, 1F, 3F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(204, 98).addBox(3F, 2.4F, 2.6F, 1F, 2F, 1F, new CubeDeformation(0.1F)),
+                        .texOffs(144, 90).addBox(2.8F, 2.4F, -2.4F, 1F, 3F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(184, 98).addBox(-3.4F, 2.4F, 1.2F, 1F, 2F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(148, 90).addBox(0.4F, 2.4F, 3.4F, 1F, 3F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(188, 98).addBox(-1.6F, 2.4F, -3.4F, 1F, 2F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(192, 98).addBox(1.6F, 2.4F, 0.6F, 1F, 2F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(152, 90).addBox(-3F, 2.4F, -1.6F, 1F, 3F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(196, 98).addBox(3F, 2.4F, 2.6F, 1F, 2F, 1F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, 0F, 0F));
         markDrowned.addOrReplaceChild("drowned_bone",
                 CubeListBuilder.create()
                         .texOffs(152, 43).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 6F)
-                        .texOffs(180, 90).addBox(-0.5F, -1.5F, 0.4F, 1F, 3F, 1F, new CubeDeformation(-0.1F))
+                        .texOffs(156, 90).addBox(-0.5F, -1.5F, 0.4F, 1F, 3F, 1F, new CubeDeformation(-0.1F))
                         .texOffs(252, 75).addBox(-0.5F, -2F, 2.2F, 1F, 4F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(184, 90).addBox(-0.5F, -1.5F, 4F, 1F, 3F, 1F, new CubeDeformation(-0.1F))
-                        .texOffs(208, 98).addBox(-0.5F, -1.5F, 5.4F, 1F, 1F, 2F)
-                        .texOffs(214, 98).addBox(-0.5F, 0.5F, 5.4F, 1F, 1F, 2F)
-                        .texOffs(188, 90).addBox(-1F, -1.2F, -2F, 2F, 2F, 2F),
+                        .texOffs(160, 90).addBox(-0.5F, -1.5F, 4F, 1F, 3F, 1F, new CubeDeformation(-0.1F))
+                        .texOffs(200, 98).addBox(-0.5F, -1.5F, 5.4F, 1F, 1F, 2F)
+                        .texOffs(206, 98).addBox(-0.5F, 0.5F, 5.4F, 1F, 1F, 2F)
+                        .texOffs(164, 90).addBox(-1F, -1.2F, -2F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(-0.6F, -7.2F, 2.4F, 0.48869F, 0.41888F, 0F));
         markDrowned.addOrReplaceChild("drowned_star",
                 CubeListBuilder.create()
-                        .texOffs(154, 110).addBox(-2.5F, 0F, -0.5F, 5F, 1F, 1F)
+                        .texOffs(128, 110).addBox(-2.5F, 0F, -0.5F, 5F, 1F, 1F)
                         .texOffs(30, 63).addBox(-0.5F, 0F, -2.5F, 1F, 1F, 5F)
-                        .texOffs(220, 98).addBox(-1F, -0.4F, -1F, 2F, 1F, 2F),
+                        .texOffs(212, 98).addBox(-1F, -0.4F, -1F, 2F, 1F, 2F),
                 PartPose.offsetAndRotation(3.4F, -7.2F, -0.6F, -0.24435F, 0.34907F, 0.45379F));
         trunk.addOrReplaceChild("mark_frozen",
                 CubeListBuilder.create()
-                        .texOffs(228, 98).addBox(-3.2F, 1.8F, -5F, 1F, 2F, 1F, new CubeDeformation(-0.05F))
-                        .texOffs(196, 90).addBox(-2.4F, 1.8F, -2.6F, 1F, 3F, 1F, new CubeDeformation(-0.05F))
-                        .texOffs(200, 90).addBox(2.4F, 1.8F, -4F, 1F, 3F, 1F, new CubeDeformation(-0.05F))
-                        .texOffs(232, 98).addBox(1.9F, 1.8F, -1F, 1F, 2F, 1F, new CubeDeformation(-0.05F))
-                        .texOffs(236, 98).addBox(-1.6F, 1.8F, -0.4F, 1F, 2F, 1F, new CubeDeformation(-0.05F))
-                        .texOffs(240, 98).addBox(-2F, -6.6F, -0.4F, 4F, 1F, 2F),
+                        .texOffs(220, 98).addBox(-3.2F, 1.8F, -5F, 1F, 2F, 1F, new CubeDeformation(-0.05F))
+                        .texOffs(172, 90).addBox(-2.4F, 1.8F, -2.6F, 1F, 3F, 1F, new CubeDeformation(-0.05F))
+                        .texOffs(176, 90).addBox(2.4F, 1.8F, -4F, 1F, 3F, 1F, new CubeDeformation(-0.05F))
+                        .texOffs(224, 98).addBox(1.9F, 1.8F, -1F, 1F, 2F, 1F, new CubeDeformation(-0.05F))
+                        .texOffs(228, 98).addBox(-1.6F, 1.8F, -0.4F, 1F, 2F, 1F, new CubeDeformation(-0.05F))
+                        .texOffs(232, 98).addBox(-2F, -6.6F, -0.4F, 4F, 1F, 2F),
                 PartPose.offset(0F, 0F, 0F));
         jaw.addOrReplaceChild("mark_frozen_beard",
                 CubeListBuilder.create()
-                        .texOffs(204, 90).addBox(-1.5F, 0F, -1F, 3F, 2F, 2F)
-                        .texOffs(214, 90).addBox(-1.6F, 1.8F, -0.8F, 1F, 3F, 1F)
+                        .texOffs(180, 90).addBox(-1.5F, 0F, -1F, 3F, 2F, 2F)
+                        .texOffs(190, 90).addBox(-1.6F, 1.8F, -0.8F, 1F, 3F, 1F)
                         .texOffs(42, 63).addBox(-0.4F, 1.8F, -0.9F, 1F, 5F, 1F)
-                        .texOffs(252, 98).addBox(0.8F, 1.8F, -0.6F, 1F, 2F, 1F),
+                        .texOffs(244, 98).addBox(0.8F, 1.8F, -0.6F, 1F, 2F, 1F),
                 PartPose.offset(0F, 1F, -1F));
         legFrontLeft.addOrReplaceChild("mark_binah_front_left",
                 CubeListBuilder.create()
-                        .texOffs(218, 90).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
-                        .texOffs(230, 90).addBox(0.4F, 1.6F, -1.9F, 1F, 3F, 1F)
-                        .texOffs(0, 102).addBox(1F, 1.6F, 0.4F, 1F, 2F, 1F)
-                        .texOffs(166, 110).addBox(-1.6F, 1.6F, 1F, 1F, 1F, 1F)
-                        .texOffs(234, 90).addBox(0.2F, -0.4F, -1.6F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
+                        .texOffs(194, 90).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
+                        .texOffs(206, 90).addBox(0.4F, 1.6F, -1.9F, 1F, 3F, 1F)
+                        .texOffs(248, 98).addBox(1F, 1.6F, 0.4F, 1F, 2F, 1F)
+                        .texOffs(140, 110).addBox(-1.6F, 1.6F, 1F, 1F, 1F, 1F)
+                        .texOffs(210, 90).addBox(0.2F, -0.4F, -1.6F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
                 PartPose.offset(0F, 0F, 0F));
         legFrontLeft.addOrReplaceChild("mark_mauled_front_left",
                 CubeListBuilder.create()
                         .texOffs(166, 43).addBox(-2F, 1.1F, -2F, 4F, 3F, 4F, new CubeDeformation(-0.1F))
-                        .texOffs(242, 90).addBox(0.3F, -0.1F, -1F, 2F, 2F, 2F)
-                        .texOffs(4, 102).addBox(-1.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(8, 102).addBox(0.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(12, 102).addBox(1.2F, 1.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(16, 102).addBox(1.2F, 1.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(218, 90).addBox(0.3F, -0.1F, -1F, 2F, 2F, 2F)
+                        .texOffs(252, 98).addBox(-1.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(0, 102).addBox(0.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(4, 102).addBox(1.2F, 1.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(8, 102).addBox(1.2F, 1.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         legFrontRight.addOrReplaceChild("mark_binah_front_right",
                 CubeListBuilder.create()
-                        .texOffs(0, 94).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
-                        .texOffs(20, 102).addBox(-1.4F, 1.6F, -1.9F, 1F, 2F, 1F)
-                        .texOffs(250, 90).addBox(-2F, 1.6F, -0.9F, 1F, 3F, 1F)
-                        .texOffs(24, 102).addBox(0.6F, 1.6F, 1F, 1F, 2F, 1F)
-                        .texOffs(12, 94).addBox(-2.2F, -0.4F, 0.2F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
+                        .texOffs(226, 90).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
+                        .texOffs(12, 102).addBox(-1.4F, 1.6F, -1.9F, 1F, 2F, 1F)
+                        .texOffs(238, 90).addBox(-2F, 1.6F, -0.9F, 1F, 3F, 1F)
+                        .texOffs(16, 102).addBox(0.6F, 1.6F, 1F, 1F, 2F, 1F)
+                        .texOffs(242, 90).addBox(-2.2F, -0.4F, 0.2F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
                 PartPose.offset(0F, 0F, 0F));
         legFrontRight.addOrReplaceChild("mark_mauled_front_right",
                 CubeListBuilder.create()
                         .texOffs(54, 35).addBox(-2F, 0.1F, -2F, 4F, 4F, 4F, new CubeDeformation(-0.1F))
-                        .texOffs(20, 94).addBox(-2.3F, -1.1F, -1F, 2F, 2F, 2F)
-                        .texOffs(28, 102).addBox(-1.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(32, 102).addBox(0.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(36, 102).addBox(-2.2F, 0.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(40, 102).addBox(-2.2F, 0.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(0, 94).addBox(-2.3F, -1.1F, -1F, 2F, 2F, 2F)
+                        .texOffs(20, 102).addBox(-1.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(24, 102).addBox(0.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(28, 102).addBox(-2.2F, 0.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(32, 102).addBox(-2.2F, 0.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         legBackLeft.addOrReplaceChild("mark_binah_back_left",
                 CubeListBuilder.create()
-                        .texOffs(28, 94).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
-                        .texOffs(44, 102).addBox(0.4F, 1.6F, -1.9F, 1F, 2F, 1F)
-                        .texOffs(40, 94).addBox(1F, 1.6F, 0.8F, 1F, 3F, 1F)
-                        .texOffs(48, 102).addBox(-1.6F, 1.6F, 1F, 1F, 2F, 1F)
-                        .texOffs(44, 94).addBox(0.2F, -0.4F, -0.4F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
+                        .texOffs(8, 94).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
+                        .texOffs(36, 102).addBox(0.4F, 1.6F, -1.9F, 1F, 2F, 1F)
+                        .texOffs(250, 90).addBox(1F, 1.6F, 0.8F, 1F, 3F, 1F)
+                        .texOffs(40, 102).addBox(-1.6F, 1.6F, 1F, 1F, 2F, 1F)
+                        .texOffs(20, 94).addBox(0.2F, -0.4F, -0.4F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
                 PartPose.offset(0F, 0F, 0F));
         legBackLeft.addOrReplaceChild("mark_mauled_back_left",
                 CubeListBuilder.create()
                         .texOffs(70, 35).addBox(-2F, 0.1F, -2F, 4F, 4F, 4F, new CubeDeformation(-0.1F))
-                        .texOffs(52, 94).addBox(0.3F, -1.1F, -1F, 2F, 2F, 2F)
-                        .texOffs(52, 102).addBox(-1.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(56, 102).addBox(0.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(60, 102).addBox(1.2F, 0.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(64, 102).addBox(1.2F, 0.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(28, 94).addBox(0.3F, -1.1F, -1F, 2F, 2F, 2F)
+                        .texOffs(44, 102).addBox(-1.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(48, 102).addBox(0.6F, 0.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(52, 102).addBox(1.2F, 0.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(56, 102).addBox(1.2F, 0.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         legBackRight.addOrReplaceChild("mark_binah_back_right",
                 CubeListBuilder.create()
-                        .texOffs(60, 94).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
-                        .texOffs(72, 94).addBox(-1.4F, 1.6F, -1.9F, 1F, 3F, 1F)
-                        .texOffs(68, 102).addBox(-2F, 1.6F, -0.2F, 1F, 2F, 1F)
-                        .texOffs(170, 110).addBox(0.6F, 1.6F, 1F, 1F, 1F, 1F)
-                        .texOffs(76, 94).addBox(-2.2F, -0.4F, -1.2F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
+                        .texOffs(36, 94).addBox(-1.5F, 0.7F, -1.5F, 3F, 1F, 3F, new CubeDeformation(0.2F))
+                        .texOffs(48, 94).addBox(-1.4F, 1.6F, -1.9F, 1F, 3F, 1F)
+                        .texOffs(60, 102).addBox(-2F, 1.6F, -0.2F, 1F, 2F, 1F)
+                        .texOffs(144, 110).addBox(0.6F, 1.6F, 1F, 1F, 1F, 1F)
+                        .texOffs(52, 94).addBox(-2.2F, -0.4F, -1.2F, 2F, 2F, 2F, new CubeDeformation(-0.3F)),
                 PartPose.offset(0F, 0F, 0F));
         legBackRight.addOrReplaceChild("mark_mauled_back_right",
                 CubeListBuilder.create()
                         .texOffs(182, 43).addBox(-2F, 1.1F, -2F, 4F, 3F, 4F, new CubeDeformation(-0.1F))
-                        .texOffs(84, 94).addBox(-2.3F, -0.1F, -1F, 2F, 2F, 2F)
-                        .texOffs(72, 102).addBox(-1.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(76, 102).addBox(0.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(80, 102).addBox(-2.2F, 1.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(84, 102).addBox(-2.2F, 1.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(60, 94).addBox(-2.3F, -0.1F, -1F, 2F, 2F, 2F)
+                        .texOffs(64, 102).addBox(-1.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(68, 102).addBox(0.6F, 1.6F, -2.4F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(72, 102).addBox(-2.2F, 1.6F, -1.5F, 1F, 2F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(76, 102).addBox(-2.2F, 1.6F, 0.7F, 1F, 2F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         trunk.addOrReplaceChild("mark_chesed",
                 CubeListBuilder.create()
-                        .texOffs(92, 94).addBox(-2.6F, -6.8F, -0.4F, 4F, 2F, 2F)
-                        .texOffs(104, 94).addBox(1.4F, -5.4F, -8F, 3F, 2F, 2F)
+                        .texOffs(68, 94).addBox(-2.6F, -6.8F, -0.4F, 4F, 2F, 2F)
+                        .texOffs(80, 94).addBox(1.4F, -5.4F, -8F, 3F, 2F, 2F)
                         .texOffs(20, 80).addBox(-4.8F, -2F, -8.4F, 2F, 3F, 2F)
                         .texOffs(28, 80).addBox(3.4F, -0.6F, -0.8F, 2F, 3F, 2F)
                         .texOffs(46, 63).addBox(-4.8F, 0F, -3.4F, 1F, 3F, 3F)
-                        .texOffs(88, 102).addBox(-1.2F, -8.4F, 0.2F, 1F, 2F, 1F)
-                        .texOffs(92, 102).addBox(-1.7F, -9.2F, -0.3F, 2F, 1F, 2F),
+                        .texOffs(80, 102).addBox(-1.2F, -8.4F, 0.2F, 1F, 2F, 1F)
+                        .texOffs(84, 102).addBox(-1.7F, -9.2F, -0.3F, 2F, 1F, 2F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition cloud = root.addOrReplaceChild("cloud",
                 CubeListBuilder.create()
                         .texOffs(198, 43).addBox(-4F, -2F, -2.5F, 8F, 2F, 5F)
                         .texOffs(54, 63).addBox(-2.5F, -3.5F, -2F, 5F, 2F, 4F)
-                        .texOffs(114, 94).addBox(-5F, -1.4F, -1.5F, 10F, 1F, 3F)
-                        .texOffs(100, 102).addBox(0.4F, -4.2F, -0.8F, 2F, 1F, 2F),
+                        .texOffs(90, 94).addBox(-5F, -1.4F, -1.5F, 10F, 1F, 3F)
+                        .texOffs(92, 102).addBox(0.4F, -4.2F, -0.8F, 2F, 1F, 2F),
                 PartPose.offset(0F, 3.5F, 3F));
         cloud.addOrReplaceChild("cloud_rain",
                 CubeListBuilder.create()
@@ -1084,8 +1084,8 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, -5F, -5.4F));
         markChokmah.addOrReplaceChild("chokmah_speck",
                 CubeListBuilder.create()
-                        .texOffs(140, 94).addBox(-1.5F, -1.5F, 0F, 3F, 3F, 1F, new CubeDeformation(-0.2F))
-                        .texOffs(174, 110).addBox(-0.5F, -0.5F, -0.4F, 1F, 1F, 1F),
+                        .texOffs(116, 94).addBox(-1.5F, -1.5F, 0F, 3F, 3F, 1F, new CubeDeformation(-0.2F))
+                        .texOffs(148, 110).addBox(-0.5F, -0.5F, -0.4F, 1F, 1F, 1F),
                 PartPose.offset(0.5F, 0F, -0.95F));
         PartDefinition ladenHorns = head.addOrReplaceChild("laden_horns",
                 CubeListBuilder.create(),
@@ -1093,66 +1093,66 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         ladenHorns.addOrReplaceChild("laden_horn_1",
                 CubeListBuilder.create()
                         .texOffs(236, 43).addBox(-1F, -5F, -1F, 2F, 5F, 2F)
-                        .texOffs(108, 102).addBox(-0.5F, -6.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(100, 102).addBox(-0.5F, -6.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offset(0F, 0.4F, -0.9F));
         ladenHorns.addOrReplaceChild("laden_horn_2",
                 CubeListBuilder.create()
                         .texOffs(82, 63).addBox(-1F, -4F, -1F, 2F, 4F, 2F)
-                        .texOffs(112, 102).addBox(-0.5F, -5.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(104, 102).addBox(-0.5F, -5.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(1.9F, 0.4F, -0.6F, -0.069813F, 0F, 0.31416F));
         ladenHorns.addOrReplaceChild("laden_horn_3",
                 CubeListBuilder.create()
                         .texOffs(90, 63).addBox(-1F, -4F, -1F, 2F, 4F, 2F)
-                        .texOffs(116, 102).addBox(-0.5F, -5.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(108, 102).addBox(-0.5F, -5.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(-1.9F, 0.4F, -0.6F, -0.069813F, 0F, -0.31416F));
         ladenHorns.addOrReplaceChild("laden_horn_4",
                 CubeListBuilder.create()
                         .texOffs(36, 80).addBox(-1F, -3F, -1F, 2F, 3F, 2F)
-                        .texOffs(120, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(112, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(3.2F, 0.4F, 0.9F, -0.20944F, 0F, 0.69813F));
         ladenHorns.addOrReplaceChild("laden_horn_5",
                 CubeListBuilder.create()
                         .texOffs(44, 80).addBox(-1F, -3F, -1F, 2F, 3F, 2F)
-                        .texOffs(124, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(116, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(-3.2F, 0.4F, 0.9F, -0.20944F, 0F, -0.69813F));
         ladenHorns.addOrReplaceChild("laden_horn_6",
                 CubeListBuilder.create()
                         .texOffs(52, 80).addBox(-1F, -3F, -1F, 2F, 3F, 2F)
-                        .texOffs(128, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(120, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(1.8F, 0.4F, 2.6F, -0.62832F, 0F, 0.34907F));
         ladenHorns.addOrReplaceChild("laden_horn_7",
                 CubeListBuilder.create()
                         .texOffs(60, 80).addBox(-1F, -3F, -1F, 2F, 3F, 2F)
-                        .texOffs(132, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
+                        .texOffs(124, 102).addBox(-0.5F, -4.8F, -0.5F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(-1.8F, 0.4F, 2.6F, -0.62832F, 0F, -0.34907F));
         PartDefinition ladenEyes = head.addOrReplaceChild("laden_eyes",
                 CubeListBuilder.create()
-                        .texOffs(136, 102).addBox(-3F, 0F, -7.3F, 6F, 2F, 1F),
+                        .texOffs(128, 102).addBox(-3F, 0F, -7.3F, 6F, 2F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         ladenEyes.addOrReplaceChild("laden_eye_1",
                 CubeListBuilder.create()
                         .texOffs(0, 50).addBox(-1.5F, -1.5F, -0.5F, 3F, 3F, 4F, new CubeDeformation(-0.3F))
-                        .texOffs(150, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(142, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, -5.3F, -5.2F));
         ladenEyes.addOrReplaceChild("laden_eye_2",
                 CubeListBuilder.create()
                         .texOffs(14, 50).addBox(-1.5F, -1.5F, -0.5F, 3F, 3F, 4F, new CubeDeformation(-0.3F))
-                        .texOffs(156, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(148, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offsetAndRotation(2.9F, -4.9F, -4.7F, 0F, -0.10472F, 0.17453F));
         ladenEyes.addOrReplaceChild("laden_eye_3",
                 CubeListBuilder.create()
                         .texOffs(28, 50).addBox(-1.5F, -1.5F, -0.5F, 3F, 3F, 4F, new CubeDeformation(-0.3F))
-                        .texOffs(162, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(154, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offsetAndRotation(-2.9F, -4.9F, -4.7F, 0F, 0.10472F, -0.17453F));
         ladenEyes.addOrReplaceChild("laden_eye_4",
                 CubeListBuilder.create()
                         .texOffs(42, 50).addBox(-1.5F, -1.5F, -0.5F, 3F, 3F, 4F, new CubeDeformation(-0.3F))
-                        .texOffs(168, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(160, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offsetAndRotation(3.2F, 1.1F, -4.6F, 0F, -0.13963F, -0.13963F));
         ladenEyes.addOrReplaceChild("laden_eye_5",
                 CubeListBuilder.create()
                         .texOffs(56, 50).addBox(-1.5F, -1.5F, -0.5F, 3F, 3F, 4F, new CubeDeformation(-0.3F))
-                        .texOffs(174, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(166, 102).addBox(-1F, -1F, -0.6F, 2F, 2F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offsetAndRotation(-3.2F, 1.1F, -4.6F, 0F, 0.13963F, 0.13963F));
         PartDefinition hornsOld = head.addOrReplaceChild("horns_old",
                 CubeListBuilder.create(),
@@ -1195,14 +1195,14 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.34907F, 0F, -0.087266F));
         PartDefinition bell = trunk.addOrReplaceChild("bell",
                 CubeListBuilder.create()
-                        .texOffs(148, 94).addBox(-3.5F, -0.5F, -0.6F, 7F, 1F, 3F, new CubeDeformation(0.1F)),
+                        .texOffs(124, 94).addBox(-3.5F, -0.5F, -0.6F, 7F, 1F, 3F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -2.4F, -8.6F));
         bell.addOrReplaceChild("bell_swings",
                 CubeListBuilder.create()
-                        .texOffs(178, 110).addBox(-0.5F, 0F, -0.4F, 1F, 1F, 1F)
+                        .texOffs(152, 110).addBox(-0.5F, 0F, -0.4F, 1F, 1F, 1F)
                         .texOffs(72, 80).addBox(-1.5F, 0.8F, -1.4F, 3F, 2F, 3F)
                         .texOffs(84, 80).addBox(-2F, 2.6F, -1.9F, 4F, 1F, 4F)
-                        .texOffs(182, 110).addBox(-0.5F, 3.4F, -0.4F, 1F, 1F, 1F),
+                        .texOffs(156, 110).addBox(-0.5F, 3.4F, -0.4F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.4F, -0.5F));
         jaw.addOrReplaceChild("beard_old",
                 CubeListBuilder.create()
@@ -1211,10 +1211,10 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, 0.8F, -1.2F, -0.13963F, 0F, 0F));
         head.addOrReplaceChild("brows_old",
                 CubeListBuilder.create()
-                        .texOffs(180, 102).addBox(1F, -0.6F, -0.8F, 4F, 1F, 2F)
-                        .texOffs(168, 94).addBox(3.6F, -0.1F, -0.6F, 1F, 2F, 2F)
-                        .texOffs(192, 102).addBox(-4.6F, -0.6F, -0.8F, 4F, 1F, 2F)
-                        .texOffs(174, 94).addBox(-4.6F, -0.1F, -0.6F, 1F, 2F, 2F),
+                        .texOffs(172, 102).addBox(1F, -0.6F, -0.8F, 4F, 1F, 2F)
+                        .texOffs(144, 94).addBox(3.6F, -0.1F, -0.6F, 1F, 2F, 2F)
+                        .texOffs(184, 102).addBox(-4.6F, -0.6F, -0.8F, 4F, 1F, 2F)
+                        .texOffs(150, 94).addBox(-4.6F, -0.1F, -0.6F, 1F, 2F, 2F),
                 PartPose.offset(0F, -4F, -5.4F));
         ownHorns(head);
         elder(jaw, head, trunk);
@@ -1249,72 +1249,72 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornProngs1Left.addOrReplaceChild("dress_pricked_prongs_1_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.3F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.3F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.3F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.3F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs1Right.addOrReplaceChild("dress_pricked_prongs_1_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.3F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.3F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.3F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.3F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs1Left.addOrReplaceChild("dress_netzach_prongs_1_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.92F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.6F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.6F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.6F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.6F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs1Right.addOrReplaceChild("dress_netzach_prongs_1_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.92F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.6F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.6F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.6F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.6F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornProngsEnd1Left = hornProngs1Left.addOrReplaceChild("horn_prongs_end_1_left",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -3.93573F, 0F));
         PartDefinition hornProngsEnd1Right = hornProngs1Right.addOrReplaceChild("horn_prongs_end_1_right",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -3.93573F, 0F));
         hornProngsEnd1Left.addOrReplaceChild("dress_struck_prongs_1_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd1Right.addOrReplaceChild("dress_struck_prongs_1_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd1Right.addOrReplaceChild("dress_pricked_prongs_flower_1",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornProngsEnd1Right.addOrReplaceChild("dress_netzach_prongs_blossom_1",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornProngs2Left = hornProngs1Left.addOrReplaceChild("horn_prongs_2_left",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.4F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.4F)),
                 PartPose.offsetAndRotation(0F, -3.93573F, 0F, 0.09408F, -0.0035323F, 0.075F));
         PartDefinition hornProngs2Right = hornProngs1Right.addOrReplaceChild("horn_prongs_2_right",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.4F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.4F)),
                 PartPose.offsetAndRotation(0F, -3.93573F, 0F, 0.09408F, 0.0035323F, -0.075F));
         hornProngs2Left.addOrReplaceChild("dress_thrown_prongs_2_left",
                 CubeListBuilder.create()
@@ -1328,66 +1328,66 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornProngs2Left.addOrReplaceChild("dress_pricked_prongs_2_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-2.2F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-2.2F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs2Right.addOrReplaceChild("dress_pricked_prongs_2_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(1.2F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(1.2F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs2Left.addOrReplaceChild("dress_netzach_prongs_2_left",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.82F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.82F))
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs2Right.addOrReplaceChild("dress_netzach_prongs_2_right",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.82F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.82F))
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornProngsEnd2Left = hornProngs2Left.addOrReplaceChild("horn_prongs_end_2_left",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -1.82483F, 0F));
         PartDefinition hornProngsEnd2Right = hornProngs2Right.addOrReplaceChild("horn_prongs_end_2_right",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -1.82483F, 0F));
         hornProngsEnd2Left.addOrReplaceChild("dress_struck_prongs_2_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd2Right.addOrReplaceChild("dress_struck_prongs_2_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd2Right.addOrReplaceChild("dress_pricked_prongs_flower_2",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornProngsEnd2Right.addOrReplaceChild("dress_netzach_prongs_blossom_2",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornProngs3Left = hornProngs2Left.addOrReplaceChild("horn_prongs_3_left",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.25F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, -1.82483F, 0F, -6.5919e-17F, -5.5511e-17F, 8.3267e-17F));
         PartDefinition hornProngs3Right = hornProngs2Right.addOrReplaceChild("horn_prongs_3_right",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.25F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, -1.82483F, 0F, -6.5919e-17F, 5.5511e-17F, -8.3267e-17F));
         hornProngs3Left.addOrReplaceChild("dress_thrown_prongs_3_left",
                 CubeListBuilder.create()
@@ -1401,58 +1401,58 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornProngs3Left.addOrReplaceChild("dress_pricked_prongs_3_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -2.05F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.05F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -2.05F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.05F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs3Right.addOrReplaceChild("dress_pricked_prongs_3_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -2.05F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.05F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -2.05F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.05F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs3Left.addOrReplaceChild("dress_netzach_prongs_3_left",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.67F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.35F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.67F))
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.35F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs3Right.addOrReplaceChild("dress_netzach_prongs_3_right",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.67F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.35F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.67F))
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.35F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornProngsEnd3Left = hornProngs3Left.addOrReplaceChild("horn_prongs_end_3_left",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -1.82483F, 0F));
         PartDefinition hornProngsEnd3Right = hornProngs3Right.addOrReplaceChild("horn_prongs_end_3_right",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -1.82483F, 0F));
         hornProngsEnd3Left.addOrReplaceChild("dress_struck_prongs_3_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd3Right.addOrReplaceChild("dress_struck_prongs_3_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd3Right.addOrReplaceChild("dress_pricked_prongs_flower_3",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornProngsEnd3Right.addOrReplaceChild("dress_netzach_prongs_blossom_3",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornProngs4Left = hornProngs3Left.addOrReplaceChild("horn_prongs_4_left",
                 CubeListBuilder.create()
@@ -1474,60 +1474,60 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornProngs4Left.addOrReplaceChild("dress_pricked_prongs_4_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs4Right.addOrReplaceChild("dress_pricked_prongs_4_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs4Left.addOrReplaceChild("dress_netzach_prongs_4_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.52F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornProngs4Right.addOrReplaceChild("dress_netzach_prongs_4_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.52F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornProngsEnd4Left = hornProngs4Left.addOrReplaceChild("horn_prongs_end_4_left",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -2.33452F, 0F));
         PartDefinition hornProngsEnd4Right = hornProngs4Right.addOrReplaceChild("horn_prongs_end_4_right",
                 CubeListBuilder.create()
-                        .texOffs(204, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(196, 102).addBox(-1F, -0.7F, -1F, 2F, 1F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -2.33452F, 0F));
         hornProngsEnd4Left.addOrReplaceChild("dress_struck_prongs_4_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd4Right.addOrReplaceChild("dress_struck_prongs_4_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornProngsEnd4Right.addOrReplaceChild("dress_pricked_prongs_flower_4",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornProngsEnd4Right.addOrReplaceChild("dress_netzach_prongs_blossom_4",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornsSpires = head.addOrReplaceChild("horns_spires",
                 CubeListBuilder.create(),
@@ -1554,64 +1554,64 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSpires1Left.addOrReplaceChild("dress_pricked_spires_1_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.9F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.9F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.9F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.9F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires1Right.addOrReplaceChild("dress_pricked_spires_1_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.9F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.9F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.9F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.9F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires1Left.addOrReplaceChild("dress_netzach_spires_1_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.52F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires1Right.addOrReplaceChild("dress_netzach_spires_1_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.52F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSpiresEnd1Left = hornSpires1Left.addOrReplaceChild("horn_spires_end_1_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.8F, 0F));
         PartDefinition hornSpiresEnd1Right = hornSpires1Right.addOrReplaceChild("horn_spires_end_1_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.8F, 0F));
         hornSpiresEnd1Left.addOrReplaceChild("dress_struck_spires_1_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd1Right.addOrReplaceChild("dress_struck_spires_1_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd1Right.addOrReplaceChild("dress_pricked_spires_flower_1",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSpiresEnd1Right.addOrReplaceChild("dress_netzach_spires_blossom_1",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornSpires2Left = hornSpires1Left.addOrReplaceChild("horn_spires_2_left",
                 CubeListBuilder.create()
@@ -1635,64 +1635,64 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSpires2Left.addOrReplaceChild("dress_pricked_spires_2_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires2Right.addOrReplaceChild("dress_pricked_spires_2_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires2Left.addOrReplaceChild("dress_netzach_spires_2_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.52F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires2Right.addOrReplaceChild("dress_netzach_spires_2_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.52F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.2F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSpiresEnd2Left = hornSpires2Left.addOrReplaceChild("horn_spires_end_2_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.2F, 0F));
         PartDefinition hornSpiresEnd2Right = hornSpires2Right.addOrReplaceChild("horn_spires_end_2_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.2F, 0F));
         hornSpiresEnd2Left.addOrReplaceChild("dress_struck_spires_2_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd2Right.addOrReplaceChild("dress_struck_spires_2_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd2Right.addOrReplaceChild("dress_pricked_spires_flower_2",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSpiresEnd2Right.addOrReplaceChild("dress_netzach_spires_blossom_2",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornSpires3Left = hornSpires2Left.addOrReplaceChild("horn_spires_3_left",
                 CubeListBuilder.create()
@@ -1716,64 +1716,64 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSpires3Left.addOrReplaceChild("dress_pricked_spires_3_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires3Right.addOrReplaceChild("dress_pricked_spires_3_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires3Left.addOrReplaceChild("dress_netzach_spires_3_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires3Right.addOrReplaceChild("dress_netzach_spires_3_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSpiresEnd3Left = hornSpires3Left.addOrReplaceChild("horn_spires_end_3_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.8F, 0F));
         PartDefinition hornSpiresEnd3Right = hornSpires3Right.addOrReplaceChild("horn_spires_end_3_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.8F, 0F));
         hornSpiresEnd3Left.addOrReplaceChild("dress_struck_spires_3_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd3Right.addOrReplaceChild("dress_struck_spires_3_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd3Right.addOrReplaceChild("dress_pricked_spires_flower_3",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSpiresEnd3Right.addOrReplaceChild("dress_netzach_spires_blossom_3",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornSpires4Left = hornSpires3Left.addOrReplaceChild("horn_spires_4_left",
                 CubeListBuilder.create()
@@ -1797,66 +1797,66 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSpires4Left.addOrReplaceChild("dress_pricked_spires_4_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.7F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.7F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, -1.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.7F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.7F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.7F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, -1.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.7F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires4Right.addOrReplaceChild("dress_pricked_spires_4_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.7F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.7F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, -1.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.7F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.7F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.7F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, -1.7F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.7F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires4Left.addOrReplaceChild("dress_netzach_spires_4_left",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSpires4Right.addOrReplaceChild("dress_netzach_spires_4_right",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSpiresEnd4Left = hornSpires4Left.addOrReplaceChild("horn_spires_end_4_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -4.6F, 0F));
         PartDefinition hornSpiresEnd4Right = hornSpires4Right.addOrReplaceChild("horn_spires_end_4_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -4.6F, 0F));
         hornSpiresEnd4Left.addOrReplaceChild("dress_struck_spires_4_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd4Right.addOrReplaceChild("dress_struck_spires_4_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSpiresEnd4Right.addOrReplaceChild("dress_pricked_spires_flower_4",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSpiresEnd4Right.addOrReplaceChild("dress_netzach_spires_blossom_4",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornsSabres = head.addOrReplaceChild("horns_sabres",
                 CubeListBuilder.create(),
@@ -1883,66 +1883,66 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSabres1Left.addOrReplaceChild("dress_pricked_sabres_1_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -4.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -4.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres1Right.addOrReplaceChild("dress_pricked_sabres_1_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -4.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -4.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres1Left.addOrReplaceChild("dress_netzach_sabres_1_left",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.72F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres1Right.addOrReplaceChild("dress_netzach_sabres_1_right",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.72F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSabresEnd1Left = hornSabres1Left.addOrReplaceChild("horn_sabres_end_1_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -4.47772F, 0F));
         PartDefinition hornSabresEnd1Right = hornSabres1Right.addOrReplaceChild("horn_sabres_end_1_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -4.47772F, 0F));
         hornSabresEnd1Left.addOrReplaceChild("dress_struck_sabres_1_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd1Right.addOrReplaceChild("dress_struck_sabres_1_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd1Right.addOrReplaceChild("dress_pricked_sabres_flower_1",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSabresEnd1Right.addOrReplaceChild("dress_netzach_sabres_blossom_1",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornSabres2Left = hornSabres1Left.addOrReplaceChild("horn_sabres_2_left",
                 CubeListBuilder.create()
@@ -1966,64 +1966,64 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSabres2Left.addOrReplaceChild("dress_pricked_sabres_2_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres2Right.addOrReplaceChild("dress_pricked_sabres_2_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres2Left.addOrReplaceChild("dress_netzach_sabres_2_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.57F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres2Right.addOrReplaceChild("dress_netzach_sabres_2_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.57F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSabresEnd2Left = hornSabres2Left.addOrReplaceChild("horn_sabres_end_2_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.57351F, 0F));
         PartDefinition hornSabresEnd2Right = hornSabres2Right.addOrReplaceChild("horn_sabres_end_2_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.57351F, 0F));
         hornSabresEnd2Left.addOrReplaceChild("dress_struck_sabres_2_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd2Right.addOrReplaceChild("dress_struck_sabres_2_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd2Right.addOrReplaceChild("dress_pricked_sabres_flower_2",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSabresEnd2Right.addOrReplaceChild("dress_netzach_sabres_blossom_2",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornSabres3Left = hornSabres2Left.addOrReplaceChild("horn_sabres_3_left",
                 CubeListBuilder.create()
@@ -2047,64 +2047,64 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSabres3Left.addOrReplaceChild("dress_pricked_sabres_3_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres3Right.addOrReplaceChild("dress_pricked_sabres_3_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres3Left.addOrReplaceChild("dress_netzach_sabres_3_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres3Right.addOrReplaceChild("dress_netzach_sabres_3_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSabresEnd3Left = hornSabres3Left.addOrReplaceChild("horn_sabres_end_3_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.67831F, 0F));
         PartDefinition hornSabresEnd3Right = hornSabres3Right.addOrReplaceChild("horn_sabres_end_3_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.67831F, 0F));
         hornSabresEnd3Left.addOrReplaceChild("dress_struck_sabres_3_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd3Right.addOrReplaceChild("dress_struck_sabres_3_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd3Right.addOrReplaceChild("dress_pricked_sabres_flower_3",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSabresEnd3Right.addOrReplaceChild("dress_netzach_sabres_blossom_3",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornSabres4Left = hornSabres3Left.addOrReplaceChild("horn_sabres_4_left",
                 CubeListBuilder.create()
@@ -2126,25 +2126,25 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4Left.addOrReplaceChild("dress_pricked_sabres_4_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4Right.addOrReplaceChild("dress_pricked_sabres_4_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4Left.addOrReplaceChild("dress_netzach_sabres_4_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.27F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4Right.addOrReplaceChild("dress_netzach_sabres_4_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.27F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSabres4aLeft = hornSabres4Left.addOrReplaceChild("horn_sabres_4a_left",
                 CubeListBuilder.create()
@@ -2166,60 +2166,60 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4aLeft.addOrReplaceChild("dress_pricked_sabres_4a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4aRight.addOrReplaceChild("dress_pricked_sabres_4a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4aLeft.addOrReplaceChild("dress_netzach_sabres_4a_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.27F))
-                        .texOffs(190, 110).addBox(0.95F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(0.95F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornSabres4aRight.addOrReplaceChild("dress_netzach_sabres_4a_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.27F))
-                        .texOffs(190, 110).addBox(-1.95F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-1.95F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornSabresEnd4Left = hornSabres4aLeft.addOrReplaceChild("horn_sabres_end_4_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.95466F, 0F));
         PartDefinition hornSabresEnd4Right = hornSabres4aRight.addOrReplaceChild("horn_sabres_end_4_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.95466F, 0F));
         hornSabresEnd4Left.addOrReplaceChild("dress_struck_sabres_4_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd4Right.addOrReplaceChild("dress_struck_sabres_4_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornSabresEnd4Right.addOrReplaceChild("dress_pricked_sabres_flower_4",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornSabresEnd4Right.addOrReplaceChild("dress_netzach_sabres_blossom_4",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornsCurls = head.addOrReplaceChild("horns_curls",
                 CubeListBuilder.create(),
@@ -2244,27 +2244,27 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1Left.addOrReplaceChild("dress_pricked_curls_1_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1Right.addOrReplaceChild("dress_pricked_curls_1_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1Left.addOrReplaceChild("dress_netzach_curls_1_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1Right.addOrReplaceChild("dress_netzach_curls_1_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.3F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurls1aLeft = hornCurls1Left.addOrReplaceChild("horn_curls_1a_left",
                 CubeListBuilder.create()
@@ -2286,62 +2286,62 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1aLeft.addOrReplaceChild("dress_pricked_curls_1a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1aRight.addOrReplaceChild("dress_pricked_curls_1a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1aLeft.addOrReplaceChild("dress_netzach_curls_1a_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(1.3F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(1.3F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls1aRight.addOrReplaceChild("dress_netzach_curls_1a_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-2.3F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-2.3F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurlsEnd1Left = hornCurls1aLeft.addOrReplaceChild("horn_curls_end_1_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.34813F, 0F));
         PartDefinition hornCurlsEnd1Right = hornCurls1aRight.addOrReplaceChild("horn_curls_end_1_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -3.34813F, 0F));
         hornCurlsEnd1Left.addOrReplaceChild("dress_struck_curls_1_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, -0.066318F, -0.066624F, -1.5754F));
         hornCurlsEnd1Right.addOrReplaceChild("dress_struck_curls_1_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, -0.066318F, 0.066624F, 1.5754F));
         hornCurlsEnd1Right.addOrReplaceChild("dress_pricked_curls_flower_1",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0F, -0.8F, 0F, -0.066318F, 0.066624F, 1.5754F));
         hornCurlsEnd1Right.addOrReplaceChild("dress_netzach_curls_blossom_1",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(0F, 0.6F, 0F, -0.066318F, 0.066624F, 1.5754F));
         PartDefinition hornCurls2Left = hornCurls1aLeft.addOrReplaceChild("horn_curls_2_left",
                 CubeListBuilder.create()
@@ -2363,27 +2363,27 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2Left.addOrReplaceChild("dress_pricked_curls_2_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2Right.addOrReplaceChild("dress_pricked_curls_2_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2Left.addOrReplaceChild("dress_netzach_curls_2_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2Right.addOrReplaceChild("dress_netzach_curls_2_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.2F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurls2aLeft = hornCurls2Left.addOrReplaceChild("horn_curls_2a_left",
                 CubeListBuilder.create()
@@ -2405,60 +2405,60 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2aLeft.addOrReplaceChild("dress_pricked_curls_2a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2aRight.addOrReplaceChild("dress_pricked_curls_2a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.9F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.9F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2aLeft.addOrReplaceChild("dress_netzach_curls_2a_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(190, 110).addBox(1.2F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(1.2F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls2aRight.addOrReplaceChild("dress_netzach_curls_2a_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.32F))
-                        .texOffs(190, 110).addBox(-2.2F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-2.2F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurlsEnd2Left = hornCurls2aLeft.addOrReplaceChild("horn_curls_end_2_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.64764F, 0F));
         PartDefinition hornCurlsEnd2Right = hornCurls2aRight.addOrReplaceChild("horn_curls_end_2_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.64764F, 0F));
         hornCurlsEnd2Left.addOrReplaceChild("dress_struck_curls_2_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.14585F, 0.25738F, -2.1137F));
         hornCurlsEnd2Right.addOrReplaceChild("dress_struck_curls_2_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.14585F, -0.25738F, 2.1137F));
         hornCurlsEnd2Right.addOrReplaceChild("dress_pricked_curls_flower_2",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0F, -0.8F, 0F, 0.14585F, -0.25738F, 2.1137F));
         hornCurlsEnd2Right.addOrReplaceChild("dress_netzach_curls_blossom_2",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(0F, 0.6F, 0F, 0.14585F, -0.25738F, 2.1137F));
         PartDefinition hornCurls3Left = hornCurls2aLeft.addOrReplaceChild("horn_curls_3_left",
                 CubeListBuilder.create()
@@ -2480,25 +2480,25 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3Left.addOrReplaceChild("dress_pricked_curls_3_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3Right.addOrReplaceChild("dress_pricked_curls_3_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3Left.addOrReplaceChild("dress_netzach_curls_3_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.22F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3Right.addOrReplaceChild("dress_netzach_curls_3_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.22F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurls3aLeft = hornCurls3Left.addOrReplaceChild("horn_curls_3a_left",
                 CubeListBuilder.create()
@@ -2520,60 +2520,60 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3aLeft.addOrReplaceChild("dress_pricked_curls_3a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3aRight.addOrReplaceChild("dress_pricked_curls_3a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3aLeft.addOrReplaceChild("dress_netzach_curls_3a_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.22F))
-                        .texOffs(190, 110).addBox(1.1F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(1.1F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls3aRight.addOrReplaceChild("dress_netzach_curls_3a_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.22F))
-                        .texOffs(190, 110).addBox(-2.1F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-2.1F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurlsEnd3Left = hornCurls3aLeft.addOrReplaceChild("horn_curls_end_3_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.68328F, 0F));
         PartDefinition hornCurlsEnd3Right = hornCurls3aRight.addOrReplaceChild("horn_curls_end_3_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.68328F, 0F));
         hornCurlsEnd3Left.addOrReplaceChild("dress_struck_curls_3_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.29541F, 0.17812F, -1.081F));
         hornCurlsEnd3Right.addOrReplaceChild("dress_struck_curls_3_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.29541F, -0.17812F, 1.081F));
         hornCurlsEnd3Right.addOrReplaceChild("dress_pricked_curls_flower_3",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0F, -0.8F, 0F, 0.29541F, -0.17812F, 1.081F));
         hornCurlsEnd3Right.addOrReplaceChild("dress_netzach_curls_blossom_3",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(0F, 0.6F, 0F, 0.29541F, -0.17812F, 1.081F));
         PartDefinition hornCurls4Left = hornCurls3aLeft.addOrReplaceChild("horn_curls_4_left",
                 CubeListBuilder.create()
@@ -2595,25 +2595,25 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4Left.addOrReplaceChild("dress_pricked_curls_4_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4Right.addOrReplaceChild("dress_pricked_curls_4_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4Left.addOrReplaceChild("dress_netzach_curls_4_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.02F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4Right.addOrReplaceChild("dress_netzach_curls_4_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.02F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -1.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurls4aLeft = hornCurls4Left.addOrReplaceChild("horn_curls_4a_left",
                 CubeListBuilder.create()
@@ -2635,25 +2635,25 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4aLeft.addOrReplaceChild("dress_pricked_curls_4a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4aRight.addOrReplaceChild("dress_pricked_curls_4a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4aLeft.addOrReplaceChild("dress_netzach_curls_4a_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.02F))
-                        .texOffs(190, 110).addBox(0.9F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(0.9F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4aRight.addOrReplaceChild("dress_netzach_curls_4a_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.02F))
-                        .texOffs(190, 110).addBox(-1.9F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-1.9F, -1.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurls4bLeft = hornCurls4aLeft.addOrReplaceChild("horn_curls_4b_left",
                 CubeListBuilder.create()
@@ -2675,60 +2675,60 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4bLeft.addOrReplaceChild("dress_pricked_curls_4b_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4bRight.addOrReplaceChild("dress_pricked_curls_4b_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.6F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.6F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.6F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4bLeft.addOrReplaceChild("dress_netzach_curls_4b_left",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.02F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCurls4bRight.addOrReplaceChild("dress_netzach_curls_4b_right",
                 CubeListBuilder.create()
                         .texOffs(142, 80).addBox(-1F, -2.7F, -1F, 2F, 3F, 2F, new CubeDeformation(0.02F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, 0.9F, 1F, 1F, 1F, new CubeDeformation(-0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCurlsEnd4Left = hornCurls4bLeft.addOrReplaceChild("horn_curls_end_4_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.11187F, 0F));
         PartDefinition hornCurlsEnd4Right = hornCurls4bRight.addOrReplaceChild("horn_curls_end_4_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -2.11187F, 0F));
         hornCurlsEnd4Left.addOrReplaceChild("dress_struck_curls_4_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, -1.4912F, -0.52383F, -0.56505F));
         hornCurlsEnd4Right.addOrReplaceChild("dress_struck_curls_4_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, -1.4912F, 0.52383F, 0.56505F));
         hornCurlsEnd4Right.addOrReplaceChild("dress_pricked_curls_flower_4",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offsetAndRotation(0F, -0.8F, 0F, -1.4912F, 0.52383F, 0.56505F));
         hornCurlsEnd4Right.addOrReplaceChild("dress_netzach_curls_blossom_4",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offsetAndRotation(0F, 0.6F, 0F, -1.4912F, 0.52383F, 0.56505F));
         PartDefinition hornsCorkscrews = head.addOrReplaceChild("horns_corkscrews",
                 CubeListBuilder.create(),
@@ -2755,37 +2755,37 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1Left.addOrReplaceChild("dress_pricked_corkscrews_1_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1Right.addOrReplaceChild("dress_pricked_corkscrews_1_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, -2.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.1F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1Left.addOrReplaceChild("dress_netzach_corkscrews_1_left",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.72F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1Right.addOrReplaceChild("dress_netzach_corkscrews_1_right",
                 CubeListBuilder.create()
                         .texOffs(148, 63).addBox(-1F, -3.7F, -1F, 2F, 4F, 2F, new CubeDeformation(0.72F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.4F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.4F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrews1aLeft = hornCorkscrews1Left.addOrReplaceChild("horn_corkscrews_1a_left",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.3F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.3F)),
                 PartPose.offsetAndRotation(0F, -3.43657F, 0F, 0.60042F, 0.29269F, -0.88877F));
         PartDefinition hornCorkscrews1aRight = hornCorkscrews1Right.addOrReplaceChild("horn_corkscrews_1a_right",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.3F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.3F)),
                 PartPose.offsetAndRotation(0F, -3.43657F, 0F, 0.60042F, -0.29269F, 0.88877F));
         hornCorkscrews1aLeft.addOrReplaceChild("dress_thrown_corkscrews_1a_left",
                 CubeListBuilder.create()
@@ -2799,58 +2799,58 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1aLeft.addOrReplaceChild("dress_pricked_corkscrews_1a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-2.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-2.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1aRight.addOrReplaceChild("dress_pricked_corkscrews_1a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(1.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, 1.1F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(1.1F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1aLeft.addOrReplaceChild("dress_netzach_corkscrews_1a_left",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.72F))
-                        .texOffs(190, 110).addBox(1.4F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.72F))
+                        .texOffs(164, 110).addBox(1.4F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews1aRight.addOrReplaceChild("dress_netzach_corkscrews_1a_right",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.72F))
-                        .texOffs(190, 110).addBox(-2.4F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.72F))
+                        .texOffs(164, 110).addBox(-2.4F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrewsEnd1Left = hornCorkscrews1aLeft.addOrReplaceChild("horn_corkscrews_end_1_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -1.95192F, 0F));
         PartDefinition hornCorkscrewsEnd1Right = hornCorkscrews1aRight.addOrReplaceChild("horn_corkscrews_end_1_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -1.95192F, 0F));
         hornCorkscrewsEnd1Left.addOrReplaceChild("dress_struck_corkscrews_1_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd1Right.addOrReplaceChild("dress_struck_corkscrews_1_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd1Right.addOrReplaceChild("dress_pricked_corkscrews_flower_1",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornCorkscrewsEnd1Right.addOrReplaceChild("dress_netzach_corkscrews_blossom_1",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornCorkscrews2Left = hornCorkscrews1aLeft.addOrReplaceChild("horn_corkscrews_2_left",
                 CubeListBuilder.create()
@@ -2874,39 +2874,39 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2Left.addOrReplaceChild("dress_pricked_corkscrews_2_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.95F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.95F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2Right.addOrReplaceChild("dress_pricked_corkscrews_2_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.95F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.95F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, 0.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.95F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2Left.addOrReplaceChild("dress_netzach_corkscrews_2_left",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.57F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2Right.addOrReplaceChild("dress_netzach_corkscrews_2_right",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.57F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.25F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.25F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrews2aLeft = hornCorkscrews2Left.addOrReplaceChild("horn_corkscrews_2a_left",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.15F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.15F)),
                 PartPose.offsetAndRotation(0F, -4.52217F, 0F, -0.86469F, -0.32196F, -0.67671F));
         PartDefinition hornCorkscrews2aRight = hornCorkscrews2Right.addOrReplaceChild("horn_corkscrews_2a_right",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.15F)),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.15F)),
                 PartPose.offsetAndRotation(0F, -4.52217F, 0F, -0.86469F, 0.32196F, 0.67671F));
         hornCorkscrews2aLeft.addOrReplaceChild("dress_thrown_corkscrews_2a_left",
                 CubeListBuilder.create()
@@ -2920,58 +2920,58 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2aLeft.addOrReplaceChild("dress_pricked_corkscrews_2a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2aRight.addOrReplaceChild("dress_pricked_corkscrews_2a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.95F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, -1.95F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2aLeft.addOrReplaceChild("dress_netzach_corkscrews_2a_left",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.57F))
-                        .texOffs(190, 110).addBox(1.25F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.57F))
+                        .texOffs(164, 110).addBox(1.25F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews2aRight.addOrReplaceChild("dress_netzach_corkscrews_2a_right",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.57F))
-                        .texOffs(190, 110).addBox(-2.25F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.57F))
+                        .texOffs(164, 110).addBox(-2.25F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrewsEnd2Left = hornCorkscrews2aLeft.addOrReplaceChild("horn_corkscrews_end_2_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -1.86815F, 0F));
         PartDefinition hornCorkscrewsEnd2Right = hornCorkscrews2aRight.addOrReplaceChild("horn_corkscrews_end_2_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -1.86815F, 0F));
         hornCorkscrewsEnd2Left.addOrReplaceChild("dress_struck_corkscrews_2_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd2Right.addOrReplaceChild("dress_struck_corkscrews_2_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd2Right.addOrReplaceChild("dress_pricked_corkscrews_flower_2",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornCorkscrewsEnd2Right.addOrReplaceChild("dress_netzach_corkscrews_blossom_2",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornCorkscrews3Left = hornCorkscrews2aLeft.addOrReplaceChild("horn_corkscrews_3_left",
                 CubeListBuilder.create()
@@ -2995,39 +2995,39 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3Left.addOrReplaceChild("dress_pricked_corkscrews_3_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -4.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -4.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3Right.addOrReplaceChild("dress_pricked_corkscrews_3_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -4.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -2.3F, 0.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -3.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -4.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3Left.addOrReplaceChild("dress_netzach_corkscrews_3_left",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3Right.addOrReplaceChild("dress_netzach_corkscrews_3_right",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -2.1F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 1.1F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrews3aLeft = hornCorkscrews3Left.addOrReplaceChild("horn_corkscrews_3a_left",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(0F, -4.56618F, 0F, 1.0259F, 0.31467F, -0.5491F));
         PartDefinition hornCorkscrews3aRight = hornCorkscrews3Right.addOrReplaceChild("horn_corkscrews_3a_right",
                 CubeListBuilder.create()
-                        .texOffs(180, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F),
+                        .texOffs(156, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F),
                 PartPose.offsetAndRotation(0F, -4.56618F, 0F, 1.0259F, -0.31467F, 0.5491F));
         hornCorkscrews3aLeft.addOrReplaceChild("dress_thrown_corkscrews_3a_left",
                 CubeListBuilder.create()
@@ -3041,58 +3041,58 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3aLeft.addOrReplaceChild("dress_pricked_corkscrews_3a_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3aRight.addOrReplaceChild("dress_pricked_corkscrews_3a_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-0.5F, -0.3F, -1.8F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.8F, -1.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3aLeft.addOrReplaceChild("dress_netzach_corkscrews_3a_left",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(1.1F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.42F))
+                        .texOffs(164, 110).addBox(1.1F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews3aRight.addOrReplaceChild("dress_netzach_corkscrews_3a_right",
                 CubeListBuilder.create()
-                        .texOffs(188, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.42F))
-                        .texOffs(190, 110).addBox(-2.1F, -1.4F, -0.5F, 1F, 1F, 1F),
+                        .texOffs(164, 94).addBox(-1F, -1.7F, -1F, 2F, 2F, 2F, new CubeDeformation(0.42F))
+                        .texOffs(164, 110).addBox(-2.1F, -1.4F, -0.5F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrewsEnd3Left = hornCorkscrews3aLeft.addOrReplaceChild("horn_corkscrews_end_3_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -1.75784F, 0F));
         PartDefinition hornCorkscrewsEnd3Right = hornCorkscrews3aRight.addOrReplaceChild("horn_corkscrews_end_3_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -1.75784F, 0F));
         hornCorkscrewsEnd3Left.addOrReplaceChild("dress_struck_corkscrews_3_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd3Right.addOrReplaceChild("dress_struck_corkscrews_3_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd3Right.addOrReplaceChild("dress_pricked_corkscrews_flower_3",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornCorkscrewsEnd3Right.addOrReplaceChild("dress_netzach_corkscrews_blossom_3",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornCorkscrews4Left = hornCorkscrews3aLeft.addOrReplaceChild("horn_corkscrews_4_left",
                 CubeListBuilder.create()
@@ -3116,66 +3116,66 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews4Left.addOrReplaceChild("dress_pricked_corkscrews_4_left",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(0.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, -1.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.65F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(0.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, -1.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.65F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews4Right.addOrReplaceChild("dress_pricked_corkscrews_4_right",
                 CubeListBuilder.create()
-                        .texOffs(186, 110).addBox(-1.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(0.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-0.5F, -3.3F, -1.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
-                        .texOffs(186, 110).addBox(-1.65F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
+                        .texOffs(160, 110).addBox(-1.65F, -0.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -1.3F, 0.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(0.65F, -2.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-0.5F, -3.3F, -1.65F, 1F, 1F, 1F, new CubeDeformation(-0.22F))
+                        .texOffs(160, 110).addBox(-1.65F, -4.3F, -0.5F, 1F, 1F, 1F, new CubeDeformation(-0.22F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews4Left.addOrReplaceChild("dress_netzach_corkscrews_4_left",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.27F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 0.95F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 0.95F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrews4Right.addOrReplaceChild("dress_netzach_corkscrews_4_right",
                 CubeListBuilder.create()
                         .texOffs(126, 50).addBox(-1F, -4.7F, -1F, 2F, 5F, 2F, new CubeDeformation(0.27F))
-                        .texOffs(190, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F)
-                        .texOffs(190, 110).addBox(-0.5F, -3.4F, 0.95F, 1F, 1F, 1F),
+                        .texOffs(164, 110).addBox(-0.5F, -1.4F, -1.95F, 1F, 1F, 1F)
+                        .texOffs(164, 110).addBox(-0.5F, -3.4F, 0.95F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition hornCorkscrewsEnd4Left = hornCorkscrews4Left.addOrReplaceChild("horn_corkscrews_end_4_left",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -4.49555F, 0F));
         PartDefinition hornCorkscrewsEnd4Right = hornCorkscrews4Right.addOrReplaceChild("horn_corkscrews_end_4_right",
                 CubeListBuilder.create()
-                        .texOffs(216, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
+                        .texOffs(208, 102).addBox(-0.5F, -1.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -4.49555F, 0F));
         hornCorkscrewsEnd4Left.addOrReplaceChild("dress_struck_corkscrews_4_left",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(0.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(1.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd4Right.addOrReplaceChild("dress_struck_corkscrews_4_right",
                 CubeListBuilder.create()
                         .texOffs(156, 63).addBox(-0.5F, -5F, -0.5F, 1F, 5F, 1F, new CubeDeformation(0.3F))
-                        .texOffs(194, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
-                        .texOffs(212, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
+                        .texOffs(168, 110).addBox(-2.4F, -2.6F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.05F))
+                        .texOffs(204, 102).addBox(-2.8F, -4.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.05F)),
                 PartPose.offset(0F, 0F, 0F));
         hornCorkscrewsEnd4Right.addOrReplaceChild("dress_pricked_corkscrews_flower_4",
                 CubeListBuilder.create()
                         .texOffs(148, 57).addBox(-2.5F, -0.8F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
+                        .texOffs(116, 90).addBox(-1.5F, -1.8F, -1.5F, 3F, 1F, 3F),
                 PartPose.offset(0F, -0.8F, 0F));
         hornCorkscrewsEnd4Right.addOrReplaceChild("dress_netzach_corkscrews_blossom_4",
                 CubeListBuilder.create()
                         .texOffs(170, 75).addBox(-1.5F, -2F, -1.5F, 3F, 2F, 3F)
                         .texOffs(224, 57).addBox(-2.5F, -3F, -2.5F, 5F, 1F, 5F)
-                        .texOffs(140, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
-                        .texOffs(18, 110).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(22, 110).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
-                        .texOffs(26, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
-                        .texOffs(30, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
+                        .texOffs(132, 98).addBox(-1F, -4F, -1F, 2F, 1F, 2F)
+                        .texOffs(246, 108).addBox(-2.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(250, 108).addBox(1.9F, -3.8F, -0.5F, 1F, 1F, 1F)
+                        .texOffs(0, 110).addBox(-0.5F, -3.8F, -2.9F, 1F, 1F, 1F)
+                        .texOffs(4, 110).addBox(-0.5F, -3.8F, 1.9F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0.6F, 0F));
         PartDefinition hornBandsLeft = head.addOrReplaceChild("horn_bands_left",
                 CubeListBuilder.create(),
@@ -3253,26 +3253,25 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition elderBeard = jaw.addOrReplaceChild("elder_beard",
                 CubeListBuilder.create()
                         .texOffs(172, 63).addBox(-2F, 0F, -1.2F, 4F, 3F, 3F, new CubeDeformation(0.1F))
-                        .texOffs(182, 80).addBox(-1.5F, 2.6F, -0.9F, 3F, 3F, 2F, new CubeDeformation(0.1F)),
+                        .texOffs(172, 94).addBox(-1.5F, 2.8F, -0.9F, 3F, 2F, 2F, new CubeDeformation(0.1F)),
                 PartPose.offsetAndRotation(0F, 0.6F, -1.2F, -0.17453F, 0F, 0F));
         elderBeard.addOrReplaceChild("elder_beard_end",
                 CubeListBuilder.create()
-                        .texOffs(192, 80).addBox(-1F, -0.2F, -0.7F, 2F, 3F, 2F)
-                        .texOffs(220, 102).addBox(-0.5F, 2F, -0.3F, 1F, 2F, 1F),
-                PartPose.offsetAndRotation(0F, 4.6F, 0F, 0.27925F, 0F, 0F));
+                        .texOffs(182, 94).addBox(-0.5F, -0.2F, -0.4F, 1F, 3F, 1F, new CubeDeformation(0.2F)),
+                PartPose.offsetAndRotation(0F, 4.2F, 0F, 0.27925F, 0F, 0F));
         PartDefinition elderGrizzle = head.addOrReplaceChild("elder_grizzle",
                 CubeListBuilder.create()
-                        .texOffs(224, 102).addBox(-2F, -1.35F, -0.95F, 4F, 1F, 2F, new CubeDeformation(-0.2F)),
+                        .texOffs(212, 102).addBox(-2F, -1.35F, -0.95F, 4F, 1F, 2F, new CubeDeformation(-0.2F)),
                 PartPose.offset(0F, 0.2F, -6.4F));
         elderGrizzle.addOrReplaceChild("elder_whisker_left",
                 CubeListBuilder.create()
-                        .texOffs(236, 102).addBox(0F, -0.6F, -0.5F, 3F, 2F, 1F)
-                        .texOffs(244, 102).addBox(2.6F, 0F, -0.5F, 2F, 2F, 1F),
+                        .texOffs(174, 110).addBox(0F, -0.6F, -0.5F, 3F, 1F, 1F, new CubeDeformation(0.15F))
+                        .texOffs(224, 102).addBox(2.8F, 0.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.1F)),
                 PartPose.offsetAndRotation(1.8F, 0.2F, -0.2F, 0F, -0.24435F, 0.55851F));
         elderGrizzle.addOrReplaceChild("elder_whisker_right",
                 CubeListBuilder.create()
-                        .texOffs(0, 105).addBox(-3F, -0.6F, -0.5F, 3F, 2F, 1F)
-                        .texOffs(250, 102).addBox(-4.6F, 0F, -0.5F, 2F, 2F, 1F),
+                        .texOffs(182, 110).addBox(-3F, -0.6F, -0.5F, 3F, 1F, 1F, new CubeDeformation(0.15F))
+                        .texOffs(228, 102).addBox(-3.8F, 0.2F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0.1F)),
                 PartPose.offsetAndRotation(-1.8F, 0.2F, -0.2F, 0F, 0.24435F, -0.55851F));
         PartDefinition elderBell = trunk.addOrReplaceChild("elder_bell",
                 CubeListBuilder.create(),
@@ -3281,31 +3280,31 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(144, 16).addBox(3.7F, -4.5F, -1.5F, 1F, 9F, 1F)
                         .texOffs(144, 16).addBox(-4.7F, -4.5F, -1.5F, 1F, 9F, 1F)
-                        .texOffs(200, 110).addBox(-3.7F, -4.6F, -1.5F, 7F, 1F, 1F, new CubeDeformation(0.2F))
-                        .texOffs(200, 110).addBox(-3.7F, 3.7F, -1.5F, 7F, 1F, 1F, new CubeDeformation(0.2F)),
+                        .texOffs(190, 110).addBox(-3.7F, -4.6F, -1.5F, 7F, 1F, 1F, new CubeDeformation(0.2F))
+                        .texOffs(190, 110).addBox(-3.7F, 3.7F, -1.5F, 7F, 1F, 1F, new CubeDeformation(0.2F)),
                 PartPose.offset(0F, 0F, 0F));
         elderBell.addOrReplaceChild("elder_strap_2",
                 CubeListBuilder.create()
                         .texOffs(144, 16).addBox(3.7F, -4.5F, -0.5F, 1F, 9F, 1F)
                         .texOffs(144, 16).addBox(-4.7F, -4.5F, -0.5F, 1F, 9F, 1F)
-                        .texOffs(200, 110).addBox(-3.7F, -4.6F, -0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F))
-                        .texOffs(200, 110).addBox(-3.7F, 3.7F, -0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F)),
+                        .texOffs(190, 110).addBox(-3.7F, -4.6F, -0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F))
+                        .texOffs(190, 110).addBox(-3.7F, 3.7F, -0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F)),
                 PartPose.offset(0F, 0F, 0F));
         elderBell.addOrReplaceChild("elder_strap_3",
                 CubeListBuilder.create()
                         .texOffs(144, 16).addBox(3.7F, -4.5F, 0.5F, 1F, 9F, 1F)
                         .texOffs(144, 16).addBox(-4.7F, -4.5F, 0.5F, 1F, 9F, 1F)
-                        .texOffs(200, 110).addBox(-3.7F, -4.6F, 0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F))
-                        .texOffs(200, 110).addBox(-3.7F, 3.7F, 0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F)),
+                        .texOffs(190, 110).addBox(-3.7F, -4.6F, 0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F))
+                        .texOffs(190, 110).addBox(-3.7F, 3.7F, 0.5F, 7F, 1F, 1F, new CubeDeformation(0.2F)),
                 PartPose.offset(0F, 0F, 0F));
         elderBell.addOrReplaceChild("elder_bell_swings",
                 CubeListBuilder.create()
-                        .texOffs(216, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.2F))
-                        .texOffs(196, 94).addBox(-1.5F, 0.4F, -1.5F, 3F, 1F, 3F)
+                        .texOffs(206, 110).addBox(-0.5F, -0.4F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.2F))
+                        .texOffs(186, 94).addBox(-1.5F, 0.4F, -1.5F, 3F, 1F, 3F)
                         .texOffs(134, 50).addBox(-2.5F, 1.2F, -2.5F, 5F, 2F, 5F)
                         .texOffs(154, 50).addBox(-3F, 3F, -3F, 6F, 1F, 6F)
-                        .texOffs(220, 110).addBox(-0.5F, 3.8F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.2F)),
-                PartPose.offsetAndRotation(0F, 4.3F, -1F, 0.73304F, 0F, 0F));
+                        .texOffs(210, 110).addBox(-0.5F, 3.8F, -0.5F, 1F, 1F, 1F, new CubeDeformation(0.2F)),
+                PartPose.offsetAndRotation(2.3F, 4.3F, -1F, 0.73304F, 0F, 0F));
     }
 
     private static void quilt(PartDefinition blanket) {
@@ -3314,203 +3313,203 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, -5.8F, 3.1F));
         PartDefinition patch1 = quilt.addOrReplaceChild("patch_1",
                 CubeListBuilder.create()
-                        .texOffs(8, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
+                        .texOffs(232, 102).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, -0.069813F, 0F, 0F));
         patch1.addOrReplaceChild("patch_1_stitch",
                 CubeListBuilder.create()
-                        .texOffs(224, 110).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(236, 110).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(22, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(28, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(214, 110).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(226, 110).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(246, 102).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(0, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition patch2 = patch1.addOrReplaceChild("patch_2",
                 CubeListBuilder.create()
-                        .texOffs(34, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F),
+                        .texOffs(6, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F),
                 PartPose.offsetAndRotation(0.6F, 0F, 2F, -0.90757F, 0F, 0F));
         patch2.addOrReplaceChild("patch_2_stitch",
                 CubeListBuilder.create()
-                        .texOffs(0, 112).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(12, 112).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(48, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(54, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(238, 110).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(0, 112).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(20, 105).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(26, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition patch3 = patch2.addOrReplaceChild("patch_3",
                 CubeListBuilder.create()
-                        .texOffs(60, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
+                        .texOffs(32, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
                 PartPose.offsetAndRotation(-1F, 0F, 2F, -0.59341F, 0F, 0F));
         patch3.addOrReplaceChild("patch_3_stitch",
                 CubeListBuilder.create()
-                        .texOffs(24, 112).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(36, 112).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(74, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(80, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(12, 112).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(24, 112).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(46, 105).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(52, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition patch4 = patch3.addOrReplaceChild("patch_4",
                 CubeListBuilder.create()
-                        .texOffs(86, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F),
+                        .texOffs(58, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F),
                 PartPose.offset(0.9F, 0F, 2F));
         patch4.addOrReplaceChild("patch_4_stitch",
                 CubeListBuilder.create()
-                        .texOffs(48, 112).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(60, 112).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(100, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(106, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(36, 112).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(48, 112).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(72, 105).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(78, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition patch5 = patch4.addOrReplaceChild("patch_5",
                 CubeListBuilder.create()
-                        .texOffs(112, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
+                        .texOffs(84, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
                 PartPose.offsetAndRotation(-0.8F, 0F, 2F, 0.069813F, 0F, 0F));
         patch5.addOrReplaceChild("patch_5_stitch",
                 CubeListBuilder.create()
-                        .texOffs(72, 112).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(84, 112).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(126, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(132, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(60, 112).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(72, 112).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(98, 105).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(104, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition patch6 = patch5.addOrReplaceChild("patch_6",
                 CubeListBuilder.create()
-                        .texOffs(138, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F),
+                        .texOffs(110, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F),
                 PartPose.offsetAndRotation(0.7F, 0F, 2F, 0.17453F, 0F, 0F));
         patch6.addOrReplaceChild("patch_6_stitch",
                 CubeListBuilder.create()
-                        .texOffs(96, 112).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(108, 112).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(152, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(158, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(84, 112).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(96, 112).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(124, 105).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(130, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
         PartDefinition patch7 = patch6.addOrReplaceChild("patch_7",
                 CubeListBuilder.create()
-                        .texOffs(164, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
+                        .texOffs(136, 105).addBox(-2.5F, -1F, 0F, 5F, 1F, 2F, new CubeDeformation(0.02F)),
                 PartPose.offsetAndRotation(-0.8F, 0F, 2F, 0.24435F, 0F, 0F));
         patch7.addOrReplaceChild("patch_7_stitch",
                 CubeListBuilder.create()
-                        .texOffs(120, 112).addBox(-2.5F, -1.3F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(132, 112).addBox(-2.5F, -1.3F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
-                        .texOffs(178, 105).addBox(-2.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
-                        .texOffs(184, 105).addBox(1.7F, -1.3F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
+                        .texOffs(108, 112).addBox(-2.5F, -1.45F, -0.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(120, 112).addBox(-2.5F, -1.45F, 1.2F, 5F, 1F, 1F, new CubeDeformation(-0.28F))
+                        .texOffs(150, 105).addBox(-2.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F))
+                        .texOffs(156, 105).addBox(1.7F, -1.45F, 0F, 1F, 1F, 2F, new CubeDeformation(-0.28F)),
                 PartPose.offset(0F, 0F, 0F));
     }
 
     private static void ripe(PartDefinition earTipLeft, PartDefinition earTipRight, PartDefinition tail, PartDefinition trunk, PartDefinition head) {
         earTipLeft.addOrReplaceChild("ripe_ear_tufts_1_left",
                 CubeListBuilder.create()
-                        .texOffs(200, 80).addBox(-0.4F, -1.6F, -1F, 2F, 3F, 2F)
-                        .texOffs(248, 110).addBox(1.2F, -1.2F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(144, 112).addBox(1F, 0.4F, -0.5F, 2F, 1F, 1F),
+                        .texOffs(182, 80).addBox(-0.4F, -1.6F, -1F, 2F, 3F, 2F)
+                        .texOffs(250, 110).addBox(1.2F, -1.2F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(132, 112).addBox(1F, 0.4F, -0.5F, 2F, 1F, 1F),
                 PartPose.offset(3.6F, 1.5F, 0F));
         earTipLeft.addOrReplaceChild("ripe_ear_tufts_2_left",
                 CubeListBuilder.create()
-                        .texOffs(150, 112).addBox(2.8F, -1.8F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(156, 112).addBox(1.4F, -0.4F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(162, 112).addBox(2.6F, 0.9F, -0.5F, 2F, 1F, 1F),
+                        .texOffs(138, 112).addBox(2.8F, -1.8F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(144, 112).addBox(1.4F, -0.4F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(150, 112).addBox(2.6F, 0.9F, -0.5F, 2F, 1F, 1F),
                 PartPose.offset(3.6F, 1.5F, 0F));
         earTipRight.addOrReplaceChild("ripe_ear_tufts_1_right",
                 CubeListBuilder.create()
-                        .texOffs(208, 80).addBox(-1.6F, -1.6F, -1F, 2F, 3F, 2F)
-                        .texOffs(168, 112).addBox(-3.2F, -1.2F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(174, 112).addBox(-3F, 0.4F, -0.5F, 2F, 1F, 1F),
+                        .texOffs(190, 80).addBox(-1.6F, -1.6F, -1F, 2F, 3F, 2F)
+                        .texOffs(156, 112).addBox(-3.2F, -1.2F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(162, 112).addBox(-3F, 0.4F, -0.5F, 2F, 1F, 1F),
                 PartPose.offset(-3.6F, 1.5F, 0F));
         earTipRight.addOrReplaceChild("ripe_ear_tufts_2_right",
                 CubeListBuilder.create()
-                        .texOffs(180, 112).addBox(-4.8F, -1.8F, -0.5F, 2F, 1F, 1F)
-                        .texOffs(186, 112).addBox(-3.4F, -0.4F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.1F))
-                        .texOffs(192, 112).addBox(-4.6F, 0.9F, -0.5F, 2F, 1F, 1F),
+                        .texOffs(168, 112).addBox(-4.8F, -1.8F, -0.5F, 2F, 1F, 1F)
+                        .texOffs(174, 112).addBox(-3.4F, -0.4F, -0.5F, 2F, 1F, 1F, new CubeDeformation(0.1F))
+                        .texOffs(180, 112).addBox(-4.6F, 0.9F, -0.5F, 2F, 1F, 1F),
                 PartPose.offset(-3.6F, 1.5F, 0F));
         tail.addOrReplaceChild("ripe_tail_plume_1",
                 CubeListBuilder.create()
                         .texOffs(98, 35).addBox(-1.5F, -4F, -1.5F, 3F, 5F, 3F)
                         .texOffs(186, 63).addBox(-2F, -5.6F, -1F, 4F, 3F, 3F)
-                        .texOffs(208, 94).addBox(-2.4F, -3F, -0.8F, 5F, 2F, 2F),
+                        .texOffs(198, 94).addBox(-2.4F, -3F, -0.8F, 5F, 2F, 2F),
                 PartPose.offset(0F, -1.6F, 0.6F));
         tail.addOrReplaceChild("ripe_tail_plume_2",
                 CubeListBuilder.create()
-                        .texOffs(216, 80).addBox(-1.5F, -7.2F, -0.4F, 3F, 2F, 3F)
-                        .texOffs(222, 94).addBox(-1F, -7.6F, 2F, 2F, 2F, 2F)
-                        .texOffs(190, 105).addBox(-0.5F, -6F, 3F, 1F, 2F, 1F)
-                        .texOffs(194, 105).addBox(-2.8F, -5.8F, 0F, 1F, 2F, 1F)
-                        .texOffs(198, 105).addBox(1.8F, -5.8F, 0F, 1F, 2F, 1F),
+                        .texOffs(198, 80).addBox(-1.5F, -7.2F, -0.4F, 3F, 2F, 3F)
+                        .texOffs(212, 94).addBox(-1F, -7.6F, 2F, 2F, 2F, 2F)
+                        .texOffs(252, 102).addBox(-0.5F, -6F, 3F, 1F, 2F, 1F)
+                        .texOffs(162, 105).addBox(-2.8F, -5.8F, 0F, 1F, 2F, 1F)
+                        .texOffs(166, 105).addBox(1.8F, -5.8F, 0F, 1F, 2F, 1F),
                 PartPose.offset(0F, -1.6F, 0.6F));
         trunk.addOrReplaceChild("ripe_belly_fringe_1",
                 CubeListBuilder.create()
-                        .texOffs(228, 80).addBox(3.4F, 0.6F, -8F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(-4.4F, 0.6F, -8F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(3.4F, 0.6F, -5.8F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(-4.4F, 0.6F, -5.8F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(3.4F, 0.6F, -3.6F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(-4.4F, 0.6F, -3.6F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(3.4F, 0.6F, -1.4F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(-4.4F, 0.6F, -1.4F, 1F, 4F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(228, 80).addBox(-0.4F, 0.4F, -9F, 1F, 4F, 1F, new CubeDeformation(0.12F)),
+                        .texOffs(220, 94).addBox(3.4F, 0.6F, -8F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(-4.4F, 0.6F, -8F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(3.4F, 0.6F, -5.8F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(-4.4F, 0.6F, -5.8F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(3.4F, 0.6F, -3.6F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(-4.4F, 0.6F, -3.6F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(3.4F, 0.6F, -1.4F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(-4.4F, 0.6F, -1.4F, 1F, 3F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(220, 94).addBox(-0.4F, 0.4F, -9F, 1F, 3F, 1F, new CubeDeformation(0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         trunk.addOrReplaceChild("ripe_belly_fringe_2",
                 CubeListBuilder.create()
-                        .texOffs(230, 94).addBox(3.4F, 0.6F, -6.9F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(-4.4F, 0.6F, -6.9F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(3.4F, 0.6F, -4.7F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(-4.4F, 0.6F, -4.7F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(3.4F, 0.6F, -2.5F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(-4.4F, 0.6F, -2.5F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(3.4F, 0.6F, -0.3F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(-4.4F, 0.6F, -0.3F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(-2.4F, 0.4F, -9F, 1F, 3F, 1F, new CubeDeformation(0.12F))
-                        .texOffs(230, 94).addBox(1.6F, 0.4F, -9F, 1F, 3F, 1F, new CubeDeformation(0.12F)),
+                        .texOffs(170, 105).addBox(3.4F, 0.6F, -6.9F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(-4.4F, 0.6F, -6.9F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(3.4F, 0.6F, -4.7F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(-4.4F, 0.6F, -4.7F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(3.4F, 0.6F, -2.5F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(-4.4F, 0.6F, -2.5F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(3.4F, 0.6F, -0.3F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(-4.4F, 0.6F, -0.3F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(-2.4F, 0.4F, -9F, 1F, 2F, 1F, new CubeDeformation(0.12F))
+                        .texOffs(170, 105).addBox(1.6F, 0.4F, -9F, 1F, 2F, 1F, new CubeDeformation(0.12F)),
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("ripe_cheek_tufts_1",
                 CubeListBuilder.create()
-                        .texOffs(232, 80).addBox(3.6F, -1.4F, -3.4F, 2F, 3F, 2F)
-                        .texOffs(240, 80).addBox(-5.6F, -1.4F, -3.4F, 2F, 3F, 2F)
-                        .texOffs(202, 105).addBox(5.2F, -0.8F, -2.8F, 2F, 2F, 1F)
-                        .texOffs(208, 105).addBox(-7.2F, -0.8F, -2.8F, 2F, 2F, 1F)
-                        .texOffs(214, 105).addBox(3.6F, 1F, -3F, 2F, 2F, 1F)
-                        .texOffs(220, 105).addBox(-5.6F, 1F, -3F, 2F, 2F, 1F),
+                        .texOffs(210, 80).addBox(3.6F, -1.4F, -3.4F, 2F, 3F, 2F)
+                        .texOffs(218, 80).addBox(-5.6F, -1.4F, -3.4F, 2F, 3F, 2F)
+                        .texOffs(174, 105).addBox(5.2F, -0.8F, -2.8F, 2F, 2F, 1F)
+                        .texOffs(180, 105).addBox(-7.2F, -0.8F, -2.8F, 2F, 2F, 1F)
+                        .texOffs(186, 105).addBox(3.6F, 1F, -3F, 2F, 2F, 1F)
+                        .texOffs(192, 105).addBox(-5.6F, 1F, -3F, 2F, 2F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("ripe_cheek_tufts_2",
                 CubeListBuilder.create()
-                        .texOffs(198, 112).addBox(7F, -1.4F, -2.8F, 1F, 1F, 1F)
-                        .texOffs(202, 112).addBox(-8F, -1.4F, -2.8F, 1F, 1F, 1F)
-                        .texOffs(206, 112).addBox(6.6F, 0.4F, -2.8F, 2F, 1F, 1F)
-                        .texOffs(212, 112).addBox(-8.6F, 0.4F, -2.8F, 2F, 1F, 1F)
-                        .texOffs(226, 105).addBox(4.8F, 1.6F, -2.9F, 2F, 2F, 1F)
-                        .texOffs(232, 105).addBox(-6.8F, 1.6F, -2.9F, 2F, 2F, 1F),
+                        .texOffs(186, 112).addBox(7F, -1.4F, -2.8F, 1F, 1F, 1F)
+                        .texOffs(190, 112).addBox(-8F, -1.4F, -2.8F, 1F, 1F, 1F)
+                        .texOffs(194, 112).addBox(6.6F, 0.4F, -2.8F, 2F, 1F, 1F)
+                        .texOffs(200, 112).addBox(-8.6F, 0.4F, -2.8F, 2F, 1F, 1F)
+                        .texOffs(198, 105).addBox(4.8F, 1.6F, -2.9F, 2F, 2F, 1F)
+                        .texOffs(204, 105).addBox(-6.8F, 1.6F, -2.9F, 2F, 2F, 1F),
                 PartPose.offset(0F, 0F, 0F));
         trunk.addOrReplaceChild("ripe_blasted_2",
                 CubeListBuilder.create()
                         .texOffs(60, 26).addBox(-6.6F, -6.6F, -10.4F, 13F, 7F, 2F)
-                        .texOffs(0, 85).addBox(-3F, -8.4F, -9.4F, 6F, 2F, 3F)
-                        .texOffs(18, 85).addBox(-7.4F, -4F, -9F, 15F, 3F, 2F)
-                        .texOffs(52, 85).addBox(-3.4F, 1.6F, -9.4F, 7F, 2F, 3F)
+                        .texOffs(226, 80).addBox(-3F, -8.4F, -9.4F, 6F, 2F, 3F)
+                        .texOffs(0, 85).addBox(-7.4F, -4F, -9F, 15F, 3F, 2F)
+                        .texOffs(34, 85).addBox(-3.4F, 1.6F, -9.4F, 7F, 2F, 3F)
                         .texOffs(90, 26).addBox(-6.6F, -6.4F, 1.4F, 13F, 7F, 2F)
                         .texOffs(200, 63).addBox(-3F, -8.6F, 0F, 6F, 2F, 4F)
-                        .texOffs(72, 85).addBox(-7.4F, -4F, 0.6F, 15F, 3F, 2F)
+                        .texOffs(54, 85).addBox(-7.4F, -4F, 0.6F, 15F, 3F, 2F)
                         .texOffs(110, 35).addBox(-4F, -5F, 3.6F, 8F, 6F, 2F)
-                        .texOffs(106, 85).addBox(-2F, -3.6F, 5F, 4F, 3F, 2F),
+                        .texOffs(244, 80).addBox(-2F, -3.6F, 5F, 4F, 3F, 2F),
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("ripe_blasted_2_head",
                 CubeListBuilder.create()
-                        .texOffs(118, 85).addBox(-3.4F, -5.6F, 0F, 3F, 3F, 2F)
+                        .texOffs(88, 85).addBox(-3.4F, -5.6F, 0F, 3F, 3F, 2F)
                         .texOffs(220, 63).addBox(0.6F, -6.4F, 0.2F, 3F, 4F, 2F)
-                        .texOffs(0, 98).addBox(-6.4F, -2.4F, 0F, 13F, 2F, 2F)
+                        .texOffs(224, 94).addBox(-6.4F, -2.4F, 0F, 13F, 2F, 2F)
                         .texOffs(130, 35).addBox(-1.4F, -5F, 2F, 3F, 6F, 2F),
                 PartPose.offset(0F, -5F, 0F));
         tail.addOrReplaceChild("ripe_blasted_2_tail",
                 CubeListBuilder.create()
                         .texOffs(140, 35).addBox(-2.5F, -4F, -1.5F, 5F, 5F, 3F)
-                        .texOffs(234, 94).addBox(-1F, -5.4F, -0.5F, 2F, 2F, 2F),
+                        .texOffs(0, 98).addBox(-1F, -5.4F, -0.5F, 2F, 2F, 2F),
                 PartPose.offset(0F, -2F, 0.6F));
         trunk.addOrReplaceChild("ripe_blasted_3",
                 CubeListBuilder.create()
-                        .texOffs(128, 85).addBox(-8F, -8F, -8.4F, 3F, 3F, 2F)
+                        .texOffs(98, 85).addBox(-8F, -8F, -8.4F, 3F, 3F, 2F)
                         .texOffs(230, 63).addBox(5F, -8.6F, -8.4F, 3F, 4F, 2F)
-                        .texOffs(138, 85).addBox(-9F, -2.4F, -9.4F, 3F, 3F, 2F)
-                        .texOffs(242, 94).addBox(6.4F, -2F, -9.4F, 3F, 2F, 2F)
-                        .texOffs(148, 85).addBox(-2F, -10F, -8.8F, 3F, 3F, 2F)
-                        .texOffs(248, 80).addBox(-4.6F, 1.8F, -10F, 2F, 3F, 2F)
-                        .texOffs(30, 98).addBox(2.8F, 1.8F, -10F, 2F, 2F, 2F)
-                        .texOffs(158, 85).addBox(-8.4F, -8F, 1F, 3F, 3F, 2F)
-                        .texOffs(168, 85).addBox(5.4F, -8.4F, 1F, 3F, 3F, 2F)
-                        .texOffs(38, 98).addBox(-9F, -2F, 1.4F, 3F, 2F, 2F)
-                        .texOffs(178, 85).addBox(6.4F, -2.8F, 1.4F, 3F, 3F, 2F)
-                        .texOffs(188, 85).addBox(-1.4F, -10.4F, 1.2F, 3F, 3F, 2F)
+                        .texOffs(108, 85).addBox(-9F, -2.4F, -9.4F, 3F, 3F, 2F)
+                        .texOffs(8, 98).addBox(6.4F, -2F, -9.4F, 3F, 2F, 2F)
+                        .texOffs(118, 85).addBox(-2F, -10F, -8.8F, 3F, 3F, 2F)
+                        .texOffs(128, 85).addBox(-4.6F, 1.8F, -10F, 2F, 3F, 2F)
+                        .texOffs(18, 98).addBox(2.8F, 1.8F, -10F, 2F, 2F, 2F)
+                        .texOffs(136, 85).addBox(-8.4F, -8F, 1F, 3F, 3F, 2F)
+                        .texOffs(146, 85).addBox(5.4F, -8.4F, 1F, 3F, 3F, 2F)
+                        .texOffs(26, 98).addBox(-9F, -2F, 1.4F, 3F, 2F, 2F)
+                        .texOffs(156, 85).addBox(6.4F, -2.8F, 1.4F, 3F, 3F, 2F)
+                        .texOffs(166, 85).addBox(-1.4F, -10.4F, 1.2F, 3F, 3F, 2F)
                         .texOffs(240, 63).addBox(-5F, -1F, 4.4F, 3F, 3F, 3F)
                         .texOffs(0, 69).addBox(2F, -5.6F, 4.6F, 3F, 3F, 3F),
                 PartPose.offset(0F, 0F, 0F));
@@ -3519,8 +3518,8 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(178, 50).addBox(-1.6F, -9F, 0.6F, 3F, 5F, 2F)
                         .texOffs(12, 69).addBox(-5.6F, -6.4F, 0.4F, 2F, 4F, 2F)
                         .texOffs(20, 69).addBox(3.8F, -6.8F, 0.4F, 2F, 4F, 2F)
-                        .texOffs(198, 85).addBox(-7.6F, -3.6F, 0.6F, 2F, 3F, 2F)
-                        .texOffs(206, 85).addBox(5.8F, -3.8F, 0.6F, 2F, 3F, 2F),
+                        .texOffs(176, 85).addBox(-7.6F, -3.6F, 0.6F, 2F, 3F, 2F)
+                        .texOffs(184, 85).addBox(5.8F, -3.8F, 0.6F, 2F, 3F, 2F),
                 PartPose.offset(0F, -5F, 0F));
         tail.addOrReplaceChild("ripe_blasted_3_tail",
                 CubeListBuilder.create()
