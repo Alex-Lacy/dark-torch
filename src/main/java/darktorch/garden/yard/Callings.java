@@ -175,16 +175,20 @@ final class Callings {
         Vec3[] way = through(c, level);
         // With no dark to be had, she draws what makes it.
         if (way == null) return c.getRandom().nextInt(3) == 0 ? wants(c, level) : null;
+        // Nobody's taken further from home than she goes.
+        friends = friends.stream().filter(o -> Moves.inYard(o, way[0]) && Moves.inYard(o, way[1])).toList();
+        if (friends.isEmpty()) return null;
         List<Step> steps = new ArrayList<>();
         List<Vec3> trail = new ArrayList<>();
+        List<YardChild> all = friends;
         YardChild first = friends.getFirst();
         boolean[] there = {false};
         steps.add(Moves.beside(x -> first.position(), 0.8, 1.8));
         steps.add(Plays.now(() -> {
             LED.add(c);
             trail.add(c.position());
-            for (int i = 0; i < friends.size(); i++) {
-                YardChild o = friends.get(i);
+            for (int i = 0; i < all.size(); i++) {
+                YardChild o = all.get(i);
                 if (o.isRemoved()) continue;
                 int behind = i;
                 List<Step> follows = List.of(Steps.doing(Acts.HOLD, 16, c.position()), new Follows(c, trail, 0, behind, there), out(way[1]), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.then(() -> {
@@ -196,7 +200,7 @@ final class Callings {
                 }));
                 if (o.starts(follows, () -> {
                     LED.remove(o);
-                    LOST.put(o, way[1]);
+                    LOST.put(o, new Lost(way[1], 10));
                 })) LED.add(o);
             }
         }));
@@ -209,7 +213,7 @@ final class Callings {
                 on.add(Steps.hopTo(h));
                 on.add(Plays.now(() -> trail.add(h)));
                 // She doesn't go on till they've caught up.
-                on.add(Moves.until(Acts.LOOK, () -> friends.stream().allMatch(o -> !led(o) || o.position().distanceTo(x.position()) < 2.6 * (1 + friends.indexOf(o))), 50));
+                on.add(Moves.until(Acts.LOOK, () -> all.stream().allMatch(o -> !led(o) || o.position().distanceTo(x.position()) < 2.6 * (1 + all.indexOf(o))), 50));
             }
             x.next(on);
             return Step.How.DONE;
@@ -234,7 +238,10 @@ final class Callings {
     }
 
     /** Whoever was cut short on the way through, and where she was being taken: nobody's left in the dark. */
-    private static final Map<YardChild, Vec3> LOST = new WeakHashMap<>();
+    private static final Map<YardChild, Lost> LOST = new WeakHashMap<>();
+
+    /** Where to, and how many times she'll still try. With no way out at all, she isn't at it for ever. */
+    private record Lost(Vec3 to, int tries) {}
 
     static boolean lost(YardChild c) {
         return LOST.containsKey(c);
@@ -246,9 +253,13 @@ final class Callings {
             if (o.level() != level) continue;
             if (o.isRemoved() || !black(level, o.position())) LOST.remove(o);
             else if (o.free()) {
-                Vec3 to = LOST.get(o);
-                // With no way out at all, she isn't at it for ever.
-                if (o.getRandom().nextInt(8) == 0) LOST.remove(o);
+                Lost was = LOST.get(o);
+                Vec3 to = was.to;
+                if (was.tries == 0) {
+                    LOST.remove(o);
+                    continue;
+                }
+                LOST.put(o, new Lost(to, was.tries - 1));
                 if (o.starts(List.of(out(to), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), () -> LED.remove(o))) LED.add(o);
             }
         }

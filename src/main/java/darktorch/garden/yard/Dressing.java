@@ -62,6 +62,10 @@ final class Dressing {
 
     /** Twice a second for every player. */
     static void tick(ServerPlayer p) {
+        tick(p, !Arrival.day(p.level()));
+    }
+
+    static void tick(ServerPlayer p, boolean night) {
         Lives lives = Lives.of(p.level().getServer());
         Life.Spot yard = lives.yard(p.getUUID());
         if (yard == null) return;
@@ -73,7 +77,7 @@ final class Dressing {
         }
         boolean home = lives.inYard(p.getUUID(), level, p.blockPosition());
         if (!home) return;
-        boolean night = !Arrival.day(level), dawn = Boolean.TRUE.equals(NIGHT.put(p.getUUID(), night)) && !night;
+        boolean dawn = Boolean.TRUE.equals(NIGHT.put(p.getUUID(), night)) && !night;
         boolean back = OUT.remove(p.getUUID());
         for (Life l : lives.ofOwner(p.getUUID())) {
             if (l.where != Life.Where.HOME || l.raised.stage.compareTo(Stage.DRESSED) >= 0) continue;

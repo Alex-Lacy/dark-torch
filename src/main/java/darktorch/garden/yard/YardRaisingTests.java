@@ -84,7 +84,7 @@ final class YardRaisingTests {
         readies(l);
         boolean[] claps = {false};
         YardTests.each(helper, () -> {
-            if (level.getGameTime() % 10 == 0) Dressing.tick(p);
+            if (level.getGameTime() % 10 == 0) Dressing.tick(p, false);
             YardChild o = lives.body(other);
             claps[0] |= o != null && o.act() == Acts.CLAP;
         });
@@ -103,7 +103,7 @@ final class YardRaisingTests {
                     if (dawn) Dressing.NIGHT.put(p.getUUID(), true);
                     else {
                         p.teleportTo(p.getX() + 60, p.getY(), p.getZ());
-                        Dressing.tick(p);
+                        Dressing.tick(p, false);
                         p.teleportTo(p.getX() - 60, p.getY(), p.getZ());
                     }
                     // In the middle of something when it's time, she still comes.
@@ -243,11 +243,17 @@ final class YardRaisingTests {
         for (int z = -8; z <= 8; z += 4) for (int x : new int[] {-11, 11}) YardTests.set(level, at, x, -1, z, Blocks.GLOWSTONE);
         YardChild c = one(level, on(at, -10, 0, 0), Tally.AWAY, many > 1 ? Tally.AWAY : null), o = one(level, on(at, -10, 0, 2), null, null), two = many > 1 ? one(level, on(at, -10, 0, -2), null, null) : null;
         List<YardChild> led = many > 1 ? List.of(o, two) : List.of(o);
-        boolean[] in = new boolean[many];
+        boolean[] in = new boolean[many], clear = new boolean[many];
         YardTests.each(helper, () -> {
-            for (int i = 0; i < many; i++) in[i] |= Callings.led(led.get(i)) && Callings.black(level, led.get(i).position());
+            for (int i = 0; i < many; i++) {
+                YardChild f = led.get(i);
+                in[i] |= Callings.led(f) && Callings.black(level, f.position());
+                // Out at the far side. What she does after that's her own affair.
+                clear[i] |= in[i] && !Callings.black(level, f.position()) && f.getX() > at.getX();
+            }
         });
         c.livesAt(on(at, 0, 0, 0));
+        led.forEach(x -> x.livesAt(on(at, 0, 0, 0)));
         after(helper, 20, () -> {
             BlockPos by = at.offset(0, 1, 2);
             check(helper, Callings.black(level, on(at, 0, 0, 2)), "it should be dark there");
@@ -262,7 +268,7 @@ final class YardRaisingTests {
                 check(helper, c.getX() > at.getX() + 2, "she should be out on the far side, not at " + c.position().subtract(on(at, 0, 0, 0)));
                 for (int i = 0; i < many; i++) {
                     check(helper, in[i], "friend " + i + " should have gone through the dark");
-                    check(helper, !Callings.black(level, led.get(i).position()) && led.get(i).getX() > at.getX(), "and come out of it, not at " + led.get(i).position().subtract(on(at, 0, 0, 0)));
+                    check(helper, clear[i], "and friend " + i + " come out of it, not at " + led.get(i).position().subtract(on(at, 0, 0, 0)));
                 }
                 check(helper, level.getBrightness(LightLayer.BLOCK, by) == was && was == 0 && level.getBrightness(LightLayer.SKY, by) == sky, "it should be as dark as it was, for whatever comes in the dark");
                 c.discard();
