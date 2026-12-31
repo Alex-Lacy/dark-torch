@@ -73,6 +73,6 @@ final class Deep {
     /** A kind's signature idle, with its sound if it has one: the Crown's crystals chime. */
     static void signature(ServerLevel level, Resident r) {
         r.body.act(Dim.SIGNATURE, 0);
-        if (r.kind == Kind.CROWN) level.playSound(null, r.at, DimSounds.CHIME.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.25f, 1.4f);
+        if (r.kind == Kind.CROWN) level.playSound(null, r.at, DimSounds.CHIME.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.25f, 1.4f);
     }
 }

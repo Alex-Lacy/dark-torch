@@ -128,7 +128,7 @@ public final class Show {
             Nooks.later(level, STREAM_TICKS, () -> {
                 if (nook.show != this || r.body() == null) return;
                 r.body.flare(FLARE_TICKS);
-                Drinking.answered(level, nook);
+                Drinking.answered(level, nook, r.at, Drinking.MOST);
             });
             DimNet.show(level, new DimNet.Fx(DimNet.Fx.TORCH_STREAM, torch, nook.front().get2DDataValue(), 0.5f, 0.5f, TORCH_COLOUR, r.body.getId()));
             at = now + FLARE_TICKS + (turn == all.size() ? STREAM_TICKS : 0);

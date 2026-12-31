@@ -131,8 +131,8 @@ public final class Nook {
     long asking;
     /** How often somebody who hasn't opened the page has been asked anything: the page and a rap take turns. */
     int pages;
-    /** When one of them next takes a sip unasked, and who has been told how much is left in the lights here ({@link Drinking}). */
-    long sipAt;
+    /** When they may next ask for the light in their owner's hand, and who has been told how much is left in the lights here ({@link Drinking}). */
+    long asksAt;
     final java.util.Set<UUID> told = new java.util.HashSet<>();
     long invited, askAgain, touched, tappedAt = Long.MIN_VALUE / 2, giftUntil;
     int taps;

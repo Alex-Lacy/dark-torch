@@ -389,7 +389,7 @@ public final class Tag {
         dim.body.flare(0);
         dim.body.act(Dim.TUMBLE, 0);
         Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
-        Drinking.answered(level, nook);
+        Drinking.answered(level, nook, dim.at, Drinking.MOST);
         if (catches >= TO_WIN) win(level);
         else next(level, 12);
     }

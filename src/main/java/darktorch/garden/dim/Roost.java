@@ -34,7 +34,12 @@ public final class Roost extends SavedData {
     /** The lights in windows that have been drunk from, or drunk dark ({@link Drinking}). */
     final Map<ResourceKey<Level>, Map<BlockPos, Drinking.Light>> lights = new HashMap<>();
 
+    /** Counts up with every light put in to be drunk. */
+    long poured;
+
     // Not saved.
+    /** The lights that are in no registered window just now, as of this tick. */
+    final Map<ResourceKey<Level>, List<BlockPos>> loose = new HashMap<>();
     /** What draws the four odd ones here, once somebody has asked ({@link Oddities}). */
     @Nullable List<Oddities.Odd> odd;
     private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<List<Nook>>> watched = new HashMap<>();

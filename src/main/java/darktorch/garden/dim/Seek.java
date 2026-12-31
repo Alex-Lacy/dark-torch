@@ -114,7 +114,7 @@ public final class Seek {
         dim.body.lookAtPlayer();
         dim.body.act(Dim.TUMBLE, 0);
         Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
-        Drinking.answered(level, nook);
+        Drinking.answered(level, nook, dim.at, Drinking.MOST);
         at = level.getGameTime() + FOUND_TICKS;
         if (found < TO_FIND) return;
         end(level);

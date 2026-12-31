@@ -59,7 +59,7 @@ public final class PageNet {
         }
     }
 
-    /** Tells a client as it joins whether its player has seen the page, so that flashes and sounds are gentle for them before (see DimPage.flash). */
+    /** Tells a client as it joins whether its player has seen the page, which is where it opens (see DimPage). */
     public record Known(boolean seen) implements CustomPacketPayload {
         static final Type<Known> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page_known"));
         static final StreamCodec<RegistryFriendlyByteBuf, Known> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Known::seen, Known::new);
