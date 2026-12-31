@@ -22,6 +22,8 @@ public final class Resident {
     int arrival;
     /** Only your Dim's: below 0 long, above 0 round; and one bit for each floor's spark. */
     int lean, sparks;
+    /** Your Dim's wick is bent at the tip, and stays so through every stage (section 7). */
+    boolean bentWick;
     /** The name a name tag gave it, or none. */
     String name = "";
 
@@ -35,6 +37,7 @@ public final class Resident {
     Resident(Kind kind) {
         this.kind = kind;
         belly = tuft = kind.tuft;
+        bentWick = kind == Kind.STUB;
     }
 
     /** The body's stage from -2 (long 2) to 2 (round 2): your Dim's comes from its lean, anyone else's from its build. */
@@ -89,6 +92,7 @@ public final class Resident {
         t.putInt("lean", lean);
         t.putInt("sparks", sparks);
         t.putString("name", name);
+        if (kind == Kind.STUB) t.putBoolean("bent_wick", bentWick);
         return t;
     }
 
@@ -104,6 +108,7 @@ public final class Resident {
             r.lean = Math.clamp(t.getIntOr("lean", 0), -LEAN_LIMIT, LEAN_LIMIT);
             r.sparks = t.getIntOr("sparks", 0);
             r.name = t.getStringOr("name", "");
+            r.bentWick = t.getBooleanOr("bent_wick", r.bentWick);
             return r;
         } catch (IllegalArgumentException e) {
             return null;

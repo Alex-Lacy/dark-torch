@@ -123,6 +123,7 @@ public final class Nooks {
         }
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.round != null) n.round.tick(server.getLevel(n.level));
+            if (n.show != null) n.show.tick(server.getLevel(n.level));
             if ((now + n.number) % THINK_EVERY != 0) continue;
             ServerLevel level = server.getLevel(n.level);
             if (level != null) think(level, roost, n);
@@ -363,7 +364,7 @@ public final class Nooks {
 
     /** Back to the record: no cell for it anywhere just now. */
     private static void goesIn(ServerLevel level, Resident r) {
-        wavesOff(level, r.body());
+        leaves(level, r.body(), Roost.of(level.getServer()).household(r.nook.owner).waves() ? Dim.WAVE : Dim.HEAD_TILT);
         r.body = null;
         r.nook = null;
         r.home = r.at = null;
@@ -431,11 +432,15 @@ public final class Nooks {
         });
     }
 
-    /** A body that waves and is gone. */
+    /** An outline's body, which waves and is gone. */
     static void wavesOff(ServerLevel level, @Nullable Dim d) {
+        leaves(level, d, Dim.WAVE);
+    }
+
+    private static void leaves(ServerLevel level, @Nullable Dim d, int act) {
         if (d == null) return;
         d.lookAtPlayer();
-        d.act(Dim.WAVE, 0);
+        d.act(act, 0);
         later(level, 24, d::discard);
     }
 
@@ -443,11 +448,33 @@ public final class Nooks {
         return level.getGameTime() - r.fedAt < Resident.FED_TICKS ? FED : 1;
     }
 
+    /** An outline whose cell was taken goes to another, or waits unseen if there is none. */
+    static void moves(ServerLevel level, Nook n, Nook.Outline o, @Nullable BlockPos to) {
+        BlockPos was = o.cell;
+        o.cell = to;
+        o.mimed = 0;
+        Dim d = o.body();
+        if (d == null) return;
+        if (to != null && level.getGameTime() >= n.busyUntil && n.reach(was).contains(to)) {
+            int ticks = hopTicks(n, was, to);
+            d.hop(to, ticks);
+            n.busyUntil = level.getGameTime() + ticks + 2;
+            return;
+        }
+        d.discard();
+        o.body = null;
+        if (to != null && watched(level, n)) opensEyes(level, show(level, n, o), Arrivals.EYES_TICKS);
+    }
+
+    private static int hopTicks(Nook n, BlockPos from, BlockPos to) {
+        return Math.min(20, 6 + 3 * Math.abs(n.shape().across(from, to)));
+    }
+
     /** Sends a resident hopping to a cell of its nook, while the others there hold still and watch. */
     public static void hop(Nook n, Resident r, BlockPos to) {
         Dim d = r.body();
         if (d == null || to.equals(r.at) || !(d.level() instanceof ServerLevel level)) return;
-        int ticks = Math.min(20, 6 + 3 * Math.abs(n.shape().across(r.at, to)));
+        int ticks = hopTicks(n, r.at, to);
         r.at = to;
         d.hop(to, ticks);
         n.busyUntil = level.getGameTime() + ticks + 2;
@@ -490,7 +517,7 @@ public final class Nooks {
         }
         Player near = nearest(level, n);
         // Somebody at a pane may be about to do something, so nobody is told to look elsewhere while an answer runs.
-        boolean quiet = n.held || now < n.quietUntil || now < n.busyUntil;
+        boolean quiet = n.held || n.show != null || now < n.quietUntil || now < n.busyUntil;
         boolean seen = near != null && n.distance(near.position()) <= 8;
         BlockPos light = quiet || seen ? null : light(level, n, now);
         List<Resident> here = new ArrayList<>();
@@ -505,9 +532,11 @@ public final class Nooks {
             else if (light != null) d.lookAt(light);
             else d.lookAhead();
         }
-        for (Nook.Outline o : n.outlines) show(level, n, o);
-        if (!n.live || n.held) return;
+        if (!n.live) return;
+        for (Nook.Outline o : n.outlines) if (o.cell != null) show(level, n, o);
+        if (n.held) return;
         Arrivals.wait(level, roost, n, near);
+        if (n.show != null) return;
         if (n.touched == 0) n.touched = now;
         Tag.invite(level, n, h, near);
         if (quiet) return;
@@ -522,6 +551,8 @@ public final class Nooks {
         }
         if (Neighbours.think(level, n, here)) return;
         if (n.idleAt == 0) n.idleAt = now + 60;
+        // Whoever was called to the glass stays pressed to it.
+        here.removeIf(r -> now < r.awayUntil);
         if (now >= n.idleAt && !here.isEmpty()) {
             // The more of them there are, the sooner the next one does its own thing.
             n.idleAt = now + (100 + level.getRandom().nextInt(100)) / Math.clamp((here.size() + 1) / 2, 1, 4);
@@ -553,7 +584,12 @@ public final class Nooks {
         } else if (far <= NEAR && h.away) {
             h.away = false;
             h.greeting = true;
-            if ((h.tricks & Tag.TRICK_LEAN_IN) != 0 && !n.held) for (Dim d : bodies(level, n)) if (!d.is(Dim.OUTLINE)) d.act(Dim.LEAN_IN, 0);
+            if (n.held || n.show != null) return;
+            n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + (h.waves() ? 40 : 0));
+            // What Tag has taught them: at first only your Dim waves, and after a third win they all lean in.
+            if ((h.tricks & Tag.TRICK_LEAN_IN) == 0) {
+                if (h.waves() && yours.body() != null) yours.body.act(Dim.WAVE, 0);
+            } else for (Dim d : bodies(level, n)) if (!d.is(Dim.OUTLINE)) d.act(Dim.LEAN_IN, 0);
         }
     }
 
@@ -598,6 +634,7 @@ public final class Nooks {
         for (Nook n : roost.nooksOf(owner)) {
             for (Nook.Outline o : n.outlines) if (o.body() != null) o.body.discard();
             n.outlines.clear();
+            n.show = null;
         }
         h.empty();
         roost.setDirty();

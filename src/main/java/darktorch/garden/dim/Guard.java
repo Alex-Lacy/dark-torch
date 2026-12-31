@@ -12,14 +12,15 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
- * Keeps a live nook shut (the Dark Room spec, section 12): only its owner and those they trust may break its glass, its
- * walls or what stands in it, and no explosion, piston or mob opens one. On land claimed with Dominion, whoever may
- * break blocks there may break these too, so nobody can wall a nook into another's house for good.
+ * Keeps a nook shut (the Dark Room spec, section 12): only its owner and those they trust may break its glass or
+ * what stands in it, and no explosion, piston or mob opens one. Its walls are anyone's to break, since a nook is not a
+ * land claim. On land claimed with Dominion, whoever may break blocks there may break the glass and the things too.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID)
 final class Guard {
@@ -47,7 +48,20 @@ final class Guard {
     @SubscribeEvent
     static void onBreak(BreakBlockEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer p)) return;
-        for (Nook n : holding(p.level(), event.getPos())) if (!mayBreak(p, n, event.getPos())) event.setCanceled(true);
+        if (theirs(p, event.getPos())) event.setCanceled(true);
+    }
+
+    /** With a wall gone a cell can be reached from outside; still nobody else puts a thing in it. */
+    @SubscribeEvent
+    static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && event.getLevel() == p.level() && theirs(p, event.getPos())) event.setCanceled(true);
+    }
+
+    /** Whether a place is the glass or a cell of a nook this player may do nothing to. That holds with its wall open or its lamp out, too. */
+    private static boolean theirs(ServerPlayer p, BlockPos pos) {
+        for (Nook n : Roost.of(p.level().getServer()).touching(p.level().dimension(), pos))
+            if ((n.cells().contains(pos) || n.cells().contains(pos.relative(n.front().getOpposite()))) && !mayBreak(p, n, pos)) return true;
+        return false;
     }
 
     @SubscribeEvent

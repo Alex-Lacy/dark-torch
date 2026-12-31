@@ -183,8 +183,14 @@ public final class Arrivals {
     static void judge(ServerLevel level, Roost roost, Nook n) {
         Household h = roost.household(n.owner);
         for (Nook.Outline o : List.copyOf(n.outlines)) {
-            if (n.lures.get(o.lure) != null && (o.mate == null || n.lures.get(o.mate) != null) && lureFor(n, o) && n.open.contains(o.cell)) continue;
-            if (o.filling == 0) leave(level, roost, n, o);
+            if (n.lures.get(o.lure) != null && (o.mate == null || n.lures.get(o.mate) != null) && lureFor(n, o)) {
+                // As long as its lure stands it stays: if something is in its cell now, it goes to the nearest free one.
+                if (o.cell != null && n.open.contains(o.cell)) continue;
+                BlockPos to = free(n, h, o.lure);
+                if (to == null && o.cell == null) continue;
+                Nooks.moves(level, n, o, to);
+                roost.setDirty();
+            } else leave(level, roost, n, o);
         }
         List<BlockPos> fresh = new ArrayList<>();
         n.lures.forEach((p, k) -> {
@@ -204,14 +210,19 @@ public final class Arrivals {
             Nook.Outline waiting = r == null ? outline(roost, h, k) : null;
             boolean isNew = fresh.contains(e.getKey());
             if (r != null) {
-                if (isNew && r.nook == n && r.body() != null) r.body.act(Dim.PUFF, 0);
+                if (!isNew) continue;
+                // It puffs up wherever it lives; if that is another window, somebody here answers too.
+                if (r.body() != null) r.body.act(Dim.PUFF, 0);
+                if (r.nook != null && r.nook != n) heard(level, n, e.getKey());
             } else if (waiting != null) {
-                if (isNew && !waiting.lure.equals(e.getKey()) && waiting.body() != null) waiting.body.act(Dim.HEAD_TILT, 0);
+                if (!isNew || waiting.lure.equals(e.getKey())) continue;
+                if (waiting.body() != null) tilts(level, waiting);
+                if (waiting.body() == null || !n.outlines.contains(waiting)) heard(level, n, e.getKey());
             } else if (arrive(level, roost, n, k, e.getKey(), null, wait)) {
                 wait += 3;
             } else if (isNew && !shuffled) {
                 shuffled = true;
-                full(level, roost, n, h);
+                full(level, n);
             }
         }
         pairs(level, roost, n, h, fresh, wait);
@@ -264,9 +275,15 @@ public final class Arrivals {
     /** The nearest cell to a lure that is dark, empty and nobody's, or null. */
     static @Nullable BlockPos free(Nook n, Household h, BlockPos lure) {
         BlockPos best = null;
+        int near = Integer.MAX_VALUE;
         for (BlockPos c : n.open()) {
             if (n.outlineAt(c) != null || Nooks.livesAt(h, n, c) != null) continue;
-            if (best == null || c.distManhattan(lure) < best.distManhattan(lure)) best = c;
+            // One that somebody is only visiting comes last.
+            int d = c.distManhattan(lure) + (Nooks.isAt(h, n, c) == null ? 0 : Nook.LONGEST);
+            if (d < near) {
+                near = d;
+                best = c;
+            }
         }
         return best;
     }
@@ -295,7 +312,7 @@ public final class Arrivals {
 
     /** Fills an outline in if what it wants is there and it has been seen as an outline for a moment. */
     static void tryFill(ServerLevel level, Roost roost, Nook n, Nook.Outline o) {
-        if (o.filling != 0 || !n.live || !n.outlines.contains(o) || level.getGameTime() < o.since + EYES_TICKS + FIRST_OUTLINE_TICKS || !met(level, n, o)) return;
+        if (o.filling != 0 || o.cell == null || !n.live || !n.outlines.contains(o) || level.getGameTime() < o.since + EYES_TICKS + FIRST_OUTLINE_TICKS || !met(level, n, o)) return;
         o.filling = level.getGameTime();
         // It is a resident from its first colour on, so nothing can lose it now, and it takes your Dim's build as that is this moment.
         Household h = roost.household(n.owner);
@@ -314,7 +331,7 @@ public final class Arrivals {
         Nooks.later(level, FILL_TICKS, () -> {
             d.set(Dim.OUTLINE, false);
             d.lookAtPlayer();
-            d.act(Dim.WAVE, 0);
+            d.act(h.hello(), 0);
         });
     }
 
@@ -325,20 +342,54 @@ public final class Arrivals {
         Nooks.wavesOff(level, o.body());
     }
 
-    /** No room: everyone shuffles up, and the one nearest the end pats the wall there. */
-    private static void full(ServerLevel level, Roost roost, Nook n, Household h) {
-        for (Resident r : h.each()) if (r.nook == n && r.body() != null) r.body.act(Dim.SHUFFLE, 0);
-        n.quietUntil = level.getGameTime() + 50;
+    /** No room: everyone shuffles up, outlines too, and the one nearest the end pats the wall there. */
+    private static void full(ServerLevel level, Nook n) {
+        for (Dim d : Nooks.bodies(level, n)) d.act(Dim.SHUFFLE, 0);
+        long now = level.getGameTime();
+        for (Nook.Outline o : n.outlines) {
+            o.reacted = now + 20;
+            o.mimed = 0;
+        }
+        n.quietUntil = now + 50;
         Nooks.later(level, 16, () -> {
             // Chosen now, since the lamp itself may have taken somebody's cell.
-            Resident end = null;
-            for (Resident r : h.each())
-                if (r.nook == n && r.body() != null && (end == null || n.cells().indexOf(r.at) > n.cells().indexOf(end.at))) end = r;
+            Dim end = null;
+            for (Dim d : Nooks.bodies(level, n)) if (end == null || n.cells().indexOf(d.to()) > n.cells().indexOf(end.to())) end = d;
             if (end == null) return;
             BlockPos last = n.cells().getLast(), wall = last.relative(n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH);
-            end.body.lookAt(wall);
-            end.body.act(Dim.PAT_WALL, n.shape().across(last, wall));
+            end.lookAt(wall);
+            end.act(Dim.PAT_WALL, n.shape().across(last, wall));
         });
+    }
+
+    /** An outline cocks its head, and takes its mime up again after. */
+    private static void tilts(ServerLevel level, Nook.Outline o) {
+        o.body.act(Dim.HEAD_TILT, 0);
+        o.reacted = level.getGameTime();
+        o.mimed = 0;
+    }
+
+    /** The answer to a lamp that has nothing to do with anyone in this window: the nearest looks at it, or with nobody here its pane rings. */
+    private static void heard(ServerLevel level, Nook n, BlockPos lure) {
+        if (!notices(level, n, lure, false)) Hands.ring(level, n.shape(), lure, net.minecraft.world.phys.Vec3.atCenterOf(n.pane(lure)), 0);
+    }
+
+    /** Whoever is nearest to a cell, resident or outline, cocks its head at it (or at the player). False if nobody is here to. */
+    static boolean notices(ServerLevel level, Nook n, BlockPos cell, boolean atPlayer) {
+        Dim best = null;
+        for (Dim d : Nooks.bodies(level, n))
+            if (!d.hopping() && !d.is(Dim.EYES_ONLY) && (best == null || d.to().distManhattan(cell) < best.to().distManhattan(cell))) best = d;
+        if (best == null) return false;
+        if (atPlayer) best.lookAtPlayer();
+        else best.lookAt(cell);
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
+        for (Nook.Outline o : n.outlines) {
+            if (o.body() != best) continue;
+            tilts(level, o);
+            return true;
+        }
+        best.act(Dim.HEAD_TILT, 0);
+        return true;
     }
 
     // ---- What outlines do while they wait ----
@@ -362,7 +413,7 @@ public final class Arrivals {
                 continue;
             }
             if (d.act() == Dim.PAWS_ON_GLASS) d.act(Dim.IDLE, 0);
-            if (changed && !held.isEmpty() && want(o.kind) != Want.NONE && Hands.sort(held) != Hands.Sort.OTHER) {
+            if (changed && !held.isEmpty() && want(o.kind) != Want.NONE) {
                 d.lookAhead();
                 d.act(Dim.LOOK_AWAY, 0);
                 o.reacted = now;

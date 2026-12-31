@@ -61,6 +61,16 @@ public final class Household {
         return !knows(player) && visitors.merge(player, 1, Integer::sum) >= TAPS_TO_KNOW;
     }
 
+    /** Whether they have learned the wave, which the first win at Tag teaches (section 8.2). Until then no resident waves. */
+    boolean waves() {
+        return (tricks & Tag.TRICK_WAVE) != 0;
+    }
+
+    /** How they say hello: a wave once they know it, a pleased puff before. */
+    int hello() {
+        return waves() ? Dim.WAVE : Dim.PUFF;
+    }
+
     /** The build your Dim has now, which everyone who fills in takes for good. */
     public Build mark() {
         return yours() == null ? Build.PLAIN : yours().build();

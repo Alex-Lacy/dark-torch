@@ -195,7 +195,7 @@ public final class Hands {
     private static final double DEEP = 1.3;
 
     /**
-     * What a player who touched the glass means: the Dim or thing they are looking at through it, which from the side isn't behind its own
+     * What a player who touched the glass means: the Dim (or, to take it out, the thing) they are looking at through it, which from the side isn't behind its own
      * pane, or the pane's own cell if they are looking at nothing.
      */
     static BlockPos seen(ServerPlayer p, @Nullable Nook n, Nook.Shape shape, BlockPos cell, Vec3 hit, boolean pours) {
@@ -206,10 +206,11 @@ public final class Hands {
         BlockPos seen = shape.front().getAxis() == Direction.Axis.Z ? new BlockPos(net.minecraft.util.Mth.floor(at.x), cell.getY(), cell.getZ()) : new BlockPos(cell.getX(), cell.getY(), net.minecraft.util.Mth.floor(at.z));
         if (!shape.cells().contains(seen)) return cell;
         boolean thing = !p.level().getBlockState(seen).isAir();
-        // A Dim either way comes before a thing, unless what they hold only goes into things.
+        // A Dim either way comes before a thing, unless what they hold only goes into things. A thing is only meant by a sneaking
+        // hand, which takes it out: a plain tap beside a lamp still calls somebody to the pane it touched.
         if (pours) return thing ? seen : cell;
         if (someone(p, n, seen)) return seen;
-        return someone(p, n, cell) || !thing ? cell : seen;
+        return someone(p, n, cell) || !thing || !p.isShiftKeyDown() ? cell : seen;
     }
 
     private static boolean someone(ServerPlayer p, @Nullable Nook n, BlockPos cell) {
@@ -336,13 +337,14 @@ public final class Hands {
         ring(level, shape, touched, hit, 0);
         if (n == null || !n.live()) return;
         Household h = Roost.of(level.getServer()).household(n.owner);
-        if (Tag.tapped(p, level, n, cell, hit)) return;
+        // In a game the pane that was touched counts as well as the one seen through it, so a catch is never lost to where you stand.
+        if (Tag.tapped(p, level, n, n.round != null && touched.equals(n.round.flaring()) ? touched : cell, hit)) return;
         if (p.isShiftKeyDown() && greet(p, n, cell, -1)) return;
         follow(level, n, h, cell);
         if (h.met(p.getUUID())) {
-            // Once the nearest has come to the glass, everyone waves to somebody they now know.
+            // Once the nearest has come to the glass, everyone greets somebody they now know.
             Nooks.later(level, 24, () -> {
-                for (Resident r : h.each()) if (r.nook == n && r.body() != null && !r.body.is(Dim.OUTLINE) && !n.held) r.body.act(Dim.WAVE, 0);
+                for (Resident r : h.each()) if (r.nook == n && r.body() != null && !r.body.is(Dim.OUTLINE) && !n.held) r.body.act(h.hello(), 0);
             });
         }
         if (!p.getUUID().equals(n.owner)) Roost.of(level.getServer()).setDirty();
@@ -353,6 +355,19 @@ public final class Hands {
         Nook.Outline o = n.outlineAt(cell);
         if (o != null) {
             if (o.body() != null) o.body.lookAtPlayer();
+            return;
+        }
+        long now = level.getGameTime();
+        Resident there = Nooks.isAt(h, n, cell);
+        if (now < n.busyUntil && (there == null || there.body() == null || there.body.hopping())) {
+            // One of them moves at a time, so this waits for the hop to land. Of several taps the last is answered.
+            boolean waits = n.nextTap != null;
+            n.nextTap = cell;
+            if (!waits) Nooks.later(level, (int) (n.busyUntil - now), () -> {
+                BlockPos to = n.nextTap;
+                n.nextTap = null;
+                if (to != null && n.live() && n.round == null) follow(level, n, h, to);
+            });
             return;
         }
         Resident r = nearest(h, n, cell);
@@ -371,7 +386,7 @@ public final class Hands {
         }
         n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + wait + 20);
         Nooks.later(level, wait, () -> {
-            if (r.body() == null || !cell.equals(r.at)) return;
+            if (r.body() == null || !cell.equals(r.at) || n.round != null) return;
             r.body.lookAtPlayer();
             r.body.act(Dim.FACE_PRESS, 0);
         });
@@ -529,10 +544,13 @@ public final class Hands {
 
     // ---- Show and feed ----
 
-    /** A food held up to the glass: the nearest Dim looks at it. Nothing is used up. */
+    /** A food held up to the glass: the nearest Dim looks at it, or whoever is nearest if none can get there. Nothing is used up. */
     private static void offer(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell) {
         Resident r = nearest(Roost.of(level.getServer()).household(n.owner), n, cell);
-        if (r == null) return;
+        if (r == null) {
+            Arrivals.notices(level, n, cell, true);
+            return;
+        }
         r.body.lookAtPlayer();
         r.body.act(Dim.HEAD_TILT, 0);
         n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + HOLD_TICKS + 4);

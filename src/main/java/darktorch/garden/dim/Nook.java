@@ -51,10 +51,12 @@ public final class Nook {
         }
     }
 
-    /** One that isn't here yet (section 5, rules 3 and 5): it belongs to its lure and keeps its cell for as long as that stands. */
+    /** One that isn't here yet (section 5, rules 3 and 5): it belongs to its lure and stays for as long as that stands. */
     static final class Outline {
         final Kind kind;
-        final BlockPos lure, cell;
+        final BlockPos lure;
+        /** Its cell, or null while there is no room and it waits unseen. */
+        @Nullable BlockPos cell;
         /** The other lure of a between-kind's pair, or null. */
         final @Nullable BlockPos mate;
         /** The colour its tuft will burn. */
@@ -69,7 +71,7 @@ public final class Nook {
         long mimed, reacted;
         String held = "";
 
-        Outline(Kind kind, BlockPos lure, @Nullable BlockPos mate, BlockPos cell, int tuft, int order) {
+        Outline(Kind kind, BlockPos lure, @Nullable BlockPos mate, @Nullable BlockPos cell, int tuft, int order) {
             this.kind = kind;
             this.lure = lure;
             this.mate = mate;
@@ -105,12 +107,18 @@ public final class Nook {
     long quietUntil;
     /** When two neighbours next do something together. */
     long neighbourAt;
-    /** A game or a show has everyone here: nobody idles or hops home until it lets go. */
+    /** A game has everyone here: nobody idles or hops home until it lets go. */
     boolean held;
+    /** The torch show that is on, or null. It keeps nobody from answering a player. */
+    @Nullable Show show;
+    /** The pane tapped while somebody was mid-hop, answered once they land. */
+    @Nullable BlockPos nextTap;
     /** Tag (section 8.2): the round being played, when an invitation ends, when it may ask again, and what was last tapped. */
     @Nullable Tag round;
     long invited, askAgain, touched, tappedAt = Long.MIN_VALUE / 2, giftUntil;
     int taps;
+    /** Who won the build gift that is open until {@code giftUntil}. */
+    @Nullable UUID giftFor;
     int unready;
     /** The nearest light in the room, and when it was last looked for. */
     @Nullable BlockPos light;
@@ -155,7 +163,7 @@ public final class Nook {
     }
 
     @Nullable Outline outlineAt(BlockPos cell) {
-        for (Outline o : outlines) if (o.cell.equals(cell)) return o;
+        for (Outline o : outlines) if (cell.equals(o.cell)) return o;
         return null;
     }
 
@@ -267,7 +275,7 @@ public final class Nook {
             out.putString("kind", o.kind.name());
             out.putLong("lure", o.lure.asLong());
             if (o.mate != null) out.putLong("mate", o.mate.asLong());
-            out.putLong("cell", o.cell.asLong());
+            if (o.cell != null) out.putLong("cell", o.cell.asLong());
             out.putInt("tuft", o.tuft);
             out.putInt("order", o.order);
             list.add(out);
@@ -297,7 +305,7 @@ public final class Nook {
                 continue;
             }
             n.outlines.add(new Outline(kind, BlockPos.of(o.getLongOr("lure", 0)), o.contains("mate") ? BlockPos.of(o.getLongOr("mate", 0)) : null,
-                    BlockPos.of(o.getLongOr("cell", 0)), o.getIntOr("tuft", kind.tuft), o.getIntOr("order", i)));
+                    o.contains("cell") ? BlockPos.of(o.getLongOr("cell", 0)) : null, o.getIntOr("tuft", kind.tuft), o.getIntOr("order", i)));
         }
         return n;
     }

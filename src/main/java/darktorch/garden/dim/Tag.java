@@ -29,6 +29,10 @@ public final class Tag {
     static final int FLARE_APART = 20;
     /** Catches from which it feints once, and twice in a row; and how long each takes. */
     static final int FEINT_FROM = 3, DOUBLE_FROM = 5, FEINT_TICKS = 8, DOUBLE_TICKS = 14;
+    /** A long Dim waits this much longer before it feints. */
+    private static final int LATE_TICKS = 8;
+    /** The shortest a round's first flare is, however quick your best was. */
+    static final int GENTLEST = 18;
     /** Taps on its pane within this many ticks of each other are a double tap. */
     private static final int DOUBLE_TAP = 10;
     /** It invites after this long with somebody near and nothing done, waits this long for a tap, and doesn't ask again for this long. */
@@ -99,8 +103,12 @@ public final class Tag {
             return false;
         }
         n.invited = 0;
+        // A show gives way to the game, and whoever is mid-hop lands first.
+        long now = level.getGameTime();
+        int rest = (int) Math.max(n.show == null ? 10 : FLARE_APART, n.busyUntil - now);
+        if (n.show != null) n.show.stop(level);
         n.held = true;
-        int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.min(FIRST_FLARE, h.bestFlare + QUICKER);
+        int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.clamp(h.bestFlare + QUICKER, GENTLEST, FIRST_FLARE);
         n.round = new Tag(n, dim, p.getUUID(), field, flare);
         for (Resident r : h.each()) {
             if (r.nook != n || r == dim || r.body() == null) continue;
@@ -113,7 +121,7 @@ public final class Tag {
             r.body.bright(Nooks.HOLDING);
             r.body.act(Dim.PAWS_UP, 0);
         }
-        n.round.next(level, 10);
+        n.round.next(level, rest);
         return true;
     }
 
@@ -124,10 +132,9 @@ public final class Tag {
             if (n.round.player.equals(p.getUUID())) n.round.tap(level, cell, hit);
             return true;
         }
-        if (n.held) return true;
         if (n.invited > level.getGameTime() && start(level, n, p)) return true;
         doubleTap(p, level, n, cell);
-        return gift(level, n, cell);
+        return gift(p, level, n, cell);
     }
 
     /** Two taps on your Dim's own pane start a round. A held button taps on and on, so the second must be the last. */
@@ -142,9 +149,9 @@ public final class Tag {
         });
     }
 
-    /** The build gift of a win: the resident tapped takes your Dim's present build. */
-    private static boolean gift(ServerLevel level, Nook n, BlockPos cell) {
-        if (level.getGameTime() >= n.giftUntil) return false;
+    /** The build gift of a win, for whoever won it: the resident they tap takes your Dim's present build. */
+    private static boolean gift(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell) {
+        if (level.getGameTime() >= n.giftUntil || !p.getUUID().equals(n.giftFor)) return false;
         Roost roost = Roost.of(level.getServer());
         Household h = roost.household(n.owner);
         Resident r = Nooks.isAt(h, n, cell);
@@ -165,6 +172,7 @@ public final class Tag {
         if (n.invited != 0 && now >= n.invited) {
             n.invited = 0;
             if (dim != null && dim.nook == n && dim.body() != null) dim.body.act(Dim.SHRUG, 0);
+            n.quietUntil = Math.max(n.quietUntil, now + 30);
             return;
         }
         boolean known = near != null && h.knows(near.getUUID());
@@ -195,15 +203,16 @@ public final class Tag {
         List<BlockPos> others = new ArrayList<>(field);
         others.remove(dim.at);
         others.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
-        // Round ones leap far, long ones slip to the next cell.
+        // Round ones leap far, long ones slip to the next cell (or the nearest, if an outline has that).
         int size = others.size();
         List<BlockPos> from = switch (dim.build()) {
             case ROUND -> others.subList(size / 2, size);
-            case LONG -> others.subList(0, Math.min(2, size));
+            case LONG -> others.stream().filter(c -> c.distManhattan(dim.at) == others.getFirst().distManhattan(dim.at)).toList();
             case PLAIN -> others;
         };
         target = from.get(level.getRandom().nextInt(from.size()));
         int feint = catches >= DOUBLE_FROM ? DOUBLE_TICKS : catches >= FEINT_FROM ? FEINT_TICKS : 0;
+        if (feint != 0 && dim.build() == Build.LONG) rest += LATE_TICKS;
         long last = began;
         began = 0;
         hopped = false;
@@ -282,6 +291,7 @@ public final class Tag {
 
     private void win(ServerLevel level) {
         for (BlockPos c : prints) Hands.fx(level, DimNet.Fx.FLASH, nook.shape(), c, null, dim.belly, 0);
+        nook.giftFor = player;
         nook.giftUntil = level.getGameTime() + GIFT_TICKS;
         finish(level, true);
         Household h = Roost.of(level.getServer()).household(nook.owner);
