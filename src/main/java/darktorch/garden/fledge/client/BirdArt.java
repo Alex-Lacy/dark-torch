@@ -137,7 +137,9 @@ final class BirdArt {
             }
             show("shard_own_side", !kept);
             show("shard_kept_side", kept);
+            // In the basket its folded wings would go through the sides, so they show only when they open.
             boolean spread = !s.basket || s.lean > 0;
+            show("wings1", spread);
             show("wings2", look.pairs() > 1 && spread);
             show("wings3", look.pairs() > 2 && spread);
             for (String t : TAILS) show(t, t.equals(look.tailPart()));
@@ -158,13 +160,17 @@ final class BirdArt {
         /** A wingbeat pair is this much of FLAP; the rest of it is a glide. TAKE_OFF ends flying. */
         static final float BEATS = 18, ROUND = 38, UP = 30;
         private static final float LOOK_UP = -45 * Mth.DEG_TO_RAD;
+        /** In the basket its body is this much of its length, or it would come out through the back. */
+        private static final float SHORT = 0.65f;
         private final Parts parts;
+        private final ModelPart torso;
         private final Clip idle, sleep, stretch, bob, flap, glide, takeOff, tuck, flare, land, hop, hopLeft, hopRight, shuffle, earlyMiss, noPerch, duck, leanOut, lay, crown, down, wings, tail;
         private @Nullable Object posed;
 
         Flier(ModelPart root) {
             super(root);
             parts = new Parts(root);
+            torso = parts.named.apply("torso");
             idle = Clip.of(FledgeFlierAnimations.IDLE, root);
             sleep = Clip.of(FledgeFlierAnimations.SLEEP, root);
             stretch = Clip.of(FledgeFlierAnimations.STRETCH, root);
@@ -209,6 +215,7 @@ final class BirdArt {
                 play(s.does, s.into, s.much, s);
             }
             parts.after(s, true);
+            if (s.basket) torso.zScale *= SHORT;
         }
 
         private void play(Does does, float t, float much, BirdState s) {

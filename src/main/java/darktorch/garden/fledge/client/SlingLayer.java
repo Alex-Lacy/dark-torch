@@ -30,13 +30,15 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final ContextKey<FistBird.Drawn> FIST = new ContextKey<>(DarkTorchMod.id("garden_fledge_fist"));
 
     // On the body part, in blocks: how far up the model's own ground is from the harness; how much further out it goes over something else;
-    // and where the flier's feet are, on the wearer's left and 4 units under the rim.
-    private static final float HARNESS = -13 / 16f, FURTHER = 3 / 16f, FEET_LEFT = 7.5f / 16, FEET_DOWN = 9 / 16f, FEET_BACK = 8.5f / 16;
+    // and where the flier's feet are, on the wearer's left and under the rim. It is drawn smaller, as the egg is, to fit beside it.
+    private static final float HARNESS = -13 / 16f, FURTHER = 3 / 16f, FEET_LEFT = 5 / 16f, FEET_DOWN = 8 / 16f, FEET_BACK = 8.5f / 16, SMALLER = 0.75f;
+    /** Leaning out takes it this much further to the side, clear of the egg. */
+    private static final float LEANS = 4 / 16f;
     private static final float GROUND = 1.5f;
     /** Along the arm to the wrist, and out to the side of it that is up when it's raised. */
     private static final float WRIST = 8.5f / 16, UPSIDE = -2 / 16f;
-    /** The bird is turned to face whoever holds it, and a little outward (degrees). */
-    static final float FACES = 145;
+    /** The bird is turned to face whoever holds it, and a little inward (degrees). */
+    static final float FACES = -145;
 
     private final BirdArt birds;
     private final EggArt eggs;
@@ -86,7 +88,9 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         eggs.submit(sling.egg(), pose, collector, light);
         pose.popPose();
         if (sling.flier() != null) {
-            pose.translate(FEET_LEFT, FEET_DOWN - GROUND, FEET_BACK);
+            pose.translate(FEET_LEFT + LEANS * sling.flier().lean, FEET_DOWN, FEET_BACK);
+            pose.scale(SMALLER, SMALLER, SMALLER);
+            pose.translate(0, -GROUND, 0);
             birds.submit(sling.flier(), pose, collector, light, s.outlineColor);
         }
         pose.popPose();

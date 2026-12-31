@@ -18,8 +18,8 @@ final class EggArt {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("garden_fledge_egg"), "main");
     /** The ticks of hatching at which each crack jumps out (spec 4.6). */
     private static final float FIRST = 62, SECOND = 72, THIRD = 78;
-    /** The fallen shell shrinks away between these. */
-    private static final float SHELL_GOES = 215, SHELL_GONE = 230;
+    /** The fallen shell shrinks away between these, so that nothing lies about the chick when its crown comes. The plate goes as it falls, or it would lie in the chick. */
+    private static final float SHELL_GOES = 163, SHELL_GONE = 174, PLATE_GOES = 152, PLATE_GONE = 157;
     /** An eye looking out takes this long (ticks). */
     static final float PEEPS = 48;
 
@@ -92,6 +92,7 @@ final class EggArt {
                 egg.xScale *= left;
                 egg.yScale *= left;
                 egg.zScale *= left;
+                plate.xScale = plate.yScale = plate.zScale = 1 - BirdArt.ramp(s.hatch, PLATE_GOES, PLATE_GONE);
                 return;
             }
             if (s.look.askew()) askew.at(0, 1);

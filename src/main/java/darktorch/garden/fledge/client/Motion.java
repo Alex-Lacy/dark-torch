@@ -22,7 +22,7 @@ final class Motion {
 
     /** Slower than this along the ground (blocks a tick), it keeps the way it faced. */
     private static final double AIMLESS = 0.02;
-    private static final float STEEPEST_UP = 60, STEEPEST_DOWN = -80;
+    private static final float STEEPEST_UP = 45, STEEPEST_DOWN = -80;
     /** How far over it leans for each degree a tick that it turns, and at most. */
     private static final float LEANS = 4.5f, MOST_LEAN = 45;
     /** It glides when its path goes down more than the first of these, and not at all above the second (degrees); above the last it only beats. */
@@ -56,6 +56,8 @@ final class Motion {
             // So that no two are in step.
             clock = beat = Math.floorMod(bird.getUUID().hashCode(), 2000) / 10f;
             last = now;
+            // One first seen climbing has just left a hand.
+            launched = does == Does.CLIMB;
         }
         boolean again = doing.does() == does && doing.since() >= 0 && doing.since() > since + 0.5;
         // It isn't hurried off while its crown is still settling.
@@ -119,7 +121,7 @@ final class Motion {
         pitchWas = lost ? up : pitch;
         pitch = lost ? up : Mth.lerp(0.45f, pitch, up);
         bankWas = lost ? 0 : bank;
-        bank = lost ? 0 : Mth.lerp(0.3f, bank, Mth.clamp(turn * LEANS, -MOST_LEAN, MOST_LEAN));
+        bank = lost ? 0 : Mth.lerp(0.3f, bank, Mth.clamp(-turn * LEANS, -MOST_LEAN, MOST_LEAN));
     }
 
     /** Two or three beats and then a glide; only beats on the way up, and no beats on the way down. */
