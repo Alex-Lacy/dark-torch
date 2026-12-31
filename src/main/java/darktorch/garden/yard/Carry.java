@@ -39,17 +39,23 @@ public final class Carry {
      * @param plinth  her empty block is carried too, for a new home
      * @param worn    for each {@link Part.Place} in order, the part's ordinal plus one with its size in the bits over the first eight, or 0
      * @param refused the game time she last wouldn't get down, or -1
+     * @param act     something she's doing there, from {@link Acts}, and since when; 0 for only riding
      */
-    public record Carried(UUID id, boolean freed, boolean plinth, List<Integer> worn, int face, int lean, int notches, long refused, String stone) {
-        static final Carried NOBODY = new Carried(Util.NIL_UUID, false, false, List.of(0, 0, 0), 0, 0, 0, -1, "");
+    public record Carried(UUID id, boolean freed, boolean plinth, List<Integer> worn, int face, int lean, int notches, long refused, String stone, int act, long since) {
+        static final Carried NOBODY = new Carried(Util.NIL_UUID, false, false, List.of(0, 0, 0), 0, 0, 0, -1, "", 0, 0);
         static final Codec<Carried> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(Carried::id), Codec.BOOL.fieldOf("freed").forGetter(Carried::freed), Codec.BOOL.fieldOf("plinth").forGetter(Carried::plinth),
                 Codec.INT.listOf(3, 3).fieldOf("worn").forGetter(Carried::worn), Codec.INT.fieldOf("face").forGetter(Carried::face), Codec.INT.fieldOf("lean").forGetter(Carried::lean), Codec.INT.fieldOf("notches").forGetter(Carried::notches),
-                Codec.LONG.fieldOf("refused").forGetter(Carried::refused), Codec.STRING.optionalFieldOf("stone", "").forGetter(Carried::stone)).apply(i, Carried::new));
+                Codec.LONG.fieldOf("refused").forGetter(Carried::refused), Codec.STRING.optionalFieldOf("stone", "").forGetter(Carried::stone),
+                Codec.INT.optionalFieldOf("act", 0).forGetter(Carried::act), Codec.LONG.optionalFieldOf("since", 0L).forGetter(Carried::since)).apply(i, Carried::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Carried> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Carried::id, ByteBufCodecs.BOOL, Carried::freed, ByteBufCodecs.BOOL, Carried::plinth,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(3)), Carried::worn, ByteBufCodecs.VAR_INT, Carried::face, ByteBufCodecs.INT, Carried::lean, ByteBufCodecs.VAR_INT, Carried::notches, ByteBufCodecs.LONG, Carried::refused, ByteBufCodecs.STRING_UTF8, Carried::stone, Carried::new);
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(3)), Carried::worn, ByteBufCodecs.VAR_INT, Carried::face, ByteBufCodecs.INT, Carried::lean, ByteBufCodecs.VAR_INT, Carried::notches, ByteBufCodecs.LONG, Carried::refused, ByteBufCodecs.STRING_UTF8, Carried::stone, ByteBufCodecs.VAR_INT, Carried::act, ByteBufCodecs.LONG, Carried::since, Carried::new);
 
         static Carried of(Life l, long refused) {
-            return new Carried(l.id, l.freed, l.freed && l.home == null, Stream.of(Part.Place.values()).map(p -> packed(l.worn(p), l.size(p))).toList(), l.face, l.lean, l.notches, refused, l.stone);
+            return new Carried(l.id, l.freed, l.freed && l.home == null, Stream.of(Part.Place.values()).map(p -> packed(l.worn(p), l.size(p))).toList(), l.face, l.lean, l.notches, refused, l.stone, 0, 0);
+        }
+
+        Carried doing(int act, long since) {
+            return new Carried(id, freed, plinth, worn, face, lean, notches, refused, stone, act, since);
         }
 
         public @Nullable Part worn(Part.Place place) {
@@ -80,6 +86,11 @@ public final class Carry {
         return c == null || c.id().equals(Util.NIL_UUID) ? null : c;
     }
 
+    /** She does something where she is, once. */
+    static void shows(ServerPlayer owner, @Nullable Life l, int act) {
+        if (l != null && l.where == Life.Where.CARRIED) owner.setData(CARRIED, Carried.of(l, -1).doing(act, owner.level().getGameTime()));
+    }
+
     /** Puts what the player has right, whatever happened while either wasn't there. */
     static void matches(Lives lives, ServerPlayer owner, Life l) {
         Carried has = looks(owner);
@@ -92,6 +103,7 @@ public final class Carry {
             }
         }
         Carried is = Carried.of(l, has == null ? -1 : has.refused());
+        if (has != null) is = is.doing(has.act(), has.since());
         if (!is.equals(has)) owner.setData(CARRIED, is);
     }
 
@@ -155,14 +167,21 @@ public final class Carry {
             return false;
         }
         l.where = Life.Where.HOME;
-        if (plinth) {
+        boolean camp = l.home == null && l.camp != null && Camps.near(level, BlockPos.containing(to)) != null;
+        if (camp) {
+            l.where = Life.Where.GUEST;
+            l.visit = new Life.Spot(level.dimension(), to);
+        } else if (plinth) {
             l.faces = owner.getDirection().getOpposite();
             lives.homeAt(level, l, BlockPos.containing(to));
             lives.plinth(level, l);
             if (l.was != null) lives.follow(level, l, l.was);
             l.was = null;
             to = null;
-        } else if (!l.freed) l.home = new Life.Spot(level.dimension(), to);
+        } else if (!l.freed) {
+            l.home = new Life.Spot(level.dimension(), to);
+            l.camp = null;
+        }
         else if (!lives.inYard(l.owner, level, BlockPos.containing(to))) {
             l.where = Life.Where.GUEST;
             l.visit = new Life.Spot(level.dimension(), to);
@@ -176,7 +195,8 @@ public final class Carry {
     /** Whether she'll get down there: at home, in anybody's yard, or by a camp. A new home has to be in the overworld, and any but the first in her owner's yard. */
     private static boolean suits(Lives lives, ServerLevel level, Life l, Vec3 at) {
         BlockPos pos = BlockPos.containing(at);
-        if (l.home == null) return level.dimension() == Level.OVERWORLD && (lives.first(l.owner) == l || lives.inYard(l.owner, level, pos));
+        if (l.home == null && l.camp != null && level.dimension() != Level.OVERWORLD) return Camps.near(level, pos) != null;
+        if (l.home == null) return level.dimension() == Level.OVERWORLD && (lives.first(l.owner) == l || lives.first(l.owner) == null || lives.inYard(l.owner, level, pos));
         return lives.inAnyYard(level, pos) || Camps.near(level, pos) != null;
     }
 

@@ -39,6 +39,9 @@ public final class Yard {
     public static final DeferredHolder<EntityType<?>, EntityType<YardChild>> CHILD = TYPES.register("garden_yard_child",
             key -> EntityType.Builder.of(YardChild::new, MobCategory.MISC).sized(Hops.WIDE, Hops.TALL).eyeHeight(0.85f).fireImmune().noSave().clientTrackingRange(8).updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** What they play with at a camp. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = TYPES.register("garden_yard_prop",
+            key -> EntityType.Builder.<Prop>of(Prop::new, MobCategory.MISC).sized(0.3f, 0.3f).fireImmune().noSave().noSummon().clientTrackingRange(6).updateInterval(1).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** What she came out of. Its looks are a stand-in, to be replaced by the artist's. */
     public static final DeferredBlock<Plinth> PLINTH = BLOCKS.registerBlock("garden_yard_plinth", Plinth::new, p -> p.mapColor(MapColor.STONE).strength(-1, 3600000).noLootTable().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.STONE).noOcclusion());
 
@@ -58,12 +61,16 @@ public final class Yard {
         NeoForge.EVENT_BUS.addListener(Plinth::broken);
         NeoForge.EVENT_BUS.addListener(Carry::used);
         NeoForge.EVENT_BUS.addListener(Asks::used);
+        NeoForge.EVENT_BUS.addListener(Asks::rung);
         NeoForge.EVENT_BUS.addListener(Arrival::slept);
         NeoForge.EVENT_BUS.addListener(Arrival::placed);
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Arrival.tick(p);
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            Arrival.tick(p);
+            Foundlings.tick(p);
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> Lives.of(e.getServer()).tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Foundlings.clear());
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Carry.joined(p);
         });

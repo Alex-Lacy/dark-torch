@@ -2,6 +2,7 @@ package darktorch.garden.yard;
 
 import com.mojang.serialization.Codec;
 import darktorch.DarkTorchMod;
+import darktorch.compat.Claims;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -79,13 +80,7 @@ public final class Lives extends SavedData {
 
     /** Somebody new, whose home is where she's put, facing that way. asleep: 2 if there's only a block to be seen yet, 1 if she's asleep in it. */
     public Life found(ServerLevel level, Vec3 at, Direction faces, UUID owner, boolean freed, int asleep) {
-        Life l = new Life(UUID.randomUUID(), owner);
-        // None twice till they've had one of each.
-        List<Temperament> kinds = new java.util.ArrayList<>(List.of(Temperament.values()));
-        Map<Temperament, Long> had = ofOwner(owner).stream().collect(java.util.stream.Collectors.groupingBy(x -> x.temperament, java.util.stream.Collectors.counting()));
-        long least = kinds.stream().mapToLong(k -> had.getOrDefault(k, 0L)).min().orElse(0);
-        kinds.removeIf(k -> had.getOrDefault(k, 0L) > least);
-        l.temperament = kinds.get(level.getRandom().nextInt(kinds.size()));
+        Life l = fresh(level, owner);
         l.freed = freed;
         l.asleep = asleep;
         l.faces = faces;
@@ -94,6 +89,30 @@ public final class Lives extends SavedData {
         lives.put(l.id, l);
         setDirty();
         tend(level.getServer(), l);
+        return l;
+    }
+
+    /** Somebody who waits by a lamp, of that floor's stone, to be taken home. */
+    Life waits(ServerLevel level, Vec3 at, Direction faces, UUID owner, String stone) {
+        Life l = fresh(level, owner);
+        l.stone = stone;
+        l.faces = faces;
+        l.where = Life.Where.WAITS;
+        l.camp = l.visit = new Life.Spot(level.dimension(), at);
+        lives.put(l.id, l);
+        setDirty();
+        tend(level.getServer(), l);
+        return l;
+    }
+
+    private Life fresh(ServerLevel level, UUID owner) {
+        Life l = new Life(UUID.randomUUID(), owner);
+        // None twice till they've had one of each.
+        List<Temperament> kinds = new java.util.ArrayList<>(List.of(Temperament.values()));
+        Map<Temperament, Long> had = ofOwner(owner).stream().collect(java.util.stream.Collectors.groupingBy(x -> x.temperament, java.util.stream.Collectors.counting()));
+        long least = kinds.stream().mapToLong(k -> had.getOrDefault(k, 0L)).min().orElse(0);
+        kinds.removeIf(k -> had.getOrDefault(k, 0L) > least);
+        l.temperament = kinds.get(level.getRandom().nextInt(kinds.size()));
         return l;
     }
 
@@ -125,7 +144,8 @@ public final class Lives extends SavedData {
             goesHome(l);
             body = null;
         }
-        Life.Spot at = l.where == Life.Where.GUEST ? l.visit : l.home;
+        boolean away = l.where != Life.Where.HOME;
+        Life.Spot at = away ? l.visit : l.home;
         ServerLevel level = at == null ? null : server.getLevel(at.dimension());
         if (level == null) return;
         if (level.players().stream().noneMatch(p -> p.position().distanceTo(at.at()) <= SEEN)) {
@@ -139,8 +159,11 @@ public final class Lives extends SavedData {
             sleeps(level, owner, l, body);
             return;
         }
-        body.wakes(level, l.where == Life.Where.GUEST ? within(owner, l.visit, STAYS) : plays(owner, l));
-        if (l.where == Life.Where.GUEST && l.freed && body.awake()) Camps.plays(level, body, l);
+        body.wakes(level, away ? within(owner, l.visit, STAYS) : plays(owner, l));
+        if (away && body.awake()) {
+            if (l.where == Life.Where.GUEST) Meets.look(level, body, l);
+            Camps.plays(level, body, l);
+        }
     }
 
     /** Only a block till dawn, then asleep in it till her owner's by her. */
@@ -149,14 +172,20 @@ public final class Lives extends SavedData {
             l.asleep = 1;
             look(l);
         }
-        if (l.asleep == 2 || !within(owner, l.home, WAKES)) {
+        // Any but the first is up as soon as she's noticed, with her head just showing at the edge of the yard.
+        boolean noticed = l != first(l.owner) && owner != null && owner.level() == level && Arrival.sees(owner, l.home.at()) && owner.position().distanceTo(l.home.at()) < 2 * YARD;
+        if (l.asleep == 2 || !noticed && !within(owner, l.home, WAKES)) {
             body.wakes(level, false);
             return;
         }
         l.asleep = 0;
         look(l);
         body.wakes(level, true);
-        body.starts(List.of(Steps.doing(Acts.WAKE, 30, null), Steps.doing(Acts.WAVE, 24, owner.position())), null);
+        List<Step> up = new java.util.ArrayList<>(List.of(Steps.doing(Acts.WAKE, 30, null), Steps.doing(Acts.WAVE, 24, owner.position())));
+        Life.Spot yard = noticed ? yard(l.owner) : null;
+        // And in she comes.
+        if (yard != null) up.add(Moves.beside(c -> yard.at(), 2, 5));
+        body.starts(up, null);
     }
 
     /** Her body shows whatever's changed of her. */
@@ -183,7 +212,7 @@ public final class Lives extends SavedData {
 
     /** The first of a player's children, whose plinth their yard is round. */
     @Nullable Life first(UUID owner) {
-        for (Life l : lives.values()) if (l.owner.equals(owner)) return l;
+        for (Life l : lives.values()) if (l.owner.equals(owner) && l.camp == null) return l;
         return null;
     }
 
@@ -222,12 +251,13 @@ public final class Lives extends SavedData {
 
     /** From a visit, or from wherever she's got to. False if she has no home to go to. */
     boolean goesHome(Life l) {
-        if (l.home == null) return false;
+        if (l.home == null && l.camp == null) return false;
         YardChild body = body(l);
         if (body != null) body.puff((ServerLevel) body.level());
         gone(l);
-        l.where = Life.Where.HOME;
-        l.visit = null;
+        // With no home yet, it's back to where she was found.
+        l.where = l.home == null ? Life.Where.WAITS : Life.Where.HOME;
+        l.visit = l.home == null ? l.camp : null;
         setDirty();
         return true;
     }
@@ -244,7 +274,7 @@ public final class Lives extends SavedData {
         gone(l);
         YardChild c = Yard.CHILD.get().create(level, EntitySpawnReason.COMMAND);
         c.dress(l);
-        Vec3 home = stand(level, l, l.where == Life.Where.GUEST ? l.visit : l.home), to = Hops.nearest(level, from == null ? home : from, 4, v -> true);
+        Vec3 home = stand(level, l, l.where != Life.Where.HOME ? l.visit : l.home), to = Hops.nearest(level, from == null ? home : from, 4, v -> true);
         c.livesAt(home);
         c.snapTo(to == null ? home : to, yaw, 0);
         c.yBodyRot = c.yHeadRot = yaw;
@@ -261,12 +291,13 @@ public final class Lives extends SavedData {
         BlockState want = Yard.PLINTH.get().defaultBlockState().setValue(Plinth.NOTCHES, Mth.clamp(l.notches, 0, Plinth.MOST)).setValue(Plinth.FACING, l.faces), is = level.getBlockState(p);
         if (is == want) return;
         if (!is.is(Yard.PLINTH.get()) && !is.canBeReplaced()) {
-            Vec3 near = Hops.nearest(level, Vec3.atBottomCenterOf(p), 4, v -> v.y == Math.floor(v.y) && level.getBlockState(BlockPos.containing(v)).canBeReplaced());
+            Vec3 near = Hops.nearest(level, Vec3.atBottomCenterOf(p), 4, v -> v.y == Math.floor(v.y) && Claims.mayTake(level, BlockPos.containing(v), l.owner) && level.getBlockState(BlockPos.containing(v)).canBeReplaced());
             if (near != null) p = BlockPos.containing(near);
             else while (p.getY() < level.getMaxY() && !level.getBlockState(p).canBeReplaced()) p = p.above();
             homeAt(level, l, p);
         }
-        level.setBlock(p, want, Block.UPDATE_ALL);
+        // Nothing's put where its owner may not build. She'll stand on the ground there till it can be.
+        if (Claims.mayTake(level, p, l.owner)) level.setBlock(p, want, Block.UPDATE_ALL);
         YardChild body = body(l);
         if (body != null) body.livesAt(stand(level, l, l.home));
     }
@@ -291,7 +322,7 @@ public final class Lives extends SavedData {
             if (l == first || l.home == null || !inYard(was, level, l.home.pos())) continue;
             if (level.getBlockState(l.home.pos()).is(Yard.PLINTH.get())) level.setBlock(l.home.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             Vec3 want = l.home.at().add(by.getX(), by.getY(), by.getZ());
-            java.util.function.Predicate<Vec3> bare = v -> v.y == Math.floor(v.y) && level.getBlockState(BlockPos.containing(v)).canBeReplaced();
+            java.util.function.Predicate<Vec3> bare = v -> v.y == Math.floor(v.y) && Claims.mayTake(level, BlockPos.containing(v), l.owner) && level.getBlockState(BlockPos.containing(v)).canBeReplaced();
             Vec3 to = Hops.nearest(level, want, 6, bare);
             if (to == null) to = Hops.nearest(level, first.home.at().add(2, 0, 0), 6, bare);
             homeAt(level, l, BlockPos.containing(to == null ? want : to));

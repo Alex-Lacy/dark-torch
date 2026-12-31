@@ -1,12 +1,19 @@
 package darktorch.garden.yard.client;
 
 import darktorch.DarkTorchMod;
+import darktorch.garden.yard.GateRing;
+import darktorch.garden.yard.Pennant;
+import darktorch.garden.yard.Prop;
+import darktorch.garden.yard.RollingHoop;
+import darktorch.garden.yard.Scratch;
 import darktorch.garden.yard.Slate;
+import darktorch.garden.yard.Toy;
 import darktorch.garden.yard.YardChild;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -39,13 +46,20 @@ public final class YardSettings {
         return SPEC.isLoaded() && !NO_FLASHES.get();
     }
 
+    private static boolean theirs(Entity e) {
+        return e instanceof YardChild || e instanceof RollingHoop || e instanceof GateRing || e instanceof Scratch || e instanceof Toy || e instanceof Prop || e instanceof Pennant;
+    }
+
     /** Every sound a child makes comes from where she is. */
     private static void sound(PlaySoundEvent e) {
         SoundInstance s = e.getSound();
         var level = Minecraft.getInstance().level;
         if (s == null || level == null || s.isRelative() || s.isLooping() || !SPEC.isLoaded() || !QUIET.get()) return;
         Vec3 at = new Vec3(s.getX(), s.getY(), s.getZ());
-        if (level.getEntitiesOfClass(YardChild.class, AABB.ofSize(at, 1, 1, 1)).isEmpty()) return;
+        // Theirs is whatever's just by one of them, or by something they play with, and a splash or a bell a little further off.
+        String path = s.getIdentifier().getPath();
+        double far = path.contains("bell") ? 6 : path.contains("splash") || path.contains("water") ? 4 : 1;
+        if (level.getEntitiesOfClass(Entity.class, AABB.ofSize(at, far, far, far), YardSettings::theirs).isEmpty()) return;
         e.setSound(new SimpleSoundInstance(s.getIdentifier(), s.getSource(), SOFT, 1.1f, RandomSource.create(), false, 0, s.getAttenuation(), at.x, at.y, at.z, false));
     }
 }

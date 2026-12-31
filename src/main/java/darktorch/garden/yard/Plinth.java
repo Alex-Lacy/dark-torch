@@ -21,9 +21,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
-/** The block a child came out of, with a notch for each gift. It has no item: only her owner can lift it, with her, and nothing breaks it. */
+/** The block a child came out of, with a notch for each gift: twelve on the front, and then on round its sides. It has no item: only her owner can lift it, with her, and nothing breaks it. */
 public final class Plinth extends Block {
-    public static final int MOST = 12;
+    public static final int MOST = 48;
     public static final IntegerProperty NOTCHES = IntegerProperty.create("notches", 0, MOST);
     /** The way her toes pointed. */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;

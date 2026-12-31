@@ -1,0 +1,32 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "darktorch:block/garden_yard_plinth_side",
+  "marks": "darktorch:block/garden_yard_plinth_marks_3"
+ },
+ "elements": [
+  {
+   "from": [
+    14.45,
+    0,
+    2
+   ],
+   "to": [
+    14.45,
+    8,
+    14
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      0,
+      12,
+      8
+     ],
+     "texture": "#marks"
+    }
+   }
+  }
+ ]
+}

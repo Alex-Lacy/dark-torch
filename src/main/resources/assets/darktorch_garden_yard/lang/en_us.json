@@ -89,5 +89,20 @@
  "garden_yard.darktorch.cost.flies": "she doesn't fly so far",
  "garden_yard.darktorch.cost.build": "her own build counts for less",
  "message.darktorch.garden_yard.again_lighter": "It would make her lighter. Use it again to give it to her.",
- "message.darktorch.garden_yard.again_heavier": "It would make her heavier. Use it again to give it to her."
+ "message.darktorch.garden_yard.again_heavier": "It would make her heavier. Use it again to give it to her.",
+ "message.darktorch.garden_yard.learnt": "She knows it now: %s. She'll show the others at home.",
+ "message.darktorch.garden_yard.prints": "She's following your footprints back: %s of %s",
+ "message.darktorch.garden_yard.lift": "She'd like to come home with you. Sneak and use her with an empty hand to carry her.",
+ "entity.darktorch.garden_yard_prop": "Toy",
+ "garden_yard.darktorch.camp.keter": "follow my footprints",
+ "garden_yard.darktorch.camp.chokmah": "catch the glint",
+ "garden_yard.darktorch.camp.binah": "ducks and drakes",
+ "garden_yard.darktorch.camp.daat": "copy my pose",
+ "garden_yard.darktorch.camp.chesed": "biggest puddle splash",
+ "garden_yard.darktorch.camp.gevurah": "king of the castle",
+ "garden_yard.darktorch.camp.tiferet": "statues in the sun",
+ "garden_yard.darktorch.camp.netzach": "skipping",
+ "garden_yard.darktorch.camp.hod": "furthest folded bird",
+ "garden_yard.darktorch.camp.yesod": "sleepwalking in a line",
+ "garden_yard.darktorch.camp.malkuth": "mud pies"
 }

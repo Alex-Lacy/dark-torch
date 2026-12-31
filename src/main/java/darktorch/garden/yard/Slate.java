@@ -63,16 +63,21 @@ public final class Slate extends Item {
 
     static Totals count(ServerPlayer p) {
         List<Life> all = Lives.of(p.level().getServer()).ofOwner(p.getUUID());
-        Set<Object> kinds = new HashSet<>(), things = new HashSet<>(), parts = new HashSet<>(), builds = new HashSet<>(), tricks = new HashSet<>();
+        Set<Object> kinds = new HashSet<>(), things = new HashSet<>(), parts = new HashSet<>(), builds = new HashSet<>(), tricks = new HashSet<>(), moves = new HashSet<>();
         for (Life l : all) {
             kinds.add(l.temperament);
             builds.add(l.lean);
             parts.addAll(l.gifts.keySet());
             tricks.addAll(l.tricks);
-            for (String s : List.of("slide", "perch")) if (l.done.contains(s)) things.add(s);
-            if (l.tricks.contains(Tricks.HOOP)) things.add("gate");
+            for (String s : List.of("slide", "perch", "gate", "pond", "sand", "hide", "climb", "bell", "flowers")) if (l.done.contains(s)) things.add(s);
+            if (l.done.contains("trick_" + Tricks.HOOP)) things.add("gate");
+            if (l.done.contains("cannonball")) moves.add(-3);
+            if (l.done.contains("fence_walk") || l.done.contains("long_glide")) moves.add(3);
+            if (l.done.contains("piggyback")) moves.add(0);
         }
-        return new Totals(List.of(all.size(), kinds.size(), things.size(), parts.size(), builds.size(), 0, tricks.size() + parts.size(), 0));
+        // Sitting by a fire isn't a trick.
+        tricks.remove("camp_fire");
+        return new Totals(List.of(all.size(), kinds.size(), things.size(), parts.size(), builds.size(), moves.size(), Math.min(Totals.ALL.get(6), tricks.size()), Math.min(Totals.ALL.get(7), FieldDays.of(p.level().getServer()).sheet(p.getUUID()).won())));
     }
 
     static void payloads(RegisterPayloadHandlersEvent event) {

@@ -130,7 +130,7 @@ final class Plays {
                 .sorted(Comparator.comparingDouble(o -> o.distanceToSqr(c))).toList();
     }
 
-    private static List<YardChild> about(ServerLevel level, Vec3 at, double within, YardChild but) {
+    static List<YardChild> about(ServerLevel level, Vec3 at, double within, YardChild but) {
         return level.getEntitiesOfClass(YardChild.class, new net.minecraft.world.phys.AABB(at, at).inflate(within, 3, within), o -> o != but && o.awake() && o.position().distanceTo(at) <= within);
     }
 
@@ -243,7 +243,11 @@ final class Plays {
         Vec3 by = b == null ? null : nearest(c, b.beside());
         if (by == null) return null;
         return List.of(Steps.goTo(by), Steps.doing(Acts.REACH, 8, Vec3.atCenterOf(b.at())), now(() -> {
-            if (level.getBlockState(b.at()).getBlock() instanceof BellBlock bell) bell.attemptToRing(level, b.at(), null);
+            if (level.getBlockState(b.at()).getBlock() instanceof BellBlock bell) {
+                Asks.RINGS = b.at();
+                bell.attemptToRing(level, b.at(), null);
+                Asks.RINGS = BlockPos.ZERO.below(9999);
+            }
             gathers(level, c, 16);
         }), Steps.doing(Acts.CHEER, 40, null));
     }

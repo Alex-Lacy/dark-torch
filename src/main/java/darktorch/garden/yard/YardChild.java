@@ -49,7 +49,7 @@ public final class YardChild extends Quiet {
     public enum Play {SLIDE, PERCH, BUTT, WANDER, HOME, GAME}
 
     /** Ticks: crouched before a hop and squashed after, getting nowhere before she's put back home, for her empty block to show, and how long a movement lasts. */
-    static final int CROUCH = 3, SQUASH = 2, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, LIT = 8, STAYS = 100, BORED = 100;
+    static final int CROUCH = 3, SQUASH = 2, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, LIT = 8, GLANCES = 14, STAYS = 100, BORED = 100;
     /** Degrees a tick, and how many times she looks for another way before she gives it up. */
     private static final float TURNS = 45;
     private static final int GIVES_UP = 3;
@@ -95,6 +95,9 @@ public final class YardChild extends Quiet {
     /** Her own block while she's coming out of it, which she may be inside of. */
     private @Nullable BlockPos leaving;
     private @Nullable BlockPos obstacle;
+    /** She's been called home, or is on her way through to something else; and hops since she last looked about her. */
+    private boolean homewards;
+    private int hopped;
     private int progress, refused, bored = BORED, braced;
 
     // On the client: what she was doing before this, and how far the slope under her tips her.
@@ -292,11 +295,10 @@ public final class YardChild extends Quiet {
     }
 
     /** Asks her onto something in particular. She may watch for a while first. */
-    boolean asked(ServerLevel level, Play what, Vec3 at, int watches) {
+    boolean asked(ServerLevel level, Play what, Vec3 at) {
         wanted = at;
         boolean comes = play(level, what);
         wanted = null;
-        if (comes && watches > 0) steps.push(new Doing(Acts.PEEK, watches, at));
         return comes;
     }
 
@@ -308,9 +310,7 @@ public final class YardChild extends Quiet {
     public boolean did(String what) {
         boolean[] first = {false};
         keep(l -> {
-            first[0] = l.done.add(what);
-            // Her face comes in with the number of different things she's done.
-            l.face = Math.max(l.face, l.done.size() >= Life.HAIR ? 2 : l.freed && l.done.size() >= Life.SMILES ? 1 : 0);
+            first[0] = l.did(what);
             entityData.set(FACE, l.face);
         });
         return first[0];
@@ -405,6 +405,11 @@ public final class YardChild extends Quiet {
         Part part = Gifts.part(held);
         int leans = part == null ? Gifts.offering(held) : 0;
         boolean lifts = hand == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive(), names = held.is(Items.NAME_TAG);
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && awake && !slate()) {
+            if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+            patted(p);
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && slate()) {
             if (level().isClientSide()) return InteractionResult.SUCCESS;
             Life l = lived();
@@ -424,6 +429,23 @@ public final class YardChild extends Quiet {
         else if (part != null) Gifts.offered(level, p, this, l, part, held);
         else Gifts.offered(level, p, this, l, leans, held);
         return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** Anybody may pat her. */
+    private void patted(ServerPlayer by) {
+        Life l = lived();
+        if (l != null && l.where == Life.Where.WAITS && l.owner.equals(by.getUUID())) Gifts.says(by, "lift");
+        playSound(SoundEvents.STONE_STEP, 0.4f, 1.5f);
+        if (!free()) return;
+        starts(List.of(new Doing(leaning() < 0 ? Acts.LAUGH : Acts.GLAD, GLADDENS, by.position())), null);
+        did("patted");
+    }
+
+    /** Home from whatever she's doing, as soon as she's down. */
+    void comesHome() {
+        startsSoon(List.of(Steps.then(() -> {
+            if (level() instanceof ServerLevel level) homewards = true;
+        })));
     }
 
     // ---- Nothing hurts or moves her ----
@@ -549,6 +571,11 @@ public final class YardChild extends Quiet {
         }
         if (steps.isEmpty()) {
             if (play != null) finished();
+            if (homewards) {
+                homewards = false;
+                if (home != null && position().distanceTo(home) > 0.05 && !play(level, Play.HOME)) starts(List.of(new Stranded()), null);
+                return;
+            }
             if (!Hops.stands(level, position())) {
                 refuse(level);
                 return;
@@ -782,12 +809,16 @@ public final class YardChild extends Quiet {
         List<Vec3> taken = others(level);
         switch (what) {
             case SLIDE -> {
+                // She comes out of her block at the foot of one, so she has to have a home to leave it at.
+                Life l = lived();
+                if (!freed() && l != null && l.home == null) return false;
                 for (Playthings.Slide s : near(Playthings.round(level, home).slides(), wanted == null ? Playthings.Slide::base : Playthings.Slide::head)) {
                     if (claimed(level, s.head())) continue;
                     // Already on it, she goes on up from there.
                     int on = -1;
                     for (int i = 0; i < s.steps().size(); i++) if (s.steps().get(i).distanceToSqr(from) < 0.01) on = i;
                     if (on < 0 && !go(level, from, s.base(), home, taken)) continue;
+                    if (on < 0) joins(level, s.base(), s.head());
                     for (int i = on + 1; i < s.steps().size(); i++) steps.add(new Hop(s.steps().get(i)));
                     steps.add(new Slides(s));
                     playsAt = s.head();
@@ -799,6 +830,7 @@ public final class YardChild extends Quiet {
                     if (claimed(level, p.top()) || taken.stream().anyMatch(t -> t.distanceToSqr(p.top()) < 0.2)) continue;
                     for (Vec3 side : near(p.beside(), v -> v)) {
                         if (!go(level, from, side, home, taken)) continue;
+                        joins(level, side, p.top());
                         steps.add(new Hop(p.top()));
                         steps.add(new Doing(Acts.LOOK, LOOKS, null));
                         steps.add(Steps.then(() -> did("perch")));
@@ -836,6 +868,39 @@ public final class YardChild extends Quiet {
         return false;
     }
 
+    /** How she comes to it, once she's out of her block (The Yard, section 3): she's on her way there already, and this is what she does before, or when she gets there. A bold one just goes. */
+    private void joins(ServerLevel level, Vec3 by, Vec3 at) {
+        if (!freed()) return;
+        switch (temperament()) {
+            case SHY -> {
+                // From behind something, till she's seen how it goes. She works out the way again from there.
+                steps.clear();
+                steps.addAll(Joins.first(this, level, at));
+                steps.add(Steps.goTo(by));
+            }
+            case CAREFUL, SILLY -> steps.addAll(Joins.first(this, level, at));
+            case KIND -> {
+                YardChild o = near(level).stream().filter(x -> x.freed() && x.free() && x.position().distanceTo(at) < 12).findFirst().orElse(null);
+                if (o == null) return;
+                // After you: from here, so as not to be in the way herself.
+                steps.push((c, l) -> {
+                    if (!o.free() || o.isRemoved()) return Step.How.DONE;
+                    playsAt = null;
+                    boolean goes = o.asked(l, play == Play.PERCH ? Play.PERCH : Play.SLIDE, at);
+                    playsAt = at;
+                    if (goes) {
+                        met(o);
+                        o.met(this);
+                        next(List.of(new Doing(Acts.CLAP, 100, at)));
+                    }
+                    return Step.How.DONE;
+                });
+                steps.push(new Doing(Acts.WAVE, 24, o.position()));
+            }
+            default -> {}
+        }
+    }
+
     /** Adds the hops there. */
     private boolean go(ServerLevel level, Vec3 from, Vec3 to, Vec3 home, List<Vec3> taken) {
         return go(level, from, to, home, taken, Play.GAME);
@@ -862,7 +927,15 @@ public final class YardChild extends Quiet {
     }
 
     private boolean claimed(ServerLevel level, Vec3 at) {
-        return near(level).stream().anyMatch(c -> c.playsAt != null && c.playsAt.distanceToSqr(at) < 0.01);
+        for (YardChild c : near(level)) {
+            if (c.playsAt == null || c.playsAt.distanceToSqr(at) >= 0.01) continue;
+            // A bold one goes first, if whoever's having it isn't there yet.
+            boolean there = c.airborne() || c.position().subtract(at).horizontalDistance() < 3 || c.position().distanceTo(at) < position().distanceTo(at);
+            if (there || temperament() != Temperament.BOLD || c.temperament() == Temperament.BOLD) return true;
+            c.playsAt = null;
+            c.next(List.of(new Doing(Acts.LOOK, LOOKS, position()), new Doing(Acts.IDLE, 60, at)));
+        }
+        return false;
     }
 
     /**
@@ -908,6 +981,13 @@ public final class YardChild extends Quiet {
 
     // ---- The steps she does it in ----
 
+    /** Every two or three hops, on her way to nothing that won't wait. */
+    private void looksAbout() {
+        if (play == Play.GAME || play == null || ++hopped < 2 + (tickCount & 1)) return;
+        hopped = 0;
+        if (steps.size() > 1 && steps.stream().skip(1).findFirst().orElse(null) instanceof Hop) next(List.of(new Doing(Acts.LOOK, GLANCES, null)));
+    }
+
     /** Where she'll go at night: only where it's lit, unless she has the scarf. By day it's anywhere. */
     private java.util.function.Predicate<Vec3> lit(ServerLevel level) {
         Vec3 from = position();
@@ -916,11 +996,11 @@ public final class YardChild extends Quiet {
 
     /** Too dark for her there now. */
     boolean dark(ServerLevel level, Vec3 at) {
-        return (nights || entityTags().contains(NIGHTS)) && level.dimension().equals(Level.OVERWORLD) && !Arrival.day(level) && !wears(Part.SCARF) && !Tricks.passing(this)
+        return (nights && !Arrival.day(level) || entityTags().contains(NIGHTS)) && level.dimension().equals(Level.OVERWORLD) && !wears(Part.SCARF) && !Tricks.passing(this)
                 && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(at.x, at.y + 0.1, at.z)) < LIT;
     }
 
-    /** Off for tests, which may be run at any hour, but for a child with the tag. */
+    /** Off for tests, which may be run at any hour. For a child with the tag it's always night. */
     static boolean nights = true;
     static final String NIGHTS = "garden_yard_nights";
 
@@ -971,7 +1051,12 @@ public final class YardChild extends Quiet {
                 t++;
                 return How.GOING;
             }
-            if (landed > 0) return ++landed <= SQUASH ? How.GOING : back ? How.REFUSED : How.DONE;
+            if (landed > 0) {
+                if (++landed <= SQUASH) return How.GOING;
+                if (back) return How.REFUSED;
+                child.looksAbout();
+                return How.DONE;
+            }
             Vec3 next = arc.at()[back ? i - 1 : i + 1];
             BlockPos hit = Hops.between(level, child.position(), next, null);
             if (hit != null) {
@@ -1157,8 +1242,23 @@ public final class YardChild extends Quiet {
             steps.clear();
             playsAt = null;
             play = Play.HOME;
-            if (times > 2 * GIVES_UP || !plan(level, Play.HOME)) placeHome(level);
+            if (times > 2 * GIVES_UP || !plan(level, Play.HOME)) steps.add(new Stranded());
             return How.DONE;
+        }
+    }
+
+    /** There's no way home. She sits down where she is, and she's there as soon as nobody's looking, or after ten seconds whoever is. */
+    private final class Stranded extends Own {
+        @Override
+        public How tick(YardChild child, ServerLevel level) {
+            if (t == 0) act(Acts.SIT);
+            if (++t > STUCK || t > 20 && !Arrival.seen(level, position()) && (home == null || !Arrival.seen(level, home))) placeHome(level);
+            return How.GOING;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
         }
     }
 

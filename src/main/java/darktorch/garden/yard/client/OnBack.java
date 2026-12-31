@@ -36,7 +36,7 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
     /** How big she is there, how far down the back her feet are and how far behind it her middle is, in units; and further if there's something on their chest. */
     private static final float SIZE = 0.62f, FEET = 10.5f, BEHIND = 7.8f, CLEAR = 1;
     /** Ticks a shake of the head lasts, and the light it's too dark for her under (open ground at midnight is 4). */
-    private static final int SHAKES = 20, DARK = 5;
+    private static final int SHAKES = 20, ACTS = 40, DARK = 5;
 
     private final YardChildRenderer.Body child, band;
 
@@ -86,6 +86,15 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
         s.hide = dark && c.worn(Part.Place.HEAD) != Part.SCARF ? 1 : 0;
         float since = c.refused() < 0 ? SHAKES : on.level().getGameTime() - c.refused() + player.partialTick;
         s.shake = since >= 0 && since < SHAKES ? since * 16 / SHAKES : -1;
+        float doing = c.act() == 0 ? ACTS : on.level().getGameTime() - c.since() + player.partialTick;
+        if (doing >= 0 && doing < ACTS) {
+            s.act = c.act();
+            s.into = doing;
+        } else if (doing >= ACTS && doing < ACTS + 3) {
+            s.was = c.act();
+            s.wasInto = doing;
+            s.into = doing - ACTS;
+        }
         return s;
     }
 
