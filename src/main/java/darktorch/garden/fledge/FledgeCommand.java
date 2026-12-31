@@ -49,6 +49,10 @@ final class FledgeCommand {
                 .then(Commands.literal("preen").executes(FledgeCommand::preen))
                 .then(Commands.literal("spots").executes(FledgeCommand::spots))
                 .then(Commands.literal("learn").then(one("manoeuvre", Manoeuvre.values()).executes(FledgeCommand::learn)))
+                .then(Commands.literal("grade").then(one("manoeuvre", Manoeuvre.values()).then(one("grade", Grade.values()).executes(c -> grade(c, null))
+                        .then(one("place", Down.values()).executes(c -> grade(c, read(c, "place", Down.values())))))))
+                .then(Commands.literal("practise").executes(FledgeCommand::practise))
+                .then(Commands.literal("homecoming").executes(c -> homecoming(c, null)).then(one("place", Down.values()).executes(c -> homecoming(c, read(c, "place", Down.values())))))
                 .then(Commands.literal("arrive").executes(FledgeCommand::arrive))
                 .then(Commands.literal("status").executes(FledgeCommand::status))
                 .then(Commands.literal("clear").executes(FledgeCommand::clear))));
@@ -307,13 +311,17 @@ final class FledgeCommand {
         return 1;
     }
 
-    /** A flier that knows more than a chick does shows it. */
+    /** A flier whose own chick has something to learn from it practises that. */
     private static int teach(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        List<FledgeBird> fliers = Lofts.bodies(p.getUUID()).stream().filter(b -> b.stage() == Stage.FLIER && b.idle()).toList();
-        if (!Life.lesson(p.level(), p.getUUID(), lofts(c).loft(p.getUUID()), fliers)) return fail(c, "teach.none");
-        say(c, "teach");
-        return 1;
+        Loft loft = lofts(c).loft(p.getUUID());
+        for (FledgeBird b : Lofts.bodies(p.getUUID())) {
+            Bird bird = loft.bird(b.bird);
+            if (bird == null || b.stage() != Stage.FLIER || !b.idle() || !Life.teaches(loft, bird) || !Life.practise(p.level(), p.getUUID(), loft, b, p)) continue;
+            say(c, "teach");
+            return 1;
+        }
+        return fail(c, "teach.none");
     }
 
     /** Two fliers at rest come down by the nest and see to each other's feathers. */
@@ -352,6 +360,49 @@ final class FledgeCommand {
         body.shown = 0;
         lofts(c).setDirty();
         say(c, "learn", bird.order + 1, id(m));
+        return 1;
+    }
+
+    /** The nearest flier flies something so well from now on, even if it was better at it, with ribbons from there. It learns it if it doesn't know it. */
+    private static int grade(CommandContext<CommandSourceStack> c, @Nullable Down from) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Manoeuvre m = read(c, "manoeuvre", Manoeuvre.values());
+        Grade g = read(c, "grade", Grade.values());
+        FledgeBird body = nearest(p, Stage.FLIER);
+        Bird bird = body == null ? null : lofts(c).loft(p.getUUID()).bird(body.bird);
+        if (bird == null) return fail(c, "nobody");
+        bird.learn(m);
+        bird.grades.put(m, g);
+        if (from != null) bird.ribbons.put(m, from);
+        lofts(c).setDirty();
+        say(c, "grade", bird.order + 1, name(g), name(m));
+        return 1;
+    }
+
+    /** The nearest flier flies something at the roof of the nest box. */
+    private static int practise(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        FledgeBird body = nearest(p, Stage.FLIER);
+        if (body == null) return fail(c, "nobody");
+        if (!Life.practise(p.level(), p.getUUID(), lofts(c).loft(p.getUUID()), body, p)) return fail(c, "practise.none");
+        say(c, "practise");
+        return 1;
+    }
+
+    /** The nearest flier was let go somewhere, and its owner has beaten it home. */
+    private static int homecoming(CommandContext<CommandSourceStack> c, @Nullable Down from) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        FledgeBird body = nearest(p, Stage.FLIER);
+        Bird bird = body == null ? null : loft.bird(body.bird);
+        if (bird == null || loft.home == null || !loft.near(p.level(), p.position())) return fail(c, "nobody");
+        bird.where = Where.FLYING;
+        bird.flightLeft = Numbers.FLIGHT_SECONDS_LEAST * 20;
+        if (from != null) bird.releasedAt = from;
+        body.discard();
+        lofts(c).setDirty();
+        lofts(c).reconcile(p);
+        say(c, "homecoming");
         return 1;
     }
 

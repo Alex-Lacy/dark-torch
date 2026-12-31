@@ -117,6 +117,7 @@ public final class Lofts extends SavedData {
         Loft loft = lofts.get(p.getUUID());
         if (loft == null) return;
         loft.asking = loft.onFist = false;
+        loft.turns.clear();
         lofts.waits(p.level().getServer(), p.getUUID(), loft, null);
     }
 
@@ -772,17 +773,17 @@ public final class Lofts extends SavedData {
         put(level, body);
     }
 
-    /** Its owner is home, or somebody else is and it got there first. If its owner beat it there it's seen flying in, and if not it's already on its perch, asleep. Either way it lays. The records are settled before there is a body. */
+    /** Its owner is home, or somebody else is and it got there first. If its owner beat it there it's seen flying in, and waits over the loft for their fist, and if not it's already on its perch, asleep. Either way it lays. The records are settled before there is a body. */
     private void arrive(ServerLevel level, UUID owner, Loft loft, Bird bird) {
         boolean beaten = bird.flightLeft > 0;
         bird.where = Where.NEST;
         bird.flightLeft = 0;
         bird.changedUnseen = !beaten;
-        if (!bird.learned.isEmpty()) Life.brought(loft, bird.learned.getFirst());
+        Manoeuvre newest = bird.all().getFirst();
+        if (!bird.learned.isEmpty()) Life.brought(loft, newest, bird.grade(newest));
         Bird egg = lay(level.getServer(), owner, loft, bird);
         setDirty();
-        Vec3 start = beaten ? start(level, loft, bird) : null;
-        if (start == null) {
+        if (!beaten) {
             sit(level, owner, loft, bird);
             return;
         }
@@ -795,8 +796,9 @@ public final class Lofts extends SavedData {
             refresh(level.getServer(), owner, loft);
             body.willLay(nest, () -> later(level.getServer(), owner, loft, egg, 0));
         }
-        Manoeuvre newest = bird.learned.isEmpty() ? Manoeuvre.STOOP : bird.learned.getFirst();
-        body.arrive(start, loft, newest, () -> Life.tried(owner, newest));
+        // Even where the world isn't running far enough out to see it come, it goes round over the loft.
+        int others = (int) bodies(owner).stream().filter(FledgeBird::homeward).count();
+        body.comesHome(start(level, loft, bird), loft, others, newest, bird.grade(newest), bird.ribbon(newest), () -> Life.tried(owner, newest));
         put(level, body);
     }
 
@@ -930,6 +932,7 @@ public final class Lofts extends SavedData {
         ServerLevel level = p.level();
         if (loft == null || loft.bird(bird.id) != bird || bird.where != Where.CARRIED || bird.stage != Stage.FLIER) return false;
         Down here = Places.down(level, p.position(), loft.dark);
+        bird.releasedAt = here;
         if (here != null) bird.marks = bird.marks.released(here);
         Manoeuvre taught = Places.teaches(level, p.position(), wet(p));
         if (taught != null) bird.learn(taught);

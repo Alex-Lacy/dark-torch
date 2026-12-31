@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What birds do at home by themselves while their owner is about (spec 6 and 8.2): fly rounds, sit where they like, step along their perch, see to their
- * feathers alone or in twos, bob at an empty hand, and show the chicks what they know; and chicks hop about, go after a flier, and try what they were shown.
+ * feathers alone or in twos, bob at an empty hand, and practise what they know for the chicks to see; and chicks hop about, go after a flier, and try what they were shown.
  * One or two things go on at a time. None of it waits for anybody, any of it can be left for whoever calls, and nothing comes of leaving it.
  */
 final class Life {
@@ -28,8 +28,10 @@ final class Life {
 
     /** Seconds between one bird's going somewhere and the next one's: at least, and up to so many more. */
     private static final int ROUNDS = 20, ROUNDS_MORE = 20;
-    /** The same for bobbing, and how long before chicks are shown something. */
-    private static final int BOBS = 6, BOBS_MORE = 6, LESSON = 6;
+    /** But when their owner has just come, each has its turn, one after another so many seconds apart, and no more than two in the air. They have come when they're this near home (blocks), after being further for this long (seconds). */
+    private static final int TURNS = 3, IN_THE_AIR = 2, CAME = 24, GONE = 20;
+    /** The same for bobbing. */
+    private static final int BOBS = 6, BOBS_MORE = 6;
     /** Seconds until something small goes on: when nothing does, and when something does already. No more than so many at once. */
     private static final int QUIET = 1, QUIET_MORE = 3, BUSY = 3, BUSY_MORE = 4, AT_ONCE = 2;
     /** Of all the times a bird goes somewhere, one in so many is only a round. */
@@ -38,7 +40,7 @@ final class Life {
     private static final double STANDS = 0.3;
 
     /** The small things, and how likely each is. */
-    private enum Whim {
+    enum Whim {
         SHUFFLE(3), STRETCH(2), PREEN(2), TWO_PREEN(3), GOES_AFTER(4), TRIES(3), WANDERS(3), GLARES(1);
 
         final int likely;
@@ -67,16 +69,11 @@ final class Life {
         List<FledgeBird> idle = all.stream().filter(b -> b.idle() && b != oldest && b.act() != Act.SLEEP).toList();
         List<FledgeBird> fliers = idle.stream().filter(b -> b.stage() == Stage.FLIER && b.act().resting()).sorted(Comparator.comparingDouble(b -> b.distanceToSqr(p))).toList();
         List<FledgeBird> chicks = idle.stream().filter(b -> b.stage() == Stage.CHICK).toList();
-        long busy = all.stream().filter(b -> !b.idle()).count();
-        if (busy >= AT_ONCE) return;
-        // One in the air at a time.
+        // Before the small things: there are always some of those going on in a full loft, and flying mustn't wait for a lull.
+        if (flies(p, level, loft, all, fliers, random)) return;
         boolean air = all.stream().anyMatch(b -> b.act().flies());
-        if (!air && !fliers.isEmpty() && ++loft.lessonIn >= LESSON && lesson(level, p.getUUID(), loft, fliers)) return;
-        if (!air && !fliers.isEmpty() && --loft.roundIn <= 0) {
-            loft.roundIn = ROUNDS + random.nextInt(ROUNDS_MORE);
-            goes(level, loft, fliers.get(random.nextInt(fliers.size())), random.nextInt(ONLY_ROUND) == 0);
-            return;
-        }
+        long busy = all.stream().filter(b -> !b.idle() && !b.act().flies()).count();
+        if (busy >= AT_ONCE) return;
         FledgeBird nearest = fliers.isEmpty() ? null : fliers.getFirst();
         if (nearest != null && stands && p.getMainHandItem().isEmpty() && !p.isSpectator() && nearest.act() == Act.SIT && nearest.distanceTo(p) <= Numbers.BOB_BLOCKS && --loft.bobIn <= 0) {
             loft.bobIn = BOBS + random.nextInt(BOBS_MORE);
@@ -95,6 +92,43 @@ final class Life {
             }
             whims.removeIf(o -> o == w);
         }
+    }
+
+    /** Whether somebody sets off now. Each flier has its turn soon after its owner comes, and after that one goes now and then. */
+    private static boolean flies(ServerPlayer p, ServerLevel level, Loft loft, List<FledgeBird> all, List<FledgeBird> fliers, RandomSource random) {
+        boolean day = level.isBrightOutside();
+        if (p.position().distanceTo(loft.middle()) > CAME) loft.awayFor++;
+        else {
+            if (loft.awayFor >= GONE) loft.turns.clear();
+            loft.awayFor = 0;
+        }
+        loft.turnIn--;
+        loft.roundIn--;
+        // One that waits over the loft for a fist has the sky to itself.
+        if (all.stream().filter(FledgeBird::inTheAir).count() >= IN_THE_AIR || all.stream().anyMatch(FledgeBird::homeward)) return false;
+        List<FledgeBird> next = !day || loft.awayFor > 0 ? List.of() : fliers.stream().filter(b -> !loft.turns.contains(b.bird)).toList();
+        FledgeBird b;
+        if (!next.isEmpty()) {
+            if (loft.turnIn > 0) return false;
+            loft.turnIn = TURNS;
+            b = next.get(random.nextInt(next.size()));
+        } else {
+            if (fliers.isEmpty() || loft.roundIn > 0) return false;
+            b = fliers.get(random.nextInt(fliers.size()));
+        }
+        loft.roundIn = ROUNDS + random.nextInt(ROUNDS_MORE);
+        loft.turns.add(b.bird);
+        if (!day) {
+            b.gently(p, () -> goes(level, loft, b, true));
+            return true;
+        }
+        // Where it likes to sit, or what it can do.
+        Loft.Seat likes = b.spot() == null && random.nextBoolean() ? Spots.of(level, loft, b) : null;
+        if (likes != null) {
+            b.spotAt(likes);
+            b.gently(p, b::home);
+        } else if (random.nextInt(ONLY_ROUND) == 0 && next.isEmpty() || !practise(level, p.getUUID(), loft, b, p)) b.gently(p, () -> goes(level, loft, b, true));
+        return true;
     }
 
     /** A hatching is watched from this near (blocks). */
@@ -247,44 +281,88 @@ final class Life {
         return true;
     }
 
-    // ---- Showing the chicks ----
+    // ---- The school ----
 
-    /** A flier that knows something a chick doesn't does it at its own perch. False if there's nothing to show anybody. */
-    static boolean lesson(ServerLevel level, UUID owner, Loft loft, List<FledgeBird> fliers) {
-        for (FledgeBird b : fliers) {
-            Bird bird = loft.bird(b.bird);
-            if (bird == null) continue;
-            for (Manoeuvre m : bird.learned) {
-                if (watching(owner, loft, m).isEmpty()) continue;
-                loft.lessonIn = 0;
-                b.show(loft, m, () -> copied(owner, loft, m));
-                return true;
-            }
+    /** Two birds on the roof of a box stand this far to either side of its middle; and one that belongs there keeps others off it. */
+    private static final double ROOF_SIDE = 0.28, ROOF_APART = 0.45;
+
+    /** A flier shows what it can do: down onto the roof of the nest box, or if that's taken onto its own perch, as well as it can and no better for it. The chick out of its own egg copies it, and keeps it. False if there's no room to fly. */
+    static boolean practise(ServerLevel level, UUID owner, Loft loft, FledgeBird b, @Nullable ServerPlayer near) {
+        Bird bird = loft.bird(b.bird);
+        if (bird == null || bird.stage != Stage.FLIER) return false;
+        List<Manoeuvre> all = bird.all();
+        // What its own chick has yet to learn comes first, and otherwise it's anything it knows.
+        Manoeuvre m = all.stream().filter(one -> loft.birds.stream().anyMatch(c -> hers(c, bird) && c.gains(one, bird.grade(one)))).findFirst().orElse(null);
+        List<Manoeuvre> tries = new ArrayList<>();
+        if (m != null) tries.add(m);
+        tries.add(all.get(level.getRandom().nextInt(all.size())));
+        tries.add(Manoeuvre.STOOP);
+        List<Loft.Seat> seats = new ArrayList<>(roof(level, loft, b));
+        seats.add(new Loft.Seat(b.seatAt(), b.getYRot()));
+        for (Manoeuvre how : tries) for (Loft.Seat at : seats) {
+            Grade g = bird.grade(how);
+            if (!b.practises(at, how, g, bird.ribbon(how), near, () -> practised(owner, loft, b, bird, how, g))) continue;
+            // Those with nothing better to do look up at it.
+            for (FledgeBird c : Lofts.bodies(owner)) if (c.stage() == Stage.CHICK && c.idle()) c.look(b);
+            return true;
         }
         return false;
     }
 
-    /** The chicks at rest that don't know this one. */
-    private static List<FledgeBird> watching(UUID owner, Loft loft, Manoeuvre m) {
-        List<FledgeBird> out = new ArrayList<>();
-        for (FledgeBird b : Lofts.bodies(owner)) {
-            Bird bird = loft.bird(b.bird);
-            if (bird != null && bird.stage == Stage.CHICK && !bird.hatching() && b.free() && !bird.knows(m)) out.add(b);
+    /** A chick out of an egg that this one laid. */
+    private static boolean hers(Bird chick, Bird parent) {
+        return chick.stage == Stage.CHICK && !chick.hatching() && parent.id.equals(chick.parent);
+    }
+
+    /** Whether it has a chick of its own at home that would learn something from it. */
+    static boolean teaches(Loft loft, Bird bird) {
+        return loft.birds.stream().anyMatch(c -> hers(c, bird) && bird.all().stream().anyMatch(m -> c.gains(m, bird.grade(m))));
+    }
+
+    private static void practised(UUID owner, Loft loft, FledgeBird b, Bird bird, Manoeuvre m, Grade g) {
+        for (FledgeBird c : Lofts.bodies(owner)) {
+            Bird chick = loft.bird(c.bird);
+            if (chick == null || chick.stage != Stage.CHICK || chick.hatching() || !c.free()) continue;
+            if (hers(chick, bird)) {
+                chick.copies(m, g);
+                Lofts.of(((ServerLevel) b.level()).getServer()).setDirty();
+                c.copy(m);
+            } else c.cheers(1 + c.getRandom().nextInt(WAITS), b);
+        }
+    }
+
+    /** The free places on the roof of home's box. */
+    private static List<Loft.Seat> roof(ServerLevel level, Loft loft, FledgeBird bird) {
+        BlockPos home = loft.home.pos();
+        var box = level.getBlockState(home);
+        if (!(box.getBlock() instanceof NestBoxBlock)) return List.of();
+        float yaw = box.getValue(NestBoxBlock.FACING).toYRot();
+        Vec3 middle = NestBoxBlock.roof(home, box), left = Vec3.directionFromRotation(0, yaw - 90).scale(ROOF_SIDE);
+        List<Loft.Seat> out = new ArrayList<>();
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 at = middle.add(left.scale(side));
+            if (Lofts.bodies(bird.owner).stream().noneMatch(b -> b != bird && (near(b.position(), at) || near(b.seatAt(), at) || b.target() != null && near(b.target().at(), at)))) out.add(new Loft.Seat(at, yaw));
         }
         return out;
     }
 
-    /** Every chick that saw it knows it from now on, and tries it: badly, and then well. */
-    static void copied(UUID owner, Loft loft, Manoeuvre m) {
-        for (FledgeBird b : watching(owner, loft, m)) {
-            loft.bird(b.bird).learn(m);
+    private static boolean near(Vec3 a, Vec3 b) {
+        return a.distanceTo(b) < ROOF_APART;
+    }
+
+    /** Every chick that saw it come to a fist keeps it from now on, and tries it: badly, and then well. */
+    static void copied(UUID owner, Loft loft, Manoeuvre m, Grade flown) {
+        for (FledgeBird b : Lofts.bodies(owner)) {
+            Bird bird = loft.bird(b.bird);
+            if (bird == null || bird.stage != Stage.CHICK || bird.hatching() || !b.free() || !bird.gains(m, flown)) continue;
+            bird.copies(m, flown);
             b.copy(m);
         }
     }
 
     /** Whoever let one go comes home, and it brings something new: every chick knows it now, though those that grow up today do so in the same moment. */
-    static void brought(Loft loft, Manoeuvre m) {
-        for (Bird b : loft.birds) if (b.stage == Stage.CHICK && !b.hatching()) b.learn(m);
+    static void brought(Loft loft, Manoeuvre m, Grade flown) {
+        for (Bird b : loft.birds) if (b.stage == Stage.CHICK && !b.hatching()) b.copies(m, flown);
     }
 
     /** They try it once it has landed. */

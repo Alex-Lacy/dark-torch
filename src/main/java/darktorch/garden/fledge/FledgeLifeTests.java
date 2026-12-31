@@ -67,12 +67,13 @@ final class FledgeLifeTests {
             FledgeBird b = body(s, chick);
             if (b != null && (did.isEmpty() || did.getLast() != b.act())) did.add(b.act());
         });
-        s.check(Life.lesson(s.level, s.owner.getUUID(), s.loft(), List.of(body(s, flier))), "it should have something to show");
+        chick.parent = flier.id;
+        s.check(Life.teaches(s.loft(), flier) && Life.practise(s.level, s.owner.getUUID(), s.loft(), body(s, flier), null), "it should have something to show");
         s.check(!chick.knows(Manoeuvre.DROP), "not before it has seen it");
         helper.runAfterDelay(360, () -> {
             s.check(chick.learned.equals(List.of(Manoeuvre.DROP)), "it should know the drop, and it knows " + chick.learned);
             s.check(did.indexOf(Act.COPY_TOPPLE) >= 0 && did.lastIndexOf(Act.HOP) > did.indexOf(Act.COPY_TOPPLE), "badly, and then well, and it did " + did);
-            s.check(!Life.lesson(s.level, s.owner.getUUID(), s.loft(), List.of(body(s, flier))), "there's nothing more to show");
+            s.check(!Life.teaches(s.loft(), flier), "there's nothing more to show");
             s.saveAndRead();
             chick.stage = Stage.FLIER;
             s.check(s.loft().bird(chick.id).learned.equals(List.of(Manoeuvre.DROP)), "and it keeps it");
@@ -141,6 +142,7 @@ final class FledgeLifeTests {
 
     private static void spots(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.noon();
         s.box();
         BlockPos hay = s.home.offset(3, 0, 3), snow = s.home.offset(-3, 0, 3);
         s.level.setBlock(hay, Blocks.HAY_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
@@ -167,6 +169,7 @@ final class FledgeLifeTests {
     /** Under the open sky, clear of the test's own walls. */
     private static void alone(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.noon();
         s.box();
         s.level.removeBlock(s.home, false);
         BlockPos out = s.home.offset(14, 2, 0);
@@ -191,7 +194,7 @@ final class FledgeLifeTests {
                 if (b.act().flies()) up++;
             }
             did[1] |= up > 0;
-            s.check(up < 2, "one in the air at a time");
+            s.check(up <= 2, "two in the air at most");
         });
         helper.runAfterDelay(330, () -> {
             Life.on = false;

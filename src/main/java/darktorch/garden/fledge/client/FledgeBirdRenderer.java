@@ -12,12 +12,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 
 /** Draws the body of a loft's bird. What it looks like is in {@link BirdLook}, how it moves in {@link Motion}, and the drawing in {@link BirdArt}. */
 final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
+    /** What's on its head stands this far over its box, and its name goes above that (blocks). */
+    private static final double OVER_CROWN = 0.7;
     /** Its wings and tail reach this far past its box (blocks). */
     private static final double REACH = 1.2;
+    /** What's left behind it is in sight when it isn't itself. */
+    private static final double TRAILS = 10;
+    /** Its owner reads its name from this near, looking at it or this close by it (blocks). */
+    private static final double NAMED = 8, NAMED_WIDE = 0.2;
     private final BirdArt birds;
     private final EggArt eggs;
 
@@ -35,12 +43,13 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
 
     @Override
     protected AABB getBoundingBoxForCulling(FledgeBird bird, float partial) {
-        return super.getBoundingBoxForCulling(bird, partial).inflate(REACH);
+        return super.getBoundingBoxForCulling(bird, partial).inflate(Flourish.trails(bird) ? TRAILS : REACH);
     }
 
     @Override
     public void extractRenderState(FledgeBird bird, BirdState s, float partial) {
         super.extractRenderState(bird, s, partial);
+        if (s.nameTagAttachment != null) s.nameTagAttachment = s.nameTagAttachment.add(0, OVER_CROWN, 0);
         FledgeShow.Shown shown = FledgeShow.of(bird);
         if (shown != null && shown.egg != null) {
             s.egg = shown.eggState(partial);
@@ -50,6 +59,19 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
         if (shown == null && Fists.onFist(bird)) s.isInvisible = true;
         BirdLook look = shown != null ? shown.look : BirdLook.of(bird);
         Motion.of(bird).extract(bird, look, shown != null ? shown.doing() : BirdLook.doing(bird), s, partial);
+        if (shown != null) return;
+        s.ribbon = bird.ribbon().name();
+        Flourish.extract(bird, s, partial, birds);
+    }
+
+    /** Only its owner is shown what they call it, while they look at it from close by. */
+    @Override
+    protected boolean shouldShowName(FledgeBird bird, double far) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!bird.hasCustomName() || mc.player == null || !mc.player.getUUID().equals(bird.ownerId()) || Fists.onFist(bird)) return false;
+        Vec3 eye = mc.player.getEyePosition();
+        double seen = bird.getBoundingBox().inflate(NAMED_WIDE).clip(eye, eye.add(mc.player.getLookAngle().scale(NAMED))).map(at -> at.distanceTo(eye)).orElse(Double.MAX_VALUE);
+        return seen <= NAMED && (mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.BLOCK || mc.hitResult.getLocation().distanceTo(eye) > seen);
     }
 
     /** Before it comes down from overhead, its shadow is on the ground under it, wide and faint: so wide (blocks), and so dark. */
@@ -89,6 +111,7 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
             }
             pose.popPose();
         }
+        if (s.flourish != null) Flourish.submit(s.flourish, pose, collector, s.lightCoords, camera.pos.subtract(s.x, s.y, s.z));
         super.submit(s, pose, collector, camera);
     }
 }

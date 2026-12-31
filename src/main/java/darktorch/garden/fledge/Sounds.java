@@ -34,7 +34,7 @@ final class Sounds {
     }
 
     private static final Holder<SoundEvent> PEEP = own("peep"), TAP = own("tap"), CHIRP = own("chirp"), NOTE = own("note"), HUM = own("hum"), COO = own("coo"), RUSTLE = own("rustle"), SNAP = own("snap"),
-            THUMP = own("thump"), WINGS = own("wings"), WINGS_SOFT = own("wings_soft"), LAY = own("lay"), CREAK = own("creak"), STRAW = own("straw"), TURN = own("turn"), SHAKE = own("shake");
+            THUMP = own("thump"), WINGS = own("wings"), WINGS_SOFT = own("wings_soft"), LAY = own("lay"), CREAK = own("creak"), STRAW = own("straw"), TURN = own("turn"), SHAKE = own("shake"), BEAT = own("beat");
 
     /** To each who is near: one sound for those who asked for quiet, one for those who didn't. Null is silence. */
     private static void play(Level level, Vec3 at, Holder<SoundEvent> quiet, Holder<SoundEvent> full, float loud, float pitch) {
@@ -103,6 +103,11 @@ final class Sounds {
     static void caught(Entity on) {
         play(on, THUMP, 0.7f, 0.8f);
         play(on.level(), on.position(), null, CHIRP, 0.4f, 1.1f);
+    }
+
+    /** Caught on the beat: one soft note, before its feet touch. */
+    static void beat(Entity on) {
+        play(on, BEAT, 0.5f, 1.2f);
     }
 
     /** The three notes at a crown landing, and how long there is from one to the next (ticks). */

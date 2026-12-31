@@ -52,6 +52,8 @@ final class Loft {
     boolean beenAway;
     /** Those that are fliers by now, but whose owner hasn't seen it: they look like chicks, and stay where chicks do, until they have. */
     final java.util.Set<UUID> growing = new java.util.HashSet<>();
+    /** They have been told that the page has a gentler catch. */
+    boolean toldGentler;
 
     // ---- Not saved: how its owner is getting along ----
 
@@ -66,7 +68,12 @@ final class Loft {
     boolean onFist;
     /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
     @Nullable Vec3 stood;
-    int roundIn = 12, bobIn = 2, lessonIn, whimIn = 2, lastWhim = -1;
+    int roundIn = 12, bobIn = 2, whimIn = 2, lastWhim = -1;
+    /** The fliers that have been up, or gone where they like to be, since their owner came; how many seconds until the next goes; and how many the owner has been away for. */
+    final java.util.Set<UUID> turns = new java.util.HashSet<>();
+    int turnIn, awayFor;
+    /** How many tries in a row weren't on the beat. */
+    int missed;
     /** The game time the rider was last asked for by a full hand, or -1. */
     long shrugAt = -1;
     /** The next game time an egg being laid is there to be seen. */
@@ -85,8 +92,9 @@ final class Loft {
             Settings.CODEC.optionalFieldOf("settings", Settings.FIRST).forGetter(l -> l.settings),
             Codec.BOOL.optionalFieldOf("answered", false).forGetter(l -> l.answered),
             Codec.STRING.listOf().optionalFieldOf("seen", List.of()).forGetter(l -> List.copyOf(l.seen)),
-            net.minecraft.core.UUIDUtil.CODEC.listOf().optionalFieldOf("growing", List.of()).forGetter(l -> List.copyOf(l.growing)))
-            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen, growing) -> {
+            net.minecraft.core.UUIDUtil.CODEC.listOf().optionalFieldOf("growing", List.of()).forGetter(l -> List.copyOf(l.growing)),
+            Codec.BOOL.optionalFieldOf("told_gentler", false).forGetter(l -> l.toldGentler))
+            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen, growing, gentler) -> {
                 Loft l = new Loft();
                 l.home = home.orElse(null);
                 l.nests.addAll(nests);
@@ -101,6 +109,7 @@ final class Loft {
                 l.answered = answered;
                 l.seen.addAll(seen);
                 l.growing.addAll(growing);
+                l.toldGentler = gentler;
                 return l;
             }));
 

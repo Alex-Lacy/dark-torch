@@ -80,6 +80,7 @@ final class FledgeClient {
     @SubscribeEvent
     static void left(ClientPlayerNetworkEvent.LoggingOut event) {
         Motion.forget();
+        Flourish.forget();
         SlingLook.forget();
         EggArt.forget();
         FistBird.forget();

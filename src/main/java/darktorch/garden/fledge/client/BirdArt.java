@@ -9,6 +9,8 @@ import darktorch.client.FledgeFlierAnimations;
 import darktorch.client.FledgeFlierModel;
 import darktorch.client.FledgeFlockAnimations;
 import darktorch.client.FledgeFlockModel;
+import darktorch.garden.fledge.Flair;
+import darktorch.garden.fledge.Grade;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -25,6 +27,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /** Draws a chick or a flier with its own marks, in its own colours, doing what it does. The one place that knows the two models. */
@@ -52,7 +56,7 @@ final class BirdArt {
     /** Stands it in the world: turned the way it faces, and in flight tipped along its path and over into its turns. The pose starts at its feet. */
     static void stand(BirdState s, PoseStack pose) {
         float shell = s.does == Does.HATCH ? SHELL_FLOOR * (1 - ramp(s.into, Does.SHELL_FALLS, Does.SHELL_FALLEN)) : 0;
-        pose.translate(0, MIDDLE + shell, 0);
+        pose.translate(s.slides.x, MIDDLE + shell + s.slides.y, s.slides.z);
         pose.rotateDegrees(Axis.YP, 180 - s.bodyRot);
         if (s.does == Does.HATCH) pose.translate(0, 0, BACK * ramp(s.into, Does.SHELL_FALLS, Does.SHELL_FALLEN));
         else if (s.before == Does.HATCH) pose.translate(0, 0, BACK * (1 - s.much));
@@ -60,6 +64,14 @@ final class BirdArt {
         pose.rotateDegrees(Axis.ZP, s.bank);
         pose.scale(-1, -1, 1);
         pose.translate(0, MIDDLE - GROUND, 0);
+    }
+
+    /** Where the tips of its first pair of wings are, left and right, from where it is in the world. */
+    Vec3[] tips(BirdState s) {
+        flier.setupAnim(s);
+        PoseStack pose = new PoseStack();
+        stand(s, pose);
+        return new Vec3[] {flier.tip(pose, "left", 1), flier.tip(pose, "right", -1)};
     }
 
     /** Its layers, one over the next. The pose is the model's own, with y down. */
@@ -272,6 +284,59 @@ final class BirdArt {
             }
             parts.after(s, true);
             if (s.basket) torso.zScale *= SHORT;
+            else flair(s.flair);
+        }
+
+        /** What its grade adds: a wing that's got out or folded up, and a wider tail. Its lean is in {@link #stand}. */
+        private void flair(Flair f) {
+            for (int n = 1; n <= 3; n++) {
+                // The other pairs go a little over half as far.
+                float much = (n == 1 ? 1 : OTHERS) * Mth.DEG_TO_RAD;
+                if (f.left() != 0) gone(parts.named.apply("wings" + n + "_left"), f.left() * much, 1);
+                if (f.right() != 0) gone(parts.named.apply("wings" + n + "_right"), f.right() * much, -1);
+            }
+            if (f.fan() > 0) parts.named.apply("tail").xScale *= 1 + FANS * f.fan();
+        }
+
+        /** One that has got out is blown up over its back too, where it's seen from the side as well. */
+        private static void gone(ModelPart wing, float out, int side) {
+            wing.yRot += side * out;
+            wing.zRot -= side * Math.max(0, out) * BLOWN;
+        }
+
+        private static final float OTHERS = 25 / 45f, FANS = 0.3f, BLOWN = 0.8f;
+        /** The far end of an outer wing, along it and across it. */
+        private static final float TIP = 9 / 16f, TIP_BACK = 2 / 16f;
+
+        private Vec3 tip(PoseStack pose, String side, int sign) {
+            pose.pushPose();
+            for (String part : new String[] {"bird", "body", "wings1", "wings1_" + side, "wings1_" + side + "_outer"}) parts.named.apply(part).translateAndRotate(pose);
+            Vector3f at = pose.last().pose().transformPosition(sign * TIP, 0, TIP_BACK, new Vector3f());
+            pose.popPose();
+            return new Vec3(at.x, at.y, at.z);
+        }
+
+        /** A stumble: it pitches forward, is out of balance until it has hopped once, and gets its wings in after all (ticks after its feet touch; degrees; units). */
+        private static final float TRIPS = 5, HOPS = 9, DOWN = 15, STEADY = 21, FORWARD = 28, BACKWARD = -8, HOP_HIGH = 4;
+        /** A bow: down, held, and up again, with its wings out and hanging. */
+        private static final float BOWS = 5, LOW = 9, RISES = 17, UPRIGHT = 21, BOW = 32, NODS = 20, MANTLES = 25;
+
+        /** Coming down on something, by how well it flies. Gives the tick of the plain landing that's the same moment as this. */
+        private float lands(float t, float much, @Nullable Grade g) {
+            if (g == null || g == Grade.CLEAN) return t;
+            if (g == Grade.ROUGH) {
+                ModelPart bird = parts.named.apply("bird");
+                float lean = t < DOWN ? Mth.lerp(Mth.smoothstep(ramp(t, HOPS, DOWN)), FORWARD * Mth.smoothstep(ramp(t, TRIPS, HOPS)), BACKWARD) : BACKWARD * (1 - Mth.smoothstep(ramp(t, DOWN, STEADY)));
+                bird.xRot += lean * Mth.DEG_TO_RAD * much;
+                bird.y -= HOP_HIGH * Mth.sin(Mth.PI * ramp(t, HOPS, DOWN)) * much;
+                return t < HOPS ? t : t < STEADY ? HOPS : t - (STEADY - HOPS);
+            }
+            float down = Mth.smoothstep(ramp(t, BOWS, LOW)) * (1 - Mth.smoothstep(ramp(t, RISES, UPRIGHT))) * much * Mth.DEG_TO_RAD;
+            parts.named.apply("body").xRot += BOW * down;
+            parts.head.xRot += NODS * down;
+            parts.named.apply("wings1_left_outer").zRot += MANTLES * down;
+            parts.named.apply("wings1_right_outer").zRot -= MANTLES * down;
+            return t < BOWS ? t : t < UPRIGHT ? BOWS : t - (UPRIGHT - BOWS);
         }
 
         private void play(Does does, float t, float much, BirdState s) {
@@ -313,9 +378,12 @@ final class BirdArt {
                 }
                 case STOOP -> tuck.at(t, much);
                 case FLARE -> flare.at(t, much);
-                case LAND -> land.once(t, much, idle, s.clock);
+                case LAND -> land.once(lands(t, much, s.grade), much, idle, s.clock);
                 // Near a face it keeps its beak back. The one begins as the other ends.
-                case ON_FIST -> (t < land.ticks ? land : onFist).at(t < land.ticks ? t : t - land.ticks, much);
+                case ON_FIST -> {
+                    float plain = lands(t, much, s.grade);
+                    (plain < land.ticks ? land : onFist).at(plain < land.ticks ? plain : plain - land.ticks, much);
+                }
                 case EARLY_MISS -> earlyMiss.at(t, much);
                 // The wings snap shut, it goes by, and then it climbs.
                 case LATE_MISS -> {
