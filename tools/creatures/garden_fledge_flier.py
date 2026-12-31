@@ -1,5 +1,6 @@
 """A loft's grown bird, which flies: round in the breast and small in the head, as a dove is, with its wings folded along it until it wants them.
-It sits with its breast up. In the air its body lies level, and whatever moves it along points it."""
+It sits with its breast up. In the air its body lies level, and whatever moves it along points it.
+First-draft art by Opus: needs Astra review."""
 from creatures.garden_fledge_common import *
 
 T = 1 / 20  # one tick
@@ -10,7 +11,9 @@ LONG = 10   # the inner board of a wing
 def down(p):
     """Its breast is the lower front of it, and runs a little way round each side."""
     out = {'down': grey(p)}
-    if p.face != 'top' and p.Z < -.6 and p.Y > -1.6 and (p.face != 'back'): out['breast'] = grey(p)
+    if p.face != 'top' and p.Z < -.6 and p.Y > -1.6 and (p.face != 'back'):
+        out['breast'] = grey(p)
+        out |= banded(p, .9)
     return out
 
 
@@ -68,7 +71,7 @@ def make():
     g.part('torso', 'body', (0, 0, 0), (-4.5, -3, -4.5, 9, 6, 7, down), (-3.5, -4, -4.5, 7, 8, 7, down), (-3.5, -2.6, -6.5, 7, 6, 3, down), (-2.5, -1.4, -7.4, 5, 4, 2, down), (-3.5, -3.4, 1.5, 7, 6, 3, down), (-2.5, -3, 3.5, 5, 4, 3, down))
     g.part('neck', 'body', (0, -2, -5), (-2.5, -1.6, -2.5, 5, 4, 5, tinted('down'), {'grow': -.03}), rot=(SIT, 0, 0))
     g.part('head', 'neck', (0, 0, -.5))
-    g.part('skull', 'head', (0, 0, 0), (-3.5, -4.5, -3, 7, 5, 5, tinted('down'), {'grow': .04}), (-2.5, -5.5, -3, 5, 7, 5, tinted('down'), {'grow': .04}), (-2.5, -4.5, -4, 5, 5, 7, tinted('down'), {'grow': .04}), (-1, -2.7, -7, 2, 2, 3, beak))
+    g.part('skull', 'head', (0, 0, 0), (-3.5, -4.5, -3, 7, 5, 5, tinted('down'), {'grow': .04}), (-2.5, -5.5, -3, 5, 7, 5, tinted('down'), {'grow': .06}), (-2.5, -4.5, -4, 5, 5, 7, tinted('down'), {'grow': .02}), (-1, -2.7, -7, 2, 2, 3, beak))
     for q, j in (('left', 1), ('right', -1)):
         # Wide apart, and more on its sides than its front.
         g.part(f'eye_{q}', 'skull', (2.68 * j, -2.55, -3.18), (-1, -1, -1, 2, 2, 2, eye, {'side': j}),
@@ -125,11 +128,27 @@ def folded(side=None, only=None):
     return out
 
 
+def hips(lean, y=0):
+    """How far its legs have to go, up and back, to stay under its belly when its body is turned this much from how it sits and raised by y."""
+    _, by, bz = on_body((0, -4, 0))
+    a = math.radians(lean - SIT)
+    return y + 3.6 - (by * math.cos(a) - bz * math.sin(a)), 1 + by * math.sin(a) + bz * math.cos(a)
+
+
 def flying(nose=0, reach=4, legs='back', y=0, tail=0):
     """Body level, neck out, feet away. nose: how far up it points."""
-    r, up, on = {'back': (74, 2.4, 5), 'down': (0, 0, 0), 'forward': (-52, 1.6, -3)}[legs]
+    r, up, on = {'back': (80, 2.4, .8), 'down': (0, .4, 0), 'forward': (-48, .4, 0)}[legs]
+    h, b = hips(SIT - nose)
     out = {'body': {'r': (SIT - nose, 0, 0), 'p': (0, y, 0)}, 'neck': {'r': (-SIT, 0, 0), 'p': (0, 0, -reach * .4)}, 'head': {'r': (0, 0, 0), 'p': (0, -.4 * min(1, reach), -reach * .6)}, 'tail': (-SIT + tail, 0, 0), **TRAILS}
-    for q in ('left', 'right'): out[f'leg_{q}'] = {'r': (r, 0, 0), 'p': (0, up + y, on)}
+    for q in ('left', 'right'): out[f'leg_{q}'] = {'r': (r, 0, 0), 'p': (0, h + up + y, b + on)}
+    return out
+
+
+def planted(nose, y=0):
+    """Its feet where they are when it sits, and its body turned up over them without coming off its legs."""
+    h, b = hips(SIT - nose)
+    out = {**flying(nose, .6), 'body': {'r': (SIT - nose, 0, 0), 'p': (0, y - h, -b)}, 'neck': {'r': (nose - SIT, 0, 0), 'p': (0, 0, 0)}, 'tail': (nose - SIT, 0, 0)}
+    for q in ('left', 'right'): out[f'leg_{q}'] = {'r': (0, 0, 0), 'p': (0, 0, 0)}
     return out
 
 
@@ -158,13 +177,13 @@ def blink(t):
     return [(t, OPEN), (t + 1.5, SHUT), (t + 3, SHUT), (t + 4.5, OPEN)]
 
 
-def shake(t, n=5, much=11):
+def shake(t, n=5, much=11, tail=0):
     """All of it, from its head down."""
     out = []
     for i in range(n):
         k = (1 if i % 2 else -1) * much * (1 - i / n)
-        out += [(t + 1.3 * i, {'bird': (0, k, k * .5), 'head': {'r': (0, -k * 1.4, k * 1.2)}, 'tail': (0, -k * 1.6, 0)})]
-    return [*out, (t + 1.3 * n + 1, {'bird': (0, 0, 0), 'head': {'r': (0, 0, 0)}, 'tail': (0, 0, 0)})]
+        out += [(t + 1.3 * i, {'bird': (0, k, k * .5), 'head': {'r': (0, -k * 1.4, k * 1.2)}, 'tail': (tail, -k * 1.6, 0)})]
+    return [*out, (t + 1.3 * n + 1, {'bird': (0, 0, 0), 'head': {'r': (0, 0, 0)}, 'tail': (tail, 0, 0)})]
 
 
 BEAT, GLIDES = 9, 20  # ticks
@@ -221,8 +240,16 @@ def moves(g):
     # They snap open past straight, and settle; its body swings up behind them and its feet come forward.
     wide, full = {**spread(10, 97, 30, 14)}, {**spread(16, 82, 34, -6)}
     g.move('FLARE', 8 * T, keyed((0, dart), (1.2, wide), (2, spread(12, 95, 32, 10)), (4, full), (5, {**flying(55, 1, 'forward', 0, 20)}), (1, flying(16, 3, 'back')), (8, {**full, **flying(55, 1, 'forward', 0, 24)})), ends=True)
-    down_ = {**sitting(-2, -1, 8), **PUFF(1.07, .92, 1.05)}
-    g.move('LAND', 27 * T, keyed((0, {**full, **flying(55, 1, 'forward', 0, 24)}), (2.5, {**sitting(1.4, 1, 0), **spread(34, 82, 24, 10, apart=.7)}), (5, {**down_, **spread(28, 74, 14, 10, apart=.5)}), (8, {**rest, **spread(30, 55, 20, 6, fold=.4)}), (13, folded()), (14, lift(4)), (16, lift(0)), (17, {'bird': (0, 0, 0)}), *shake(18, 5), (26, {**rest, **folded()})))
+    down_ = {**sitting(-2, -1, 8), 'body': {'r': (-6, 0, 0), 'p': (0, -2, 0)}, 'neck': {'r': (6, 0, 0), 'p': (0, -.5, 1.6)}, 'head': {'r': (8, 0, 0), 'p': (0, -.5, .9)}, 'tail': (6, 0, 0), **PUFF(1.07, .92, 1.05)}
+    # On a fist, close to a face: more upright, its neck drawn back and its head over its feet, so that its beak is out of the way. LAND ends so, wherever it lands.
+    h, b = hips(-14)
+    tall = {'body': {'r': (-14, 0, 0), 'p': (0, -h, -b)}, 'neck': {'r': (14, 0, 0), 'p': (0, 1.2, 2.2)}, 'tail': (14, 0, 0)}
+    fist = lambda nod, yaw=0, tilt=0: {'head': {'r': (nod, yaw, tilt), 'p': (0, .2, 1.3)}}
+    g.move('LAND', 27 * T, keyed((0, {**full, **flying(55, 1, 'forward', 0, 24)}), (1.5, {**planted(50, .3), **PUFF(), **spread(26, 82, 30, 6, apart=.85)}), (3, {**planted(38, -.6), **spread(34, 82, 24, 10, apart=.7)}), (5, {**down_, **spread(28, 74, 14, 10, apart=.5)}), (9, {**rest, **tall, **fist(2), **spread(30, 55, 20, 6, fold=.4)}), (13, folded()), (14, lift(4)), (16, lift(0)), (17, {'bird': (0, 0, 0)}), *shake(18, 5, tail=14), (26, {**rest, **tall, **fist(4), **folded()})), ends=True)
+
+    g.move('ON_FIST', 120 * T, keyed((0, {**rest, **tall, **fist(4), **lift(0), **OPEN}), *[(t, PUFF(1, 1, 1) if t % 40 == 0 else PUFF(1.03, 1.04, 1.02)) for t in range(0, 121, 20)],
+        (24, fist(4)), (27, fist(0, 0, 14)), *held(28, 50, fist(0, 0, 14)), (54, fist(6, -34)), *held(55, 78, fist(6, -34)), (82, fist(4)), (92, lift(0)), (94, lift(8)), (96, lift(0)), (98, lift(6)), (101, lift(0)), (120, {**rest, **tall, **fist(4), **lift(0), **OPEN}),
+        *blink(25), *blink(52), *blink(104), *[(t, streaming(t * T, 3, 6)) for t in range(0, 121, 10)]), loop=True)
 
     # ---- On the ground ----
     def hop(turn):

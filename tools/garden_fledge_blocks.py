@@ -1,4 +1,4 @@
-"""Draws the loft's nest box and perch: their textures, their models with everything that names them, and the egg's sprite. Run from the
+"""Draws the loft's nest box and perch: their textures, their models with everything that names them, the egg's sprite, and the icon of the loft's page. Run from the
 repository root with Python and Pillow. First-draft art by Opus: needs Astra review."""
 import json
 import math
@@ -148,6 +148,28 @@ def egg_sprite():
     save('item', 'egg', {(x, y): c[ch] for y, row in enumerate(rows) for x, ch in enumerate(row) if ch != '.'})
 
 
+def page_icon():
+    """For the loft's page: a chick with a halo, looking out."""
+    c = dict(zip('khgGdDlwebBy', hexes('3a2a1c ffd84a d99a1e fff0a8 b08a5a 8c6a40 cfa873 ffffff 181214 e8a33a b5741f f2dfb4')))
+    rows = ['................',
+            '....hhGGGhhh....',
+            '...hh......hg...',
+            '....ghhhhhgg....',
+            '................',
+            '....kkkkkkkk....',
+            '...klllllllDk...',
+            '..kllllllddDDk..',
+            '..kweddddddweDk.',
+            '..keeddbbddeeDk.',
+            '.kkddddBBddddDkk',
+            'kldddyyyyyydddDk',
+            'kDkdyyyyyyyyDkDk',
+            '.kkDyyyyyyyyDkk.',
+            '...kDDyyyyDDk...',
+            '....kbbkkbbk....']
+    save('gui', 'page', {(x, y): c[ch] for y, row in enumerate(rows) for x, ch in enumerate(row) if ch != '.'})
+
+
 # ---- Models ----
 
 def el(a, b, tex, turn=None, skip=(), across=False, shift=(0, 0), **own):
@@ -262,4 +284,5 @@ if __name__ == '__main__':
     post()
     cord_and_iron()
     egg_sprite()
+    page_icon()
     models()

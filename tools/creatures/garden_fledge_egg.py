@@ -15,7 +15,7 @@ LEATHER = hexes('321d12 4b2d1b 684127 835636')
 BRASS = hexes('6e4f1c a87c2e d9b155')
 DYE = hexes('5c2a20 7d3b2a 96503a')
 
-# What is being drawn just now: 'plain', ('fill', rows), ('crack', stage) or ('kept', shape).
+# What is being drawn just now: 'plain', ('fill', rows), ('crack', stage), ('kept', shape) or ('too', shape).
 NOW = ['plain']
 
 # The crack all the way round: its upper row at each step, from the back's right corner past the left side, the front and the right side.
@@ -26,8 +26,17 @@ HAIRS = {(3, -8), (3, -9), (6, -4), (7, -3), (13, -4), (12, -3), (18, -2), (22, 
 KEPT = {
     'ring': ['..####..', '.######.', '##....##', '##....##', '##....##', '##....##', '.######.', '..####..'],
     'tuft': ['...##...', '...##...', '..####..', '.######.', '.######.', '.######.', '..####..', '........'],
-    'feather': ['.....###', '...#####', '..######', '..#####.', '.#####..', '.####...', '##......', '#.......'],
+    # A quill: a broad vane, lighter on one side of its shaft than on the other, with one split, and a bare end.
+    'feather': ['....###.', '..######', '.#######', '.#..###.', '.######.', '..###...', '.##.....', '##......'],
     'tail': ['##....##', '##....##', '###..###', '.##..##.', '.######.', '..####..', '...##...', '...##...'],
+}
+
+# The second mark an egg keeps, smaller, on the shoulder of each side of it: two rows on the cap and three on the shell.
+KEPT_TOO = {
+    'ring': ['.####.', '##..##', '#....#', '##..##', '.####.'],
+    'tuft': ['..##..', '.####.', '######', '######', '.####.'],
+    'feather': ['..###.', '.#####', '.####.', '.##...', '#.....'],
+    'tail': ['##..##', '##..##', '.####.', '..##..', '..##..'],
 }
 
 
@@ -45,6 +54,14 @@ def shell(dx=0, inner=(), cap=False):
         side = s.face not in ('top', 'bottom')
         inside = s.face in inner or (cap and s.face == 'bottom' and s.box['size'][0] == 8)
         rim = side is False and s.face == 'top' and not cap and s.box['size'][1] == 7
+        if now[0] == 'too':
+            rows = KEPT_TOO[now[1]]
+            if inside: return None
+            if side: u, j = step(s.face, X, Z) % 10 - 2, Y + 11
+            elif rim and (Z in (-5, 4) or X in (-5, 4)): u, j = step('front' if Z == -5 else 'back' if Z == 4 else 'right' if X == -5 else 'left', X, Z) % 10 - 2, 2
+            else: return None
+            if not (0 <= u < 6 and 0 <= j < 5) or rows[j][u] != '#': return None
+            return DYE[0] if j == 4 or rows[j + 1][u] != '#' else DYE[1]
         if inside or rim:
             if now != 'plain':
                 return None
@@ -95,7 +112,7 @@ def shell(dx=0, inner=(), cap=False):
             rows = KEPT[which]
             i, j = Z + 4, X + 4
             if rows[i][j] != '#': return None
-            if which == 'feather' and i + j == 7 and i < 6: return SHELL[1]
+            if which == 'feather': return DYE[0] if i + j > 7 or i > 5 else (176, 98, 72) if i + j < 7 else DYE[1]
             low = i == 7 or rows[i + 1][j] != '#'
             high = i == 0 or rows[i - 1][j] != '#'
             return DYE[0] if low else DYE[2] if high else DYE[1]
@@ -134,7 +151,7 @@ class Shell(Sculpt):
     """Draws its overlays as well, and nothing that shines."""
 
     def draw(self):
-        for now, name in [('plain', 'egg'), *((('fill', n), f'egg_fill{n}') for n in range(1, 7)), *((('crack', n), f'egg_crack{n}') for n in (1, 2, 3)), *((('kept', k), f'egg_kept_{k}') for k in KEPT)]:
+        for now, name in [('plain', 'egg'), *((('fill', n), f'egg_fill{n}') for n in range(1, 7)), *((('crack', n), f'egg_crack{n}') for n in (1, 2, 3)), *((('kept', k), f'egg_kept_{k}') for k in KEPT), *((('too', k), f'egg_also_{k}') for k in KEPT_TOO)]:
             NOW[0] = now
             self.path = f'garden/fledge/garden_fledge_{name}'
             eye = self.decals

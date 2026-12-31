@@ -1,4 +1,5 @@
-"""A loft's chick: a ball of down on two flat feet, with stubs for wings, that hops because it can't yet walk or fly."""
+"""A loft's chick: a ball of down on two flat feet, with stubs for wings, that hops because it can't yet walk or fly.
+First-draft art by Opus: needs Astra review."""
 from creatures.garden_fledge_common import *
 
 T = 1 / 20  # one tick
@@ -7,7 +8,9 @@ T = 1 / 20  # one tick
 def down(p):
     """Its down, and on the lower front of it, running a little way round each side, its breast."""
     out = {'down': grey(p)}
-    if p.face != 'top' and p.Y > -4.7 and p.Z < -2 and not (p.face == 'bottom' and p.Z > -3): out['breast'] = grey(p)
+    if p.face != 'top' and p.Y > -4.7 and p.Z < -2 and not (p.face == 'bottom' and p.Z > -3):
+        out['breast'] = grey(p)
+        out |= banded(p, -3.5)
     return out
 
 
@@ -16,12 +19,12 @@ def stub(p):
     outer = p.box.get('tip', False)
     edge = p.face == 'bottom' or p.face in ('front', 'back') and p.y == p.h - 1
     if outer and p.face in ('front', 'back'):
-        edge |= abs(p.X) >= 5 and p.y != 1
+        edge |= abs(p.X) >= 6 and p.y != 1
     return {'wings': grey(p, .82 if edge else .94 if outer else 1)}
 
 
 # Each pair: where it grows (x, y, z on the body), and how it's held: turned up, and back.
-STUBS = {1: ((4.6, -1, -1.6), 0, 30), 2: ((4.2, -3.35, .2), -59, 12), 3: ((4.4, .2, 1.7), 34, 36)}
+STUBS = {1: ((4.6, -1.5, -2), -4, 24), 2: ((4, -3.3, .4), -50, 14), 3: ((4.5, -.4, 1.9), 34, 34)}
 
 
 def make():
@@ -44,13 +47,13 @@ def make():
         g.part(f'wings{n}', 'body', (0, 0, 0))
         for q, j in (('left', 1), ('right', -1)):
             # Step the outer half down to three units so sky shows between pairs.
-            height = 4 if n == 3 else 5
+            height, out = (4, 6) if n == 3 else (5, 7)
             g.part(f'wings{n}_{q}', f'wings{n}', (at[0] * j, at[1], at[2]),
                    (0 if j > 0 else -4, -height / 2, -1, 4, height, 2, stub),
-                   (3 if j > 0 else -6, -1.5, -1, 3, 3, 2, stub, {'tip': True, 'grow': -.04}),
+                   (3 if j > 0 else -out - 1, -1.5, -1, out - 2, 3, 2, stub, {'tip': True, 'grow': -.04}),
                    rot=(0, -back * j, up * j))
     # Carry the tail slightly to the left, clear of the wing in the reveal.
-    g.part('tail', 'body', (0, -1.45, 4.65), rot=(6, 14, 0))
+    g.part('tail', 'body', (0, -1.45, 4.65), rot=(6, 8, 0))
     crowns(g, 9, 7, -4)
     tails(g, .67, 0)
     moves(g)
