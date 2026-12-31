@@ -327,6 +327,8 @@ final class GoatTests {
         Scene s = new Scene(helper);
         helper.setBlock(new BlockPos(1, 1, 0), AbyssBlocks.VIGIL_LAMP.get());
         s.floor(AbyssMap.BINAH);
+        // The old one that lives there would take a place, if there's anything here to lead somebody over.
+        s.fold().views.beaten(s.p, AbyssMap.BINAH);
         GoatRecord other = s.goat(UUID.randomUUID());
         s.fold().send(other, AbyssMap.CHESED);
         s.pass();

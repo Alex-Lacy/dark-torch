@@ -16,6 +16,8 @@ final class Idle {
     /** Blocks, and half seconds: how near its owner has to be to make it stand still by looking at it, and for how long that works. */
     private static final double NEAR = 4.5;
     private static final int STANDS = 20;
+    /** One hop in so many is a trick, if it knows any. */
+    private static final int FLOURISHES = 6;
     private final Kid kid;
     private int rest = 20, stuck, stood;
     /** Ticks since it set out to its owner, or on its way down, or -1. */
@@ -25,6 +27,8 @@ final class Idle {
     /** The perches of its route that it has still to run over, home again. */
     private final java.util.ArrayDeque<BlockPos> runs = new java.util.ArrayDeque<>();
     private int tries;
+    /** A trick it has just seen, which it does as well as soon as it can. */
+    private @Nullable Flourish seen;
 
     Idle(Kid kid) {
         this.kid = kid;
@@ -55,6 +59,13 @@ final class Idle {
         tries = 0;
     }
 
+    /** It has been shown a trick. */
+    void copies(Flourish f, Kid by) {
+        seen = f;
+        rest = 24;
+        kid.face(by);
+    }
+
     /** On its way to or from its owner, or running its route because it's home again. Nothing else begins until that's over. */
     boolean going() {
         return arriving >= 0 || leaving >= 0 || !runs.isEmpty();
@@ -73,6 +84,13 @@ final class Idle {
         if (g == null) return;
         ServerPlayer owner = kid.owner();
         if (owner != null && (owner.level() != level || owner.isSpectator())) owner = null;
+        // One that's nobody's minds whoever is here.
+        if (Elders.is(g) && level.getNearestPlayer(kid, FOLD) instanceof ServerPlayer near) owner = near;
+        if (seen != null && leaving < 0) {
+            kid.flourishes(seen);
+            seen = null;
+            return;
+        }
         if (leaving >= 0) goes(owner);
         else if (arriving >= 0) comes(owner);
         else if (Fold.of(level.getServer()).views.knots.isLoose(g.id)) loose(owner);
@@ -204,6 +222,7 @@ final class Idle {
             int style = kid.style();
             double want = switch (style) { case Hop.LONG -> 3; case Hop.TWIST, Hop.DROP -> 2; default -> 1; };
             Vec3 way = kid.position().add(Math.cos(turn) * want, 0, Math.sin(turn) * want);
+            if (r.nextInt(FLOURISHES) == 0) kid.flourishes();
             kid.hopToBest(p -> {
                 double out = Math.sqrt(p.distSqr(middle));
                 return Vec3.atBottomCenterOf(p).subtract(way).horizontalDistance() - (climbs && style != Hop.DROP ? Math.min(3, p.getY() - middle.getY()) * 1.5 : style == Hop.DROP ? (kid.getY() - p.getY()) * 1.5 : 0) + (out > FOLD ? out * 10 : 0);

@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.client.GoatKidAnimations;
 import darktorch.client.GoatKidModel;
+import darktorch.garden.goat.Flourish;
 import darktorch.garden.goat.Kid;
 import darktorch.garden.goat.Mark;
 import java.util.ArrayList;
@@ -37,6 +38,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     private static final String SKINS = "textures/entity/garden/goat/garden_goat_kid";
     /** The model is a block high to the crown. */
     private static final float SCALE = 0.9f;
+    /** What it turns over about, in blocks off the ground. */
+    private static final float MIDDLE = 0.45f;
     private static final String[] BANDS = {"_band_front", "_band_middle", "_band_back"};
 
     static final class State extends LivingEntityRenderState {
@@ -53,6 +56,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         float hop, aloft, flubbing;
         int style, flub;
         double sunk;
+        boolean ladenHorns, ladenEyes;
+        @Nullable Flourish trick;
     }
 
     private final Identifier skin, old;
@@ -119,6 +124,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.flubbing = e.flubbing(partial);
         s.style = e.hopStyle();
         s.flub = e.flub();
+        s.trick = e.trick();
+        s.ladenHorns = e.ladenHorns();
+        s.ladenEyes = e.ladenEyes();
         s.sunk = e.sunk(partial);
     }
 
@@ -142,6 +150,21 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         super.setupRotations(s, pose, bodyRot, scale);
         // Once round in the air, as a corkscrew.
         if (s.hop >= 0 && s.style == 4) pose.rotate(Axis.YP.rotationDegrees(360 * Mth.smoothstep(s.aloft)));
+        if (s.hop >= 0 && s.trick != null) {
+            float u = s.aloft, turned = Mth.smoothstep(u);
+            // About its middle, not its feet.
+            pose.translate(0, MIDDLE, 0);
+            switch (s.trick) {
+                case BACKFLIP -> pose.rotate(Axis.XP.rotationDegrees(360 * turned));
+                // Twice, or it would be the same as a corkscrew.
+                case SPIN -> pose.rotate(Axis.YP.rotationDegrees(720 * turned));
+                // Nose down once it's over the top, and level again as it lands.
+                case DIVE -> pose.rotate(Axis.XP.rotationDegrees(-75 * Mth.sin(Mth.PI * Mth.clamp((u - 0.3f) / 0.7f, 0, 1))));
+                case FLOAT -> pose.rotate(Axis.ZP.rotationDegrees(9 * Mth.sin(u * Mth.TWO_PI)));
+                default -> {}
+            }
+            pose.translate(0, -MIDDLE, 0);
+        }
         if (s.flubbing < 0) return;
         if (s.flub == 3) {
             // Rocks from side to side on its feet, less and less.
@@ -154,7 +177,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     static final class Body extends GoatKidModel {
         private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class);
         private static final String[] EYES = {"mark_dizzy_left", "mark_dizzy_right"};
-        private final KeyframeAnimation idle, pronk;
+        private final KeyframeAnimation idle, pronk, tuck, held;
         private final Map<String, ModelPart> named = new HashMap<>();
         private final Map<Mark, List<ModelPart>> marks = new EnumMap<>(Mark.class);
 
@@ -162,6 +185,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             super(root);
             idle = GoatKidAnimations.IDLE.bake(root);
             pronk = GoatKidAnimations.PRONK.bake(root);
+            tuck = find("TUCK") instanceof AnimationDefinition d ? d.bake(root) : pronk;
+            held = find("HELD_POSE") instanceof AnimationDefinition d ? d.bake(root) : pronk;
             for (Kid.Act a : Kid.Act.values()) if (a != Kid.Act.IDLE && find(a.name()) instanceof AnimationDefinition d) acts.put(a, d.bake(root));
             var parts = root.createPartLookup();
             root.visit(new PoseStack(), (pose, path, index, cube) -> {
@@ -194,7 +219,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             if (!(state instanceof State s)) return;
             wears(s);
             if (s.hop >= 0 && s.hop < 1) {
-                pronk.apply((long) (s.hop * 1000), 1);
+                (s.trick == Flourish.BACKFLIP || s.trick == Flourish.DIVE ? tuck : s.trick == Flourish.POSE ? held : pronk).apply((long) (s.hop * 1000), 1);
                 return;
             }
             KeyframeAnimation does = acts.get(s.act);
@@ -221,7 +246,11 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         private void wears(State s) {
             for (Mark m : marks.keySet()) for (ModelPart p : marks.get(m)) p.visible = s.worn.containsValue(m);
             Mark horned = s.worn.get(Mark.Place.HORNS);
-            boolean own = horned != null && horned != Mark.SHOT && horned != Mark.WHEEL && !marks.get(horned).isEmpty();
+            boolean seven = s.ladenHorns && named.containsKey("laden_horns");
+            if (seven && horned != null) for (ModelPart p : marks.get(horned)) p.visible = false;
+            shows("laden_horns", seven);
+            shows("laden_eyes", s.ladenEyes);
+            boolean own = seven || horned != null && horned != Mark.SHOT && horned != Mark.WHEEL && !marks.get(horned).isEmpty();
             boolean grown = s.worn.size() == Mark.Place.values().length, aged = s.old && named.containsKey("horns_old");
             shows("horns_old", !own && aged);
             shows("horns_grown", !own && !aged && (grown || s.old));

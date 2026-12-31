@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24);
+        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18);
 
         public final int ticks;
 
@@ -50,7 +50,7 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<String> RECORD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> WORN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEAD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             FRONT = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), MIDDLE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), BACK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
-            BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+            BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> OLD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN);
     /** The block a hop ends on. Its {@link #HOP} says the rest. A position of floats would be half a block out in the Abyss. */
     private static final EntityDataAccessor<BlockPos> STAND = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BLOCK_POS);
@@ -61,6 +61,9 @@ public final class Kid extends Quiet {
     private int hopped, seenHop, count;
     private @Nullable BlockPos stands, left, ledge, back;
     private @Nullable Mark forNow;
+    /** What it does on its next hop, and how often it still hops on the spot after this one. */
+    private @Nullable Flourish trick;
+    private int again;
     /** What it did before this, for a client to fade out of. */
     private Act was = Act.IDLE, seen = Act.IDLE;
     private int wasFrom, seenFrom;
@@ -83,6 +86,8 @@ public final class Kid extends Quiet {
         builder.define(BEADS, 0);
         builder.define(OLD, false);
         builder.define(HOP, 0);
+        builder.define(TRICK, 0);
+        builder.define(LADEN, 0);
         builder.define(STAND, BlockPos.ZERO);
     }
 
@@ -105,6 +110,7 @@ public final class Kid extends Quiet {
         entityData.set(BACK, g.blanket[2]);
         entityData.set(BEADS, g.beads.size());
         entityData.set(OLD, g.old);
+        entityData.set(LADEN, g.laden() ? (g.ladenHorns ? 1 : 0) | (g.ladenEyes ? 2 : 0) : 0);
     }
 
     /** Makes it look as its record says now. */
@@ -153,6 +159,15 @@ public final class Kid extends Quiet {
 
     public boolean old() {
         return entityData.get(OLD);
+    }
+
+    /** It wears the seven small horns, or the seven eyes, of one that has carried every floor. */
+    public boolean ladenHorns() {
+        return (entityData.get(LADEN) & 1) != 0;
+    }
+
+    public boolean ladenEyes() {
+        return (entityData.get(LADEN) & 2) != 0;
     }
 
     // ---- What it's doing ----
@@ -214,8 +229,12 @@ public final class Kid extends Quiet {
     /** The same, in a style of the caller's choosing, as {@link GoatRecord#practised} numbers them. */
     public boolean hop(BlockPos stand, int flub, int style) {
         if (hop != null || !(level() instanceof ServerLevel) || !(onGround() || stands != null)) return false;
-        Hop h = plan(stand, flub, style);
+        Hop h = flub == 0 && trick != null ? plan(stand, 0, Hop.PLAIN, trick) : null;
+        if (h == null) h = plan(stand, flub, style, null);
         if (h == null) return false;
+        trick = null;
+        again = h.trick() == Flourish.BOUNCE ? 2 : h.trick() == Flourish.SECOND ? 1 : 0;
+        entityData.set(TRICK, h.trick() == null ? 0 : h.trick().ordinal() + 1);
         entityData.set(STAND, stand.immutable());
         entityData.set(HOP, pack(h, ++count));
         begins(h, stand.immutable());
@@ -224,7 +243,39 @@ public final class Kid extends Quiet {
 
     /** Whether a plain hop would take it there from where it stands. */
     boolean could(BlockPos stand) {
-        return plan(stand, 0, Hop.PLAIN) != null;
+        return plan(stand, 0, Hop.PLAIN, null) != null;
+    }
+
+    /** Its next hop is one of the tricks its owner's goats know, if they know any. An old goat only does its own. */
+    void flourishes() {
+        GoatRecord g = goat();
+        List<Flourish> knows = g == null ? List.of() : Fold.of(((ServerLevel) level()).getServer()).tricks(g);
+        trick = knows.isEmpty() ? null : knows.get(random.nextInt(knows.size()));
+    }
+
+    @Nullable Flourish next() {
+        return trick;
+    }
+
+    /** Does a trick where it stands. */
+    boolean flourishes(Flourish f) {
+        if (hop != null) return false;
+        trick = f;
+        boolean does = hop(standing(), 0, Hop.PLAIN);
+        trick = null;
+        return does;
+    }
+
+    /** Straight off the ground again: twice on the spot, or once more the way it was going. */
+    private void hopsAgain(Hop h) {
+        int left = again - 1;
+        Act last = then;
+        Vec3 way = h.to().subtract(h.from()).multiply(1, 0, 1), on = position().add(way.lengthSqr() < 0.01 ? Vec3.ZERO : way.normalize().scale(1.6));
+        BlockPos middle = Fold.of(((ServerLevel) level()).getServer()).views.anchor(this);
+        // While a game has hold of it, it stays on the block it was sent to.
+        if (h.trick() != Flourish.SECOND || holder != null || way.lengthSqr() < 0.01 || !hopToBest(p -> Vec3.atBottomCenterOf(p).add(0, 1, 0).distanceTo(on) + (middle != null && !p.closerThan(middle, Idle.FOLD) ? 50 : 0), 3, Hop.PLAIN)) hop(standing(), 0, Hop.PLAIN);
+        again = left;
+        if (hop != null) then = last;
     }
 
     /** Whether another goat stands there, or is on its way down to it. */
@@ -239,15 +290,15 @@ public final class Kid extends Quiet {
         return g == null || one >= g.practised.size() ? Hop.PLAIN : g.practised.get(one);
     }
 
-    private @Nullable Hop plan(BlockPos stand, int flub, int style) {
+    private @Nullable Hop plan(BlockPos stand, int flub, int style, @Nullable Flourish trick) {
         Vec3 from = position(), to = flub == 1 ? Hop.foot(level(), from, stand) : Hop.top(level(), stand);
         if (to == null || !fits(to)) return null;
         double across = to.subtract(from).horizontalDistance(), rise = to.y - from.y;
         if (across > HOP_FAR + 1.05 || rise > HOP_UP + 0.05 || rise < -HOP_DOWN - 0.05) return null;
         // As it likes first, and then whatever clears what's in the way.
-        float high = Hop.height(style, across);
-        for (float h : new float[] {high, high + 0.4f, high + 0.9f, high + 1.4f, 0.5f, 0.25f}) {
-            Hop hop = Hop.of(from, to, h, style, flub);
+        float high = Math.max(Hop.height(style, across), trick == null ? 0 : trick.high);
+        for (float h : trick != null ? new float[] {high, high + 0.4f, high - 0.3f} : new float[] {high, high + 0.4f, high + 0.9f, high + 1.4f, 0.5f, 0.25f}) {
+            Hop hop = Hop.of(from, to, h, style, flub, trick);
             if (clear(hop)) return hop;
         }
         return null;
@@ -270,11 +321,12 @@ public final class Kid extends Quiet {
         left = standing();
         ledge = h.flub() == 1 ? stand : null;
         stands = ledge == null ? stand : BlockPos.containing(h.to().x, h.to().y - 0.01, h.to().z);
-        faces(h.to().subtract(h.from()));
+        faces(h.trick() == Flourish.BACKWARDS ? h.from().subtract(h.to()) : h.to().subtract(h.from()));
         setDeltaMovement(Vec3.ZERO);
         if (!level().isClientSide()) {
             then = Act.IDLE;
             if (h.flub() == 2) then = Act.FLUB_SIT;
+            if (h.trick() == Flourish.STAMP) then = Act.STAMP_LAND;
             if (ledge != null) {
                 // At the foot of something it can get its feet onto it tries to climb up. With nothing there to climb it only sits down hard. Then it goes back.
                 double high = Hop.top(level(), ledge) instanceof Vec3 t ? t.y - h.to().y : 0;
@@ -304,6 +356,10 @@ public final class Kid extends Quiet {
 
     public int hopStyle() {
         return hop == null ? Hop.PLAIN : hop.style();
+    }
+
+    public @Nullable Flourish trick() {
+        return hop == null ? null : hop.trick();
     }
 
     /** Ticks since it landed badly, or -1, and in which way. */
@@ -341,6 +397,14 @@ public final class Kid extends Quiet {
         hop = null;
         if (ledge != null) faces(Vec3.atCenterOf(ledge).subtract(position()));
         setOnGround(true);
+        if (level() instanceof ServerLevel level && h.trick() == Flourish.STAMP) {
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, level.getBlockState(standing())), getX(), getY() + 0.05, getZ(), 14, 0.3, 0.02, 0.3, 0.05);
+            level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 1.2f, 0.7f);
+        }
+        if (!level().isClientSide() && again > 0) {
+            hopsAgain(h);
+            if (hop != null) return;
+        }
         if (!level().isClientSide() && then != Act.IDLE) {
             act(then.ordinal());
             then = Act.IDLE;
@@ -380,7 +444,7 @@ public final class Kid extends Quiet {
         seenHop = now;
         BlockPos stand = entityData.get(STAND);
         Vec3 to = !new_ ? null : (now >> 16 & 3) == 1 ? Hop.foot(level(), hop == null ? position() : hop.to(), stand) : Hop.top(level(), stand);
-        if (to != null) begins(new Hop(hop == null ? position() : hop.to(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3), stand);
+        if (to != null) begins(new Hop(hop == null ? position() : hop.to(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3, Flourish.read(entityData.get(TRICK))), stand);
     }
 
     @Override

@@ -67,7 +67,7 @@ final class Uses {
             return;
         }
         kid.play(kid.getRandom().nextInt(3) == 0 ? Kid.Act.PROUD : Kid.Act.GREET);
-        if (kid.goat().owner.equals(p.getUUID())) Follow.petted(kid);
+        if (kid.goat().owner.equals(p.getUUID()) || OldGoat.body(p) == kid) Follow.petted(kid);
     }
 
     static void tick() {

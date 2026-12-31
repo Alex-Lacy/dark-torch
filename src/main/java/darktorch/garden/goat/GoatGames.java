@@ -84,6 +84,7 @@ public final class GoatGames {
             Homecoming.clear();
             Lick.clear();
             Follow.clear();
+            Elders.clear();
             Colours.clear();
             Uses.clear();
             TOLD.clear();

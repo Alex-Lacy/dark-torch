@@ -29,6 +29,7 @@ final class OldGoat {
     }
 
     static @Nullable Kid body(ServerPlayer p) {
+        if (Elders.body(p) instanceof Kid kid) return kid;
         Fold fold = Fold.of(p.level().getServer());
         return of(fold, p.getUUID()) instanceof GoatRecord g && g.post != null ? Lick.body(fold, g.id) : null;
     }
@@ -78,7 +79,10 @@ final class OldGoat {
 
     /** So many different perches, each a jump from the last, with as many kinds of hop among them as it can find. */
     static @Nullable List<BlockPos> route(ServerLevel level, BlockPos middle, int length) {
-        RandomSource random = level.getRandom();
+        return route(level, middle, length, level.getRandom());
+    }
+
+    static @Nullable List<BlockPos> route(ServerLevel level, BlockPos middle, int length, RandomSource random) {
         List<BlockPos> starts = new ArrayList<>(), most = null;
         for (BlockPos q : BlockPos.betweenClosed(middle.offset(-9, -2, -9), middle.offset(9, 4, 9)))
             if (Perches.within(q, middle, Follow.FOLD) && Perches.perch(level, q, null) && Perches.raised(level, q)) starts.add(q.immutable());
@@ -112,14 +116,41 @@ final class OldGoat {
         return most;
     }
 
-    /** All of it, and never a foot on the ground. It bows out. */
-    static void beaten(Fold fold, GoatRecord g, Kid kid) {
+    /** Whether it would lead somebody. If anything in its route has been moved or broken it finds another as long, so that nobody beats it by digging. */
+    static boolean leads(ServerPlayer p, Kid kid) {
+        if (body(p) != kid) return false;
+        GoatRecord g = kid.goat();
+        ServerLevel level = p.level();
+        if (g.route.stream().allMatch(q -> Perches.stands(level, q))) return true;
+        Fold fold = Fold.of(level.getServer());
+        BlockPos middle = fold.views.anchor(kid);
+        if (middle != null && route(level, middle, g.best) instanceof List<BlockPos> other) {
+            g.route.clear();
+            g.route.addAll(other);
+            fold.setDirty();
+        }
+        return true;
+    }
+
+    /** All of it, and never a foot on the ground. It shows what it can do, whichever of their goats are here copy that, and it bows out. */
+    static void beaten(Fold fold, GoatRecord g, Kid kid, ServerPlayer p) {
+        Flourish f = Flourish.of(g.floor);
+        fold.learns(p.getUUID(), f);
+        for (Kid k : Lick.bodies(p)) if (k.level() == kid.level() && k.distanceTo(kid) < 24) k.idle.copies(f, kid);
+        if (Elders.is(g)) {
+            fold.views.beaten(p, g.floor);
+            fold.views.bounds(g);
+            kid.flourishes(f);
+            kid.play(Kid.Act.PROUD);
+            return;
+        }
         g.post = null;
         g.went = true;
         // It comes back when they've outdone themselves, not at once because they already had.
         g.best = Math.max(g.best, best(fold.of(g.owner)));
         fold.setDirty();
         fold.views.bounds(g);
+        kid.flourishes(f);
         kid.play(Kid.Act.PROUD);
     }
 

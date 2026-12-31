@@ -53,6 +53,10 @@ public final class GoatRecord {
     public boolean old;
     /** It has once worn four marks, or been sent. The next kid comes after either. */
     public boolean grew, went;
+    /** Once it has carried all ten floors it may wear seven small horns, or seven eyes. */
+    public boolean ladenHorns, ladenEyes;
+    /** The old goats it has met below, one bit to a floor, and in the same order from the sixteenth bit those it has had its bead for. */
+    private int met;
 
     public GoatRecord(UUID id, UUID owner, String ownerName, String name, @Nullable GlobalPos post, int[] blanket) {
         this.id = id;
@@ -78,17 +82,20 @@ public final class GoatRecord {
 
     public static final Codec<GoatRecord> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(g -> g.id), UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(g -> g.owner),
             Codec.STRING.fieldOf("owner_name").forGetter(g -> g.ownerName), Codec.STRING.fieldOf("name").forGetter(g -> g.name), GlobalPos.CODEC.optionalFieldOf("post").forGetter(g -> Optional.ofNullable(g.post)),
-            GlobalPos.CODEC.optionalFieldOf("waits").forGetter(g -> Optional.ofNullable(g.waits)), Codec.INT.optionalFieldOf("floor", HOME).forGetter(g -> g.floor), Codec.INT.optionalFieldOf("been", 0).forGetter(g -> (g.old ? 1 : 0) | (g.grew ? 2 : 0) | (g.went ? 4 : 0)),
+            GlobalPos.CODEC.optionalFieldOf("waits").forGetter(g -> Optional.ofNullable(g.waits)), Codec.INT.optionalFieldOf("floor", HOME).forGetter(g -> g.floor), Codec.INT.optionalFieldOf("been", 0).forGetter(g -> (g.old ? 1 : 0) | (g.grew ? 2 : 0) | (g.went ? 4 : 0) | (g.ladenHorns ? 8 : 0) | (g.ladenEyes ? 16 : 0)), Codec.INT.optionalFieldOf("met", 0).forGetter(g -> g.met),
             Looks.CODEC.fieldOf("looks").forGetter(g -> new Looks(List.copyOf(g.carried), List.copyOf(g.worn.values()), g.lead, List.of(g.blanket[0], g.blanket[1], g.blanket[2]))),
             Game.CODEC.optionalFieldOf("game", Game.NONE).forGetter(g -> new Game(List.copyOf(g.route), g.best, List.copyOf(g.beads), List.copyOf(g.practised), Arrays.stream(g.tries).boxed().toList()))).apply(i, GoatRecord::read));
 
-    private static GoatRecord read(UUID id, UUID owner, String ownerName, String name, Optional<GlobalPos> post, Optional<GlobalPos> waits, int floor, int been, Looks looks, Game game) {
+    private static GoatRecord read(UUID id, UUID owner, String ownerName, String name, Optional<GlobalPos> post, Optional<GlobalPos> waits, int floor, int been, int met, Looks looks, Game game) {
         GoatRecord g = new GoatRecord(id, owner, ownerName, name, post.orElse(null), looks.blanket.stream().mapToInt(Integer::intValue).toArray());
         g.waits = waits.orElse(null);
         g.floor = floor;
         g.old = (been & 1) != 0;
         g.grew = (been & 2) != 0;
         g.went = (been & 4) != 0;
+        g.ladenHorns = (been & 8) != 0;
+        g.ladenEyes = (been & 16) != 0;
+        g.met = met;
         g.carried.addAll(looks.carried);
         for (Mark m : looks.worn) g.worn.put(m.place, m);
         g.lead = looks.lead;
@@ -98,6 +105,27 @@ public final class GoatRecord {
         g.practised.addAll(game.practised);
         for (int k = 0; k < Math.min(KINDS, game.tries.size()); k++) g.tries[k] = game.tries.get(k);
         return g;
+    }
+
+    /** It has carried every floor of the Abyss. */
+    public boolean laden() {
+        return carried.containsAll(EnumSet.range(Mark.CHOKMAH, Mark.MALKUTH));
+    }
+
+    /** It has come across the old goat of a floor. False if it had before. */
+    boolean meets(int floor) {
+        if ((met >> floor & 1) != 0) return false;
+        met |= 1 << floor;
+        return true;
+    }
+
+    /** Home again, it has a bead of bone for each old goat it met for the first time. */
+    void beaded() {
+        for (int floor = 0; floor < 16; floor++) {
+            if ((met >> floor & 1) == 0 || (met >> floor + 16 & 1) != 0) continue;
+            met |= 1 << floor + 16;
+            beads.add(-1);
+        }
     }
 
     /** It wears a mark in every place. */

@@ -24,11 +24,16 @@ public final class Fold extends SavedData {
     /** Whoever is owed a red thread, because their post was undone while they were away. */
     final java.util.Set<UUID> owed = new java.util.HashSet<>();
 
+    /** The tricks that each owner's goats know, one bit to a {@link Flourish}. */
+    private final Map<UUID, Integer> tricks = new LinkedHashMap<>();
+
     static final Codec<Fold> CODEC = RecordCodecBuilder.create(i -> i.group(GoatRecord.CODEC.listOf().fieldOf("goats").forGetter(f -> List.copyOf(f.goats.values())),
-            UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(f -> List.copyOf(f.owed))).apply(i, (saved, owed) -> {
+            UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(f -> List.copyOf(f.owed)),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("tricks", Map.of()).forGetter(f -> Map.copyOf(f.tricks))).apply(i, (saved, owed, tricks) -> {
         Fold f = new Fold();
         for (GoatRecord g : saved) f.goats.put(g.id, g);
         f.owed.addAll(owed);
+        f.tricks.putAll(tricks);
         return f;
     }));
 
@@ -75,6 +80,18 @@ public final class Fold extends SavedData {
         return new GoatRecord(UUID.randomUUID(), owner.getUUID(), owner.getGameProfile().name(), "Goat", null, new int[] {h & 0xFFFFFF, h * 31 & 0xFFFFFF, h * 961 & 0xFFFFFF});
     }
 
+    /** What a goat may do on its hops: whatever its owner has been taught, or an old one's own. */
+    List<Flourish> tricks(GoatRecord g) {
+        if (g.old) return Flourish.of(g.floor) instanceof Flourish f ? List.of(f) : List.of();
+        int known = tricks.getOrDefault(g.owner, 0);
+        return known == 0 ? List.of() : java.util.Arrays.stream(Flourish.values()).filter(f -> (known >> f.ordinal() & 1) != 0).toList();
+    }
+
+    void learns(UUID owner, Flourish f) {
+        tricks.merge(owner, 1 << f.ordinal(), (a, b) -> a | b);
+        setDirty();
+    }
+
     /** Only for tests: a goat is never lost in play. */
     void forget(UUID id) {
         goats.remove(id);
@@ -92,6 +109,7 @@ public final class Fold extends SavedData {
     /** It comes home, wherever it was. */
     public void call(GoatRecord g) {
         g.floor = GoatRecord.HOME;
+        g.beaded();
         views.gone(g.id);
         setDirty();
     }

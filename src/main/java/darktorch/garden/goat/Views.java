@@ -54,6 +54,8 @@ final class Views {
         final java.util.Set<UUID> met = new java.util.HashSet<>();
         /** Those that have licked on this dive, whatever body they had. */
         final java.util.Set<UUID> licked = new java.util.HashSet<>();
+        /** Floors whose old goat they have beaten. It has gone, for them, until they come down again. */
+        final java.util.Set<Integer> beaten = new java.util.HashSet<>();
         /** One that's on its way from somebody else's camp. */
         @Nullable UUID coming;
     }
@@ -199,6 +201,10 @@ final class Views {
         dives.computeIfAbsent(p.getUUID(), k -> new Dive()).licked.add(goat);
     }
 
+    void beaten(ServerPlayer p, int floor) {
+        dives.computeIfAbsent(p.getUUID(), k -> new Dive()).beaten.add(floor);
+    }
+
     private void dives(ServerPlayer p) {
         if (p.isSpectator() || !p.isAlive()) return;
         ServerLevel level = p.level();
@@ -217,7 +223,7 @@ final class Views {
             d.coming = null;
         } else if (!d.rested && now - d.since >= RESTS) meets(p, d);
         BlockPos lamp = Floors.lamp(level, p.position(), CAMP_COMES);
-        if (lamp != null) camp(p, level, floor, lamp);
+        if (lamp != null) camp(p, level, floor, lamp, d.beaten.contains(floor));
     }
 
     /** Once in a dive each of an owner's goats comes to them, one to a rest, wherever below Keter they've stopped. */
@@ -246,14 +252,25 @@ final class Views {
         }
     }
 
-    private void camp(ServerPlayer p, ServerLevel level, int floor, BlockPos lamp) {
+    private void camp(ServerPlayer p, ServerLevel level, int floor, BlockPos lamp, boolean beaten) {
+        GoatRecord elder = Elders.of(fold, floor);
+        if (elder != null && at(elder.id, level, lamp) instanceof Kid old) for (Body b : List.copyOf(bodies.values())) if (b.why != Why.GOING && at(b.kid.of(), level, lamp) != null) Elders.meets(fold, b.kid, old);
         long here = bodies.values().stream().filter(b -> b.level == level && b.kid.position().closerThan(Vec3.atCenterOf(lamp), CAMP_COMES)).count();
         if (here >= TO_A_CAMP) return;
         List<GoatRecord> could = new ArrayList<>(fold.goats().stream().filter(g -> !g.old && g.floor == floor && !bodies.containsKey(g.id) && dives.values().stream().noneMatch(d -> g.id.equals(d.coming))).toList());
         // Anybody's may come, but the player's own first.
         Collections.shuffle(could);
         could.sort(java.util.Comparator.comparing(g -> !g.owner.equals(p.getUUID())));
+        // Then the old one that lives here, and then anybody else's.
+        int own = (int) could.stream().filter(g -> g.owner.equals(p.getUUID())).count();
+        if (elder != null && !beaten && own + here < TO_A_CAMP && !bodies.containsKey(elder.id) && Elders.lays(fold, elder, level, lamp)) could.add(own, elder);
         for (GoatRecord g : could) if (here < TO_A_CAMP && comes(g, level, lamp, Why.CAMP)) here++;
+    }
+
+    /** Its body, if that's at this camp and staying. */
+    private @Nullable Kid at(UUID goat, ServerLevel level, BlockPos lamp) {
+        Body b = bodies.get(goat);
+        return b != null && b.why != Why.GOING && b.stands() && b.level == level && b.kid.position().closerThan(Vec3.atCenterOf(lamp), CAMP_COMES) ? b.kid : null;
     }
 
     private boolean comes(GoatRecord g, ServerLevel level, BlockPos anchor, Why why) {

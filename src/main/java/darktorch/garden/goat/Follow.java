@@ -155,6 +155,8 @@ final class Follow {
                     if (kid.standing().equals(to)) return true;
                     List<BlockPos> way = hops++ > FARTHEST ? null : Perches.path(kid, to);
                     // Something hangs in the way of that hop: another that brings it nearer, and it looks again from there.
+                    // The last of what it shows is with a flourish.
+                    if (phase == Phase.LEADS && next.size() <= 1 && way != null && way.size() == 1) kid.flourishes();
                     if (way == null || way.isEmpty() || !kid.hop(way.getFirst(), 0) && !kid.hopToBest(q -> q.distSqr(to), 4)) cannot.run();
                     else next.addFirst(this);
                     return true;
@@ -256,6 +258,7 @@ final class Follow {
             int tries = 8;
             for (BlockPos to : Perches.next(level, from, before, middle, within(), reach, route, liked, lead, kid.getRandom())) {
                 if (tries-- == 0) break;
+                if (next.isEmpty()) kid.flourishes();
                 if (!kid.hop(to, 0)) continue;
                 route.add(to);
                 embers.add(to);
@@ -370,9 +373,9 @@ final class Follow {
                 case DONE -> {
                     GoatRecord g = kid.goat();
                     if (old) {
-                        if (run.clean) {
+                        if (run.clean && run.route.size() >= g.best) {
                             over = true;
-                            OldGoat.beaten(Fold.of(level.getServer()), g, kid);
+                            OldGoat.beaten(Fold.of(level.getServer()), g, kid, p);
                             return;
                         }
                         // It wants to see it done without a foot on the ground.
@@ -488,7 +491,7 @@ final class Follow {
     /** It leads now, or first asks. Only for its owner. */
     static @Nullable Game starts(ServerPlayer p, Kid kid, boolean asks) {
         GoatRecord g = kid.goat();
-        if (g == null || !g.owner.equals(p.getUUID()) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
+        if (g == null || !(g.old ? OldGoat.leads(p, kid) : g.owner.equals(p.getUUID())) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
         Game game = new Game(kid, p, Phase.OFFERS);
         GAMES.put(g.id, game);
         ABOUT.put(g.id, 0);

@@ -83,6 +83,9 @@ final class GoatGamesTests {
             add(e, "a_first_lick_keeps_the_kid", LICKED + 80, GoatGamesTests::keeps);
             add(e, "a_mistake_and_a_broken_perch", 900, GoatGamesTests::mistakes);
             add(e, "an_old_goat_comes_and_is_beaten", 500, GoatGamesTests::old);
+            add(e, "each_floor_has_an_old_goat", 400, GoatGamesTests::elder);
+            add(e, "tricks_land_where_hops_do", 900, GoatGamesTests::tricks);
+            add(e, "a_laden_goat_has_carried_every_floor", 20, GoatGamesTests::laden);
             add(e, "a_goat_leaves_a_stranger_for_its_owner", 500, GoatGamesTests::bounds);
             add(e, "a_game_of_follow", 1800, GoatGamesTests::follow);
         });
@@ -792,7 +795,7 @@ final class GoatGamesTests {
             s.check(game != null && game.route.equals(old.route), "it should lead its own route, all of it: " + (game == null ? "no game, held by " + kid.heldBy() + ", with " + Follow.game(s.p) : game.route + " of " + old.route + " from " + kid.standing()));
             Follow.stops(kid);
             g.best = 0;
-            OldGoat.beaten(s.fold(), old, kid);
+            OldGoat.beaten(s.fold(), old, kid, s.p);
             s.check(old.post == null && g.best == 0 && OldGoat.length(old, 0) == OldGoat.FIRST + OldGoat.MORE, "beaten, it goes, and the next is two longer");
             s.check(!OldGoat.again(old, OldGoat.FIRST) && OldGoat.again(old, OldGoat.FIRST + 1), "matching the route it was beaten on isn't enough to bring it back");
         });
@@ -815,5 +818,110 @@ final class GoatGamesTests {
             s.check(kid.isRemoved() && s.fold().views.kid(g.id) == null, "it should have gone");
             s.done();
         });
+    }
+
+    /** One to a floor, nobody's, at a camp like any other, with the same route each time. A goat that meets it has a bead for it once, and whoever beats it is taught its trick. */
+    private static void elder(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        int last = OldGoat.FIRST;
+        for (int floor : List.of(AbyssMap.CHOKMAH, AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH, AbyssMap.TIFERET, AbyssMap.NETZACH, AbyssMap.HOD, AbyssMap.YESOD)) {
+            int length = Elders.length(Flourish.of(floor));
+            s.check(Floors.CAMPED.contains(floor) && length > last, "a longer route on floor " + floor + " than above it");
+            last = length;
+        }
+        s.check(Elders.of(s.fold(), AbyssMap.MALKUTH) == null && Elders.of(s.fold(), AbyssMap.DAAT) == null, "none where there are no camps");
+        for (int x = -6; x <= 6; x += 2) for (int z = -6; z <= 6; z += 2) if (x != 0 || z != 0) s.block(s.post.offset(x, 0, z));
+        s.set.add(s.post);
+        s.level.setBlockAndUpdate(s.post, darktorch.abyss.AbyssBlocks.VIGIL_LAMP.get().defaultBlockState());
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(1, 0, 1)));
+        Floors.standIn = new Floors.StandIn(s.level, new AABB(s.post).inflate(50), AbyssMap.CHOKMAH);
+        GoatRecord g = s.goat(s.p);
+        s.fold().send(g, AbyssMap.CHOKMAH);
+        GoatRecord old = Elders.of(s.fold(), AbyssMap.CHOKMAH);
+        s.check(old.old && old.worn.containsValue(Mark.CHOKMAH) && s.fold().of(s.p.getUUID()).equals(List.of(g)), "it wears its floor's mark, and is nobody's");
+        for (int k = 0; k < 3; k++) s.fold().views.pass(s.server);
+        Kid own = Lick.body(s.fold(), g.id), elder = OldGoat.body(s.p);
+        s.check(own != null && elder != null && elder.of().equals(old.id), "somebody's own goat and the old one should both be at the camp, and there are " + own + " and " + elder);
+        List<BlockPos> route = List.copyOf(old.route);
+        s.check(route.size() == Elders.SHORTEST && Elders.lays(s.fold(), old, s.level, s.post) && old.route.equals(route), "the same route every time: " + route + " and " + old.route);
+        s.check(g.beads.isEmpty(), "it has no bead until it's home");
+        s.fold().call(g);
+        s.check(g.beads.equals(List.of(-1)), "one bead of bone, and it has " + g.beads);
+        s.fold().send(g, AbyssMap.CHOKMAH);
+        for (int k = 0; k < 3; k++) s.fold().views.pass(s.server);
+        s.fold().call(g);
+        s.check(g.beads.size() == 1, "and never another from the same one");
+        s.check(!Card.opens(s.p, elder) && !Lick.could(s.p, elder) && s.fold().tricks(g).isEmpty(), "no card, no lick, and nothing taught yet");
+        Follow.Game game = Follow.starts(s.p, elder, false);
+        s.check(game != null && game.route.equals(route), "it should lead whoever's there: " + (game == null ? "no game" : game.route));
+        Follow.stops(elder);
+        OldGoat.beaten(s.fold(), old, elder, s.p);
+        s.check(s.fold().tricks(g).equals(List.of(Flourish.SPIN)), "beaten, it teaches its trick: " + s.fold().tricks(g));
+        var saved = Fold.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, Fold.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, s.fold()).getOrThrow()).getOrThrow();
+        s.check(saved.tricks(g).equals(List.of(Flourish.SPIN)) && !saved.get(g.id).meets(AbyssMap.CHOKMAH), "and that's saved, and whom it has met");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(s.fold().views.kid(old.id) == null, "it should go when it's beaten");
+            s.fold().views.pass(s.server);
+            boolean back = s.fold().views.kid(old.id) != null;
+            s.fold().forget(old.id);
+            s.clear();
+            helper.assertTrue(!back, "it shouldn't come again on the same dive");
+        });
+    }
+
+    /** Every one of them ends on the block a plain hop would have ended on. */
+    private static void tricks(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        kid.hold(s);
+        kid.flourishes();
+        BlockPos ground = s.post.offset(1, -1, 0), high = s.post.offset(3, 0, 0);
+        s.block(high);
+        kid.putAt(Vec3.atBottomCenterOf(ground.above()));
+        int[] at = {0};
+        helper.onEachTick(() -> {
+            if (at[0] < 0 || kid.busy() || !kid.onGround()) return;
+            int n = at[0]++, f = n / 2;
+            BlockPos to = n % 2 == 0 ? high : ground;
+            if (n > 0) s.check(kid.position().distanceTo(Hop.top(s.level, n % 2 == 1 ? high : ground)) < 0.01, Flourish.values()[(n - 1) / 2] + " should end on its block, and ended at " + kid.position());
+            if (f == Flourish.values().length) {
+                at[0] = -1;
+                s.done();
+                return;
+            }
+            if (n % 2 == 0) {
+                s.fold().learns(s.p.getUUID(), Flourish.values()[f]);
+                s.check(s.fold().tricks(g).size() == f + 1, "it should know one more");
+            }
+            s.check(tries(kid, to, Flourish.values()[f]), Flourish.values()[f] + " should take it to " + to);
+        });
+    }
+
+    private static boolean tries(Kid kid, BlockPos to, Flourish f) {
+        for (int k = 0; k < 400; k++) {
+            kid.flourishes();
+            if (kid.next() == f) break;
+        }
+        return kid.next() == f && kid.hop(to, 0) && kid.trick() == f;
+    }
+
+    private static void laden(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.ladenHorns = true;
+        for (Mark m : Mark.values()) {
+            if (Flourish.of(GoatRecord.HOME).wears == m) continue;
+            s.check(!g.laden(), "not before the last of them");
+            g.carried.add(m);
+        }
+        s.check(g.laden(), "all of them is laden");
+        g.carried.clear();
+        g.carried.addAll(java.util.EnumSet.range(Mark.CHOKMAH, Mark.YESOD));
+        s.check(!g.laden(), "nine floors aren't ten");
+        g.carried.add(Mark.MALKUTH);
+        Kid kid = s.kid(g);
+        s.check(g.laden() && kid.ladenHorns() && !kid.ladenEyes(), "ten are, and it shows what it was told to");
+        s.done();
     }
 }

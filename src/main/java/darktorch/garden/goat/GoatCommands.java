@@ -64,6 +64,15 @@ final class GoatCommands {
                 .then(Commands.literal("hop").then(Commands.argument("to", BlockPosArgument.blockPos()).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), 0, -1))
                         .then(Commands.argument("flub", IntegerArgumentType.integer(0, 3)).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), IntegerArgumentType.getInteger(c, "flub"), -1))
                                 .then(Commands.argument("style", IntegerArgumentType.integer(0, GoatRecord.KINDS - 1)).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), IntegerArgumentType.getInteger(c, "flub"), IntegerArgumentType.getInteger(c, "style")))))))
+                .then(Commands.literal("trick").then(Commands.argument("trick", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Flourish.values()).map(f -> f.name().toLowerCase(Locale.ROOT)), b)).executes(c -> {
+                    Kid kid = nearest(c.getSource());
+                    kid.hold(STAGED);
+                    return kid.flourishes(named(Flourish.values(), StringArgumentType.getString(c, "trick"))) ? 1 : 0;
+                })))
+                .then(Commands.literal("teach").then(Commands.argument("trick", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Flourish.values()).map(f -> f.name().toLowerCase(Locale.ROOT)), b)).executes(c -> {
+                    Fold.of(c.getSource().getServer()).learns(c.getSource().getPlayerOrException().getUUID(), named(Flourish.values(), StringArgumentType.getString(c, "trick")));
+                    return 1;
+                })))
                 .then(Commands.literal("free").executes(c -> {
                     nearest(c.getSource()).release(STAGED);
                     return 1;
