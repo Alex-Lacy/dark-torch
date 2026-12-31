@@ -53,18 +53,38 @@ public class Dim extends Entity {
     private static final EntityDataAccessor<Integer> FLARE_LENGTH = id(EntityDataSerializers.INT);
     /** When an outline began to fill with colour (belly first, tuft last, 36 ticks). */
     private static final EntityDataAccessor<Integer> FILL_TICK = id(EntityDataSerializers.INT);
+    /** Whose household it belongs to, as the two halves of the owner's id; both 0 when nobody's (staging). */
+    private static final EntityDataAccessor<Long> OWNER_MOST = id(EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> OWNER_LEAST = id(EntityDataSerializers.LONG);
 
     /** Flags. */
-    public static final int OUTLINE = 1, ASLEEP = 2, EYES_ONLY = 4, GUEST = 8, YOURS = 16, LOOKS_AT_SPOT = 32, LOOKS_AT_PLAYER = 64;
+    public static final int OUTLINE = 1, ASLEEP = 2, EYES_ONLY = 4, GUEST = 8, YOURS = 16, LOOKS_AT_SPOT = 32, LOOKS_AT_PLAYER = 64,
+            /** Not behind glass: at the edge of a campfire's light or on a first night (sections 10 and 13). Drawn free-standing, turned to {@link #front()}. */
+            LOOSE = 128,
+            /** Gone dark for Seek (section 8.3): nothing shows but the lit tip of its wick. */
+            HIDING = 256;
+
+    /** {@link #pattern()}: 0 is a plain belly; 1 to 11 are the floors' patterns, Keter 1 to Malkuth 11 (section 10). */
+    public static final int NO_PATTERN = 0;
 
     /** What a Dim is doing, for the renderer. The number after each is {@link #actArg()}'s meaning, where it has one. */
     public static final int IDLE = 0, SIGNATURE = 1, FACE_PRESS = 2, PUFF = 3, WAVE = 4,
-            /** Acting out a want: 0 nook, 1 soul floor, 2 hang, 3 high, 4 water, 5 mushroom, 6 deep, 7 lava, 8 snow, 9 your Dim long, 10 your Dim round. */
+            /** Acting out a want: 0 nook, 1 soul floor, 2 hang, 3 high, 4 water, 5 mushroom, 6 deep, 7 lava, 8 snow, 9 your Dim long, 10 your Dim round, 11 a potted fern. */
             MIME = 5, LOOK_AWAY = 6, PAWS_ON_GLASS = 7, RAP = 8, TUMBLE = 9, RASPBERRY = 10, BOW = 11, JUMP = 12,
             GROW_ROUND = 13, GROW_LONG = 14, DRINK = 15, SHRUG = 16, BUMP = 17, SWAY = 18, LEAN_ON = 19, SAG = 20, COPY = 21,
             SHUFFLE = 22, PAT_WALL = 23, SHOW_PAGE = 24,
             /** Body leans one way before a hop and the wick the other: -1 body left (from the viewer), 1 body right; 2 and -2 for a double feint. */
-            FEINT = 25, HEAD_TILT = 26, FLOP = 27, PAWS_UP = 28, LEAN_IN = 29;
+            FEINT = 25, HEAD_TILT = 26, FLOP = 27, PAWS_UP = 28, LEAN_IN = 29,
+            /** Flattened into the heap (section 9): arg is its layer, 0 on the floor to 2, plus 4 if it lies half a cell to the viewer's right, as bricks do. */
+            HEAP = 30,
+            /** Coughs up a small thing, which the server drops (the first-night gift, section 13). */
+            COUGH = 31,
+            /** Pats the floor beside it, to say "here" (first night, at a low hole in a wall). */
+            PAT_FLOOR = 32,
+            /** Holds up a small drawn page and points at it (section 11). */
+            HOLD_PAGE = 33,
+            /** Hops into, or out of, a dark lantern held at the glass (section 10): arg 0 in, 1 out. */
+            LANTERN = 34;
 
     public Dim(EntityType<? extends Dim> type, Level level) {
         super(type, level);
@@ -94,6 +114,11 @@ public class Dim extends Entity {
     public int flareTick() { return entityData.get(FLARE_TICK); }
     public int flareLength() { return entityData.get(FLARE_LENGTH); }
     public int fillTick() { return entityData.get(FILL_TICK); }
+    /** Whose household it belongs to, or null (staging). */
+    public java.util.@org.jspecify.annotations.Nullable UUID owner() {
+        long most = entityData.get(OWNER_MOST), least = entityData.get(OWNER_LEAST);
+        return most == 0 && least == 0 ? null : new java.util.UUID(most, least);
+    }
 
     /** The level's time as these fields keep it. */
     public int now() { return (int) level().getGameTime(); }
@@ -155,6 +180,11 @@ public class Dim extends Entity {
         entityData.set(FLARE_TICK, ticks <= 0 ? 0 : now());
     }
 
+    public void owner(java.util.@org.jspecify.annotations.Nullable UUID id) {
+        entityData.set(OWNER_MOST, id == null ? 0L : id.getMostSignificantBits());
+        entityData.set(OWNER_LEAST, id == null ? 0L : id.getLeastSignificantBits());
+    }
+
     /** An outline starts to fill with colour. */
     public void fill() {
         entityData.set(FILL_TICK, now());
@@ -166,7 +196,8 @@ public class Dim extends Entity {
                 .define(FLAGS, 0).define(BRIGHT, 1f).define(FRONT, Direction.SOUTH.get2DDataValue())
                 .define(FROM, BlockPos.ZERO).define(TO, BlockPos.ZERO).define(HOP_TICK, 0).define(HOP_LENGTH, 9)
                 .define(ACT, IDLE).define(ACT_TICK, 0).define(ACT_ARG, 0).define(LOOK, BlockPos.ZERO)
-                .define(FLARE_TICK, 0).define(FLARE_LENGTH, 0).define(FILL_TICK, 0);
+                .define(FLARE_TICK, 0).define(FLARE_LENGTH, 0).define(FILL_TICK, 0)
+                .define(OWNER_MOST, 0L).define(OWNER_LEAST, 0L);
     }
 
     @Override

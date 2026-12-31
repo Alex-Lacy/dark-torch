@@ -52,6 +52,18 @@ public final class DimNet {
     /** Set by the client. */
     public static Consumer<Fx> fx = f -> {};
 
+    /**
+     * On a client: the owners whose Dims do not know this player yet (section 12). The renderer draws a Dim whose
+     * {@link Dim#owner()} is in here as eyes only. The server keeps it current with a message of its own.
+     */
+    public static final java.util.Set<java.util.UUID> strangers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * On a client: the Dim carried in this player's dark lantern (section 10), as kind ordinal, stage, belly and
+     * sparks, or null when none is carried. The client draws its eyes inside the held lantern.
+     */
+    public static volatile int @org.jspecify.annotations.Nullable [] carried;
+
     /** Shows it to everyone near enough to see the pane. */
     public static void show(ServerLevel level, Fx f) {
         for (ServerPlayer p : level.players())
