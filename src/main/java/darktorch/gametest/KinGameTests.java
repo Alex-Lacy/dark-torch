@@ -1108,10 +1108,12 @@ final class KinGameTests {
         it.setPersistenceRequired();
         boolean[] full = new boolean[1];
         helper.onEachTick(() -> {
-            if (it.isAlive() && it.hasNectar()) full[0] = true;
+            // One that has been in the nest meanwhile, for the night or the rain, comes out as another bee.
+            var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(helper.absolutePos(new BlockPos(-4, 1, -4)), helper.absolutePos(new BlockPos(4, 5, 4)));
+            if (!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.bee.Bee.class, box, b -> b.hasNectar()).isEmpty()) full[0] = true;
         });
         helper.succeedWhen(() -> {
-            check(helper, full[0], "it never drank from the flower");
+            check(helper, full[0], "it never drank from the flower: " + helper.relativePos(it.blockPosition()) + it.getRemovalReason() + (helper.getLevel().isBrightOutside() ? " by day" : " by night") + (helper.getLevel().isRaining() ? ", in rain" : ""));
             // The nest makes the honey, two minutes after a bee goes in with nectar.
             var home = (net.minecraft.world.level.block.entity.BeehiveBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(nest));
             check(helper, !home.isEmpty() || helper.getBlockState(nest).getValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL) > 0, "it never took it home");
