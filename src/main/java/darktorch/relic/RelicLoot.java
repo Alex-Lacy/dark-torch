@@ -40,7 +40,7 @@ public final class RelicLoot {
     /** Keter's own hours: AL wants few relics there (26 December; floor-changes.md, R2). */
     static final double[] KETER_HOURS = {5, 24, 30, 72};
     /** With chests in a third of the small finds since 26 December (R1). It was {8, 5.5, 4, 8.5, 5.5, 6, 5.5, 10, 9, 1} from Chokmah down before that. */
-    static final double[] CHESTS_AN_HOUR = {2, 11, 8, 5, 11, 8, 8.5, 7.5, 11, 10, 2};
+    static final double[] CHESTS_AN_HOUR = {2, 11, 8, 5, 15.5, 8, 8.5, 7.5, 11, 10, 2};
 
     /**
      * Which floor and grade pairs have their relic scenes built. A relic that lies in a scene shares its grade's budget half and
