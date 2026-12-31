@@ -36,6 +36,8 @@ final class YardSpecTests {
         YardTests.add(event, "each_part_has_an_item_a_lean_and_a_cost", 100, YardSpecTests::parts);
         YardTests.add(event, "wood_of_the_abyss_leans_her_and_is_no_part", 100, YardSpecTests::wood);
         YardTests.add(event, "the_slide_comes_first_in_her_block", 60, YardSpecTests::slideFirst);
+        YardTests.add(event, "a_camps_game_is_taught_at_home", 1200, YardSpecTests::taught);
+        YardTests.add(event, "at_a_campfire_she_plays_with_whats_there", 900, YardSpecTests::campfire);
         YardTests.add(event, "a_name_tag_does_nothing", 60, YardSpecTests::tag);
         YardTests.add(event, "nothing_shifts_the_heaviest", 900, YardSpecTests::firm);
         YardTests.add(event, "a_light_child_flies_off_a_slide", 900, (h, at) -> flies(h, at, 3));
@@ -228,6 +230,46 @@ final class YardSpecTests {
                     helper.succeed();
                 });
             });
+        });
+    }
+
+    /** She does all eleven at home, and whoever has seen one three times knows it. */
+    private static void taught(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild c = Yard.child(level, on(at, 0, 0, 0), 0, true, null), sees = Yard.child(level, on(at, 3, 0, 2), 0, true, null);
+        after(helper, 5, () -> {
+            check(helper, Camps.atHome(c, level) == null, "she hasn't been anywhere yet");
+            for (String f : List.of("keter", "daat")) check(helper, Camps.game(c, level, new Camps.Camp(at.above(), f)).size() > 3, "there should be something to " + f + "'s");
+            Tricks.learnt(level, c, "camp_hod");
+            for (int i = 0; i < 2; i++) Teach.watched(level, sees, "camp_hod", c.position(), Acts.CHEER, List.of());
+            check(helper, !Tricks.known(level, sees, "camp_hod") && sees.free(), "twice isn't enough");
+            List<Step> game = Camps.atHome(c, level);
+            check(helper, game != null, "she should show them what she learnt");
+            // Somebody watching stands and watches.
+            sees.starts(List.of(Steps.doing(Acts.STILL, 20, c.position())), null);
+            check(helper, c.starts(game, null), "she should start");
+            then(helper, () -> Tricks.known(level, sees, "camp_hod"), () -> {
+                c.discard();
+                sees.discard();
+                helper.succeed();
+            });
+        });
+        each(helper, () -> {
+            if (sees.playing() != null && !Tricks.known(level, sees, "camp_hod") && sees.playing() != YardChild.Play.GAME) sees.stops();
+        });
+    }
+
+    private static void campfire(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardTests.set(level, at, 0, 1, 0, Blocks.CAMPFIRE);
+        YardTests.set(level, at, 4, 1, 0, Blocks.STONE_BRICKS);
+        YardChild c = Yard.child(level, on(at, -2, 0, 2), 0, true, null);
+        boolean[] up = {false};
+        after(helper, 5, () -> check(helper, c.starts(Camps.game(c, level, new Camps.Camp(at.above(), "fire")), null), "she should start"));
+        each(helper, () -> up[0] |= c.act() == Poses.KING && c.position().distanceTo(on(at, 4, 1, 0)) < 0.1);
+        then(helper, () -> up[0], () -> {
+            c.discard();
+            helper.succeed();
         });
     }
 

@@ -150,8 +150,66 @@ public final class Camps {
             case "hod" -> birds(c, level, light);
             case "yesod" -> sleepwalks(c, level, light);
             case "malkuth" -> pies(c, level, light);
-            default -> List.of(goes(by(c, level, light, 1.5, 3)), Steps.doing(Acts.WARM, 160, light));
+            // The two that are learnt from somebody's back, once she's off it.
+            case "keter" -> prints(c, level, light);
+            case "daat" -> poses(c, level, light);
+            default -> fire(c, level, light);
         };
+    }
+
+    /** At home, a game she's learnt at a camp, wherever she is. Whoever sees it to the end has seen it once more. */
+    static @Nullable List<Step> atHome(YardChild c, ServerLevel level) {
+        if (!c.freed() || c.home() == null || !Moves.inYard(c, c.position())) return null;
+        List<String> knows = HOME.stream().filter(f -> Tricks.known(level, c, "camp_" + f)).toList();
+        if (knows.isEmpty()) return null;
+        String floor = knows.get(c.getRandom().nextInt(knows.size()));
+        List<Step> game = new ArrayList<>(game(c, level, new Camp(BlockPos.containing(c.position()), floor)));
+        game.add(Steps.then(() -> Teach.seen(level, c, "camp_" + floor, c.position(), Acts.CHEER)));
+        game.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
+        return game;
+    }
+
+    private static final List<String> HOME = List.of("keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", "malkuth");
+
+    /** One foot in front of the other, and a look back at where she's been. */
+    private static List<Step> prints(YardChild c, ServerLevel level, Vec3 light) {
+        List<Step> game = new ArrayList<>();
+        for (Vec3 v : places(c, level, light, 4, 1)) {
+            game.add(goes(v));
+            game.add(Steps.doing(Acts.FEEL, 16, null));
+        }
+        game.add(Steps.doing(Acts.LOOK, YardChild.LOOKS, light));
+        return game;
+    }
+
+    /** Whatever somebody near her is doing, or what they'd do if they were. */
+    private static List<Step> poses(YardChild c, ServerLevel level, Vec3 light) {
+        List<Step> game = new ArrayList<>();
+        for (int pose : new int[] {Acts.REACH, Poses.STATUE, Acts.HOLD}) {
+            game.add((x, l) -> {
+                YardChild o = Plays.about(l, x.position(), 8, x).stream().findFirst().orElse(null);
+                if (o != null) x.faces(o.position(), 90);
+                return Step.How.DONE;
+            });
+            game.add(Steps.doing(pose, 50, null));
+        }
+        return game;
+    }
+
+    /** She warms her mittens, and then plays with whatever's there: down a slide, or up on something to stand and look at the fire. */
+    private static List<Step> fire(YardChild c, ServerLevel level, Vec3 light) {
+        List<Step> game = new ArrayList<>(List.of(goes(by(c, level, light, 1.5, 3)), Steps.doing(Acts.WARM, 100, light)));
+        Playthings has = Playthings.round(level, light);
+        for (Playthings.Slide s : has.slides()) if (s.base().distanceTo(light) < 12 && reaches(c, level, c.position(), s.base())) {
+            game.addAll(Plays.slides(c, level, s, Plays.built(c), null));
+            return game;
+        }
+        for (Playthings.Perch p : has.perches()) if (p.top().distanceTo(light) < 12 && !Moves.taken(level, p.top(), c)) for (Vec3 side : p.beside()) if (reaches(c, level, c.position(), side)) {
+            game.addAll(List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Poses.KING, 60, light), Steps.hopTo(side)));
+            return game;
+        }
+        game.add(Steps.doing(Acts.CLAP, 40, light));
+        return game;
     }
 
     static ItemStack item(String id) {

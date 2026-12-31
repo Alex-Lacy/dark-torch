@@ -62,6 +62,7 @@ public final class Yard {
         NeoForge.EVENT_BUS.addListener(Carry::used);
         NeoForge.EVENT_BUS.addListener(Asks::used);
         NeoForge.EVENT_BUS.addListener(Asks::rung);
+        Activities.add(Camps::atHome, 1);
         NeoForge.EVENT_BUS.addListener(Arrival::slept);
         NeoForge.EVENT_BUS.addListener(Arrival::placed);
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
