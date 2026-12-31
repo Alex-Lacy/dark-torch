@@ -58,11 +58,14 @@ final class Neighbours {
         a.lookAt(p.right.at);
         b.lookAt(p.left.at);
         if (x == Build.PLAIN || y == Build.PLAIN) {
-            // A plain one copies whoever is beside it; two plain ones take turns.
+            // A plain one does what its neighbour last did, along with it; two plain ones take turns. The copier's number is the act.
             boolean leftCopies = x != y ? x == Build.PLAIN : level.getRandom().nextBoolean();
             (leftCopies ? b : a).lookAhead();
-            (leftCopies ? b : a).act(Dim.SIGNATURE, 0);
-            (leftCopies ? a : b).act(Dim.COPY, leftCopies ? 1 : -1);
+            Resident does = leftCopies ? p.right : p.left;
+            int last = does.body.habit();
+            if (last == Dim.SIGNATURE) Deep.signature(level, does);
+            else does.body.act(last, 0);
+            (leftCopies ? a : b).act(Dim.COPY, last);
         } else if (x != y) {
             // The long one leans on the round one, who sags.
             a.act(x == Build.LONG ? Dim.LEAN_ON : Dim.SAG, 1);

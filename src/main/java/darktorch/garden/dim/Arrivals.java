@@ -33,7 +33,7 @@ public final class Arrivals {
     /** From the belly's first colour to the tuft lighting: 1.8 seconds, as the client draws it. */
     static final int FILL_TICKS = 36;
     /** One round of a mime, as the client draws it: eyes, lean, two pats, the mime itself, a look at the player, and a two-second rest. */
-    public static final int MIME_TICKS = 110;
+    public static final int MIME_TICKS = 136;
     /** Two lures of different families with at most two cells between them are a pair. */
     static final int PAIR_REACH = 3;
     /** Heights at which a nook is high enough for the Spire, and deep enough for the Tear. */
@@ -79,6 +79,11 @@ public final class Arrivals {
         family(Kind.CROAK, Blocks.OCHRE_FROGLIGHT, Blocks.VERDANT_FROGLIGHT, Blocks.PEARLESCENT_FROGLIGHT);
         family(Kind.TEAR, Blocks.CRYING_OBSIDIAN);
         family(Kind.COAL, Blocks.MAGMA_BLOCK);
+    }
+
+    /** The kind whose family an ordinary light belongs to, or null. */
+    static @Nullable Kind family(Block twin) {
+        return FAMILIES.get(twin);
     }
 
     /** The kind a block in a cell draws, or null: any dark light of its family that is drinking light now (a candle must be lit). The abyssal twins draw nobody. One of the Abyss's light-things draws its deep kind. */
@@ -311,7 +316,11 @@ public final class Arrivals {
             n.judged.putAll(n.lures);
             roost.setDirty();
         }
-        if (!n.live) return;
+        if (!n.live) {
+            // It filled the last empty cell. Whoever was in it pats the wall on the way out (Nooks.leavesFull); with nobody to do that, the pane itself answers.
+            if (!fresh.isEmpty() && n.open.isEmpty() && Nooks.bodies(level, n).isEmpty()) Hands.ring(level, n.shape(), fresh.getFirst(), net.minecraft.world.phys.Vec3.atCenterOf(n.pane(fresh.getFirst())), 0);
+            return;
+        }
         int wait = 0;
         boolean shuffled = false;
         for (var e : n.lures.entrySet()) {
@@ -321,9 +330,9 @@ public final class Arrivals {
             boolean isNew = fresh.contains(e.getKey());
             if (r != null) {
                 if (!isNew) continue;
-                // It puffs up wherever it lives; if that is another window, somebody here answers too.
+                // It puffs up wherever it lives; if that is another window, or none just now, somebody here answers too.
                 if (r.body() != null) r.body.act(Dim.PUFF, 0);
-                if (r.nook != null && r.nook != n) heard(level, n, e.getKey());
+                if (r.nook != n || r.body() == null) heard(level, n, e.getKey());
             } else if (waiting != null) {
                 if (!isNew || waiting.lure.equals(e.getKey())) continue;
                 if (waiting.body() != null) tilts(level, waiting);
@@ -363,23 +372,48 @@ public final class Arrivals {
                 } else if (isNew && !said) {
                     said = true;
                     // Once both are in: the two look at each other, then turn away.
-                    Nooks.later(level, 50, () -> {
-                        Resident x = h.get(a), y = h.get(b);
-                        if (x == null || y == null || x.nook != n || y.nook != n || x.body() == null || y.body() == null) return;
-                        x.body.lookAt(y.at);
-                        y.body.lookAt(x.at);
-                        n.quietUntil = level.getGameTime() + 40;
-                        Nooks.later(level, 24, () -> {
-                            for (Resident r : List.of(x, y)) {
-                                if (r.body() == null) continue;
-                                r.body.lookAhead();
-                                r.body.act(Dim.LOOK_AWAY, 0);
-                            }
-                        });
-                    });
+                    BlockPos la = at.get(i), lb = at.get(j);
+                    Nooks.later(level, 50, () -> nothing(level, n, la, a, lb, b));
                 }
             }
         }
+    }
+
+    /** Two lights that draw nobody together: the two they drew look at each other and turn away. One whose other isn't here, resident or outline, looks at the other's light instead; and with neither here, whoever is does. */
+    private static void nothing(ServerLevel level, Nook n, BlockPos la, Kind a, BlockPos lb, Kind b) {
+        if (!n.live() || n.held) return;
+        Dim x = here(level, n, a), y = here(level, n, b);
+        if (x == null && y == null) {
+            heard(level, n, la);
+            return;
+        }
+        long now = level.getGameTime();
+        List<Dim> two = new ArrayList<>();
+        if (x != null) two.add(x);
+        if (y != null) two.add(y);
+        for (Dim d : two) {
+            Dim other = d == x ? y : x;
+            d.lookAt(other != null ? other.to() : d == x ? lb : la);
+        }
+        for (Nook.Outline o : n.outlines) if (two.contains(o.body())) {
+            if (o.body.act() == Dim.MIME) o.body.act(Dim.IDLE, 0);
+            o.reacted = now + 24;
+            o.mimed = 0;
+        }
+        n.quietUntil = Math.max(n.quietUntil, now + 40);
+        Nooks.later(level, 24, () -> {
+            for (Dim d : two) {
+                if (d.isRemoved()) continue;
+                d.lookAhead();
+                d.act(Dim.LOOK_AWAY, 0);
+            }
+        });
+    }
+
+    /** The body in a window of the one a kind's light drew, resident or outline, or null. */
+    private static @Nullable Dim here(ServerLevel level, Nook n, Kind k) {
+        for (Dim d : Nooks.bodies(level, n)) if (d.kind() == k && !d.is(Dim.GUEST) && !d.hopping() && !d.steppedBack()) return d;
+        return null;
     }
 
     /** The outline of a kind waiting in any of a player's nooks, or null. */
@@ -477,11 +511,15 @@ public final class Arrivals {
             // Chosen now, since the lamp itself may have taken somebody's cell.
             Dim end = null;
             for (Dim d : Nooks.bodies(level, n)) if (end == null || n.cells().indexOf(d.to()) > n.cells().indexOf(end.to())) end = d;
-            if (end == null) return;
-            BlockPos last = n.cells().getLast(), wall = last.relative(n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH);
-            end.lookAt(wall);
-            end.act(Dim.PAT_WALL, n.shape().across(last, wall));
+            if (end != null) patsEnd(n, end);
         });
+    }
+
+    /** Pats the wall at the end of the window: there is no more room. */
+    static void patsEnd(Nook n, Dim d) {
+        BlockPos last = n.cells().getLast(), wall = last.relative(n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH);
+        d.lookAt(wall);
+        d.act(Dim.PAT_WALL, n.shape().across(last, wall));
     }
 
     /** An outline cocks its head, and takes its mime up again after. */

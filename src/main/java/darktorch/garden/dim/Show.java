@@ -32,15 +32,13 @@ public final class Show {
     static void lit(ServerLevel level, Roost roost, BlockPos torch) {
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.level != level.dimension() || !n.live() || n.held || n.show != null) continue;
-            var near = level.getNearestPlayer(torch.getX(), torch.getY(), torch.getZ(), Nooks.SEEN_FROM, false);
-            if (near == null) continue;
+            if (level.getNearestPlayer(torch.getX(), torch.getY(), torch.getZ(), Nooks.SEEN_FROM, false) == null) continue;
             for (BlockPos c : n.cells()) {
                 BlockPos pane = n.pane(c), d = torch.subtract(pane);
                 int out = d.getX() * n.front().getStepX() + d.getZ() * n.front().getStepZ();
                 int aside = Math.abs(n.shape().across(pane, torch));
                 if (out < 1 || out > REACH || aside > REACH || Math.abs(d.getY()) > REACH) continue;
-                if (Nooks.mayFlare(level, near.getUUID())) begin(level, roost, n, torch.immutable());
-                else Nooks.asksForPage(level, n);
+                begin(level, roost, n, torch.immutable());
                 break;
             }
         }
@@ -82,7 +80,7 @@ public final class Show {
         s.at = level.getGameTime() + 5;
         n.show = s;
         // Whoever set a light down has turned to something else, so a rap just before asks nothing of their next tap.
-        n.invited = 0;
+        n.invited = n.asking = 0;
         return true;
     }
 
@@ -128,7 +126,9 @@ public final class Show {
             turn++;
             if (!called(level, r)) r.body.lookAt(torch);
             Nooks.later(level, STREAM_TICKS, () -> {
-                if (nook.show == this && r.body() != null) r.body.flare(FLARE_TICKS);
+                if (nook.show != this || r.body() == null) return;
+                r.body.flare(FLARE_TICKS);
+                Drinking.answered(level, nook);
             });
             DimNet.show(level, new DimNet.Fx(DimNet.Fx.TORCH_STREAM, torch, nook.front().get2DDataValue(), 0.5f, 0.5f, TORCH_COLOUR, r.body.getId()));
             at = now + FLARE_TICKS + (turn == all.size() ? STREAM_TICKS : 0);

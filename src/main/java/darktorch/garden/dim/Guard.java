@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * Keeps a nook shut (the Dark Room spec, section 12): only its owner and those they trust may break its glass or
- * what stands in it, and no explosion, piston or mob opens one. Its walls are anyone's to break, since a nook is not a
+ * what stands in it, and no explosion, piston or mob opens one, live or not. Its walls are anyone's to break, since a nook is not a
  * land claim. On land claimed with Dominion, whoever may break blocks there may break the glass and the things too.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID)
@@ -31,15 +31,9 @@ final class Guard {
     /** Further than a piston moves a block of a nook: twelve pushed, and one for the wall. */
     private static final int PISTON_REACH = 14;
 
-    /** The live nooks a block is part of: a pane, a wall, or a thing in a cell. */
-    private static List<Nook> holding(ServerLevel level, BlockPos pos) {
-        List<Nook> out = new ArrayList<>(1);
-        for (Nook n : Roost.of(level.getServer()).touching(level.dimension(), pos)) if (n.live()) out.add(n);
-        return out;
-    }
-
+    /** Whether a block is part of a registered nook, live or not: a pane, a wall, or a thing in a cell. */
     static boolean kept(ServerLevel level, BlockPos pos) {
-        return !holding(level, pos).isEmpty();
+        return !Roost.of(level.getServer()).touching(level.dimension(), pos).isEmpty() || Drinking.kept(level, pos);
     }
 
     /** Whether a player may break a block of this nook. */
@@ -80,10 +74,10 @@ final class Guard {
         for (BlockPos p : moves.getToDestroy()) if (kept(level, p)) event.setCanceled(true);
     }
 
-    /** Whether a piston could reach a live nook's blocks at all; only then is it worth working out what it moves, as the game will anyway. */
+    /** Whether a piston could reach a nook's blocks at all; only then is it worth working out what it moves, as the game will anyway. */
     private static boolean near(ServerLevel level, BlockPos piston) {
         for (Nook n : Roost.of(level.getServer()).nooks) {
-            if (n.level != level.dimension() || !n.live()) continue;
+            if (n.level != level.dimension()) continue;
             BlockPos a = n.cells().getFirst(), b = n.cells().getLast();
             if (piston.getX() >= a.getX() - PISTON_REACH && piston.getX() <= b.getX() + PISTON_REACH && piston.getZ() >= a.getZ() - PISTON_REACH
                     && piston.getZ() <= b.getZ() + PISTON_REACH && Math.abs(piston.getY() - a.getY()) <= PISTON_REACH) return true;
@@ -91,12 +85,12 @@ final class Guard {
         return false;
     }
 
-    /** An Enderman takes a block without a word about which, so near a live nook it takes none. */
+    /** An Enderman takes a block without a word about which, so near a nook it takes none. */
     @SubscribeEvent
     static void onEnderman(EntityMobGriefingEvent event) {
         if (!(event.getEntity() instanceof Enderman e) || !(e.level() instanceof ServerLevel level)) return;
         for (Nook n : Roost.of(level.getServer()).nooks)
-            if (n.level == level.dimension() && n.live() && n.distance(e.position()) <= ENDERMAN_REACH) event.setCanGrief(false);
+            if (n.level == level.dimension() && n.distance(e.position()) <= ENDERMAN_REACH) event.setCanGrief(false);
     }
 
     @SubscribeEvent

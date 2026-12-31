@@ -51,7 +51,7 @@ public final class Seek {
         return hidden ? dim.at : null;
     }
 
-    /** Begins a game. False if it can't be played here now; it needs what Tag needs, but shows no flares. */
+    /** Begins a game. False if it can't be played here now; it needs what Tag needs. */
     public static boolean start(ServerLevel level, Nook n, ServerPlayer p) {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Resident dim = h.yours();
@@ -59,7 +59,7 @@ public final class Seek {
         List<BlockPos> field = Tag.field(level, n, dim);
         if (field.size() < Tag.LEAST_FIELD) return false;
         long now = level.getGameTime();
-        n.invited = 0;
+        n.invited = n.asking = 0;
         Heap.wake(level, n);
         if (n.show != null) n.show.stop(level);
         n.held = true;
@@ -114,6 +114,7 @@ public final class Seek {
         dim.body.lookAtPlayer();
         dim.body.act(Dim.TUMBLE, 0);
         Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
+        Drinking.answered(level, nook);
         at = level.getGameTime() + FOUND_TICKS;
         if (found < TO_FIND) return;
         end(level);

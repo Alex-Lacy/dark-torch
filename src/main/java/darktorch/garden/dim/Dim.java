@@ -94,6 +94,12 @@ public class Dim extends Entity {
             /** The last one holds a paw up against a light in the room, for 80 ticks: -1 the light is to the viewer's left, 1 the right (section 10). */
             SHADE = 42;
 
+    /** On the server: the last thing it did that a plain neighbour can copy; its own idle until it has done anything. */
+    private int habit = SIGNATURE;
+    private static final java.util.Set<Integer> HABITS = java.util.Set.of(SIGNATURE, PUFF, WAVE, JUMP, HEAD_TILT, LOOK_AWAY, SWAY, SHRUG, BOW, TUMBLE, RASPBERRY, FLOP);
+
+    public int habit() { return habit; }
+
     /** On the server: whether it is only eyes for a while (arriving, or out of a game's way), and whether an abyssal light blacks it out. */
     private boolean back, black;
 
@@ -182,6 +188,7 @@ public class Dim extends Entity {
     }
 
     public void act(int act, int arg) {
+        if (HABITS.contains(act)) habit = act;
         entityData.set(ACT, act);
         entityData.set(ACT_ARG, arg);
         entityData.set(ACT_TICK, now());

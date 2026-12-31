@@ -3,6 +3,7 @@ package darktorch.garden.dim.client;
 import darktorch.DarkTorchMod;
 import darktorch.garden.dim.Arrivals;
 import darktorch.garden.dim.DimSounds;
+import darktorch.garden.dim.Drinking;
 import darktorch.garden.dim.Kind;
 import darktorch.garden.dim.PageNet;
 import java.io.IOException;
@@ -50,7 +51,7 @@ import org.jspecify.annotations.Nullable;
 public final class DimPage extends Screen {
     private static final String KEY = "page.darktorch.garden_dim.";
     /** What can and can't happen; and, over the five shapes, how they come about. */
-    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry"), SHAPING = List.of("steer", "greet");
+    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry", "drink"), SHAPING = List.of("steer", "greet", "only");
     /** Ink on paper, the same paper your Dim holds up to the glass. */
     private static final int PAPER = 0xFFF1E6CB, SHEET = 0xFFE3D3B0, RIM = 0xFF6E5648, INK = 0xFF43324A, HEAD = 0xFF9A4A1C, FAINT = 0xFF8F7C78, RULE = 0x40705850, KNOB = 0xFFD6543C, LINE = 9, GAP = 5;
 
@@ -77,14 +78,17 @@ public final class DimPage extends Screen {
         return v >= 0 && v <= 1 ? v : 1;
     }
 
-    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. None until they have had these sliders before them. */
+    /** Both, for somebody who hasn't seen the page yet (section 16.2). */
+    private static final float GENTLE = 0.6f;
+
+    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. Until they have had these sliders before them, no more than {@link #GENTLE}. */
     public static float flash() {
-        return PageNet.seen ? flash : 0;
+        return PageNet.seen ? flash : Math.min(flash, GENTLE);
     }
 
-    /** How loud the Dims are for this player, from 0 to 1. */
+    /** How loud the Dims are for this player, from 0 to 1. Until they have had these sliders before them, no more than {@link #GENTLE}. */
     public static float sound() {
-        return sound;
+        return PageNet.seen ? sound : Math.min(sound, GENTLE);
     }
 
     private static void keep() {
@@ -114,6 +118,7 @@ public final class DimPage extends Screen {
 
     private final List<PageNet.Row> residents;
     private final List<PageNet.Pair> tried;
+    private final List<PageNet.Odd> odd;
     private final int stage;
     private final List<Line> lines = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
@@ -126,6 +131,7 @@ public final class DimPage extends Screen {
         super(Component.translatable(KEY + "title"));
         residents = open.residents();
         tried = open.tried();
+        odd = open.odd();
         stage = open.stage();
         // What it is all about comes first; after that, whoever lives here.
         tab = PageNet.seen && !residents.isEmpty() ? HOME : HOW;
@@ -172,7 +178,7 @@ public final class DimPage extends Screen {
         long_ = 2;
         shapesAt = -1;
         for (var w : List.copyOf(children())) if (w instanceof Count) removeWidget(w);
-        if (tab == HOW) for (String s : SENTENCES) line(Component.translatable(KEY + s), INK);
+        if (tab == HOW) for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink")) line(Component.translatable(KEY + s), INK);
         if (tab == SHAPE) {
             shapesAt = long_;
             long_ += SHAPES_HIGH;
@@ -194,10 +200,14 @@ public final class DimPage extends Screen {
         for (PageNet.Row r : residents) {
             Kind k = Kind.of(r.kind());
             Component kind = Component.translatable(kind(k)), who = r.name().isEmpty() ? kind : Component.literal(r.name());
-            Component tip = Component.translatable(KEY + "row", r.name().isEmpty() ? kind : Component.translatable(KEY + "named", r.name(), kind), Component.translatable(kind(k) + ".came"));
+            Component came = Component.translatable(kind(k) + ".came");
             List<ItemStack> lights = Arrivals.drawnBy(k);
-            // What drew an odd one is known from having tried it.
-            if (lights.isEmpty()) for (PageNet.Pair p : tried) if (p.came() == r.kind()) lights = List.of(Arrivals.light(Kind.of(p.a())), Arrivals.light(Kind.of(p.b())));
+            // An odd one says what draws it in this world.
+            for (PageNet.Odd o : odd) if (o.kind() == r.kind()) {
+                lights = List.of(Arrivals.light(Kind.of(o.a())), Arrivals.light(Kind.of(o.b())));
+                came = Component.translatable(KEY + "odd", light(o.a()), light(o.b()), Component.translatable(KEY + "odd." + Arrivals.Want.values()[o.want()].name().toLowerCase(Locale.ROOT)));
+            }
+            Component tip = Component.translatable(KEY + "row", r.name().isEmpty() ? kind : Component.translatable(KEY + "named", r.name(), kind), came);
             cards.add(new Card(portrait(k), who, INK, lights, tip, n % across * each, long_ + n / across * CARD, each - 4, CARD - 3));
             n++;
         }
@@ -354,7 +364,7 @@ public final class DimPage extends Screen {
     @Override
     public Component getNarrationMessage() {
         List<Component> all = new ArrayList<>(List.of(title));
-        for (String s : SENTENCES) all.add(Component.translatable(KEY + s));
+        for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink")) all.add(Component.translatable(KEY + s));
         for (String s : SHAPING) all.add(Component.translatable(KEY + s));
         return CommonComponents.joinForNarration(all.toArray(Component[]::new));
     }
@@ -449,12 +459,20 @@ public final class DimPage extends Screen {
             PageNet.page = o -> Minecraft.getInstance().gui.setScreen(new DimPage(o));
         }
 
-        /** Every sound of ours is turned down by the slider, or left out at nothing. */
+        /** Whether a sound comes from a window: one of ours, or a block's own in a cell (a light set down, a bucket poured, a fire that crackles). */
+        private static boolean ours(SoundInstance s) {
+            if (s.getIdentifier().getNamespace().equals(DimSounds.NAMESPACE)) return true;
+            var level = Minecraft.getInstance().level;
+            return level != null && s.getSource() == SoundSource.BLOCKS && !s.isRelative() && darktorch.garden.dim.Nook.front(level, net.minecraft.core.BlockPos.containing(s.getX(), s.getY(), s.getZ())) != null;
+        }
+
+        /** Every sound of a window is turned down by the slider, or left out at nothing. */
         @SubscribeEvent
         static void onSound(PlaySoundEvent event) {
             SoundInstance s = event.getSound();
-            if (s == null || sound >= 1 || !s.getIdentifier().getNamespace().equals(DimSounds.NAMESPACE)) return;
-            event.setSound(sound <= 0 ? null : new Quieter(s, sound));
+            float much = sound();
+            if (s == null || much >= 1 || !ours(s)) return;
+            event.setSound(much <= 0 ? null : new Quieter(s, much));
         }
     }
 

@@ -41,7 +41,7 @@ final class Deep {
         return r.kind == Kind.MOON_CALF && level.getServer().overworld().isBrightOutside();
     }
 
-    /** What the others look at when nobody is there to look at: the little sun, if it is home. */
+    /** What the others look at, player or none: the little sun, if it is home. */
     static @Nullable BlockPos sun(Nook n, Household h, Resident looks) {
         Resident sun = h.get(Kind.LITTLE_SUN);
         return sun == null || sun == looks || sun.nook != n || sun.body() == null ? null : sun.at;
@@ -67,6 +67,12 @@ final class Deep {
         } else if (r.kind == Kind.STUB && r.guestOf == null && !h.learned.isEmpty() && level.getRandom().nextInt(3) == 0) {
             // What it learned from a friend's, now and then.
             r.body.act(List.copyOf(h.learned).get(level.getRandom().nextInt(h.learned.size())), 0);
-        } else r.body.act(Dim.SIGNATURE, 0);
+        } else signature(level, r);
+    }
+
+    /** A kind's signature idle, with its sound if it has one: the Crown's crystals chime. */
+    static void signature(ServerLevel level, Resident r) {
+        r.body.act(Dim.SIGNATURE, 0);
+        if (r.kind == Kind.CROWN) level.playSound(null, r.at, DimSounds.CHIME.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.25f, 1.4f);
     }
 }

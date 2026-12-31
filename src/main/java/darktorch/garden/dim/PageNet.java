@@ -29,13 +29,18 @@ public final class PageNet {
         static final StreamCodec<RegistryFriendlyByteBuf, Pair> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Pair::a, ByteBufCodecs.VAR_INT, Pair::b, ByteBufCodecs.VAR_INT, Pair::came, Pair::new);
     }
 
+    /** One of the four odd ones the reader has met: its kind, and the two families and the want ({@link Arrivals.Want}) that draw it in this world. */
+    public record Odd(int kind, int a, int b, int want) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Odd> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Odd::kind, ByteBufCodecs.VAR_INT, Odd::a, ByteBufCodecs.VAR_INT, Odd::b, ByteBufCodecs.VAR_INT, Odd::want, Odd::new);
+    }
+
     /** {@link Open#stage()} while the reader has no Dim of their own. */
     public static final int NO_STAGE = 9;
 
-    /** Opens the page, with the reader's own residents in the order they arrived, their own Dim's stage, and the pairs they have tried. */
-    public record Open(List<Row> residents, int stage, List<Pair> tried) implements CustomPacketPayload {
+    /** Opens the page, with the reader's own residents in the order they arrived, their own Dim's stage, the pairs they have tried, and what drew the odd ones they have met. */
+    public record Open(List<Row> residents, int stage, List<Pair> tried, List<Odd> odd) implements CustomPacketPayload {
         static final Type<Open> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(Row.CODEC.apply(ByteBufCodecs.list(64)), Open::residents, ByteBufCodecs.VAR_INT, Open::stage, Pair.CODEC.apply(ByteBufCodecs.list(256)), Open::tried, Open::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(Row.CODEC.apply(ByteBufCodecs.list(64)), Open::residents, ByteBufCodecs.VAR_INT, Open::stage, Pair.CODEC.apply(ByteBufCodecs.list(256)), Open::tried, Odd.CODEC.apply(ByteBufCodecs.list(8)), Open::odd, Open::new);
 
         @Override
         public Type<Open> type() {
@@ -54,7 +59,7 @@ public final class PageNet {
         }
     }
 
-    /** Tells a client as it joins whether its player has seen the page, so that nothing flashes for them before (see DimPage.flash). */
+    /** Tells a client as it joins whether its player has seen the page, so that flashes and sounds are gentle for them before (see DimPage.flash). */
     public record Known(boolean seen) implements CustomPacketPayload {
         static final Type<Known> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page_known"));
         static final StreamCodec<RegistryFriendlyByteBuf, Known> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Known::seen, Known::new);
@@ -88,10 +93,10 @@ public final class PageNet {
 
     /** Opens the page for a player. */
     static void open(ServerPlayer p) {
-        if (p.connection.hasChannel(Open.TYPE)) PacketDistributor.sendToPlayer(p, write(Roost.of(p.level().getServer()).household(p.getUUID())));
+        if (p.connection.hasChannel(Open.TYPE)) PacketDistributor.sendToPlayer(p, write(p.level().getServer(), Roost.of(p.level().getServer()).household(p.getUUID())));
     }
 
-    static Open write(Household h) {
+    static Open write(net.minecraft.server.MinecraftServer server, Household h) {
         List<Row> rows = new ArrayList<>();
         for (Resident r : h.all()) rows.add(new Row(r.kind.ordinal(), r.name));
         List<Pair> tried = new ArrayList<>();
@@ -103,6 +108,8 @@ public final class PageNet {
                 // Written by another version; it can't be shown.
             }
         });
-        return new Open(rows, h.yours() == null ? NO_STAGE : h.yours().stage(), tried);
+        List<Odd> odd = new ArrayList<>();
+        for (Oddities.Odd o : Oddities.of(server)) if (h.has(o.kind())) odd.add(new Odd(o.kind().ordinal(), o.a().ordinal(), o.b().ordinal(), o.want().ordinal()));
+        return new Open(rows, h.yours() == null ? NO_STAGE : h.yours().stage(), tried, odd);
     }
 }
