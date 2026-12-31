@@ -25,7 +25,7 @@ public final class HearsayRules {
     public static final Band NEAR = Band.of(ALL.getAsJsonObject("near")), MIDDLE = Band.of(ALL.getAsJsonObject("middle")), FAR = Band.of(ALL.getAsJsonObject("far"));
     static final int FIRST = ticks("first_minutes", 1200), EVERY = ticks("every_minutes", 1200), KEEPS = (int) number("keeps");
     public static final int READS = ticks("reads_seconds", 20), ARRIVES = ticks("arrives_seconds", 20), CLEAR = ticks("clear_fall_seconds", 20), STANDS = ticks("stands_seconds", 20);
-    public static final double WITHIN = number("leaves_within"), WIDEST = number("widest_degrees");
+    public static final double WITHIN = number("leaves_within"), WIDEST = number("widest_degrees"), IN_SIGHT = number("in_sight"), SIGHT = number("in_sight_degrees");
     static final double HAPPENS = number("happens"), IN_CHAT = number("in_chat"), REPLACES = number("replaces");
     static final long AGE = (long) (number("least_age_hours") * 3600_000);
 

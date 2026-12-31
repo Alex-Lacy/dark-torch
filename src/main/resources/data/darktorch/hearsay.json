@@ -1,6 +1,6 @@
 {
- "first_minutes": 2,
- "every_minutes": 10,
+ "first_minutes": 1,
+ "every_minutes": 4,
  "happens": 0.6667,
  "in_chat": 0.2,
  "keeps": 7,
@@ -12,6 +12,8 @@
  "near": {"chance": 0.1667, "from": 8, "to": 12, "most_letters": 16, "degrees_a_pixel": 0.16, "strength": 0.8},
  "middle": {"chance": 0.6666, "from": 16, "to": 28, "most_letters": 40, "degrees_a_pixel": 0.24, "strength": 0.75},
  "far": {"chance": 0.1667, "from": 40, "to": 60, "most_letters": 40, "degrees_a_pixel": 0.12, "strength": 0.4},
+ "in_sight": 0.25,
+ "in_sight_degrees": 30,
  "widest_degrees": 34,
  "reads_seconds": 2.5,
  "arrives_seconds": 1.5,

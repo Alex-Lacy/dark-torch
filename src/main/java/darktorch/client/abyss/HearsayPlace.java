@@ -22,7 +22,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Finds where a line of Hearsay goes, and when ({@link HearsaySight} draws it): ahead, a little below and off to one side, with nothing in the way.
+ * Finds where a line of Hearsay goes, and when ({@link HearsaySight} draws it): anywhere round somebody, and seldom right in front (AL, 31 December:
+ * "it's more 'about' you, scattered"), with nothing in the way. It stays where it is in the world.
  * Beside whoever falls, if they've far enough still to fall; if not, it waits until they've stood a while.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -38,6 +39,8 @@ final class HearsayPlace {
     private static int looked, stood;
     /** Whether it's to wait until they've stood. */
     private static boolean held;
+    /** Whether it's one of the few before their eyes. */
+    private static boolean front;
 
     static {
         Hearsay.heard = h -> {
@@ -82,14 +85,17 @@ final class HearsayPlace {
 
     /** Tries one place. False if there's something in the way, or somebody on foot would have no time to read it. */
     private static boolean hangs(ClientLevel level, LocalPlayer p, Vec3 eye, Vec3 moves, int wide, RandomSource random) {
-        float yaw = p.getYRot() + (random.nextBoolean() ? 1 : -1) * (6 + random.nextFloat() * 14), pitch = Mth.clamp(p.getXRot() + 4 + random.nextFloat() * 12, -80, 80);
-        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        if (looked == 1) front = random.nextDouble() < HearsayRules.IN_SIGHT;
+        // Up or down it's never so far that nobody would think to look there.
+        Vec3 look = front ? Vec3.directionFromRotation(Mth.clamp(p.getXRot() + (random.nextFloat() * 2 - 1) * (float) HearsayRules.SIGHT, -80, 80), p.getYRot() + (random.nextFloat() * 2 - 1) * (float) HearsayRules.SIGHT)
+                : Vec3.directionFromRotation(-25 + random.nextFloat() * 45, random.nextFloat() * 360);
+        if (look.dot(p.getLookAngle()) > Math.cos(Math.toRadians(HearsayRules.SIGHT)) != front) return false;
         double far = Mth.lerp(random.nextDouble(), band.from(), band.to());
         Vec3 at = eye.add(look.scale(far));
         for (int t = HearsayRules.ARRIVES; t <= HearsayRules.ARRIVES + HearsayRules.READS; t += 5) {
             Vec3 to = at.subtract(eye.add(moves.scale(t)));
             double d = to.length();
-            if (d < HearsayRules.WITHIN + 1 || d > band.to() + 10 || to.dot(p.getLookAngle()) < d * 0.77) return false;
+            if (d < HearsayRules.WITHIN + 1 || d > band.to() + 10) return false;
         }
         // As it looks from here, in blocks a pixel. A letter is eight.
         double pixel = Math.toRadians(Math.min(band.pixel(), HearsayRules.WIDEST / Math.max(1, wide))) * far;
