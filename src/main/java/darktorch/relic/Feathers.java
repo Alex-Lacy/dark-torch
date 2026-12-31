@@ -65,6 +65,7 @@ public final class Feathers {
         p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, RISE, 4, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, RISE + 100, 0, false, false));
         var level = p.level();
+        RelicShow.on(p, RelicShow.Kind.ASH, RISE);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 80, 0.6, 1, 0.6, 0.05);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 1, p.getZ(), 30, 0.4, 0.8, 0.4, 0.02);
         level.playSound(null, p.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.2f, 0.6f);

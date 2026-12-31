@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class RelicNet {
     private RelicNet() {}
 
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String id) {
+    static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String id) {
         return new CustomPacketPayload.Type<>(DarkTorchMod.id(id));
     }
 
@@ -129,6 +129,7 @@ public final class RelicNet {
         Divider.payloads(net);
         SovereignSight.payloads(net);
         MoonFragment.payloads(net);
+        RelicShow.payloads(net);
         net.playToClient(Chests.TYPE, Chests.CODEC, (m, c) -> chests.accept(m.at));
         net.playToClient(Burst.TYPE, Burst.CODEC, (m, c) -> burst.accept(m));
     }

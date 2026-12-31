@@ -34,6 +34,7 @@ public final class AlicornItem extends RelicItem {
         if (harmful.isEmpty()) return InteractionResult.PASS;
         harmful.forEach(p::removeEffect);
         p.getCooldowns().addCooldown(stack, COOLDOWN);
+        RelicShow.on(p, RelicShow.Kind.HORN, 24);
         p.level().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 20, 0.3, 0.6, 0.3, 0.05);
         level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.4f);
         return InteractionResult.SUCCESS_SERVER;

@@ -43,6 +43,7 @@ public final class SecondHand {
 
     public static void remember(ServerPlayer p, Vec3 at, float harm) {
         ECHOES.add(new Echo(p.level().dimension(), at, harm, p.getUUID(), p.level().getGameTime() + LATER));
+        RelicShow.at((ServerLevel) p.level(), RelicShow.Kind.ECHO, at, p.getViewVector(1), LATER);
     }
 
     /** Every tick: the outline shows where it will fall, and then it falls. */
@@ -51,7 +52,6 @@ public final class SecondHand {
         long now = level.getGameTime();
         for (Echo e : List.copyOf(ECHOES)) {
             if (e.level != level.dimension()) continue;
-            if (now % 5 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT, e.at.x, e.at.y, e.at.z, 2, 0.2, 0.2, 0.2, 0);
             if (now < e.when) continue;
             ECHOES.remove(e);
             fall(level, e);

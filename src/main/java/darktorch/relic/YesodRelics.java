@@ -206,6 +206,7 @@ public final class YesodRelics {
             return null;
         }
         mob.setTarget(friend);
+        RelicShow.on(mob, RelicShow.Kind.COIN, BOUGHT);
         return friend;
     }
 

@@ -23,9 +23,9 @@ public final class ShieldOfFaith {
         if (now < p.getPersistentData().getLongOr(UNTIL, 0)) return;
         p.getPersistentData().putLong(UNTIL, now + SHUT);
         event.setCanceled(true);
+        RelicShow.at(p.level(), RelicShow.Kind.SHIELD, p.position().add(0, 1.1, 0), event.getProjectile().getDeltaMovement().scale(-1), 14);
         event.getProjectile().discard();
         p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.7f, 1.8f);
-        p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 12, 0.5, 0.6, 0.5, 0.02);
     }
 
     /** Whether the shield is open now. */

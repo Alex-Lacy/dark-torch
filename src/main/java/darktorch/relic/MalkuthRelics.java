@@ -111,6 +111,7 @@ public final class MalkuthRelics {
             e.needsSync = true;
             hit++;
         }
+        RelicShow.at(level, RelicShow.Kind.BLAST, eye.add(0, -0.3, 0), look, 50);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, eye.x + look.x * 2, eye.y + look.y * 2, eye.z + look.z * 2, 3, 0.8, 0.8, 0.8, 0);
         level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1f, 1.3f);
         // The recoil: straight backwards, about 25 blocks. Aim down and it is a jump.

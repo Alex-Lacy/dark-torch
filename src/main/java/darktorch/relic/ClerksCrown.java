@@ -71,10 +71,7 @@ public final class ClerksCrown extends RelicItem implements RelicItem.Power {
         level.playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1f, 0.7f);
         Component said = Component.translatable("item.darktorch.clerks_crown.said." + d.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer other : level.players()) if (other.distanceToSqr(p) <= WITHIN * WITHIN) other.sendOverlayMessage(said);
-        for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI * 2 / 48;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, p.getX() + Math.cos(a) * WITHIN, p.getY() + 0.2, p.getZ() + Math.sin(a) * WITHIN, 1, 0, 0, 0, 0);
-        }
+        RelicShow.on(p, RelicShow.Kind.DECREE, LASTS, d.ordinal());
         return true;
     }
 

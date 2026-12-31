@@ -7,7 +7,6 @@ import darktorch.relic.HidingPlace;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.EndermanRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -35,18 +34,10 @@ final class HidingPlaceLook {
 
     private static final ContextKey<HidingPlace.Stone> STONE = new ContextKey<>(DarkTorchMod.id("hiding_place"));
     private static final BlockModelRenderState BLOCK = new BlockModelRenderState();
-    /** Astra's pictures: the crack on the stone's face, and the inside of the stone round it (needs Astra review in game). */
-    private static final Identifier CRACK = DarkTorchMod.id("textures/entity/relic/hiding_place_crack.png"), CRACK_ON_DARK = DarkTorchMod.id("textures/entity/relic/hiding_place_crack_dark.png"), INSIDE = DarkTorchMod.id("textures/gui/relic/hiding_place_inside.png");
+    /** Astra's picture of the inside of the stone, round the crack. */
+    private static final Identifier INSIDE = DarkTorchMod.id("textures/gui/relic/hiding_place_inside.png");
     /** How big the inside picture is drawn, against the screen's longer side: small enough that the opening is about a fifth of the screen wide (the visuals thread). */
     private static final double SIZE = 0.4;
-
-    /** Near-black stones (shadowstone, blackstone, deepslate) get the crack with the lighter chipped edge, since the plain one can't be seen on them. */
-    private static boolean dark(BlockState of) {
-        var mc = Minecraft.getInstance();
-        if (mc.level == null) return false;
-        int c = of.getMapColor(mc.level, net.minecraft.core.BlockPos.ZERO).col;
-        return ((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114) / 1000 < 105;
-    }
 
     /** The darkest of the inside picture, filling the screen past its edges. */
     private static final int DARK = 0xFF0C0D0D;
@@ -61,7 +52,7 @@ final class HidingPlaceLook {
         });
     }
 
-    /** Two blocks of the stone, square to the way the crack faces, in place of the one hiding. No name over them. */
+    /** Two blocks of the stone, square to the way the crack faces, in place of the one hiding. No name over them, and no crack to be seen: it would give them away (AL, 31 Dec). */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void stones(RenderLivingEvent.Pre<?, ?, ?> event) {
         LivingEntityRenderState state = event.getRenderState();
@@ -77,15 +68,6 @@ final class HidingPlaceLook {
         BLOCK.submit(pose, event.getSubmitNodeCollector(), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         pose.translate(0, 1, 0);
         BLOCK.submit(pose, event.getSubmitNodeCollector(), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
-        // The one hairline crack, on the face that looks the way the crack does.
-        int light = state.lightCoords;
-        event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(dark(of) ? CRACK_ON_DARK : CRACK), (at, out) -> {
-            float z = 1.002f;
-            out.addVertex(at, 0, 0, z).setColor(-1).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
-            out.addVertex(at, 1, 0, z).setColor(-1).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
-            out.addVertex(at, 1, 1, z).setColor(-1).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
-            out.addVertex(at, 0, 1, z).setColor(-1).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 0, 1);
-        });
         pose.popPose();
     }
 
