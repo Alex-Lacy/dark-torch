@@ -1,0 +1,50 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/childs_favor",
+     "tints": [
+      {
+       "type": "minecraft:constant",
+       "value": 16777215
+      },
+      {
+       "type": "darktorch:crayon",
+       "part": 0
+      },
+      {
+       "type": "darktorch:crayon",
+       "part": 1
+      },
+      {
+       "type": "darktorch:crayon",
+       "part": 2
+      },
+      {
+       "type": "darktorch:crayon",
+       "part": 3
+      },
+      {
+       "type": "darktorch:crayon",
+       "part": 4
+      }
+     ]
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "darktorch:item/relic/childs_favor_held",
+   "model": {
+    "type": "darktorch:childs_drawing"
+   }
+  }
+ }
+}

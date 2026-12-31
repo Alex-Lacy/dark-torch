@@ -1,0 +1,11 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/relic/childs_favor/paper",
+  "layer1": "darktorch:item/relic/childs_favor/hair",
+  "layer2": "darktorch:item/relic/childs_favor/face",
+  "layer3": "darktorch:item/relic/childs_favor/top",
+  "layer4": "darktorch:item/relic/childs_favor/legs",
+  "layer5": "darktorch:item/relic/childs_favor/shoes"
+ }
+}
