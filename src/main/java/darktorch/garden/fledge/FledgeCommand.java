@@ -39,6 +39,7 @@ final class FledgeCommand {
                 .then(Commands.literal("release").executes(FledgeCommand::release))
                 .then(Commands.literal("play").executes(FledgeCommand::play))
                 .then(Commands.literal("approach").then(one("manoeuvre", Manoeuvre.values()).executes(FledgeCommand::approach)))
+                .then(Commands.literal("ride").executes(FledgeCommand::ride))
                 .then(Commands.literal("round").executes(FledgeCommand::round))
                 .then(Commands.literal("flock").then(Commands.argument("n", IntegerArgumentType.integer(0, 500)).executes(FledgeCommand::flock)))
                 .then(Commands.literal("hop").executes(FledgeCommand::hop))
@@ -251,6 +252,15 @@ final class FledgeCommand {
         FledgeBird body = nearest(p, Stage.FLIER);
         if (body == null || !Play.start(p, body, 0, m)) return fail(c, "nobody");
         say(c, "play");
+        return 1;
+    }
+
+    /** The nearest flier comes along on the back. */
+    private static int ride(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        FledgeBird body = nearest(p, Stage.FLIER);
+        if (body == null || !lofts(c).ride(p, body.bird)) return fail(c, "nobody");
+        say(c, "ride");
         return 1;
     }
 

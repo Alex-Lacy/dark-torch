@@ -153,8 +153,8 @@ final class BirdArt {
             show("wings3", look.pairs() > 2 && spread);
             for (String t : TAILS) show(t, t.equals(look.tailPart()));
             show("tail", !s.basket);
-            show("leg_left", !s.basket);
-            show("leg_right", !s.basket);
+            show("leg_left", spread);
+            show("leg_right", spread);
         }
 
         /** Quick nibbles with little stops between them: at the feathers of whoever it looks at, or else at its own, one side and then the other. */
@@ -185,7 +185,7 @@ final class BirdArt {
         /** How fast it goes over in a tumble (radians a tick). */
         private static final float ROLLS = 0.42f;
         private static final float LOOK_UP = -45 * Mth.DEG_TO_RAD;
-        private static final float SHAKES = 0.75f;
+        private static final float SHAKES = 0.75f, ON_LEGS = 3.2f;
         /** In the basket its body is this much of its length, or it would come out through the back. */
         private static final float SHORT = 0.65f;
         private final Parts parts;
@@ -236,6 +236,8 @@ final class BirdArt {
                 idle.at(s.clock, (1 - leans) * (1 - ducks));
                 leanOut.at(s.clock, leans);
                 if (s.duck > 0) duck.at(s.duck, 1);
+                // Standing on the rim it is down on its legs, which the pose was not made to show.
+                parts.named.apply("body").y += ON_LEGS * leans;
                 if (s.shakes > 0) {
                     // No, not on that; and it shuffles its feet.
                     parts.head.yRot += Mth.sin(s.clock * 1.1f) * SHAKES * s.shakes;

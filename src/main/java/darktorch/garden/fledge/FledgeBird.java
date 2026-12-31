@@ -743,7 +743,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** If it has an egg to lay it goes and does. */
     private boolean toLay() {
-        if (lays == null) return false;
+        if (lays == null || othersFirst()) return false;
         Runnable begins = lays;
         lays = null;
         legs.addAll(to(layAt));
@@ -752,6 +752,12 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         layBegins = begins;
         next();
         return true;
+    }
+
+    /** The chicks that saw it come home try that first, and those that are to grow up do. */
+    private boolean othersFirst() {
+        Player p = level().getPlayerByUUID(owner);
+        return p != null && Lofts.bodies(owner).stream().anyMatch(b -> b != this && (b.act() == Act.COPY_TOPPLE || b.young && p.distanceTo(b) <= Numbers.GROWS_BLOCKS));
     }
 
     private @Nullable Runnable layBegins;
@@ -863,7 +869,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         pastime(wait, List.of(new Leg(Act.GLARE, GLARE_TICKS, null, getYRot())));
     }
 
-    private static final int GLARE_TICKS = 54;
+    private static final int GLARE_TICKS = 36;
 
     /** Tries what it was shown, by itself: well by now, if not always. */
     void practises(int wait, Manoeuvre m, boolean falls) {
@@ -1129,7 +1135,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private void glint() {
         for (ServerPlayer p : ((ServerLevel) level()).players())
             if (p.distanceToSqr(this) < Numbers.HOME_BLOCKS * Numbers.HOME_BLOCKS && !Lofts.settings(p).gentle())
-                ((ServerLevel) level()).sendParticles(p, net.minecraft.core.particles.ParticleTypes.FIREWORK, false, false, getX(), getY() + 0.6, getZ(), 8, 0.05, 0.05, 0.05, 0.05);
+                ((ServerLevel) level()).sendParticles(p, net.minecraft.core.particles.ParticleTypes.FIREWORK, false, false, getX(), getY() + 0.8, getZ(), 1, 0, 0, 0, 0);
     }
 
     private static final int BEAT = 9;
@@ -1266,8 +1272,8 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     /** Nothing to do: it goes to its seat if it isn't on it, and otherwise sits. One that got home first sleeps there until its owner comes close, and then shows them a wing. */
     private void rest(ServerLevel level) {
         Loft.Seat place = place();
-        // One that's coming home is seen first, and what it brings.
-        if (young && level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.distanceTo(this) <= Numbers.GROWS_BLOCKS && Lofts.bodies(owner).stream().noneMatch(FledgeBird::arriving)) {
+        // One that's coming home is seen first, and what it brings. Then they grow up one by one.
+        if (young && level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.distanceTo(this) <= Numbers.GROWS_BLOCKS && Lofts.bodies(owner).stream().noneMatch(b -> b.arriving() || b != this && b.act().flies())) {
             grow(0);
             return;
         }

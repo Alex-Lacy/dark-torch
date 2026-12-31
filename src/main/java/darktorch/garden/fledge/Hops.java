@@ -22,7 +22,7 @@ final class Hops {
     static final double LONG = 0.9, UP = 1.05, DOWN = 3.05;
     /** The room a bird takes, and how far apart two of them stay (blocks). */
     private static final double WIDE = 0.24, TALL = 0.75;
-    static final double APART = 0.75;
+    static final double APART = 0.95;
     /** Looked at along a straight stretch this often; and it goes no further out of its way than this. */
     private static final double LOOKS = 0.25;
     private static final int FAR = 40, MOST = 4000;

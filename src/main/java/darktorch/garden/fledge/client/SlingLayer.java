@@ -33,8 +33,8 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     // On the body part, in blocks: how far up the model's own ground is from the harness; how much further out it goes over something else;
     // and where the flier's feet are, on the wearer's left and under the rim. It is drawn smaller, as the egg is, to fit beside it.
     private static final float HARNESS = -13 / 16f, FURTHER = 3 / 16f, FEET_LEFT = 5 / 16f, FEET_DOWN = 8 / 16f, FEET_BACK = 8.5f / 16, SMALLER = 0.75f;
-    /** Leaning out takes it this much further to the side, up, and over (degrees), so that its open wings are clear of the egg. */
-    private static final float LEANS = 5 / 16f, LEANS_UP = 7 / 16f, LEANS_OVER = 24;
+    /** Leaning out takes it onto the rim: this much further to the side, up, and over (degrees), so that its open wings are clear of the egg. */
+    private static final float LEANS = 4 / 16f, LEANS_UP = 2.5f / 16, LEANS_OVER = 18;
     /** Getting in, it begins this much higher. */
     private static final float SETTLES = 5 / 16f;
     private static final float GROUND = 1.5f;

@@ -159,5 +159,6 @@
   "garden_fledge.darktorch.page.egg": "keeps the mark you turn up, and the one its parent kept the same way.",
   "garden_fledge.darktorch.page.catch.bold": "Catching",
   "garden_fledge.darktorch.page.catch": "is only a game. Skipping it costs nothing.",
-  "garden_fledge.darktorch.page.seen": "Marks you have seen: %s."
+  "garden_fledge.darktorch.page.seen": "Marks you have seen: %s.",
+  "commands.darktorch.garden_fledge.ride": "It is coming along"
 }

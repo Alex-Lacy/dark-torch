@@ -1,5 +1,7 @@
 package darktorch.garden.fledge;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
@@ -22,8 +24,12 @@ final class Sounds {
     /** Nobody hears any of them from further than this (blocks). */
     private static final double HEARD = 20;
 
+    /** Every one there is, by the name it has in that file. */
+    static final List<String> NAMES = new ArrayList<>();
+
     /** One sound. The client looks its name up; nothing on the server has to know it. */
     private static Holder<SoundEvent> own(String name) {
+        NAMES.add(name);
         return Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(NAMESPACE, name)));
     }
 

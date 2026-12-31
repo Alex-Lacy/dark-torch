@@ -167,8 +167,8 @@ final class Life {
 
     private static final int PREENS = 60;
     /** Two that see to each other sit this far apart, and turned this far in from side by side (degrees). */
-    private static final double BESIDE = 0.68;
-    private static final float TURNED_IN = 50;
+    private static final double BESIDE = 1.02;
+    private static final float TURNED_IN = 62;
     /** A chick goes no further from home than this by itself (blocks). */
     private static final double ROAMS = 5;
 
