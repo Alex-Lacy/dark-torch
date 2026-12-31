@@ -322,6 +322,8 @@ final class LivesTests {
         check(helper, c.wears(Part.LEAF_HAT) && l.notches() == 4, "then the leaves, for nothing");
         use(level, p, at.above(), Direction.NORTH, 0.4);
         check(helper, c.worn(Part.Place.HANDS) == null && c.wears(Part.LEAF_HAT), "and her hands by the side of it");
+        use(level, p, at.above(), Direction.NORTH, 0.1);
+        check(helper, c.worn(Part.Place.HEAD) == null, "and with nobody to ride on her, low down does for her head");
         ends(helper, l, p);
     }
 
