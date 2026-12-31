@@ -35,7 +35,7 @@ final class FlockLife {
     /** The same for one that hops up at whoever it is. */
     private static final int BARGES = 6;
     /** Ticks after somebody has come back that the goats set off, and by when they've given up if there's nowhere to stand yet. */
-    private static final int SETS_OFF = 10, GIVES_UP = 100;
+    private static final int SETS_OFF = 10, GIVES_UP = 400;
 
     /** One owner's goats at one post. */
     private record Flock(UUID owner, GlobalPos post) {
@@ -46,8 +46,12 @@ final class FlockLife {
 
     private record Stood(Vec3 at, int since) {}
 
-    /** When somebody came back, and the goats that have set off to them. */
-    private record Back(int when, Set<UUID> came) {}
+    /** When somebody came back, the goats that have got to them since, and where those that are on their way are going. */
+    private record Back(int when, Set<UUID> came, Map<UUID, BlockPos> comes) {
+        Back(int when) {
+            this(when, new HashSet<>(), new HashMap<>());
+        }
+    }
 
     private static final Map<Flock, Integer> DUE = new HashMap<>(), TIMES = new HashMap<>();
     private static final Map<UUID, Stood> STOOD = new HashMap<>();
@@ -67,7 +71,7 @@ final class FlockLife {
     }
 
     static void respawned(ServerPlayer p) {
-        BACK.put(p.getUUID(), new Back(p.level().getServer().getTickCount(), new HashSet<>()));
+        BACK.put(p.getUUID(), new Back(p.level().getServer().getTickCount()));
     }
 
     // ---- When ----
@@ -84,7 +88,7 @@ final class FlockLife {
             if (since < SETS_OFF) return false;
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             // One that was in the middle of a hop sets off a little later.
-            if (p != null && p.onGround()) piles(p, e.getValue().came);
+            if (p != null && p.onGround()) piles(p, e.getValue());
             return p == null || since > GIVES_UP;
         });
         Map<Flock, List<Kid>> all = flocks(Fold.of(server));
@@ -125,7 +129,7 @@ final class FlockLife {
 
     /** For the camera: at once, with this player's own goats. */
     static boolean now(ServerPlayer p, Kind kind) {
-        if (kind == Kind.PILE) return piles(p, new HashSet<>());
+        if (kind == Kind.PILE) return piles(p, new Back(0));
         Fold fold = Fold.of(p.level().getServer());
         List<Kid> all = new ArrayList<>();
         for (GoatRecord g : fold.of(p.getUUID())) if (GoatHabits.home(fold, g) instanceof Kid kid && kid.level() == p.level()) all.add(kid);
@@ -263,8 +267,17 @@ final class FlockLife {
         return null;
     }
 
+    private static boolean piling(Kid kid) {
+        return kid.heldBy() instanceof GoatHabits.Routine r && r.name.equals("pile");
+    }
+
+    /** Its owner has put a hand on one that was coming. That's what it came for. */
+    static void met(Kid kid) {
+        for (Back b : BACK.values()) b.came.add(kid.of());
+    }
+
     /** Every goat of theirs at a post near here comes up to them, each by itself so that one can be used without the others minding. */
-    private static boolean piles(ServerPlayer p, Set<UUID> came) {
+    private static boolean piles(ServerPlayer p, Back back) {
         if (!p.isAlive() || p.isSpectator()) return false;
         ServerLevel level = p.level();
         Fold fold = Fold.of(level.getServer());
@@ -272,24 +285,33 @@ final class FlockLife {
         List<BlockPos> round = new ArrayList<>();
         for (BlockPos q : BlockPos.betweenClosed(on.offset(-2, -1, -2), on.offset(2, 1, 2)))
             if ((q.getX() != on.getX() || q.getZ() != on.getZ()) && Perches.stands(level, q)) round.add(q.immutable());
-        for (GoatRecord g : fold.of(p.getUUID())) if (GoatHabits.home(fold, g) instanceof Kid kid) round.remove(kid.standing());
+        for (GoatRecord g : fold.of(p.getUUID())) if (GoatHabits.home(fold, g) instanceof Kid kid) {
+            round.remove(kid.standing());
+            if (piling(kid)) round.remove(back.comes.get(g.id));
+        }
         round.sort(Comparator.comparingDouble(q -> q.distSqr(on)));
         boolean any = false;
         for (GoatRecord g : fold.of(p.getUUID())) {
-            if (came.contains(g.id) || !(GoatHabits.home(fold, g) instanceof Kid kid) || kid.level() != level || !g.post.pos().closerThan(p.blockPosition(), Idle.FOLD)) continue;
+            if (back.came.contains(g.id) || !(GoatHabits.home(fold, g) instanceof Kid kid) || kid.level() != level || !g.post.pos().closerThan(p.blockPosition(), Idle.FOLD)) continue;
+            if (piling(kid)) {
+                any = true;
+                continue;
+            }
             if (kid.heldBy() instanceof GoatHabits.Routine r) r.ends();
             if (!GoatHabits.free(kid)) continue;
             BlockPos to = round.stream().filter(q -> Perches.path(kid, q) != null).findFirst().orElse(null);
             if (to == null) continue;
             round.remove(to);
             GoatHabits.Routine.takes("pile", List.of(kid), GAME).goes(kid, to).then(() -> {
+                // Only now. One that couldn't get there sets off again.
+                back.came.add(g.id);
                 kid.face(p);
                 kid.play(Kid.Act.GREET);
             }).then(() -> {
                 kid.face(p);
                 kid.play(Kid.Act.GREET);
             });
-            came.add(g.id);
+            back.comes.put(g.id, to);
             any = true;
         }
         return any;
