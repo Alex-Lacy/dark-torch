@@ -336,12 +336,12 @@ final class Habits {
                 if (to == null) yield false;
                 GoatHabits.Routine r = takes(kid, mark);
                 r.goes(kid, to).then(() -> {
-                    kid.play(Kid.Act.MUNCH);
-                    for (int t = 6; t <= 60; t += 9) r.in(t, () -> {
+                    kid.play(Kid.Act.PAW);
+                    for (int t = 6; t <= 34; t += 7) r.in(t, () -> {
                         Vec3 at = kid.position().add(GoatHabits.ahead(kid).scale(0.45));
                         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(to)), at.x, at.y + 0.05, at.z, 3, 0.1, 0.02, 0.1, 0.02);
                     });
-                }).rests(64);
+                });
                 yield true;
             }
             case STRUCK -> {

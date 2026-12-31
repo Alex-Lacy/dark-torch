@@ -260,7 +260,8 @@ final class GoatHabitsTests {
                     case DROWNED -> Kid.Act.SHAKE_DRY;
                     case MAULED -> Kid.Act.PLAY_DEAD;
                     case SCULKED, BINAH -> Kid.Act.WATCH;
-                    case HUNGRY, MALKUTH -> Kid.Act.MUNCH;
+                    case HUNGRY -> Kid.Act.MUNCH;
+                    case MALKUTH -> Kid.Act.PAW;
                     case THROWN -> Kid.Act.BUTT;
                     case SHOT, PRICKED, WEBBED, DAAT, GEVURAH, NETZACH -> Kid.Act.PROUD;
                     case YESOD -> s.level.isBrightOutside() ? Kid.Act.NAP : Kid.Act.PROUD;

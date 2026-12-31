@@ -1,9 +1,10 @@
 package darktorch.garden.goat;
 
 import java.util.function.Predicate;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/** The card a brush opens: which four marks a goat wears, and which of them leads (goat concept, section 5). Nothing's lost by changing. */
+/** The card a brush opens: which four marks a goat wears, which of them leads, and which trick it ends a route with (goat concept, section 5). Nothing's lost by changing. */
 final class Card {
     private Card() {}
 
@@ -24,7 +25,10 @@ final class Card {
 
     private static void shows(ServerPlayer p, Kid kid) {
         GoatRecord g = kid.goat();
-        GoatNet.send(p, new GoatNet.OpenCard(kid.getId(), g.name, g.carried.stream().map(Mark::ordinal).toList(), g.packed(), g.lead, laden(g)));
+        MinecraftServer server = p.level().getServer();
+        Flourish trick = Tricks.of(server).chosen(g.id);
+        GoatNet.send(p, new GoatNet.OpenCard(kid.getId(), g.name, g.carried.stream().map(Mark::ordinal).toList(), g.packed(), g.lead, laden(g),
+                Tricks.bits(Fold.of(server).tricks(g)), trick == null ? -1 : trick.ordinal()));
     }
 
     private static int laden(GoatRecord g) {
@@ -73,6 +77,17 @@ final class Card {
         if (!may(p, kid) || place < 0 || place >= Mark.Place.values().length || !kid.goat().worn.containsKey(Mark.Place.values()[place])) return false;
         kid.goat().lead = place;
         return changed(p, kid);
+    }
+
+    /** One of the tricks its owner's goats have been taught is what it ends a route with, or any of them (-1). It shows them which that is, if it has nothing else to do. */
+    static boolean ends(ServerPlayer p, Kid kid, int trick) {
+        if (!may(p, kid) || trick < -1 || trick >= Flourish.values().length) return false;
+        MinecraftServer server = p.level().getServer();
+        Flourish f = trick < 0 ? null : Flourish.values()[trick];
+        if (f != null && !Fold.of(server).tricks(kid.goat()).contains(f)) return false;
+        Tricks.of(server).chooses(kid.of(), f);
+        if (f != null && !kid.busy() && kid.onGround() && kid.heldBy() == null) kid.flourishes(f);
+        return true;
     }
 
     private static boolean changed(ServerPlayer p, Kid kid) {

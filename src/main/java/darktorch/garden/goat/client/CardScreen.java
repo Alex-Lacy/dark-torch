@@ -1,9 +1,11 @@
 package darktorch.garden.goat.client;
 
+import darktorch.garden.goat.Flourish;
 import darktorch.garden.goat.GoatNet;
 import darktorch.garden.goat.Mark;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -13,13 +15,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-/** A goat's card: a row of pictures for its horns, fleece, legs and eyes. A click wears one, and the picture beside a row, with its star, makes that place lead. The goat changes in the world behind it. */
+/** A goat's card: a row of pictures for its horns, fleece, legs and eyes. A click wears one, and the picture beside a row, with its star, makes that place lead. Under it is a strip with the tricks it knows, once it knows any: the one that's chosen ends its routes. The goat changes in the world behind it. */
 final class CardScreen extends Screen {
     private static final int WIDE = 176, HIGH = 166, SHEET = 256;
     /** Where the sheet has its rows: the picture of the place, which is also the star's, and the strip the marks lie on. */
     private static final int TOP = 22, ROW = 34, TALL = 28, FIRST = 36, STEP = 18;
     /** Pictures to a line, and how far down the second line is. */
     private static final int LINE = 8, DOWN = 14;
+    /** The strip: how far under the card it is, how high, and where its pictures begin. */
+    private static final int BELOW = 2, STRIP = 26, IN = 7;
+    private static final int CHOSEN = 0xFFB03A2E;
     private final MarkIcons icons = new MarkIcons();
     private GoatNet.OpenCard card;
 
@@ -52,7 +57,14 @@ final class CardScreen extends Screen {
     }
 
     private int top() {
-        return (height - HIGH) / 2;
+        return Math.max(2, (height - HIGH - (tricks().isEmpty() ? 0 : BELOW + STRIP)) / 2);
+    }
+
+    /** What's in the strip: the fold's own first, and then floor by floor on the way down. */
+    private List<Flourish> tricks() {
+        List<Flourish> out = new ArrayList<>();
+        for (Flourish f : Flourish.values()) if ((card.tricks() >> f.ordinal() & 1) != 0) out.add(f);
+        return out;
     }
 
     /** What there is to wear at a place: marks by their numbers, and last the seven of a goat that has carried every floor. */
@@ -100,7 +112,21 @@ final class CardScreen extends Screen {
             }
             // Over the rest, for they're close together.
             int on = row.indexOf(worn(place));
-            if (on >= 0) g.outline(across(on, row.size()) - 1, ry + down(on, row.size()) - 1, MarkIcons.SIZE + 2, MarkIcons.SIZE + 2, 0xFFB03A2E);
+            if (on >= 0) g.outline(across(on, row.size()) - 1, ry + down(on, row.size()) - 1, MarkIcons.SIZE + 2, MarkIcons.SIZE + 2, CHOSEN);
+        }
+        List<Flourish> tricks = tricks();
+        if (tricks.isEmpty()) return;
+        int sy = y + HIGH + BELOW;
+        // The top and the bottom of the same card, without what's between.
+        if (icons.has(back)) {
+            g.blit(RenderPipelines.GUI_TEXTURED, back, x, sy, 0, 0, WIDE, STRIP / 2, SHEET, SHEET);
+            g.blit(RenderPipelines.GUI_TEXTURED, back, x, sy + STRIP / 2, 0, HIGH - STRIP / 2, WIDE, STRIP / 2, SHEET, SHEET);
+        } else g.fill(x, sy, x + WIDE, sy + STRIP, 0xFFD9C49A);
+        for (int k = 0; k < tricks.size(); k++) {
+            int ix = x + IN + k * STEP;
+            Flourish f = tricks.get(k);
+            icons.picture(g, "trick_" + f.name().toLowerCase(Locale.ROOT), ix, sy + 5);
+            if (f.ordinal() == card.trick()) g.outline(ix - 1, sy + 4, MarkIcons.SIZE + 2, MarkIcons.SIZE + 2, CHOSEN);
         }
     }
 
@@ -122,6 +148,14 @@ final class CardScreen extends Screen {
                 ClientPacketDistributor.sendToServer(new GoatNet.Wear(card.kid(), r, row.get(k) == worn(place) ? -1 : row.get(k)));
                 return true;
             }
+        }
+        int sy = top() + HIGH + BELOW;
+        List<Flourish> tricks = tricks();
+        for (int k = 0; k < tricks.size(); k++) {
+            int ix = x + IN + k * STEP, f = tricks.get(k).ordinal();
+            if (e.x() < ix || e.x() >= ix + MarkIcons.SIZE || e.y() < sy + 5 || e.y() >= sy + 5 + MarkIcons.SIZE) continue;
+            ClientPacketDistributor.sendToServer(new GoatNet.Trick(card.kid(), f == card.trick() ? -1 : f));
+            return true;
         }
         return super.mouseClicked(e, twice);
     }

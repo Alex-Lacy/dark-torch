@@ -22,11 +22,13 @@ public final class GoatNet {
     /**
      * Opens a goat's card, or brings an open one up to date: everything it carries and what it wears, by number, as {@link GoatRecord#packed} has it.
      * The laden bits are 1 if it has carried every floor, and then 2 and 4 if it wears that on its horns and in its eyes.
+     * The tricks are those its owner's goats know, a bit to each, and then the one it ends a route with, or -1.
      */
-    public record OpenCard(int kid, String name, List<Integer> carried, int worn, int lead, int laden) implements CustomPacketPayload {
+    public record OpenCard(int kid, String name, List<Integer> carried, int worn, int lead, int laden, int tricks, int trick) implements CustomPacketPayload {
         public static final Type<OpenCard> TYPE = GoatNet.type("open_card");
         static final StreamCodec<RegistryFriendlyByteBuf, OpenCard> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenCard::kid, ByteBufCodecs.STRING_UTF8, OpenCard::name,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, ByteBufCodecs.VAR_INT, OpenCard::laden, OpenCard::new);
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, ByteBufCodecs.VAR_INT, OpenCard::laden,
+                ByteBufCodecs.VAR_INT, OpenCard::tricks, ByteBufCodecs.VAR_INT, OpenCard::trick, OpenCard::new);
 
         @Override
         public Type<OpenCard> type() {
@@ -91,6 +93,17 @@ public final class GoatNet {
         }
     }
 
+    /** Asks for the trick a goat ends its routes with, or for any it knows (-1). */
+    public record Trick(int kid, int trick) implements CustomPacketPayload {
+        public static final Type<Trick> TYPE = GoatNet.type("trick");
+        static final StreamCodec<RegistryFriendlyByteBuf, Trick> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Trick::kid, ByteBufCodecs.VAR_INT, Trick::trick, Trick::new);
+
+        @Override
+        public Type<Trick> type() {
+            return TYPE;
+        }
+    }
+
     /** The three colours of a player's skin: hair, top and legs. */
     public record Skin(int hair, int top, int legs) implements CustomPacketPayload {
         public static final Type<Skin> TYPE = GoatNet.type("skin");
@@ -121,6 +134,9 @@ public final class GoatNet {
         });
         net.playToServer(Lead.TYPE, Lead.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.leads(p, kid, m.place));
+        });
+        net.playToServer(Trick.TYPE, Trick.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.ends(p, kid, m.trick));
         });
         net.playToServer(Skin.TYPE, Skin.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Colours.asked(p, m.hair, m.top, m.legs);

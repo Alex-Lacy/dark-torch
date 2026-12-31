@@ -86,6 +86,7 @@ final class GoatGamesTests {
             add(e, "each_floor_has_an_old_goat", 400, GoatGamesTests::elder);
             add(e, "tricks_land_where_hops_do", 900, GoatGamesTests::tricks);
             add(e, "the_card_wears_the_laden_look", 20, GoatGamesTests::seven);
+            add(e, "a_trick_is_chosen_on_the_card", 60, GoatGamesTests::chooses);
             add(e, "a_laden_goat_has_carried_every_floor", 20, GoatGamesTests::laden);
             add(e, "a_goat_leaves_a_stranger_for_its_owner", 500, GoatGamesTests::bounds);
             add(e, "a_game_of_follow", 1800, GoatGamesTests::follow);
@@ -955,6 +956,35 @@ final class GoatGamesTests {
         s.check(!Card.wears(other, kid, horns, GoatNet.LADEN), "nobody else can");
         s.check(g.carried.size() == 11 && Mark.values().length == 26, "nothing's counted for it");
         s.done();
+    }
+
+    private static void chooses(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        kid.putAt(s.p.position());
+        ServerPlayer other = s.player();
+        int pose = Flourish.POSE.ordinal();
+        Tricks all = Tricks.of(s.server);
+        s.check(!Card.ends(s.p, kid, pose) && all.chosen(g.id) == null, "it hasn't been taught that");
+        s.fold().learns(s.p.getUUID(), Flourish.POSE);
+        s.fold().learns(s.p.getUUID(), Flourish.BACKFLIP);
+        s.check(Tricks.bits(s.fold().tricks(g)) == (1 << pose | 1 << Flourish.BACKFLIP.ordinal()), "the card's told of the two it knows");
+        s.check(!Card.ends(other, kid, pose) && !Card.ends(s.p, kid, 99) && !Card.ends(s.p, kid, -2) && all.chosen(g.id) == null, "nobody else chooses, nor what there isn't");
+        helper.runAfterDelay(20, () -> {
+            kid.putAt(s.p.position());
+            kid.hold(s);
+            helper.runAfterDelay(5, () -> {
+                kid.release(s);
+                s.check(!kid.busy() && Card.ends(s.p, kid, pose) && all.chosen(g.id) == Flourish.POSE && kid.trick() == Flourish.POSE, "its owner does, and it shows them at once");
+                for (int k = 0; k < 30; k++) {
+                    Tricks.ends(kid);
+                    s.check(kid.next() == Flourish.POSE, "it ends with that one every time, not " + kid.next());
+                }
+                s.check(Card.ends(s.p, kid, -1) && all.chosen(g.id) == null, "or any will do again");
+                s.done();
+            });
+        });
     }
 
     private static void laden(GameTestHelper helper) {

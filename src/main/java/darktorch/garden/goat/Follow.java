@@ -202,7 +202,7 @@ final class Follow {
                     if (kid.standing().equals(to)) return true;
                     List<BlockPos> way = hops++ > FARTHEST ? null : Perches.path(kid, to);
                     // The last of what it shows is with a flourish.
-                    if (phase == Phase.LEADS && next.size() <= 1 && way != null && way.size() == 1) kid.flourishes();
+                    if (phase == Phase.LEADS && way != null && way.size() == 1 && last(1, route.size())) Tricks.ends(kid);
                     // Something hangs in the way of that hop: another that brings it nearer, and it looks again from there.
                     if (way == null || way.isEmpty() || !hops(way.getFirst(), style) && !kid.hopToBest(q -> q.distSqr(to), 4)) cannot.run();
                     else next.addFirst(this);
@@ -348,8 +348,17 @@ final class Follow {
 
         /** The wheel's: from the last perch on round to the first, if that's a hop like the others. */
         private boolean closes() {
-            closes = route.size() >= Styles.ROUND && kid.standing().equals(route.getLast()) && Perches.jumps(level, route.getLast(), route.getFirst(), reach) && kid.hop(route.getFirst(), 0);
+            closes = route.size() >= Styles.ROUND && kid.standing().equals(route.getLast()) && Perches.jumps(level, route.getLast(), route.getFirst(), reach);
+            if (!closes) return true;
+            Tricks.ends(kid);
+            closes = kid.hop(route.getFirst(), 0);
             return true;
+        }
+
+        /** Whether the hop it's about to make ends the route, with so much still to come after it. The wheel goes on round once its ring is long enough. */
+        private boolean last(int more, int size) {
+            if (old || lead() != Mark.WHEEL) return next.size() <= more;
+            return next.size() <= more + 1 && size < Styles.ROUND;
         }
 
         /** Chokmah's: looks across at one more perch, where a light stays until it has been found. */
@@ -476,7 +485,7 @@ final class Follow {
             int tries = 8;
             for (BlockPos to : could) {
                 if (tries-- == 0) break;
-                if (next.isEmpty() && lead != Mark.FROZEN) kid.flourishes();
+                if (lead != Mark.FROZEN && last(0, route.size() + 1)) Tricks.ends(kid);
                 BlockPos on = lead == Mark.FROZEN ? Styles.slide(level, from, to) : null;
                 if (on == null || !kid.hop(on, 0, Hop.PLAIN)) {
                     on = null;

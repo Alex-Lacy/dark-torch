@@ -44,6 +44,7 @@ final class GoatPlayTests {
             add(e, "netzach_adds_two_and_tries_again", 2400, GoatPlayTests::netzach);
             add(e, "a_pretended_perch_is_a_miss", 2400, GoatPlayTests::wrong);
             add(e, "chokmah_only_looks_at_later_ones", 2400, GoatPlayTests::looks);
+            add(e, "a_route_ends_with_the_chosen_trick", 900, GoatPlayTests::ends);
             add(e, "the_wheel_closes_its_ring", 900, GoatPlayTests::ring);
             add(e, "sculked_hops_while_you_are_still", 900, GoatPlayTests::hears);
             add(e, "routes_have_their_shapes", 40, GoatPlayTests::shapes);
@@ -519,6 +520,38 @@ final class GoatPlayTests {
             s.check(way.dot(GoatHabits.ahead(game.kid)) > 0.99, "it should face it");
             s.check(Styles.sees(s.level, game.route.getFirst(), game.looks), "which can be seen from the first");
         }, (s, game) -> s.done());
+    }
+
+    /** Of the nine it knows it does the chosen one, on the last hop and no other. */
+    private static void ends(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        for (Flourish f : Flourish.values()) s.fold().learns(s.p.getUUID(), f);
+        GoatRecord g = s.goat(s.p);
+        g.route.addAll(List.of(s.post.offset(2, 0, 0), s.post.offset(4, 0, 0), s.post.offset(4, 0, 2), s.post.offset(6, 0, 2)));
+        g.best = 4;
+        Tricks.of(s.server).chooses(g.id, Flourish.FLOAT);
+        Kid kid = s.kid(g);
+        s.stands(s.p, s.post.offset(1, -1, 1));
+        List<Flourish> did = new ArrayList<>();
+        List<BlockPos> to = new ArrayList<>();
+        Follow.Game[] game = new Follow.Game[1];
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || helper.getTick() < 20) return;
+            if (game[0] == null) {
+                if (kid.busy() || !kid.onGround()) return;
+                game[0] = Follow.starts(s.p, kid, false);
+                return;
+            }
+            s.check(!game[0].over, "the game shouldn't end");
+            if (kid.trick() != null && (to.isEmpty() || !to.getLast().equals(kid.standing()))) {
+                did.add(kid.trick());
+                to.add(kid.standing());
+            }
+            if (game[0].phase != Follow.Phase.FOLLOWS) return;
+            s.check(did.equals(List.of(Flourish.FLOAT)) && to.equals(List.of(s.post.offset(6, 0, 2))), "it should float on to the last, and it did " + did + " on to " + to);
+            s.done();
+        });
     }
 
     /** Round one way, and back to where it began, and that's one perch. */
