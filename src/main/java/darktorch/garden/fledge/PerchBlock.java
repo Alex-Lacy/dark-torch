@@ -51,7 +51,14 @@ public final class PerchBlock extends LoftBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty() || player.isSecondaryUseActive() || !owns(level, pos, player)) return InteractionResult.PASS;
+        if (player.getMainHandItem().isEmpty() && player.isSecondaryUseActive() && owns(level, pos, player)) {
+            // Crouching, they call down the one that has been overhead the longest.
+            if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+            Lofts lofts = Lofts.of(p.level().getServer());
+            Bird up = Lofts.longestUp(lofts.loft(p.getUUID()));
+            return up != null && lofts.callDown(p, up.id) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        }
+        if (!player.getMainHandItem().isEmpty() || !owns(level, pos, player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) {
             level.setBlock(pos, state.setValue(ARM, state.getValue(ARM).getClockWise()), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5f, 0.6f);

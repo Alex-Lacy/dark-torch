@@ -475,6 +475,9 @@ final class FledgeLoopTests {
         s.loft().home = null;
         s.place(Fledge.NEST_BOX.get(), box);
         s.check(s.loft().home != null && s.loft().home.pos().equals(box), "the first box is home");
+        s.check(!s.loft().strayCalled, "no stray comes before they've been asked about sounds and flashes");
+        s.lofts().set(s.owner, new Settings(false, true, true));
+        s.check(s.loft().strayCalled && !s.loft().settings.quiet(), "and now one does");
     }
 
     private static void settled(Scene s, BlockPos box) {

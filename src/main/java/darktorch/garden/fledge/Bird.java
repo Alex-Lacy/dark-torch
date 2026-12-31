@@ -39,6 +39,8 @@ public final class Bird {
     boolean changedUnseen;
     /** How often it has tried to get up on a fist, as a chick. */
     int hops;
+    /** The game time it was sent up, while it's {@link Where#WHEEL}. */
+    long upSince;
     /** It has an egg to lay, and no nest is free for it. */
     boolean owes;
 
@@ -133,8 +135,9 @@ public final class Bird {
             Codec.BOOL.optionalFieldOf("changed_unseen", false).forGetter(b -> b.changedUnseen),
             Codec.BOOL.optionalFieldOf("owes", false).forGetter(b -> b.owes),
             Codec.INT.optionalFieldOf("hops", 0).forGetter(b -> b.hops),
+            Codec.LONG.optionalFieldOf("up_since", 0L).forGetter(b -> b.upSince),
             Egg.CODEC.forGetter(Bird::egg))
-            .apply(i, (id, stage, where, marks, learned, stray, parent, kept, order, left, from, unseen, owes, hops, egg) -> {
+            .apply(i, (id, stage, where, marks, learned, stray, parent, kept, order, left, from, unseen, owes, hops, up, egg) -> {
                 Bird b = new Bird(id, stage, where, order);
                 b.marks = marks;
                 b.learned.addAll(learned);
@@ -146,6 +149,7 @@ public final class Bird {
                 b.changedUnseen = unseen;
                 b.owes = owes;
                 b.hops = hops;
+                b.upSince = up;
                 b.nest = egg.nest.orElse(null);
                 b.also = face(egg.also);
                 b.from = egg.from.orElse(null);

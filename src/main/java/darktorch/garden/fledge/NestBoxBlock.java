@@ -63,11 +63,13 @@ public final class NestBoxBlock extends LoftBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty() || !owns(level, pos, player)) return InteractionResult.PASS;
+        boolean mine = owns(level, pos, player), low = player.isSecondaryUseActive();
+        if (!player.getMainHandItem().isEmpty() || !mine && !low) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         Lofts lofts = Lofts.of(p.level().getServer());
-        if (!player.isSecondaryUseActive()) lofts.useBox(p, pos);
-        else if (atEgg(state, pos, player, hit)) lofts.turn(p, pos);
+        if (!low) lofts.useBox(p, pos);
+        // Anywhere but at an egg, it's the page, and anybody may read it.
+        else if (!mine || !atEgg(state, pos, player, hit) || !lofts.turn(p, pos)) FledgePage.open(p, level.getBlockEntity(pos) instanceof Owned o ? o.owner() : null);
         return InteractionResult.SUCCESS;
     }
 

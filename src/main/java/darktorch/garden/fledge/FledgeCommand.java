@@ -39,6 +39,7 @@ final class FledgeCommand {
                 .then(Commands.literal("release").executes(FledgeCommand::release))
                 .then(Commands.literal("play").executes(FledgeCommand::play))
                 .then(Commands.literal("round").executes(FledgeCommand::round))
+                .then(Commands.literal("flock").then(Commands.argument("n", IntegerArgumentType.integer(0, 500)).executes(FledgeCommand::flock)))
                 .then(Commands.literal("hop").executes(FledgeCommand::hop))
                 .then(Commands.literal("teach").executes(FledgeCommand::teach))
                 .then(Commands.literal("spots").executes(FledgeCommand::spots))
@@ -59,6 +60,22 @@ final class FledgeCommand {
     private static int fail(CommandContext<CommandSourceStack> c, String key, Object... with) {
         c.getSource().sendFailure(Component.translatable("commands.darktorch.garden_fledge." + key, with));
         return 0;
+    }
+
+    /** Has so many birds overhead, of all sorts, besides those that are there already: for looking at. */
+    private static int flock(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        var random = p.getRandom();
+        for (int i = IntegerArgumentType.getInteger(c, "n"); i > 0; i--) {
+            Bird b = loft.add(Stage.FLIER, Where.WHEEL);
+            b.marks = new Marks(net.minecraft.util.Util.getRandom(Down.values(), random), net.minecraft.util.Util.getRandom(Crown.values(), random), net.minecraft.util.Util.getRandom(Wings.values(), random),
+                    net.minecraft.util.Util.getRandom(Tail.values(), random), null);
+        }
+        lofts(c).setDirty();
+        lofts(c).reconcile(p);
+        say(c, "flock", FledgeFlock.looks(loft).size());
+        return 1;
     }
 
     private static Component name(Enum<?> e) {

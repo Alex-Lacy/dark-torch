@@ -11,6 +11,8 @@ final class Numbers {
     /** Perches and boxes further than this from home aren't the loft's. */
     static final int LOFT_BLOCKS = 32;
     static final int MAX_BODIES = 12;
+    /** How many of the birds overhead are drawn, and how high over home they fly. */
+    static final int FLOCK_DRAWN = 64, FLOCK_LOW = 20, FLOCK_HIGH = 45;
 
     /** Hits for the shell cap and for the eye shard. */
     static final int CAP_HITS = 1, SHARD_HITS = 6;

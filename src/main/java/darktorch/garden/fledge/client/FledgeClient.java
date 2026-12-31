@@ -5,6 +5,8 @@ import darktorch.client.FledgeChickModel;
 import darktorch.client.FledgeEggModel;
 import darktorch.client.FledgeFlierModel;
 import darktorch.garden.fledge.Fledge;
+import darktorch.garden.fledge.FledgePage;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.neoforged.api.distmarker.Dist;
@@ -40,6 +42,11 @@ final class FledgeClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Fledge.BIRD.get(), FledgeBirdRenderer::new);
+        event.registerEntityRenderer(Fledge.FLOCK.get(), FlockRenderer::new);
+        FledgePage.opens = page -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.gui.setScreen(new PageScreen(page, mc.gui.screen() instanceof PageScreen before ? before : null));
+        };
         NestBoxRenderer.register(event);
     }
 

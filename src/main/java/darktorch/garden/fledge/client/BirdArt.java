@@ -73,6 +73,15 @@ final class BirdArt {
         if (halo || look.tailPart().equals("tail_feather")) layer(model, s, pose, to, 2, kind, "glow", LightCoordsUtil.FULL_BRIGHT, -1, 0);
     }
 
+    /** A flier seen from far below: its colours and nothing smaller. */
+    void far(BirdState s, PoseStack pose, SubmitNodeCollector to, int light) {
+        BirdLook look = s.look;
+        layer(flier, s, pose, to, 0, "flier", "down", light, look.body(), 0);
+        layer(flier, s, pose, to, 0, "flier", "wings", light, look.wings(), 0);
+        layer(flier, s, pose, to, 0, "flier", "tips", light, look.tips(), 0);
+        layer(flier, s, pose, to, 0, "flier", "tail", light, look.tailRoot(), 0);
+    }
+
     private static void layer(EntityModel<LivingEntityRenderState> model, BirdState s, PoseStack pose, SubmitNodeCollector to, int order, String kind, String layer, int light, int tint, int outline) {
         to.order(order).submitModel(model, s, pose, RenderTypes.entityCutout(skin("garden_fledge_" + kind + "_" + layer)), light, OverlayTexture.NO_OVERLAY, tint, null, outline);
     }

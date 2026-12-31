@@ -43,6 +43,11 @@ final class Loft {
     int strayIn = NOT_COMING;
     /** The stray has been sent for, once and for all. */
     boolean strayCalled;
+    /** What its owner has asked for, and whether they have been asked: no stray comes before. */
+    Settings settings = Settings.FIRST;
+    boolean answered;
+    /** Every kind of mark they have had: "down.dun" and so on. */
+    final java.util.Set<String> seen = new java.util.TreeSet<>();
     /** The owner has been well away since they were last home. */
     boolean beenAway;
 
@@ -53,6 +58,8 @@ final class Loft {
     @Nullable Vec3 last;
     @Nullable ResourceKey<Level> lastLevel;
     long duckUntil;
+    /** They have the card before them. */
+    boolean asking;
     /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
     @Nullable Vec3 stood;
     int roundIn = 12, bobIn = 2, lessonIn;
@@ -68,8 +75,11 @@ final class Loft {
             Codec.INT.optionalFieldOf("next_order", 0).forGetter(l -> l.nextOrder),
             Codec.INT.optionalFieldOf("stray_in", NOT_COMING).forGetter(l -> l.strayIn),
             Codec.BOOL.optionalFieldOf("stray_called", false).forGetter(l -> l.strayCalled),
-            Codec.BOOL.optionalFieldOf("been_away", false).forGetter(l -> l.beenAway))
-            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away) -> {
+            Codec.BOOL.optionalFieldOf("been_away", false).forGetter(l -> l.beenAway),
+            Settings.CODEC.optionalFieldOf("settings", Settings.FIRST).forGetter(l -> l.settings),
+            Codec.BOOL.optionalFieldOf("answered", false).forGetter(l -> l.answered),
+            Codec.STRING.listOf().optionalFieldOf("seen", List.of()).forGetter(l -> List.copyOf(l.seen)))
+            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen) -> {
                 Loft l = new Loft();
                 l.home = home.orElse(null);
                 l.nests.addAll(nests);
@@ -80,10 +90,28 @@ final class Loft {
                 l.strayIn = strayIn;
                 l.strayCalled = called;
                 l.beenAway = away;
+                l.settings = settings;
+                l.answered = answered;
+                l.seen.addAll(seen);
                 return l;
             }));
 
+    /** Takes note of a new chick's marks. */
+    void saw(Marks m) {
+        for (Enum<?> e : new Enum<?>[] {m.down(), m.crown(), m.wings(), m.tail()}) if (e != Crown.BARE) seen.add(kind(e) + e.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static String kind(Enum<?> e) {
+        return e.getDeclaringClass().getSimpleName().toLowerCase(java.util.Locale.ROOT) + ".";
+    }
+
+    /** How many downs, crowns, wings and tails they have had. */
+    List<Integer> seen() {
+        return java.util.stream.Stream.of("down.", "crown.", "wings.", "tail.").map(k -> (int) seen.stream().filter(s -> s.startsWith(k)).count()).toList();
+    }
+
     void callStray() {
+        answered = true;
         strayCalled = true;
         strayIn = Numbers.STRAY_ARRIVES;
     }

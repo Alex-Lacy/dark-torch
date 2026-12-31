@@ -2,6 +2,7 @@ package darktorch.garden.fledge;
 
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -54,6 +55,13 @@ public final class Fledge {
     private static final DeferredRegister<EntityDataSerializer<?>> SENT = DeferredRegister.create(NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, DarkTorchMod.MODID);
     static final Supplier<EntityDataSerializer<Optional<Course>>> COURSE = SENT.register("garden_fledge_course", () -> EntityDataSerializer.forValueType(ByteBufCodecs.optional(Course.CODEC)));
 
+    /** What each bird overhead looks like. */
+    static final Supplier<EntityDataSerializer<List<Long>>> LOOKS = SENT.register("garden_fledge_looks", () -> EntityDataSerializer.forValueType(ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.<io.netty.buffer.ByteBuf, Long>list(Numbers.FLOCK_DRAWN))));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<FledgeFlock>> FLOCK = TYPES.register("garden_fledge_flock",
+            key -> EntityType.Builder.<FledgeFlock>of(FledgeFlock::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(10).updateInterval(200)
+                    .noSave().noSummon().noLootTable().fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** A fist held up, and the bird on it. It isn't saved: a bird on a fist goes home when its owner does. */
     public static final Supplier<AttachmentType<Fist>> FIST = ATTACHMENTS.register("garden_fledge_fist", () -> AttachmentType.builder(() -> Fist.DOWN).sync(Fist.STREAM.cast()).build());
 
@@ -101,7 +109,7 @@ public final class Fledge {
             Play.tick(e.getServer());
         });
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Lofts.discard(p.getUUID());
+            if (e.getEntity() instanceof ServerPlayer p) Lofts.left(p);
         });
         gameBus.addListener((ServerStoppedEvent e) -> {
             Lofts.forget();

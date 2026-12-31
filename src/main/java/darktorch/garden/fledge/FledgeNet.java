@@ -41,6 +41,7 @@ public final class FledgeNet {
     }
 
     static void payloads(RegisterPayloadHandlersEvent event) {
+        FledgePage.payloads(event.registrar("1"));
         event.registrar("1").playToServer(Lift.TYPE, Lift.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Play.lift(p, m.approach, m.seen);
         });

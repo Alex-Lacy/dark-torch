@@ -778,12 +778,23 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         if (leg == null) begin(Act.SIT, level.getGameTime());
     }
 
+    /** When in hatching the crown settles: the picture has it at the same tick. */
+    private static final int CROWN_COMES = 174;
+
+    /** A glint on the new crown, for those who haven't asked for no flashes. */
+    private void glint() {
+        for (ServerPlayer p : ((ServerLevel) level()).players())
+            if (p.distanceToSqr(this) < Numbers.HOME_BLOCKS * Numbers.HOME_BLOCKS && !Lofts.settings(p).gentle())
+                ((ServerLevel) level()).sendParticles(p, net.minecraft.core.particles.ParticleTypes.FIREWORK, false, false, getX(), getY() + 0.6, getZ(), 8, 0.05, 0.05, 0.05, 0.05);
+    }
+
     /** What's heard of it. */
     private void noises() {
         switch (act()) {
             case HATCH -> {
                 if (into == TAP_1 || into == TAP_2 || into == TAP_3) Sounds.tap(this);
                 else if (into == CHIRP) Sounds.chirp(this);
+                else if (into == CROWN_COMES && !stray()) glint();
             }
             case LAY -> {
                 if (into == Numbers.LAID_AT) Sounds.laid(this);
