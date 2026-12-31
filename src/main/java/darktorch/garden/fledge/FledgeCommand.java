@@ -32,6 +32,8 @@ final class FledgeCommand {
                 .then(marks("trip", FledgeCommand::trip))
                 .then(marks("chick", (c, m) -> add(c, Stage.CHICK, m)))
                 .then(marks("flier", (c, m) -> add(c, Stage.FLIER, m)))
+                .then(Commands.literal("deed").then(one("tail", Tail.values()).executes(FledgeCommand::deed)))
+                .then(Commands.literal("keter").then(Commands.literal("passes").executes(c -> keter(c, false))).then(Commands.literal("stays").executes(c -> keter(c, true))))
                 .then(Commands.literal("hits").then(Commands.argument("hits", IntegerArgumentType.integer(0)).executes(FledgeCommand::hits)))
                 .then(Commands.literal("fledge").executes(FledgeCommand::fledge))
                 .then(Commands.literal("lay").executes(FledgeCommand::lay))
@@ -142,6 +144,27 @@ final class FledgeCommand {
         return 1;
     }
 
+    /** As if they had just done what gives this tail, on the trip they're on. A boss still outranks what's peaceful. */
+    private static int deed(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        if (loft.carried(Stage.EGG) == null) return fail(c, "no_egg");
+        loft.trip.committed = true;
+        Tail tail = read(c, "tail", Tail.values());
+        loft.trip.did(tail);
+        lofts(c).setDirty();
+        say(c, "trip", look(loft.trip.marks()));
+        return 1;
+    }
+
+    /** What birds let go in Keter do, from now on. */
+    private static int keter(CommandContext<CommandSourceStack> c, boolean stays) {
+        FledgeConfig.KETER_STAYS.set(stays);
+        FledgeConfig.KETER_STAYS.save();
+        say(c, stays ? "keter.stays" : "keter.passes");
+        return 1;
+    }
+
     /** Further than anybody goes after it. */
     private static final double FAR = 1e9;
 
@@ -201,7 +224,7 @@ final class FledgeCommand {
     }
 
     private static String look(Marks m) {
-        return id(m.down()) + " " + id(m.crown()) + " " + id(m.wings()) + " " + id(m.tail()) + (m.wingOuter() == null ? "" : " / " + id(m.wingOuter()));
+        return id(m.down()) + " " + id(m.crown()) + " " + id(m.wings()) + " " + id(m.tail()) + (m.wingOuter() == null ? "" : " / " + id(m.wingOuter())) + (m.order() == null ? "" : " (" + id(m.order()) + ")");
     }
 
     private static int home(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

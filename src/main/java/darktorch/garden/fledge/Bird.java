@@ -33,6 +33,8 @@ public final class Bird {
     int order;
     /** Ticks its owner has yet to be online before it is home, while it is {@link Where#FLYING}. */
     long flightLeft;
+    /** The game time it got home, to the tick, or 0 if that's yet to be. */
+    long homeAt;
     /** The spot it was last let go from: it comes home from that side. */
     @Nullable GlobalPos releasedFrom;
     /** It got home before its owner did, who hasn't seen what became of it. */
@@ -100,8 +102,8 @@ public final class Bird {
         return m;
     }
 
-    /** The part of the record that's only about being an egg. */
-    private record Egg(Optional<GlobalPos> nest, int also, Optional<Marks> from, long laidAt, boolean ready, long hatchStart, Optional<EggLook> shell) {
+    /** The part of the record that's about being an egg, and what has no room in the other. */
+    private record Egg(Optional<GlobalPos> nest, int also, Optional<Marks> from, long laidAt, boolean ready, long hatchStart, Optional<EggLook> shell, long homeAt) {
         static final MapCodec<Egg> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 GlobalPos.CODEC.optionalFieldOf("nest").forGetter(Egg::nest),
                 Codec.INT.optionalFieldOf("also", NONE_KEPT).forGetter(Egg::also),
@@ -109,11 +111,12 @@ public final class Bird {
                 Codec.LONG.optionalFieldOf("laid_at", 0L).forGetter(Egg::laidAt),
                 Codec.BOOL.optionalFieldOf("ready", false).forGetter(Egg::ready),
                 Codec.LONG.optionalFieldOf("hatch_start", NOT_HATCHING).forGetter(Egg::hatchStart),
-                EggLook.CODEC.optionalFieldOf("shell").forGetter(Egg::shell)).apply(i, Egg::new));
+                EggLook.CODEC.optionalFieldOf("shell").forGetter(Egg::shell),
+                Codec.LONG.optionalFieldOf("home_at", 0L).forGetter(Egg::homeAt)).apply(i, Egg::new));
     }
 
     private Egg egg() {
-        return new Egg(Optional.ofNullable(nest), also, Optional.ofNullable(from), laidAt, ready, hatchStart, Optional.ofNullable(shell));
+        return new Egg(Optional.ofNullable(nest), also, Optional.ofNullable(from), laidAt, ready, hatchStart, Optional.ofNullable(shell), homeAt);
     }
 
     private static int face(int n) {
@@ -157,6 +160,7 @@ public final class Bird {
                 b.ready = egg.ready;
                 b.hatchStart = egg.hatchStart;
                 b.shell = egg.shell.orElse(null);
+                b.homeAt = egg.homeAt;
                 return b;
             }));
 }

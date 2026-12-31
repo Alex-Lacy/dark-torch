@@ -1,7 +1,9 @@
 package darktorch.garden.fledge.client;
 
 import darktorch.garden.fledge.FledgePage;
+import darktorch.garden.fledge.Order;
 import darktorch.garden.fledge.Settings;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -104,8 +106,13 @@ final class PageScreen extends Screen {
     /** What they have had. How much there is to have is told only to whoever asks. */
     private void seen(LinearLayout rows) {
         paragraph(rows, text("seen", page.seen().stream().mapToInt(Integer::intValue).sum()).withStyle(ChatFormatting.BOLD));
-        if (totals) paragraph(rows, CommonComponents.joinLines(IntStream.range(0, KINDS.size()).mapToObj(i -> text("seen_of." + KINDS.get(i), page.seen().get(i), FledgePage.all().get(i))).toList()));
-        else rows.addChild(Button.builder(text("totals"), b -> {
+        List<Order> orders = page.named();
+        if (!orders.isEmpty()) paragraph(rows, text("seen.orders", orders.stream().map(o -> name("order", o).getString()).collect(Collectors.joining(", "))));
+        if (totals) {
+            List<Component> all = new ArrayList<>(IntStream.range(0, KINDS.size()).mapToObj(i -> text("seen_of." + KINDS.get(i), page.seen().get(i), FledgePage.all().get(i))).toList());
+            all.add(text("seen_of.orders", orders.size(), Order.values().length));
+            paragraph(rows, CommonComponents.joinLines(all));
+        } else rows.addChild(Button.builder(text("totals"), b -> {
             totals = true;
             rebuildWidgets();
         }).width(WIDE).build());

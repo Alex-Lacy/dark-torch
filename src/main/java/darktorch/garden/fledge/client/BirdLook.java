@@ -7,7 +7,12 @@ import org.jspecify.annotations.Nullable;
 
 /** What a bird looks like, apart from what it's doing. Places are kept by the name of their {@code Down}; a mark that wasn't inherited comes from the bird's own. */
 record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean crownKept, String crownFrom, int pairs, boolean wingsKept, String wingsFrom,
-        String tail, boolean tailKept, String tailFrom, @Nullable String wingOuter) {
+        String tail, boolean tailKept, String tailFrom, @Nullable String wingOuter, boolean order) {
+    /** One that isn't an order bird. */
+    BirdLook(boolean chick, boolean stray, String down, Head crown, boolean crownKept, String crownFrom, int pairs, boolean wingsKept, String wingsFrom, String tail, boolean tailKept, String tailFrom, @Nullable String wingOuter) {
+        this(chick, stray, down, crown, crownKept, crownFrom, pairs, wingsKept, wingsFrom, tail, tailKept, tailFrom, wingOuter, false);
+    }
+
     enum Head {
         BARE, HALO, CAP, SHARD, CROOKED;
 
@@ -31,7 +36,7 @@ record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean c
 
     static BirdLook of(Marks m, boolean chick, boolean stray) {
         return new BirdLook(chick, stray, m.down().name(), Head.named(m.crown().name()), m.crownKept(), m.crownFrom().name(), m.wings().ordinal() + 1, m.wingsKept(), m.wingsFrom().name(),
-                m.tail().name(), m.tailKept(), m.tailFrom().name(), m.wingOuter() == null ? null : m.wingOuter().name());
+                m.tail().name(), m.tailKept(), m.tailFrom().name(), m.wingOuter() == null ? null : m.wingOuter().name(), !stray && m.order() != null);
     }
 
     int body() {
@@ -51,7 +56,7 @@ record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean c
         return tailKept ? Palette.of(tailFrom).body() : body();
     }
 
-    /** The part of the model that is its tail. The Abyss tails of spec 3.4 have no shapes yet, and show as the stub. */
+    /** The part of the model that is its tail. Those of the Abyss go by their own names, and a model that has no such part shows the stub ({@link BirdArt}). */
     String tailPart() {
         return "tail_" + switch (tail) {
             case "CRESCENT" -> "crescent";
@@ -62,7 +67,8 @@ record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean c
             case "BLACK_PLUMES", "THREE_PLUMES", "PLUMES" -> "plumes";
             case "STREAMER" -> "streamer";
             case "BURNT_PINION", "SCORCHED_FEATHER", "FEATHER" -> "feather";
-            default -> "stub";
+            case "STUB" -> "stub";
+            default -> tail.toLowerCase(java.util.Locale.ROOT);
         };
     }
 }

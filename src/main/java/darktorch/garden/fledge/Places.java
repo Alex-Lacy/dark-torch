@@ -18,6 +18,9 @@ import org.jspecify.annotations.Nullable;
 final class Places {
     private Places() {}
 
+    /** For the game tests, whose server has no Abyss: everywhere is this instead. */
+    static @Nullable Down standIn;
+
     private static final Down[] FLOORS = {Down.KETER, Down.CHOKMAH, Down.BINAH, Down.DAAT, Down.CHESED, Down.GEVURAH, Down.TIFERET, Down.NETZACH, Down.HOD, Down.YESOD};
 
     /** A slab of the Abyss. The long fall below Yesod is Malkuth's already. Null for a slab that's no floor. */
@@ -28,6 +31,7 @@ final class Places {
 
     /** The place somebody's feet are in, or null in a dimension that gives no colour. {@code dark} is how many seconds on end they have stood in darkness. */
     static @Nullable Down down(ServerLevel level, Vec3 feet, int dark) {
+        if (standIn != null) return standIn;
         if (level.dimension() == Level.NETHER) return Down.EMBER;
         if (level.dimension() == Level.END) return Down.VIOLET;
         if (level.dimension() == Paradise.LEVEL) return Down.PARADISE;
@@ -64,14 +68,17 @@ final class Places {
     /** How long a bird let go here takes to get home, in ticks its owner is online. */
     static long flight(Loft loft, ServerLevel level, Vec3 from) {
         int seconds;
-        if (loft.home != null && loft.home.dimension() == level.dimension())
+        if (standIn == null && loft.home != null && loft.home.dimension() == level.dimension())
             seconds = Math.max(Numbers.FLIGHT_SECONDS_LEAST, (int) (loft.middle().distanceTo(from) / Numbers.FLIGHT_BLOCKS_PER_SECOND));
         else {
             Down here = down(level, from, 0);
-            int depth = here == null ? 0 : here.depth;
-            seconds = depth >= Down.KETER.depth ? (depth - Down.KETER.depth + 1) * Numbers.FLIGHT_SECONDS_PER_FLOOR
-                    : depth == Down.VIOLET.depth ? Numbers.FLIGHT_SECONDS_END : Numbers.FLIGHT_SECONDS_NETHER;
+            seconds = seconds(here == null ? 0 : here.depth);
         }
         return seconds * 20L;
+    }
+
+    /** From another dimension: how long it is from a place that deep. Each floor of the Abyss is so much further than the last. */
+    static int seconds(int depth) {
+        return depth >= Down.KETER.depth ? (depth - Down.KETER.depth + 1) * Numbers.FLIGHT_SECONDS_PER_FLOOR : depth == Down.VIOLET.depth ? Numbers.FLIGHT_SECONDS_END : Numbers.FLIGHT_SECONDS_NETHER;
     }
 }

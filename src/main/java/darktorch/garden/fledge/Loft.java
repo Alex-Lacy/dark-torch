@@ -46,7 +46,7 @@ final class Loft {
     /** What its owner has asked for, and whether they have been asked: no stray comes before. */
     Settings settings = Settings.FIRST;
     boolean answered;
-    /** Every kind of mark they have had: "down.dun" and so on. */
+    /** Every kind of mark they have had, "down.dun" and so on, and the order birds, "order.living_one". */
     final java.util.Set<String> seen = new java.util.TreeSet<>();
     /** The owner has been well away since they were last home. */
     boolean beenAway;
@@ -60,6 +60,8 @@ final class Loft {
     long duckUntil;
     /** They have the card before them. */
     boolean asking;
+    /** The bird they carry is on their fist and not on their back: only in Keter, and only if {@link FledgeConfig} says so. */
+    boolean onFist;
     /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
     @Nullable Vec3 stood;
     int roundIn = 12, bobIn = 2, lessonIn, whimIn = 2, lastWhim = -1;
@@ -102,6 +104,12 @@ final class Loft {
     /** Takes note of a new chick's marks. */
     void saw(Marks m) {
         for (Enum<?> e : new Enum<?>[] {m.down(), m.crown(), m.wings(), m.tail()}) if (e != Crown.BARE) seen.add(kind(e) + e.name().toLowerCase(java.util.Locale.ROOT));
+        if (m.order() != null) seen.add(kind(m.order()) + m.order().name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** The order birds they have had. */
+    List<Order> orders() {
+        return java.util.Arrays.stream(Order.values()).filter(o -> seen.contains(kind(o) + o.name().toLowerCase(java.util.Locale.ROOT))).toList();
     }
 
     private static String kind(Enum<?> e) {

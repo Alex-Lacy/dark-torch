@@ -76,7 +76,7 @@ public record Sling(@Nullable EggLook egg, @Nullable Marks flier, boolean flierS
     }
 
     static Sling of(Loft loft, boolean duck, boolean lean, boolean coming) {
-        Bird egg = loft.carried(Stage.EGG), flier = loft.carried(Stage.FLIER);
+        Bird egg = loft.carried(Stage.EGG), flier = loft.onFist ? null : loft.carried(Stage.FLIER);
         return new Sling(egg == null ? null : loft.trip.look(egg), flier == null ? null : flier.marks, flier != null && flier.stray, flier != null && duck, flier != null && lean, flier != null && coming, flier == null ? -1 : loft.shrugAt);
     }
 }

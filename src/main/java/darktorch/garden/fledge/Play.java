@@ -25,7 +25,7 @@ final class Play {
     private static final Map<UUID, Play> GAMES = new HashMap<>();
 
     /** Raised fists: until when, or for as long as a body is on its way there or on it. */
-    private record Raised(long until, @Nullable FledgeBird bird) {}
+    private record Raised(long until, @Nullable FledgeBird bird, boolean stays) {}
 
     private static final Map<UUID, Raised> FISTS = new HashMap<>();
 
@@ -108,6 +108,7 @@ final class Play {
     /** They hold up their fist: at a bird that's coming, or to send off the one that's on it, or to call the nearest they're looking at. */
     static Pressed lift(ServerPlayer p, long approach, int seen) {
         if (!p.isAlive() || p.isSpectator() || !p.getMainHandItem().isEmpty()) return Pressed.NOTHING;
+        if (Lofts.of(p.level().getServer()).offFist(p)) return Pressed.SENT;
         for (Play g : GAMES.values()) if (g.who == p && g.coming != 0) return approach == g.coming ? g.press(seen) : Pressed.NOTHING;
         Play mine = GAMES.get(p.getUUID());
         if (mine != null && mine.onFist) {
@@ -316,15 +317,29 @@ final class Play {
 
     static void raise(ServerPlayer p, int ticks) {
         Raised now = FISTS.get(p.getUUID());
-        if (now != null && now.bird != null) return;
-        FISTS.put(p.getUUID(), new Raised(p.level().getGameTime() + ticks, null));
+        if (now != null && (now.bird != null || now.stays)) return;
+        FISTS.put(p.getUUID(), new Raised(p.level().getGameTime() + ticks, null, false));
         p.setData(Fledge.FIST, Fist.RAISED);
     }
 
     /** This one is on their fist, or will be in so many ticks. */
     static void hold(ServerPlayer p, FledgeBird body, int lands) {
-        FISTS.put(p.getUUID(), new Raised(0, body));
+        FISTS.put(p.getUUID(), new Raised(0, body, false));
         p.setData(Fledge.FIST, new Fist(true, body.marks(), body.stray(), body.stage() == Stage.CHICK, body.getId(), p.level().getGameTime() + lands));
+    }
+
+    /** One that has no body of its own gets up on their fist off their back, and stays while they're in Keter with an empty hand. */
+    static void stays(ServerPlayer p, Bird bird) {
+        FISTS.put(p.getUUID(), new Raised(0, null, true));
+        p.setData(Fledge.FIST, new Fist(true, bird.marks, bird.stray, false, NO_BODY, p.level().getGameTime()));
+    }
+
+    private static final int NO_BODY = -1;
+
+    /** Whether one that stays on their fist still would. */
+    private static boolean still(ServerPlayer p) {
+        Loft loft = Lofts.of(p.level().getServer()).get(p.getUUID());
+        return loft != null && loft.onFist && p.isAlive() && !p.isSpectator() && p.getMainHandItem().isEmpty() && loft.carried(Stage.FLIER) != null && Places.down(p.level(), p.position(), 0) == Down.KETER;
     }
 
     static void lower(ServerPlayer p) {
@@ -338,6 +353,9 @@ final class Play {
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             Raised r = e.getValue();
             if (p == null) FISTS.remove(e.getKey());
+            else if (r.stays) {
+                if (!still(p) && !Lofts.of(server).offFist(p)) lower(p);
+            }
             else if (r.bird == null ? p.level().getGameTime() >= r.until : r.bird.isRemoved() || !r.bird.wantsFist()) lower(p);
         }
     }
