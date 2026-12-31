@@ -44,6 +44,7 @@ final class Uses {
         if (g == null || g.old || !g.owner.equals(p.getUUID()) || name.isEmpty()) return false;
         if (name.equals(g.name)) return true;
         g.name = name;
+        GoatGames.named(kid);
         Fold.of(p.level().getServer()).setDirty();
         tag.consume(1, p);
         if (!kid.busy() && kid.heldBy() == null) {

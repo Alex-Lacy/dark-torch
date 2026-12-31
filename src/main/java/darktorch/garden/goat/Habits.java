@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -28,12 +29,16 @@ final class Habits {
     /** Ticks into a sneeze that it comes out, and that a habit can take in all. */
     private static final int SNEEZES = 16, LONGEST = 600;
     /** Blocks: how near its owner has to be to be hopped up to or looked at, and to have a hand worth mouthing. */
-    private static final int KNOWS = 14, HAND = 6;
+    private static final int KNOWS = 14, HAND = 6, HEARS = 8;
 
     /** By goat: when it's due, and how many times it has been. */
     private static final Map<UUID, Integer> DUE = new HashMap<>(), TIMES = new HashMap<>();
-    /** Goats led by their embers, and those of them that are in the air. */
-    private static final Set<Kid> BURNING = new HashSet<>(), ALOFT = new HashSet<>();
+    /** Goats whose mark shows wherever they land, and those of them that are in the air. */
+    private static final Map<Kid, Mark> LANDING = new HashMap<>();
+    private static final Set<Kid> ALOFT = new HashSet<>();
+    /** Those at home that do as their owner does, and owners who are crouching. */
+    private static final Set<Kid> ECHOES = new HashSet<>();
+    private static final Set<UUID> CROUCHED = new HashSet<>();
     /** Forked ones that somebody has just petted, and those that spark because of it, with the ticks left of that. */
     private static final Set<Kid> PETTED = new HashSet<>();
     private static final Map<Kid, Integer> SPARKS = new HashMap<>();
@@ -41,8 +46,10 @@ final class Habits {
     static void clear() {
         DUE.clear();
         TIMES.clear();
-        BURNING.clear();
+        LANDING.clear();
         ALOFT.clear();
+        ECHOES.clear();
+        CROUCHED.clear();
         PETTED.clear();
         SPARKS.clear();
     }
@@ -57,12 +64,14 @@ final class Habits {
     static void pass(MinecraftServer server) {
         Fold fold = Fold.of(server);
         int now = server.getTickCount();
-        BURNING.clear();
+        LANDING.clear();
+        ECHOES.clear();
         for (GoatRecord g : fold.goats()) {
             Mark mark = lead(g);
             Views.Body b = fold.views.body(g.id);
-            if (mark == Mark.BURNED && b != null && b.stands()) BURNING.add(b.kid());
+            if ((mark == Mark.BURNED || mark == Mark.GEVURAH) && b != null && b.stands()) LANDING.put(b.kid(), mark);
             Kid kid = mark == null ? null : GoatHabits.home(fold, g);
+            if (mark == Mark.HOD && kid != null) ECHOES.add(kid);
             if (kid == null) {
                 DUE.remove(g.id);
                 continue;
@@ -75,7 +84,7 @@ final class Habits {
                 DUE.put(g.id, now + between(g.id));
             }
         }
-        ALOFT.retainAll(BURNING);
+        ALOFT.retainAll(LANDING.keySet());
     }
 
     private static int between(UUID id) {
@@ -91,10 +100,19 @@ final class Habits {
 
     /** Only what's left behind by hops and hands; it chooses nothing. */
     static void tick(MinecraftServer server) {
-        if (server.getTickCount() % 2 == 0) for (Kid kid : BURNING) {
-            if (kid.isRemoved()) continue;
+        if (server.getTickCount() % 2 == 0) LANDING.forEach((kid, mark) -> {
+            if (kid.isRemoved()) return;
             if (kid.hopping()) ALOFT.add(kid);
-            else if (ALOFT.remove(kid)) embers(kid);
+            else if (ALOFT.remove(kid)) {
+                if (mark == Mark.BURNED) embers(kid);
+                else dust(kid);
+            }
+        });
+        for (Kid kid : ECHOES) {
+            ServerPlayer p = kid.isRemoved() ? null : kid.owner();
+            if (p == null) continue;
+            if (!p.isCrouching()) CROUCHED.remove(p.getUUID());
+            else if (CROUCHED.add(p.getUUID())) echoes(p, false);
         }
         // Whoever minds a hand has had their say by now: it's a petting if that's how the goat took it.
         for (Kid kid : PETTED) if (!kid.isRemoved() && (kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD)) SPARKS.put(kid, 24);
@@ -107,6 +125,18 @@ final class Habits {
             e.setValue(e.getValue() - 1);
             return e.getValue() <= 0;
         });
+    }
+
+    /** Somebody has jumped, or crouched: any goat of theirs near them that echoes does the same a beat later. */
+    static void echoes(ServerPlayer p, boolean jumped) {
+        for (Kid kid : ECHOES) {
+            if (GoatHabits.near(kid, HEARS) != p || !GoatHabits.free(kid)) continue;
+            GoatHabits.Routine r = GoatHabits.Routine.takes("echo", List.of(kid), LONGEST);
+            r.then(() -> kid.face(p)).rests(6);
+            if (jumped) r.then(() -> spot(kid, Hop.PLAIN));
+            // Down on its knees for as long as it takes to see it.
+            else r.plays(kid, Kid.Act.WATCH).rests(14);
+        }
     }
 
     /** Its owner's empty hand. */
@@ -179,14 +209,7 @@ final class Habits {
             }
             case DIZZY -> {
                 GoatHabits.Routine r = takes(kid, mark);
-                double turn = kid.getRandom().nextDouble() * Math.PI * 2;
-                for (int k = 0; k < 3; k++) {
-                    double way = turn + k * Math.PI * 2 / 3;
-                    r.then(() -> {
-                        Vec3 to = kid.position().add(Math.cos(way) * 1.4, 0, Math.sin(way) * 1.4);
-                        GoatHabits.hops(kid, Hop.TWIST, p -> true, p -> Vec3.atBottomCenterOf(p).subtract(to).horizontalDistance() + Math.abs(p.getY() + 1 - to.y));
-                    });
-                }
+                circles(r, kid, 3, k -> Hop.TWIST);
                 yield true;
             }
             case HUNGRY -> {
@@ -202,13 +225,177 @@ final class Habits {
                 takes(kid, mark).plays(kid, Kid.Act.WATCH).rests(80);
                 yield true;
             }
-            // Struck waits for a hand. The wheel and what the Abyss leaves have none of their own yet; Chesed's cloud goes with it anyway.
-            default -> false;
+            case WHEEL -> {
+                // Three times round, slowly.
+                GoatHabits.Routine r = takes(kid, mark);
+                float from = kid.getYRot();
+                r.then(() -> {
+                    for (int t = 1; t <= 3 * CIRCLE; t++) {
+                        float turn = from + t * 360f / CIRCLE;
+                        r.in(t, () -> kid.setYRot(net.minecraft.util.Mth.wrapDegrees(turn)));
+                    }
+                }).rests(3 * CIRCLE + 2);
+                yield true;
+            }
+            case CHOKMAH -> {
+                // It looks the other way. Its third eye doesn't.
+                if (owner == null && !staged) yield false;
+                takes(kid, mark).then(() -> {
+                    if (owner == null) return;
+                    kid.face(owner);
+                    kid.setYRot(kid.getYRot() + 150);
+                }).rests(80);
+                yield true;
+            }
+            case BINAH -> {
+                BlockPos to = GoatHabits.seek(kid, Idle.FOLD, p -> edge(level, p) != null, p -> p.distSqr(kid.standing()));
+                if (to == null) yield false;
+                GoatHabits.Routine r = takes(kid, mark);
+                r.goes(kid, to).then(() -> {
+                    if (edge(level, to) instanceof Direction d) kid.setYRot(d.toYRot());
+                    kid.play(Kid.Act.WATCH);
+                    for (int t = 5; t <= 100; t += 8) r.in(t, () -> level.sendParticles(ParticleTypes.FALLING_WATER, kid.getX(), kid.getY() + 0.45, kid.getZ(), 1, 0.2, 0.02, 0.2, 0));
+                }).rests(100);
+                yield true;
+            }
+            case DAAT -> {
+                takes(kid, mark).then(() -> spot(kid, Hop.UP)).plays(kid, Kid.Act.PROUD);
+                yield true;
+            }
+            case CHESED -> {
+                BlockPos to = GoatHabits.seek(kid, Idle.FOLD, p -> plant(level, p) != null, p -> p.distSqr(kid.standing()));
+                if (to == null) yield false;
+                GoatHabits.Routine r = takes(kid, mark);
+                r.goes(kid, to).then(() -> {
+                    if (!(plant(level, to) instanceof Direction d)) return;
+                    kid.setYRot(d.toYRot());
+                    Vec3 over = kid.position().add(d.getStepX() * 0.8, 1.5, d.getStepZ() * 0.8);
+                    for (int t = 4; t <= 100; t += 4) r.in(t, () -> level.sendParticles(ParticleTypes.FALLING_WATER, over.x, over.y, over.z, 1, 0.3, 0.05, 0.3, 0));
+                }).rests(100);
+                yield true;
+            }
+            case GEVURAH -> {
+                takes(kid, mark).then(() -> spot(kid, Hop.UP)).plays(kid, Kid.Act.PROUD);
+                yield true;
+            }
+            case TIFERET -> {
+                boolean sunny = level.isBrightOutside() && !level.isRaining();
+                BlockPos to = !sunny && !staged ? null : GoatHabits.seek(kid, Idle.FOLD, p -> level.canSeeSky(p.above()), p -> Math.sqrt(p.distSqr(kid.standing())) - p.getY() * 10);
+                if (to == null) yield false;
+                GoatHabits.Routine r = takes(kid, mark, STANDS + LONGEST);
+                r.goes(kid, to).then(stays(r, kid, STANDS, 3, null));
+                yield true;
+            }
+            case NETZACH -> {
+                BlockPos to = GoatHabits.reach(kid, p -> Perches.raised(level, p) && !p.equals(kid.standing()));
+                if (to == null) yield false;
+                takes(kid, mark).then(() -> kid.hop(to, 1, Hop.PLAIN)).then(() -> kid.hop(to, 0, Hop.UP)).then(() -> {
+                    if (kid.standing().equals(to)) kid.play(Kid.Act.PROUD);
+                });
+                yield true;
+            }
+            case HOD -> {
+                // The rest of the time it only waits to be shown.
+                if (owner != null) echoes(owner, true);
+                yield owner != null && kid.heldBy() != null;
+            }
+            case YESOD -> {
+                if (level.isBrightOutside()) {
+                    GoatHabits.Routine r = takes(kid, mark);
+                    r.plays(kid, Kid.Act.NAP).then(stays(r, kid, 300, 4, Kid.Act.NAP));
+                    yield true;
+                }
+                GoatHabits.Routine r = takes(kid, mark);
+                circles(r, kid, 5, k -> k % 2 == 0 ? Hop.UP : Hop.TWIST);
+                r.plays(kid, Kid.Act.PROUD);
+                yield true;
+            }
+            case MALKUTH -> {
+                BlockPos to = GoatHabits.seek(kid, Idle.FOLD, p -> level.getBlockState(p).is(BlockTags.DIRT) && !Perches.raised(level, p), p -> p.distSqr(kid.standing()));
+                if (to == null) yield false;
+                GoatHabits.Routine r = takes(kid, mark);
+                r.goes(kid, to).then(() -> {
+                    kid.play(Kid.Act.MUNCH);
+                    for (int t = 6; t <= 60; t += 9) r.in(t, () -> {
+                        Vec3 at = kid.position().add(GoatHabits.ahead(kid).scale(0.45));
+                        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(to)), at.x, at.y + 0.05, at.z, 3, 0.1, 0.02, 0.1, 0.02);
+                    });
+                }).rests(64);
+                yield true;
+            }
+            // It waits for a hand.
+            case STRUCK -> false;
         };
     }
 
+    /** Ticks: one slow turn, and how long it'll stand like a statue. */
+    private static final int CIRCLE = 60, STANDS = 600;
+
+    /** Stays just as it is for so long, or until its owner has come this near, and then it greets them. Looks up twice a second. */
+    private static Runnable stays(GoatHabits.Routine r, Kid kid, int longest, int near, Kid.@Nullable Act act) {
+        return new Runnable() {
+            /** Somebody who was there already has to go away first. */
+            boolean there = GoatHabits.near(kid, near) != null;
+            int been;
+
+            @Override
+            public void run() {
+                ServerPlayer p = GoatHabits.near(kid, near);
+                if (p != null && !there) {
+                    kid.face(p);
+                    kid.play(Kid.Act.GREET);
+                    return;
+                }
+                there = p != null;
+                if ((been += 10) < longest) r.rests(10).then(this);
+            }
+        };
+    }
+
+    /** Up and down again where it is. */
+    private static void spot(Kid kid, int style) {
+        kid.hop(kid.standing(), 0, style);
+    }
+
+    /** Short hops that bring it round about to where it was. */
+    private static void circles(GoatHabits.Routine r, Kid kid, int hops, java.util.function.IntUnaryOperator style) {
+        double turn = kid.getRandom().nextDouble() * Math.PI * 2;
+        for (int k = 0; k < hops; k++) {
+            double way = turn + k * Math.PI * 2 / hops;
+            int now = style.applyAsInt(k);
+            r.then(() -> {
+                Vec3 to = kid.position().add(Math.cos(way) * 1.4, 0, Math.sin(way) * 1.4);
+                GoatHabits.hops(kid, now, p -> true, p -> Vec3.atBottomCenterOf(p).subtract(to).horizontalDistance() + Math.abs(p.getY() + 1 - to.y));
+            });
+        }
+    }
+
+    /** Which way there's water, or a drop of two or more, for somebody standing here, or null. */
+    private static @Nullable Direction edge(ServerLevel level, BlockPos p) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getFluidState(p.relative(d)).is(net.minecraft.tags.FluidTags.WATER)) return d;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            boolean open = true;
+            for (int k = 1; k >= -1; k--) {
+                BlockPos by = p.relative(d).above(k);
+                open &= level.getBlockState(by).getCollisionShape(level, by).isEmpty();
+            }
+            if (open) return d;
+        }
+        return null;
+    }
+
+    /** Which way something's growing, for somebody standing here, or null. */
+    private static @Nullable Direction plant(ServerLevel level, BlockPos p) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (Styles.grows(level.getBlockState(p.above().relative(d)))) return d;
+        return null;
+    }
+
     private static GoatHabits.Routine takes(Kid kid, Mark mark) {
-        return GoatHabits.Routine.takes(mark.getSerializedName(), List.of(kid), LONGEST);
+        return takes(kid, mark, LONGEST);
+    }
+
+    private static GoatHabits.Routine takes(Kid kid, Mark mark, int longest) {
+        return GoatHabits.Routine.takes(mark.getSerializedName(), List.of(kid), longest);
     }
 
     /** Up onto somewhere of its mark's own kind, to be admired there. The thrown ones butt the air first. */
@@ -270,6 +457,16 @@ final class Habits {
     /** A few by its feet, that lie where they fell. */
     private static void embers(Kid kid) {
         ((ServerLevel) kid.level()).sendParticles(ParticleTypes.SMALL_FLAME, kid.getX(), kid.getY() + 0.05, kid.getZ(), 4, 0.18, 0.02, 0.18, 0);
+    }
+
+    /** A ring of whatever it has come down on. */
+    private static void dust(Kid kid) {
+        ServerLevel level = (ServerLevel) kid.level();
+        BlockParticleOption of = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(kid.standing()));
+        for (int k = 0; k < 14; k++) {
+            double a = k * Math.PI / 7;
+            level.sendParticles(of, kid.getX() + Math.cos(a) * 0.45, kid.getY() + 0.08, kid.getZ() + Math.sin(a) * 0.45, 0, Math.cos(a), 0.25, Math.sin(a), 0.16);
+        }
     }
 
     private static void sneezes(GoatHabits.Routine r, Kid kid, boolean soot) {

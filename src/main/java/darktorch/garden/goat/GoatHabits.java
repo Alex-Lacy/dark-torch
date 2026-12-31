@@ -116,6 +116,14 @@ public final class GoatHabits {
         return false;
     }
 
+    /** The nearest block that it could be on in one hop, but not right beside it, or null. */
+    static @Nullable BlockPos reach(Kid kid, Predicate<BlockPos> only) {
+        BlockPos middle = fold(kid).views.anchor(kid), here = kid.standing();
+        if (middle == null) return null;
+        for (BlockPos p : kid.perches(p -> p.distSqr(here))) if (p.distSqr(here) >= 4 && Perches.within(p, middle, Idle.FOLD) && Perches.stands((ServerLevel) kid.level(), p) && only.test(p)) return p;
+        return null;
+    }
+
     /** The best block in its fold that it can get to, no further off than this, or null. */
     static @Nullable BlockPos seek(Kid kid, int within, Predicate<BlockPos> only, ToDoubleFunction<BlockPos> mark) {
         record Spot(BlockPos at, double mark) {}
@@ -129,7 +137,7 @@ public final class GoatHabits {
         // What's right beside somewhere it couldn't get to, such as the rest of that roof, isn't tried either.
         for (int tries = 0; tries < 3 && !all.isEmpty(); tries++) {
             BlockPos to = all.getFirst().at;
-            if (Perches.path(level, here, to) != null) return to;
+            if (Perches.path(kid, to) != null) return to;
             all.removeIf(s -> s.at.closerThan(to, 4));
         }
         return null;
@@ -240,7 +248,7 @@ public final class GoatHabits {
 
             boolean hops() {
                 if (way.isEmpty() || !kid.standing().equals(at)) {
-                    List<BlockPos> found = Perches.path(level, kid.standing(), to);
+                    List<BlockPos> found = Perches.path(kid, to);
                     if (found == null || found.isEmpty()) return false;
                     way = new ArrayDeque<>(found);
                 }

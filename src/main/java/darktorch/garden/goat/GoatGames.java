@@ -63,7 +63,14 @@ public final class GoatGames {
             if (e.getEntity() instanceof ServerPlayer p) Troubles.climbs(p);
         });
         bus.addListener((LivingEvent.LivingJumpEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Follow.jumped(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                Follow.jumped(p);
+                Habits.echoes(p, true);
+            }
+        });
+        // Its name is over it like anybody else's, for whoever looks at it. The page has a switch for those of other people's.
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (e.getEntity() instanceof Kid kid && !e.getLevel().isClientSide()) named(kid);
         });
         bus.addListener((BlockEvent.EntityPlaceEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Follow.placed(p, e.getPos());
@@ -105,6 +112,10 @@ public final class GoatGames {
             Follow.offers(p, EVERY);
             tells(p);
         }
+    }
+
+    static void named(Kid kid) {
+        if (kid.goat() != null) kid.setCustomName(Component.literal(kid.goat().name));
     }
 
     private static void tells(ServerPlayer p) {
