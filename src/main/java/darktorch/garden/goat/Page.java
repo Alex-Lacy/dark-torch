@@ -10,7 +10,16 @@ final class Page {
     private Page() {}
 
     static void opens(ServerPlayer p) {
-        GoatNet.send(p, new GoatNet.OpenPage(waiting(p), goats(p)));
+        opens(p, true);
+    }
+
+    /** From somebody else's goat or post it's only what it says, and the switches. */
+    static void opens(ServerPlayer p, boolean own) {
+        GoatNet.send(p, page(p, own));
+    }
+
+    static GoatNet.OpenPage page(ServerPlayer p, boolean own) {
+        return own ? new GoatNet.OpenPage(waiting(p), goats(p)) : new GoatNet.OpenPage(List.of(), List.of());
     }
 
     /** Their own goats: each one's record, and how many of its last forty hops were of each kind. */

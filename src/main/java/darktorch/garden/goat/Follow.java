@@ -73,7 +73,8 @@ final class Follow {
     /** One hop of its owner's. */
     record Led(BlockPos from, BlockPos to, HopKind kind) {}
 
-    enum Phase { OFFERS, LEADS, FOLLOWS, WATCHES, COPIES }
+    /** ENDS is only being glad about it, when somebody else's goat has been followed. */
+    enum Phase { OFFERS, LEADS, FOLLOWS, WATCHES, COPIES, ENDS }
 
     static final class Game {
         final Kid kid;
@@ -84,6 +85,8 @@ final class Follow {
         final boolean kept;
         /** It's an old goat's: the whole route as it stands, until it's beaten. */
         final boolean old;
+        /** Somebody else's goat, met below: it only leads, and nothing about it's changed but for a bead. */
+        final boolean stranger;
         final List<BlockPos> route = new ArrayList<>();
         final List<Led> led = new ArrayList<>();
         final List<BlockPos> embers = new ArrayList<>();
@@ -98,6 +101,10 @@ final class Follow {
         /** The widest gap it asks for. */
         int reach;
         boolean over, leapt, aside;
+        /** Its own owner has sat down near here, and it goes to them. */
+        boolean leaves;
+        private Vec3 rested = Vec3.ZERO;
+        private int resting;
         BlockPos stood, tookOff;
 
         Game(Kid kid, ServerPlayer p, Phase phase) {
@@ -107,7 +114,8 @@ final class Follow {
             level = p.level();
             GoatRecord g = kid.goat();
             old = g.old;
-            kept = !old && g.home() && g.post != null;
+            stranger = !g.owner.equals(p.getUUID());
+            kept = !old && !stranger && g.home() && g.post != null;
             BlockPos anchor = Fold.of(level.getServer()).views.anchor(kid);
             middle = g.home() && !kept && !old || anchor == null ? kid.standing() : anchor;
             // It starts again from what they've proved.
@@ -118,7 +126,7 @@ final class Follow {
         }
 
         int within() {
-            return kept || old ? FOLD : CAMP;
+            return kept || old || stranger ? FOLD : CAMP;
         }
 
         void phase(Phase to) {
@@ -177,6 +185,7 @@ final class Follow {
             embers.clear();
             aside = false;
             rests = 0;
+            if (stranger && route.isEmpty()) lays();
             checks();
             int from = all || route.size() < SHOWN ? 0 : Math.max(0, Math.min(fresh, route.size()) - 1);
             for (int k = from; k < route.size(); k++) {
@@ -187,12 +196,38 @@ final class Follow {
                     return true;
                 });
             }
-            if (!old && route.isEmpty()) begins();
-            if (!old) for (int n = Math.max(more ? 1 : 0, 2 - route.size()); n > 0; n--) next.add(this::adds);
+            if (old || stranger) return;
+            if (route.isEmpty()) begins();
+            for (int n = Math.max(more ? 1 : 0, 2 - route.size()); n > 0; n--) next.add(this::adds);
         }
 
         /** A route starts on something worth jumping onto, near it, with something else in reach to go on to. If there's nothing like that the grass will do. */
         private void begins() {
+            BlockPos q = starts();
+            if (q == null) return;
+            route.add(q);
+            goes(q, () -> route.remove(q));
+            next.add(() -> {
+                if (route.contains(q)) embers.add(q);
+                return true;
+            });
+        }
+
+        /** Its route at home is only a list of kinds of hop here. It lays them out again on whatever there is round the lamp, as near as it can. */
+        private void lays() {
+            List<BlockPos> home = kid.goat().route;
+            BlockPos first = starts();
+            route.add(first == null ? kid.standing() : first);
+            for (int k = 1; k < Math.max(2, home.size()) && route.size() < LONGEST; k++) {
+                HopKind like = k >= home.size() ? HopKind.PLAIN : HopKind.of(home.get(k - 1), home.get(k), k < 2 ? null : HopKind.way(home.get(k - 2), home.get(k - 1)));
+                BlockPos from = route.getLast(), before = route.size() < 2 ? null : HopKind.way(route.get(route.size() - 2), from);
+                List<BlockPos> could = Perches.next(level, from, before, middle, within(), Perches.MOST, route, Set.of(), lead(), kid.getRandom());
+                if (could.isEmpty()) return;
+                route.add(could.stream().filter(q -> HopKind.of(from, q, before) == like).findFirst().orElseGet(() -> could.stream().min(java.util.Comparator.comparingDouble(q -> HopKind.gap(from, q))).orElseThrow()));
+            }
+        }
+
+        private @Nullable BlockPos starts() {
             // Near whoever's to follow it, not wherever it happened to be.
             BlockPos here = p.blockPosition().below();
             List<BlockPos> all = new ArrayList<>();
@@ -202,14 +237,9 @@ final class Follow {
             for (BlockPos q : all.subList(0, Math.min(12, all.size()))) {
                 List<BlockPos> then = Perches.next(level, q, null, middle, within(), reach, List.of(q), liked, lead(), kid.getRandom());
                 if (then.isEmpty() || !Perches.raised(level, then.getFirst()) || Perches.path(kid, q) == null) continue;
-                route.add(q);
-                goes(q, () -> route.remove(q));
-                next.add(() -> {
-                    if (route.contains(q)) embers.add(q);
-                    return true;
-                });
-                return;
+                return q;
             }
+            return null;
         }
 
         /** What's no longer there, or no longer in reach, is left out. */
@@ -384,6 +414,15 @@ final class Follow {
                         });
                         return;
                     }
+                    if (stranger) {
+                        if (run.clean) Beads.gives(p, kid);
+                        embers.clear();
+                        next.clear();
+                        phase(Phase.ENDS);
+                        acts(Kid.Act.EAGER, GLAD);
+                        acts(Kid.Act.PROUD);
+                        return;
+                    }
                     fresh = route.size();
                     if (run.clean) reach = Perches.reach(route);
                     if (kept) notches(g, run);
@@ -407,6 +446,10 @@ final class Follow {
             GoatRecord g = kid.isRemoved() ? null : kid.goat();
             if (g == null || p.hasDisconnected() || !p.isAlive() || p.isSpectator() || p.level() != level || kid.level() != level || Math.hypot(p.getX() - middle.getX() - 0.5, p.getZ() - middle.getZ() - 0.5) > LEAVES || kid.heldBy() != this) {
                 over = true;
+                return;
+            }
+            if (stranger && rests(kid.owner())) {
+                over = leaves = true;
                 return;
             }
             since++;
@@ -451,7 +494,19 @@ final class Follow {
                     if (led.size() >= LED && !leapt || !led.isEmpty() && quiet > NEXT && !leapt) copies();
                 }
                 case COPIES -> leads(false, true);
+                case ENDS -> over = true;
             }
+        }
+
+        /** Whether its owner has stood still near it for as long as brings a goat to them. */
+        private boolean rests(@Nullable ServerPlayer owner) {
+            if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator() || owner.distanceTo(kid) > Views.CAMP_COMES) {
+                resting = 0;
+                return false;
+            }
+            if (!owner.onGround() || owner.position().distanceToSqr(rested) > 0.01) resting = 0;
+            rested = owner.position();
+            return ++resting > Views.RESTS;
         }
     }
 
@@ -464,12 +519,15 @@ final class Follow {
     private static final Set<UUID> ASKED = new HashSet<>();
     /** Goats that have just been petted. */
     private static final Set<UUID> PETTED = new HashSet<>();
+    /** Goats met below, and who has just petted them, that isn't their owner. */
+    private static final Map<UUID, UUID> STROKED = new HashMap<>();
 
     static void clear() {
         GAMES.clear();
         ABOUT.clear();
         ASKED.clear();
         PETTED.clear();
+        STROKED.clear();
     }
 
     /** The block somebody's standing on. */
@@ -485,10 +543,10 @@ final class Follow {
         return GAMES.values().stream().filter(g -> g.p == p).findFirst().orElse(null);
     }
 
-    /** It leads now, or first asks. Only for its owner. */
+    /** It leads now, or first asks. Only for its owner at home, and for anybody below. */
     static @Nullable Game starts(ServerPlayer p, Kid kid, boolean asks) {
         GoatRecord g = kid.goat();
-        if (g == null || !g.owner.equals(p.getUUID()) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
+        if (g == null || !g.owner.equals(p.getUUID()) && !below(kid) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
         Game game = new Game(kid, p, Phase.OFFERS);
         GAMES.put(g.id, game);
         ABOUT.put(g.id, 0);
@@ -496,6 +554,12 @@ final class Follow {
         if (asks) game.offers();
         else game.leads(true, false);
         return game;
+    }
+
+    /** It lives in the Abyss, and is there now for whoever comes by. */
+    static boolean below(Kid kid) {
+        GoatRecord g = kid.goat();
+        return g != null && !g.old && !g.home() && Lick.body(Fold.of(((ServerLevel) kid.level()).getServer()), g.id) == kid;
     }
 
     /** Its knot's undone, and it's thinking of nothing else. */
@@ -516,6 +580,11 @@ final class Follow {
         PETTED.add(kid.of());
     }
 
+    /** Petted by somebody else, below. */
+    static void stroked(ServerPlayer p, Kid kid) {
+        if (below(kid)) STROKED.put(kid.of(), p.getUUID());
+    }
+
     /** It goes back to its own business. */
     static boolean stops(Kid kid) {
         Game g = kid.of() == null ? null : GAMES.remove(kid.of());
@@ -527,6 +596,7 @@ final class Follow {
 
     private static void ends(Game g) {
         g.kid.release(g);
+        if (g.leaves && !g.kid.isRemoved()) g.kid.idle.arrives();
         if (!g.kid.isRemoved() && (g.kid.playing() == Kid.Act.WATCH || g.kid.playing() == Kid.Act.INVITE)) g.kid.play(Kid.Act.IDLE);
     }
 
@@ -554,6 +624,11 @@ final class Follow {
         if (!p.isAlive() || p.isSpectator() || game(p) != null) return;
         List<Kid> all = Lick.bodies(p);
         if (OldGoat.body(p) instanceof Kid o) all.add(o);
+        for (Kid kid : p.level().getEntitiesOfClass(Kid.class, p.getBoundingBox().inflate(ASKS), k -> p.getUUID().equals(STROKED.get(k.of())))) {
+            if (kid.busy() || kid.heldBy() != null || !p.onGround()) continue;
+            STROKED.remove(kid.of());
+            if (starts(p, kid, true) != null) return;
+        }
         for (Kid kid : all) {
             GoatRecord g = kid.goat();
             if (g.waits != null || loose(p, g) || kid.level() != p.level() || kid.distanceTo(p) > ASKS) continue;

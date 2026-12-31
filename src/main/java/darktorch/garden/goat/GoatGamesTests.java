@@ -93,7 +93,7 @@ final class GoatGamesTests {
         event.registerTest(DarkTorchMod.id("garden_goat_games_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
     }
 
-    private static final class Instance extends GameTestInstance {
+    static final class Instance extends GameTestInstance {
         static final MapCodec<Instance> CODEC = MapCodec.unit(() -> {
             throw new UnsupportedOperationException("The goats' game tests are registered in code");
         });
@@ -125,7 +125,7 @@ final class GoatGamesTests {
     // ---- What they share ----
 
     /** A stone floor with a player and their goats on it, all taken away again when it's done. */
-    private static final class Scene {
+    static final class Scene {
         private static final int WIDE = 7;
         final GameTestHelper helper;
         final MinecraftServer server;
@@ -153,6 +153,30 @@ final class GoatGamesTests {
         void block(BlockPos at) {
             level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
             set.add(at);
+        }
+
+        /** Another kind of block, or something in the way. */
+        void block(BlockPos at, net.minecraft.world.level.block.Block what) {
+            level.setBlockAndUpdate(at, what.defaultBlockState());
+            set.add(at);
+        }
+
+        /** Somewhere to jump about on: a block at every other place, but for the middle. */
+        void perches() {
+            for (int x = -6; x <= 6; x += 2) for (int z = -6; z <= 6; z += 2) if (x != 0 || z != 0) block(post.offset(x, 0, z));
+        }
+
+        /** The post is a lamp on a floor of the Abyss now, and the goat's there for whoever's about. */
+        Kid below(GoatRecord g, int floor) {
+            block(post, darktorch.abyss.AbyssBlocks.VIGIL_LAMP.get());
+            Floors.standIn = new Floors.StandIn(level, new AABB(post).inflate(100), floor);
+            g.floor = floor;
+            return kid(g);
+        }
+
+        void stands(ServerPlayer q, BlockPos on) {
+            q.snapTo(Vec3.atBottomCenterOf(on.above()));
+            q.setOnGround(true);
         }
 
         ServerPlayer player() {
@@ -192,7 +216,7 @@ final class GoatGamesTests {
             throw helper.assertionException(Component.literal(wrong));
         }
 
-        private void clear() {
+        void clear() {
             Floors.standIn = null;
             for (ServerPlayer q : players) {
                 for (GoatRecord g : fold().goats()) {
@@ -685,12 +709,16 @@ final class GoatGamesTests {
     }
 
     /** Leaves the ground by a jump, and comes down somewhere else a little later. */
-    private static void jumps(Scene s, BlockPos to) {
-        s.p.jumpFromGround();
-        s.p.setOnGround(false);
+    static void jumps(Scene s, BlockPos to) {
+        jumps(s, s.p, to);
+    }
+
+    static void jumps(Scene s, ServerPlayer p, BlockPos to) {
+        p.jumpFromGround();
+        p.setOnGround(false);
         s.helper.runAfterDelay(3, () -> {
-            s.p.snapTo(Vec3.atBottomCenterOf(to.above()));
-            s.p.setOnGround(true);
+            p.snapTo(Vec3.atBottomCenterOf(to.above()));
+            p.setOnGround(true);
         });
     }
 

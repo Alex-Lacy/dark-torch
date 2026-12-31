@@ -51,7 +51,10 @@ public final class GoatGames {
         ATTACHMENTS.register(modBus);
         container.registerConfig(ModConfig.Type.CLIENT, GoatSettings.SPEC, "darktorch-garden-goat-client.toml");
         modBus.addListener(GoatNet::payloads);
-        if (FMLEnvironment.getDist().isDedicatedServer()) GoatGamesTests.register(modBus);
+        if (FMLEnvironment.getDist().isDedicatedServer()) {
+            GoatGamesTests.register(modBus);
+            GoatPlayTests.register(modBus);
+        }
         IEventBus bus = NeoForge.EVENT_BUS;
         Troubles.register(bus);
         Uses.register(bus);
