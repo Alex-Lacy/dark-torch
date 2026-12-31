@@ -330,7 +330,8 @@ final class PlayTests {
         m.interact(p, InteractionHand.MAIN_HAND, m.position());
         check(h, m.mark() == Mark.EYE && Records.of(m).mark == Mark.EYE.ordinal() && p.getMainHandItem().getCount() == 1, "the stamp should mark it, and not be used up");
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE));
-        m.interact(p, InteractionHand.MAIN_HAND, m.position());
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, m.position().add(0, 1.1, 0));
+        p.interactOn(m, InteractionHand.MAIN_HAND, m.position());
         check(h, m.mark() == Mark.NONE && p.getMainHandItem().is(Items.WET_SPONGE), "a wet sponge should wipe it");
         h.runAfterDelay(50, () -> {
             check(h, ((net.minecraft.server.level.ServerPlayer) p).getRecipeBook().contains(Stamps.RECIPE), "whoever has a makeshift should know the blank stamp");

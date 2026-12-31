@@ -11,8 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** Puts the parts of play together: which come first, and what runs every tick. */
 public final class Play {
@@ -48,6 +50,12 @@ public final class Play {
         Stamps.register(modBus);
         modBus.addListener(PlayTests::onRegister);
         NeoForge.EVENT_BUS.addListener(PlayCommands::register);
+        // A wet sponge is a block too, and could be worn. On a marked brow it wipes, before anyone thinks of wearing it.
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            if (!(e.getTarget() instanceof Makeshift m) || m.mark() == Mark.NONE || !e.getItemStack().is(Items.WET_SPONGE) || m.lookedAt(e.getEntity()) != Makeshift.HEAD) return;
+            e.setCancellationResult(Stamps.press(m, e.getEntity(), e.getHand()));
+            e.setCanceled(true);
+        });
     }
 
     public static void tick(Makeshift m) {
