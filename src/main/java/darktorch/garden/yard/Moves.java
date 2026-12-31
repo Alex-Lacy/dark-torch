@@ -1,13 +1,11 @@
 package darktorch.garden.yard;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
@@ -18,20 +16,14 @@ import org.jspecify.annotations.Nullable;
 final class Moves {
     private Moves() {}
 
-    // ---- Stand-ins, till YardChild has these to call: its own put, and showing a thing on her without its being kept. ----
+    // ---- A stand-in, till YardChild's own put can be called from here. ----
 
     private static final Method PUT;
-    private static final List<EntityDataAccessor<Integer>> WORN;
 
     static {
         try {
             PUT = YardChild.class.getDeclaredMethod("put", Vec3.class);
             PUT.setAccessible(true);
-            Field worn = YardChild.class.getDeclaredField("WORN");
-            worn.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            List<EntityDataAccessor<Integer>> w = (List<EntityDataAccessor<Integer>>) worn.get(null);
-            WORN = w;
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -43,11 +35,6 @@ final class Moves {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** Shows something on her for now, or nothing. What she really has on isn't changed. */
-    static void shows(YardChild c, Part.Place place, @Nullable Part part, int size) {
-        c.getEntityData().set(WORN.get(place.ordinal()), Carry.packed(part, size));
     }
 
     // ---- Ways through the air ----

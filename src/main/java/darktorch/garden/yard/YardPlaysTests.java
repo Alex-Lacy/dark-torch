@@ -49,6 +49,7 @@ final class YardPlaysTests {
         add(event, "mask_jumps_out_and_chases", 900, YardPlaysTests::chases);
         add(event, "pot_blooms_and_friends_look", 900, YardPlaysTests::blooms);
         add(event, "scarf_hides_by_day", 600, YardPlaysTests::scarf);
+        add(event, "scarf_goes_into_the_dark", 900, YardPlaysTests::night);
         add(event, "snail_races", 900, YardPlaysTests::snail);
         add(event, "lightest_walks_the_fence_and_glides", 1800, YardPlaysTests::lightest);
         add(event, "middle_carries_and_is_carried", 1600, YardPlaysTests::piggyback);
@@ -436,6 +437,28 @@ final class YardPlaysTests {
         after(helper, 5, () -> {
             goes(helper, c, "dark");
             ends(helper, () -> check(helper, acts.contains(Acts.PEEK), "with no dark to go into she hides"), c);
+        });
+    }
+
+    private static void night(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        level.setBlock(at.offset(8, 1, 0), darktorch.ModBlocks.DARK_TORCH.get().defaultBlockState(), 3);
+        YardChild c = with(level, on(at, -2, 0, 0), Part.SCARF, 1), o = with(level, on(at, -2, 0, 4), null, 0);
+        Vec3 torch = on(at, 8, 0, 0);
+        boolean[] in = {false};
+        double[] least = {99};
+        each(helper, () -> {
+            in[0] |= c.act() == Acts.CHEER && c.position().distanceTo(torch) < 4.1;
+            if (o.act() == Acts.PEEK) least[0] = Math.min(least[0], o.position().distanceTo(torch));
+        });
+        after(helper, 5, () -> {
+            List<Step> steps = Plays.dark(c, level, true);
+            check(helper, steps != null && c.starts(steps, null), "she should want to");
+            ends(helper, () -> {
+                check(helper, in[0], "she should have played in the dark of it");
+                check(helper, least[0] > 5.9 && least[0] < 8.1, "and one friend waited at the edge, not " + least[0] + " off");
+                o.discard();
+            }, c);
         });
     }
 

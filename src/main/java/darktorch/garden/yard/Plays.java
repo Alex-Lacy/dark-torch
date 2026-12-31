@@ -56,7 +56,17 @@ final class Plays {
 
     private static void add(String name, @Nullable Part suits, int weight, Activities.Activity what) {
         // Out of her block, and with the part it takes.
-        Activities.Activity a = (c, level) -> !c.freed() || suits != null && !c.wears(suits) ? null : what.choose(c, level);
+        Activities.Activity a = (c, level) -> {
+            List<Step> steps = !c.freed() || suits != null && !c.wears(suits) ? null : what.choose(c, level);
+            if (steps == null) return null;
+            // To the end of it counts as having done it, and as knowing it if it takes a part.
+            steps = new ArrayList<>(steps);
+            steps.add(now(() -> {
+                if (suits == null) c.did(name);
+                else c.learns(name);
+            }));
+            return steps;
+        };
         ALL.put(name, a);
         Activities.add(a, weight, suits);
     }
@@ -455,13 +465,13 @@ final class Plays {
         Toy[] boat = {null};
         int size = c.size(Part.Place.HANDS);
         List<Step> steps = List.of(Steps.goTo(bank), Steps.doing(Acts.REACH, PICKS, from), now(() -> {
-            Moves.shows(c, Part.Place.HANDS, null, 0);
+            c.shows(Part.Place.HANDS, null, 0);
             boat[0] = Toy.put(level, c, Toy.What.BOAT, from);
             boat[0].goes(sails);
             c.playSound(SoundEvents.BOAT_PADDLE_WATER, 0.3f, 1.4f);
         }), Steps.doing(Acts.WAVE, WAVES, there), Moves.beside(x -> there, 0.6, 2.2), Steps.until(Acts.IDLE, () -> boat[0].isRemoved() || boat[0].there(), 200), Steps.doing(Acts.REACH, PICKS, there), now(() -> {
             boat[0].discard();
-            Moves.shows(c, Part.Place.HANDS, Part.BOAT, size);
+            c.shows(Part.Place.HANDS, Part.BOAT, size);
         }), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         return whole(c, Part.Place.HANDS, Part.BOAT, size, () -> {
             if (boat[0] != null) boat[0].discard();
@@ -470,11 +480,11 @@ final class Plays {
 
     /** Whatever happens to these, she has her own thing back after: anything that isn't there any more is looked for each second. */
     private static List<Step> whole(YardChild c, Part.Place place, Part part, int size, Runnable tidies, List<Step> steps) {
-        LENT.add(new Lent(c, place, part, size, tidies, steps.getLast()));
+        LENT.add(new Lent(c, place, part, size, tidies));
         return steps;
     }
 
-    private record Lent(YardChild who, Part.Place place, Part part, int size, Runnable tidies, Step last) {}
+    private record Lent(YardChild who, Part.Place place, Part part, int size, Runnable tidies) {}
 
     private static final List<Lent> LENT = new ArrayList<>();
 
@@ -487,7 +497,7 @@ final class Plays {
             }
             if (l.who.playing() == YardChild.Play.GAME || l.who.airborne() || l.who.tickCount % 20 != 0) return false;
             l.tidies.run();
-            if (l.who.worn(l.place) == null) Moves.shows(l.who, l.place, l.part, l.size);
+            if (l.who.worn(l.place) == null) l.who.shows(l.place, l.part, l.size);
             return true;
         });
     }
@@ -570,9 +580,13 @@ final class Plays {
 
     /** By night, off into the dark round a dark torch. One friend comes as far as the edge of it and waits. By day she only hides. */
     private static @Nullable List<Step> dark(YardChild c, ServerLevel level) {
+        return dark(c, level, level.isDarkOutside());
+    }
+
+    static @Nullable List<Step> dark(YardChild c, ServerLevel level, boolean night) {
         Things t = things(c, level);
         Vec3 torch = nearest(c, t.torches());
-        if (torch == null || !level.isDarkOutside()) return hide(c, level);
+        if (torch == null || !night) return hide(c, level);
         Vec3 in = Hops.nearest(level, torch.add(c.getRandom().nextInt(3) - 1, 0, c.getRandom().nextInt(3) - 1), 3, v -> Moves.inYard(c, v) && v.distanceTo(torch) < 4 + more(c, Part.SCARF));
         if (in == null) return null;
         for (YardChild o : friends(c, level, FRIENDS)) {
@@ -597,11 +611,11 @@ final class Plays {
         Toy[] snail = {null};
         int size = c.size(Part.Place.RIDER);
         List<Step> steps = List.of(Steps.goTo(s.edge()), Steps.doing(Acts.REACH, PICKS, from), now(() -> {
-            Moves.shows(c, Part.Place.RIDER, null, 0);
+            c.shows(Part.Place.RIDER, null, 0);
             snail[0] = Toy.put(level, c, Toy.What.SNAIL, from);
             snail[0].goes(Moves.along(0.02, List.of(from, ends)));
         }), Steps.doing(Acts.SIT, (int) (ends.distanceTo(from) / 0.02) + 10, ends), Steps.doing(Acts.CLAP, 20, ends), now(() -> {
-            Moves.shows(c, Part.Place.RIDER, Part.SNAIL, size);
+            c.shows(Part.Place.RIDER, Part.SNAIL, size);
             snail[0].discard();
         }), Steps.doing(Acts.PAT, 20, null));
         return whole(c, Part.Place.RIDER, Part.SNAIL, size, () -> {
