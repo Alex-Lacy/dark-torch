@@ -51,6 +51,10 @@ public final class FindPart extends Entity {
     /** 0 until it has looked, 1 for nothing to rest on, 2 for resting on {@link #footing}. */
     private int footed;
     private BlockPos footing = BlockPos.ZERO;
+    /** Only for the pilgrim in the ice: how long since it began to thaw, or 0, whether it has given what it gives, and how it's moving, which isn't saved ({@link IcePilgrim}). */
+    int thaw;
+    boolean gave;
+    @org.jspecify.annotations.Nullable IcePilgrim dance;
 
     public FindPart(EntityType<? extends FindPart> type, Level level) {
         super(type, level);
@@ -115,7 +119,13 @@ public final class FindPart extends Entity {
 
     @Override
     public void tick() {
-        if (!(level() instanceof ServerLevel level) || (tickCount + getId()) % LOOKS != 0) return;
+        if (!(level() instanceof ServerLevel level)) return;
+        if (thaw > 0) {
+            IcePilgrim.tick(level, this);
+            if (isRemoved()) return;
+        }
+        if ((tickCount + getId()) % LOOKS != 0) return;
+        if (IcePilgrim.is(this) && !IcePilgrim.thawing(this)) IcePilgrim.waits(level, this);
         if (footed == 0) look(level);
         else if (footed == 2 && level.isLoaded(footing) && level.getBlockState(footing).getCollisionShape(level, footing).isEmpty()) FindBreaks.fell(level, this);
     }
@@ -188,6 +198,7 @@ public final class FindPart extends Entity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (!(player instanceof ServerPlayer p) || !(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        if (IcePilgrim.is(this) && IcePilgrim.touched(level, this, p, hand)) return InteractionResult.SUCCESS_SERVER;
         Vec3 eye = p.getEyePosition(), to = eye.add(p.getViewVector(1).scale(p.blockInteractionRange()));
         BlockHitResult hit = level.clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
         if (hit.getType() == HitResult.Type.BLOCK) p.gameMode.useItemOn(p, level, p.getItemInHand(hand), hand, hit);
@@ -211,6 +222,8 @@ public final class FindPart extends Entity {
         in.read("Bounds", com.mojang.serialization.Codec.DOUBLE.listOf()).filter(l -> l.size() == 6).ifPresent(l -> {
             for (int k = 0; k < 6; k++) bounds[k] = l.get(k);
         });
+        thaw = in.getIntOr("Thaw", 0);
+        gave = in.getBooleanOr("Gave", false);
         footed = in.getIntOr("Footed", 0);
         footing = BlockPos.of(in.getLongOr("Footing", 0));
         setBoundingBox(makeBoundingBox(position()));
@@ -224,6 +237,8 @@ public final class FindPart extends Entity {
         out.store("Size", Vec3.CODEC, new Vec3(s.x, s.y, s.z));
         out.putBoolean("Mark", mark());
         out.store("Bounds", com.mojang.serialization.Codec.DOUBLE.listOf(), java.util.Arrays.stream(bounds).boxed().toList());
+        if (thaw > 0) out.putInt("Thaw", thaw);
+        if (gave) out.putBoolean("Gave", true);
         out.putInt("Footed", footed);
         out.putLong("Footing", footing.asLong());
     }

@@ -76,6 +76,16 @@ public final class Claims {
         }
     }
 
+    /** Whether anybody has claimed the block at {@code pos} (never without Dominion). */
+    public static boolean claimed(LevelAccessor level, BlockPos pos) {
+        if (IS_CLAIMED == null) return false;
+        try {
+            return (boolean) IS_CLAIMED.invokeExact(level, pos);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     /** True if whatever is at {@code from} may burn or ignite {@code to} (always true without Dominion). */
     public static boolean mayAffect(LevelReader level, BlockPos from, BlockPos to) {
         if (MAY_AFFECT == null) return true;
