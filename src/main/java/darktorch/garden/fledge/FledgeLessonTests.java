@@ -263,6 +263,8 @@ final class FledgeLessonTests {
         b.where = Where.FLYING;
         b.flightLeft = left;
         b.releasedAt = Down.EMBER;
+        // Let go where every test goes away to, so that it always comes in from the same side: with nowhere it was let go from, its side is taken from its own id, which is new every run.
+        b.releasedFrom = net.minecraft.core.GlobalPos.of(s.level.dimension(), s.home.east(FledgeTests.AWAY));
         s.second();
         return b;
     }
