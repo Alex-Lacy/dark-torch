@@ -1,0 +1,154 @@
+package darktorch.garden.yard;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** Everything there is to know of one child, kept in {@link Lives}. The {@link YardChild} that's seen is only a view of it, made and taken away as people come and go. */
+public final class Life {
+    /** At her plinth and about it, on her owner's back, or set down somewhere else for a while. */
+    public enum Where implements StringRepresentable {
+        HOME, CARRIED, GUEST;
+
+        static final Codec<Where> CODEC = StringRepresentable.fromEnum(Where::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** Where somebody's feet go. */
+    public record Spot(ResourceKey<Level> dimension, Vec3 at) {
+        static final Codec<Spot> CODEC = RecordCodecBuilder.create(i -> i.group(ResourceKey.codec(Registries.DIMENSION).fieldOf("dimension").forGetter(Spot::dimension), Vec3.CODEC.fieldOf("at").forGetter(Spot::at)).apply(i, Spot::new));
+
+        BlockPos pos() {
+            return BlockPos.containing(at);
+        }
+    }
+
+    private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
+
+    /** What she's made of: whether she's out of her block, what's been given and how often, and what of it she has on. */
+    private record Looks(boolean freed, List<Part> on, Map<Part, Integer> gifts, int lean, int temperament, int face, int notches, Direction faces) {
+        static final Codec<Looks> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.BOOL.fieldOf("freed").forGetter(Looks::freed), PART.listOf().fieldOf("on").forGetter(Looks::on),
+                Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Looks::gifts), Codec.INT.fieldOf("lean").forGetter(Looks::lean), Codec.INT.fieldOf("temperament").forGetter(Looks::temperament),
+                Codec.INT.fieldOf("face").forGetter(Looks::face), Codec.INT.fieldOf("notches").forGetter(Looks::notches), Direction.CODEC.optionalFieldOf("faces", Direction.NORTH).forGetter(Looks::faces)).apply(i, Looks::new));
+    }
+
+    static final Codec<Life> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(l -> l.id), UUIDUtil.CODEC.fieldOf("owner").forGetter(l -> l.owner), Where.CODEC.fieldOf("where").forGetter(l -> l.where),
+            Spot.CODEC.optionalFieldOf("home").forGetter(l -> Optional.ofNullable(l.home)), Spot.CODEC.optionalFieldOf("visit").forGetter(l -> Optional.ofNullable(l.visit)),
+            Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces)),
+            Codec.STRING.listOf().fieldOf("tricks").forGetter(l -> List.copyOf(l.tricks)), Codec.STRING.listOf().fieldOf("done").forGetter(l -> List.copyOf(l.done)),
+            ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name))).apply(i, (id, owner, where, home, visit, looks, tricks, done, name) -> {
+                Life l = new Life(id, owner);
+                l.where = where;
+                l.home = home.orElse(null);
+                l.visit = visit.orElse(null);
+                l.freed = looks.freed;
+                for (Part p : looks.on) l.on.put(p.place, p);
+                l.gifts.putAll(looks.gifts);
+                l.lean = looks.lean;
+                l.temperament = Temperament.values()[Mth.clamp(looks.temperament, 0, Temperament.values().length - 1)];
+                l.face = looks.face;
+                l.notches = looks.notches;
+                l.faces = looks.faces.getAxis().isHorizontal() ? looks.faces : Direction.NORTH;
+                l.tricks.addAll(tricks);
+                l.done.addAll(done);
+                l.name = name.orElse(null);
+                return l;
+            }));
+
+    public final UUID id, owner;
+    Where where = Where.HOME;
+    /** Where her plinth stands, or she sits if she's still in her block. Null while that's being carried along with her. */
+    @Nullable Spot home;
+    /** Where she's been set down, if it's away from home. */
+    @Nullable Spot visit;
+    boolean freed;
+    /** The way her plinth faces. */
+    Direction faces = Direction.NORTH;
+    final Map<Part.Place, Part> on = new EnumMap<>(Part.Place.class);
+    /** Every part she's been given, whether she has it on or not. */
+    final Map<Part, Integer> gifts = new EnumMap<>(Part.class);
+    int lean, face, notches;
+    Temperament temperament = Temperament.KIND;
+    final Set<String> tricks = new LinkedHashSet<>(), done = new LinkedHashSet<>();
+    @Nullable Component name;
+
+    Life(UUID id, UUID owner) {
+        this.id = id;
+        this.owner = owner;
+    }
+
+    public Where where() {
+        return where;
+    }
+
+    public boolean freed() {
+        return freed;
+    }
+
+    public @Nullable Part worn(Part.Place place) {
+        return on.get(place);
+    }
+
+    /** How often she's been given it. */
+    public int gifts(Part part) {
+        return gifts.getOrDefault(part, 0);
+    }
+
+    /** It grows with each gift till it's as large as it gets. */
+    public int size(Part.Place place) {
+        Part p = on.get(place);
+        return p == null ? 0 : Mth.clamp(gifts(p), 1, Part.LARGEST);
+    }
+
+    /** What she can wear in a place, without the nothing she can wear as well. */
+    public List<Part> kept(Part.Place place) {
+        List<Part> all = new ArrayList<>();
+        for (Part p : gifts.keySet()) if (p.place == place && gifts(p) > 0) all.add(p);
+        return all;
+    }
+
+    public int notches() {
+        return notches;
+    }
+
+    public Set<String> tricks() {
+        return Set.copyOf(tricks);
+    }
+
+    public Set<String> done() {
+        return Set.copyOf(done);
+    }
+
+    /** One more of a part: a notch, a step the way it leans her, and it's on her. False if she's had all she can of it. */
+    boolean given(Part part) {
+        if (gifts(part) >= Part.MOST) return false;
+        gifts.merge(part, 1, Integer::sum);
+        on.put(part.place, part);
+        lean = Mth.clamp(lean + part.leans, -3, 3);
+        notches++;
+        return true;
+    }
+}

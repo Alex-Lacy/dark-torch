@@ -10,6 +10,11 @@ import net.minecraft.client.animation.AnimationDefinition;
 public final class ActMoves {
     private ActMoves() {}
 
+    /** Down a slide in her block. Not an act: she does {@link Acts#SLIDE} either way. */
+    static final int IN_BLOCK = -1;
+    /** Held over whatever else she does: her legs in her block, and her arms round a boat or up with a bell or a feather. */
+    static final int BOXED = -2, CARRY = -3, RAISE = -4;
+
     static final Map<Integer, AnimationDefinition> ALL = new HashMap<>();
 
     /** Call it while the client is loading, before renderers are made. */
@@ -27,5 +32,29 @@ public final class ActMoves {
         put(Acts.GLAD, YardChildAnimations.GLAD);
         put(Acts.LOOK, YardChildAnimations.LOOK);
         put(Acts.SIT, YardChildAnimations.SIT);
+        put(Acts.PAT, YardChildAnimations.PAT);
+        put(Acts.FEEL, YardChildAnimations.FEEL);
+        put(Acts.ROLL, YardChildAnimations.ROLL);
+        put(Acts.AIM, YardChildAnimations.AIM);
+        put(Acts.DRAW, YardChildAnimations.DRAW);
+        put(Acts.WAVE, YardChildAnimations.WAVE);
+        put(Acts.CLAP, YardChildAnimations.CLAP);
+        put(Acts.HOLD, YardChildAnimations.HOLD);
+        put(Acts.WOBBLE, YardChildAnimations.WOBBLE);
+        put(Acts.SPLASH, YardChildAnimations.SPLASH);
+        put(Acts.PEEK, YardChildAnimations.PEEK);
+        put(Acts.SHAKE, YardChildAnimations.SHAKE);
+        put(Acts.TEACH, YardChildAnimations.TEACH);
+        put(Acts.REACH, YardChildAnimations.REACH);
+        put(Acts.WAKE, YardChildAnimations.WAKE);
+        put(Acts.ASLEEP, YardChildAnimations.ASLEEP);
+        put(Acts.TICKLE, YardChildAnimations.TICKLE);
+        put(Acts.LAUGH, YardChildAnimations.LAUGH);
+        put(Acts.COUNT, YardChildAnimations.COUNT);
+        put(Acts.CHEER, YardChildAnimations.CHEER);
+        put(IN_BLOCK, YardChildAnimations.SLIDE_BLOCK);
+        put(BOXED, YardChildAnimations.BOXED);
+        put(CARRY, YardChildAnimations.CARRY);
+        put(RAISE, YardChildAnimations.RAISE);
     }
 }

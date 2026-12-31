@@ -1,0 +1,195 @@
+package darktorch.garden.yard;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.Abyss;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
+import darktorch.compat.Claims;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Util;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.jspecify.annotations.Nullable;
+
+/** A child on her owner's back: one at a time, through death and doors. {@link Lives} is right about who's carried, and what's kept on the player is only for looking at. */
+public final class Carry {
+    private Carry() {}
+
+    /** Blocks from her plinth that are still home, and from a Vigil Lamp that she'll get down at in the Abyss. */
+    private static final int NEAR = 16, LAMP = 16;
+
+    /**
+     * How she looks from behind.
+     * @param plinth  her empty block is carried too, for a new home
+     * @param worn    for each {@link Part.Place} in order, the part's ordinal plus one with its size in the bits over the first eight, or 0
+     * @param refused the game time she last wouldn't get down, or -1
+     */
+    public record Carried(UUID id, boolean freed, boolean plinth, List<Integer> worn, int face, int lean, int notches, long refused) {
+        static final Carried NOBODY = new Carried(Util.NIL_UUID, false, false, List.of(0, 0, 0), 0, 0, 0, -1);
+        static final Codec<Carried> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(Carried::id), Codec.BOOL.fieldOf("freed").forGetter(Carried::freed), Codec.BOOL.fieldOf("plinth").forGetter(Carried::plinth),
+                Codec.INT.listOf(3, 3).fieldOf("worn").forGetter(Carried::worn), Codec.INT.fieldOf("face").forGetter(Carried::face), Codec.INT.fieldOf("lean").forGetter(Carried::lean), Codec.INT.fieldOf("notches").forGetter(Carried::notches),
+                Codec.LONG.fieldOf("refused").forGetter(Carried::refused)).apply(i, Carried::new));
+        static final StreamCodec<RegistryFriendlyByteBuf, Carried> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Carried::id, ByteBufCodecs.BOOL, Carried::freed, ByteBufCodecs.BOOL, Carried::plinth,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(3)), Carried::worn, ByteBufCodecs.VAR_INT, Carried::face, ByteBufCodecs.INT, Carried::lean, ByteBufCodecs.VAR_INT, Carried::notches, ByteBufCodecs.LONG, Carried::refused, Carried::new);
+
+        static Carried of(Life l, long refused) {
+            return new Carried(l.id, l.freed, l.freed && l.home == null, Stream.of(Part.Place.values()).map(p -> packed(l.worn(p), l.size(p))).toList(), l.face, l.lean, l.notches, refused);
+        }
+
+        public @Nullable Part worn(Part.Place place) {
+            return part(worn.get(place.ordinal()));
+        }
+
+        public int size(Part.Place place) {
+            return worn.get(place.ordinal()) >> 8;
+        }
+    }
+
+    static int packed(@Nullable Part part, int size) {
+        return part == null ? 0 : part.ordinal() + 1 | Math.clamp(size, 1, Part.LARGEST) << 8;
+    }
+
+    static @Nullable Part part(int packed) {
+        int n = (packed & 255) - 1;
+        return n < 0 || n >= Part.values().length ? null : Part.values()[n];
+    }
+
+    static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Carried>> CARRIED = ATTACHMENTS.register("garden_yard_carried",
+            () -> AttachmentType.builder(() -> Carried.NOBODY).serialize(Carried.CODEC.fieldOf("carried"), c -> !c.id().equals(Util.NIL_UUID)).copyOnDeath().sync(Carried.STREAM).build());
+
+    /** Who's on a player's back, on either side, or null for nobody. */
+    public static @Nullable Carried looks(Player player) {
+        Carried c = player.getExistingDataOrNull(CARRIED);
+        return c == null || c.id().equals(Util.NIL_UUID) ? null : c;
+    }
+
+    /** Puts what the player has right, whatever happened while either wasn't there. */
+    static void matches(Lives lives, ServerPlayer owner, Life l) {
+        Carried has = looks(owner);
+        if (has != null && !has.id().equals(l.id)) {
+            Life other = lives.get(has.id());
+            // Two at once can't be. Whoever's shown stays, and this one goes home if she has one.
+            if (other != null && other.where == Life.Where.CARRIED && other.owner.equals(owner.getUUID())) {
+                lives.goesHome(l);
+                return;
+            }
+        }
+        Carried is = Carried.of(l, has == null ? -1 : has.refused());
+        if (!is.equals(has)) owner.setData(CARRIED, is);
+    }
+
+    /** At login: what the world remembers wins. */
+    static void joined(ServerPlayer player) {
+        Carried has = looks(player);
+        Lives lives = Lives.of(player.level().getServer());
+        if (has != null) {
+            Life l = lives.get(has.id());
+            if (l == null || l.where != Life.Where.CARRIED || !l.owner.equals(player.getUUID())) player.setData(CARRIED, Carried.NOBODY);
+        }
+        for (Life l : lives.ofOwner(player.getUUID())) if (l.where == Life.Where.CARRIED) matches(lives, player, l);
+    }
+
+    /** Onto her owner's back. A child in her block brings it along, and one whose plinth is lifted brings that. */
+    static boolean lift(Lives lives, ServerPlayer owner, Life l, boolean plinth) {
+        if (!l.owner.equals(owner.getUUID())) {
+            Gifts.says(owner, "not_yours");
+            return false;
+        }
+        if (looks(owner) != null || l.where == Life.Where.CARRIED) {
+            Gifts.says(owner, "one_at_a_time");
+            return false;
+        }
+        lives.gone(l);
+        if (plinth && l.freed && l.home != null) {
+            ServerLevel at = owner.level().getServer().getLevel(l.home.dimension());
+            if (at != null && at.getBlockState(l.home.pos()).is(Yard.PLINTH.get())) at.setBlock(l.home.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        if (plinth || !l.freed) l.home = null;
+        l.where = Life.Where.CARRIED;
+        l.visit = null;
+        lives.setDirty();
+        owner.setData(CARRIED, Carried.of(l, -1));
+        return true;
+    }
+
+    /** Down where she's put. False if she'd rather hold on, which {@link Carried#refused} tells everyone who can see her. */
+    static boolean down(ServerPlayer owner, Vec3 at) {
+        Lives lives = Lives.of(owner.level().getServer());
+        Carried c = looks(owner);
+        Life l = c == null ? null : lives.get(c.id());
+        if (l == null) return false;
+        ServerLevel level = owner.level();
+        boolean plinth = l.freed && l.home == null;
+        Vec3 to = Hops.nearest(level, at, 1, v -> !plinth || v.y == Math.floor(v.y) && level.getBlockState(BlockPos.containing(v)).canBeReplaced() && level.getFluidState(BlockPos.containing(v)).isEmpty());
+        if (to == null || !safe(level, to) || !Claims.mayTake(level, BlockPos.containing(to), owner.getUUID())) {
+            owner.setData(CARRIED, Carried.of(l, level.getGameTime()));
+            Gifts.says(owner, "holds_on");
+            return false;
+        }
+        l.where = Life.Where.HOME;
+        if (plinth) {
+            l.faces = owner.getDirection().getOpposite();
+            lives.homeAt(level, l, BlockPos.containing(to));
+            lives.plinth(level, l);
+            to = null;
+        } else if (!l.freed) l.home = new Life.Spot(level.dimension(), to);
+        else if (l.home.dimension() != level.dimension() || l.home.at().distanceTo(to) > NEAR) {
+            l.where = Life.Where.GUEST;
+            l.visit = new Life.Spot(level.dimension(), to);
+        }
+        lives.setDirty();
+        owner.setData(CARRIED, Carried.NOBODY);
+        lives.appears(level, l, to, owner.getYRot() + 180);
+        return true;
+    }
+
+    /** In the Abyss only by a Vigil Lamp, and at the top and in the dark between, nowhere. */
+    private static boolean safe(ServerLevel level, Vec3 at) {
+        if (level.dimension() != Abyss.LEVEL) return true;
+        int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
+        return slab != AbyssMap.KETER && slab != AbyssMap.DAAT && lit(level, at);
+    }
+
+    static boolean lit(ServerLevel level, Vec3 at) {
+        BlockPos here = BlockPos.containing(at);
+        for (BlockPos p : BlockPos.betweenClosed(here.offset(-LAMP, -LAMP, -LAMP), here.offset(LAMP, LAMP, LAMP)))
+            if (p.distSqr(here) <= LAMP * LAMP && level.isLoaded(p) && level.getBlockState(p).is(AbyssBlocks.VIGIL_LAMP.get())) return true;
+        return false;
+    }
+
+    /** Sneaking with an empty hand on the ground sets her down there. */
+    static void used(PlayerInteractEvent.RightClickBlock event) {
+        Player p = event.getEntity();
+        if (event.getHand() != InteractionHand.MAIN_HAND || !p.isSecondaryUseActive() || !event.getItemStack().isEmpty() || looks(p) == null) return;
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        if (!(p instanceof ServerPlayer owner)) return;
+        BlockPos on = event.getPos();
+        Direction face = event.getFace();
+        Vec3 at = face == null || face == Direction.UP ? new Vec3(on.getX() + 0.5, event.getHitVec().getLocation().y, on.getZ() + 0.5) : Vec3.atBottomCenterOf(on.relative(face));
+        down(owner, at);
+    }
+}

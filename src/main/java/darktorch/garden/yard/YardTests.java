@@ -56,9 +56,10 @@ final class YardTests {
         add(event, "horns_butt_another_off_a_perch", 900, YardTests::butts);
         add(event, "a_game_runs_its_steps_and_is_told_if_its_cut_short", 300, YardTests::game);
         add(event, "nothing_hurts_or_moves_her", 100, YardTests::safe);
+        LivesTests.register(event);
     }
 
-    private static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
+    static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
         BlockPos at = new BlockPos(X + APART * n++, Y, Z);
         String id = "garden_yard_" + name;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
@@ -147,11 +148,11 @@ final class YardTests {
 
     // ---- Tests ----
 
-    private static void check(GameTestHelper helper, boolean right, String wrong) {
+    static void check(GameTestHelper helper, boolean right, String wrong) {
         if (!right) throw helper.assertionException(Component.literal(wrong));
     }
 
-    private static Vec3 on(BlockPos at, double x, double y, double z) {
+    static Vec3 on(BlockPos at, double x, double y, double z) {
         return new Vec3(at.getX() + 0.5 + x, at.getY() + 1 + y, at.getZ() + 0.5 + z);
     }
 
@@ -173,16 +174,16 @@ final class YardTests {
     /** What's asked every tick. The game's own list can't be added to while it's being gone through, which is when most of these are. */
     private static final Map<GameTestHelper, List<Runnable>> WATCHING = new WeakHashMap<>();
 
-    private static void each(GameTestHelper helper, Runnable what) {
+    static void each(GameTestHelper helper, Runnable what) {
         WATCHING.get(helper).add(what);
     }
 
-    private static void after(GameTestHelper helper, int ticks, Runnable what) {
+    static void after(GameTestHelper helper, int ticks, Runnable what) {
         long at = helper.getTick() + ticks;
         then(helper, () -> helper.getTick() >= at, what);
     }
 
-    private static void then(GameTestHelper helper, BooleanSupplier when, Runnable what) {
+    static void then(GameTestHelper helper, BooleanSupplier when, Runnable what) {
         boolean[] done = {false};
         each(helper, () -> {
             if (done[0] || !when.getAsBoolean()) return;
