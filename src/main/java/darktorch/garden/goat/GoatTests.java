@@ -130,8 +130,9 @@ final class GoatTests {
             p.setOnGround(true);
         }
 
+        /** Straight up, for to one side there may be the post of another test. */
         void leaves() {
-            p.snapTo(Vec3.atBottomCenterOf(post).add(FAR, 0, 0));
+            p.snapTo(Vec3.atBottomCenterOf(post).add(0, FAR, 0));
         }
 
         Fold fold() {
