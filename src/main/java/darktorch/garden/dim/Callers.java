@@ -26,7 +26,7 @@ final class Callers {
             case Dim.BRIGHT_ONE -> new int[] {5 + few, 14 + more, 3 + few, 5 + few};
             case Dim.SHY_ONE -> new int[] {6 + few, 3 + few, 16 + more, 6 + few};
             case Dim.SPONGE -> new int[] {6 + few, 5 + few, 5 + few, 18 + more};
-            case Dim.PAIR -> second ? new int[] {6 + few, 18 + more, 18 + more, 6 + few} : new int[] {18 + more, 6 + few, 6 + few, 18 + more};
+            case Dim.PAIR -> second ? new int[] {10 + few, 18 + more, 18 + more, 10 + few} : new int[] {18 + more, 10 + few, 10 + few, 18 + more};
             default -> new int[] {20 + few, 20 + few, 20 + few, 20 + few};
         };
     }

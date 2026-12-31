@@ -207,10 +207,10 @@ public final class Run {
         }
         Run run = new Run(n, c, dim, p.getUUID());
         for (Resident g : n.guests) if (g.body() != null) run.callable.add(-1);
-        int first = 0, last = Callers.furthest(h.pennants);
+        int first = -1, last = Callers.furthest(h.pennants);
         for (int i = 0; i <= last; i++) run.callable.add(i);
         // The first of them that this Dim hasn't beaten, or its friend.
-        if (n.guests.isEmpty()) for (int i = 0; i <= last && first == 0; i++) if ((dim.beat & 1 << i) == 0) first = run.callable.indexOf(i);
+        if (n.guests.isEmpty()) for (int i = 0; i <= last && first < 0; i++) if ((dim.beat & 1 << i) == 0) first = run.callable.indexOf(i);
         run.start(level, h, Math.max(0, first));
         return true;
     }

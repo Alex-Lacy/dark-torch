@@ -70,6 +70,98 @@ final class DimCommands {
                     Sparks.keep(h.yours(), h.yours().sparks ^ 1 << IntegerArgumentType.getInteger(c, "floor"));
                     return "Your Dim has " + Integer.bitCount(h.yours().sparks) + " sparks.";
                 }))))
+                // What raising brings (section 17), for films and for the art.
+                .then(staging("knack").then(Commands.argument("which", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(KNACKS, b)).then(Commands.argument("points", IntegerArgumentType.integer(0, 63)).executes(c -> run(c, (p, l, r, h) -> {
+                    int k = KNACKS.indexOf(StringArgumentType.getString(c, "which"));
+                    Resident d = h.yours();
+                    if (d == null || k < 0) return d == null ? NONE : "A knack is one of " + String.join(", ", KNACKS) + ".";
+                    d.knacks[k] = IntegerArgumentType.getInteger(c, "points");
+                    d.raised[k] = Arrays.stream(d.raised).max().getAsInt() + 1;
+                    d.wears();
+                    Growing.refresh(h);
+                    return KNACKS.get(k) + " " + d.knacks[k] + ", " + d.points() + " of " + Knacks.cap(d.lives) + " in all.";
+                })))))
+                .then(staging("lives").then(Commands.argument("n", IntegerArgumentType.integer(0, 12)).executes(c -> run(c, (p, l, r, h) -> {
+                    int n = IntegerArgumentType.getInteger(c, "n");
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    d.lives = n;
+                    d.streak = n == 0 ? 0 : Growing.COLOURS[0];
+                    d.wears();
+                    Growing.refresh(h);
+                    return n + " lives before it; it holds " + Knacks.cap(n) + ", " + Knacks.single(n) + " in one.";
+                }))))
+                .then(staging("bond").then(Commands.argument("n", IntegerArgumentType.integer(-Bond.LIMIT, Bond.LIMIT)).executes(c -> run(c, (p, l, r, h) -> {
+                    int n = IntegerArgumentType.getInteger(c, "n");
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    d.bond = n;
+                    d.wears();
+                    Growing.refresh(h);
+                    return "Bond " + n + (Bond.near(d) ? ", Near." : Bond.apart(d) ? ", Apart." : ".");
+                }))))
+                .then(staging("firsts").then(Commands.argument("bits", IntegerArgumentType.integer(0, 127)).executes(c -> run(c, (p, l, r, h) -> {
+                    int n = IntegerArgumentType.getInteger(c, "bits");
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    d.firsts = n;
+                    d.grown = 0;
+                    d.wears();
+                    Growing.refresh(h);
+                    return Growing.ready(d) ? "It grows up at your next torch show." : "Its firsts are " + Firsts.list(d);
+                }))))
+                .then(staging("pennants").then(Commands.argument("bits", IntegerArgumentType.integer(0, 63)).executes(c -> run(c, (p, l, r, h) -> {
+                    int n = IntegerArgumentType.getInteger(c, "bits");
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    h.pennants = d.beat = n;
+                    for (Nook at : r.nooksOf(h.owner)) at.flagged.clear();
+                    return Integer.bitCount(n) + " pennants. They hang on any note block of yours within a moment.";
+                }))))
+                .then(staging("run").then(Commands.argument("caller", IntegerArgumentType.integer(0, 5)).executes(c -> run(c, (p, l, r, h) -> {
+                    int n = IntegerArgumentType.getInteger(c, "caller");
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    return d.nook() != null && Run.stage(p, l, d.nook(), n) ? "They line up." : "A Run needs your own Dim at home in a window with a note block at one end and four more cells with room to pass.";
+                }))))
+                .then(staging("ask").then(Commands.argument("what", IntegerArgumentType.integer(0, 5)).executes(c -> run(c, (p, l, r, h) -> {
+                    int n = IntegerArgumentType.getInteger(c, "what");
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    if (d.nook() == null || d.body() == null) return "Your Dim isn't in a window near you.";
+                    Bond.asks(l, d.nook(), h, d, n);
+                    return "It asks.";
+                }))))
+                .then(staging("grown").then(Commands.literal("young").executes(c -> run(c, (p, l, r, h) -> {
+                    if (h.yours() == null) return NONE;
+                    h.yours().grown = 0;
+                    h.yours().elder = false;
+                    h.yours().wears();
+                    Growing.refresh(h);
+                    return "It is young again.";
+                }))).then(Commands.literal("now").executes(c -> run(c, (p, l, r, h) -> {
+                    if (h.yours() == null) return NONE;
+                    Growing.up(l, h, h.yours());
+                    return "It grows up.";
+                }))).then(look(false)))
+                .then(staging("elder").then(look(true)))
+                .then(staging("pass").executes(c -> run(c, (p, l, r, h) -> {
+                    Resident d = h.yours();
+                    if (d == null || d.nook() == null || d.at() == null) return NONE;
+                    if (d.grown == 0) d.grown = Dim.grown(Dim.LEAPER, Dim.WARM, 0);
+                    if (d.beat == 0) h.pennants |= d.beat = 1;
+                    int[] had = d.knacks.clone();
+                    // Only what it could have earned is passed on.
+                    for (int i = 0; d.points() < Knacks.cap(d.lives); i++) if (d.knacks[i % 4] < Knacks.single(d.lives)) d.knacks[i % 4]++;
+                    d.wears();
+                    return "It is ready to pass its flame on" + (Arrays.equals(had, d.knacks) ? "" : ", its knacks filled to " + Arrays.toString(d.knacks)) + ". Set a candle beside it, and hold an empty hand on the candle's pane.";
+                })))
+                .then(staging("lesson").executes(c -> run(c, (p, l, r, h) -> {
+                    Nook n = nearest(l, r, p);
+                    if (n == null) return "No live window of yours here.";
+                    n.lessonAt = n.playAt = 1;
+                    return n.lectern == null ? "No lectern stands in it." : "Whatever the School here has to teach or to play begins within a moment.";
+                })))
                 .then(staging("clear").executes(c -> run(c, (p, l, r, h) -> {
                     Nooks.empty(l, r, p.getUUID());
                     return "Your household is empty. Lures still standing will draw their kinds again.";
@@ -102,6 +194,45 @@ final class DimCommands {
                     Nook n = nearest(l, r, p);
                     return n != null && Show.begin(l, r, n, p.blockPosition(), p.getUUID()) ? "The show has begun." : "No live window of yours with anyone in it here.";
                 })))));
+    }
+
+    private static final String NONE = "You have no Dim of your own yet.";
+    private static final java.util.List<String> KNACKS = java.util.List.of("spring", "glow", "slip", "thirst");
+    private static final java.util.List<String> BODIES = java.util.List.of("leaper", "beacon", "cowl", "cask", "flicker", "geyser", "lighthouse", "corona"), FLAMES = java.util.List.of("warm", "cold", "strange"), BEARINGS = java.util.List.of("neither", "near", "apart");
+
+    /** {@code <body> <flame> <bearing>}: that look for your own Dim, or for a new elder of its line. */
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> look(boolean elder) {
+        return Commands.argument("body", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(BODIES, b)).then(Commands.argument("flame", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(FLAMES, b))
+                .then(Commands.argument("bearing", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(BEARINGS, b)).executes(c -> run(c, (p, l, r, h) -> {
+                    int body = BODIES.indexOf(StringArgumentType.getString(c, "body")), flame = FLAMES.indexOf(StringArgumentType.getString(c, "flame")), bearing = BEARINGS.indexOf(StringArgumentType.getString(c, "bearing"));
+                    Resident d = h.yours();
+                    if (d == null) return NONE;
+                    if (body < 0 || flame < 0 || bearing < 0) return "A body is one of " + String.join(", ", BODIES) + "; a flame " + String.join(", ", FLAMES) + "; a bearing " + String.join(", ", BEARINGS) + ".";
+                    int look = Dim.grown(Dim.LEAPER + body, flame + 1, bearing);
+                    if (!elder) {
+                        d.grown = look;
+                        d.wears();
+                        Growing.refresh(h);
+                        return "Your Dim is a " + BODIES.get(body) + ".";
+                    }
+                    Resident old = new Resident(Kind.STUB);
+                    old.grown = look;
+                    old.elder = true;
+                    old.lives = (int) h.each().stream().filter(o -> o.elder).count();
+                    d.lives = Math.max(d.lives, old.lives + 1);
+                    d.wears();
+                    old.knacks[body % 4] = Knacks.SINGLE;
+                    h.add(old);
+                    Nook n = nearest(l, r, p);
+                    if (n != null) {
+                        var cell = Arrivals.free(n, h, n.pane(n.cells().getFirst()));
+                        if (cell != null) Nooks.moveIn(old, n, cell);
+                    }
+                    Nooks.seat(l, r, h);
+                    if (old.nook != null && old.body() == null && Nooks.watched(l, old.nook)) Nooks.show(l, old);
+                    Growing.refresh(h);
+                    return "An elder " + BODIES.get(body) + (old.nook == null ? " is in the record; no window of yours has room." : " lives with you.");
+                }))));
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> staging(String name) {

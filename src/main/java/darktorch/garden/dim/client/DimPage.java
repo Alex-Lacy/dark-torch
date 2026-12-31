@@ -5,6 +5,7 @@ import darktorch.garden.dim.Arrivals;
 import darktorch.garden.dim.DimSounds;
 import darktorch.garden.dim.Drinking;
 import darktorch.garden.dim.Kind;
+import darktorch.garden.dim.Knacks;
 import darktorch.garden.dim.PageNet;
 import java.io.IOException;
 import java.io.Reader;
@@ -51,7 +52,7 @@ import org.jspecify.annotations.Nullable;
 public final class DimPage extends Screen {
     private static final String KEY = "page.darktorch.garden_dim.";
     /** What can and can't happen; and, over the five shapes, how they come about. */
-    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry", "drink", "sips"), SHAPING = List.of("steer", "greet", "only");
+    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry", "drink", "sips", "run", "watch"), SHAPING = List.of("steer", "greet", "only");
     /** Ink on paper, the same paper your Dim holds up to the glass. */
     private static final int PAPER = 0xFFF1E6CB, SHEET = 0xFFE3D3B0, RIM = 0xFF6E5648, INK = 0xFF43324A, HEAD = 0xFF9A4A1C, FAINT = 0xFF8F7C78, RULE = 0x40705850, KNOB = 0xFFD6543C, LINE = 9, GAP = 5;
 
@@ -107,8 +108,10 @@ public final class DimPage extends Screen {
 
     // ---- The screen ----
 
-    private static final int HOW = 0, SHAPE = 1, HOME = 2, TRIED = 3;
-    private static final List<String> TABS = List.of("tab.how", "tab.shape", "tab.home", "tab.tried");
+    private static final int HOW = 0, SHAPE = 1, HOME = 2, TRIED = 3, RAISED = 4;
+    private static final List<String> TABS = List.of("tab.how", "tab.shape", "tab.home", "tab.tried", "tab.raised");
+    /** As they stand from left to right. */
+    private static final int[] ORDER = {HOW, RAISED, SHAPE, HOME, TRIED};
 
     private record Line(FormattedCharSequence text, int colour, int x, int y) {}
 
@@ -119,25 +122,41 @@ public final class DimPage extends Screen {
     private static final int[][] SHAPES = {{12, 16, 6, 13, 26}, {14, 14, 6, 11, 24}, {20, 11, 12, 8, 21}, {26, 13, 18, 10, 23}, {28, 15, 20, 12, 25}};
     private static final int SHAPES_HIGH = 66, PORTRAIT = 32, CARD = 36, PAIR = 19, BODY = 0xFF77698C, BELLY = 0xFFFF9A20, TUFT = 0xFFF07818;
 
-    private final List<PageNet.Row> residents;
-    private final List<PageNet.Pair> tried;
-    private final List<PageNet.Odd> odd;
-    private final int stage;
+    private List<PageNet.Row> residents;
+    private List<PageNet.Pair> tried;
+    private List<PageNet.Odd> odd;
+    private List<PageNet.Life> line;
+    private PageNet.Raised raised;
+    private int stage;
     private final List<Line> lines = new ArrayList<>();
     private final List<Card> cards = new ArrayList<>();
     private final double[] scrolled = new double[TABS.size()];
+    /** What the tab about the reader's own Dim draws, and where to point for a word on it. */
+    private final List<Drawn> drawn = new ArrayList<>();
     private int tab, shapesAt = -1;
-    private boolean counted;
+    private boolean counted, numbers;
     private int left, wide, top, bottom, long_;
 
     DimPage(PageNet.Open open) {
         super(Component.translatable(KEY + "title"));
+        tells(open);
+        // What it is all about comes first; after that, whoever lives here, or what your Dim is asking you to look at.
+        tab = !PageNet.seen || residents.isEmpty() ? HOW : raised.starts().isEmpty() ? HOME : RAISED;
+    }
+
+    private void tells(PageNet.Open open) {
         residents = open.residents();
         tried = open.tried();
         odd = open.odd();
         stage = open.stage();
-        // What it is all about comes first; after that, whoever lives here.
-        tab = PageNet.seen && !residents.isEmpty() ? HOME : HOW;
+        line = open.line();
+        raised = open.raised();
+    }
+
+    /** The server has sent it again while it is open: something on it has changed. */
+    void again(PageNet.Open open) {
+        tells(open);
+        write();
     }
 
     @Override
@@ -146,11 +165,14 @@ public final class DimPage extends Screen {
         left = (width - wide) / 2;
         top = 44;
         bottom = height - 40;
-        int half = (wide - 10) / 2, third = wide / TABS.size();
-        for (int i = 0; i < TABS.size(); i++) {
-            int to = i;
-            if (i == TRIED && tried.isEmpty() || i == HOME && residents.isEmpty()) continue;
-            addRenderableWidget(new Tab(left + third * i, 24, third - 2, i, b -> {
+        int half = (wide - 10) / 2, words = 0, at = left;
+        for (String t : TABS) words += font.width(Component.translatable(KEY + t));
+        int each = Math.max(4, (wide - words) / TABS.size());
+        for (int i : ORDER) {
+            int to = i, across = font.width(Component.translatable(KEY + TABS.get(i))) + each;
+            at += across;
+            if (i == TRIED && tried.isEmpty() || i == HOME && residents.isEmpty() || i == RAISED && line.isEmpty()) continue;
+            addRenderableWidget(new Tab(at - across, 24, across - 2, i, b -> {
                 tab = to;
                 write();
             }));
@@ -178,9 +200,10 @@ public final class DimPage extends Screen {
     private void write() {
         lines.clear();
         cards.clear();
+        drawn.clear();
         long_ = 2;
         shapesAt = -1;
-        for (var w : List.copyOf(children())) if (w instanceof Count) removeWidget(w);
+        for (var w : List.copyOf(children())) if (w instanceof Lying) removeWidget(w);
         if (tab == HOW) for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink") && !s.equals("sips")) line(Component.translatable(KEY + s), INK);
         if (tab == SHAPE) {
             shapesAt = long_;
@@ -189,10 +212,15 @@ public final class DimPage extends Screen {
         }
         if (tab == HOME) home();
         if (tab == TRIED) pairs();
+        if (tab == RAISED) raised();
         if (tab == HOW) {
             // Off until it is pressed.
             if (counted) line(Component.translatable(KEY + "kinds.shown", Kind.values().length), HEAD);
-            else addRenderableWidget(new Count(left, 0, font.width(Component.translatable(KEY + "kinds")) + 12, 16, Component.translatable(KEY + "kinds"), long_ + 2));
+            else addRenderableWidget(new Lying(left, font.width(Component.translatable(KEY + "kinds")) + 12, 16, Component.translatable(KEY + "kinds"), long_ + 2, () -> {
+                counted = true;
+                write();
+                scrolled[tab] = furthest();
+            }));
             if (!counted) long_ += 22;
         }
         scrolled[tab] = Mth.clamp(scrolled[tab], 0, furthest());
@@ -228,6 +256,175 @@ public final class DimPage extends Screen {
             n++;
         }
         long_ += (n + 1) / 2 * PAIR;
+    }
+
+    // ---- Your Dim (section 17) ----
+
+    /** A part of the tab that draws itself, and says something when it's pointed at. */
+    private record Drawn(int x, int y, int wide, int high, @Nullable Component tip, Draws draws) {}
+
+    private interface Draws {
+        void at(GuiGraphicsExtractor g, int x, int y);
+    }
+
+    private static final List<String> KNACKS = List.of("spring", "glow", "slip", "thirst"), FIRSTS = List.of("tag", "seek", "drink", "ride", "run", "five", "show"), DEEDS = List.of("learned", "raced", "elder"),
+            BODIES = List.of("young", "leaper", "beacon", "cowl", "cask", "flicker", "geyser", "lighthouse", "corona"), FLAMES = List.of("none", "warm", "cold", "strange"),
+            CALLERS = List.of("hopper", "bright_one", "shy_one", "sponge", "pair", "unlit");
+    /** The knacks' colours, and how tall the longest wick can be. */
+    private static final int[] COLOURS = {0xFFE0604A, 0xFFF0B030, 0xFF7088B0, 0xFF30A8A0};
+    private static final int WICK = 44, WICKS_HIGH = 82, LIFE = 38;
+
+    private void raised() {
+        PageNet.Life mine = null;
+        for (PageNet.Life l : line) if (l.yours()) mine = l;
+        if (mine == null) return;
+        wicks(mine);
+        if (!raised.starts().isEmpty()) passing(mine);
+        if (mine.grown() == 0) firsts(mine);
+        heading("line.title");
+        for (PageNet.Life l : line) life(l);
+        if (line.size() > 1) line(Component.translatable(KEY + "line.choose"), INK);
+    }
+
+    private void heading(String what) {
+        line(Component.translatable(KEY + what), HEAD);
+        long_ -= GAP - 2;
+    }
+
+    private void wicks(PageNet.Life mine) {
+        int cap = Knacks.cap(mine.lives()), all = mine.knacks().stream().mapToInt(i -> i).sum(), across = (wide - 8) / 4;
+        boolean full = all >= cap && !mine.elder();
+        heading(mine.elder() ? "wicks.elder" : full ? "wicks.full" : "wicks");
+        int y = long_;
+        for (int i = 0; i < 4; i++) {
+            int k = i, points = mine.knacks().get(i);
+            Component tip = Component.translatable(KEY + "knack." + KNACKS.get(i));
+            drawn.add(new Drawn(across * i, y, across - 4, WICKS_HIGH - 18, tip, (g, x, top) -> {
+                wick(g, x + across / 2 - 2, top + WICK + 8, points, mine.lives(), COLOURS[k]);
+                picture(g, "knack_" + KNACKS.get(k), x + across / 2 - 10, top + WICK + 8, 16, COLOURS[k]);
+                if (numbers) middle(g, Component.literal(points + " / " + Knacks.single(mine.lives())), x + across / 2 + 20, top + WICK - 2, HEAD);
+            }));
+            Component name = Component.translatable(KEY + "knack." + KNACKS.get(i) + ".name");
+            if (full && points > 0) addRenderableWidget(new Lying(left + across * i + 4, across - 12, 14, Component.translatable(KEY + "wicks.shorten"), y + WICKS_HIGH - 16, () -> ClientPacketDistributor.sendToServer(new PageNet.Shorten(k))));
+            else drawn.add(new Drawn(across * i, y + WICKS_HIGH - 14, across - 4, 9, null, (g, x, top) -> middle(g, name, x + across / 2 - 2, top, INK)));
+        }
+        long_ += WICKS_HIGH + 4;
+        if (numbers) line(Component.translatable(KEY + "wicks.numbers.shown", all, cap), INK);
+        else {
+            addRenderableWidget(new Lying(left, font.width(Component.translatable(KEY + "wicks.numbers")) + 12, 16, Component.translatable(KEY + "wicks.numbers"), long_, () -> {
+                numbers = true;
+                write();
+            }));
+            long_ += 22;
+        }
+    }
+
+    /** One wick, standing on y: as long as its points, against the most this life could have, which is marked. */
+    private void wick(GuiGraphicsExtractor g, int x, int y, int points, int lives, int colour) {
+        int most = Knacks.single(lives), high = Math.round(WICK * points / (float) most);
+        g.fill(x - 5, y - WICK, x + 6, y - WICK + 1, RULE);
+        g.fill(x - 6, y - 1, x + 7, y, FAINT);
+        g.fill(x - 1, y - Math.max(2, high), x + 2, y - 1, 0xFF5A4038);
+        if (points == 0) return;
+        // A flame at its tip, bent as the Dim's own is.
+        int top = y - Math.max(2, high);
+        g.fill(x - 2, top - 4, x + 3, top, colour);
+        g.fill(x - 1, top - 6, x + 3, top - 4, colour);
+        g.fill(x + 1, top - 8, x + 3, top - 6, colour);
+        g.fill(x, top - 3, x + 2, top, 0xFFFFF4D8);
+    }
+
+    private void firsts(PageNet.Life mine) {
+        boolean first = mine.lives() == 0;
+        List<String> which = first ? FIRSTS : DEEDS;
+        heading(raised.ready() ? "firsts.ready" : first ? "firsts" : "deeds");
+        int across = Math.min(PORTRAIT + 10, (wide - 6) / which.size());
+        for (int i = 0; i < which.size(); i++) {
+            boolean done = (raised.firsts() & 1 << i) != 0;
+            String name = (first ? "first_" : "deed_") + which.get(i);
+            drawn.add(new Drawn(across * i, long_, PORTRAIT + 2, PORTRAIT + 2, Component.translatable(KEY + name), (g, x, y) -> {
+                sheet(g, x, y, x + PORTRAIT + 2, y + PORTRAIT + 2, done ? 0xFFFFF6DE : SHEET);
+                Identifier at = picture(name);
+                if (at != null) g.blit(RenderPipelines.GUI_TEXTURED, at, x + 1, y + 1, 0, 0, PORTRAIT, PORTRAIT, 16, 16, 16, 16, done ? -1 : 0x38FFFFFF);
+                else if (done) g.fill(x + 10, y + 10, x + PORTRAIT - 8, y + PORTRAIT - 8, TUFT);
+                if (done) tick(g, x + PORTRAIT - 7, y + PORTRAIT - 6);
+            }));
+        }
+        long_ += PORTRAIT + 8;
+    }
+
+    private static void tick(GuiGraphicsExtractor g, int x, int y) {
+        for (int i = 0; i < 3; i++) g.fill(x + i, y + i + 1, x + i + 1, y + i + 3, HEAD);
+        for (int i = 0; i < 5; i++) g.fill(x + 2 + i, y + 3 - i, x + 3 + i, y + 5 - i, HEAD);
+    }
+
+    /** Both of them side by side, before the player does anything: what the elder keeps, what the young one starts with, and that there is no going back. */
+    private void passing(PageNet.Life mine) {
+        heading("pass");
+        int half = (wide - 10) / 2, y = long_;
+        for (int side = 0; side < 2; side++) {
+            boolean young = side == 1;
+            List<FormattedCharSequence> says = font.split(Component.translatable(KEY + (young ? "pass.young" : "pass.elder"), Knacks.cap(mine.lives() + 1)), half - 46);
+            List<Integer> has = young ? raised.starts() : mine.knacks();
+            drawn.add(new Drawn((half + 4) * side, y, half, 78, null, (g, x, top) -> {
+                sheet(g, x, top, x + half, top + 78, young ? 0xFFFFF6DE : SHEET);
+                body(g, young ? 0 : mine.grown(), x + 3, top + 3);
+                rings(g, mine.lives() + (young ? 1 : 0), x + 3, top + PORTRAIT + 6);
+                if (young) g.fill(x + 3, top + PORTRAIT + 12, x + PORTRAIT + 3, top + PORTRAIT + 15, 0xFF000000 | raised.streak());
+                for (int i = 0; i < 4; i++) {
+                    int high = Math.round(20f * has.get(i) / Knacks.single(mine.lives() + 1));
+                    g.fill(x + 4 + i * 8, top + 73, x + 10 + i * 8, top + 74, FAINT);
+                    g.fill(x + 5 + i * 8, top + 73 - high, x + 9 + i * 8, top + 73, COLOURS[i]);
+                }
+                for (int i = 0; i < Math.min(8, says.size()); i++) g.text(font, says.get(i), x + 42, top + 4 + i * LINE, INK, false);
+            }));
+        }
+        long_ += 84;
+        line(Component.translatable(KEY + "pass.how"), INK);
+        line(Component.translatable(KEY + "pass.undone"), KNOB);
+    }
+
+    /** One of the line: its body, a dot for each life before it, its name, and the pennants of the callers it beat. */
+    private void life(PageNet.Life l) {
+        int body = l.grown() & 15;
+        Component is = Component.translatable(KEY + "body." + BODIES.get(body)), who = l.name().isEmpty() ? is : Component.literal(l.name());
+        Component tip = Component.translatable(KEY + "life", l.lives() + 1, l.name().isEmpty() ? is : Component.translatable(KEY + "named", l.name(), is), Component.translatable(KEY + (l.elder() ? "life.elder" : l.grown() == 0 ? "life.young" : "life.grown")));
+        drawn.add(new Drawn(0, long_, wide - 8, LIFE - 3, tip, (g, x, y) -> {
+            sheet(g, x + 1, y + 1, x + wide - 8, y + LIFE - 3, l.yours() ? 0xFFFFF6DE : SHEET);
+            body(g, l.grown(), x + 2, y + 1);
+            g.text(font, who, x + PORTRAIT + 8, y + 5, l.yours() ? HEAD : INK, false);
+            if (l.yours()) g.text(font, Component.translatable(KEY + "yours"), x + PORTRAIT + 14 + font.width(who), y + 5, FAINT, false);
+            rings(g, l.lives(), x + PORTRAIT + 8, y + 17);
+            g.fill(x + PORTRAIT + 8, y + 24, x + PORTRAIT + 16, y + 31, 0xFF000000 | l.belly());
+            if ((l.grown() >> 4 & 3) != 0) picture(g, "flame_" + FLAMES.get(l.grown() >> 4 & 3), x + PORTRAIT + 20, y + 16, 16, TUFT);
+            for (int i = 0; i < CALLERS.size(); i++) if ((l.beat() & 1 << i) != 0) picture(g, "pennant_" + CALLERS.get(i), x + wide - 116 + i * 17, y + 10, 16, COLOURS[i % 4]);
+        }));
+        long_ += LIFE;
+    }
+
+    private void body(GuiGraphicsExtractor g, int grown, int x, int y) {
+        g.fill(x, y, x + PORTRAIT, y + PORTRAIT, 0xFF2A2030);
+        Identifier at = picture("body_" + BODIES.get(Math.min(8, grown & 15)));
+        // Until its own is painted, the Stub's.
+        if (at == null) at = portrait(Kind.STUB);
+        if (at != null) g.blit(RenderPipelines.GUI_TEXTURED, at, x, y, 0, 0, PORTRAIT, PORTRAIT, 16, 16, 16, 16);
+    }
+
+    /** A dot for each life before this one, as the rings on its wick. */
+    private static void rings(GuiGraphicsExtractor g, int lives, int x, int y) {
+        for (int i = 0; i < Math.min(lives, 12); i++) g.fill(x + i * 5, y, x + i * 5 + 3, y + 3, HEAD);
+    }
+
+    /** One of the small pictures of this tab, or a square of a colour until it is painted. */
+    private static void picture(GuiGraphicsExtractor g, String name, int x, int y, int size, int colour) {
+        Identifier at = picture(name);
+        if (at != null) g.blit(RenderPipelines.GUI_TEXTURED, at, x, y, 0, 0, size, size, 16, 16, 16, 16);
+        else g.fill(x + size / 4, y + size / 4, x + size * 3 / 4, y + size * 3 / 4, colour);
+    }
+
+    private static @Nullable Identifier picture(String name) {
+        Identifier at = DarkTorchMod.id("textures/gui/garden/dim/" + name + ".png");
+        return Minecraft.getInstance().getResourceManager().getResource(at).isPresent() ? at : null;
     }
 
     private static String kind(Kind k) {
@@ -284,7 +481,7 @@ public final class DimPage extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
         int off = (int) scrolled[tab];
-        for (var w : children()) if (w instanceof Count c) {
+        for (var w : children()) if (w instanceof Lying c) {
             c.setY(top + c.at - off);
             c.visible = c.getY() >= top && c.getY() + c.getHeight() <= bottom;
         }
@@ -304,8 +501,16 @@ public final class DimPage extends Screen {
             if (tab == HOME) resident(g, c, x, y, at);
             else pair(g, c, x, y, at);
         }
+        Component said = null;
+        for (Drawn d : drawn) {
+            int x = left + d.x, y = top + d.y - off;
+            if (y <= top - d.high || y >= bottom) continue;
+            d.draws.at(g, x, y);
+            if (d.tip != null && mx >= x && mx < x + d.wide && my >= Math.max(top, y) && my < Math.min(bottom, y + d.high)) said = d.tip;
+        }
         if (shapesAt >= 0) shapes(g, top + shapesAt - off);
         g.disableScissor();
+        if (said != null) g.setTooltipForNextFrame(font, font.split(said, 200), mx, my);
         if (pointed != null) g.setTooltipForNextFrame(font, font.split(pointed.tip, 200), mx, my);
         if (furthest() > 0) {
             int room = bottom - top, high = Math.max(12, room * room / long_), at = top + (int) ((room - high) * scrolled[tab] / furthest());
@@ -369,6 +574,7 @@ public final class DimPage extends Screen {
         List<Component> all = new ArrayList<>(List.of(title));
         for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink") && !s.equals("sips")) all.add(Component.translatable(KEY + s));
         for (String s : SHAPING) all.add(Component.translatable(KEY + s));
+        if (!raised.starts().isEmpty()) for (String s : List.of("pass", "pass.how", "pass.undone")) all.add(Component.translatable(KEY + s));
         return CommonComponents.joinForNarration(all.toArray(Component[]::new));
     }
 
@@ -412,16 +618,12 @@ public final class DimPage extends Screen {
         }
     }
 
-    /** Says how many kinds there are, once pressed. It lies among the lines and goes up and down with them. */
-    private final class Count extends Paper {
+    /** A button that lies among the lines and goes up and down with them, such as the one that says how many kinds there are. */
+    private final class Lying extends Paper {
         final int at;
 
-        Count(int x, int y, int wide, int high, Component text, int at) {
-            super(x, y, wide, high, text, b -> {
-                counted = true;
-                write();
-                scrolled[tab] = furthest();
-            });
+        Lying(int x, int wide, int high, Component text, int at, Runnable does) {
+            super(x, 0, wide, high, text, b -> does.run());
             this.at = at;
         }
     }
@@ -459,7 +661,10 @@ public final class DimPage extends Screen {
     static final class Hears {
         @SubscribeEvent
         static void setUp(FMLClientSetupEvent event) {
-            PageNet.page = o -> Minecraft.getInstance().gui.setScreen(new DimPage(o));
+            PageNet.page = o -> {
+                if (Minecraft.getInstance().gui.screen() instanceof DimPage open) open.again(o);
+                else Minecraft.getInstance().gui.setScreen(new DimPage(o));
+            };
         }
 
         /** Whether a sound comes from a window: one of ours, or a block's own in a cell (a light set down, a bucket poured, a fire that crackles). */
