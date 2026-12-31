@@ -8,9 +8,11 @@ import darktorch.abyss.AbyssSites.Site;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -201,19 +203,11 @@ final class Ruins {
 
     private static void build(AbyssGenerator.Builder b, Island i, Ruin r) {
         Kit k = new Kit(new Site(b, i, r.x, r.y, r.z, r.hash, r.turn));
-        Laid laid = LAID.once(r, () -> new Laid(new Work(r, k).all()));
+        Laid laid = LAID.once(r, () -> new Laid(new Work(r, k).kept(b, i)));
         Map<Long, BlockState[]> land = new HashMap<>();
-        List<Spots.Spot> spots = SHOWN.isEmpty() || !SHOWN.containsKey(i) ? Spots.of(i) : List.of();
-        List<int[]> nodes = switch (i.kind()) { case LOAM, RAIN, THUNDER, SCAR -> AbyssSites.nodes(i); default -> List.of(); };
-        long mx = (long) Math.floor(i.x()), mz = (long) Math.floor(i.z());
         for (int n = 0; n < laid.at.length; n++) {
             long wx = k.s.wx(laid.x(n), laid.z(n)), wz = k.s.wz(laid.x(n), laid.z(n));
             if (!b.inside(wx, wz)) continue;
-            // It keeps off the ground of whatever has been put there since.
-            boolean taken = false;
-            for (Spots.Spot s : spots) taken |= s.to(wx + 0.5, wz + 0.5) < s.level() + 0.3;
-            for (int[] node : nodes) taken |= Math.abs(node[0] + mx - wx) < 2 && Math.abs(node[1] + mz - wz) < 2;
-            if (taken) continue;
             BlockPos p = new BlockPos(laid.x(n), laid.y(n), laid.z(n));
             String of = laid.of[n];
             // Nor does it bury anything that has something in it.
@@ -824,6 +818,42 @@ final class Ruins {
 
         private boolean low() {
             return switch (r.plan) { case LENGTH, FOLD, STEPS, SHELTER -> r.along > 0; default -> false; };
+        }
+
+        /** All of it but what's on the ground of whatever has been put there since, and what would hang in the air without that. */
+        Map<BlockPos, String> kept(AbyssGenerator.Builder b, Island i) {
+            Map<BlockPos, String> out = all();
+            List<Spots.Spot> spots = SHOWN.isEmpty() || !SHOWN.containsKey(i) ? Spots.of(i) : List.of();
+            List<int[]> nodes = switch (i.kind()) { case LOAM, RAIN, THUNDER, SCAR -> AbyssSites.nodes(i); default -> List.of(); };
+            long mx = (long) Math.floor(i.x()), mz = (long) Math.floor(i.z());
+            out.keySet().removeIf(p -> {
+                long wx = k.s.wx(p.getX(), p.getZ()), wz = k.s.wz(p.getX(), p.getZ());
+                for (Spots.Spot s : spots) if (s.to(wx + 0.5, wz + 0.5) < s.level() + 0.3) return true;
+                for (int[] node : nodes) if (Math.abs(node[0] + mx - wx) < 2 && Math.abs(node[1] + mz - wz) < 2) return true;
+                return false;
+            });
+            Set<BlockPos> held = new HashSet<>();
+            ArrayDeque<BlockPos> next = new ArrayDeque<>();
+            for (var e : out.entrySet()) {
+                BlockPos p = e.getKey();
+                if (e.getValue().equals("air") || !land(p.getX(), p.getZ()) || p.getY() > was(p.getX(), p.getZ()) + 1) continue;
+                // On the land itself, or on what was there and hasn't been dug away.
+                BlockPos under = p.below();
+                if (p.getY() <= was(p.getX(), p.getZ()) || !"air".equals(out.get(under))) {
+                    held.add(p);
+                    next.add(p);
+                }
+            }
+            while (!next.isEmpty()) {
+                BlockPos p = next.poll();
+                for (Direction d : Direction.values()) {
+                    BlockPos q = p.relative(d);
+                    String of = out.get(q);
+                    if (of != null && !of.equals("air") && held.add(q)) next.add(q);
+                }
+            }
+            out.entrySet().removeIf(e -> !e.getValue().equals("air") && !held.contains(e.getKey()));
+            return out;
         }
 
         /** What of the old kingdom's is still up: the chimneys, whatever became of the house; and of the rest, a corner or a side, and the whole of a few. */
