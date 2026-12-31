@@ -11,6 +11,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -47,7 +48,7 @@ final class Flourish {
     private final Deque<Tips> tips = new ArrayDeque<>();
     private final List<Puff> puffs = new ArrayList<>();
     private double off = -1000;
-    private boolean on;
+    private boolean on, mirrored;
     private int shed, side = 1, colour;
 
     static void forget() {
@@ -75,10 +76,14 @@ final class Flourish {
         double now = bird.level().getGameTime() + (double) partial;
         // It rolls the way it already leans.
         if (flair.roll() <= 0) side = s.bank < 0 ? -1 : 1;
+        // The wing that gets away from it first is the one that whoever looks can see: the other is behind the rest of it, seen from the side.
+        Vec3 left = Vec3.directionFromRotation(0, s.bodyRot - 90);
+        if (flair.left() == 0 && flair.right() == 0 && flair.bank() == 0) mirrored = left.dot(Minecraft.getInstance().gameRenderer.mainCamera().position().subtract(s.x, s.y, s.z)) < 0;
+        if (mirrored) flair = flair.mirrored();
         s.flair = flair;
         s.bank += flair.bank() + side * 360 * flair.roll();
         s.glide = Math.max(s.glide, flair.glide());
-        s.slides = Vec3.directionFromRotation(0, s.bodyRot - 90).scale(flair.aside()).add(0, -flair.drop(), 0);
+        s.slides = left.scale(flair.aside()).add(0, -flair.drop(), 0);
         Vec3 at = new Vec3(s.x, s.y, s.z);
         if (flair.shed() > shed) puffs.add(puff(at.add(s.slides).add(0, 0.45, 0), now, s.look.body(), bird.getRandom()));
         shed = flair.shed();
@@ -131,6 +136,11 @@ final class Flourish {
                 wide.add(WIDE * Math.max(0, 1 - gone));
                 if (gone >= 1) break;
             }
+            rounded(left);
+            rounded(right);
+            List<Float> each = List.copyOf(wide);
+            wide.clear();
+            for (int i = 0; i < each.size(); i++) for (int k = 0; k < (i + 1 < each.size() ? BETWEEN : 1); k++) wide.add(k == 0 ? each.get(i) : Mth.lerp((float) k / BETWEEN, each.get(i), each.get(i + 1)));
         }
         int down = -1;
         for (Puff p : puffs) {
@@ -142,6 +152,23 @@ final class Flourish {
             }
         }
         return new Drawn(left, right, wide, colour, bits, sizes, down);
+    }
+
+    /** So many short pieces from one place that was kept to the next, so that a roll is no polygon where few frames are drawn. */
+    private static final int BETWEEN = 3;
+
+    private static void rounded(List<Vec3> way) {
+        List<Vec3> at = List.copyOf(way);
+        way.clear();
+        for (int i = 0; i + 1 < at.size(); i++) {
+            Vec3 a = at.get(Math.max(0, i - 1)), b = at.get(i), c = at.get(i + 1), d = at.get(Math.min(at.size() - 1, i + 2));
+            for (int k = 0; k < BETWEEN; k++) {
+                float t = (float) k / BETWEEN;
+                way.add(new Vec3(Mth.catmullrom(t, (float) a.x, (float) b.x, (float) c.x, (float) d.x), Mth.catmullrom(t, (float) a.y, (float) b.y, (float) c.y, (float) d.y),
+                        Mth.catmullrom(t, (float) a.z, (float) b.z, (float) c.z, (float) d.z)));
+            }
+        }
+        way.add(at.getLast());
     }
 
     // ---- Drawing it ----

@@ -18,6 +18,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 
 /** Draws the body of a loft's bird. What it looks like is in {@link BirdLook}, how it moves in {@link Motion}, and the drawing in {@link BirdArt}. */
 final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
+    /** What's on its head stands this far over its box, and its name goes above that (blocks). */
+    private static final double OVER_CROWN = 0.7;
     /** Its wings and tail reach this far past its box (blocks). */
     private static final double REACH = 1.2;
     /** What's left behind it is in sight when it isn't itself. */
@@ -47,6 +49,7 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
     @Override
     public void extractRenderState(FledgeBird bird, BirdState s, float partial) {
         super.extractRenderState(bird, s, partial);
+        if (s.nameTagAttachment != null) s.nameTagAttachment = s.nameTagAttachment.add(0, OVER_CROWN, 0);
         FledgeShow.Shown shown = FledgeShow.of(bird);
         if (shown != null && shown.egg != null) {
             s.egg = shown.eggState(partial);

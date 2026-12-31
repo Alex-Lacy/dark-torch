@@ -38,7 +38,7 @@ public record Flair(float left, float right, float bank, float aside, float drop
     /** It's over this long before the wings open. Ways down as long as this have two. */
     private static final int OVER = 8, LONG = 60;
     private static final float FIRST = 0.4f, SECOND = 0.7f;
-    private static final float WING = 45, BANK = 25, SWINGS_BACK = -12, ASIDE = 0.5f, DROP = 0.25f;
+    private static final float WING = 45, GETS_OUT = 70, BANK = 25, SWINGS_BACK = -12, ASIDE = 0.5f, DROP = 0.25f;
 
     private static Flair still(boolean ribbon, int shed) {
         return new Flair(0, 0, 0, 0, 0, 0, 0, 0, ribbon, shed);
@@ -75,7 +75,7 @@ public record Flair(float left, float right, float bank, float aside, float drop
             float gone = t < OUT + 1 ? Mth.smoothstep(t / (OUT + 1)) : 1 - Mth.smoothstep(Mth.clamp((t - HELD) / (SLIP - HELD), 0, 1));
             float bank = t < OUT ? BANK * Mth.smoothstep(t / OUT) : t < HELD ? BANK : t < BACK ? Mth.lerp(Mth.smoothstep((t - HELD) / (BACK - HELD)), BANK, SWINGS_BACK) : SWINGS_BACK * (1 - Mth.smoothstep((t - BACK) / (SLIP - BACK)));
             // Tucked in, one wing gets out; held out, one folds up.
-            float turned = (s.kind == Kind.GETS_OUT ? WING : -WING) * wing;
+            float turned = (s.kind == Kind.GETS_OUT ? GETS_OUT : -WING) * wing;
             int side = s.left ? 1 : -1;
             return new Flair(s.left ? turned : 0, s.left ? 0 : turned, side * bank, side * ASIDE * gone, DROP * gone, 0, 0, 0, false, shed);
         }
@@ -121,6 +121,11 @@ public record Flair(float left, float right, float bank, float aside, float drop
         Act now = Act.STOOP;
         for (Beat b : beats) if (b.tick() <= tick) now = b.act();
         return now == Act.STOOP ? Kind.GETS_OUT : now == Act.TUMBLE ? Kind.ONLY_DOWN : Kind.FOLDS;
+    }
+
+    /** The same to the other side. */
+    public Flair mirrored() {
+        return new Flair(right, left, -bank, -aside, drop, roll, glide, fan, ribbon, shed);
     }
 
     /** Whether it's held just as a bird of any other grade is. */

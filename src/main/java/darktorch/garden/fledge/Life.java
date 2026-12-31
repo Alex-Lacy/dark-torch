@@ -40,7 +40,7 @@ final class Life {
     private static final double STANDS = 0.3;
 
     /** The small things, and how likely each is. */
-    private enum Whim {
+    enum Whim {
         SHUFFLE(3), STRETCH(2), PREEN(2), TWO_PREEN(3), GOES_AFTER(4), TRIES(3), WANDERS(3), GLARES(1);
 
         final int likely;

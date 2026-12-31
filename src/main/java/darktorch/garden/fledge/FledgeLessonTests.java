@@ -269,7 +269,9 @@ final class FledgeLessonTests {
 
     private static void homecoming(GameTestHelper helper) {
         Scene s = new Scene(helper);
-        open(s, 1, 6);
+        open(s, 2, 6);
+        // One that sits nearer to them than it flies.
+        s.add(Stage.FLIER, SLATE);
         Bird b = letGo(s, 500);
         s.check(b.where == Where.NEST && body(s, b) != null && body(s, b).homeward() && !body(s, b).circles(), "it should be on its way in");
         Presser p = new Presser(s, 1);
@@ -282,6 +284,7 @@ final class FledgeLessonTests {
             s.server.getPlayerList().remove(other);
             Vec3 way = body.position().subtract(s.owner.getEyePosition());
             s.check(way.y > 1, "it should be up over the loft, not at " + body.position());
+            s.owner.setXRot((float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
             s.owner.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)) + 180);
             s.check(Play.lift(s.owner, 0, 0) == Pressed.NOTHING, "a fist held up the other way isn't for it");
             s.owner.setYRot(s.owner.getYRot() - 180);
@@ -399,9 +402,7 @@ final class FledgeLessonTests {
         s.level.setBlock(hay, Blocks.HAY_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         s.placed.add(hay);
         s.lofts().reconcile(s.owner);
-        s.server.clockManager().setTotalTicks(s.level.dimensionType().defaultClock().orElseThrow(), 6000);
-        s.level.updateSkyBrightness();
-        s.check(s.level.isBrightOutside(), "it should be day");
+        s.noon();
         Life.on = true;
         Set<Bird> went = new HashSet<>();
         int[] most = new int[1], ticks = new int[1];
@@ -409,6 +410,8 @@ final class FledgeLessonTests {
         for (Bird b : s.loft().birds) before.put(b, java.util.Map.copyOf(b.grades));
         helper.onEachTick(() -> {
             if (!Life.on) return;
+            // Two that fly down to preen each other are no part of the school.
+            s.loft().lastWhim = Life.Whim.TWO_PREEN.ordinal();
             ticks[0]++;
             int up = 0;
             for (Bird b : s.loft().birds) {

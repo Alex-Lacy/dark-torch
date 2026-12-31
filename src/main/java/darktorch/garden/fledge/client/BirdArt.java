@@ -285,13 +285,19 @@ final class BirdArt {
             for (int n = 1; n <= 3; n++) {
                 // The other pairs go a little over half as far.
                 float much = (n == 1 ? 1 : OTHERS) * Mth.DEG_TO_RAD;
-                if (f.left() != 0) parts.named.apply("wings" + n + "_left").yRot += f.left() * much;
-                if (f.right() != 0) parts.named.apply("wings" + n + "_right").yRot -= f.right() * much;
+                if (f.left() != 0) gone(parts.named.apply("wings" + n + "_left"), f.left() * much, 1);
+                if (f.right() != 0) gone(parts.named.apply("wings" + n + "_right"), f.right() * much, -1);
             }
             if (f.fan() > 0) parts.named.apply("tail").xScale *= 1 + FANS * f.fan();
         }
 
-        private static final float OTHERS = 25 / 45f, FANS = 0.3f;
+        /** One that has got out is blown up over its back too, where it's seen from the side as well. */
+        private static void gone(ModelPart wing, float out, int side) {
+            wing.yRot += side * out;
+            wing.zRot -= side * Math.max(0, out) * BLOWN;
+        }
+
+        private static final float OTHERS = 25 / 45f, FANS = 0.3f, BLOWN = 0.8f;
         /** The far end of an outer wing, along it and across it. */
         private static final float TIP = 9 / 16f, TIP_BACK = 2 / 16f;
 

@@ -184,6 +184,13 @@ final class FledgeTests {
             owner.snapTo(Vec3.atBottomCenterOf(home));
         }
 
+        /** The first tests of a run may find it still dawn, and what birds do by day they don't do then. */
+        void noon() {
+            server.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 6000);
+            level.updateSkyBrightness();
+            check(level.isBrightOutside(), "it should be day");
+        }
+
         void goAway() {
             owner.snapTo(Vec3.atBottomCenterOf(home.east(AWAY)));
         }

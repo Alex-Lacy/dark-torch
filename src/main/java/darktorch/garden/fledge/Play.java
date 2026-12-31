@@ -125,7 +125,8 @@ final class Play {
         }
         if (approach != 0) return Pressed.NOTHING;
         List<FledgeBird> near = new ArrayList<>(Lofts.calledBy(p));
-        near.sort(Comparator.comparingDouble(b -> b.distanceToSqr(p)));
+        // One that waits overhead for just this comes before those that sit nearer.
+        near.sort(Comparator.comparing((FledgeBird b) -> !b.homeward()).thenComparingDouble(b -> b.distanceToSqr(p)));
         for (FledgeBird b : near) if (start(p, b)) return Pressed.CALLED;
         return Pressed.NOTHING;
     }

@@ -142,6 +142,7 @@ final class FledgeLifeTests {
 
     private static void spots(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.noon();
         s.box();
         BlockPos hay = s.home.offset(3, 0, 3), snow = s.home.offset(-3, 0, 3);
         s.level.setBlock(hay, Blocks.HAY_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
@@ -168,6 +169,7 @@ final class FledgeLifeTests {
     /** Under the open sky, clear of the test's own walls. */
     private static void alone(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.noon();
         s.box();
         s.level.removeBlock(s.home, false);
         BlockPos out = s.home.offset(14, 2, 0);

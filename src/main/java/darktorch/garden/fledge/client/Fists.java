@@ -1,6 +1,5 @@
 package darktorch.garden.fledge.client;
 
-import darktorch.garden.fledge.Act;
 import darktorch.garden.fledge.Fist;
 import darktorch.garden.fledge.Fledge;
 import darktorch.garden.fledge.FledgeBird;
@@ -37,12 +36,13 @@ final class Fists {
         SEEN.put(me.getUUID(), Fist.RAISED);
     }
 
+    /** Whether it's drawn on somebody's fist, and not where it is. What the fist holds is heard of a tick before what the bird does: going by the fist alone, it's never missing from both. */
     static boolean onFist(FledgeBird bird) {
-        if (bird.act() == Act.ON_FIST) return true;
-        Player p = bird.ownerId() == null ? null : bird.level().getPlayerByUUID(bird.ownerId());
-        if (p == null) return false;
-        Fist f = of(p);
-        return f.bird() != null && f.body() == bird.getId() && bird.level().getGameTime() >= f.since();
+        for (Player p : bird.level().players()) {
+            Fist f = of(p);
+            if (f.bird() != null && f.body() == bird.getId()) return bird.level().getGameTime() >= f.since();
+        }
+        return false;
     }
 
     /** Only when what's said changes, so that a fist put up by {@link FledgeShow} stays up. */

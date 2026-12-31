@@ -1711,7 +1711,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** It's flying, or about to as soon as it has stretched. */
     boolean inTheAir() {
-        return act().flies() || target != null || leg != null && leg.act == Act.STRETCH && leg.then != null;
+        return act().flies() || act() == Act.FLARE || target != null || leg != null && leg.act == Act.STRETCH && leg.then != null;
     }
 
     /** Off it goes, but beside somebody it stretches a wing first. */
