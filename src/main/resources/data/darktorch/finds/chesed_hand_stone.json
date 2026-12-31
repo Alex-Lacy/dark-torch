@@ -2,9 +2,6 @@
   "size": 3,
   "look": [0, 2.32, 0],
   "do": [
-    ["set", 0, 0, 0, "gravel"],
-    ["set", -1, 0, 0, "gravel"],
-    ["set", 1, 0, 1, "gravel"],
     ["set", 0, 1, 0, "mossy_mercystone_bricks"],
     ["set", 0, 2, 0, "polished_mercystone"],
     ["set", -1, 1, 0, "mercystone_slab"],

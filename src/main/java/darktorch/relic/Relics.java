@@ -65,6 +65,8 @@ public final class Relics {
     /** The Soot Jar's shapes that are up, as bits: 1 Wings, 2 Shell, 4 Hand, 8 Cloud. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT_SHAPES = COMPONENTS.registerComponentType("soot_shapes", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** On the Lamp while anyone is inside its room. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ISSUE = COMPONENTS.registerComponentType("issue", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** Which copy of a one-of-a-kind relic this is, if it was ever recalled ({@link Recall}). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LIT = COMPONENTS.registerComponentType("lit", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));

@@ -28,7 +28,6 @@
     ["loose", 1.746, 1.607, -0.267, "crownwood_log", -90, 0, 0, 0.083, 1.214, 0.083],
     ["loose", 1.746, 2.073, -0.0, "crownwood_planks", -90, 0, 0, 0.651, 0.196, 0.088],
     ["set", 0, 0, 0, "crownstone"],
-    ["set", 1, 0, 0, "crownstone_bricks"],
     ["set", -2, 1, -1, "pale_ash[layers=1]"],
     ["set", -1, 1, -1, "pale_ash[layers=2]"],
     ["set", -1, 1, 0, "pale_ash[layers=1]"],

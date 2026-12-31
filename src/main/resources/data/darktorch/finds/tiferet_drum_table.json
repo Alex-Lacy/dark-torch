@@ -6,9 +6,6 @@
     0
   ],
   "do": [
-    ["set", 0, 0, 0, "travertine"],
-    ["set", -1, 0, 0, "travertine"],
-    ["set", -1, 0, 1, "travertine"],
     ["set", 0, 1, 0, "bethel_pillar[axis=y]"],
     ["set", -1, 1, 0, "bethel_pillar[axis=x]"],
     ["set", 0, 1, -1, "heartwood_stairs[facing=north]"],

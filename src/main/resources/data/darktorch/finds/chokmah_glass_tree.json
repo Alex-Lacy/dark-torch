@@ -4,8 +4,6 @@
   "ground": "scorched_sagestone",
   "look": [0, 2.95, 0],
   "do": [
-    ["set", 0, 0, 0, "burnt_sagestone"],
-    ["set", -1, 0, 0, "burnt_sagestone"],
     ["set", 0, 1, 0, "tinted_glass"],
     ["set", 0, 2, 0, "star_glass"],
     ["loose", 0, 1.675, 0, "black_concrete", 0, -90, 0, 0.59, 0.59, 1.39],

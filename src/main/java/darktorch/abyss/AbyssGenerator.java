@@ -312,7 +312,11 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (Island i : islands) {
                 land(i);
                 if (i.form().odd()) Oddities.dress(this, i);
-                else CountryLand.dress(this, i);
+                else {
+                    doubting = i.kind() == Kind.BORROWED;
+                    CountryLand.dress(this, i);
+                    doubting = false;
+                }
             }
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
@@ -538,7 +542,9 @@ public final class AbyssGenerator extends ChunkGenerator {
             else if (slab == AbyssMap.NETZACH) netzach(i);
             else if (slab == AbyssMap.YESOD) YesodLand.island(this, i);
             else if (slab == AbyssMap.DAAT) {
-                BlockState stone = AbyssBlocks.DOUBT_STONE.get().defaultBlockState(), earth = AbyssBlocks.DOUBT_EARTH.get().defaultBlockState();
+                // Round a tree that's there, so is the island (AL, 31 December: "the whole island should be tangible for just that island").
+                boolean sure = Eden.real(i) != null, pale = i.country() == Countries.KETER_DRIFTS || i.country() == Countries.TIFERET_BLACK, dark = i.country() == Countries.BINAH_WEEPING;
+                BlockState stone = (sure ? AbyssBlocks.SURE_STONE : pale ? AbyssBlocks.DOUBT_PALE : dark ? AbyssBlocks.DOUBT_DARK : AbyssBlocks.DOUBT_STONE).get().defaultBlockState(), earth = (sure ? AbyssBlocks.SURE_EARTH : pale ? AbyssBlocks.DOUBT_PALE : dark ? AbyssBlocks.DOUBT_DARK : AbyssBlocks.DOUBT_EARTH).get().defaultBlockState();
                 columns(i, (x, z, hi, lo, n) -> {
                     for (int y = lo; y <= hi; y++) put(x, y, z, y > hi - 1 - (int) (n * 2) ? earth : stone);
                 });

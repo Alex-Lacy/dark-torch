@@ -16,6 +16,7 @@ public record ClaimRelic() implements LootItemFunction {
 
     @Override
     public ItemStack apply(ItemStack stack, LootContext context) {
-        return RelicRegister.of(context.getLevel()).claim(stack.getItem()) ? stack : new ItemStack(Relics.STAR_CHART.get());
+        RelicRegister register = RelicRegister.of(context.getLevel());
+        return register.claim(stack.getItem()) ? register.mark(stack) : new ItemStack(Relics.STAR_CHART.get());
     }
 }

@@ -6,10 +6,8 @@
   "do": [
     ["col", -1, 0, 1, 2, "starwood_fence"],
     ["set", -1, 3, 0, "starwood_slab"],
-    ["set", -1, 0, 0, "burnt_sagestone"],
     ["col", 1, 0, 1, 2, "starwood_fence"],
     ["set", 1, 3, 0, "starwood_slab"],
-    ["set", 1, 0, 0, "burnt_sagestone"],
     ["set", 0, 3, 0, "starwood_slab"],
     ["loose", 0, 2.89, 0, "wheelwork", 0, 0, 0, 0.2, 0.32, 0.22],
     ["loose", 0, 2.68, 0, "armillary_ring", 0, 0, -6, 0.52, 0.18, 0.52],

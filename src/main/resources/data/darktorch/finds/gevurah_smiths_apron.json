@@ -2,7 +2,6 @@
   "size": 2,
   "look": [0,2,0.29],
   "do": [
-    ["set", 0, 0, 0, "wrathstone_bricks"],
     ["set", 1, 0, 0, "cracked_wrathstone"],
     ["set", 0, 0, 1, "cinders"],
     ["set", -1, 0, 1, "slag"],

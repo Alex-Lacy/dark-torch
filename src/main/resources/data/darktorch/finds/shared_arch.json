@@ -34,9 +34,6 @@
     ["set", 2, 1, 1, "$block"],
     ["set", 3, 1, 2, "$stone_slab"],
     ["set", 1, 1, 2, "$stone_stairs[facing=east]"],
-    ["set", -3, 1, 1, "$stone_slab"],
-    ["set", -2, 0, 1, "$block"],
-    ["set", -1, 0, 0, "$trim"],
-    ["set", 0, 0, 0, "$block"]
+    ["set", -3, 1, 1, "$stone_slab"]
   ]
 }

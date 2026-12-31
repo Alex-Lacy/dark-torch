@@ -7,7 +7,6 @@
   ],
   "ground": "violet_silt|gravel",
   "do": [
-    ["set", 0, 0, 0, "prismarine"],
     ["col", 0, 0, 1, 3, "spruce_fence"],
     ["loose", 0.41, 3.77, 0, "stripped_birch_wood", 0, 0, 0, 1.54, 0.16, 0.17],
     ["set", 1, 3, 0, "iron_chain"],

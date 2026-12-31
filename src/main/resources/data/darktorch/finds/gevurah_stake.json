@@ -7,9 +7,7 @@
   ],
   "do": [
     ["disc", 0, 0, 1.5, 0, "cinders"],
-    ["set", 0, 0, 0, "coal_block"],
     ["set", -1, 0, 1, "slag"],
-    ["set", 1, 0, -1, "basalt"],
     ["set", 2, 0, 0, "cinders"],
     ["set", -1, 0, -2, "cinders"],
     ["col", 0, 0, 1, 2, "emberwood_fence"],

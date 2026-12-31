@@ -198,7 +198,7 @@ public final class RelicLoot {
         if (can.isEmpty()) return ItemStack.EMPTY;
         Relic r = can.get(random.nextInt(can.size()));
         if (r.once() && register != null && !register.claim(r.item.get())) return ItemStack.EMPTY;
-        return new ItemStack(r.item.get());
+        return r.once() && register != null ? register.again(r.item.get()) : new ItemStack(r.item.get());
     }
 
     /** The loot function: whatever item the entry names is replaced by the roll's relic, or by nothing. */

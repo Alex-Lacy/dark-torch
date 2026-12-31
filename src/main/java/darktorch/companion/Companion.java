@@ -116,6 +116,16 @@ public final class Companion {
             ABYSS_STONE = TagKey.create(Registries.BLOCK, DarkTorchMod.id("eleventh/abyss_stone")), ABYSS_EARTH = TagKey.create(Registries.BLOCK, DarkTorchMod.id("eleventh/abyss_earth"));
     public static final TagKey<Item> TREATS = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/treats"));
 
+    /** The relic is being taken back from wherever it is ({@link darktorch.relic.Recall}): first the jar, if it's standing somewhere, then any copy. */
+    public static void recalled(net.minecraft.server.MinecraftServer server) {
+        Knocking.takeUp(server);
+    }
+
+    /** One copy was taken from whoever had it. Who was in it isn't lost: their skills come back with the next. */
+    public static void stripped(net.minecraft.server.MinecraftServer server, ItemStack copy) {
+        if (copy.is(ITEM.get())) Knocking.lost(server, copy);
+    }
+
     public static void register(IEventBus modBus, IEventBus gameBus) {
         COMPONENTS.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ELEVENTH.get(), Mob.createMobAttributes()

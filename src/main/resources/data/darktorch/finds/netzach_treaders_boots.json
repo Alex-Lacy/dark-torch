@@ -2,10 +2,6 @@
   "size": 2,
   "look": [0, 1.361, 0.75],
   "do": [
-    ["set", 0, 0, 0, "travertine_bricks"],
-    ["set", 0, 0, 1, "travertine_bricks"],
-    ["set", -1, 0, 1, "travertine_bricks"],
-    ["set", 1, 0, 0, "travertine_bricks"],
     ["set", 0, 1, 0, "wine_vat[holds=2,ripe=false]"],
     ["loose", -0.277, 1.026, 0.919, "black_terracotta", 13, 0, 0, 0.208, 0.056, 0.39],
     ["loose", -0.277, 1.102, 0.919, "brown_terracotta", 13, 0, 0, 0.204, 0.119, 0.369],

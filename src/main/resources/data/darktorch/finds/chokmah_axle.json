@@ -5,9 +5,6 @@
   "look": [0, 3.25, 0],
   "do": [
     ["set", 0, 0, 0, "wheelwork"],
-    ["set", -1, 0, 0, "polished_sagestone"],
-    ["set", 0, 0, -1, "polished_sagestone"],
-    ["set", 1, 0, 0, "sagestone_slab[type=bottom]"],
     ["set", -1, 1, 0, "sagestone_stairs[facing=east]"],
     ["set", 0, 1, 1, "sagestone_slab"],
     ["loose", 0.6403, 3.2295, 0, "wheelwork", 0, 0, -16, 0.61, 5, 0.61],
