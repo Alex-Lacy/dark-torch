@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Ruins {
     private Ruins() {}
 
-    enum Plan { HALL, ROAD, ARCHES, TOWER, COLONNADE, TERRACE, COTTAGE, BARN, FOLD, GATE, TANK, SPRING, MILL, BRIDGE_HOUSE, ARCADE, ROW, NOOK, PEN, PORCH, WALK }
+    enum Plan { HALL, ROAD, ARCHES, TOWER, COLONNADE, TERRACE, COTTAGE, BARN, FOLD, GATE, TANK, SPRING, MILL, BRIDGE_HOUSE, ARCADE, ROW, NOOK, PEN, PORCH, WALK, LENGTH, STEPS, MARKER, SHELTER }
 
     /** Into heaps where it stood; all to one side; down into the ground, one end first; or with ice up through the middle of it. */
     enum Fall { SLUMPED, TOPPLED, SUNK, SPLIT }
@@ -138,6 +138,7 @@ final class Ruins {
         Plan plan = switch (l.build()) {
             case TERRACE -> Plan.TERRACE; case COTTAGE -> Plan.COTTAGE; case HALL -> Plan.ROW; case GATE -> Plan.GATE; case TANK -> Plan.TANK; case COLONNADE -> Plan.ARCADE;
             case MILL -> Plan.MILL; case BRIDGE_HOUSE -> Plan.BRIDGE_HOUSE; case SPRING -> Plan.SPRING; case ARCHES -> Plan.ARCHES; case BARN -> Plan.BARN; case FOLD -> Plan.FOLD;
+            case HEARTH -> Plan.NOOK; case PIER -> Plan.PORCH; case COLUMNS -> Plan.WALK; case LENGTH -> Plan.LENGTH; case STEPS -> Plan.STEPS; case MARKER -> Plan.MARKER; case SHELTER -> Plan.SHELTER;
             case WELL, LANTERN, POST -> null;
         };
         if (plan == null) return null;
@@ -155,7 +156,7 @@ final class Ruins {
         if (there < all * 0.5) return null;
         boolean ice = i.country() == Countries.CHESED_ICE;
         Fall fall = l.end() == Past.End.FLOOD ? Fall.TOPPLED : l.old() ? Fall.SUNK : ice && unit(h, 3) < 0.4 && along > 12 ? Fall.SPLIT : unit(h, 3) < 0.45 ? Fall.SLUMPED : unit(h, 3) < 0.8 ? Fall.TOPPLED : Fall.SUNK;
-        Size size = l.end() == Past.End.ROBBED ? Size.TRACE : unit(h, 4) < 0.35 ? Size.WHOLE : unit(h, 4) < 0.85 ? Size.PART : Size.TRACE;
+        Size size = l.end() == Past.End.ROBBED ? Size.TRACE : unit(h, 4) < 0.07 ? Size.WHOLE : unit(h, 4) < 0.6 ? Size.PART : Size.TRACE;
         int reach = Math.max(along, across) / 2 + 5;
         return new Ruin(plan, fall, size, x, Math.round(sum / (float) there), z, l.turn(), reach, l.old() ? 0.75 + 0.25 * unit(h, 8) : l.end() == Past.End.ROBBED ? 0.15 : 0.7 * unit(h, 8), unit(h, 9), ice, h, i.hash(), h, along, l.end() == Past.End.WATER ? -1 : l.push(), age);
     }
@@ -380,6 +381,10 @@ final class Ruins {
                 case NOOK -> nook();
                 case PEN -> fold();
                 case PORCH -> porch();
+                case LENGTH -> length();
+                case STEPS -> steps();
+                case MARKER -> marker();
+                case SHELTER -> shelter();
                 case WALK -> {
                     box(-8, 0, -9, 8, 0, -5, SMOOTH);
                     box(-8, 1, -9, 8, 7, -9, BRICK);
@@ -544,6 +549,59 @@ final class Ruins {
             post(-side * wide, back, high, false);
             post(side * wide, 3, high, false);
             post(side * wide, back, high, false);
+        }
+
+        /** A length of a field's wall, and the post its gate hung on. */
+        private void length() {
+            onLand = true;
+            int end = r.roll(29) < 0.5 ? -1 : 1;
+            for (int x = -8; x <= 8; x++) {
+                int z = (int) Math.round((AbyssMap.noise(r.hash + 21, x / 6.0, 0.5) - 0.5) * 4);
+                box(x, 0, z, x, 2, z, "mercystone|mossy_mercystone_bricks|mercystone");
+                put(x, 3, z, SLAB);
+                if (x == end * 8) {
+                    box(x, 0, z, x, 5, z, SMOOTH);
+                    post(x, z, 5, false);
+                }
+            }
+        }
+
+        /** Steps up to something that isn't there. */
+        private void steps() {
+            int wide = r.range(13, 3, 5), rise = r.range(14, 4, 6);
+            for (int s = 0; s <= rise; s++) box(-wide, 0, 4 - s, wide, s, 4 - s, s % 3 == 2 ? SMOOTH : BRICK);
+            box(-wide, 0, 4 - rise - 4, wide, rise, 4 - rise - 1, BRICK);
+            box(-wide, rise, 4 - rise - 4, wide, rise, 4 - rise - 1, SMOOTH);
+            for (int e = -1; e <= 1; e += 2) {
+                box(e * wide, rise + 1, 4 - rise - 3, e * wide, rise + 5, 4 - rise - 3, SHAFT);
+                post(e * wide, 4 - rise - 3, rise + 5, true);
+            }
+            post(0, 4 - rise, rise, false);
+        }
+
+        /** To show the way when the ground didn't. */
+        private void marker() {
+            int high = r.range(13, 6, 10);
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) < 4) box(x, 0, z, x, Math.abs(x) + Math.abs(z) < 2 ? 2 : 1, z, HEAP);
+            box(0, 1, 0, 0, high, 0, r.roll(29) < 0.5 ? SHAFT : BRICK);
+            put(0, high + 1, 0, PALE);
+            post(0, 0, high + 1, true);
+        }
+
+        /** Three walls against the wind, a bench, and what's left of a stone roof. */
+        private void shelter() {
+            int high = r.range(13, 3, 4);
+            box(-5, 0, -3, 5, 0, 3, BARE);
+            box(-5, 1, -3, 5, high, -3, BRICK);
+            for (int e = -1; e <= 1; e += 2) {
+                box(e * 5, 1, -3, e * 5, high, 3, BRICK);
+                for (int up = 1; up <= 3; up++) box(e * 5, high + up, -3 + up, e * 5, high + up, 3 - up, BRICK);
+                post(e * 5, -3, high + 3, false);
+            }
+            for (int up = 0; up <= 3; up++) box(-5, high + 1 + up, -3 + up, 5, high + 1 + up, -3 + up, "mercystone_brick_slab");
+            box(-4, 1, -2, 4, 1, -2, SMOOTH);
+            take(-1, 2, -3, 0, 2, -3);
+            post(r.roll(29) < 0.5 ? -5 : 5, 0, high + 3, false);
         }
 
         /** A gate into somewhere, with the wall going off from it. */
@@ -730,6 +788,7 @@ final class Ruins {
             raise(0, 0);
             int[] first = r.along > 0 ? new int[2] : posts.get((int) (r.roll(40) * posts.size()));
             int sunk = switch (r.fall) { case SUNK -> r.range(41, 2, 5); case SLUMPED -> r.range(41, 0, 2); default -> r.range(41, -1, 1); };
+            if (low()) sunk = Math.min(sunk, 1);
             // On a slope its floor was cut into the high side and built up on the low one.
             List<Integer> under = new ArrayList<>();
             for (int x = -r.reach; x <= r.reach; x += 3) for (int z = -r.reach; z <= r.reach; z += 3) if (land(x, z)) under.add(was(x, z));
@@ -763,6 +822,10 @@ final class Ruins {
             return out;
         }
 
+        private boolean low() {
+            return switch (r.plan) { case LENGTH, FOLD, STEPS, SHELTER -> r.along > 0; default -> false; };
+        }
+
         /** What of the old kingdom's is still up: the chimneys, whatever became of the house; and of the rest, a corner or a side, and the whole of a few. */
         private void held() {
             int least = switch (r.plan) { case FOLD, SPRING -> 0; default -> r.size == Size.TRACE ? 0 : 1; };
@@ -774,7 +837,7 @@ final class Ruins {
                     if (land(p[0], p[1]) && r.roll(n, 5, 22) < (r.size == Size.TRACE ? 0.4 : 0.85)) strong.add(new double[] {p[0], p[1], 2.2 + 1.2 * r.roll(n, 6, 22)});
                     continue;
                 }
-                double keep = chimney ? r.size == Size.TRACE ? 0.45 : 0.88 : r.size == Size.WHOLE ? 0.62 : r.size == Size.PART ? 0.28 : 0.08;
+                double keep = low() ? r.size == Size.TRACE ? 0.4 : 0.75 : chimney ? r.size == Size.TRACE ? 0.45 : 0.88 : r.size == Size.WHOLE ? 0.62 : r.size == Size.PART ? 0.28 : 0.08;
                 if (land(p[0], p[1]) && (r.roll(n, 3, 22) < keep || n == posts.size() - 1 && strong.size() < least)) strong.add(new double[] {p[0], p[1], chimney ? 0.9 : r.size == Size.WHOLE ? 1.6 + 2.4 * r.roll(n, 4, 22) : 0.8 + 1.4 * r.roll(n, 4, 22)});
             }
         }
@@ -797,6 +860,8 @@ final class Ruins {
                     for (double[] s : strong) high = Math.max(high, 19 - Math.max(0, Math.hypot(bx - s[0], bz - s[1]) - s[2]) * (1.7 + 1.6 * r.roll(48)) + grain);
                 } else for (double[] s : strong) high = Math.max(high, 17 - Math.max(0, Math.hypot(x - s[0], z - s[1]) - s[2]) * (2.4 + 2 * r.roll(48)) + rough * 5);
                 if (out < r.reach) high = Math.max(high, r.along > 0 ? Math.min(1.4, wide * 3.4 - 0.9 + rough * 2) : wide * 5 - 1.4 + rough * 2.5 - out / r.reach * 1.5);
+                // A thing that was never high hasn't far to come down: it goes in gaps, and what's between them is much as it was.
+                if (low()) high = Math.max(high, wide * 9 - (r.size == Size.TRACE ? 3.2 : 1.8) + rough * 1.6);
                 if (r.fall == Fall.SPLIT) {
                     double d = split(x, z);
                     if (d < 1.3) continue;

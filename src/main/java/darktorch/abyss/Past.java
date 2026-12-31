@@ -23,7 +23,7 @@ final class Past {
     /** Where an island is, before anything is known about what's on it. */
     record Site(long ix, int row, long iz, double x, double y, double z, double r, long hash) {}
 
-    enum Build { TERRACE, COTTAGE, HALL, GATE, TANK, COLONNADE, MILL, BRIDGE_HOUSE, LANTERN, POST, WELL, SPRING, ARCHES, BARN, FOLD }
+    enum Build { TERRACE, COTTAGE, HALL, GATE, TANK, COLONNADE, MILL, BRIDGE_HOUSE, LANTERN, POST, WELL, SPRING, ARCHES, BARN, FOLD, HEARTH, PIER, COLUMNS, LENGTH, STEPS, MARKER, SHELTER }
 
     /** What came to it. The water came to everything. */
     enum End { WATER, FLOOD, ROBBED }
@@ -110,6 +110,15 @@ final class Past {
 
     // ---- Lines ----
 
+    /** How far a sheet has slid from the top one, east and south. When the land came apart each layer went a little further, so nothing lies straight under itself (AL, 31 December: "one road spawning seemingly right on top of another seems like it might be an issue"). */
+    static double east(int sheet) {
+        return sheet * 74.0;
+    }
+
+    static double south(int sheet) {
+        return sheet * 97.0;
+    }
+
     /** Nearly the same on every sheet, as if it wandered a little with the years. */
     private double drift(long line, int sheet, int way) {
         return (noise(mix(seed, line, way, 1), sheet / 12.0, 0.5) - 0.5) * 170;
@@ -121,20 +130,22 @@ final class Past {
 
     /** Where river k is, at a z. */
     double river(long k, int sheet, double z) {
-        return (k + 0.5) * RIVERS + 100 * Math.sin(z / 270 + phase(k, 0, 0)) + 34 * Math.sin(z / 97 + phase(k, 0, 1)) + drift(k, sheet, 0);
+        z -= south(sheet);
+        return east(sheet) + (k + 0.5) * RIVERS + 100 * Math.sin(z / 270 + phase(k, 0, 0)) + 34 * Math.sin(z / 97 + phase(k, 0, 1)) + drift(k, sheet, 0);
     }
 
     /** Where king's road j is, at an x. */
     double road(long j, int sheet, double x) {
-        return (j + 0.5) * ROADS + 62 * Math.sin(x / 430 + phase(j, 1, 0)) + 13 * Math.sin(x / 130 + phase(j, 1, 1)) + drift(j, sheet, 1);
+        x -= east(sheet);
+        return south(sheet) + (j + 0.5) * ROADS + 62 * Math.sin(x / 430 + phase(j, 1, 0)) + 13 * Math.sin(x / 130 + phase(j, 1, 1)) + drift(j, sheet, 1);
     }
 
-    long riverNear(double x) {
-        return (long) Math.floor(x / RIVERS);
+    long riverNear(int sheet, double x) {
+        return (long) Math.floor((x - east(sheet)) / RIVERS);
     }
 
-    long roadNear(double z) {
-        return (long) Math.floor(z / ROADS);
+    long roadNear(int sheet, double z) {
+        return (long) Math.floor((z - south(sheet)) / ROADS);
     }
 
     private double off(double at, double next, double v) {
@@ -149,7 +160,7 @@ final class Past {
     /** How far a place is from the nearest river: below nothing on its west side. */
     double toRiver(int sheet, double x, double z) {
         double best = Double.MAX_VALUE;
-        for (long k = riverNear(x) - 1; k <= riverNear(x) + 1; k++) {
+        for (long k = riverNear(sheet, x) - 1; k <= riverNear(sheet, x) + 1; k++) {
             double off = toRiver(k, sheet, x, z);
             if (Math.abs(off) < Math.abs(best)) best = off;
         }
@@ -162,7 +173,7 @@ final class Past {
 
     double toRoad(int sheet, double x, double z) {
         double best = Double.MAX_VALUE;
-        for (long j = roadNear(z) - 1; j <= roadNear(z) + 1; j++) {
+        for (long j = roadNear(sheet, z) - 1; j <= roadNear(sheet, z) + 1; j++) {
             double off = toRoad(j, sheet, x, z);
             if (Math.abs(off) < Math.abs(best)) best = off;
         }
@@ -171,7 +182,7 @@ final class Past {
 
     /** Where a river and a road meet. */
     double[] crossing(long k, long j, int sheet) {
-        double x = (k + 0.5) * RIVERS, z = road(j, sheet, x);
+        double x = east(sheet) + (k + 0.5) * RIVERS, z = road(j, sheet, x);
         for (int n = 0; n < 8; n++) {
             x = river(k, sheet, z);
             z = road(j, sheet, x);
@@ -181,7 +192,8 @@ final class Past {
 
     /** Where byway n is between king's road j and the next, at a z. */
     double byway(long n, long j, int sheet, double z) {
-        return (n + 0.5) * WAYS + (unit(mix(seed, n, 9, j), 1) - 0.5) * 110 + 17 * Math.sin(z / 90 + phase(n, 2, 0)) + drift(n * 31 + j, sheet, 2) * 0.4;
+        z -= south(sheet);
+        return east(sheet) + (n + 0.5) * WAYS + (unit(mix(seed, n, 9, j), 1) - 0.5) * 110 + 17 * Math.sin(z / 90 + phase(n, 2, 0)) + drift(n * 31 + j, sheet, 2) * 0.4;
     }
 
     /** Whether there was one: about half of them, and not quite the same ones in every age. */
@@ -191,7 +203,7 @@ final class Past {
 
     /** The king's road a place is south of. */
     long band(int sheet, double x, double z) {
-        long j = roadNear(z);
+        long j = roadNear(sheet, z);
         return z < road(j, sheet, x) ? j - 1 : z >= road(j + 1, sheet, x) ? j + 1 : j;
     }
 
@@ -205,7 +217,7 @@ final class Past {
     double toWay(int sheet, double x, double z) {
         long j = band(sheet, x, z);
         double best = 999;
-        for (long n = (long) Math.floor(x / WAYS) - 1; n <= (long) Math.floor(x / WAYS) + 1; n++) if (way(n, j, sheet)) {
+        for (long n = (long) Math.floor((x - east(sheet)) / WAYS) - 1; n <= (long) Math.floor((x - east(sheet)) / WAYS) + 1; n++) if (way(n, j, sheet)) {
             double off = toWay(n, j, sheet, x, z);
             if (Math.abs(off) < Math.abs(best)) best = off;
         }
@@ -278,6 +290,37 @@ final class Past {
             java.util.Arrays.fill(ground, Integer.MIN_VALUE);
         }
 
+        /** Leaves out every stretch of it that somebody says isn't this island's. */
+        void only(java.util.function.IntPredicate ground, java.util.function.IntPredicate mine) {
+            for (int n = 0; n < at.length; ) {
+                if (!there[n] || !ground.test(n)) {
+                    n++;
+                    continue;
+                }
+                int end = n, all = 0, own = 0;
+                java.util.BitSet near = new java.util.BitSet();
+                while (end < at.length && there[end] && ground.test(end)) {
+                    if ((end - n) % 4 == 0) {
+                        all++;
+                        if (mine.test(end)) {
+                            own++;
+                            near.set(Math.max(0, end - 10), end + 11);
+                        }
+                    }
+                    end++;
+                }
+                // And of what it keeps, none that goes on far over or under the next island's.
+                boolean none = own < all * 0.4;
+                for (int k = Math.max(0, n - 14); k < Math.min(at.length, end + 14); k++) if (none || k >= n && k < end && !near.get(k)) there[k] = false;
+                n = end + 1;
+            }
+        }
+
+        boolean any() {
+            for (boolean b : there) if (b) return true;
+            return false;
+        }
+
         int step(double x, double z) {
             return Math.clamp((long) Math.floor(line.what == What.ROAD ? x : z) - from, 0, at.length - 1);
         }
@@ -311,13 +354,13 @@ final class Past {
     /** The lines that come within so far of a place's middle, so that nothing else need be asked about them again. */
     List<Track> lines(int sheet, double x, double z, double reach) {
         List<Line> some = new ArrayList<>();
-        for (long k = riverNear(x) - 1; k <= riverNear(x) + 1; k++) some.add(new Line(What.RIVER, k, 0, null));
-        for (long j = roadNear(z) - 1; j <= roadNear(z) + 1; j++) some.add(new Line(What.ROAD, 0, j, null));
+        for (long k = riverNear(sheet, x) - 1; k <= riverNear(sheet, x) + 1; k++) some.add(new Line(What.RIVER, k, 0, null));
+        for (long j = roadNear(sheet, z) - 1; j <= roadNear(sheet, z) + 1; j++) some.add(new Line(What.ROAD, 0, j, null));
         for (Town t : townsNear(sheet, x, z, ROADS * 1.6)) {
             some.add(new Line(What.SIDE, 0, 0, t));
             if (t.stage > 0) some.add(new Line(What.WALL, 0, 0, t));
         }
-        for (long n = (long) Math.floor((x - reach) / WAYS) - 1; n <= (long) Math.floor((x + reach) / WAYS) + 1; n++) for (long j = roadNear(z - reach) - 1; j <= roadNear(z + reach) + 1; j++) if (way(n, j, sheet)) some.add(new Line(What.WAY, n, j, null));
+        for (long n = (long) Math.floor((x - reach - east(sheet)) / WAYS) - 1; n <= (long) Math.floor((x + reach - east(sheet)) / WAYS) + 1; n++) for (long j = roadNear(sheet, z - reach) - 1; j <= roadNear(sheet, z + reach) + 1; j++) if (way(n, j, sheet) && country(x, z) != Countries.CHESED_ICE) some.add(new Line(What.WAY, n, j, null));
         List<Track> all = new ArrayList<>();
         for (Line l : some) {
             boolean road = l.what == What.ROAD;
@@ -396,6 +439,13 @@ final class Past {
         return false;
     }
 
+    // ---- Countries ----
+
+    /** Which of Chesed's countries a place is in. They're the same from top to bottom, so each has a past of its own: farms in the meadow, a pilgrims' pass over the ice, and only in the King's Land what was the King's. */
+    Countries country(double x, double z) {
+        return Countries.at(map, AbyssMap.CHESED, x, 0, z);
+    }
+
     // ---- Towns ----
 
     private final Kept<At, java.util.Optional<Town>> towns = new Kept<>(1 << 13);
@@ -416,9 +466,10 @@ final class Past {
         if (unit(h, 0) > 0.72 * THICK || stage < 0) return null;
         double[] c = crossing(k, j, sheet);
         // On the outside of the bend, where the bank is steep. It's the same one all the way down.
-        double bend = river(k, 12, c[1] - 60) + river(k, 12, c[1] + 60) - 2 * river(k, 12, c[1]);
+        double at0 = c[1] - south(sheet) + south(12), bend = river(k, 12, at0 - 60) + river(k, 12, at0 + 60) - 2 * river(k, 12, at0);
         int side = bend > 0 ? -1 : 1;
         double x = c[0] + side * (BANK + 44 + 8 * unit(h, 2)), z = road(j, sheet, x);
+        if (country(x, z) != Countries.CHESED_KINGS_LAND) return null;
         if (palace(sheet, c[0] + side * (BANK + FAR[stage] / 2), z, FAR[stage] / 2 + 12)) return null;
         int alms = unit(h, 4) < 0.5 ? 1 : -1, on = stage < 1 ? 0 : -alms;
         Town t = new Town(sheet, k, j, stage, side, x, z, on, alms, h);
@@ -430,7 +481,7 @@ final class Past {
     /** The towns that may come near a place, or their side roads. */
     List<Town> townsNear(int sheet, double x, double z, double far) {
         List<Town> all = new ArrayList<>();
-        for (long k = (long) Math.floor((x - far) / RIVERS - 0.5) - 1; k <= (long) Math.floor((x + far) / RIVERS + 0.5) + 1; k++) for (long j = (long) Math.floor((z - far) / ROADS - 0.5) - 1; j <= (long) Math.floor((z + far) / ROADS + 0.5) + 1; j++) {
+        for (long k = (long) Math.floor((x - far - east(sheet)) / RIVERS - 0.5) - 1; k <= (long) Math.floor((x + far - east(sheet)) / RIVERS + 0.5) + 1; k++) for (long j = (long) Math.floor((z - far - south(sheet)) / ROADS - 0.5) - 1; j <= (long) Math.floor((z + far - south(sheet)) / ROADS + 0.5) + 1; j++) {
             Town t = town(k, j, sheet);
             if (t != null && Math.abs(t.x - x) < far + 100 && Math.abs(t.z - z) < far) all.add(t);
         }
@@ -461,10 +512,10 @@ final class Past {
         int push = (int) (unit(h, 90) * 4);
         double top = top(sheet);
         for (AbyssMap.Island p : map.palacesNear(x - 130, z - 130, x + 130, z + 130, top - ROWS * AbyssMap.cellHeight(AbyssMap.CHESED), top)) if (hypot(p.x() - x, p.z() - z) < AbyssMap.PALACE + 130) end = End.ROBBED;
-        if (end == End.WATER) for (long k = riverNear(x) - 1; k <= riverNear(x) + 1; k++) {
+        if (end == End.WATER) for (long k = riverNear(sheet, x) - 1; k <= riverNear(sheet, x) + 1; k++) {
             if (Math.abs(toRiver(k, sheet, x, z)) > 95) continue;
             // The land the river took when a dam went: below the mill, on both banks.
-            for (long j = roadNear(z) - 1; j <= roadNear(z) + 1; j++) {
+            for (long j = roadNear(sheet, z) - 1; j <= roadNear(sheet, z) + 1; j++) {
                 Town t = town(k, j, sheet);
                 if (t == null || t.stage < 1) continue;
                 double m = mill(t)[1];
@@ -508,9 +559,7 @@ final class Past {
         List<Lot> all = new ArrayList<>();
         int n = 0, s = t.sheet;
         long h = mix(t.hash, s, 0, 12), same = t.hash;
-        // The well goes right down through the land, over the tank of the older town.
-        Town under = s + 1 < SHEETS ? town(t.k, t.j, s + 1) : null;
-        double[] tank = tank(t), well = under == null ? new double[] {t.x - 5 * t.side, t.z + 6} : tank(under);
+        double[] tank = tank(t), well = {t.x - 5 * t.side, t.z + 6};
         add(all, lot(s, Build.WELL, well[0], well[1], 0, 5, 5, false, mix(h, n++, 0, 10)), 0);
         if (t.stage > 0) add(all, lot(s, Build.TANK, tank[0], tank[1], 0, 11, 11, false, mix(h, n++, 0, 10)), 0);
         // Where the king's road comes in through the wall.
@@ -579,8 +628,12 @@ final class Past {
         double wide = (l.turn % 2 == 0 ? l.along : l.across) / 2.0, deep = (l.turn % 2 == 0 ? l.across : l.along) / 2.0;
         // Behind the wall, and off the streets and the square.
         if (toRiver(t.k, t.sheet, l.x, l.z) * t.side < BANK + 3 + wide || Math.abs(toRoad(t.j, t.sheet, l.x, l.z)) < ROAD + deep + 0.4 || Math.abs(l.x - sideRoad(t, l.z)) < STREET + wide + 0.4 && Math.abs(toSide(t, l.x, l.z)) < 99 || square(t, l.x, l.z, 5)) return;
-        add(all, l, -0.6);
+        // Most of a town is gone altogether. What's left is a piece here and a piece there.
+        if (unit(l.hash, 91) < LEFT * THICK) add(all, l, -0.6);
     }
+
+    /** Of a street's houses, how many have anything left of them at all. Data. AL, 31 December: "more like a village missing a few ceilings and walls as opposed to a few scattered parts of buildings across most islands". */
+    static final double LEFT = 0.3;
 
     static boolean square(Town t, double x, double z, double more) {
         return t.stage > 0 && Math.abs(x - t.x) < 13 + more && Math.abs(z - t.z) < 11 + more;
@@ -592,18 +645,19 @@ final class Past {
             boolean south = way(n, j, sheet), north = way(n, j - 1, sheet);
             if (!south && !north) return List.of();
             List<Lot> all = new ArrayList<>();
-            double z = (j + 0.5) * ROADS, x = 0;
+            double z = south(sheet) + (j + 0.5) * ROADS, x = 0;
             for (int go = 0; go < 4; go++) {
                 x = byway(n, south ? j : j - 1, sheet, z);
                 z = road(j, sheet, x);
             }
-            if (!free(sheet, x, z, 26, 40)) return List.of();
+            Countries in = country(x, z);
+            if (in == Countries.CHESED_ICE || !free(sheet, x, z, 26, 40)) return List.of();
             long h = mix(seed, n * 31 + sheet / ROWS, 6, j);
             int side = south ? 1 : -1, over = unit(h, 4) < 0.5 ? 1 : -1;
-            add(all, lot(sheet, Build.LANTERN, x + 6 * over, road(j, sheet, x + 6 * over) - side * 7, 0, 3, 3, false, mix(h, 9, 0, 10)), 0);
+            if (in == Countries.CHESED_KINGS_LAND) add(all, lot(sheet, Build.LANTERN, x + 6 * over, road(j, sheet, x + 6 * over) - side * 7, 0, 3, 3, false, mix(h, 9, 0, 10)), 0);
             if (unit(h, 1) > 0.62 * THICK) return all;
             add(all, lot(sheet, Build.WELL, x - 8 * over, road(j, sheet, x - 8 * over) - side * 9, 0, 5, 5, false, mix(h, 0, 0, 10)), 0);
-            int many = 1 + (int) (unit(h, 2) * 2.99);
+            int many = 1 + (int) (unit(h, 2) * 1.5);
             for (int m = 0; m < many; m++) {
                 long q = mix(h, m, 1, 11);
                 int wide = unit(q, 1) < 0.6 ? 20 : 14;
@@ -646,8 +700,8 @@ final class Past {
             List<Lot> all = new ArrayList<>();
             for (int k = 0; k < 6; k++) {
                 long h = mix(seed, n * 31 + sheet / ROWS, 11 + k, j);
-                double z = road(j, sheet, (n + 0.5) * WAYS) + 58 + k * 84 + 30 * unit(h, 0), x = byway(n, j, sheet, z);
-                if (z > road(j + 1, sheet, x) - 44 || unit(h, 1) > 0.66 * THICK || !free(sheet, x, z, 34, 34)) continue;
+                double z = road(j, sheet, east(sheet) + (n + 0.5) * WAYS) + 58 + k * 84 + 30 * unit(h, 0), x = byway(n, j, sheet, z);
+                if (z > road(j + 1, sheet, x) - 44 || unit(h, 1) > (country(x, z) == Countries.CHESED_MEADOW ? 0.75 : country(x, z) == Countries.CHESED_ICE ? 0 : 0.25) * THICK || !free(sheet, x, z, 34, 34)) continue;
                 int side = unit(h, 2) < 0.5 ? 1 : -1;
                 double wet = Math.abs(toRiver(sheet, x + side * 12, z));
                 boolean town = inTown(sheet, x, z, 210);
@@ -661,18 +715,61 @@ final class Past {
         });
     }
 
+    /**
+     * What's left of whatever else there was: here and there a place where a few pieces still stand near each other, never a whole building, and in each country of its
+     * own kind. About half of the islands have some stonework to them. AL, 31 December: "I like your idea of half".
+     */
+    static final int BIT = 78;
+
+    /**
+     * What a country's own map has on it, besides the lines: how many of its places have anything left, the most pieces there are at one, and of what. Data; another floor's
+     * countries get their own. AL, 31 December: "Biome can determine both style and density, per map drawn for it", and of the ice, "could be more barren frankly".
+     */
+    record Style(double some, int most, Build... of) {
+        static final Style
+            MEADOW = new Style(0.7, 3, Build.LENGTH, Build.LENGTH, Build.LENGTH, Build.LENGTH, Build.HEARTH, Build.HEARTH, Build.FOLD, Build.FOLD, Build.BARN, Build.MARKER),
+            ICE = new Style(0.16, 1, Build.MARKER, Build.MARKER, Build.MARKER, Build.SHELTER, Build.STEPS),
+            KINGS = new Style(0.85, 3, Build.COLUMNS, Build.COLUMNS, Build.PIER, Build.PIER, Build.PIER, Build.HEARTH, Build.HEARTH, Build.STEPS, Build.STEPS, Build.LENGTH);
+
+        static Style of(Countries in) {
+            return in == Countries.CHESED_MEADOW ? MEADOW : in == Countries.CHESED_ICE ? ICE : KINGS;
+        }
+    }
+
+    private List<Lot> bits(int sheet, long a, long b) {
+        return lots.get(new At(6, sheet, a, b), () -> {
+            long h = mix(seed, a * 31 + sheet, 14, b);
+            double x = (a + 0.2 + 0.6 * unit(h, 1)) * BIT, z = (b + 0.2 + 0.6 * unit(h, 2)) * BIT, turn = unit(h, 6) * Math.PI * 2;
+            Style in = Style.of(country(x, z));
+            if (unit(h, 0) > in.some * THICK) return List.of();
+            int many = 1 + (int) (unit(h, 7) * (in.most - 0.01)), quarter = (int) (unit(h, 4) * 4);
+            List<Lot> all = new ArrayList<>();
+            for (int n = 0; n < many; n++) {
+                long own = mix(h, n, 0, 15);
+                double off = n == 0 ? 0 : 17 + 9 * unit(own, 1), at = turn + n * (2 + unit(own, 2)), px = x + off * Math.cos(at), pz = z + off * Math.sin(at), roll = unit(own, 3);
+                if (Math.abs(toRiver(sheet, px, pz)) < BED + 12 || Math.abs(toRoad(sheet, px, pz)) < ROAD + 8 || Math.abs(toWay(sheet, px, pz)) < 9 || inTown(sheet, px, pz, 8) || palace(sheet, px, pz, 12)) continue;
+                Build of = in.of[(int) (roll * in.of.length)];
+                int along = switch (of) { case LENGTH -> 17; case BARN -> 15; case MARKER -> 7; case STEPS, SHELTER -> 11; default -> 13; };
+                // They were one place once, so they lie the one way, or across it.
+                add(all, lot(sheet, of, px, pz, quarter + (unit(own, 4) < 0.35 ? 1 : 0) & 3, along, of == Build.LENGTH ? 5 : of == Build.BARN ? 9 : along, false, mix(own, 5, 0, 10)), 2);
+            }
+            return all;
+        });
+    }
+
     /** Everything built whose middle is in a box. */
     List<Lot> within(int sheet, double x0, double z0, double x1, double z1) {
         List<Lot> all = new ArrayList<>();
-        for (long k = (long) Math.floor((x0 - 400) / RIVERS - 0.5) - 1; k <= (long) Math.floor((x1 + 400) / RIVERS + 0.5); k++) for (long j = (long) Math.floor((z0 - 440) / ROADS - 0.5) - 1; j <= (long) Math.floor((z1 + 440) / ROADS + 0.5); j++) {
+        for (long k = (long) Math.floor((x0 - 400 - east(sheet)) / RIVERS - 0.5) - 1; k <= (long) Math.floor((x1 + 400 - east(sheet)) / RIVERS + 0.5); k++) for (long j = (long) Math.floor((z0 - 440 - south(sheet)) / ROADS - 0.5) - 1; j <= (long) Math.floor((z1 + 440 - south(sheet)) / ROADS + 0.5); j++) {
             Town t = town(k, j, sheet);
             if (t != null) all.addAll(of(t));
             all.addAll(bridge(sheet, k, j));
         }
-        for (long n = (long) Math.floor((x0 - 150) / WAYS) - 1; n <= (long) Math.floor((x1 + 150) / WAYS) + 1; n++) for (long j = (long) Math.floor(z0 / ROADS) - 2; j <= (long) Math.floor(z1 / ROADS) + 1; j++) {
+        for (long n = (long) Math.floor((x0 - 150 - east(sheet)) / WAYS) - 1; n <= (long) Math.floor((x1 + 150 - east(sheet)) / WAYS) + 1; n++) for (long j = (long) Math.floor((z0 - south(sheet)) / ROADS) - 2; j <= (long) Math.floor((z1 - south(sheet)) / ROADS) + 1; j++) {
             all.addAll(turning(sheet, n, j));
             all.addAll(farms(sheet, n, j));
         }
+        for (long a = (long) Math.floor((x0 - 26) / BIT); a <= (long) Math.floor((x1 + 26) / BIT); a++) for (long b = (long) Math.floor((z0 - 26) / BIT); b <= (long) Math.floor((z1 + 26) / BIT); b++) for (Lot l : bits(sheet, a, b)) add(all, l, 3);
         all.removeIf(l -> l.x < x0 || l.x > x1 || l.z < z0 || l.z > z1);
         return all;
     }
@@ -685,7 +782,7 @@ final class Past {
     /** Whether a field's cell was ploughed: 0 no; or 1 to 4 for which corner was left, and 4 more if the furrows run north to south. */
     int field(int sheet, long a, long b) {
         return fields.get(new At(5, sheet, a, b), () -> {
-            long h = mix(seed, a * 31 + sheet / ROWS, 8, b);
+            long h = mix(seed, a * 31 + sheet, 8, b);
             double mx = (a + 0.5) * FIELD_X, mz = (b + 0.5) * FIELD_Z, p = 0;
             for (Town t : townsNear(sheet, mx, mz, 300)) if (!in(t, mx, mz, 28)) p = Math.max(p, 0.5 + 0.06 * t.stage - hypot(t.x - mx, t.z - mz) / 620);
             List<Lot> by = within(sheet, mx - 60, mz - 54, mx + 60, mz + 54);
@@ -693,6 +790,9 @@ final class Past {
                 if (l.build == Build.COTTAGE || l.build == Build.BARN) p = Math.max(p, 0.8);
                 if (Math.abs(l.x - mx) < 31 + l.along / 2.0 && Math.abs(l.z - mz) < 25 + l.along / 2.0) return 0;
             }
+            Countries in = country(mx, mz);
+            if (in == Countries.CHESED_ICE) return 0;
+            if (in == Countries.CHESED_MEADOW) p = Math.max(p, 0.34);
             if (unit(h, 0) > p * THICK || Math.abs(toRiver(sheet, mx, mz)) < 48 || palace(sheet, mx, mz, 30)) return 0;
             double least = 999;
             int corner = 0;

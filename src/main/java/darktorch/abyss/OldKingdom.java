@@ -53,7 +53,16 @@ final class OldKingdom {
         // Whatever was built here stands on its own ground. The road still goes by, but nothing else of theirs is here.
         boolean built = !plain || i.find() >= 0 && Finds.ALL.get(i.find()).share() > 0;
         double r = i.r() * 1.3;
-        List<Track> lines = List.copyOf(past.lines(sheet, i.x(), i.z(), r));
+        List<Track> lines = new ArrayList<>();
+        for (Track t : past.lines(sheet, i.x(), i.z(), r)) {
+            // Islands of one sheet lie over each other, and a road was only ever in one place.
+            boolean road = t.line.what() == What.ROAD;
+            t.only(n -> AbyssMap.base(i, road ? t.from + n + 0.5 : t.at(n), road ? t.at(n) : t.from + n + 0.5) != null, n -> {
+                Past.Site s = past.owner(sheet, road ? t.from + n + 0.5 : t.at(n), road ? t.at(n) : t.from + n + 0.5);
+                return s == null || s.row() == row && s.x() == i.x() && s.z() == i.z();
+            });
+            if (t.any()) lines.add(t);
+        }
         List<Past.Lot> lots = new ArrayList<>();
         List<Ruins.Ruin> ruins = new ArrayList<>();
         if (!built) for (Past.Lot l : past.within(sheet, i.x() - r, i.z() - r, i.x() + r, i.z() + r)) {
@@ -70,7 +79,8 @@ final class OldKingdom {
         if (lines.isEmpty() && lots.isEmpty() && !fields) return NOTHING;
         List<Floor> floors = new ArrayList<>(), squares = new ArrayList<>();
         for (Ruins.Ruin o : ruins) {
-            if (o.plan() == Ruins.Plan.FOLD || o.plan() == Ruins.Plan.ARCHES) continue;
+            // Half of them never had a floor.
+            if (switch (o.plan()) { case FOLD, ARCHES, LENGTH, STEPS, MARKER -> true; default -> false; }) continue;
             boolean side = o.turn() % 2 != 0;
             // By the river they lived up on a mound.
             int mound = o.plan() == Ruins.Plan.COTTAGE && Math.abs(past.toRiver(sheet, o.x(), o.z())) < 130 ? 2 : 0;

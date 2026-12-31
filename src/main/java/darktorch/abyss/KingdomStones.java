@@ -83,6 +83,10 @@ final class KingdomStones {
             int y = from[0], n = 0;
             while (n < 70 && b.get(x, y - n, z).isAir()) n++;
             if (n < 3 || n >= 70) return;
+            // Only down into more of the same river.
+            boolean lands = false;
+            for (Island o : b.map.islands(i.slab(), x, z, x, z, y - n - 6, y - n + 6)) if (o != i) for (Track t : OldKingdom.of(o).lines()) lands |= t.line.what() == What.RIVER && Math.abs(t.off(x + 0.5, z + 0.5)) < Past.BED;
+            if (!lands) return;
             for (int d = 0; d < n; d++) b.put(x, y - d, z, d == 0 ? Stone.WATER : Stone.FALLS);
             return;
         }
@@ -115,7 +119,7 @@ final class KingdomStones {
         }
         BlockState[] stone = a < 0.8 && w == What.ROAD ? Stone.CROWN : a > half - 1 && w != What.WAY ? Stone.KERB : Stone.WORN;
         if (c == null) {
-            if (w == What.WAY) return;
+            if (w == What.WAY || i.country() == Countries.CHESED_MEADOW) return;
             // Out over the edge as far as it would hold: furthest in the middle.
             double[] f = l.foot(x + 0.5, z + 0.5, l.off(x + 0.5, z + 0.5));
             int most = w == What.ROAD ? 9 : 5, far = 99, y = 0;
@@ -137,6 +141,13 @@ final class KingdomStones {
             if (a > 0.7 && kept > 0.4) b.put(x, c[0], z, roll < 0.75 ? Stone.SOIL[0] : pick(Stone.PEBBLE, roll));
             return;
         }
+        // In the meadow it was only ever a cart road, with a stone put down where it was softest.
+        if (i.country() == Countries.CHESED_MEADOW && w == What.ROAD) {
+            if (a > 0.9 && a < 2.7 && kept > 0.36) b.put(x, c[0], z, roll < 0.8 ? Stone.SOIL[0] : pick(Stone.PEBBLE, roll));
+            return;
+        }
+        // Over the ice there's only a stone of it showing here and there.
+        if (i.country() == Countries.CHESED_ICE) kept -= 0.3;
         boolean kerb = stone == Stone.KERB;
         if (kept > 0.44 || kept > 0.34 && roll < 0.55 || kerb && kept > 0.26 && roll < 0.7) b.put(x, c[0], z, pick(stone, b.hash(x, 1, z, 621)));
     }
@@ -163,7 +174,7 @@ final class KingdomStones {
         }
         if (y == -9999) return;
         y += river < 4 ? 2 : river < 7 ? 1 : 0;
-        long h = AbyssMap.mix(i.world(), l.line.j(), p.past().riverNear(x), p.sheet());
+        long h = AbyssMap.mix(i.world(), l.line.j(), p.past().riverNear(p.sheet(), x), p.sheet());
         double out = (AbyssMap.unit(h, 3) - 0.5) * 8, gap = 1.2 + 2.4 * AbyssMap.unit(h, 4) + (noise(h, x / 1.7, z / 1.7) - 0.5) * 2.5;
         boolean gone = lost || Math.abs(side - out) < gap, rail = a > wide - 1;
         if (!gone) {
@@ -204,12 +215,13 @@ final class KingdomStones {
             // Of most pairs only one is whole.
             long h = AbyssMap.mix(i.hash(), l.line.j(), e, 632);
             boolean broken = AbyssMap.unit(h, 0) < 0.7 && off > 0 == AbyssMap.unit(h, 1) < 0.5;
-            int high = broken ? 1 + (int) (AbyssMap.unit(h, 2) * 4) : 7 + (int) (b.hash(x, 5, z, 622) * 2);
+            boolean plain = i.country() == Countries.CHESED_MEADOW;
+            int high = plain ? broken ? 1 : 3 : broken ? 1 + (int) (AbyssMap.unit(h, 2) * 4) : 7 + (int) (b.hash(x, 5, z, 622) * 2);
             int foot = ground;
             while (foot > ground - 12 && !b.get(x, foot, z).isSolid()) foot--;
             if (foot == ground - 12) return;
-            for (int y = foot + 1; y <= ground + high; y++) b.put(x, y, z, y < ground + 2 ? pick(Stone.KERB, b.hash(x, y, z, 633)) : Stone.POST[0]);
-            if (!broken) b.put(x, ground + high + 1, z, Stone.SLAB[0]);
+            for (int y = foot + 1; y <= ground + high; y++) b.put(x, y, z, plain || y < ground + 2 ? pick(plain ? Stone.HEAP : Stone.KERB, b.hash(x, y, z, 633)) : Stone.POST[0]);
+            if (!broken && !plain) b.put(x, ground + high + 1, z, Stone.SLAB[0]);
             return;
         }
     }

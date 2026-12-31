@@ -43,6 +43,9 @@ class PastTest {
                     assertTrue(seen.add(AbyssMap.mix(l.hash(), seed, sheet, 0)), "twice over: " + l);
                     Past.Site s = past.owner(sheet, l.x(), l.z());
                     if (s != null) has.merge(s, 1, Integer::sum);
+                    boolean ice = l.build() == Past.Build.FOLD || l.build() == Past.Build.BARN;
+                    for (int c = 0; c < 9 && ice; c++) ice = past.country(l.x() + (c % 3 - 1) * 60, l.z() + (c / 3 - 1) * 60) == Countries.CHESED_ICE;
+                    assertTrue(!ice, "a farm on the ice: " + l);
                     houses++;
                 }
                 for (Past.Site s : past.around(sheet, 0, 0, 1000)) {
@@ -61,7 +64,8 @@ class PastTest {
         System.out.printf(Locale.ROOT, "PAST %d sites: %.1f%% built on, %.1f%% with a line or a field, %.1f%% bare; %d buildings%n", sites, built * 100.0 / sites, lines * 100.0 / sites, bare * 100.0 / sites, houses);
         String to = System.getenv("PAST_MAP");
         if (to != null) for (int sheet : new int[] {3, 4, 12, 22}) Files.writeString(Path.of(to + sheet + ".json"), json(map(7).past, sheet, -600, -500, 1200, 1000));
-        assertTrue(built > sites * 0.06 && bare > sites * 0.3, "too much or too little of it");
+        // About half in the meadow and the King's Land, and hardly any on the ice.
+        assertTrue(built > sites * 0.25 && built < sites * 0.45, "too much or too little of it");
     }
 
     private static String json(Past p, int sheet, int x0, int z0, int w, int h) {
@@ -75,17 +79,17 @@ class PastTest {
             return o.toString();
         };
         List<String> of = new java.util.ArrayList<>();
-        for (long k = p.riverNear(x0) - 1; k <= p.riverNear(x0 + w) + 1; k++) {
+        for (long k = p.riverNear(sheet, x0) - 1; k <= p.riverNear(sheet, x0 + w) + 1; k++) {
             long n = k;
             of.add("{\"raw\":1,\"w\":14,\"pts\":[" + line.apply(z -> new double[] {p.river(n, sheet, z), z}, new double[] {z0, z0 + h}) + "]}");
         }
         b.append(String.join(",", of)).append("],\"roads\":[");
         of.clear();
-        for (long j = p.roadNear(z0) - 1; j <= p.roadNear(z0 + h) + 1; j++) {
+        for (long j = p.roadNear(sheet, z0) - 1; j <= p.roadNear(sheet, z0 + h) + 1; j++) {
             long n = j;
             of.add("{\"raw\":1,\"w\":7,\"pts\":[" + line.apply(x -> new double[] {x, p.road(n, sheet, x)}, new double[] {x0, x0 + w}) + "]}");
         }
-        for (long n = Math.floorDiv(x0, Past.WAYS) - 1; n <= (x0 + w) / Past.WAYS + 1; n++) {
+        for (long n = (long) Math.floor((x0 - Past.east(sheet)) / Past.WAYS) - 1; n <= (x0 + w - Past.east(sheet)) / Past.WAYS + 1; n++) {
             long q = n;
             StringBuilder run = new StringBuilder();
             for (int z = z0; z <= z0 + h + 4; z += 4) {
@@ -93,7 +97,7 @@ class PastTest {
                 if (on) {
                     double x = 0;
                     on = false;
-                    for (long j = p.roadNear(z) - 1; j <= p.roadNear(z) + 1 && !on; j++) {
+                    for (long j = p.roadNear(sheet, z) - 1; j <= p.roadNear(sheet, z) + 1 && !on; j++) {
                         x = p.byway(q, j, sheet, z);
                         on = p.way(q, j, sheet) && p.band(sheet, x, z) == j && Math.abs(p.toWay(sheet, x, z)) < 1;
                     }
