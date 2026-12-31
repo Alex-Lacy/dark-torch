@@ -1,1 +1,13 @@
-{"parent": "minecraft:block/cube_all", "textures": {"all": "darktorch:block/garden_dim_dusk_glass"}}
+{
+  "parent": "minecraft:block/block",
+  "textures": {"side": "darktorch:block/garden_dim_dusk_glass", "particle": "darktorch:block/garden_dim_dusk_glass_held"},
+  "elements": [{
+    "from": [0, 0, 0], "to": [16, 16, 16],
+    "faces": {
+      "north": {"texture": "#side", "cullface": "north"},
+      "south": {"texture": "#side", "cullface": "south"},
+      "west": {"texture": "#side", "cullface": "west"},
+      "east": {"texture": "#side", "cullface": "east"}
+    }
+  }]
+}
