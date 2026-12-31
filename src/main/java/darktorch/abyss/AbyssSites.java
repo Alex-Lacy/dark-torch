@@ -1137,6 +1137,8 @@ final class AbyssSites {
         for (int k = 0; k < n; k++) {
             double a = (k + s.roll(k, 0, 61)) / n * Math.PI * 2, d = s.i.r() * 0.5 * Math.sqrt(s.roll(k, 1, 61)), wide = 2 + 2.6 * s.roll(k, 2, 61);
             int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d);
+            // Every chunk the island is in asks.
+            if (s.x + cx + 6 < s.b.vx || s.x + cx - 6 > s.b.vx + 15 || s.z + cz + 6 < s.b.vz || s.z + cz - 6 > s.b.vz + 15) continue;
             int[] middle = AbyssMap.column(s.i, s.x + cx + 0.5, s.z + cz + 0.5);
             if (middle == null) continue;
             int low = middle[0];

@@ -124,6 +124,12 @@ public final class Spots {
 
     /** Looks for somewhere to put it: ground enough all round, as near level as it comes, not in the middle and not in the way of the others. */
     private static Spot place(Island i, int find, long hash, int turn, List<Spot> others) {
+        // Off the old kingdom's roads and out of its houses if there's room anywhere else.
+        Spot s = i.slab() == AbyssMap.CHESED ? place(i, find, hash, turn, others, true) : null;
+        return s != null ? s : place(i, find, hash, turn, others, false);
+    }
+
+    private static Spot place(Island i, int find, long hash, int turn, List<Spot> others, boolean off) {
         double level = Finds.ALL.get(find).level(), least = Double.MAX_VALUE, keep = i.find() < 0 ? AbyssMap.flat(i.kind()) : 0;
         // The small ones were given more ground than they stand on.
         if (level <= 7) level *= 0.8;
@@ -140,7 +146,7 @@ public final class Spots {
                 room &= gap > 2;
                 near = Math.max(near, gap - 9);
             }
-            if (!room) continue;
+            if (!room || off && OldKingdom.clear(i, x, z) < level + 1) continue;
             int[] middle = AbyssMap.wild(i, x, z);
             if (middle == null) continue;
             int low = middle[0], high = middle[0];
@@ -163,7 +169,7 @@ public final class Spots {
 
     /** How far outside the nearest thing's own ground a place is: below nothing when it's on it. */
     static double clear(Island i, double x, double z) {
-        double least = Double.MAX_VALUE;
+        double least = i.slab() == AbyssMap.CHESED ? OldKingdom.clear(i, x, z) : Double.MAX_VALUE;
         for (Spot s : of(i)) least = Math.min(least, s.to(x, z) - s.level());
         return least;
     }

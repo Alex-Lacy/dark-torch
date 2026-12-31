@@ -381,9 +381,8 @@ final class CountryLand {
         grow(Countries.CHESED_ICE, 12, 0.5, 5, k -> spike(k, "packed_ice", "packed_ice|blue_ice", rand(k, 5, 2, 11), rand(k, 6, 0.9, 2.3), 0.2));
         grow(Countries.CHESED_ICE, 21, 0.5, 7, k -> bare(k, "mercywood_log", "mercywood_fence", 5 + (int) rand(k, 8, 0, 4), 3));
         ground(Countries.CHESED_KINGS_LAND, (i, x, z, deep, fine, broad) -> {
-            // A road from somewhere to the palace, kept up once.
-            double way = line(i, 614, x, z, 26);
-            return deep > 0 ? null : way < 0.035 ? "polished_mercystone|mercystone_bricks|mercystone" : way < 0.055 ? "palace_marble|mercystone" : null;
+            // Its roads are the old kingdom's, and go on from one island to the next.
+            return null;
         });
         grow(Countries.CHESED_KINGS_LAND, 19, 0.5, 8, k -> {
             // A length of hedge that was clipped, and has got away since.

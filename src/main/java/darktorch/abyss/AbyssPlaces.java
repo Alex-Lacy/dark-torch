@@ -46,6 +46,10 @@ final class AbyssPlaces {
     /** Everything there is to go to: these, the small finds and the countries. */
     static List<String> names() {
         List<String> all = new java.util.ArrayList<>(NAMES);
+        all.add(RUIN);
+        all.add(TOWN);
+        all.add(BRIDGE);
+        all.add(ROAD_END);
         for (String n : TREE) if (!n.equals("tree_hod") && !n.equals("tree_daat")) all.add(n);
         for (Finds.Find f : Finds.ALL) all.add(f.name());
         for (String n : HodHalls.names()) all.add("hod_" + n);
@@ -59,6 +63,8 @@ final class AbyssPlaces {
         return null;
     }
 
+    static final String RUIN = "chesed_ruin", TOWN = "chesed_town", BRIDGE = "chesed_bridge", ROAD_END = "chesed_road_end";
+
     private static int found(String name) {
         for (int k = 0; k < Finds.ALL.size(); k++) if (Finds.ALL.get(k).name().equals(name)) return k;
         return -1;
@@ -67,6 +73,7 @@ final class AbyssPlaces {
     static int slabOf(String name) {
         if (country(name) != null) return country(name).slab;
         if (found(name) >= 0) return Finds.ALL.get(found(name)).slab();
+        if (name.equals(RUIN) || name.equals(TOWN) || name.equals(BRIDGE) || name.equals(ROAD_END)) return AbyssMap.CHESED;
         if (name.startsWith(ODD)) return java.util.Arrays.stream(OddShapes.of(AbyssMap.KETER)).anyMatch(k -> name.equals(ODD + k.name().toLowerCase(java.util.Locale.ROOT))) ? AbyssMap.KETER : AbyssMap.CHOKMAH;
         if (name.startsWith("hod_")) return AbyssMap.HOD;
         if (TREE.contains(name)) return name.equals("tree_malkuth") ? AbyssMap.MALKUTH : TREE.indexOf(name);
@@ -89,6 +96,10 @@ final class AbyssPlaces {
         if (name.startsWith(ODD)) return i.form().odd() && name.equals(ODD + i.form().name().toLowerCase(java.util.Locale.ROOT));
         if (found(name) >= 0) return Spots.of(i).stream().anyMatch(s -> s.find() == found(name));
         if (i.find() >= 0) return false;
+        if (name.equals(RUIN)) return !Ruins.of(i).isEmpty();
+        if (name.equals(TOWN)) return Ruins.of(i).size() >= 5 && i.country() != Countries.CHESED_ICE;
+        if (name.equals(BRIDGE)) return OldKingdom.bridge(i) != null && i.country() != Countries.CHESED_ICE;
+        if (name.equals(ROAD_END)) return OldKingdom.end(i) != null && Ruins.of(i).isEmpty();
         if (country(name) != null) return i.country() == country(name) && i.r() > 26;
         boolean slag = i.kind() == AbyssMap.Kind.SLAG;
         if (i.slab() == AbyssMap.NETZACH) return switch (i.kind()) {
@@ -352,6 +363,15 @@ final class AbyssPlaces {
             return new Place(new Vec3(mx + 0.5 + Slabs.realX(slab, 0), best.y() + 1, mz + 0.5 + Slabs.realZ(slab, 0)), stand, (float) v[2], -4);
         }
         if (name.startsWith(ODD)) return look(slab, best.x(), best.y(), best.z(), best.r() * 1.6, best.r() * (best.form() == AbyssMap.Form.ARCH || best.form() == AbyssMap.Form.UNDERASH ? -0.1 : 0.9));
+        if (name.equals(TOWN)) return look(slab, best.x(), best.y(), best.z(), best.r() * 1.2, best.r() * 0.8);
+        if (name.equals(BRIDGE) || name.equals(ROAD_END)) {
+            double[] spot = name.equals(BRIDGE) ? OldKingdom.bridge(best) : OldKingdom.end(best);
+            return look(slab, spot[0], spot[1] + 2, spot[2], 26, 12);
+        }
+        if (name.equals(RUIN)) {
+            Ruins.Ruin r = Ruins.of(best).getFirst();
+            return look(slab, r.x(), r.y() + 3, r.z(), 26, 12);
+        }
         for (Spots.Spot s : Spots.of(best)) if (s.find() == found(name)) {
             double off = Math.max(8, Finds.ALL.get(s.find()).level() * 1.45);
             return look(slab, s.x(), s.y() + 3, s.z(), off, off * 0.45);

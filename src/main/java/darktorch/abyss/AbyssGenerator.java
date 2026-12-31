@@ -342,6 +342,10 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (slab == AbyssMap.NETZACH) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) NetzachSites.root(this, h);
             // A great sword can lean out a long way over the edge.
             for (Island i : islands) if (near(i, i.kind() == Kind.BLADES || i.kind() == Kind.MOUNT ? 40 : 16)) AbyssSites.build(this, i);
+            for (Island i : islands) if (near(i, 20)) {
+                KingdomStones.pave(this, i);
+                Ruins.build(this, i);
+            }
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
             if (slab == AbyssMap.NETZACH) webs();
@@ -367,6 +371,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             land(i);
             CountryLand.dress(this, i);
             AbyssSites.build(this, i);
+            Ruins.build(this, i);
             growths(i);
             lookout(i);
         }
@@ -500,12 +505,30 @@ public final class AbyssGenerator extends ChunkGenerator {
         }
 
         void columns(Island i, Column each) {
-            for (long x = vx; x < vx + 16; x++)
-                for (long z = vz; z < vz + 16; z++) {
-                    int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
-                    if (c != null) each.at(x, z, c[0], c[1], AbyssMap.noise(i.hash() + 7, x / 9.0, z / 9.0));
-                }
+            Land land = lands.computeIfAbsent(i, q -> new Land(new int[256][], new double[256]));
+            boolean first = !land.known;
+            for (int n = 0; n < 256; n++) {
+                long x = vx + (n >> 4), z = vz + (n & 15);
+                if (first && (land.columns[n] = AbyssMap.column(i, x + 0.5, z + 0.5)) != null) land.noise[n] = AbyssMap.noise(i.hash() + 7, x / 9.0, z / 9.0);
+                int[] c = land.columns[n];
+                if (c != null) each.at(x, z, c[0], c[1], land.noise[n]);
+            }
+            land.known = true;
         }
+
+        /** What an island has in this chunk. It's gone over four or five times, and there may be forty islands over each other. */
+        private static final class Land {
+            final int[][] columns;
+            final double[] noise;
+            boolean known;
+
+            Land(int[][] columns, double[] noise) {
+                this.columns = columns;
+                this.noise = noise;
+            }
+        }
+
+        private final java.util.Map<Island, Land> lands = new java.util.IdentityHashMap<>();
 
         /** Whether a column of an island stands open on a side, further down than a step or two, or further up from underneath. */
         private static boolean side(Island i, long x, long z, int hi, int lo) {

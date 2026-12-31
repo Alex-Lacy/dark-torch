@@ -61,9 +61,13 @@ public final class AbyssMap {
 
     /**
      * An island: its middle (at ground level), its rough radius, how thick it is under the middle, a hash for its details, the country it's in
-     * (null where a floor has none), its shape, and which small thing is on it ({@link Finds}), or -1.
+     * (null where a floor has none), its shape, which small thing is on it ({@link Finds}) or -1, and the world's seed if it's one of the world's own ({@link OldKingdom}).
      */
-    public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash, Countries country, Form form, int find) {
+    public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash, Countries country, Form form, int find, long world) {
+        public Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash, Countries country, Form form, int find) {
+            this(slab, x, y, z, r, thick, kind, scorched, hash, country, form, find, 0);
+        }
+
         public Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {
             this(slab, x, y, z, r, thick, kind, scorched, hash, null, Form.PLAIN, -1);
         }
@@ -171,6 +175,7 @@ public final class AbyssMap {
         this.seed = seed;
         hod = new HodMap(seed, hearts);
         garden = new Garden(seed);
+        past = new Past(this, seed);
     }
 
     /** The Abyss's own seed: safe to tell clients, since it's a one-way hash of the world's. */
@@ -236,11 +241,11 @@ public final class AbyssMap {
         return rows(slab).height;
     }
 
-    private static double shiftX(int slab, int row) {
+    static double shiftX(int slab, int row) {
         return slab == DAAT ? (row & 1) * 0.5 * cell(slab) : row * 2 % TURN / (double) TURN * cell(slab);
     }
 
-    private static double shiftZ(int slab, int row) {
+    static double shiftZ(int slab, int row) {
         return slab == DAAT ? (row & 1) * 0.5 * cell(slab) : row * 4 % TURN / (double) TURN * cell(slab);
     }
 
@@ -334,6 +339,28 @@ public final class AbyssMap {
         double along = (x - p.x) * way[0] + (z - p.z) * way[1], aside = Math.abs((x - p.x) * way[1] - (z - p.z) * way[0]);
         return along > 0 && out < PALACE * 1.12 + r && aside < r + 6;
     }
+
+    /** The palaces that empty some of the land between two heights, near a box. */
+    List<Island> palacesNear(double x0, double z0, double x1, double z1, double y0, double y1) {
+        List<Island> near = palaces(x0, z0, x1, z1, y0 - PALACE_OVER - 26, y1 + PALACE_UNDER, 2);
+        near.removeIf(p -> p.y + PALACE_OVER + 26 < y0 || p.y - PALACE_UNDER > y1);
+        return near;
+    }
+
+    /** Where Chesed's island in a cell is, before anything is known about it. It says the same as {@link #work}, but for the few that are widened for what's built on them. */
+    Past.Site site(long ix, int row, long iz) {
+        int c = cell(CHESED), v = cellHeight(CHESED);
+        if (row < 0 || row >= Slabs.floorDepth(CHESED) / v) return null;
+        long h = mix(seed, ix * 31 + CHESED, row, iz);
+        double r = ROWS.least + (ROWS.most - ROWS.least) * Math.pow(unit(h, 1), 1.3);
+        double x = ix * (double) c + shiftX(CHESED, row) + c * 0.5 + range(h, 3, -STRAY, STRAY), z = iz * (double) c + shiftZ(CHESED, row) + c * 0.5 + range(h, 4, -STRAY, STRAY);
+        double y = Math.floor(Slabs.LAND_MAX_Y - 24 - row * (double) v - v * 0.5 + range(h, 5, -v * 0.15, v * 0.15));
+        for (Island p : palaces(x, z, x, z, y, y, r * 1.24 + 4)) if (crowds(p, x, y, z, r * 1.24 + 4, range(h, 6, 13, 26))) return null;
+        return new Past.Site(ix, row, iz, x, y, z, r, h);
+    }
+
+    /** What Chesed was. */
+    final Past past;
 
     /** Whether anybody camps within a cell or two of a place in Netzach. The Hydra isn't kept where people sleep. */
     private boolean camped(int slab, long ix, int row, long iz) {
@@ -494,10 +521,10 @@ public final class AbyssMap {
             Star s = OddShapes.faces(form) ? nearestStar(slab, x, y, z, 700) : null;
             if (s != null) h = OddShapes.turned(h, Math.atan2(s.z - z, s.x - x));
         }
-        Island made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find);
+        Island made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find, seed == 0 ? 1 : seed);
         // If there's no room for it on ground of that shape, it's on ground of no shape in particular, or nowhere.
-        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, Form.PLAIN, find);
-        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, bare, scorched, h, country, Form.PLAIN, -1);
+        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, Form.PLAIN, find, seed == 0 ? 1 : seed);
+        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, bare, scorched, h, country, Form.PLAIN, -1, seed == 0 ? 1 : seed);
         return made;
     }
 
@@ -610,7 +637,7 @@ public final class AbyssMap {
 
     /** The last columns worked out. Making one chunk asks for the same ones many times over: for its ground, its growths, its vines. */
     private static final class Columns {
-        static final int SIZE = 4096;
+        static final int SIZE = 16384;
         final Island[] island = new Island[SIZE];
         final double[] x = new double[SIZE], z = new double[SIZE];
         final int[][] land = new int[SIZE][];
@@ -635,10 +662,10 @@ public final class AbyssMap {
         double dx = x - i.x, dz = z - i.z, far = i.r * 1.3 + 1;
         if (dx * dx + dz * dz > far * far) return null;
         Columns had = COLUMNS.get();
-        int at = (int) ((long) Math.floor(x) & 31 | ((long) Math.floor(z) & 31) << 5 | (i.hash & 3) << 10);
+        int at = (int) ((long) Math.floor(x) & 31 | ((long) Math.floor(z) & 31) << 5 | (i.hash & 15) << 10);
         if (had.island[at] == i && had.x[at] == x && had.z[at] == z) return had.land[at];
         had.of(i);
-        int[] land = workOut(i, x, z, had.level, had.spots);
+        int[] land = OldKingdom.shaped(i, x, z, workOut(i, x, z, had.level, had.spots), had.spots);
         had.island[at] = i;
         had.x[at] = x;
         had.z[at] = z;
@@ -648,6 +675,11 @@ public final class AbyssMap {
 
     /** The same before anything had its ground made level, but for what stands in the middle. */
     static int[] wild(Island i, double x, double z) {
+        return OldKingdom.shaped(i, x, z, base(i, x, z), List.of());
+    }
+
+    /** The same before anybody lived there. */
+    static int[] base(Island i, double x, double z) {
         return workOut(i, x, z, i.find >= 0 ? 0 : flat(i), List.of());
     }
 
