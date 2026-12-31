@@ -3,6 +3,7 @@ package darktorch.client.abyss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -62,7 +63,8 @@ public final class HearsaySight {
         line.middle = eye.add(look.scale(far));
         line.yaw = (float) (Mth.atan2(-look.x, -look.z) * Mth.RAD_TO_DEG);
         line.pitch = (float) (Math.asin(look.y) * Mth.RAD_TO_DEG);
-        line.dim = (float) Mth.clamp(1.12 - far / 85, 0.45, 1);
+        // Shader packs lay their own fog over text, so there it's brighter the farther off it is.
+        line.dim = (float) (Shaders.on() ? Mth.clamp(0.8 + far / 28, 1, 1.7) : Mth.clamp(1.12 - far / 85, 0.45, 1));
         float scale = high / 8, wide = font.width(text) * scale;
         String own = text.replace(" ", "");
         float x = -wide / 2;

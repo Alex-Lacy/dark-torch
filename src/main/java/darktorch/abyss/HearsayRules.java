@@ -25,7 +25,7 @@ public final class HearsayRules {
     public static final Band NEAR = Band.of(ALL.getAsJsonObject("near")), MIDDLE = Band.of(ALL.getAsJsonObject("middle")), FAR = Band.of(ALL.getAsJsonObject("far"));
     static final int FIRST = ticks("first_minutes", 1200), EVERY = ticks("every_minutes", 1200), KEEPS = (int) number("keeps");
     public static final int READS = ticks("reads_seconds", 20), ARRIVES = ticks("arrives_seconds", 20), CLEAR = ticks("clear_fall_seconds", 20), STANDS = ticks("stands_seconds", 20);
-    public static final double WITHIN = number("leaves_within"), WIDEST = number("widest_degrees"), IN_SIGHT = number("in_sight"), SIGHT = number("in_sight_degrees");
+    public static final double WITHIN = number("leaves_within"), WIDEST = number("widest_degrees"), IN_SIGHT = number("in_sight"), SIGHT = number("in_sight_degrees"), ASIDE = number("falling_from_degrees"), FARTHEST_ASIDE = number("falling_to_degrees");
     static final double HAPPENS = number("happens"), IN_CHAT = number("in_chat"), REPLACES = number("replaces");
     static final long AGE = (long) (number("least_age_hours") * 3600_000);
 
@@ -103,6 +103,12 @@ public final class HearsayRules {
         List<Line> out = new ArrayList<>();
         for (int k = 0; k < all.size(); k++) out.add(all.get(k).seen(k == which || !again && all.get(k).shown));
         return List.copyOf(out);
+    }
+
+    /** How far to the right of where a falling player looks a line's middle hangs, in degrees; less than nothing is to the left. */
+    public static double aside(double roll) {
+        double side = roll * 2 - 1;
+        return Math.copySign(ASIDE + (FARTHEST_ASIDE - ASIDE) * Math.abs(side), side);
     }
 
     /** How far off a line of so many letters hangs. */

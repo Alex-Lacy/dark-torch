@@ -80,4 +80,15 @@ class HearsayRulesTest {
         assertEquals("all of you come up", HearsayRules.whisper("tm all of you come up"));
         for (String other : List.of("/say hello to all of you", "/tp Somebody 1 2 3", "/w Somebody", "/me waves at all of you")) assertEquals(null, HearsayRules.whisper(other));
     }
+
+    @Test
+    void fallersFindItToOneSide() {
+        int left = 0;
+        for (int k = 0; k < 1000; k++) {
+            double a = HearsayRules.aside(k / 1000.0);
+            assertTrue(Math.abs(a) >= 20 && Math.abs(a) <= 60, "at " + a);
+            if (a < 0) left++;
+        }
+        assertEquals(500, left);
+    }
 }

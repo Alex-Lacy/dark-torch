@@ -14,6 +14,8 @@
  "far": {"chance": 0.1667, "from": 40, "to": 60, "most_letters": 40, "degrees_a_pixel": 0.12, "strength": 0.4},
  "in_sight": 0.25,
  "in_sight_degrees": 30,
+"falling_from_degrees": 20,
+"falling_to_degrees": 60,
  "widest_degrees": 34,
  "reads_seconds": 2.5,
  "arrives_seconds": 1.5,

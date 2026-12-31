@@ -20,11 +20,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Finds where a line of Hearsay goes, and when ({@link HearsaySight} draws it): anywhere round somebody, and seldom right in front (AL, 31 December:
  * "it's more 'about' you, scattered"), with nothing in the way. It stays where it is in the world.
- * Beside whoever falls, if they've far enough still to fall; if not, it waits until they've stood a while.
+ * Whoever falls has only moments to find it, so there it's a little to one side of where they look. With too little still to fall, it waits until they've stood a while.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 final class HearsayPlace {
@@ -68,7 +69,7 @@ final class HearsayPlace {
         if (falls && !clear(mc.level, p, moves)) held = true;
         if (held && stood < HearsayRules.STANDS) return;
         held = false;
-        if (looked++ >= LOOKS || hangs(mc.level, p, eye, falls ? Vec3.ZERO : moves, mc.font.width(wanted.line()), mc.level.getRandom())) wanted = null;
+        if (looked++ >= LOOKS || hangs(mc.level, p, eye, falls ? null : moves, mc.font.width(wanted.line()), mc.level.getRandom())) wanted = null;
     }
 
     /** Whether they've far enough to fall yet for a line to be read on the way. */
@@ -83,16 +84,14 @@ final class HearsayPlace {
         return level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.ANY, p)).getType() == HitResult.Type.MISS;
     }
 
-    /** Tries one place. False if there's something in the way, or somebody on foot would have no time to read it. */
-    private static boolean hangs(ClientLevel level, LocalPlayer p, Vec3 eye, Vec3 moves, int wide, RandomSource random) {
+    /** Tries one place; {@code moves} is null for whoever falls, as the line falls too. False if there's something in the way, or somebody on foot would have no time to read it. */
+    private static boolean hangs(ClientLevel level, LocalPlayer p, Vec3 eye, @Nullable Vec3 moves, int wide, RandomSource random) {
         if (looked == 1) front = random.nextDouble() < HearsayRules.IN_SIGHT;
-        // Up or down it's never so far that nobody would think to look there.
-        Vec3 look = front ? Vec3.directionFromRotation(Mth.clamp(p.getXRot() + (random.nextFloat() * 2 - 1) * (float) HearsayRules.SIGHT, -80, 80), p.getYRot() + (random.nextFloat() * 2 - 1) * (float) HearsayRules.SIGHT)
-                : Vec3.directionFromRotation(-25 + random.nextFloat() * 45, random.nextFloat() * 360);
-        if (look.dot(p.getLookAngle()) > Math.cos(Math.toRadians(HearsayRules.SIGHT)) != front) return false;
+        Vec3 look = moves == null ? aside(p, random) : around(p, random);
+        if (look == null) return false;
         double far = Mth.lerp(random.nextDouble(), band.from(), band.to());
         Vec3 at = eye.add(look.scale(far));
-        for (int t = HearsayRules.ARRIVES; t <= HearsayRules.ARRIVES + HearsayRules.READS; t += 5) {
+        for (int t = HearsayRules.ARRIVES; moves != null && t <= HearsayRules.ARRIVES + HearsayRules.READS; t += 5) {
             Vec3 to = at.subtract(eye.add(moves.scale(t)));
             double d = to.length();
             if (d < HearsayRules.WITHIN + 1 || d > band.to() + 10) return false;
@@ -107,5 +106,20 @@ final class HearsayPlace {
         }
         HearsaySight.show(wanted.line(), eye, look, far, (float) (pixel * 8), random.nextLong());
         return true;
+    }
+
+    /** Which way a line hangs from somebody on foot: any way round them, or for a few before their eyes. Null to try again. */
+    private static @Nullable Vec3 around(LocalPlayer p, RandomSource random) {
+        float sight = (float) HearsayRules.SIGHT;
+        // Up or down it's never so far that nobody would think to look there.
+        Vec3 look = front ? Vec3.directionFromRotation(Mth.clamp(p.getXRot() + (random.nextFloat() * 2 - 1) * sight, -80, 80), p.getYRot() + (random.nextFloat() * 2 - 1) * sight)
+                : Vec3.directionFromRotation(-25 + random.nextFloat() * 45, random.nextFloat() * 360);
+        return look.dot(p.getLookAngle()) > Math.cos(Math.toRadians(sight)) == front ? look : null;
+    }
+
+    /** Which way it hangs from somebody falling: to the left or right as they see it, however far down they look. */
+    private static Vec3 aside(LocalPlayer p, RandomSource random) {
+        double a = Math.toRadians(HearsayRules.aside(random.nextDouble()));
+        return p.getLookAngle().scale(Math.cos(a)).add(Vec3.directionFromRotation(0, p.getYRot() + 90).scale(Math.sin(a)));
     }
 }
