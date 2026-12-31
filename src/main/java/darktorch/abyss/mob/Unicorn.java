@@ -445,7 +445,7 @@ public class Unicorn extends GevurahBeasts.Beast implements net.minecraft.world.
         Item bridle = BuiltInRegistries.ITEM.getOptional(DarkTorchMod.id("unicorns_bridle")).orElse(null);
         rider = player.getUUID();
         if (bridle != null && RelicRegister.of(level).claim(bridle)) {
-            ItemStack b = new ItemStack(bridle);
+            ItemStack b = RelicRegister.of(level).again(bridle);
             darktorch.relic.UnicornsBridle.bind(b, this);
             spawnAtLocation(level, b);
         }
@@ -488,7 +488,7 @@ public class Unicorn extends GevurahBeasts.Beast implements net.minecraft.world.
             p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
             darktorch.relic.UnicornsBridle.fallsApart(level, p);
         }
-        if (RelicRegister.of(level).claim(Relics.ALICORN.get())) it.spawnAtLocation(level, new ItemStack(Relics.ALICORN.get()));
+        if (RelicRegister.of(level).claim(Relics.ALICORN.get())) it.spawnAtLocation(level, RelicRegister.of(level).again(Relics.ALICORN.get()));
     }
 
     /** One that was fought and lived: as hurt as it is, and dearer to whoever hurt it. */

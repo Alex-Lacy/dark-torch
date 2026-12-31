@@ -20,7 +20,7 @@ public final class FullQuiver {
     static void drops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getEntity() instanceof darktorch.abyss.mob.Twin t) || t.role != darktorch.abyss.mob.Twin.Role.HUNTER || !(event.getSource().getEntity() instanceof Player)) return;
         if (!(t.level() instanceof net.minecraft.server.level.ServerLevel level) || level.getRandom().nextInt(HUNTER_IN) != 0 || !RelicRegister.of(level).claim(Relics.FULL_QUIVER.get())) return;
-        event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, t.getX(), t.getY(), t.getZ(), new ItemStack(Relics.FULL_QUIVER.get())));
+        event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, t.getX(), t.getY(), t.getZ(), RelicRegister.of(level).again(Relics.FULL_QUIVER.get())));
     }
 
     public static boolean free(LivingEntity holder, ItemStack ammo) {

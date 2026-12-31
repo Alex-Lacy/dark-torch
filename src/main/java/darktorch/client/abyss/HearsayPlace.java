@@ -69,7 +69,14 @@ final class HearsayPlace {
         if (falls && !clear(mc.level, p, moves)) held = true;
         if (held && stood < HearsayRules.STANDS) return;
         held = false;
-        if (looked++ >= LOOKS || hangs(mc.level, p, eye, falls ? null : moves, mc.font.width(wanted.line()), mc.level.getRandom())) wanted = null;
+        if (looked >= LOOKS) {
+            // There's no room for it in the air here, so it comes the other way.
+            p.sendSystemMessage(Hearsay.echo(wanted.line()));
+            wanted = null;
+            return;
+        }
+        looked++;
+        if (hangs(mc.level, p, eye, falls ? null : moves, mc.font.width(wanted.line()), mc.level.getRandom())) wanted = null;
     }
 
     /** Whether they've far enough to fall yet for a line to be read on the way. */

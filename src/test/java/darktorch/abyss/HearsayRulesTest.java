@@ -17,12 +17,12 @@ class HearsayRulesTest {
     private static final long DAY = 24 * 3600_000L;
 
     private static Line line(String text, long when, boolean below) {
-        return new Line(text, when, below, false);
+        return new Line(text, when, below, false, false);
     }
 
     @Test
     void onlyWhatIsWorthShowingIsKept() {
-        for (String good : List.of("anyone got a spare bucket", "i think its this way", "wait for me!!", "whats at y 12 lol ok")) assertTrue(good.contains("y 12") || HearsayRules.worth(good), good);
+        for (String good : List.of("anyone got a spare bucket", "i think its this way", "wait for me!!", "there are only 12 left", "whats at y 12 lol ok")) assertTrue(good.contains("y 12") || HearsayRules.worth(good), good);
         for (String bad : List.of("ok", "come here", "/home base two now", "look at https://a.b now", "its on example.com right there", "base is at 120 64 -300", "im at x: 1200 come here", "120, -44 is the place",
                 "this one goes on for much longer than anybody could read", "a b c d e f g h i j k l m", "   ")) assertFalse(HearsayRules.worth(bad), bad);
     }
@@ -75,10 +75,10 @@ class HearsayRulesTest {
     }
 
     @Test
-    void aWhisperIsOnlyItsWords() {
-        assertEquals("meet me at the pier", HearsayRules.whisper("/msg Somebody meet me at the pier"));
-        assertEquals("all of you come up", HearsayRules.whisper("tm all of you come up"));
-        for (String other : List.of("/say hello to all of you", "/tp Somebody 1 2 3", "/w Somebody", "/me waves at all of you")) assertEquals(null, HearsayRules.whisper(other));
+    void commandsThatSpeakAreKnown() {
+        for (String c : List.of("msg", "minecraft:msg", "w", "minecraft:tell", "tm")) assertTrue(HearsayRules.whispers(c) && HearsayRules.speaks(c), c);
+        for (String c : List.of("me", "minecraft:say")) assertTrue(!HearsayRules.whispers(c) && HearsayRules.speaks(c), c);
+        for (String c : List.of("tp", "minecraft:give", "execute")) assertFalse(HearsayRules.speaks(c), c);
     }
 
     @Test

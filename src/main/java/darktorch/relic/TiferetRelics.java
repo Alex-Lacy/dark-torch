@@ -35,7 +35,7 @@ public final class TiferetRelics {
             if (!p.getInventory().add(half)) p.spawnAtLocation(level, half);
         }
         if (level.getRandom().nextInt(BLACK_SUN_IN) == 0 && RelicRegister.of(level).claim(Relics.BLACK_SUN.get()))
-            event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, d.getX(), d.getY() + 1, d.getZ(), new ItemStack(Relics.BLACK_SUN.get())));
+            event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, d.getX(), d.getY() + 1, d.getZ(), RelicRegister.of(level).again(Relics.BLACK_SUN.get())));
     }
 
     // ---- The Black Sun ----

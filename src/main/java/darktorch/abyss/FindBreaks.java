@@ -264,7 +264,7 @@ public final class FindBreaks {
     /** One blow. Enough of them close together and it breaks. */
     public static void hit(ServerLevel level, FindPart part, ServerPlayer p) {
         Info info = INFO.get(part.find());
-        if (info == null || part.mark() || !mayBreak(level, p, part)) return;
+        if (info == null || part.mark() || IcePilgrim.thawing(part) || !mayBreak(level, p, part)) return;
         BlockState sound = sound(info);
         if (p.gameMode.getGameModeForPlayer() == GameType.CREATIVE) {
             breaks(level, part, p, false);
@@ -286,18 +286,32 @@ public final class FindBreaks {
 
     /** What it rests on has gone: it falls, and nobody is asked. */
     static void fell(ServerLevel level, FindPart part) {
+        if (IcePilgrim.thawing(part)) {
+            // The one that keeps the time knows whether it has given anything.
+            String tag = tag(part.id());
+            for (FindPart f : level.getEntitiesOfClass(FindPart.class, part.bounds().inflate(0.5), f -> f.thaw > 0 && f.entityTags().contains(tag))) {
+                IcePilgrim.ends(level, f);
+                return;
+            }
+        }
         breaks(level, part, null, true);
     }
 
-    /** All of it at once: the pieces and parts go, and what it gives drops where it was hit. False if some of its land isn't there to take part in it. */
-    public static boolean breaks(ServerLevel level, FindPart part, @Nullable Player by, boolean pays) {
+    /** Its pieces and parts go, once and all together. False if they have already, or some of its land isn't there. */
+    static boolean goes(ServerLevel level, FindPart part) {
         AABB b = part.bounds().inflate(0.5);
         for (int cx = (int) Math.floor(b.minX) >> 4; cx <= (int) Math.floor(b.maxX) >> 4; cx++)
             for (int cz = (int) Math.floor(b.minZ) >> 4; cz <= (int) Math.floor(b.maxZ) >> 4; cz++) if (!level.areEntitiesLoaded(ChunkPos.pack(cx, cz))) return false;
         if (!BROKEN.add(part.id())) return false;
         String tag = tag(part.id());
-        Vec3 at = part.getBoundingBox().getCenter();
         for (Entity e : level.getEntities((Entity) null, b, e -> e.entityTags().contains(tag))) e.discard();
+        return true;
+    }
+
+    /** All of it at once: the pieces and parts go, and what it gives drops where it was hit. False if some of its land isn't there to take part in it. */
+    public static boolean breaks(ServerLevel level, FindPart part, @Nullable Player by, boolean pays) {
+        Vec3 at = part.getBoundingBox().getCenter();
+        if (!goes(level, part)) return false;
         // A keepsake's own real blocks go with it, if they're still there.
         if (Keepsakes.ofFind(part.find()) != null) {
             AABB whole = part.bounds();
@@ -342,7 +356,7 @@ public final class FindBreaks {
         if (!comes) return ItemStack.EMPTY;
         Item item = g.item.get();
         if (g.once && !RelicRegister.of(level).claim(item)) return ItemStack.EMPTY;
-        return new ItemStack(item);
+        return g.once ? RelicRegister.of(level).again(item) : new ItemStack(item);
     }
 
     /** Whether a floor is the find's own, and that floor isn't Da'at. */

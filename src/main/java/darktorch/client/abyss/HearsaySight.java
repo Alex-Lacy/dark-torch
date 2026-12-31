@@ -66,18 +66,19 @@ public final class HearsaySight {
         // Shader packs lay their own fog over text, so there it's brighter the farther off it is.
         line.dim = (float) (Shaders.on() ? Mth.clamp(0.8 + far / 28, 1, 1.7) : Mth.clamp(1.12 - far / 85, 0.45, 1));
         float scale = high / 8, wide = font.width(text) * scale;
-        String own = text.replace(" ", "");
+        // By whole characters: some take two of a string's places.
+        int[] all = text.codePoints().toArray(), own = java.util.Arrays.stream(all).filter(c -> !Character.isWhitespace(c)).toArray();
         float x = -wide / 2;
         // As people talk: a line that long is never quite level.
         double tilt = (r.nextDouble() - 0.5) * 0.1;
-        for (int i = 0; i < text.length(); i++) {
-            String c = text.substring(i, i + 1);
+        for (int one : all) {
+            String c = Character.toString(one);
             float w = font.width(c) * scale;
             if (!c.isBlank()) {
                 Letter l = new Letter();
                 l.right = c;
                 l.wrong = new String[4];
-                for (int k = 0; k < 4; k++) l.wrong[k] = String.valueOf(own.charAt(r.nextInt(own.length())));
+                for (int k = 0; k < 4; k++) l.wrong[k] = Character.toString(own[r.nextInt(own.length)]);
                 double deep = 1 + (r.nextDouble() * 2 - 1) * Math.min(DEEP, far * 0.3) / far, across = x + w / 2;
                 Vec3 ray = look.scale(far).add(side.scale(across)).add(up.scale(across * tilt + (r.nextDouble() - 0.5) * high * 0.16));
                 l.at = eye.add(ray.scale(deep));
@@ -97,7 +98,8 @@ public final class HearsaySight {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) LINES.clear();
+        // Nothing of Da'at's comes away with you.
+        if (mc.level == null || mc.player == null || mc.level.dimension() != darktorch.abyss.Abyss.LEVEL || darktorch.abyss.Slabs.slabAt(mc.player.getBlockX(), mc.player.getBlockZ()) != darktorch.abyss.AbyssMap.DAAT) LINES.clear();
         if (LINES.isEmpty() || mc.isPaused()) return;
         Vec3 eye = mc.gameRenderer.mainCamera().position(), moves = mc.player == null ? Vec3.ZERO : mc.player.position().subtract(mc.player.xo, mc.player.yo, mc.player.zo);
         LINES.removeIf(l -> {
