@@ -69,8 +69,8 @@ LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
           'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', *(f'mark_webbed_{n}' for n in LEGS), *(f'mark_binah_{n}' for n in LEGS), 'chokmah_speck', 'bead',
           'mark_drowned', 'mark_frozen', 'mark_frozen_beard', *(f'mark_mauled_{n}' for n in LEGS), 'mark_thrown', 'mark_pricked', 'mark_hungry_left', 'mark_hungry_right', 'mark_wheel',
-          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old', *(f'horns_{n}' for n in ('prongs', 'spires', 'sabres', 'curls', 'corkscrews')))
-OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
+          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old', *(f'horns_{n}' for n in SHAPES), 'horn_bands_left', 'horn_bands_right')
+OVERLAYS = ('struck', 'pricked', 'tiferet', 'burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
 
 
 class Marked(Sculpt):
@@ -100,10 +100,13 @@ class Marked(Sculpt):
         self.path, self.decals = path, decals
 
     def model(self):
-        """Her own horns are out of sight from the start, so that nobody has to hide them."""
-        lines = ''.join(f'        head.getChild("horns_{n}").visible = false;\n' for n in SHAPES if f'horns_{n}' in self.parts)
-        made = '        super(root);\n'
-        return super().model().replace(made, made + '        // Her own horns, until somebody says which she has.\n        ModelPart head = root.getChild("body").getChild("trunk").getChild("head");\n' + lines, 1)
+        """And with it, the way to put her own horns on. They're out of sight from the start, so that nobody has to hide them."""
+        java = super().model().replace('        super(root);\n    }\n\n', '        super(root);\n        named = root.createPartLookup();\n        findHorns();\n    }\n\n' + handy(self), 1)
+        # All of it is nearly more than Java takes in one method, so her horns have one to themselves.
+        cut = java.index('        PartDefinition hornsProngs = head')
+        end = java.index('        return LayerDefinition.create', cut)
+        java, mine, last = java[:cut] + '        ownHorns(head);\n', java[cut:end], java[end:]
+        return java + last[:last.rindex('}')] + '\n    private static void ownHorns(PartDefinition head) {\n' + mine + '    }\n}\n'
 
     def animations(self):
         """Each movement in a method of its own: together they are more than Java takes in one go."""
@@ -303,7 +306,8 @@ def make():
 
     # ---- Horns ----
     both = lambda *bs: [b for x, y, z, w, h, d, m in bs for b in ((x, y, z, w, h, d, m), (-x - w, y, z, w, h, d, m))]
-    g.part('horns_buds', 'head', (0, -5, -2.4), *both((0.6, -1.9, -1, 2, 2, 2, horn_), (1.2, -2.9, -0.2, 1, 1, 1, flat(HORN[4]))))
+    g.part('horns_buds', 'head', (0, -5, -2.4))
+    g.both('bud', 'horns_buds', (1.6, 0, 0), (-1, -1.9, -1, 2, 2, 2, horn_), (-0.4, -2.9, -0.2, 1, 1, 1, flat(HORN[4])))
     g.part('horns_grown', 'head', (0, -5, -2.4))
     g.both('grown', 'horns_grown', (1.6, 0.2, 0), (-1, -3, -1, 2, 3, 2, horn_), rot=(-10, 0, 10))
     g.both('grown_bend', 'grown_{}', (0, -2.7, 0), (-1, -3, -1, 2, 3, 2, horn(HORN, ring=2, base=3.1), {'grow': -0.15}), rot=(-38, 0, 8))
@@ -563,12 +567,15 @@ def laden(g):
 
 # Her own horns: where the left one goes, in units from the crown of her head, x out, y down and z back. Each row is what one more length adds.
 GROWS = {
-    'prongs': ((1.7, 0.4, 0), [(2.6, -2, -1.5)], [(3.2, -3.5, -2.5)], [(3.8, -5, -3.5)], [(4.4, -6.5, -4.5)]),
-    'spires': ((1.8, 0.4, 0), [(1.8, -2.8, 0)], [(1.8, -5.8, 0)], [(1.8, -9.8, 0)], [(1.8, -14.8, 0)]),
-    'sabres': ((1.6, 0.4, 0), [(2.4, -2.2, 1.3)], [(3.5, -3.9, 3.5)], [(5.1, -4.8, 7)], [(6.4, -4.6, 9.5), (7.8, -3.6, 11.9)]),
-    'curls': ((1.6, 0.4, 0), [(4.4, -1.3, -0.2)], [(7.2, 0.3, -0.6)], [(8.4, 3, -0.6), (8.5, 5.2, -1.9)], [(8.6, 5.7, -4.4), (8.6, 4.2, -6.3), (8.6, 2.2, -6.4)]),
-    'corkscrews': ((1.6, 0.3, 0), [(4.6, -0.3, 0.2)], [(5.4, -3.1, 0.9)], [(8.6, -3.3, 0.2), (9, -4.6, -0.3)], [(9.4, -6.4, -0.6), (13, -6.8, 0.2)]),
+    'prongs': ((1.6, 0.4, -0.2), [(2.2, -2.3, -3)], [(2.6, -3.4, -4.4)], [(3, -4.5, -5.8)], [(3.5, -5.9, -7.6)]),
+    'spires': ((1.9, 0.4, 0), [(1.9, -3.4, 0)], [(1.9, -6.6, 0)], [(1.9, -10.4, 0)], [(1.9, -15, 0)]),
+    'sabres': ((1.8, 0.4, 0.4), [(4.2, -1.9, 3.4)], [(5.8, -3, 6.4)], [(7.2, -2.9, 9.8)], [(8.2, -2, 12.4), (9.2, -0.3, 14.6)]),
+    'curls': ((1.6, 0.4, 0), [(4.6, -1.1, -0.2), (6.9, 1.3, -0.6)], [(7.9, 4.6, -0.9), (8.1, 7, -2)], [(8.2, 7.7, -4.6), (8.2, 6.5, -7)], [(8.2, 4.1, -8.2), (8.1, 2.2, -6.9), (8, 2.4, -4.8)]),
+    'corkscrews': ((1.6, 0.3, 0), [(4.6, -0.2, 0.3), (4.9, -2.2, 0.6)], [(7.6, -2.5, 0.1), (7.9, -4.4, -0.3)], [(10.5, -4.7, 0.2), (10.8, -6.5, 0.6)], [(14, -6.9, 0)]),
 }
+# How her buds lean on the way there: about x, y and z in degrees for the left one, and how much longer they stand.
+LEANS = {'prongs': ((42, 0, 6), 1.25), 'spires': ((0, 0, -4), 1.5), 'sabres': ((-44, 0, 26), 1.3), 'curls': ((22, 0, 82), 1.35), 'corkscrews': ((0, 0, 48), 1.4)}
+KINDS = ('up', 'long', 'drop', 'twist')
 
 
 def turned(was, to):
@@ -579,31 +586,205 @@ def turned(was, to):
     return ((c + x * x * k, x * y * k - z, x * z * k + y), (x * y * k + z, c + y * y * k, y * z * k - x), (x * z * k - y, y * z * k + x, c + z * z * k))
 
 
+def times(a, b):
+    return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+
+
+def spin(was, face):
+    """What a part hung from one that faces was has to turn by to face that way."""
+    m = times(tuple(zip(*was)), face)
+    return tuple(math.degrees(a) for a in (math.atan2(m[2][1], m[2][2]), -math.asin(max(-1, min(1, m[2][0]))), math.atan2(m[1][0], m[0][0])))
+
+
+def unit(v):
+    long = math.sqrt(sum(a * a for a in v))
+    return tuple(a / long for a in v), long
+
+
+def copied(boxes, name):
+    """Somebody else's boxes, and their skin with them."""
+    out = []
+    for i, b in enumerate(boxes):
+        b.setdefault('share', f'{name}{i}')
+        out.append((*b['at'], *b['size'], b['mat'], {'grow': b.get('grow', 0), 'share': b['share']}))
+    return out
+
+
 def own_horns(g):
     """The horns she grew, by how she was taught to hop. horns_<shape> holds horn_<shape>_1 to _4, left and right, each hung from the one
-    before; show as many as she has earned, and the horn_<shape>_end of the last of them only."""
-    times = lambda a, b: tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
-    keep = horn(HORN, ring=2, base=3.1)
+    before, and a horn_<shape>_end for each length. What a horn mark does to them is dress_<mark>_..., hung on the same bones, and a repaint
+    that every shape shares. GoatKidModel.growHorns puts it all on."""
+    scorched = lambda p: pick(SCORCH, 2.7 + 0.7 * p.light - 0.12 * p.y + p.r.uniform(-0.4, 0.4))
+    green = lambda p: (236, 242, 196) if (p.round * 3 + p.y * 2) % 7 == 0 else pick(CACTUS, 1.9 + 0.7 * p.light + (0.6 if p.round % 2 else -0.3))
+
+    def mended(p):
+        """Cracked right round, and gold in the cracks."""
+        crack = (p.y * 2 + (p.round * 5) % 7) % 9
+        return ((255, 206, 72), True) if crack < 2 else (150, 130, 98) if crack == 2 else pick(CREAM, 2.8 + 0.6 * p.light)
+    marks = {'struck': scorched, 'pricked': green, 'tiferet': mended}
+    keep, tip = horn(HORN, ring=2, base=3.1), flat(HORN[4], 5)
+    band = lambda p: pick(CREAM, 0.5 + 0.8 * p.light)
+    thick = horn(CREAM, ring=3, base=2.2)
+    thorn, spine = flat(BRAMBLE[4], 6), flat((240, 244, 206), 5)
+    zap = lit(lambda p: SPARK[2] if not p.edge else SPARK[1])
+
+    def bramble(p):
+        """Round and round, with her horn showing between."""
+        if p.face in ('top', 'bottom') or (p.round - 2 * p.y) % 8 > 2: return None
+        return pick(BRAMBLE, 1.6 + 0.8 * p.light + p.r.uniform(-0.4, 0.4))
+    flower, blossom = g.parts['pricked_flower']['boxes'], g.parts['netzach_blossom']['boxes']
     for shape, (at, *rows) in GROWS.items():
         g.part(f'horns_{shape}', 'head', (0, -5, -2.4))
         up, here, facing, face = f'horns_{shape}', at, (0, -1, 0), ((1, 0, 0), (0, 1, 0), (0, 0, 1))
-        hung = at
+        hung, curl = at, shape == 'curls'
+        # The two that stand side by side have less room to swell.
+        bulk = {'curls': 0.1, 'spires': 0, 'prongs': -0.1}.get(shape, 0.45)
         for n, row in enumerate(rows, 1):
             for i, to in enumerate(row):
-                step = [b - a for a, b in zip(here, to)]
-                long = math.sqrt(sum(v * v for v in step))
-                way = tuple(v / long for v in step)
+                way, long = unit([b - a for a, b in zip(here, to)])
                 was, face = face, times(turned(facing, way), face)
-                m = times(tuple(zip(*was)), face)
-                spin = tuple(math.degrees(a) for a in (math.atan2(m[2][1], m[2][2]), -math.asin(max(-1, min(1, m[2][0]))), math.atan2(m[1][0], m[0][0])))
-                name = f'horn_{shape}_{n}' + 'abc'[i - 1] * (i > 0)
-                w = 3 if shape == 'prongs' and n < 3 else 2
-                fat = {'prongs': (0, -0.15, 0.15, 0), 'spires': (0.1, 0.1, 0, -0.1)}.get(shape, (0.3, 0.15, 0, -0.15))[n - 1]
+                bone = f'{shape}_{n}' + 'abc'[i - 1] * (i > 0)
+                fat = {'prongs': (0.5, 0.4, 0.25, 0.1), 'spires': (0.1, 0.1, 0, -0.1), 'curls': (0.2, 0.1, 0, -0.2)}.get(shape, (0.3, 0.15, 0, -0.15))[n - 1]
                 h = max(1, round(long + 0.4))
-                g.both(name, up if up == f'horns_{shape}' else up + '_{}', hung, (-w / 2, -h + 0.3, -w / 2, w, h, w, keep, {'grow': fat, 'share': f'horn{w}{h}'}), rot=spin)
-                up, hung, here, facing = name, (0, -long, 0), to, way
-            blunt = shape == 'prongs'
-            g.both(f'horn_{shape}_end_{n}', up + '_{}', hung, (-1, -0.8, -1, 2, 1, 2, flat(HORN[4], 5), {'grow': -0.1, 'share': 'horn_end'}) if blunt else (-0.5, -1.2, -0.5, 1, 2, 1, flat(HORN[4], 5), {'grow': 0.15, 'share': 'horn_tip'}))
+                g.both(f'horn_{bone}', up if up == f'horns_{shape}' else up + '_{}', hung, (-1, -h + 0.3, -1, 2, h, 2, keep, {'grow': fat, 'share': f'horn{h}', 'over': marks}), rot=spin(was, face))
+                up, hung, here, facing = f'horn_{bone}', (0, -long, 0), to, way
+                on = up + '_{}'
+                # Thrown: twice as thick, and ringed like a barrel.
+                g.both(f'dress_thrown_{bone}', on, (0, 0, 0), (-1.5, -h + 0.2, -1.5, 3, h, 3, thick, {'grow': fat + bulk, 'share': f'thick{h}'}),
+                       *[(-2, -j - 0.4, -2, 4, 1, 4, band, {'grow': fat + bulk - 0.25, 'share': 'hoop'}) for j in range(1, h, 2 if not curl else 3)])
+                # Pricked: spines, on whichever side comes next.
+                sides = ((0.8 + fat, -0.5), (-0.5, 0.8 + fat), (-1.8 - fat, -0.5), (-0.5, -1.8 - fat))
+                g.both(f'dress_pricked_{bone}', on, (0, 0, 0), *[(sides[(j + n) % 4][0], -j - 0.3, sides[(j + n) % 4][1], 1, 1, 1, spine, {'grow': -0.22, 'share': 'spine'}) for j in range(h)])
+                # Netzach: a bramble round it, and thorns off that.
+                sides = ((1.1 + fat, -0.5), (-0.5, 1.1 + fat), (-2.1 - fat, -0.5), (-0.5, -2.1 - fat))
+                g.both(f'dress_netzach_{bone}', on, (0, 0, 0), (-1, -h + 0.3, -1, 2, h, 2, bramble, {'grow': fat + (0.22 if curl else 0.42), 'share': f'bramble{h}'}),
+                       *[(sides[(j * 3 + i) % 4][0], -j - 0.4, sides[(j * 3 + i) % 4][1], 1, 1, 1, thorn, {'grow': -0.12 if curl else 0, 'share': 'thorn'}) for j in range(1, h, 3 if curl else 2)])
+            g.both(f'horn_{shape}_end_{n}', up + '_{}', hung, (-1, -0.7, -1, 2, 1, 2, tip, {'grow': 0.1, 'share': 'horn_end', 'over': marks}) if shape == 'prongs' else (-0.5, -1.2, -0.5, 1, 2, 1, tip, {'grow': 0.15, 'share': 'horn_tip', 'over': marks}))
+            end = f'horn_{shape}_end_{n}_'
+            # Struck: a rod on each tip and one fork off it. On curls they turn up and out, clear of her eyes.
+            away = spin(face, times(turned(facing, unit((0.7, -0.7, -0.1))[0]), face)) if curl else (0, 0, 0)
+            g.both(f'dress_struck_{shape}_{n}', end + '{}', (0, 0, 0), (-0.5, -5, -0.5, 1, 5, 1, zap, {'grow': 0.3, 'share': 'rod'}), (0.4, -2.6, -0.5, 2, 1, 1, zap, {'grow': 0.05, 'share': 'fork'}), (1.8, -4.2, -0.5, 1, 2, 1, zap, {'grow': 0.05, 'share': 'prick'}), rot=away)
+            g.part(f'dress_pricked_{shape}_flower_{n}', end + 'right', (0, -0.8, 0), *copied(flower, 'flower'), rot=(away[0], -away[1], -away[2]))
+            g.part(f'dress_netzach_{shape}_blossom_{n}', end + 'right', (0, 0.6, 0), *copied(blossom, 'blossom'), rot=(away[0], -away[1], -away[2]))
+    # Four rings for the foot of each horn, one for each kind of hop. growHorns lays them on whichever horns she has.
+    for side in ('left', 'right'):
+        g.part(f'horn_bands_{side}', 'head', (0, -5, -2.4))
+        for i, kind in enumerate(KINDS):
+            for name, mat in (('band', flat((206, 216, 240), 5)), ('gold', lambda p: ((255, 200, 56), (255, 200, 56, 110)))):
+                g.part(f'horn_{name}_{kind}_{side}', f'horn_bands_{side}', (0, 0, 0), (-2, -1.5 - 0.8 * i, -2, 4, 1, 4, mat, {'grow': -0.24, 'share': name}))
+
+
+HANDY = """    private static final String[] SHAPES = {%(shapes)s};
+    /** For each shape, where the wheel hangs at each of the four lengths, and where the arrow goes through: in units from the middle of her head. */
+    private static final float[][] WHEEL = {%(wheel)s}, ARROW = {%(arrow)s}, LEANS = {%(leans)s};
+
+    /** One of the parts of her own horns: which shape it's for, or -1 for all; which length only, or 0 for all; and whose mark puts it there. */
+    private record Grown(ModelPart part, int shape, int only, String mark) {}
+
+    private final java.util.List<Grown> grown = new java.util.ArrayList<>();
+    private final java.util.function.Function<String, ModelPart> named;
+    private final ModelPart[] shapes = new ModelPart[SHAPES.length], feet = new ModelPart[SHAPES.length * 2], next = new ModelPart[SHAPES.length * 6], rings = new ModelPart[18], buds = new ModelPart[3];
+    private final java.util.Map<String, ModelPart> instead = new java.util.HashMap<>();
+
+    /** Finds the parts of her own horns, and puts them out of sight until growHorns is called. */
+    private void findHorns() {
+        for (int i = 0; i < SHAPES.length; i++) {
+            shapes[i] = named.apply("horns_" + SHAPES[i]);
+            for (int k = 0; k < 2; k++) {
+                String side = k == 0 ? "_left" : "_right";
+                feet[i * 2 + k] = named.apply("horn_" + SHAPES[i] + "_1" + side);
+                for (int n = 2; n <= 4; n++) next[i * 6 + (n - 2) * 2 + k] = named.apply("horn_" + SHAPES[i] + "_" + n + side);
+                for (int n = 1; n <= 4; n++) grown.add(new Grown(named.apply("horn_" + SHAPES[i] + "_end_" + n + side), i, n, null));
+            }
+        }
+        for (String[] d : DRESSINGS) for (String n : d[1].split(" ")) grown.add(new Grown(named.apply("dress_" + d[0] + "_" + n), -1, 0, d[0]));
+        String[] kinds = {%(kinds)s};
+        for (int k = 0; k < 2; k++) {
+            String side = k == 0 ? "_left" : "_right";
+            rings[k] = named.apply("horn_bands" + side);
+            for (int i = 0; i < 4; i++) {
+                rings[2 + k * 8 + i] = named.apply("horn_band_" + kinds[i] + side);
+                rings[6 + k * 8 + i] = named.apply("horn_gold_" + kinds[i] + side);
+            }
+            buds[k] = named.apply("bud" + side);
+        }
+        for (String m : new String[] {"struck", "thrown", "pricked", "tiferet", "netzach", "wheel", "shot"}) instead.put(m, named.apply("mark_" + m));
+        for (String h : new String[] {"horns_buds", "horns_grown", "horns_old"}) instead.put(h, named.apply(h));
+        for (Grown p : grown) p.part.visible = false;
+        for (ModelPart p : shapes) p.visible = false;
+        for (ModelPart p : rings) p.visible = false;
+    }
+
+    /**
+     * Gives her horns of her own, instead of buds or whatever else is on her head. Call it last, each time, after the marks are shown or hidden.
+     *
+     * @param shape  0 prongs, 1 spires, 2 sabres, 3 curls, 4 corkscrews; less than 0 for none, which puts them away and touches nothing else
+     * @param length 1 to 4
+     * @param mark   the horn mark she wears, as it's saved ("struck"), or null
+     * @param bands  a bit for each kind she can be sure of: 1 up, 2 long, 4 drop, 8 twist
+     * @param gold   the same for each that she is sure of
+     */
+    public void growHorns(int shape, int length, String mark, int bands, int gold) {
+        for (int i = 0; i < shapes.length; i++) shapes[i].visible = i == shape;
+        for (int k = 0; k < 2; k++) rings[k].visible = shape >= 0 && (bands | gold) != 0;
+        if (shape < 0) return;
+        for (Grown g : grown) if (g.shape < 0 || g.shape == shape) g.part.visible = (g.only == 0 || g.only == length) && (g.mark == null || g.mark.equals(mark));
+        for (int n = 2; n <= 4; n++) for (int k = 0; k < 2; k++) next[shape * 6 + (n - 2) * 2 + k].visible = n <= length;
+        instead.forEach((name, p) -> p.visible = name.equals(mark) && (name.equals("wheel") || name.equals("shot")));
+        if ("wheel".equals(mark)) {
+            float[] at = WHEEL[shape];
+            instead.get("wheel").setPos(at[length * 3 - 3], at[length * 3 - 2], at[length * 3 - 1]);
+        }
+        if ("shot".equals(mark)) instead.get("shot").setPos(ARROW[shape][0], ARROW[shape][1], ARROW[shape][2]);
+        for (int k = 0; k < 2; k++) {
+            ModelPart all = rings[k], foot = feet[shape * 2 + k], from = shapes[shape];
+            all.setPos(from.x + foot.x, from.y + foot.y, from.z + foot.z);
+            all.setRotation(foot.xRot, foot.yRot, foot.zRot);
+            all.xScale = all.zScale = "thrown".equals(mark) ? shape == 1 ? 1.02F : 1.56F : shape == 1 ? 0.86F : 1;
+            for (int i = 0; i < 4; i++) {
+                rings[6 + k * 8 + i].visible = (gold >> i & 1) != 0;
+                rings[2 + k * 8 + i].visible = (bands >> i & 1) != 0 && (gold >> i & 1) == 0;
+            }
+        }
+    }
+
+    /** Leans her buds towards the shape she's heading for. much: 0 not at all, 1 as far as they go. */
+    public void leanBuds(int shape, float much) {
+        if (shape < 0) return;
+        float[] to = LEANS[shape];
+        for (int k = 0; k < 2; k++) {
+            int s = k == 0 ? 1 : -1;
+            buds[k].xRot += to[0] * much;
+            buds[k].yRot += to[1] * much * s;
+            buds[k].zRot += to[2] * much * s;
+            buds[k].yScale *= 1 + (to[3] - 1) * much;
+        }
+    }
+
+"""
+# From the crown, for the right one: how far the middle of the wheel is from the tip it hangs on, and where the arrow goes.
+HANGS = {'prongs': (-2.4, 0.6, 0), 'spires': (-3.6, 2, 0), 'sabres': (-2, -2.6, 0), 'corkscrews': (0, 4.6, 0)}
+ARROW = {'prongs': (-0.4, -8, -5.2), 'spires': (0, -9.4, -2.4), 'sabres': (0.4, -8.2, 1.6), 'curls': (1, -7.2, -2.6), 'corkscrews': (0.4, -7.6, -2.2)}
+
+
+def handy(g):
+    """The Java that puts her horns on, with its numbers filled in."""
+    wheel = []
+    for shape, (at, *rows) in GROWS.items():
+        ends, high, row = [], at, []
+        for n in rows:
+            high = min([high, *n], key=lambda p: p[1])
+            # On curls the tip is by her mouth, so there it sits on top of the bend.
+            x, y, z = high if shape == 'curls' else n[-1]
+            a, b, c = HANGS.get(shape, (0, -3.4, 0))
+            row += [a - x, y + b - 5, z + c - 2.4]
+        wheel.append(row)
+    nums = lambda v: '{' + ', '.join(f'{round(a, 3):g}F' for a in v) + '}'
+    lots = {m: ' '.join(n[len(f'dress_{m}_'):] for n in g.parts if n.startswith(f'dress_{m}_')) for m in ('struck', 'thrown', 'pricked', 'netzach')}
+    said = ',\n            '.join('{"%s", %s}' % (m, '\n                    + '.join(f'"{t}"' for t in re.findall(r'.{1,150}(?: |$)', v))) for m, v in lots.items())
+    return (f'    private static final String[][] DRESSINGS = {{\n            {said}}};\n'
+            + HANDY % dict(shapes=', '.join(f'"{n}"' for n in SHAPES), wheel=', '.join(map(nums, wheel)), arrow=', '.join(nums(ARROW[n]) for n in SHAPES),
+                           leans=', '.join(nums([*(math.radians(a) for a in LEANS[n][0]), LEANS[n][1]]) for n in SHAPES), kinds=', '.join(f'"{k}"' for k in KINDS)))
 
 
 def old_age(g):
@@ -807,6 +988,24 @@ def moves(g):
     g.move('SLIDE', 1.2, wag(0, 1.2, 40, 0.15, -20) + [(0, {**flat_out, 'body': {**flat_out['body'], 'r': (0, 0, 0)}, **look('wide'), 'trunk': (0, 0, 0), 'head': (-12, 0, -5), **ears(28, tip=30)}), (0.3, {'head': (-14, 5, 0), **ears(40, tip=44), 'body': {'r': (0, 0, 2)}}), (0.6, {'head': (-12, 0, 5), **ears(28, tip=30), 'body': {'r': (0, 0, 0)}}), (0.9, {'head': (-14, -5, 0), **ears(40, tip=44), 'body': {'r': (0, 0, -2)}}),
         (1.2, {**flat_out, 'body': {**flat_out['body'], 'r': (0, 0, 0)}, **look('wide'), 'trunk': (0, 0, 0), 'head': (-12, 0, -5), **ears(28, tip=30)})], loop=True)
 
+    # What was that?
+    g.move('TILT', 0.8, wag(0.1, 0.75, 20, 0.2) + [(0, {'head': (0, 0, 0), **ears(0)}), (0.16, {'head': (-5, -4, 25), **ears(34, -10)}), (0.26, {'head': (-4, -4, 21), **ears(26, -6)}), (0.56, {'head': (-4, -4, 22), **ears(30, -8)}), (0.7, {'head': (2, 0, -3), **ears(-10)}), (0.8, {'head': (0, 0, 0), **ears(0)})])
+    # Her head itches, and itches, and then: horns. At 1.3 what's on her head should change; until then they're too small to see.
+    ks = []
+    for i in range(1, 13):
+        k = (1 if i % 2 else -1) * (0.35 + 0.65 * i / 12)
+        ks.append((0.2 + 0.075 * i, {'head': (16 + 4 * i / 12, 0, 24 * k), 'ear_left': (0, 0, -34 * k), 'ear_right': (0, 0, -34 * k), 'trunk': (3, 0, 6 * k), 'bud_left': {'r': (0, 0, 7 * k), 's': (1 + 0.02 * i, 1 + 0.045 * i, 1 + 0.02 * i)}, 'bud_right': {'r': (0, 0, 7 * k), 's': (1 + 0.02 * i, 1 + 0.045 * i, 1 + 0.02 * i)}}))
+    small, whole = (0.08, 0.08, 0.08), (1, 1, 1)
+    grows = [(0, {f'horns_{n}': {'s': (*small, 1)} for n in SHAPES}), (1.3, {f'horns_{n}': {'s': (*small, 1)} for n in SHAPES}), (1.42, {f'horns_{n}': {'s': (0.6, 0.62, 0.6)} for n in SHAPES}), (1.52, {f'horns_{n}': {'s': (0.58, 0.55, 0.58)} for n in SHAPES}),
+             (1.72, {f'horns_{n}': {'s': (1.14, 1.16, 1.14)} for n in SHAPES}), (1.86, {f'horns_{n}': {'s': (0.96, 0.95, 0.96)} for n in SHAPES}), (2.0, {f'horns_{n}': {'s': whole} for n in SHAPES}), (3.0, {f'horns_{n}': {'s': whole} for n in SHAPES})]
+    g.move('HORNS_COME_IN', 3.0, ks + grows + wag(0.1, 1.1, 20, 0.2) + wag(1.75, 2.9, 46, 0.13, -20) + eyes((0.2, 'half'), (0.9, 'shut'), (1.42, 'wide'), (2.05, 'half'), (2.75, 'open')) + [
+        (0, rest | {'body': {'s': whole, 'p': (0, 0, 0)}, 'bud_left': {'r': (0, 0, 0), 's': whole}, 'bud_right': {'r': (0, 0, 0), 's': whole}}),
+        (1.22, {'head': (34, 0, 0), 'trunk': (8, 0, 0), **ears(-30), 'body': {'s': (1.08, 0.86, 1.06), 'p': (0, 0, 0)}, 'bud_left': {'r': (0, 0, 0), 's': (1.3, 1.6, 1.3)}, 'bud_right': {'r': (0, 0, 0), 's': (1.3, 1.6, 1.3)}}),
+        (1.42, {'head': (-6, 0, 0), 'trunk': (0, 0, 0), **ears(46), 'body': {'s': (0.94, 1.1, 0.96), 'p': (0, 1.6, 0)}}), (1.6, {'head': (6, 0, 0), **ears(20), 'body': {'s': (1.05, 0.93, 1.04), 'p': (0, 0, 0)}}), (1.8, {'head': (-4, 0, 0), 'body': {'s': whole}}),
+        # And a toss, so that everybody sees.
+        (2.0, {'head': (10, 18, 0), 'trunk': (3, 0, 0), **ears(-14)}), (2.24, {'head': (-13, -18, -13), 'trunk': (-10, 0, 0), 'leg_front_left': (10, 0, 0), 'leg_front_right': (10, 0, 0), **ears(32)}), (2.42, {'head': (-6, -20, -8), 'trunk': (-9, 0, 0), **ears(12)}), (2.72, {'head': (-6, -20, -8), 'trunk': (-9, 0, 0), 'leg_front_left': (9, 0, 0), 'leg_front_right': (9, 0, 0)}),
+        (3.0, rest | {'body': {'s': whole, 'p': (0, 0, 0)}, 'bud_left': {'r': (0, 0, 0), 's': whole}, 'bud_right': {'r': (0, 0, 0), 's': whole}})])
+
     # ---- And the rest ----
 
     # There's something under here. Three scrapes with one foot, a good sniff, and it's delighted whatever it was.
@@ -961,7 +1160,7 @@ def moves(g):
         (0, {'head': (0, 0, 0), 'trunk': (0, 0, 0), **body((0, 0, 0), (1, 1, 1), (0, 0, 0))}), (0.35, {'head': (-8, 0, 0), **ears(6)}), (0.95, {'head': (34, 0, 0), 'trunk': (5, 0, 0), **ears(-18)}), (1.4, {'head': (34, 0, 0), 'trunk': (5, 0, 0)}), (2.0, {'head': (-4, 0, 0), 'trunk': (0, 0, 0), **ears(0)}),
         (2.5, {'head': (0, -44, 0), **body((0, 0, 0), (1, 1, 1), (0, 0, 0))}), (3.2, {'head': (0, -30, 0), **ears(0)}), (4.0, {'head': (2, 0, 0)}), (4.4, {'head': (0, 0, 0), **ears(0)})], ends=True)
 
-    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'laden', 'bead', 'fell', 'thread', 'horns', 'struck', 'web', 'salt', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
+    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'laden', 'bead', 'fell', 'thread', 'horn', 'dress', 'bud', 'bristles', 'struck', 'web', 'salt', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
     g.settle(leave=limp, but=('PRONK', 'TUCK', 'HELD_POSE'))
     hangs(g)
 
