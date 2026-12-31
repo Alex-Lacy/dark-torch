@@ -35,12 +35,8 @@ public final class Lofts extends SavedData {
     /** How far out and how high up a bird is first seen flying in, and the nearer places it's tried from where the world isn't running that far out. */
     private static final double[] SEEN_OUT = {Numbers.ARRIVE_FROM_BLOCKS, 20, 10};
     private static final double SEEN_UP = 12;
-    /** Shares of the way that it's tried from after that, where all of it would go through a wall. */
-    private static final double[] CLOSER = {0.6, 0.35, 0.18};
     /** Let go nearer home than this, a bird has no side of its own to come from. */
     private static final double NO_SIDE = 8;
-    /** Where a bird leaves from: this far below the eyes, and this far in front of them. */
-    private static final double FIST_DOWN = 0.3, FIST_OUT = 0.7;
 
     private final Map<UUID, Loft> lofts = new HashMap<>();
 
@@ -152,36 +148,40 @@ public final class Lofts extends SavedData {
         bird.where = Where.WHEEL;
         bird.upSince = now(p.level().getServer());
         setDirty();
-        if (carried) {
-            body = FledgeBird.of(p.level(), p.getUUID(), bird);
-            body.climb(p.level(), fist(p), p.getYRot());
-            put(p.level(), body);
-            sling(p);
-        } else if (body != null) body.climb((ServerLevel) body.level(), body.position(), body.getYRot());
+        if (carried) leave(p, bird);
+        else if (body != null) body.climb((ServerLevel) body.level(), body.position(), body.getYRot());
         startHatching(p.level().getServer(), p.getUUID(), loft);
         reconcile(p);
         return true;
     }
 
-    /** Calls one down, if there's a place for it. It comes in from above. */
     boolean callDown(ServerPlayer p, UUID id) {
+        return callDown(p, id, null);
+    }
+
+    /** Calls one down. It comes in from above; with no place for it, it only passes low over the perch it was called from, and climbs again, and this is false. */
+    boolean callDown(ServerPlayer p, UUID id, @Nullable BlockPos perch) {
         Loft loft = get(p.getUUID());
         Bird bird = loft == null ? null : loft.bird(id);
         ServerLevel level = p.level();
-        if (bird == null || bird.where != Where.WHEEL || loft.places() >= Numbers.MAX_BODIES || !loft.near(level, p.position())) return false;
-        bird.where = Where.NEST;
+        if (bird == null || bird.where != Where.WHEEL || !loft.near(level, p.position())) return false;
+        boolean full = loft.places() >= Numbers.MAX_BODIES;
+        if (!full) bird.where = Where.NEST;
         setDirty();
+        Vec3 low = perch == null ? loft.middle() : Vec3.atBottomCenterOf(perch);
         double angle = Mth.TWO_PI * Math.floorMod(id.hashCode(), 360) / 360;
         Vec3 start = loft.middle().add(Math.cos(angle) * 9, Numbers.FLOCK_LOW, Math.sin(angle) * 9);
         FledgeBird old = body(p.getUUID(), bird);
         if (old != null) old.discard();
         if (level.isPositionEntityTicking(BlockPos.containing(start))) {
             FledgeBird body = FledgeBird.of(level, p.getUUID(), bird);
-            body.flyIn(start, loft.seat(level, bird), null);
+            // With no place for it, it comes to have a look and goes up again.
+            if (full) body.lookIn(level, start, low);
+            else body.flyIn(start, loft.seat(level, bird), null);
             put(level, body);
         }
         reconcile(p);
-        return true;
+        return !full;
     }
 
     /** The one that has been overhead the longest. */
@@ -232,7 +232,7 @@ public final class Lofts extends SavedData {
             // A hatching ends when it ends, whether or not anybody stayed for it.
             boolean changed = lofts.hatched(loft, now);
             if (now >= loft.due) {
-                loft.due = Long.MAX_VALUE;
+                loft.due = loft.birds.stream().filter(b -> b.stage == Stage.EGG && b.laidAt > now).mapToLong(b -> b.laidAt).min().orElse(Long.MAX_VALUE);
                 changed = true;
             }
             if (changed || second) lofts.refresh(server, e.getKey(), loft);
@@ -241,8 +241,25 @@ public final class Lofts extends SavedData {
             Loft loft = lofts.get(p.getUUID());
             if (loft == null) continue;
             if (now % Numbers.FILL_STEP_TICKS == 0 && loft.carried(Stage.EGG) != null && loft.trip.climb()) lofts.sling(p);
+            if (now % LOOKS_OUT == 0 && loft.carried(Stage.FLIER) != null && danger(p)) {
+                loft.duckUntil = now + Numbers.DUCK_TICKS;
+                lofts.sling(p);
+            }
             if (second) lofts.second(p, loft);
         }
+    }
+
+    /** How often a rider looks about for danger (ticks), and what it ducks at: something flying at them, or somebody after them (blocks). */
+    private static final int LOOKS_OUT = 4;
+    private static final double SHOT_NEAR = 8, FOE_NEAR = 4;
+
+    private static boolean danger(ServerPlayer p) {
+        for (var shot : p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, p.getBoundingBox().inflate(SHOT_NEAR))) {
+            Vec3 goes = shot.getDeltaMovement(), to = p.getEyePosition().subtract(shot.position());
+            if (shot.getOwner() != p && goes.lengthSqr() > 0.04 && goes.normalize().dot(to.normalize()) > 0.8) return true;
+        }
+        for (var foe : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(FOE_NEAR))) if (foe.getTarget() == p) return true;
+        return false;
     }
 
     void second(ServerPlayer p, Loft loft) {
@@ -258,6 +275,7 @@ public final class Lofts extends SavedData {
         for (Bird b : List.copyOf(loft.birds)) if (b.owes && b.where == Where.NEST) lay(level.getServer(), p.getUUID(), loft, b);
         startHatching(level.getServer(), p.getUUID(), loft);
         reconcile(p);
+        seenLaid(level.getServer(), p.getUUID(), loft);
         home(p, loft);
         Life.second(p, loft);
         sling(p);
@@ -277,6 +295,7 @@ public final class Lofts extends SavedData {
         if (!loft.trip.committed) {
             if (!away) return;
             loft.trip.committed = true;
+            Sounds.begun(p);
             // The dark they stood in before doesn't count.
             loft.dark = 0;
         }
@@ -435,7 +454,9 @@ public final class Lofts extends SavedData {
         return egg;
     }
 
+    /** The egg is there to see from that time on; or, if there's one hatching in its nest, once the chick is out and clear of it. */
     private void laid(Loft loft, Bird egg, long from) {
+        for (Bird b : loft.birds) if (b != egg && b.hatching() && egg.nest != null && egg.nest.equals(b.nest)) from = Math.max(from, b.hatchStart + Numbers.HATCH_TICKS + Numbers.CLEARS_TICKS);
         egg.laidAt = from;
         loft.due = Math.min(loft.due, from);
         setDirty();
@@ -545,6 +566,7 @@ public final class Lofts extends SavedData {
             b.order = loft.nextOrder++;
             b.hatchStart = now(server);
             any = true;
+            for (Bird under : loft.birds) if (under != b && under.stage == Stage.EGG && b.nest.equals(under.nest)) laid(loft, under, under.laidAt);
         }
         if (!any) return;
         setDirty();
@@ -649,17 +671,18 @@ public final class Lofts extends SavedData {
         // Birds come in, and are born, for their owner.
         boolean in = seen && p.isAlive() && loft.near(p.level(), p.position());
         Set<UUID> have = new HashSet<>();
+        Map<UUID, Loft.Seat> seats = level == null ? Map.of() : loft.seats(level);
         for (FledgeBird body : bodies(owner)) {
             Bird bird = loft == null ? null : loft.bird(body.bird);
             // Where the world isn't running a body would hang in the air for good.
             boolean stays = bird != null && bird.stage != Stage.EGG && ((ServerLevel) body.level()).isPositionEntityTicking(body.blockPosition())
-                    && (body.act() == Act.CLIMB ? bird.where == Where.FLYING || bird.where == Where.WHEEL : bird.where == Where.NEST && (bird.hatching() ? body.act() == Act.HATCH : seen && body.level() == level));
+                    && (body.boards() ? bird.where == Where.CARRIED : body.leaves() ? bird.where == Where.FLYING || bird.where == Where.WHEEL : bird.where == Where.NEST && (bird.hatching() ? body.act() == Act.HATCH : seen && body.level() == level));
             if (!stays || !have.add(bird.id)) {
                 body.discard();
                 continue;
             }
             body.show(bird);
-            if (level != null && body.act() != Act.CLIMB) body.seatAt(loft.seat(level, bird));
+            if (seats.containsKey(bird.id) && !body.leaves()) body.seatAt(seats.get(bird.id));
         }
         if (loft == null) return;
         flock(p);
@@ -703,18 +726,29 @@ public final class Lofts extends SavedData {
             return;
         }
         FledgeBird body = FledgeBird.of(level, owner, bird);
+        body.seatAt(loft.seat(level, bird));
         Loft.Seat nest = egg == null ? null : nestSeat(level, egg.nest);
-        Vec3 to = nest == null ? loft.seat(level, bird).at() : nest.at();
-        // From closer by, if there's something in the way from here.
-        for (double near : CLOSER) {
-            if (body.canComeFrom(level, start, to)) break;
-            Vec3 closer = to.add(start.subtract(to).scale(near));
-            if (body.canComeFrom(level, closer, to)) start = closer;
+        if (nest != null) {
+            // Not before the bird is seen to. If it never is, {@link #seenLaid} puts that right.
+            laid(loft, egg, Long.MAX_VALUE);
+            refresh(level.getServer(), owner, loft);
+            body.willLay(nest, () -> later(level.getServer(), owner, loft, egg, 0));
         }
-        if (!bird.learned.isEmpty()) body.onLanding(() -> Life.tried(owner, bird.learned.getFirst()));
-        int ticks = body.flyIn(start, loft.seat(level, bird), nest);
-        if (nest != null) later(level.getServer(), owner, loft, egg, ticks);
+        Manoeuvre newest = bird.learned.isEmpty() ? Manoeuvre.STOOP : bird.learned.getFirst();
+        body.arrive(start, loft, newest, () -> Life.tried(owner, newest));
         put(level, body);
+    }
+
+    /** An egg whose parent was to be seen laying it, and isn't there to be seen any more, is simply there. */
+    private void seenLaid(MinecraftServer server, UUID owner, Loft loft) {
+        for (Bird egg : loft.birds) {
+            if (egg.laidAt != Long.MAX_VALUE) continue;
+            Bird parent = egg.parent == null ? null : loft.bird(egg.parent);
+            FledgeBird body = parent == null ? null : body(owner, parent);
+            if (body != null && body.willLay()) continue;
+            laid(loft, egg, now(server));
+            refresh(server, owner, loft);
+        }
     }
 
     /** Where a bird is first seen, on the side it was let go on, or null if the world is running nowhere near enough. */
@@ -742,22 +776,51 @@ public final class Lofts extends SavedData {
         Bird bird = loft == null || id == null ? null : loft.bird(id);
         if (bird == null || bird.stage != Stage.FLIER || bird.where != Where.NEST) return false;
         Bird riding = loft.carried(Stage.FLIER);
-        if (riding != null) riding.where = Where.NEST;
+        if (riding == bird) return false;
+        if (riding != null) {
+            riding.where = Where.NEST;
+            off(p, loft, riding);
+        }
         bird.where = Where.CARRIED;
         bird.changedUnseen = false;
         setDirty();
+        FledgeBird body = body(p.getUUID(), bird);
+        if (body != null) {
+            Play.takes(body);
+            body.board(p, () -> sling(p));
+        }
         reconcile(p);
         sling(p);
-        Sounds.wings(p);
         return true;
+    }
+
+    /** One that was on somebody's back flies out of the basket to its perch. */
+    private void off(ServerPlayer p, Loft loft, Bird bird) {
+        FledgeBird body = body(p.getUUID(), bird);
+        if (body != null) {
+            // It hadn't got there yet.
+            body.home();
+            return;
+        }
+        body = FledgeBird.of(p.level(), p.getUUID(), bird);
+        body.goHome(p, loft.seat(p.level(), bird));
+        put(p.level(), body);
+    }
+
+    /** One that was on somebody's back comes to their fist, and climbs away. */
+    private void leave(ServerPlayer p, Bird bird) {
+        FledgeBird old = body(p.getUUID(), bird);
+        if (old != null) old.discard();
+        if (p.level().isPositionEntityTicking(p.blockPosition())) {
+            FledgeBird body = FledgeBird.of(p.level(), p.getUUID(), bird);
+            body.leave(p.level(), p);
+            put(p.level(), body);
+        }
+        sling(p);
     }
 
     /** Looking up at least this steeply (degrees), whoever lets one go at home sends it up. */
     private static final float LOOKS_UP = 60;
-
-    private static Vec3 fist(ServerPlayer p) {
-        return p.getEyePosition().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(FIST_OUT)).add(0, -FIST_DOWN, 0);
-    }
 
     private static boolean wet(ServerPlayer p) {
         return p.isInWater() || p.getRootVehicle().isInWater();
@@ -767,7 +830,11 @@ public final class Lofts extends SavedData {
     boolean letGo(ServerPlayer p) {
         Loft loft = get(p.getUUID());
         Bird bird = loft == null ? null : loft.carried(Stage.FLIER);
-        if (!p.isAlive() || p.isSpectator() || !p.isSecondaryUseActive() || !p.getMainHandItem().isEmpty()) return false;
+        if (!p.isAlive() || p.isSpectator() || !p.isSecondaryUseActive()) return false;
+        if (!p.getMainHandItem().isEmpty()) {
+            if (bird != null && (loft.away(p.level(), p.position()) || loft.near(p.level(), p.position()))) shrug(p, loft);
+            return false;
+        }
         FledgeBird onFist = Play.onFist(p);
         if (onFist != null) return ride(p, onFist.bird);
         if (bird == null) return false;
@@ -777,11 +844,20 @@ public final class Lofts extends SavedData {
         if (p.getXRot() <= -LOOKS_UP) return sendUp(p, bird.id);
         bird.where = Where.NEST;
         setDirty();
-        FledgeBird body = FledgeBird.of(p.level(), p.getUUID(), bird);
-        body.goHome(fist(p), p.getYRot(), loft.seat(p.level(), bird));
-        put(p.level(), body);
+        off(p, loft, bird);
         sling(p);
         return true;
+    }
+
+    /** There's something in the hand that it would have to land on: it shakes its head at it. The first time, they're told in words too. */
+    private void shrug(ServerPlayer p, Loft loft) {
+        long now = now(p.level().getServer());
+        if (loft.shrugAt >= 0 && now - loft.shrugAt < Numbers.SHRUG_TICKS) return;
+        loft.shrugAt = now;
+        Sounds.shrug(p);
+        if (!loft.toldFull) p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.garden_fledge.full_hand"));
+        loft.toldFull = true;
+        sling(p);
     }
 
     /** Lets go the bird a player carries: it takes the colour of the place on its outer wings, and learns what the place teaches. False if it isn't one they can let go. */
@@ -789,7 +865,6 @@ public final class Lofts extends SavedData {
         Loft loft = get(p.getUUID());
         ServerLevel level = p.level();
         if (loft == null || loft.bird(bird.id) != bird || bird.where != Where.CARRIED || bird.stage != Stage.FLIER) return false;
-        Vec3 fist = fist(p);
         Down here = Places.down(level, p.position(), loft.dark);
         if (here != null) bird.marks = bird.marks.released(here);
         Manoeuvre taught = Places.teaches(level, p.position(), wet(p));
@@ -808,12 +883,7 @@ public final class Lofts extends SavedData {
         bird.releasedFrom = GlobalPos.of(level.dimension(), p.blockPosition());
         bird.changedUnseen = false;
         setDirty();
-        if (level.isPositionEntityTicking(BlockPos.containing(fist))) {
-            FledgeBird body = FledgeBird.of(level, p.getUUID(), bird);
-            body.climb(level, fist, p.getYRot());
-            put(level, body);
-        }
-        sling(p);
+        leave(p, bird);
         return true;
     }
 
@@ -833,8 +903,15 @@ public final class Lofts extends SavedData {
     /** Tells everyone near a player what is on their back, if that has changed. */
     void sling(ServerPlayer p) {
         Loft loft = get(p.getUUID());
-        Sling now = loft == null ? Sling.EMPTY : Sling.of(loft, now(p.level().getServer()) < loft.duckUntil, leans(p, loft));
-        if (!now.equals(p.getData(Fledge.SLING))) p.setData(Fledge.SLING, now);
+        Sling was = p.getData(Fledge.SLING), now = Sling.EMPTY;
+        if (loft != null) {
+            Bird flier = loft.carried(Stage.FLIER);
+            FledgeBird comes = flier == null ? null : body(p.getUUID(), flier);
+            now = Sling.of(loft, now(p.level().getServer()) < loft.duckUntil, leans(p, loft), comes != null && comes.boards());
+        }
+        if (now.equals(was)) return;
+        if (now.flierLean() && !was.flierLean() && !now.flierComing()) Sounds.rustle(p);
+        p.setData(Fledge.SLING, now);
     }
 
     /** Whether the rider would learn something by being let go here. */

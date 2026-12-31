@@ -17,20 +17,23 @@ import org.jspecify.annotations.Nullable;
  * @param flierStray it's the stray, which is its own grey whatever its marks say
  * @param flierDuck it has its head down
  * @param flierLean it leans out: let go here, it would learn something
+ * @param flierComing it's still on its way there, and to be seen in the world
+ * @param flierShrug the game time it last shook its head at a hand that wasn't empty, or -1
  */
-public record Sling(@Nullable EggLook egg, @Nullable Marks flier, boolean flierStray, boolean flierDuck, boolean flierLean) {
-    public static final Sling EMPTY = new Sling(null, null, false, false, false);
+public record Sling(@Nullable EggLook egg, @Nullable Marks flier, boolean flierStray, boolean flierDuck, boolean flierLean, boolean flierComing, long flierShrug) {
+    public static final Sling EMPTY = new Sling(null, null, false, false, false, false, -1);
 
     static final MapCodec<Sling> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             EggLook.CODEC.optionalFieldOf("egg").forGetter(s -> Optional.ofNullable(s.egg)),
             Marks.CODEC.codec().optionalFieldOf("flier").forGetter(s -> Optional.ofNullable(s.flier)),
             Codec.BOOL.optionalFieldOf("flier_stray", false).forGetter(Sling::flierStray))
-            .apply(i, (egg, flier, stray) -> new Sling(egg.orElse(null), flier.orElse(null), stray, false, false)));
+            .apply(i, (egg, flier, stray) -> new Sling(egg.orElse(null), flier.orElse(null), stray, false, false, false, -1)));
 
     static final StreamCodec<ByteBuf, Sling> STREAM = StreamCodec.composite(ByteBufCodecs.optional(EggLook.STREAM), s -> Optional.ofNullable(s.egg),
             ByteBufCodecs.optional(ByteBufCodecs.VAR_LONG.map(Marks::unpacked, Marks::packed)), s -> Optional.ofNullable(s.flier),
             ByteBufCodecs.BOOL, Sling::flierStray, ByteBufCodecs.BOOL, Sling::flierDuck, ByteBufCodecs.BOOL, Sling::flierLean,
-            (egg, flier, stray, duck, lean) -> new Sling(egg.orElse(null), flier.orElse(null), stray, duck, lean));
+            ByteBufCodecs.BOOL, Sling::flierComing, ByteBufCodecs.VAR_LONG, Sling::flierShrug,
+            (egg, flier, stray, duck, lean, coming, shrug) -> new Sling(egg.orElse(null), flier.orElse(null), stray, duck, lean, coming, shrug));
 
     boolean empty() {
         return egg == null && flier == null;
@@ -72,8 +75,8 @@ public record Sling(@Nullable EggLook egg, @Nullable Marks flier, boolean flierS
         return egg == null ? 0 : egg.also();
     }
 
-    static Sling of(Loft loft, boolean duck, boolean lean) {
+    static Sling of(Loft loft, boolean duck, boolean lean, boolean coming) {
         Bird egg = loft.carried(Stage.EGG), flier = loft.onFist ? null : loft.carried(Stage.FLIER);
-        return new Sling(egg == null ? null : loft.trip.look(egg), flier == null ? null : flier.marks, flier != null && flier.stray, flier != null && duck, flier != null && lean);
+        return new Sling(egg == null ? null : loft.trip.look(egg), flier == null ? null : flier.marks, flier != null && flier.stray, flier != null && duck, flier != null && lean, flier != null && coming, flier == null ? -1 : loft.shrugAt);
     }
 }

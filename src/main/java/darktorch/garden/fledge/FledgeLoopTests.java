@@ -459,7 +459,7 @@ final class FledgeLoopTests {
             s.check(stray != null && stray.stage == Stage.FLIER && s.all().size() == 1 && s.all().getFirst().stray(), "it should have come");
             s.check(s.all().getFirst().act() == Act.FLY_IN && !s.nestBox(box).hasEgg(), "it should be on its way down with no egg yet, not " + s.all().getFirst().act());
         });
-        helper.runAfterDelay(Numbers.STRAY_ARRIVES + FledgeBird.RINGS_TICKS + Numbers.LAY_TICKS + 60, () -> settled(s, box));
+        helper.runAfterDelay(Numbers.STRAY_ARRIVES + FledgeBird.RINGS_TICKS + Numbers.LAY_TICKS + 120, () -> settled(s, box));
     }
 
     /** In a closed room, which is what a test is run in, it comes up out of the box. */
@@ -467,7 +467,7 @@ final class FledgeLoopTests {
         Scene s = new Scene(helper);
         first(s, s.home);
         helper.runAfterDelay(Numbers.STRAY_ARRIVES + 5, () -> s.check(s.all().size() == 1 && s.all().getFirst().act() == Act.LAY, "it should be laying already"));
-        helper.runAfterDelay(Numbers.STRAY_ARRIVES + Numbers.LAY_TICKS + 60, () -> settled(s, s.home));
+        helper.runAfterDelay(Numbers.STRAY_ARRIVES + Numbers.LAY_TICKS + 120, () -> settled(s, s.home));
     }
 
     private static void first(Scene s, BlockPos box) {
@@ -513,7 +513,9 @@ final class FledgeLoopTests {
         s.use(box);
         Bird chick = s.loft().bird(first);
         s.check(chick.hatching() && s.nestBox(box).hatchStart() == chick.hatchStart && first.equals(s.nestBox(box).eggBird()), "the box should show the one that hatches");
-        helper.runAfterDelay(Numbers.HATCH_TICKS + 2, () -> {
+        helper.runAfterDelay(Numbers.HATCH_TICKS + 2, () -> s.check(!s.nestBox(box).hasEgg(), "no egg comes up through the chick that's just out"));
+        helper.runAfterDelay(Numbers.HATCH_TICKS + Numbers.CLEARS_TICKS + 2, () -> {
+            s.check(s.all().stream().noneMatch(b -> first.equals(b.bird) && b.position().distanceTo(NestBoxBlock.egg(box, s.level.getBlockState(box))) < 0.5), "the chick should be out of the way");
             s.check(s.nestBox(box).hasEgg() && !first.equals(s.nestBox(box).eggBird()) && s.nestBox(box).hatchStart() == -1, "then the plain one again");
             s.done();
         });
@@ -545,7 +547,7 @@ final class FledgeLoopTests {
         s.use(box);
         helper.runAfterDelay(60, s::goAway);
         helper.runAfterDelay(Numbers.HATCH_TICKS + 30, () -> {
-            s.check(!egg.hatching() && s.all().isEmpty() && !s.nestBox(box).hasEgg(), "it should be over, with nobody there");
+            s.check(!egg.hatching() && s.all().isEmpty() && !s.nestBox(box).hasEgg(), "it should be over, with nobody there, not " + egg.hatching() + ", " + s.all() + ", " + s.nestBox(box).hasEgg());
             s.goHome();
         });
         helper.runAfterDelay(Numbers.HATCH_TICKS + 60, () -> {
@@ -631,7 +633,7 @@ final class FledgeLoopTests {
         s.goHome();
         s.second();
         s.check(chick.stage == Stage.FLIER && s.all().getFirst().stage() == Stage.CHICK, "now it should be grown, and about to show it");
-        helper.runAfterDelay(20, () -> s.check(s.all().getFirst().stage() == Stage.FLIER && s.all().getFirst().act() == Act.ROUND, "it should have shown it, and be flying"));
+        helper.runAfterDelay(20, () -> s.check(s.all().getFirst().stage() == Stage.FLIER && s.all().getFirst().act() == Act.ROUND, "it should have shown it, and be flying, not " + s.all().getFirst().stage() + " in " + s.all().getFirst().act() + " at " + s.all().getFirst().position() + " from " + s.home));
         helper.runAfterDelay(260, () -> {
             s.check(s.all().getFirst().act() == Act.SIT && s.all().getFirst().position().distanceTo(s.loft().seat(s.level, chick).at()) < 0.05, "and then be on its seat, not " + s.all().getFirst().act());
             s.done();
@@ -653,10 +655,20 @@ final class FledgeLoopTests {
         s.check(!first.interact(s.owner, InteractionHand.MAIN_HAND, Vec3.ZERO).consumesAction(), "nor with a full hand");
         s.owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         first.interact(s.owner, InteractionHand.MAIN_HAND, Vec3.ZERO);
-        s.check(one.where == Where.CARRIED && first.isRemoved() && ONE.equals(s.owner.getData(Fledge.SLING).flier()), "it should be on the back");
-        second.interact(s.owner, InteractionHand.MAIN_HAND, Vec3.ZERO);
-        s.check(two.where == Where.CARRIED && one.where == Where.NEST && s.all().size() == 1 && OTHER.equals(s.owner.getData(Fledge.SLING).flier()), "they should have changed places");
-        s.done();
+        s.check(one.where == Where.CARRIED && first.act() == Act.BOARD && s.owner.getData(Fledge.SLING).flierComing(), "it should be on its way to the back");
+        s.second();
+        s.check(!first.isRemoved(), "and still be on its way a moment later");
+        helper.runAfterDelay(50, () -> {
+            Sling back = s.owner.getData(Fledge.SLING);
+            s.check(one.where == Where.CARRIED && first.isRemoved() && ONE.equals(back.flier()) && !back.flierComing(), "it should be on the back");
+            second.interact(s.owner, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            s.check(two.where == Where.CARRIED && one.where == Where.NEST && s.all().size() == 2 && OTHER.equals(s.owner.getData(Fledge.SLING).flier()), "they should be changing places");
+        });
+        helper.runAfterDelay(260, () -> {
+            s.check(s.all().size() == 1 && body(s, one).act() == Act.SIT && body(s, one).position().distanceTo(s.loft().seat(s.level, one).at()) < 0.05, "the first should be home on its seat");
+            s.check(!s.owner.getData(Fledge.SLING).flierComing(), "and the second on the back");
+            s.done();
+        });
     }
 
     private static FledgeBird body(Scene s, Bird bird) {

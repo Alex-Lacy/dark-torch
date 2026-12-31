@@ -3,9 +3,12 @@ package darktorch.garden.fledge.client;
 import darktorch.garden.fledge.FledgePage;
 import darktorch.garden.fledge.Order;
 import darktorch.garden.fledge.Settings;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
@@ -13,6 +16,7 @@ import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -23,7 +27,8 @@ import org.jspecify.annotations.Nullable;
 final class PageScreen extends Screen {
     private static final int WIDE = 300, BUTTON = 20, SEND = 60;
     private static final List<String> KINDS = List.of("downs", "crowns", "wings", "tails");
-    private static final List<String> LINES = List.of("hurt", "stays", "leaves", "down", "crown", "wings", "tail", "catch", "egg", "hop", "overhead");
+    /** The page's paragraphs, each with its lines. A line begins with a few words in bold. */
+    private static final List<List<String>> TEXT = List.of(List.of("hurt", "lost", "permanent", "change", "leave"), List.of("trip"), List.of("down", "crown", "crooked", "wings", "tail"), List.of("egg", "catch"));
 
     private final FledgePage.Page page;
     private HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
@@ -53,7 +58,7 @@ final class PageScreen extends Screen {
             paragraph(rows, text("ask.why"));
             switches(rows);
         } else {
-            for (String line : LINES) paragraph(rows, text(line, FledgePage.numbers()));
+            for (List<String> part : TEXT) paragraph(rows, CommonComponents.joinLines(part.stream().map(PageScreen::line).toList()));
             seen(rows);
             switches(rows);
             if (page.mine()) birds(rows);
@@ -71,6 +76,12 @@ final class PageScreen extends Screen {
         scroll.arrangeElements();
         scroll.setMaxHeight(layout.getContentHeight());
         layout.arrangeElements();
+    }
+
+    /** Its first words, and the rest of it if there is any. */
+    private static Component line(String key) {
+        MutableComponent all = text(key + ".bold").withStyle(ChatFormatting.BOLD);
+        return Language.getInstance().has("garden_fledge.darktorch.page." + key) ? Component.empty().append(all).append(" ").append(text(key, FledgePage.numbers())) : all;
     }
 
     private void paragraph(LinearLayout rows, Component text) {
@@ -94,11 +105,14 @@ final class PageScreen extends Screen {
 
     /** What they have had. How much there is to have is told only to whoever asks. */
     private void seen(LinearLayout rows) {
-        for (int i = 0; i < KINDS.size(); i++) paragraph(rows, totals ? text("seen_of." + KINDS.get(i), page.seen().get(i), FledgePage.all().get(i)) : text("seen." + KINDS.get(i), page.seen().get(i)));
+        paragraph(rows, text("seen", page.seen().stream().mapToInt(Integer::intValue).sum()).withStyle(ChatFormatting.BOLD));
         List<Order> orders = page.named();
-        if (!orders.isEmpty() || totals) paragraph(rows, totals ? text("seen_of.orders", orders.size(), Order.values().length) : text("seen.orders", orders.size()));
-        if (!orders.isEmpty()) paragraph(rows, Component.literal(orders.stream().map(o -> name("order", o).getString()).collect(Collectors.joining(", "))));
-        if (!totals) rows.addChild(Button.builder(text("totals"), b -> {
+        if (!orders.isEmpty()) paragraph(rows, text("seen.orders", orders.stream().map(o -> name("order", o).getString()).collect(Collectors.joining(", "))));
+        if (totals) {
+            List<Component> all = new ArrayList<>(IntStream.range(0, KINDS.size()).mapToObj(i -> text("seen_of." + KINDS.get(i), page.seen().get(i), FledgePage.all().get(i))).toList());
+            all.add(text("seen_of.orders", orders.size(), Order.values().length));
+            paragraph(rows, CommonComponents.joinLines(all));
+        } else rows.addChild(Button.builder(text("totals"), b -> {
             totals = true;
             rebuildWidgets();
         }).width(WIDE).build());
@@ -116,7 +130,7 @@ final class PageScreen extends Screen {
                 send.active = !r.overhead() || !page.full();
                 row.addChild(send);
             }
-            row.addChild(new MultiLineTextWidget(text(knows.isEmpty() || r.chick() ? "row" : "row.knows", r.number(), where, what, knows), font).setMaxWidth(WIDE - SEND - 6));
+            row.addChild(new MultiLineTextWidget(text(knows.isEmpty() || r.chick() ? "row" : "row.knows", where, what, knows), font).setMaxWidth(WIDE - SEND - 6));
             rows.addChild(row);
         }
     }

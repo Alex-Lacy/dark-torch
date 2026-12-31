@@ -73,6 +73,7 @@ final class FledgeClient {
     static void left(ClientPlayerNetworkEvent.LoggingOut event) {
         Motion.forget();
         SlingLook.forget();
+        EggArt.forget();
         FistBird.forget();
         Fists.forget();
         FledgeShow.forget();

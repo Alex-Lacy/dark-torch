@@ -46,7 +46,9 @@ final class Play {
     /** The approach that's being flown, by the time it began, or 0; whether it has been pressed at; and whether it was right. */
     private long coming;
     private boolean pressed, caught, onFist;
-    private int misses, farther, turns;
+    private int misses, turns;
+    /** The way it's to come, whatever it knows, or null: for {@link FledgeCommand}. */
+    private @Nullable Manoeuvre only;
     /** Those already caught one after another. */
     private final Set<UUID> string = new HashSet<>();
 
@@ -81,7 +83,11 @@ final class Play {
 
     /** @param round 0 for it to leave out the round */
     static boolean start(ServerPlayer who, FledgeBird body, int round) {
-        if (!who.isAlive() || who.isSpectator() || !who.getMainHandItem().isEmpty() || body.level() != who.level() || !body.idle()) return false;
+        return start(who, body, round, null);
+    }
+
+    static boolean start(ServerPlayer who, FledgeBird body, int round, @Nullable Manoeuvre only) {
+        if (!who.isAlive() || who.isSpectator() || !who.getMainHandItem().isEmpty() || body.level() != who.level() || !body.free()) return false;
         Loft loft = Lofts.of(who.level().getServer()).get(body.owner);
         Bird bird = loft == null ? null : loft.bird(body.bird);
         if (bird == null || bird.stage != Stage.FLIER || bird.where != Where.NEST) return false;
@@ -92,6 +98,7 @@ final class Play {
             now.end();
         }
         Play g = new Play(body.owner, who, body, bird);
+        g.only = only;
         GAMES.put(body.owner, g);
         raise(who);
         g.set(round);
@@ -120,10 +127,10 @@ final class Play {
 
     // ---- The round, and the way down ----
 
-    /** How far they stand from its perch is how fast it comes: near, middling, far. Each catch makes it a step faster. */
+    /** How far they stand from its perch is how fast it comes: near, middling, far. */
     private int pace() {
         double far = who.position().distanceTo(body.seatAt());
-        return Math.min(2, (far <= Numbers.NEAR_BLOCKS ? 0 : far <= Numbers.MIDDLE_BLOCKS ? 1 : 2) + Math.min(1, farther));
+        return far <= Numbers.NEAR_BLOCKS ? 0 : far <= Numbers.MIDDLE_BLOCKS ? 1 : 2;
     }
 
     /** Off round the perches, and to where it comes down from. */
@@ -162,17 +169,21 @@ final class Play {
         Vec3 look = Vec3.directionFromRotation(0, faced);
         // Wherever they look, up or down, it's led to the fist as it comes.
         to = Fist.of(who, 0);
-        double ground = FledgeBird.ground(level, who.position()).y;
-        int pace = pace();
+        int dive = Numbers.DIVE_TICKS[pace()];
         for (Manoeuvre how : new Manoeuvre[] {knows(), Manoeuvre.STOOP}) for (double share : SHARES) for (int side : SIDES) {
-            next = Ways.approach(how, to, Vec3.directionFromRotation(0, faced + side), ground, Numbers.DIVE_TICKS[pace], Numbers.WINDOW_TICKS[pace], share, farther);
-            if (body.clear(level, next.path())) return;
+            Vec3 from = Vec3.directionFromRotation(0, faced + side), short_ = who.position().add(from.scale(SHORT));
+            next = Ways.approach(how, to, from, FledgeBird.ground(level, short_).y, dive, share);
+            if (body.clear(level, next, next.ticks())) return;
         }
-        next = Ways.approach(Manoeuvre.STOOP, to, look, ground, Numbers.DIVE_TICKS[pace], Numbers.WINDOW_TICKS[pace], SHARES[SHARES.length - 1], 0);
+        next = Ways.approach(Manoeuvre.STOOP, to, look, FledgeBird.ground(level, who.position()).y, dive, SHARES[SHARES.length - 1]);
     }
 
-    /** The newest it knows, and after each catch the one before it, and so round again. Those with no way of their own yet are flown as stoops. */
+    /** The ground is looked for this far in front of them, where a bird that comes low is just before it opens its wings (blocks). */
+    private static final double SHORT = 4;
+
+    /** The newest it knows, and after each catch the one before it, and so round again. */
     private Manoeuvre knows() {
+        if (only != null) return only;
         List<Manoeuvre> all = new ArrayList<>(bird.learned);
         all.add(Manoeuvre.STOOP);
         return all.get(body.shown % all.size());
@@ -230,11 +241,15 @@ final class Play {
         return how;
     }
 
-    /** Nobody caught it, or they were too late. It comes round once more, and then goes home. */
+    /** Nobody caught it, or they were too late. It comes round again, until it has been left alone often enough. */
     private void wentBy() {
         coming = 0;
         if (gone()) return;
-        if (visitor || ++misses >= Numbers.PASSES) end();
+        // It was flown to its end, and there may have been chicks to see it.
+        Life.copied(owner, lofts().get(owner), next.how());
+        // Whoever presses is playing, however late.
+        misses = pressed ? 0 : misses + 1;
+        if (visitor || misses >= Numbers.PASSES) end();
         else set(0);
     }
 
@@ -246,7 +261,7 @@ final class Play {
         if (loft == null) return null;
         return loft.birds.stream().filter(b -> b.stage == Stage.FLIER && b.where == Where.NEST && !string.contains(b.id))
                 .sorted(Comparator.comparingInt((Bird b) -> b.order - bird.order <= 0 ? b.order - bird.order + 100_000 : b.order - bird.order))
-                .map(b -> Lofts.body(owner, b)).filter(b -> b != null && b.stage() == Stage.FLIER && b.idle() && b.level() == who.level()).findFirst().orElse(null);
+                .map(b -> Lofts.body(owner, b)).filter(b -> b != null && b.stage() == Stage.FLIER && b.free() && b.level() == who.level()).findFirst().orElse(null);
     }
 
     /** It has been on the fist long enough. The next one follows, if there's one that hasn't had its turn. */
@@ -259,19 +274,15 @@ final class Play {
         body.home();
         body = then;
         bird = lofts().get(owner).bird(then.bird);
-        farther = 0;
         set(1);
     }
 
-    /** They sent it off the fist themselves, so it comes again, and from farther. */
+    /** They sent it off the fist themselves, so it comes again. */
     private void sendOff() {
-        farther = Math.min(FARTHEST, farther + 1);
         string.clear();
         lower(who);
         set(0);
     }
-
-    private static final int FARTHEST = 2;
 
     // ---- Ending ----
 
@@ -285,6 +296,11 @@ final class Play {
     private void end() {
         if (!body.isRemoved()) body.home();
         over();
+    }
+
+    /** It has something better to do than this game. */
+    static void takes(FledgeBird body) {
+        for (Play g : List.copyOf(GAMES.values())) if (g.body == body) g.over();
     }
 
     private void over() {

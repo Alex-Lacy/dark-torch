@@ -20,9 +20,9 @@ import org.jspecify.annotations.Nullable;
 final class Loft {
     /** What {@link #strayIn} is when it isn't on its way. */
     private static final int NOT_COMING = -1;
-    /** Birds with no perch and no roof stand in rings round home: so many to a ring, the first this far out, on ground no more than this above or below home's. */
-    private static final int RING = 8, STEP_UP = 1, STEP_DOWN = 3;
-    private static final double RING_OUT = 2;
+    /** Birds with no perch and no roof, and all chicks, stand in rings round home: so many to a ring, so many rings, the first this far out and the next so much further. */
+    private static final int RING = 8, RINGS = 4;
+    private static final double RING_OUT = 1.8, RING_NEXT = 0.95;
 
     /** Where a bird sits, and which way it faces; and the perch, if that's what it's on. */
     record Seat(Vec3 at, float yaw, @Nullable BlockPos perch) {
@@ -64,7 +64,10 @@ final class Loft {
     boolean onFist;
     /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
     @Nullable Vec3 stood;
-    int roundIn = 12, bobIn = 2, lessonIn;
+    int roundIn = 12, bobIn = 2, lessonIn, whimIn = 2, lastWhim = -1;
+    /** The game time the rider was last asked for by a full hand, and whether its owner has been told what was wrong. */
+    long shrugAt = -1;
+    boolean toldFull;
     /** The next game time an egg being laid is there to be seen. */
     long due = Long.MAX_VALUE;
 
@@ -185,37 +188,82 @@ final class Loft {
 
     // ---- Where they sit ----
 
-    /** Where a bird sits when it's in: the first to come has the first perch, and so on, then the roofs, then the ground. {@code level} is home's. */
+    /** Where a bird sits when it's in. {@code level} is home's. */
     Seat seat(ServerLevel level, Bird bird) {
-        int before = 0;
-        for (Bird b : birds) if (b.stage != Stage.EGG && b.where != Where.WHEEL && b.order < bird.order) before++;
+        Seat at = seats(level).get(bird.id);
+        return at == null ? new Seat(middle(), 0) : at;
+    }
+
+    /** Everybody's place: of the fliers, the first to come has the first perch, and so on, then the roofs, then the ground by home; and the chicks are on the ground. No two are so near that they'd sit in each other. */
+    java.util.Map<UUID, Seat> seats(ServerLevel level) {
+        java.util.Map<UUID, Seat> out = new java.util.HashMap<>();
+        List<Bird> in = birds.stream().filter(b -> b.stage != Stage.EGG && b.where != Where.WHEEL).sorted(java.util.Comparator.comparingInt(b -> b.order)).toList();
+        List<Seat> high = high(level), low = low(level), taken = new ArrayList<>();
+        for (Bird b : in) if (b.stage == Stage.FLIER) {
+            Seat at = first(high, taken, HIGH_APART);
+            out.put(b.id, at == null ? stands(low, taken, out.size()) : at);
+        }
+        for (Bird b : in) if (b.stage == Stage.CHICK) out.put(b.id, stands(low, taken, out.size()));
+        return out;
+    }
+
+    /** Two on perches or roofs keep this far apart (blocks). */
+    private static final double HIGH_APART = 0.55;
+
+    private static @Nullable Seat first(List<Seat> of, List<Seat> taken, double apart) {
+        for (Seat s : of) {
+            if (taken.contains(s) || taken.stream().anyMatch(t -> t.at.distanceTo(s.at) < apart)) continue;
+            taken.add(s);
+            return s;
+        }
+        return null;
+    }
+
+    private Seat stands(List<Seat> low, List<Seat> taken, int n) {
+        Seat at = first(low, taken, Hops.APART);
+        if (at != null) return at;
+        // Nowhere to stand at all: somewhere round the box, whatever is there.
+        double angle = Mth.TWO_PI * n / RING, out = RING_OUT + RING_NEXT * (n / RING);
+        at = new Seat(middle().add(Math.cos(angle) * out, 0, Math.sin(angle) * out), (float) Math.toDegrees(angle) - 90);
+        taken.add(at);
+        return at;
+    }
+
+    private List<Seat> high(ServerLevel level) {
+        List<Seat> out = new ArrayList<>();
         for (GlobalPos p : perches) {
             if (!holds(p) || !level.isLoaded(p.pos())) continue;
             BlockState s = level.getBlockState(p.pos());
-            if (s.getBlock() instanceof PerchBlock && before-- == 0) return new Seat(PerchBlock.tip(p.pos(), s), s.getValue(PerchBlock.ARM).toYRot(), p.pos());
+            if (s.getBlock() instanceof PerchBlock) out.add(new Seat(PerchBlock.tip(p.pos(), s), s.getValue(PerchBlock.ARM).toYRot(), p.pos()));
         }
         for (GlobalPos p : nests) {
             if (!holds(p) || !level.isLoaded(p.pos())) continue;
             BlockState s = level.getBlockState(p.pos());
-            if (s.getBlock() instanceof NestBoxBlock && before-- == 0) return new Seat(NestBoxBlock.roof(p.pos(), s), s.getValue(NestBoxBlock.FACING).toYRot());
+            if (s.getBlock() instanceof NestBoxBlock) out.add(new Seat(NestBoxBlock.roof(p.pos(), s), s.getValue(NestBoxBlock.FACING).toYRot()));
         }
-        double angle = Mth.TWO_PI * (before % RING) / RING, out = RING_OUT + before / RING;
-        Vec3 at = middle().add(Math.cos(angle) * out, 0, Math.sin(angle) * out);
-        return new Seat(ground(level, at), (float) Math.toDegrees(angle) + 90);
+        return out;
     }
 
-    /** The ground at a spot, near enough level with home, or the same height as home if there is none. */
-    private static Vec3 ground(ServerLevel level, Vec3 at) {
-        BlockPos home = BlockPos.containing(at);
-        if (!level.isLoaded(home)) return at;
-        for (int up = STEP_UP; up >= -STEP_DOWN; up--) {
-            BlockPos pos = home.above(up), under = pos.below();
-            var floor = level.getBlockState(under).getCollisionShape(level, under);
-            if (!floor.isEmpty() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty())
-                return new Vec3(at.x, under.getY() + floor.max(net.minecraft.core.Direction.Axis.Y), at.z);
+    /** On the ground round home, beginning in front of the box, where there's room to stand. They face outward. */
+    private List<Seat> low(ServerLevel level) {
+        List<Seat> out = new ArrayList<>();
+        if (!level.isLoaded(home.pos())) return out;
+        BlockState box = level.getBlockState(home.pos());
+        double front = box.getBlock() instanceof NestBoxBlock ? Math.toRadians(box.getValue(NestBoxBlock.FACING).toYRot() + 90) : 0;
+        Vec3 middle = middle();
+        for (int ring = 0; ring < RINGS; ring++) for (int i = 0; i < RING; i++) {
+            // To either side of the front by turns.
+            double angle = front + ((i % 2 == 0 ? i / 2 : -(i + 1) / 2) + 0.5 * ((ring + 1) % 2)) * Mth.TWO_PI / RING, far = RING_OUT + ring * RING_NEXT;
+            Vec3 at = Hops.stand(level, middle.x + Math.cos(angle) * far, middle.y, middle.z + Math.sin(angle) * far);
+            if (at != null && Math.abs(at.y - middle.y) <= LEVEL) out.add(new Seat(at, (float) Math.toDegrees(angle) - 90));
         }
-        return at;
+        // What stands up from the ground may be somebody's favourite spot, and is only taken when there's nothing else.
+        out.sort(java.util.Comparator.comparing(s -> Math.abs(s.at.y - middle.y) > 0.3));
+        return out;
     }
+
+    /** They stand near enough level with home (blocks). */
+    private static final double LEVEL = 2.1;
 
     // ---- Where they fly ----
 

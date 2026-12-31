@@ -21,6 +21,8 @@ final class BirdState extends LivingEntityRenderState {
     boolean basket;
     /** How far down it ducks and how far out it leans, in ticks of DUCK, and 0 to 1. */
     float duck, lean;
+    /** How much it shakes its head, 0 to 1. */
+    float shakes;
     /** Not a bird but an egg on show: only {@link FledgeShow} makes these. */
     EggState egg;
 }

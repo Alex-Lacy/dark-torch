@@ -2,11 +2,17 @@ package darktorch.garden.fledge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.garden.fledge.FledgeBird;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /** Draws the body of a loft's bird. What it looks like is in {@link BirdLook}, how it moves in {@link Motion}, and the drawing in {@link BirdArt}. */
 final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
@@ -44,6 +50,30 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
         if (shown == null && Fists.onFist(bird)) s.isInvisible = true;
         BirdLook look = shown != null ? shown.look : BirdLook.of(bird);
         Motion.of(bird).extract(bird, look, shown != null ? shown.doing() : BirdLook.doing(bird), s, partial);
+    }
+
+    /** Before it comes down from overhead, its shadow is on the ground under it, wide and faint: so wide (blocks), and so dark. */
+    private static final float CUE = 1.1f, CUE_DARK = 0.42f;
+    private static final int CUE_DOWN = 24;
+
+    @Override
+    protected void finalizeRenderState(FledgeBird bird, BirdState s) {
+        super.finalizeRenderState(bird, s);
+        if (s.isInvisible || s.egg != null || !bird.fromOverhead() || !Minecraft.getInstance().options.entityShadows().get()) return;
+        Level level = bird.level();
+        BlockPos.MutableBlockPos at = BlockPos.containing(s.x, s.y, s.z).mutable();
+        for (int i = 0; i < CUE_DOWN && level.getBlockState(at).getCollisionShape(level, at).isEmpty(); i++) at.move(0, -1, 0);
+        int ground = at.getY();
+        // Nearer the ground its own shadow is there.
+        float dark = CUE_DARK * Mth.clamp((float) (s.y - ground - 2) / 2, 0, 1);
+        if (dark <= 0) return;
+        s.shadowPieces.clear();
+        s.shadowRadius = CUE;
+        for (int x = Mth.floor(s.x - CUE); x <= Mth.floor(s.x + CUE); x++) for (int z = Mth.floor(s.z - CUE); z <= Mth.floor(s.z + CUE); z++) {
+            at.set(x, ground, z);
+            if (level.getBlockState(at).isCollisionShapeFullBlock(level, at) && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty())
+                s.shadowPieces.add(new EntityRenderState.ShadowPiece((float) (x - s.x), (float) (ground + 1 - s.y), (float) (z - s.z), Shapes.block(), dark));
+        }
     }
 
     @Override

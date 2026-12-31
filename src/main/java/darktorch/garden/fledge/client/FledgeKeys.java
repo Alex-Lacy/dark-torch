@@ -1,6 +1,7 @@
 package darktorch.garden.fledge.client;
 
 import darktorch.DarkTorchMod;
+import darktorch.garden.fledge.Act;
 import darktorch.garden.fledge.Course;
 import darktorch.garden.fledge.Fist;
 import darktorch.garden.fledge.Fledge;
@@ -39,6 +40,9 @@ final class FledgeKeys {
         if (fresh) {
             if (event.getHand() != InteractionHand.MAIN_HAND) return;
             held = true;
+            // With something in that hand it can't land there, and says so. The press still does whatever it does.
+            if (p != null && !p.isSpectator() && p.isSecondaryUseActive() && !p.getMainHandItem().isEmpty() && (mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS)
+                    && p.getData(Fledge.SLING).flier() != null) ClientPacketDistributor.sendToServer(FledgeNet.LetGo.NOW);
             ours = p != null && !p.isSpectator() && p.getMainHandItem().isEmpty() && asks(p, mc.hitResult);
         }
         // A press on a bird itself goes to the bird, once.
@@ -62,7 +66,7 @@ final class FledgeKeys {
         List<FledgeBird> near = p.level().getEntitiesOfClass(FledgeBird.class, p.getBoundingBox().inflate(FAR));
         for (FledgeBird b : near) {
             Course.Aim aim = b.aim();
-            if (aim == null || aim.opens() <= 0 || !aim.who().equals(p.getUUID()) || b.seen() > aim.closes() + AFTER) continue;
+            if (aim == null || b.act() == Act.BOARD || b.act() == Act.LEAVE || aim.opens() <= 0 || !aim.who().equals(p.getUUID()) || b.seen() > aim.closes() + AFTER) continue;
             if (aim.catchable() && b.seen() >= aim.opens() && b.seen() < aim.closes()) b.expectCatch();
             return lift(p, b.approach(), b.seen());
         }

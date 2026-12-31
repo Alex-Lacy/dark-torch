@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +29,8 @@ final class Motion {
     /** It glides when its path goes down more than the first of these, and not at all above the second (degrees); above the last it only beats. */
     private static final float GLIDES = -14, FLAPS = -4, LABOURS = 14;
     private static final float HEAD_TURNS = 75;
+    /** Ticks it takes to turn its head to something. */
+    private static final float TURNS_HEAD = 7;
     private static final int FLECKS = 14;
 
     private Does does, before = Does.SIT;
@@ -95,7 +98,7 @@ final class Motion {
         beats(passed, Mth.lerp(partial, pitchWas, pitch));
         s.beat = beat;
         s.glide = glide;
-        look(bird, s, partial);
+        look(bird, s, passed, partial);
     }
 
     /** How much of its body follows its path, 0 to 1. A flare pitches it up by itself, and taking off begins on its feet. */
@@ -133,16 +136,32 @@ final class Motion {
         beat %= 38;
     }
 
+    /** How much it looks at something, and which way that was. */
+    private float looks, lookYaw, lookPitch;
+
+    /** What it looks at of its own accord: whoever it bobs at or comes down to, or what the server says. */
+    private @Nullable Entity watches(FledgeBird bird) {
+        if (does == Does.BOB) return owner(bird);
+        if (bird.aim() != null) return does == Does.TUMBLE || does == Does.LATE_MISS || does == Does.BOARD || does == Does.LEAVE ? null : bird.level().getPlayerByUUID(bird.aim().who());
+        return does == Does.SLEEP ? null : bird.eyes();
+    }
+
     /** A chick just out finds its owner, and looks. */
-    private void look(FledgeBird bird, BirdState s, float partial) {
-        s.looks = 0;
-        if (does == Does.BOB || does == Does.SIT && before == Does.BOB) {
-            // It's asking its owner.
-            s.looks = (does == Does.BOB ? BirdArt.ramp(s.into, 0, 6) : 1 - BirdArt.ramp(s.into, 6, 16)) * 0.9f;
-            at(owner(bird), bird, s, partial);
+    private void look(FledgeBird bird, BirdState s, float passed, float partial) {
+        if (does != Does.HATCH) {
+            Entity at = watches(bird);
+            looks = Mth.clamp(looks + (at != null ? passed : -passed) / TURNS_HEAD, 0, 1);
+            s.looks = Mth.smoothstep(looks) * 0.9f;
+            if (at != null) {
+                at(at, bird, s, partial);
+                lookYaw = s.lookYaw;
+                lookPitch = s.lookPitch;
+            }
+            s.lookYaw = lookYaw;
+            s.lookPitch = lookPitch;
             return;
         }
-        if (does != Does.HATCH) return;
+        looks = 0;
         // The shard's chick glares at the world, never at its owner.
         float until = s.look.crown() == BirdLook.Head.SHARD ? Does.CROWN_COMES : BirdArt.hatched(s.look);
         s.looks = BirdArt.ramp(s.into, Does.EYES_TURN, Does.EYES_MEET) * (1 - BirdArt.ramp(s.into, until - 4, until + 4));
@@ -150,14 +169,15 @@ final class Motion {
         at(owner(bird), bird, s, partial);
     }
 
-    private static void at(@Nullable Player owner, FledgeBird bird, BirdState s, float partial) {
+    private static void at(@Nullable Entity owner, FledgeBird bird, BirdState s, float partial) {
         if (owner == null) {
             s.looks = 0;
             return;
         }
         Vec3 to = owner.getEyePosition(partial).subtract(bird.getEyePosition(partial));
         s.lookYaw = Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - s.bodyRot), -HEAD_TURNS, HEAD_TURNS);
-        s.lookPitch = Mth.clamp((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())), -40, 30);
+        // Tipped along its path it has to look less far down.
+        s.lookPitch = Mth.clamp((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())) + s.pitch, -50, 60);
     }
 
     private static @Nullable Player owner(FledgeBird bird) {

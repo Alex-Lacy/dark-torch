@@ -152,7 +152,7 @@ final class FledgeLifeTests {
         Bird dun = s.add(Stage.FLIER, Marks.PLAIN), frost = s.add(Stage.FLIER, new Marks(Down.FROST, Crown.HALO, Wings.ONE, Tail.STUB, null)), keter = s.add(Stage.FLIER, new Marks(Down.KETER, Crown.HALO, Wings.ONE, Tail.STUB, null));
         s.lofts().reconcile(s.owner);
         Loft.Seat one = Spots.of(s.level, s.loft(), body(s, dun)), two = Spots.of(s.level, s.loft(), body(s, frost));
-        s.check(one != null && one.at().distanceTo(Vec3.atBottomCenterOf(hay.above())) < 0.05, "dun likes hay, not " + one);
+        s.check(one != null && one.at().distanceTo(Vec3.atBottomCenterOf(hay.above())) < 0.05, "dun likes hay, not " + one + ", with " + s.loft().seats(s.level).values() + " taken and hay at " + hay);
         s.check(two != null && two.at().distanceTo(Vec3.atBottomCenterOf(snow.above())) < 0.05, "frost likes snow, not " + two);
         s.check(Spots.of(s.level, s.loft(), body(s, keter)) == null, "those of the Abyss like their perch");
         body(s, dun).spotAt(one);

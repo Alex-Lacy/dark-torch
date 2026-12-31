@@ -12,11 +12,20 @@ public enum Act {
     /** Lifting the mark its egg would keep. */
     SHOW_CROWN, SHOW_DOWN, SHOW_WINGS, SHOW_TAIL,
     /** Coming down where the perch used to be; and a chick copying a flier, and hanging from a fist by its beak. */
-    NO_PERCH, COPY_TOPPLE, DANGLE;
+    NO_PERCH, COPY_TOPPLE, DANGLE,
+    /** Ways of being in the air as it comes down to a fist: wings out and still, beating without going anywhere, and tumbling as if it were lost. */
+    SAIL, HOVER, TUMBLE,
+    /** To its owner's back, and off it again to their fist. */
+    BOARD, LEAVE,
+    /** What it does of itself: a step sideways along its perch, seeing to its feathers, and the shard chick's look at the world. */
+    SHUFFLE, PREEN, GLARE;
 
     /** It's in the air, and its body follows its path. */
     boolean flies() {
-        return this == FLY_IN || this == CLIMB || this == ROUND || this == STOOP || this == LATE_MISS;
+        return switch (this) {
+            case FLY_IN, CLIMB, ROUND, STOOP, LATE_MISS, SAIL, HOVER, TUMBLE, BOARD, LEAVE -> true;
+            default -> false;
+        };
     }
 
     /** It's on its perch, or by its nest, with nothing begun. */

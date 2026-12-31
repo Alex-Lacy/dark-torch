@@ -22,7 +22,7 @@ final class FledgePlayTests {
         FledgeTests.add(event, "every_way_down_opens_three_blocks_off", FledgePlayTests::ways);
         FledgeTests.add(event, "pressed_too_early_it_lands_at_their_feet_and_goes_home", FledgePlayTests::early);
         FledgeTests.add(event, "pressed_in_time_it_sits_on_the_fist_and_then_goes_home", FledgePlayTests::caught);
-        FledgeTests.add(event, "never_pressed_it_goes_by_twice_and_goes_home", FledgePlayTests::late);
+        FledgeTests.add(event, "never_pressed_it_goes_by_three_times_and_goes_home", FledgePlayTests::late);
         FledgeTests.add(event, "a_catch_brings_the_next_bird_and_a_miss_ends_it", FledgePlayTests::string);
         FledgeTests.add(event, "for_anybody_else_it_only_flies_past", FledgePlayTests::visitor);
         FledgeTests.add(event, "a_full_hand_or_a_second_press_does_nothing", FledgePlayTests::refused);
@@ -69,6 +69,24 @@ final class FledgePlayTests {
             return body(0).interact(s.owner, InteractionHand.MAIN_HAND, Vec3.ZERO).consumesAction();
         }
 
+        /** Once it's all over and the bird has sat again for a moment. */
+        void after(Runnable then) {
+            int[] still = new int[1];
+            helper().onEachTick(() -> {
+                FledgeBird b = body(0);
+                boolean rests = b != null && Play.of(s.owner.getUUID()) == null && b.act() == Act.SIT && b.position().distanceTo(s.loft().seat(s.level, birds[0]).at()) < 0.05;
+                if (still[0] < 0) return;
+                still[0] = rests ? still[0] + 1 : 0;
+                if (still[0] < 10) return;
+                still[0] = -1;
+                then.run();
+            });
+        }
+
+        private GameTestHelper helper() {
+            return s.helper;
+        }
+
         void settled() {
             FledgeBird b = body(0);
             s.check(b.act() == Act.SIT && b.position().distanceTo(s.loft().seat(s.level, birds[0]).at()) < 0.05, "it should be back on its perch, not at " + b.position() + " in " + b.act() + " after " + did);
@@ -92,11 +110,11 @@ final class FledgePlayTests {
     private static void ways(GameTestHelper helper) {
         Scene s = new Scene(helper);
         Vec3 fist = new Vec3(0, 1, 0), side = new Vec3(0, 0, 1);
-        for (Manoeuvre how : new Manoeuvre[] {Manoeuvre.STOOP, Manoeuvre.DROP, Manoeuvre.SKIM, Manoeuvre.TIDE}) for (int pace = 0; pace < 3; pace++) {
-            Ways.Approach a = Ways.approach(how, fist, side, -0.6, Numbers.DIVE_TICKS[pace], Numbers.WINDOW_TICKS[pace], 1, 0);
+        for (Manoeuvre how : Manoeuvre.values()) for (int pace = 0; pace < 3; pace++) {
+            Ways.Approach a = Ways.approach(how, fist, side, -0.6, Numbers.DIVE_TICKS[pace], 1);
             double open = a.path().at((double) a.opens() / a.ticks()).distanceTo(fist), shut = a.path().at((double) a.closes() / a.ticks()).distanceTo(fist);
             s.check(open > 2.5 && open < 3.5 && shut < 1.1, how + " opens its wings " + open + " off and shuts them " + shut + " off");
-            s.check(a.closes() - a.opens() == Numbers.WINDOW_TICKS[pace], "the window is " + (a.closes() - a.opens()));
+            s.check(a.closes() - a.opens() == (how == Manoeuvre.HOMECOMING ? 12 : 8), "the window is " + (a.closes() - a.opens()));
             Vec3 was = a.path().at(0);
             for (int t = 1; t <= a.ticks(); t++) {
                 Vec3 now = a.path().at((double) t / a.ticks());
@@ -111,7 +129,7 @@ final class FledgePlayTests {
         Game g = new Game(helper, 1);
         g.press = -1;
         g.s.check(g.call(), "it should come when it's called");
-        helper.runAfterDelay(320, () -> {
+        g.after(() -> {
             g.s.check(g.got == Pressed.EARLY, "the tick before should be too early, and it was " + g.got);
             g.s.check(g.did.contains(Act.EARLY_MISS) && !g.did.contains(Act.ON_FIST) && !g.did.contains(Act.LATE_MISS), "it should have landed at their feet, and it did " + g.did);
             g.settled();
@@ -121,7 +139,7 @@ final class FledgePlayTests {
 
     private static void caught(GameTestHelper helper) {
         Game g = new Game(helper, 1);
-        g.press = Numbers.WINDOW_TICKS[0] - 1;
+        g.press = Numbers.WINDOW_TICKS - 1;
         g.call();
         boolean[] held = new boolean[1];
         helper.onEachTick(() -> {
@@ -132,7 +150,7 @@ final class FledgePlayTests {
             g.s.check(f.up() && f.bird() != null && f.body() == b.getId(), "everyone should be told it's on the fist");
             g.s.check(b.position().distanceTo(Fist.of(g.s.owner)) < 0.05, "it should be where the fist is");
         });
-        helper.runAfterDelay(400, () -> {
+        g.after(() -> {
             g.s.check(g.got == Pressed.CAUGHT && held[0], "the last tick of the window should be right, and it was " + g.got + ", " + g.did);
             g.s.check(!g.did.contains(Act.LATE_MISS) && !g.did.contains(Act.EARLY_MISS), "it didn't miss, and it did " + g.did);
             g.settled();
@@ -143,8 +161,8 @@ final class FledgePlayTests {
     private static void late(GameTestHelper helper) {
         Game g = new Game(helper, 1);
         g.call();
-        helper.runAfterDelay(480, () -> {
-            g.s.check(g.did.stream().filter(a -> a == Act.FLARE).count() == Numbers.PASSES && g.did.stream().filter(a -> a == Act.LATE_MISS).count() == Numbers.PASSES, "it should have come by twice, and it did " + g.did);
+        g.after(() -> {
+            g.s.check(g.did.stream().filter(a -> a == Act.FLARE).count() == Numbers.PASSES && g.did.stream().filter(a -> a == Act.LATE_MISS).count() == Numbers.PASSES, "it should have come by three times, and it did " + g.did);
             g.settled();
             g.s.done();
         });
@@ -164,7 +182,7 @@ final class FledgePlayTests {
                 g.s.check(came.size() == i + 1, "they should come in the order they perch");
             }
         });
-        helper.runAfterDelay(560, () -> {
+        g.after(() -> {
             g.s.check(g.got == Pressed.CAUGHT, "the first should be caught");
             g.s.check(came.size() == 2, "the second should have come, been missed, and been the last, and " + came.size() + " came");
             g.settled();
@@ -182,7 +200,7 @@ final class FledgePlayTests {
             FledgeBird b = g.body(0);
             if (b != null && b.aim() != null && b.into() == b.aim().opens() + 1) g.s.check(Play.lift(other, b.approach(), b.into()) == Pressed.NOTHING, "it isn't theirs to catch");
         });
-        helper.runAfterDelay(320, () -> {
+        g.after(() -> {
             g.s.check(g.did.contains(Act.STOOP) && g.did.contains(Act.LATE_MISS) && !g.did.contains(Act.FLARE) && !g.did.contains(Act.ON_FIST), "it should have flown past with its wings shut, and it did " + g.did);
             g.s.check(other.getData(Fledge.FIST).bird() == null, "it's on their fist");
             g.s.server.getPlayerList().remove(other);
@@ -203,17 +221,19 @@ final class FledgePlayTests {
         g.s.check(Play.lift(g.s.owner, 0, 0) == Pressed.CALLED, "held up at it, it does");
         g.s.check(!g.call(), "it's on its way already");
         g.s.check(Play.lift(g.s.owner, 0, 0) == Pressed.NOTHING, "nothing on the way round");
+        boolean[] once = new boolean[1];
         helper.onEachTick(() -> {
             FledgeBird b = g.body(0);
-            if (b == null || b.aim() == null || b.aim().opens() <= 0) return;
+            if (once[0] || b == null || b.aim() == null || b.aim().opens() <= 0) return;
             if (b.into() == b.aim().closes()) {
+                once[0] = true;
                 g.s.check(Play.lift(g.s.owner, b.approach() + 1, b.into()) == Pressed.NOTHING, "that was some other approach");
                 g.s.check(Play.lift(g.s.owner, b.approach(), b.into()) == Pressed.LATE, "that's too late");
                 g.s.check(Play.lift(g.s.owner, b.approach(), b.aim().opens() + 1) == Pressed.NOTHING, "a second press does nothing");
             }
         });
-        helper.runAfterDelay(480, () -> {
-            g.s.check(g.did.stream().filter(a -> a == Act.LATE_MISS).count() == 2 && !g.did.contains(Act.ON_FIST), "too late, it goes by and comes once more, and it did " + g.did);
+        g.after(() -> {
+            g.s.check(g.did.stream().filter(a -> a == Act.LATE_MISS).count() == Numbers.PASSES + 1 && !g.did.contains(Act.ON_FIST), "too late, it goes by and comes again, and it did " + g.did);
             g.settled();
             g.s.done();
         });

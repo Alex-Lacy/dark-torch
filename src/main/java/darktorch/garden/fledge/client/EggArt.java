@@ -4,6 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
 import darktorch.client.FledgeEggAnimations;
 import darktorch.client.FledgeEggModel;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -41,8 +44,21 @@ final class EggArt {
         }
         String kept = EggLook.keptSkin(s.kept);
         if (kept != null) layer(s, pose, to, 3, "_kept_" + kept, light, -1);
+        // The second mark is smaller, on its side. A build without a picture for it shows only the first.
+        String also = EggLook.keptSkin(s.also);
+        if (also != null && drawn("garden_fledge_egg_also_" + also)) layer(s, pose, to, 3, "_also_" + also, light, -1);
         int crack = crack(s);
         if (crack > 0) layer(s, pose, to, 4, "_crack" + crack, light, -1);
+    }
+
+    private static final Map<String, Boolean> DRAWN = new HashMap<>();
+
+    private static boolean drawn(String name) {
+        return DRAWN.computeIfAbsent(name, n -> Minecraft.getInstance().getResourceManager().getResource(BirdArt.skin(n)).isPresent());
+    }
+
+    static void forget() {
+        DRAWN.clear();
     }
 
     private void layer(EggState s, PoseStack pose, SubmitNodeCollector to, int order, String name, int light, int tint) {
