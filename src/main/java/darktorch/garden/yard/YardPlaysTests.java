@@ -425,11 +425,10 @@ final class YardPlaysTests {
         Set<Integer> hers = watch(helper, o);
         after(helper, 5, () -> {
             goes(helper, c, "bloom");
-            then(helper, () -> !all(level, at, Toy.class).isEmpty(), () -> ends(helper, () -> {
+            then(helper, () -> !all(level, at, Toy.class).isEmpty(), () -> then(helper, () -> all(level, at, Toy.class).isEmpty(), () -> ends(helper, () -> {
                 check(helper, hers.contains(Acts.LOOK) && hers.contains(Acts.CLAP), "a friend should have come to look");
-                check(helper, all(level, at, Toy.class).isEmpty(), "and it should be over");
                 o.discard();
-            }, c));
+            }, c)));
         });
     }
 

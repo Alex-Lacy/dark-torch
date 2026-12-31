@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 final class Tunes {
     /** The folder their notes are named from, so that whoever has quiet sounds on can hear a tap instead: see {@code client/JobsClient}. */
     static final String SPACE = "darktorch_garden_yard_toys", NOTE = "garden_yard.note.";
-    private static final int PLAYERS = 4, BLOCKS = 12, TIMES = 2, STRIKES = 10, SOUNDS = 4, BEAT = 9, WAITS = 100;
+    private static final int PLAYERS = 4, BLOCKS = 12, TIMES = 2, STRIKES = 10, SOUNDS = 4, BEAT = 9, WAITS = 100, LOST = 200;
 
     static void register() {
         Jobs.add("tune", 2, Tunes::choose);
@@ -81,6 +81,7 @@ final class Tunes {
 
     private void gathers() {
         LAST.put(leads, this);
+        beat = level.getGameTime();
         for (YardChild o : Plays.friends(leads, level, 12)) {
             if (!o.freed() || Tricks.passing(o)) continue;
             // The rest stop, and listen.
@@ -135,6 +136,13 @@ final class Tunes {
         note++;
     }
 
+    /** When she who began it last kept time. Off at something else, she doesn't, and it's over. */
+    private long beat;
+
+    private boolean stopped() {
+        return leads.isRemoved() || leads.playing() != YardChild.Play.GAME || level.getGameTime() - beat > LOST;
+    }
+
     private @Nullable BlockPos struck;
     private int in;
 
@@ -176,10 +184,11 @@ final class Tunes {
         @Override
         public How tick(YardChild c, ServerLevel l) {
             if (c == leads) {
+                beat = l.getGameTime();
                 sounds();
                 beats();
             }
-            if (over || leads.isRemoved() || leads.playing() != YardChild.Play.GAME) {
+            if (over || stopped()) {
                 over = true;
                 return How.DONE;
             }
@@ -215,7 +224,7 @@ final class Tunes {
 
         @Override
         public How tick(YardChild c, ServerLevel l) {
-            if (over || leads.isRemoved() || leads.playing() != YardChild.Play.GAME) return How.DONE;
+            if (over || stopped()) return How.DONE;
             if (!begun) c.does(Acts.IDLE);
             begun = true;
             c.faces(Vec3.atCenterOf(blocks.get(note % blocks.size())), 8);

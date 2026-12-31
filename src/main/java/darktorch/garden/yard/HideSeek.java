@@ -344,7 +344,7 @@ final class HideSeek {
     static void tick(ServerLevel level) {
         // Somebody called the one who was looking away.
         ALL.removeIf(g -> {
-            if (g.level != level || !g.seeker.isRemoved() && g.seeker.playing() == YardChild.Play.GAME) return false;
+            if (g.level != level || !g.seeker.isRemoved() && g.seeker.playing() == YardChild.Play.GAME && !Jobs.called(g.seeker)) return false;
             g.over = true;
             g.hiders.forEach(h -> h.prints.forEach(Scratch::fades));
             return true;

@@ -106,7 +106,7 @@ public final class Guest extends Entity {
 
     /** A half circle in front of her, the bold ones in the middle. */
     private void gathers(ServerLevel level) {
-        List<YardChild> all = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(position(), 2 * NEAR, 12, 2 * NEAR), c -> c.freed() && c.free() && !with.contains(c) && !Tricks.passing(c)).stream().sorted(Comparator.comparingInt(Joins::turn)).toList();
+        List<YardChild> all = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(position(), 2 * NEAR, 12, 2 * NEAR), c -> c.freed() && comes(c) && !with.contains(c) && !Tricks.passing(c)).stream().sorted(Comparator.comparingInt(Joins::turn)).toList();
         for (YardChild c : all) {
             Vec3 at = null;
             for (int row = 0; row < 3 && at == null; row++) for (int n = 0; n < 7 && at == null; n++) {
@@ -116,11 +116,18 @@ public final class Guest extends Entity {
                 if (Hops.route(level, c.position(), v, Moves.home(c), List.of()) != null) at = v;
             }
             if (at == null) continue;
+            if (HoopGame.of(c) != null) HoopGame.of(c).finish();
             with.add(c);
             c.entityTags().stream().filter(s -> s.startsWith("guest ")).toList().forEach(c::removeTag);
             c.addTag(key(at));
             c.starts(List.of(Steps.goTo(at), new Attends()), null);
         }
+    }
+
+    /** Whoever's doing nothing much, or is only at a job, or rolling a hoop with nobody but another of them. */
+    private static boolean comes(YardChild c) {
+        HoopGame g = HoopGame.of(c);
+        return c.free() || !c.airborne() && (Jobs.on(c) || g != null && !g.played());
     }
 
     private static String key(Vec3 v) {

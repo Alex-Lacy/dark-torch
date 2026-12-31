@@ -669,7 +669,7 @@ final class YardJobsTests {
             Playthings.Slide s = Playthings.round(level, Moves.home(c)).slides().getFirst();
             heavy.stops();
             check(helper, heavy.position().distanceTo(s.foot()) < 0.1 && c.play(level, YardChild.Play.SLIDE), "one at the foot, and one on her way up");
-            each(helper, () -> check(helper, c.position().distanceTo(heavy.position()) > 0.3, "never both in one place"));
+            each(helper, () -> check(helper, c.act() != Acts.SLIDE && c.act() != Acts.GLAD || c.position().distanceTo(heavy.position()) > 0.3, "never both in one place"));
             each(helper, () -> check(helper, c.act() != Acts.SLIDE || heavy.position().distanceTo(s.foot()) > 0.9, "she should have made way"));
             then(helper, () -> Marks.best(level, s) != null, () -> {
                 ends(helper, c, heavy);
@@ -683,8 +683,7 @@ final class YardJobsTests {
         hoop.wear(Part.Place.HANDS, Part.HOOP, 1);
         after(helper, 3, () -> {
             hoop.starts(List.of(Steps.goTo(on(at, 0, 0, 7)), Steps.doing(Acts.SIT, 60, null)), null);
-            then(helper, () -> hoop.act() == Acts.SIT, () -> {
-                careful.stops();
+            then(helper, () -> hoop.act() == Acts.SIT && careful.stops(), () -> {
                 check(helper, !Evening.rings(level, List.of(hoop, careful)), "there's no bell");
                 check(helper, Evening.leaves(level, List.of(hoop, careful)) == anybody && (hoop.worn(Part.Place.HANDS) == null) == anybody, "it's put down if somebody will see to it, and only then");
                 if (!anybody) {

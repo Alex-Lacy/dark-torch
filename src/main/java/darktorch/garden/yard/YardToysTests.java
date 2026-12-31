@@ -45,6 +45,7 @@ final class YardToysTests {
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
         if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        YardChild.bores = 100;
         add(event, "hoop_comes_off_a_wall_and_goes_through_a_gate", 200, YardToysTests::bounces);
         add(event, "hoop_goes_where_you_look_and_down_a_step", 300, YardToysTests::rolls);
         add(event, "gates_are_found_and_only_gates", 60, YardToysTests::gates);
@@ -63,6 +64,8 @@ final class YardToysTests {
         YardFloorTests.register(event);
         YardDayTests.register(event);
         YardJobsTests.register(event);
+        YardTwoTests.register(event);
+        YardLongDayTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
@@ -527,6 +530,10 @@ final class YardToysTests {
             List<Step> game = Statues.choose(all.getFirst(), level);
             check(helper, game != null, "she should want to");
             all.getFirst().starts(game, null);
+            // The rest have nothing better to do till she asks them.
+            each(helper, () -> {
+                if (Statues.of(all.getFirst()) == null) for (YardChild c : all.subList(1, 4)) if (c.playing() != null) c.stops();
+            });
             then(helper, () -> Statues.of(all.getFirst()) != null, () -> {
                 Statues s = Statues.of(all.getFirst());
                 check(helper, s.kids.size() == 3, "with the other three, not " + s.kids.size());

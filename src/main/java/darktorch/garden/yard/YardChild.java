@@ -49,7 +49,9 @@ public final class YardChild extends Quiet {
     public enum Play {SLIDE, PERCH, BUTT, WANDER, HOME, GAME}
 
     /** Ticks: crouched before a hop and squashed after, getting nowhere before she's put back home, for her empty block to show, and how long a movement lasts. */
-    static final int CROUCH = 3, SQUASH = 2, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, LIT = 8, GLANCES = 14, STAYS = 100, BORED = 100;
+    static final int CROUCH = 3, SQUASH = 2, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, LIT = 8, GLANCES = 14, STAYS = 100;
+    /** At least so long, and at most twice it, between one thing and the next. Longer for tests, which are over by then. */
+    static int bores = 50;
     /** Degrees a tick, and how many times she looks for another way before she gives it up. */
     private static final float TURNS = 45;
     private static final int GIVES_UP = 3;
@@ -99,7 +101,7 @@ public final class YardChild extends Quiet {
     /** She's been called home, or is on her way through to something else; and hops since she last looked about her. */
     private boolean homewards;
     private int hopped;
-    private int progress, refused, bored = BORED, braced;
+    private int progress, refused, bored = bores, braced;
 
     // On the client: what she was doing before this, and how far the slope under her tips her.
     private int was, wasSince, now, nowSince;
@@ -657,7 +659,7 @@ public final class YardChild extends Quiet {
         leaving = null;
         obstacle = null;
         refused = 0;
-        bored = BORED + random.nextInt(BORED);
+        bored = bores + random.nextInt(bores);
         if (told != null) told.run();
     }
 
@@ -704,7 +706,7 @@ public final class YardChild extends Quiet {
 
     /** Something of her own choosing. */
     void choose(ServerLevel level) {
-        bored = BORED + random.nextInt(BORED);
+        bored = bores + random.nextInt(bores);
         // Night has come while she was out.
         if (dark(level, position()) && home != null && position().distanceTo(home) > 1.5 && play(level, Play.HOME)) return;
         // The only way out of her block is down a slide: nothing else comes first.
@@ -829,6 +831,11 @@ public final class YardChild extends Quiet {
     }
 
     /** In the middle of a hop, a slide or a fall. */
+    /** Whether that's still to come in what she's doing: if she has been called away to something else, it isn't. */
+    boolean means(Step what) {
+        return steps.contains(what);
+    }
+
     public boolean airborne() {
         return !steps.isEmpty() && steps.peek().moving();
     }
@@ -1027,7 +1034,7 @@ public final class YardChild extends Quiet {
 
     /** Too dark for her there now. */
     boolean dark(ServerLevel level, Vec3 at) {
-        return (nights && !Arrival.day(level) || entityTags().contains(NIGHTS)) && level.dimension().equals(Level.OVERWORLD) && !wears(Part.SCARF) && !Tricks.passing(this)
+        return (nights && !Arrival.day(level) || entityTags().contains(NIGHTS)) && level.dimension().equals(Level.OVERWORLD) && !wears(Part.SCARF) && !Tricks.passing(this) && !Evening.tidying(this)
                 && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(at.x, at.y + 0.1, at.z)) < LIT;
     }
 

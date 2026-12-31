@@ -20,7 +20,7 @@ final class Evening {
     private Evening() {}
 
     /** Ticks: how late into the dusk she'll still ring, the whole of the ringing, the last stroke of it, for the others to get home in, and till a thing that was left is given up on. */
-    private static final int LATE = 1000, RINGS = 50, LAST = 41, HOME = 400, GIVES_UP = 1500, WAVES = 24, AGAIN = 1200;
+    private static final int LATE = 1000, RINGS = 50, LAST = 41, HOME = 400, GIVES_UP = 1500, WAVES = 24, AGAIN = 1200, BEGINS = 30;
     private static final int[] STROKES = {26, 31, 36, 41};
     /** The bell of a note block by another name, so that quiet sounds can make it soft. */
     private static final net.minecraft.sounds.SoundEvent BELL = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(Tunes.SPACE, "garden_yard.ring"));
@@ -114,25 +114,31 @@ final class Evening {
 
     /** Home, all of them. What was in their hands is left where it is if there's somebody who'll see to it. */
     private static void calls(ServerLevel level, List<YardChild> all) {
-        YardChild tidies = careful(all);
-        boolean left = leaves(level, all);
+        // What they were playing at among themselves is over, and what was in their hands is in them again.
+        for (YardChild c : all) if (HoopGame.of(c) != null) HoopGame.of(c).finish();
+        YardChild tidies = careful(all, false);
+        boolean left = leaves(level, all, tidies);
         for (YardChild c : all) if (!left || c != tidies) c.comesHome();
     }
 
-    private static @Nullable YardChild careful(List<YardChild> all) {
-        return all.stream().filter(c -> c.temperament() == Temperament.CAREFUL && !c.wears(Part.HOOP) && !c.wears(Part.BOAT) && (c.free() || Jobs.on(c)) && !played(c)).findFirst().orElse(null);
+    /** @param free only if she isn't in the middle of something */
+    private static @Nullable YardChild careful(List<YardChild> all, boolean free) {
+        return all.stream().filter(c -> c.temperament() == Temperament.CAREFUL && !c.wears(Part.HOOP) && !c.wears(Part.BOAT) && (!free || c.free() || Jobs.on(c)) && !played(c)).findFirst().orElse(null);
     }
 
     /** Whoever's away from her plinth with a hoop or a boat puts it down where she is, and a careful one starts seeing to them. False if there's nobody to, or nothing. */
     static boolean leaves(ServerLevel level, List<YardChild> all) {
-        YardChild careful = careful(all);
+        return leaves(level, all, careful(all, true));
+    }
+
+    private static boolean leaves(ServerLevel level, List<YardChild> all, @Nullable YardChild careful) {
         List<Out> left = new ArrayList<>();
         if (careful != null) for (YardChild c : all) {
             Part p = c.worn(Part.Place.HANDS);
-            if (c == careful || c.airborne() || p != Part.HOOP && p != Part.BOAT || c.position().distanceTo(Moves.home(c)) < LEFT || HoopGame.of(c) != null || played(c) || left.size() >= 3) continue;
+            if (c == careful || p != Part.HOOP && p != Part.BOAT || c.position().distanceTo(Moves.home(c)) < LEFT || HoopGame.of(c) != null || played(c) || left.size() >= 3) continue;
             Vec3 at = c.position().add(Vec3.directionFromRotation(0, c.getYRot()).scale(0.5));
             Out o = new Out(c, p, c.size(Part.Place.HANDS), null, level.getGameTime());
-            o.toy = toy(level, c, p, Hops.stands(level, at) ? at : c.position());
+            o.toy = toy(level, c, p, Hops.stands(level, at) ? at : java.util.Objects.requireNonNullElse(Hops.nearest(level, c.position(), 2, v -> true), c.position()));
             c.shows(Part.Place.HANDS, null, 0);
             left.add(o);
         }
@@ -178,7 +184,12 @@ final class Evening {
             c.did("tidies");
             c.comesHome();
         }));
-        c.starts(steps, null);
+        c.startsSoon(steps);
+    }
+
+    /** Whether she's seeing to things that were left. It's hardly dark yet, and she goes wherever they are. */
+    static boolean tidying(YardChild c) {
+        return HANDS.containsKey(c);
     }
 
     private static void hands(YardChild c) {
@@ -202,7 +213,7 @@ final class Evening {
         long now = level.getGameTime();
         for (Out o : List.copyOf(OUT)) {
             if (o.owner.level() != level) continue;
-            boolean off = o.carrier == null || o.carrier.isRemoved() || o.carrier.playing() != YardChild.Play.GAME;
+            boolean off = o.carrier == null || o.carrier.isRemoved() || o.carrier.playing() != YardChild.Play.GAME && now - o.since > BEGINS;
             if (!off && now - o.since < GIVES_UP && !o.owner.isRemoved() && o.owner.worn(Part.Place.HANDS) == null) continue;
             OUT.remove(o);
             gives(level, o, null);

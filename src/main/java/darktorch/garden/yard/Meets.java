@@ -12,6 +12,9 @@ final class Meets {
 
     private static final double NEAR = 8;
 
+    /** The visit on which each last took a trick home with her: it's one to a visit, however many she meets. */
+    private static final java.util.Map<Life, Life.Spot> TOOK = new java.util.WeakHashMap<>();
+
     /** Asked now and then of whoever's visiting. */
     static void look(ServerLevel level, YardChild c, Life l) {
         if (!c.free()) return;
@@ -19,7 +22,8 @@ final class Meets {
         for (YardChild o : Plays.about(level, c.position(), NEAR, c)) {
             Life other = lives.get(o.life());
             if (other == null || other.owner.equals(l.owner) || !o.free() || l.done.contains(name(other)) || Moves.near(level, c, o.position(), 0.9, 1.9) == null) continue;
-            String gives = trick(level, l, other), gets = trick(level, other, l);
+            String gives = trick(level, l, other), gets = TOOK.get(l) == l.visit ? null : trick(level, other, l);
+            if (gets != null) TOOK.put(l, l.visit);
             c.starts(show(level, c, o, gives, true), null);
             o.starts(show(level, o, c, gets, false), null);
             c.met(o);

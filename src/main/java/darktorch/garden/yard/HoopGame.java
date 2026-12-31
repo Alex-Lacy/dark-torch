@@ -34,6 +34,10 @@ public final class HoopGame {
     private static final int AIMS = 24, ROLLS = 14, LEAVES = 5, REACHES = 8;
     /** Goes they have with nobody else there: two of them, and one alone. */
     private static final int BETWEEN_THEM = 8, ALONE = 3;
+    /** Ticks: she waits for somebody who never asked her to and hasn't touched it, she leaves them out of it after that, and she does other things before another of her own. */
+    private static final int HOPES = 400, LEFT_OUT = 6000, RESTS = 2400;
+    private static final Map<UUID, Long> NOT_PLAYING = new HashMap<>();
+    private static final Map<YardChild, Long> LAST = new java.util.WeakHashMap<>();
     private static final int GIVES_UP = 3;
     /** How likely she is to get your shot off a wall at her first go, and how much likelier at each after it; and how far past missing she is if she doesn't, in degrees. */
     private static final float LEARNS = 0.25f;
@@ -64,6 +68,8 @@ public final class HoopGame {
     private int made, missed;
     private double round;
     private boolean scored, over, fell, theirs;
+    /** Whether whoever it's with asked for it, or has had a go. */
+    private boolean wanted;
     private int since, gone, refusals, again = -1, goes;
     /** Steps given out for anything that's no longer happening do nothing: see {@link #now}. */
     private int turn;
@@ -76,6 +82,8 @@ public final class HoopGame {
         this.gate = gate;
         this.lead = lead;
         this.player = player == null ? null : player.getUUID();
+        wanted = player != null;
+        if (wanted) NOT_PLAYING.remove(this.player);
         active = lead;
         hands.put(lead, new Hands(Part.HOOP, Math.max(1, lead.size(Part.Place.HANDS))));
     }
@@ -133,7 +141,7 @@ public final class HoopGame {
     }
 
     private @Nullable ServerPlayer near(double far) {
-        return level.players().stream().filter(p -> p.isAlive() && !p.isSpectator() && p.position().distanceTo(gate.middle()) < far)
+        return level.players().stream().filter(p -> p.isAlive() && !p.isSpectator() && p.position().distanceTo(gate.middle()) < far && NOT_PLAYING.getOrDefault(p.getUUID(), 0L) <= level.getGameTime())
                 .min(Comparator.comparingDouble(p -> (p.getUUID().equals(lead.owner()) ? 0 : 1000) + p.position().distanceTo(gate.middle()))).orElse(null);
     }
 
@@ -168,6 +176,8 @@ public final class HoopGame {
     /** They were at it without you, or the hoop has got away from you. */
     private boolean joins(ServerPlayer by) {
         if (phase == Phase.ENDS) return false;
+        wanted = true;
+        NOT_PLAYING.remove(by.getUUID());
         if (player == null) {
             player = by.getUUID();
             goes = 0;
@@ -176,6 +186,12 @@ public final class HoopGame {
         if (!by.getUUID().equals(player) || phase != Phase.YOURS) return false;
         back();
         return true;
+    }
+
+    /** Whether she'd rather do something else for now: she has only just been at it. */
+    static boolean rests(YardChild c) {
+        Long last = LAST.get(c);
+        return last != null && c.level().getGameTime() - last < RESTS;
     }
 
     // ---- Each tick ----
@@ -196,6 +212,8 @@ public final class HoopGame {
     static void clear() {
         ALL.clear();
         LEFT.clear();
+        NOT_PLAYING.clear();
+        LAST.clear();
     }
 
     private void tick() {
@@ -235,7 +253,8 @@ public final class HoopGame {
                 if (hoop == null || hoop.flat()) yours();
             }
             case YOURS -> {
-                if (since > WAITS || hoop == null) ends();
+                if (!wanted && since > HOPES && player != null) NOT_PLAYING.put(player, level.getGameTime() + LEFT_OUT);
+                if (since > (wanted ? WAITS : HOPES) || hoop == null) ends();
             }
             default -> {}
         }
@@ -761,6 +780,8 @@ public final class HoopGame {
     /** You've hit it. */
     void struck(ServerPlayer by) {
         if (over || phase == Phase.ENDS || hoop == null) return;
+        wanted = true;
+        NOT_PLAYING.remove(by.getUUID());
         if (player == null) {
             player = by.getUUID();
             active = lead;
@@ -795,6 +816,7 @@ public final class HoopGame {
         over = true;
         turn++;
         ALL.remove(this);
+        LAST.put(lead, level.getGameTime());
         leaves();
         if (hoop != null) hoop.discard();
         hands.forEach((c, had) -> c.shows(Part.Place.HANDS, had.part, had.size));

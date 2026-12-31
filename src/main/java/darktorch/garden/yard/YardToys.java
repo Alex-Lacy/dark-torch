@@ -84,7 +84,7 @@ public final class YardToys {
         FieldDay.ATTACHMENTS.register(modBus);
         TYPES.register(modBus);
         Activities.add((child, level) -> {
-            if (!child.wears(Part.HOOP) || HoopGame.of(child) != null) return null;
+            if (!child.wears(Part.HOOP) || HoopGame.of(child) != null || HoopGame.rests(child)) return null;
             for (Gate g : Gate.round(level, child.home() == null ? child.position() : child.home(), Playthings.REACH - 2))
                 if (HoopGame.at(level, g) == null) return java.util.List.of(Steps.then(() -> HoopGame.start(level, child, g, null)));
             return null;

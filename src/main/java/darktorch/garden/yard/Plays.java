@@ -772,8 +772,9 @@ final class Plays {
 
     private static List<Step> carries(YardChild c, YardChild up) {
         boolean[] on = {false}, down = {false};
+        Step lets = now(() -> down[0] = true);
         List<Step> steps = new ArrayList<>();
-        steps.add(now(() -> up.startsSoon(List.of(Steps.until(Acts.HOLD, () -> on[0] || c.playing() != YardChild.Play.GAME, 200), new Rides(c, down)))));
+        steps.add(now(() -> up.startsSoon(List.of(Steps.until(Acts.HOLD, () -> on[0] || c.playing() != YardChild.Play.GAME, 200), new Rides(c, down, lets)))));
         steps.add(Moves.beside(x -> up.position(), 0.8, 1.8));
         steps.add(Steps.doing(Acts.SIT, 12, null));
         steps.add(now(() -> on[0] = true));
@@ -787,7 +788,7 @@ final class Plays {
             return Step.How.DONE;
         });
         steps.add(Steps.doing(Acts.SIT, 12, null));
-        steps.add(now(() -> down[0] = true));
+        steps.add(lets);
         steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         return steps;
     }
@@ -798,12 +799,15 @@ final class Plays {
         private static final int CLIMBS = 8;
         private final YardChild on;
         private final boolean[] down;
+        /** What lets her down at the end. */
+        private final Step lets;
         private boolean begun;
         private int t;
 
-        Rides(YardChild on, boolean[] down) {
+        Rides(YardChild on, boolean[] down, Step lets) {
             this.on = on;
             this.down = down;
+            this.lets = lets;
         }
 
         @Override
@@ -821,7 +825,7 @@ final class Plays {
             if (!begun) c.does(RIDE);
             begun = true;
             Vec3 at = on.position().add(Vec3.directionFromRotation(0, on.getYRot()).scale(-BACK)).add(0, UP, 0);
-            if (down[0] || on.isRemoved() || on.playing() != YardChild.Play.GAME || Hops.inTheWay(level, Hops.box(at), null) != null) {
+            if (down[0] || on.isRemoved() || !on.means(lets) || Hops.inTheWay(level, Hops.box(at), null) != null) {
                 Vec3 here = c.position();
                 Vec3 to = Hops.nearest(level, new Vec3(here.x, on.getY(), here.z), 2, v -> v.distanceTo(on.position()) > 0.8 && !Moves.taken(level, v, c) && Hops.hop(level, here, v) != null);
                 if (to == null) {

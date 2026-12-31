@@ -151,7 +151,12 @@ final class Jobs extends SavedData {
     /** Whether it's only a job she's at, which she'll leave for anything she's asked to. */
     static boolean on(YardChild c) {
         Long last = ON.get(c);
-        return last != null && c.playing() == YardChild.Play.GAME && c.level().getGameTime() - last <= BETWEEN && !Caps.sits(c) && HoopGame.of(c) == null && !Statues.in(c) && !FieldDay.in(c) && !Guest.with(c);
+        return last != null && c.playing() == YardChild.Play.GAME && c.level().getGameTime() - last <= BETWEEN && !Caps.sits(c) && !called(c);
+    }
+
+    /** In a game that several have a part in. */
+    static boolean called(YardChild c) {
+        return HoopGame.of(c) != null || Statues.in(c) || FieldDay.in(c) || Guest.with(c);
     }
 
     /** Whether she can be asked to something: not if she's in the middle of a game. */

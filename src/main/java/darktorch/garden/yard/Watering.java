@@ -262,7 +262,7 @@ final class Watering {
     static void tick(ServerLevel level, List<YardChild> all) {
         for (YardChild c : all) if (c.full()) {
             // Called away, she lets it go.
-            if (c.playing() != YardChild.Play.GAME && !c.airborne()) c.full(false);
+            if ((c.playing() != YardChild.Play.GAME || Jobs.called(c)) && !c.airborne()) c.full(false);
             else if (c.tickCount % (slops(level, c) ? 2 : skill(level, c) < NONE ? 4 : 9) == 0) {
                 Vec3 v = c.position().add(Vec3.directionFromRotation(0, c.getYRot()).scale(-0.3));
                 level.sendParticles(ParticleTypes.FALLING_WATER, v.x, v.y + 0.3, v.z, 1, 0.08, 0.03, 0.08, 0);

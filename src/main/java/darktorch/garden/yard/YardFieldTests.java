@@ -53,6 +53,8 @@ final class YardFieldTests {
         add(event, "day_summit_makes_friends_who_drop_in", 9000, YardFieldTests::summit);
         add(event, "best_rally_is_round_her_plinth", 200, YardFieldTests::bands);
         add(event, "kind_fetches_the_hoop", 1200, YardFieldTests::fetches);
+        add(event, "guest_has_whoever_is_rolling_a_hoop", 600, YardFieldTests::rolling);
+        add(event, "a_rider_is_let_down_when_her_friends_called", 600, YardFieldTests::rides);
         add(event, "guest_is_copied_and_sends_them_off", 1200, YardFieldTests::guest);
         add(event, "a_part_trick_is_learned_by_watching", 600, YardFieldTests::teaches);
         add(event, "each_joins_in_her_own_way", 600, YardFieldTests::joins);
@@ -552,6 +554,41 @@ final class YardFieldTests {
             g.discard();
             all.forEach(YardChild::discard);
             helper.succeed();
+        });
+    }
+
+    private static void rolling(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        gate(level, at.offset(0, 0, 7));
+        YardChild c = child(level, on(at, 0, 0, 3), Temperament.BOLD);
+        c.leaning(-2);
+        c.wear(Part.Place.HANDS, Part.HOOP, 1);
+        then(helper, () -> !c.airborne() && HoopGame.start(level, c, null, null) != null, () -> after(helper, 30, () -> {
+            Guest g = Guest.put(level, on(at, 0, 0, -2), 180);
+            then(helper, () -> g.does() == Guest.Does.GLAD, () -> {
+                check(helper, g.company().contains(c) && HoopGame.of(c) == null && c.wears(Part.HOOP), "she should have left her hoop game and come, with her hoop");
+                g.discard();
+                c.discard();
+                helper.succeed();
+            });
+        }));
+    }
+
+    private static void rides(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild c = child(level, on(at, 0, 0, 0), Temperament.BOLD), up = child(level, on(at, 2, 0, 0), Temperament.BOLD);
+        after(helper, 3, () -> {
+            YardPlaysTests.goes(helper, c, "piggyback");
+            then(helper, () -> up.act() == Plays.RIDE && up.getY() > at.getY() + 1.4 && !c.airborne(), () -> {
+                // Away to something else, that isn't over soon.
+                c.starts(List.of(Steps.doing(Acts.SIT, 900, null)), null);
+                after(helper, 40, () -> {
+                    check(helper, !up.airborne() && up.getY() == at.getY() + 1, "she should be down, not sitting on nothing at " + up.position());
+                    c.discard();
+                    up.discard();
+                    helper.succeed();
+                });
+            });
         });
     }
 
