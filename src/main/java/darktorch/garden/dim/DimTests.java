@@ -3321,11 +3321,17 @@ final class DimTests {
         helper.succeed();
     }
 
-    /** Lets a round of Tag run out, whoever plays it. */
-    private static void loses(Room r, ServerPlayer p, Runnable then) {
+    /** Plays a round of Tag to its end, catching it so many times and then no more. */
+    private static void loses(Room r, ServerPlayer p, int catches, Runnable then) {
         r.when(() -> !r.nook().held && r.level.getGameTime() >= r.nook().busyUntil, () -> {
             r.check(Tag.start(r.level, r.nook(), p), "Tag should start");
-            r.when(() -> !Tag.playing(r.nook()), then);
+            Tag round = r.nook().round;
+            Runnable over = () -> r.when(() -> !Tag.playing(r.nook()), then);
+            if (catches == 0) over.run();
+            else r.when(() -> round.flaring() != null, () -> {
+                Tag.tapped(p, r.level, r.nook(), round.flaring(), Vec3.atCenterOf(r.nook().pane(round.flaring())));
+                over.run();
+            });
         });
     }
 
@@ -3340,7 +3346,7 @@ final class DimTests {
             ServerPlayer q = helper.makeMockServerPlayerInLevel();
             q.connection.markClientLoaded();
             q.snapTo(r.p.position());
-            loses(r, q, () -> {
+            loses(r, q, 1, () -> {
                 r.check(d.points() == 0 && d.towards[0] == 0 && d.rounds == 0 && vee.towards[0] == 0, "a visitor's round should earn nothing");
                 r.level.getServer().getPlayerList().remove(q);
                 r.nook().askAgain = Long.MAX_VALUE;
@@ -3351,7 +3357,7 @@ final class DimTests {
                         r.after(3, () -> {
                             r.check(!Tag.playing(r.nook()) && d.points() == 0, "nor one that is left");
                             r.stand(3);
-                            loses(r, r.p, () -> {
+                            loses(r, r.p, 0, () -> loses(r, r.p, 1, () -> {
                                 r.check(d.knacks[Dim.SPRING] == 1 && d.points() == 1 && d.rounds == 1 && d.body().knack(Dim.SPRING) == 1, "a round finished should be a point of Spring: " + java.util.Arrays.toString(d.knacks));
                                 r.check(vee.towards[Dim.SPRING] == 1 && vee.knacks[Dim.SPRING] == 6, "and a third of one for a housemate");
                                 r.check(Seek.start(r.level, r.nook(), r.p), "Seek should start");
@@ -3359,7 +3365,7 @@ final class DimTests {
                                     r.check(d.knacks[Dim.SLIP] == 1 && Firsts.done(d, Firsts.SEEK) && !Firsts.done(d, Firsts.TAG), "a game of Seek should be a point of Slip, and its first");
                                     r.done();
                                 });
-                            });
+                            }));
                         });
                     });
                 });

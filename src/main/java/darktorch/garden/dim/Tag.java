@@ -482,8 +482,11 @@ public final class Tag {
             h.tricks |= TRICK_WAVE | (h.wins >= 3 ? TRICK_LEAN_IN : 0);
         }
         Nooks.allowGreeting(h);
-        if (player.equals(nook.owner)) Firsts.round(h, dim);
-        Knacks.finished(level, nook, dim, player, Dim.SPRING, Nooks.awake(level, nook));
+        // Won or lost, but played: one that nobody ever caught it in is only time gone by.
+        if (catches > 0) {
+            if (player.equals(nook.owner)) Firsts.round(h, dim);
+            Knacks.finished(level, nook, dim, player, Dim.SPRING, Nooks.awake(level, nook));
+        }
         roost.setDirty();
         end(level);
         nook.quietUntil = level.getGameTime() + 60;

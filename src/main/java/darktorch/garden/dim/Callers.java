@@ -22,11 +22,11 @@ final class Callers {
     static int[] knacks(int caller, int lives, boolean second) {
         int few = 3 * lives, more = 5 * lives;
         return switch (caller) {
-            case Dim.HOPPER -> new int[] {10 + more, 3 + few, 3 + few, 2 + few};
-            case Dim.BRIGHT_ONE -> new int[] {5 + few, 14 + more, 3 + few, 5 + few};
-            case Dim.SHY_ONE -> new int[] {6 + few, 3 + few, 16 + more, 6 + few};
-            case Dim.SPONGE -> new int[] {6 + few, 5 + few, 5 + few, 18 + more};
-            case Dim.PAIR -> second ? new int[] {10 + few, 18 + more, 18 + more, 10 + few} : new int[] {18 + more, 10 + few, 10 + few, 18 + more};
+            case Dim.HOPPER -> new int[] {12 + more, 4 + few, 4 + few, 2 + few};
+            case Dim.BRIGHT_ONE -> new int[] {6 + few, 16 + more, 4 + few, 6 + few};
+            case Dim.SHY_ONE -> new int[] {7 + few, 7 + few, 18 + more, 7 + few};
+            case Dim.SPONGE -> new int[] {6 + few, 8 + few, 8 + few, 20 + more};
+            case Dim.PAIR -> second ? new int[] {10 + few, 20 + more, 20 + more, 10 + few} : new int[] {20 + more, 10 + few, 10 + few, 20 + more};
             default -> new int[] {20 + few, 20 + few, 20 + few, 20 + few};
         };
     }
@@ -43,6 +43,19 @@ final class Callers {
             case Dim.SPONGE -> Piece.HURDLE;
             default -> null;
         };
+    }
+
+    /** How much it loses on its weak piece: the Shy One less, since every course has open cells. */
+    static int weakness(int caller) { return caller == Dim.SHY_ONE ? 5 : 8; }
+
+    /** What it gains on every cell, having done this before: nothing for the Hopper, and more for each two lives of the line it comes back to. */
+    static int steady(int caller, int lives) {
+        return switch (caller) {
+            case Dim.HOPPER -> 0;
+            case Dim.BRIGHT_ONE -> 1;
+            case Dim.SPONGE, Dim.PAIR -> 3;
+            default -> 2;
+        } + Math.min(2, lives / 2);
     }
 
     /** What it demands of the course; nothing in a first life. */
