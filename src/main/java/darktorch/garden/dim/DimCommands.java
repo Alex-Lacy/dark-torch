@@ -116,6 +116,7 @@ final class DimCommands {
             if (cell != null) Nooks.moveIn(r, n, cell);
         }
         Nooks.seat(level, roost, h);
+        if (r.nook != null && r.nook == n && r.body() == null && Nooks.watched(level, n)) Nooks.opensEyes(level, Nooks.show(level, r), Arrivals.EYES_TICKS);
         return k.name() + (r.nook == null ? " is in the record; no nook of yours has room." : " lives with you now.");
     }
 }

@@ -82,6 +82,7 @@ final class DimTests {
         add(event, "a_pair_draws_the_twin", 500, DimTests::pair);
         add(event, "no_lure_is_met_with_silence", 500, DimTests::answers);
         add(event, "dusk_glass_is_made_and_drops_itself", 40, DimTests::made);
+        add(event, "the_staging_commands_work", 500, DimTests::commands);
         add(event, "a_broken_nook_loses_nobody", 700, DimTests::broken);
     }
 
@@ -732,4 +733,34 @@ final class DimTests {
         if (drops.size() != 1 || !drops.getFirst().is(DimGarden.DUSK_GLASS_ITEM.get())) throw helper.assertionException(Component.literal("Dusk Glass dropped " + drops));
         helper.succeed();
     }
+
+    /** Section 15: the commands films are staged with. */
+    private static void commands(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        Consumer<String> say = c -> r.level.getServer().getCommands().performPrefixedCommand(
+                r.p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), "darktorch garden_dim " + c);
+        r.after(SETTLED, () -> {
+            say.accept("lean -5");
+            r.check(r.home().yours().stage() == -2 && r.home().yours().body().stage() == -2, "lean should set your Dim's stage");
+            say.accept("give crown");
+            say.accept("give grin 1");
+            r.check(r.dim(Kind.CROWN) != null && r.dim(Kind.CROWN).body() != null && r.dim(Kind.CROWN).build() == Build.LONG, "give should seat one, with your Dim's build");
+            r.check(r.dim(Kind.GRIN).build() == Build.ROUND && !r.dim(Kind.GRIN).at().equals(r.dim(Kind.CROWN).at()), "give with a stage should set the build");
+            say.accept("belly grin 2848d8");
+            r.check(r.dim(Kind.GRIN).belly() == 0x2848D8 && r.dim(Kind.GRIN).body().belly() == 0x2848D8, "belly should colour one");
+            Dim body = r.dim(Kind.CROWN).body();
+            say.accept("tag start");
+            r.check(Tag.playing(r.nook()), "tag start should start a round");
+            say.accept("clear");
+            r.check(r.home().size() == 0 && body.isRemoved(), "clear should empty the household");
+            r.after(LONG_ENOUGH, () -> {
+                r.check(!r.nook().held && r.dim(Kind.STUB) != null && r.home().size() == 1, "after clear, a lamp still standing should draw its Dim again");
+                r.done();
+            });
+        });
+    }
+
+    /** The slow recheck, and an arrival after it. */
+    private static final int LONG_ENOUGH = Nooks.LOOK_EVERY + SETTLED;
 }
