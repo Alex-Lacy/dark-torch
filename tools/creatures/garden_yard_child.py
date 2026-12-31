@@ -5,7 +5,8 @@ What the code does with her:
 - In her block, after any movement: put both legs back to their rest (resetPose) and apply BOXED on top, which puts her toes in the notches
   and lifts her arms a little, off the walls. Then keep
   the block out of the ground, whichever way she tips: body.y = min(body.y, 24 - 6 * (|sin body.xRot| + |sin body.zRot|)).
-- With the boat, put both arms back and apply CARRY; with the bell or the feather, put the right arm back and apply RAISE. Not in TICKLE.
+- With the boat, put both arms back and apply CARRY; with anything in RAISED, put the right arm back and apply RAISE, or RAISE_WIDE with a hat in WIDE. Not in TICKLE, nor RING.
+- With anything in LOW, put both arms back and apply LUG, and leave the arms where they are for every build. Not in POUR or PEER, which hold it themselves.
 - Build: scale only chest_bulk, hips_bulk and the legs, which nothing hangs from, and move the arms, legs, neck and head by what BUILDS says.
 - What rides on top of a hat (snail, boat) goes up by what HATS says."""
 import math
@@ -33,14 +34,21 @@ BRASS = hexes('574024 74572e 92723e aa8b50 c1a468 d1b881')
 SHELL = hexes('4c3428 704a35 926345 aa7c55 c29a6c')
 SNAIL = hexes('615d45 817c5c a19b74 bfb58d')
 
+POOL = hexes('3f5f74 4f7288 62869b 7b9cae a3bcc7')
+
 MARKS = ('horns', 'bucket', 'leaf_hat', 'pot', 'scarf', 'mask', 'hoop_held', 'boat', 'bell', 'feather', 'snail', 'band', 'eyes', 'mouth', 'hair',
          'ash_cap', 'broken_toy', 'star_wreath', 'glimmer_beetle', 'skipping_stone', 'raven', 'grey_apple', 'small_serpent', 'rain_hat', 'frog', 'tongs', 'gilt_circlet', 'hand_mirror', 'skipping_vine', 'bee',
-         'paper_hat', 'paper_bird', 'shell_hat', 'moon_ball', 'miners_candle', 'clod')
+         'paper_hat', 'paper_bird', 'shell_hat', 'moon_ball', 'miners_candle', 'clod',
+         'bucket_full', 'hoop_home', 'boat_home')
+# Carried low before her in both mittens, with LUG. The build moves neither arm then.
+LOW = ('bucket_full', 'hoop_home', 'boat_home')
 RIDERS = ('snail', 'glimmer_beetle', 'raven', 'small_serpent', 'frog', 'bee')
 RAISED = ('bell', 'feather', 'broken_toy', 'skipping_stone', 'grey_apple', 'tongs', 'hand_mirror', 'paper_bird', 'clod')
 # How far each hat lifts what's on top of her head.
-HATS = {'bucket': 5, 'pot': 5, 'leaf_hat': 1.2, 'horns': 0, 'mask': 0, 'ash_cap': 5, 'star_wreath': 0, 'rain_hat': 6, 'gilt_circlet': 4, 'paper_hat': 5, 'shell_hat': 7, 'miners_candle': 1.5}
+HATS = {'bucket': 5, 'pot': 5, 'leaf_hat': 1.2, 'horns': 2.6, 'mask': 0, 'ash_cap': 5, 'star_wreath': 0, 'rain_hat': 6, 'gilt_circlet': 6, 'paper_hat': 5, 'shell_hat': 7, 'miners_candle': 1.5}
 # What stands up out of these two is hidden under anything riding on them: pot_flower and bucket_handle.
+# With any of these on, what RAISE holds is held further out, with RAISE_WIDE instead, or the two would meet.
+WIDE = ('bucket', 'leaf_hat', 'pot', 'ash_cap', 'star_wreath', 'rain_hat', 'gilt_circlet', 'paper_hat', 'shell_hat', 'miners_candle', 'horns')
 # And how far each thing she holds over her head lifts a rider: onto the masthead, or the top of the ball.
 HELD = {'boat': 10, 'moon_ball': 12}
 
@@ -225,6 +233,16 @@ def make():
            (-5, -7, -1.5, 6, 5, 3, whorl), (-4, -8, -1, 4, 7, 2, whorl, {'grow': -0.04}), rot=(0, 45, 0))
     for side in ('front', 'back'):
         g.paint('snail', 7, side, 0, 0, ['.dddd.', 'd....d', 'd.dd.d', 'd..d.d', '.ddd..'], {'d': SHELL[0]})
+    # ---- For the jobs she gives herself. First draft by Opus, needs Astra review. ----
+    # Turns about its rim, where her mittens are. bucket_water is the top of the water: hide it, and it's empty.
+    g.part('bucket_full', 'chest', (0, -1.4, -5.8), (-4, -0.6, -4, 8, 1, 8, band), (-4, 0.2, -4, 8, 2, 8, steel, {'grow': -0.14}), (-3.5, 1.8, -3.5, 7, 3, 7, steel, {'grow': -0.02}), (-4, 1.4, -4, 8, 1, 8, rusty, {'grow': -0.04}))
+    g.paint('bucket_full', 0, 'top', 1, 1, ['d' * 6] * 6, {'d': IRON[0]})
+    g.part('bucket_bail', 'bucket_full', (0, -0.2, -4), (-4.1, 0, -0.6, 1, 3, 1, wire), (3.1, 0, -0.6, 1, 3, 1, wire), (-4, 2.6, -0.6, 8, 1, 1, wire, {'grow': 0.03}), (-1.5, 2.2, -1.1, 3, 2, 2, rusty), rot=(-8, 0, 0))
+    g.part('bucket_water', 'bucket_full', (0, -0.6, 0), (-3, -0.7, -3, 6, 1, 6, lambda p: pick(POOL, (2.2 if p.face == 'top' else 1.2) + (1.5 if p.face == 'top' and (p.x + 2 * p.y) % 7 == 0 else 0) + p.r.uniform(-0.2, 0.2))))
+    ring(g, 'hoop_home', 'chest', (0, 0, -5), 6, 12, 2, 1, lambda i: splice if i in (1, 2) else bark, rot=(-8, 0, 0))
+    g.part('boat_home', 'chest', (-1.6, 1.6, -5), (-5, -2, -2, 10, 2, 4, hull), (-7, -3.2, -1.5, 3, 2, 3, hull), (4, -3.2, -1.5, 3, 2, 3, hull), (-4.5, -2.4, -1.5, 9, 1, 3, flat(BARK[0], 4), {'grow': -0.05}), (-0.5, -11, -0.5, 1, 9, 1, flat(PALE_WOOD[0], 6)),
+           (0.5, -5, -0.4, 5, 2, 1, canvas), (0.5, -7, -0.4, 4, 2, 1, canvas, {'grow': -0.02}), (0.5, -9, -0.4, 3, 2, 1, canvas), (0.6, -10.6, -0.4, 1, 2, 1, canvas, {'grow': -0.05}), (-3.5, -5, -0.4, 3, 2, 1, canvas), (-2.5, -8, -0.4, 2, 3, 1, canvas, {'grow': -0.03}), rot=(16, 0, 36))
+
     floor_marks(g)
     moves(g)
     return g
@@ -270,9 +288,9 @@ def floor_marks(g):
     felt = lambda p: pick(ASH, 2.7 + 0.7 * p.light + 0.8 * p.noise(p.X, p.Y, p.Z, 3) + (-1.5 if p.r.random() < 0.06 else 0) + p.r.uniform(-0.3, 0.3))
     cuff = lambda p: pick(ASH, 4.5 + 0.5 * p.light - (0.9 if p.round % 3 == 0 else 0))
     g.part('ash_cap', 'head', (0, -6.3, 0), (-5.5, -1.8, -5.5, 11, 3, 11, cuff), (-4.5, -4.6, -4.5, 9, 3, 9, felt), rot=(-3, 0, 3))
-    g.part('ash_cap_fold', 'ash_cap', (0.3, -4.2, 0), (-3.5, -3.8, -3.5, 7, 4, 7, felt, {'grow': -0.05}), rot=(0, 0, 24))
-    g.part('ash_cap_bend', 'ash_cap_fold', (0.6, -3.2, 0), (-2.5, -4, -2.5, 5, 5, 5, felt), rot=(0, 0, 46))
-    g.part('ash_cap_tip', 'ash_cap_bend', (0.2, -3.6, 0), (-1.5, -3.6, -1.5, 3, 4, 3, felt), (-2, -6, -2, 4, 3, 4, cuff), rot=(0, 0, 44))
+    g.part('ash_cap_fold', 'ash_cap', (0.3, -4.2, 0), (-3.5, -3.8, -3.5, 7, 4, 7, felt, {'grow': -0.05}), rot=(10, 0, 24))
+    g.part('ash_cap_bend', 'ash_cap_fold', (0.6, -3.2, 0), (-2.5, -4, -2.5, 5, 5, 5, felt), rot=(20, 0, 46))
+    g.part('ash_cap_tip', 'ash_cap_bend', (0.2, -3.6, 0), (-1.5, -3.6, -1.5, 3, 4, 3, felt), (-2, -6, -2, 4, 3, 4, cuff), rot=(24, 0, 42))
 
     pine, old = wood(PALE_WOOD, 'x', base=1.4), wood(BARK, 'x', base=2.6)
     rug = lambda p: pick(RED, 1.4 + 0.5 * p.light + (0.7 if p.x % 3 == 0 else 0) + p.r.uniform(-0.2, 0.2))
@@ -289,14 +307,14 @@ def floor_marks(g):
         g.part(f'star_{i}', 'star_wreath', (0, 0, 0), (-0.5, -14, -0.9, 1, 6, 1, lit(flat(STAR[2], 5)), {'grow': 0.06}), (-2.5, -11.5, -0.9, 5, 1, 1, lit(flat(STAR[1], 5)), {'grow': 0.03}), (-1, -12, -1, 2, 2, 1, lit(flat(STAR[3], 5)), {'grow': 0.1}), rot=(0, 0, 22.5 + 45 * i))
 
     def wing(p):
-        if p.face == 'front' and p.x in (3, 4): return BEETLE[0]
+        if p.face == 'front' and abs(p.X) < 1: return BEETLE[0]
         return pick(BEETLE, 2.6 + 0.9 * p.light + (1.5 if (p.X + p.Y) % 7 < 1.4 else 0) + p.r.uniform(-0.2, 0.2))
     dark = grain(BEETLE, 0.7, 0.4)
-    g.part('glimmer_beetle', 'head', (0, -8.1, 0.6), (-4, -8.6, -1.5, 8, 7, 3, wing), (-3, -9.4, -1.2, 6, 9, 3, wing, {'grow': -0.04}), (-3, -7.5, 1, 6, 6, 1, dark, {'grow': -0.02}), (-2.5, -11.5, -1.2, 5, 3, 3, dark), rot=(-14, 0, 0))
+    g.part('glimmer_beetle', 'head', (0, -8.1, 0.6), (-4, -8.6, -2, 8, 7, 4, wing), (-3, -9.4, -1.2, 6, 9, 3, wing, {'grow': -0.04}), (-3, -7.6, -3, 6, 5, 2, wing, {'grow': -0.02}), (-3, -7.5, 1, 6, 6, 1, dark, {'grow': -0.02}), (-2.5, -11.5, -2.6, 5, 3, 4, dark), rot=(-24, 10, 0))
     for y in (-7.9, -5.2, -2.4):
-        g.both(f'beetle_leg{int(-y)}', 'glimmer_beetle', (3.5, y, 0.8), (0, -0.5, -0.5, 4, 1, 1, dark), (3, 0, -0.5, 1, 3 if y > -7 else 1, 1, dark, {'grow': -0.04}), rot=(0, 0, {-7.9: -34, -5.2: -4, -2.4: 14}[y]))
-    g.both('beetle_feeler', 'glimmer_beetle', (1.4, -11.2, 0), (-0.5, -4, -0.5, 1, 4, 1, dark, {'grow': -0.05}), (-0.5, -4.5, -0.5, 3, 1, 1, dark, {'grow': -0.02}), rot=(0, 0, 28))
-    for x in (1, 5): g.paint('glimmer_beetle', 0, 'front', x, 2, ['aa', 'ba'], {'a': GLASS[4], 'b': BEETLE[5]}, shines='ab')
+        g.both(f'beetle_leg{int(-y)}', 'glimmer_beetle', (3.5, y, 0.8), (0, -0.5, -0.5, 4, 1, 1, dark), (3, 0, -0.5, 1, 3 if y > -7 else 1, 1, dark, {'grow': -0.04}), rot=(0, 24, {-7.9: -34, -5.2: -4, -2.4: 14}[y]))
+    g.both('beetle_feeler', 'glimmer_beetle', (1.4, -11.2, 0), (-0.5, -4, -0.5, 1, 4, 1, dark, {'grow': -0.05}), (-0.5, -4.5, -0.5, 3, 1, 1, dark, {'grow': -0.02}), rot=(26, 0, 28))
+    for x in (0, 4): g.paint('glimmer_beetle', 2, 'front', x, 1, ['aa', 'ba'], {'a': GLASS[4], 'b': BEETLE[5]}, shines='ab')
 
     # Binah
     flint = lambda base: (lambda p: pick(SLATE, base + 1.0 * p.light + 0.9 * p.noise(p.X, p.Y * 3, p.Z, 5) + p.r.uniform(-0.3, 0.3)))
@@ -314,8 +332,9 @@ def floor_marks(g):
     # Da'at
     skin = lambda p: pick(APPLE, 2.4 + 1.0 * p.light + 0.8 * p.noise(p.X, p.Y, p.Z, 4) + p.r.uniform(-0.25, 0.25))
     flesh = lambda p: pick(CREAM, 2.4 + 0.5 * p.light)
-    g.part('grey_apple', 'arm_right', hand, (-3, -10.5, -4, 6, 9, 8, skin), (2, -9.5, -3, 2, 7, 6, skin), (-6, -4.7, -3, 4, 3, 6, skin), (-5.5, -10, -3, 3, 2, 6, skin), (-4, -8.6, -2.5, 2, 5, 5, flesh, {'grow': -0.06}), (-2, -2, -2.5, 4, 1, 5, skin, {'grow': 0.1}),
-           (-0.6, -13.4, -0.5, 1, 4, 1, flat(BARK[1], 5)), (0.2, -13, -1, 4, 1, 2, grain(LEAF, 2.4), {'grow': 0.05}), (3.6, -12.4, -0.5, 2, 1, 1, grain(LEAF, 2.0)), **up)
+    g.part('grey_apple', 'arm_right', hand, (-1, -2.6, -1, 2, 2, 2, skin), **up)
+    g.part('apple_body', 'grey_apple', (-2.4, -1.6, 0), (-3, -9.5, -4, 6, 9, 8, skin), (2, -8.5, -3, 2, 7, 6, skin), (-6, -3.7, -3, 4, 3, 6, skin), (-5.5, -9, -3, 3, 2, 6, skin), (-4, -7.6, -2.5, 2, 5, 5, flesh, {'grow': -0.06}),
+           (-0.6, -13.4, -0.5, 1, 5, 1, flat(BARK[1], 5)), (0.2, -13, -1, 4, 1, 2, grain(LEAF, 2.4), {'grow': 0.05}), (3.6, -12.4, -0.5, 2, 1, 1, grain(LEAF, 2.0)), rot=(0, 42, 0))
 
     def scale(p):
         if p.face == 'bottom': return SERPENT[5]
@@ -341,11 +360,13 @@ def floor_marks(g):
         if p.face == 'bottom': return CREAM[0]
         return pick(FROG, 2.6 + 0.8 * p.light + (-1.4 if p.noise(p.X, p.Y, p.Z, 2) > 0.45 else 0) + p.r.uniform(-0.2, 0.2))
     limb = grain(FROG, 2.2, 0.5)
-    g.part('frog', 'head', (0, -8.1, 0.2), (-5, -5, -3.5, 10, 4, 7, hide), (-4, -1.4, -3, 8, 1, 6, flat(CREAM[1], 5)), *pair(2.1, -7.4, -3, 3, 3, 3, limb), rot=(-6, 0, 0))
-    g.both('frog_knee', 'frog', (5, -0.6, 1.4), (-0.5, -4.6, -2, 3, 5, 4, limb), (-1, -0.6, -4.5, 4, 1, 5, limb, {'grow': -0.02}), rot=(0, -14, 16))
-    g.both('frog_hand', 'frog', (3.6, -1.6, -3.4), (-0.5, 0, -1, 1, 2, 1, limb), (-1.5, 1, -2, 3, 1, 2, limb, {'grow': -0.05}))
-    for x in (2, 1):
-        g.paint('frog', 2 if x == 2 else 3, 'front', 0, 0, ['yyy', 'yky', '...'], {'y': OCHRE[2], 'k': DUSK[0]})
+    g.part('frog', 'head', (0, -8.1, 0), (-5, -6, -5, 10, 5, 6, hide), (-4, -4.4, 0, 8, 4, 5, limb), (-3, -2.6, 4, 6, 2, 3, limb), *pair(2.1, -8.4, -4, 3, 3, 3, limb), (-3.5, -1.8, -4.7, 7, 2, 5, flat(CREAM[1], 5)), rot=(0, 7, 0))
+    g.both('frog_knee', 'frog', (4.6, -0.6, 3.4), (-0.5, -5.6, -2.5, 2, 6, 5, limb), (-1, -0.6, -4.5, 3, 1, 6, limb, {'grow': -0.02}), rot=(-10, -14, 10))
+    g.both('frog_hand', 'frog', (3.4, -2, -4.4), (-0.5, 0, -0.5, 1, 2, 1, limb), (-1.5, 1, -2, 3, 1, 2, limb, {'grow': -0.05}))
+    for box in (3, 4):
+        g.paint('frog', box, 'front', 0, 0, ['yyy', 'yky', '...'], {'y': OCHRE[2], 'k': DUSK[0]})
+    g.paint('frog', 3, 'left', 0, 0, ['yy', 'ky'], {'y': OCHRE[2], 'k': DUSK[0]})
+    g.paint('frog', 4, 'right', 1, 0, ['yy', 'yk'], {'y': OCHRE[2], 'k': DUSK[0]})
 
     # Gevurah
     iron, hot = grain(IRON, 2.6, 0.6), lit(lambda p: pick(EMBER, 1.6 + p.light + p.r.uniform(-0.6, 0.6)))
@@ -362,13 +383,14 @@ def floor_marks(g):
     point = lambda p: pick(GILT, 3.4 + 0.7 * p.light - 0.3 * p.y)
     g.part('gilt_circlet', 'head', (0, -6.6, 0), (-5.5, -2, -5, 11, 3, 10, gilt, {'grow': 0.02}), rot=(-3, 0, 0))
     for i, (x, z, a) in enumerate(((0, -5, 0), (0, 5, 180), (5.5, 0, -90), (-5.5, 0, 90))):
-        g.part(f'circlet_point{i}', 'gilt_circlet', (x, -1.6, z), (-2, -3, -0.5, 4, 3, 1, point), (-1, -6, -0.5, 2, 3, 1, point), (-0.5, -8, -0.5, 1, 2, 1, point), (-1, -2.6, -0.8, 2, 2, 1, flat(RED[2], 6)), rot=(0, a, 0))
+        g.part(f'circlet_point{i}', 'gilt_circlet', (x, -1.6, z), (-2, -3, -0.5, 4, 3, 1, point), (-1, -5, -0.5, 2, 2, 1, point), (-0.5, -7, -0.5, 1, 2, 1, point), (-1, -2.6, -0.8, 2, 2, 1, flat(RED[2], 6)), rot=(0, a, 0))
     for i, (x, z) in enumerate(((-5, -4.5), (5, -4.5), (-5, 4.5), (5, 4.5))):
         g.part(f'circlet_low{i}', 'gilt_circlet', (x, -1.8, z), (-1, -3, -1, 2, 3, 2, point, {'grow': 0.03}), (-0.5, -4, -0.5, 1, 1, 1, point))
 
     rim = lambda p: pick(GILT, 2.8 + 0.8 * p.light + p.r.uniform(-0.4, 0.4))
     def glass(p): return pick(GLASS, 2.0 + (1.6 if (p.x + p.y) % 7 in (0, 1) else 0.6 if (p.x + p.y) % 7 == 3 else 0))
-    g.part('hand_mirror', 'arm_right', hand, (-2.5, -4.5, -1, 2, 7, 2, rim), (-3, 1.5, -1.5, 3, 2, 3, rim), (-5.5, -17, -0.5, 8, 13, 1, rim), (-7, -15.5, -0.5, 11, 10, 1, rim, {'grow': 0.05}), (-6, -14.5, -0.8, 9, 8, 1, glass), (-4.5, -16, -0.8, 6, 11, 1, glass, {'grow': -0.02}), (-2, -18, -0.5, 1, 1, 1, rim), **up)
+    g.part('hand_mirror', 'arm_right', hand, (-1.5, -3, -1, 2, 5, 2, rim), (-2, 1.5, -1.5, 3, 2, 3, rim), **up)
+    g.part('mirror_glass', 'hand_mirror', (-0.6, -2.6, 0), (-1, -2.4, -0.7, 2, 3, 1, rim), (-4, -15, -0.5, 8, 13, 1, rim), (-5.5, -13.5, -0.5, 11, 10, 1, rim, {'grow': 0.05}), (-4.5, -12.5, -0.8, 9, 8, 1, glass), (-3, -14, -0.8, 6, 11, 1, glass, {'grow': -0.02}), (-0.5, -16, -0.5, 1, 1, 1, rim), rot=(-8, 40, 0))
 
     # Netzach
     leaf = grain(VINE, 3.4, 0.8)
@@ -524,6 +546,8 @@ def moves(g):
     g.move('CARRY', 1, [(0, lift), (1, lift)], loop=True)
     lift = {'arm_right': {'r': (-8, 0, 114), 'p': (-2.2, 2, 0)}}
     g.move('RAISE', 1, [(0, lift), (1, lift)], loop=True)
+    lift = {'arm_right': {'r': (-8, 0, 96), 'p': (-4.2, 1.6, 0)}}
+    g.move('RAISE_WIDE', 1, [(0, lift), (1, lift)], loop=True)
     lift = {'arm_left': {'r': (0, 0, -62), 'p': ZERO}, 'arm_right': {'r': (0, 0, 62), 'p': ZERO}}
     g.move('SPREAD', 1, [(0, lift), (1, lift)], loop=True)
     back = {'hips': (16, 0, 0), 'chest': (12, 0, 0), 'leg_left': {'r': (-66, -34, 0), 'p': (0.6, 0.6, 0)}, 'leg_right': {'r': (-66, 34, 0), 'p': (-0.6, 0.6, 0)}, 'arm_left': (-112, 10, 0), 'arm_right': (-112, -10, 0)}
@@ -584,7 +608,39 @@ def moves(g):
     g.move('KNEAD', 1.6, [(0, dab(1, 0, (2, 0, 4))), (0.2, dab(0, 1, (4, 0, -4))), (0.4, dab(1, 0, (2, 0, 4))), (0.6, dab(0, 1, (4, 0, -4))), (0.8, dab(0.9, 0.9, (-4, 0, 0))), (0.95, dab(0, 0, (6, 0, 0))), (1.15, dab(0.2, 0.2, (4, 12, 8))), (1.35, dab(0.2, 0.2, (4, -12, -8))), (1.6, dab(1, 0, (2, 0, 4)))], loop=True)
     warm = lambda k: {**DOWN, 'chest': (8, 0, 0), 'arm_left': (-78 + 5 * k, 8 * k, -4), 'arm_right': (-78 - 5 * k, -8 * k, 4)}
     g.move('WARM', 4, [(0, {**warm(0), 'head': (0, 0, 0)}), (0.8, {**warm(0), 'head': (4, 0, 5)}), (1.2, warm(1)), (1.4, warm(-1)), (1.6, warm(1)), (1.8, {**warm(0), 'head': (4, 0, 5)}), (2.6, {**warm(0), 'head': (-6, 24, 0), 'chest': (6, 4, 0)}), (3.2, {**warm(0), 'head': (-6, 24, 0), 'chest': (6, 4, 0)}), (4, {**warm(0), 'head': (0, 0, 0)})], loop=True)
-    g.settle(leave=('block', 'seat', *MARKS), but=('BOXED', 'WAKE', 'ASLEEP'))
+
+    # ---- The jobs she gives herself ----
+    # First draft by Opus, needs Astra review.
+    low = lambda x=0, up=0: {'arm_left': {'r': (-62 + x, 0, -8), 'p': (1.5, up, -0.6)}, 'arm_right': {'r': (-62 + x, 0, 8), 'p': (-1.5, up, -0.6)}}
+    slop = lambda a, b: {'bucket_full': (a, 0, b), 'bucket_water': {'r': (-1.7 * a, 0, -1.7 * b), 'p': (0, 0.05 * abs(a + b), 0)}, 'hoop_home': (0.4 * a, 0, 0.6 * b), 'boat_home': (0.4 * a, 0, 0.4 * b)}
+    # Held, laid over any other movement: whatever she has before her in both mittens. The water slops one way and then the other.
+    g.move('LUG', 1, [(0, {**low(), **slop(4, 0)}), (0.25, {**low(3), **slop(-5, 6)}), (0.5, {**low(), **slop(4, 1)}), (0.75, {**low(3), **slop(-5, -7)}), (1, {**low(), **slop(4, 0)})], loop=True)
+    # It runs from 0.45 to 0.85, then a shake for the last of it.
+    g.move('POUR', 1.4, [(0, {**low(), 'bucket_full': ZERO, 'bucket_water': {'r': ZERO, 's': (1, 1, 1)}, 'chest': ZERO, 'head': ZERO}), (0.2, {**low(6, -0.4), 'bucket_full': (-10, 0, 0), 'chest': (-6, 0, 0), 'head': (4, 0, 0)}), (0.45, {**low(-22, 1.2), 'bucket_full': (74, 0, 0), 'bucket_water': {'r': (-34, 0, 0), 's': (1, 1, 1)}, 'chest': (12, 0, 0), 'head': (8, 0, 0)}), (0.85, {**low(-28, 1.6), 'bucket_full': (112, 0, 0), 'bucket_water': {'r': (-10, 0, 0), 's': (0, 0, 0)}, 'chest': (16, 0, 0), 'head': (10, 0, 5)}),
+                         (0.95, {'bucket_full': (128, 0, 0)}), (1.03, {'bucket_full': (108, 0, 0)}), (1.11, {**low(-28, 1.6), 'bucket_full': (126, 0, 0), 'chest': (16, 0, 0), 'head': (10, 0, 5)}), (1.4, {**low(), 'bucket_full': ZERO, 'bucket_water': {'r': ZERO, 's': (0, 0, 0)}, 'chest': ZERO, 'head': ZERO})], ends=True)
+    # Nothing in it. Up to her face, round, over, and a look at whoever's there.
+    dry = {'bucket_water': {'s': (0, 0, 0)}}
+    g.move('PEER', 2.4, [(0, {**low(), **dry, 'bucket_full': ZERO, 'head': ZERO, 'chest': ZERO}), (0.3, {**low(-14, 1), 'bucket_full': (-34, 0, 0), 'head': (24, 0, 0), 'chest': (10, 0, 0)}), (0.7, {**low(-14, 1), 'bucket_full': (-38, 0, 10), 'head': (28, 0, 12), 'chest': (10, 0, 0)}), (1.0, {**low(-18, 1.2), 'bucket_full': (60, 0, 0), 'head': (10, 0, 0), 'chest': (2, 0, 0)}), (1.15, {**low(-24, 1.4), 'bucket_full': (150, 0, 0)}), (1.27, {**low(-16, 1.2), 'bucket_full': (138, 0, 0)}), (1.39, {**low(-25, 1.4), 'bucket_full': (152, 0, 0)}), (1.5, {**low(-18, 1.2), 'bucket_full': (142, 0, 0), 'head': (16, 0, 0)}),
+                         (1.8, {**low(), 'bucket_full': (0, 0, 0), 'head': (-10, 0, 14), 'chest': (-4, 0, 0)}), (2.1, {**low(), 'bucket_full': (0, 0, 0), 'head': (-12, 0, 16), 'chest': (-4, 0, 0)}), (2.4, {**low(), **dry, 'bucket_full': ZERO, 'head': ZERO, 'chest': ZERO})], ends=True)
+    # Bonk, at 0.2, on the side of it she's facing.
+    g.move('STRIKE', 0.6, [(0.1, {**bow(-4, -8, -4), 'arm_right': (-150, 0, 16), 'arm_left': (14, 0, -20), **body(s=1.05)}), (0.2, {**bow(6, 14, 4), 'arm_right': (-72, 0, -4), 'arm_left': (30, 0, -26), **body(s=0.92)}), (0.3, {**bow(2, 2, -10), 'arm_right': (-104, 0, 8), **body(s=1.03)}), (0.42, {**bow(0, 0, 6), 'arm_right': (-40, 0, 10), 'arm_left': (6, 0, -12), **body()}), (0.6, {**bow(0), **arms(0, 0), **body()})])
+    # Both feet down at 0.3, and then what did that do? She's still looking at the end of it.
+    def stamp(k):
+        see = {'head': (-6, 58 * k, 5 * k), 'chest': (0, 12 * k, 0)}
+        return [(0.1, {**body(s=0.76), **arms(34, 20), 'head': (12, 0, 0)}), (0.21, {**body(p=(0, 4.4, 0), s=1.16), **arms(-16, 96), 'head': (6, 0, 0), 'leg_left': (-34, 0, 0), 'leg_right': (-34, 0, 0)}), (0.3, {**body(s=0.64), **arms(-8, 46), 'head': (22, 0, 0), 'chest': (6, 0, 0), 'leg_left': (0, 0, -10), 'leg_right': (0, 0, 10)}), (0.42, {**body(s=1.08), **arms(-6, 24), 'head': (4, 0, 0), 'chest': ZERO, 'leg_left': ZERO, 'leg_right': ZERO}), (0.5, {**body(s=0.98)}), (0.58, {**body(), **arms(0, 8), 'head': (10, 0, 0)}), (0.72, {'head': (-4, 64 * k, 0), 'chest': (0, 14 * k, 0)}), (0.8, see), (1.4, {**see, **arms(0, 8)})]
+    g.move('STAMP_LEFT', 1.4, stamp(-1), ends=True)
+    g.move('STAMP_RIGHT', 1.4, stamp(1), ends=True)
+    # From RAISE and back to it. Up and held till 1.1, then rung at 1.3, 1.55, 1.8 and 2.05, with all of her.
+    held = {'arm_right': {'r': (-8, 0, 114), 'p': (-2.2, 2, 0)}, 'bell': ZERO, 'body': {'r': ZERO, 'p': ZERO, 's': (1, 1, 1)}, 'chest': ZERO, 'head': ZERO, 'arm_left': ZERO, 'leg_left': ZERO, 'leg_right': ZERO}
+    high = {'arm_right': {'r': (-6, 0, 146), 'p': (-4.2, 3.4, 0)}, 'bell': (0, 0, -32), 'arm_left': (-10, 0, -34), 'head': (-16, 0, -6), 'chest': (-5, 0, 0), 'body': {'r': ZERO, 'p': (0, 0.4, 0), 's': size(1.07)}}
+    swing = lambda k: {'arm_right': {'r': (-6, 0, 142 + 3 * k), 'p': (-4.4, 3.3, 0)}, 'bell': (0, 0, -28 + 16 * k), 'arm_left': (-10, 0, -48 + 24 * k), 'chest': (0, 0, 9 * k), 'head': (-6, 0, -7 * k), 'body': {'r': (0, 0, 9 * k), 'p': (0, 0.6, 0), 's': size(0.97)}, 'leg_left': (0, 0, -9 * k), 'leg_right': (0, 0, -9 * k)}
+    g.move('RING', 2.5, [(0, held), (0.12, {'body': {'r': ZERO, 'p': ZERO, 's': size(0.88)}, 'head': (6, 0, 0)}), (0.34, high), (1.1, high), (1.18, swing(0.5))] + [(1.3 + 0.25 * i, swing((-1) ** (i + 1))) for i in range(4)] + [(2.25, swing(0)), (2.5, held)], ends=True)
+    # The same wave with her other mitten, for when this one's full.
+    g.move('WAVE_LEFT', 1.2, [(0.2, {'arm_left': (-14, 0, -112), 'head': (-4, 0, -9), 'chest': (0, 0, -4), 'body': {'s': size(1.03)}})] + [(0.2 + 0.16 * i, {'arm_left': (-14, 0, -112 - 20 * (-1) ** i)}) for i in range(1, 5)] + [(0.95, {'arm_left': (-14, 0, -108), 'head': (-4, 0, -9), 'chest': (0, 0, -4), 'body': {'s': size(1.03)}}), (1.2, {'arm_left': ZERO, 'head': ZERO, 'chest': ZERO, 'body': {'s': size(1)}})])
+    # Pat, pat, pat, pat on the top of it, then smoothed down both sides, and a look.
+    heap = lambda l, r, h, out=0: {**bow(22, 14), 'head': h, 'arm_left': (-62 - 30 * l, 0, 12 - out), 'arm_right': (-62 - 30 * r, 0, -12 + out)}
+    g.move('PAT_SAND', 1.8, [(0, heap(1, 0, (-14, 0, 3)))] + [(0.18 * i, heap((i + 1) % 2, i % 2, (-14, 0, 3 * (-1) ** i))) for i in range(1, 5)] + [(0.95, heap(0.9, 0.9, (-18, 0, 0))), (1.05, heap(-0.1, -0.1, (-8, 0, 0))), (1.3, heap(-0.7, -0.7, (-10, 0, 12), 26)), (1.55, heap(0.3, 0.3, (-14, 0, -10), 10)), (1.8, heap(1, 0, (-14, 0, 3)))], loop=True)
+    g.settle(leave=('block', 'seat', *MARKS), but=('BOXED', 'WAKE', 'ASLEEP', 'LUG'))
 
 
 MADE = [make()]
