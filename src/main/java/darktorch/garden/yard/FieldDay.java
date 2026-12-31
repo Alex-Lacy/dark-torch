@@ -532,7 +532,7 @@ public final class FieldDay {
             // Said now, whatever becomes of the showing of it.
             Tricks.learnt(level, learns, school.trick());
             on.startsSoon(List.of(Moves.beside(x -> learns.position(), 0.9, 2.5), Steps.doing(Acts.TEACH, 30, learns.position()), Steps.doing(Acts.CHEER, 16, learns.position()), Steps.then(() ->
-                    learns.startsSoon(List.of(Steps.doing(Acts.AIM, 20, on.position()), Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position()), Steps.then(() -> showsDone = true))))));
+                    learns.startsSoon(List.of(Steps.doing(Acts.AIM, 20, on.position()), Moves.falls(null), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position()), Steps.then(() -> showsDone = true))))));
             says("day_shown");
         }
         if (showsDone || partSince > TURN / 2) next();
@@ -604,8 +604,7 @@ public final class FieldDay {
             waits(theirs(level, owner));
             if (partSince == 1) {
                 if (!gate.stands(level)) Gate.round(level, yard.at(), Playthings.REACH - 2).stream().findFirst().ifPresent(g -> gate = g);
-                HoopGame was = HoopGame.at(level, gate);
-                if (was != null) was.finish();
+                HoopGame.clears(level, gate);
             }
             if (partSince <= 5 * rally() && partSince % 5 == 0) {
                 shown.add(GateRing.put(level, gate, shown.size()));
@@ -635,8 +634,7 @@ public final class FieldDay {
         ServerPlayer p = you();
         if (p == null) return;
         // Some of the children have got to it first.
-        HoopGame other = HoopGame.at(level, gate);
-        if (other != null) other.finish();
+        HoopGame.clears(level, gate);
         on.wear(Part.Place.HANDS, Part.HOOP, 1);
         hoop = HoopGame.start(level, on, gate, p);
         if (hoop == null && partSince > TURN) rallied(best);
@@ -646,6 +644,7 @@ public final class FieldDay {
     void rallied(int rings) {
         if (phase != Phase.PLAYS || order.get(turn).kind != Kind.HOOP || part >= 2) return;
         if (hoop != null) hoop.finish();
+        HoopGame.clears(level, gate);
         hoop = null;
         shown.forEach(GateRing::discard);
         shown.clear();
@@ -684,7 +683,10 @@ public final class FieldDay {
         if (phase == Phase.OVER) return;
         phase = Phase.OVER;
         ALL.remove(this);
-        if (hoop != null) hoop.finish();
+        if (hoop != null) {
+            hoop.finish();
+            HoopGame.clears(level, gate);
+        }
         shown.forEach(GateRing::discard);
         if (drawn != null) drawn.fades();
         for (YardChild c : visitors) if (!c.isRemoved()) {

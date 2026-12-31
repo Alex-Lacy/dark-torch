@@ -20,10 +20,11 @@ import org.jspecify.annotations.Nullable;
 
 /** Something of a child's that's out of her hands for a moment: her boat on the pond, her snail in a race, or a flower held up to be seen. Nobody can pick it up. */
 public final class Toy extends Entity {
-    public enum What {BOAT, SNAIL, FLOWER}
+    public enum What {BOAT, SNAIL, FLOWER, PART}
 
     private static final int OLD = 1200;
     private static final EntityDataAccessor<Integer> WHAT = SynchedEntityData.defineId(Toy.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PART = SynchedEntityData.defineId(Toy.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockState> KIND = SynchedEntityData.defineId(Toy.class, EntityDataSerializers.BLOCK_STATE);
 
     /** Whose it is. It goes when she does. */
@@ -32,7 +33,7 @@ public final class Toy extends Entity {
     private @Nullable Entity over;
     private double high;
     private Vec3 @Nullable [] way;
-    private int gone;
+    private int gone, old = OLD;
 
     public Toy(EntityType<? extends Toy> type, Level level) {
         super(type, level);
@@ -49,11 +50,33 @@ public final class Toy extends Entity {
         return t;
     }
 
+    /** Any part of hers, just as it is when she has it. */
+    static Toy part(ServerLevel level, YardChild by, Part what, Vec3 at) {
+        Toy t = put(level, by, What.PART, at);
+        t.entityData.set(PART, what.ordinal());
+        return t;
+    }
+
+    public Part part() {
+        return Part.values()[Math.floorMod(entityData.get(PART), Part.values().length)];
+    }
+
+    /** So long, and no longer. */
+    void lasts(int ticks) {
+        old = tickCount + ticks;
+    }
+
     static Toy flower(ServerLevel level, YardChild by, BlockState kind, double high) {
         Toy t = put(level, by, What.FLOWER, by.position().add(0, high, 0));
         t.entityData.set(KIND, kind);
         t.over(by, high);
         return t;
+    }
+
+    /** Out of whoever's hands it was in. */
+    void lets(Vec3 at) {
+        over = null;
+        setPos(at);
     }
 
     void over(Entity who, double high) {
@@ -83,7 +106,7 @@ public final class Toy extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) return;
-        if (by == null || by.isRemoved() || !by.awake() || tickCount > OLD || over != null && over.isRemoved()) {
+        if (by == null || by.isRemoved() || !by.awake() || tickCount > old || over != null && over.isRemoved()) {
             discard();
             return;
         }
@@ -103,6 +126,7 @@ public final class Toy extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(WHAT, 0);
+        builder.define(PART, 0);
         builder.define(KIND, Blocks.POPPY.defaultBlockState());
     }
 

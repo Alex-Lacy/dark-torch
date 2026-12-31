@@ -27,7 +27,7 @@ public final class HoopGame {
 
     private static final List<HoopGame> ALL = new ArrayList<>();
     /** How far from a gate you're still playing and how near to be asked, how far off she'll send it, and how far off others watch from. */
-    private static final double PLAYING = 20, ASKED = 12, FURTHEST = 14, WATCHING = 12;
+    private static final double PLAYING = 20, ASKED = 12, NEAREST = 3, FURTHEST = 12, TURNED = 45, WATCHING = 12;
     /** Ticks: she waits for you, a gate may be gone while a post is being moved, she's given to put the hoop away, and to look at what stopped her. */
     private static final int WAITS = 1200, GONE = 200, PUTS_AWAY = 240, LOOKS = YardChild.LOOKS + 2;
     /** Ticks of her movements, and into the roll before the hoop leaves her hand. */
@@ -35,8 +35,9 @@ public final class HoopGame {
     /** Goes they have with nobody else there: two of them, and one alone. */
     private static final int BETWEEN_THEM = 8, ALONE = 3;
     private static final int GIVES_UP = 3;
-    /** How far past missing she is at her first go off a wall, and at her second; at the third she has it. In degrees. */
-    private static final double[] LEARNS = {4, 0.5};
+    /** How likely she is to get your shot off a wall at her first go, and how much likelier at each after it; and how far past missing she is if she doesn't, in degrees. */
+    private static final float LEARNS = 0.25f;
+    private static final double OUT = 2;
 
     final ServerLevel level;
     private final YardChild lead;
@@ -61,8 +62,8 @@ public final class HoopGame {
     private Aim.@Nullable Shot shot;
     /** Yours in a row, how far off the first was, and how far round the last was sent to. */
     private int made, missed;
-    private double first, round;
-    private boolean scored, over, fell;
+    private double round;
+    private boolean scored, over, fell, theirs;
     private int since, gone, refusals, again = -1, goes;
     /** Steps given out for anything that's no longer happening do nothing: see {@link #now}. */
     private int turn;
@@ -96,6 +97,7 @@ public final class HoopGame {
     }
 
     private void begins() {
+        finds();
         if (player == null) {
             ServerPlayer near = near(ASKED);
             if (near != null) player = near.getUUID();
@@ -158,7 +160,7 @@ public final class HoopGame {
         HoopGame on = at(level, gate);
         if (on != null) return on.joins(by);
         Vec3 m = gate.middle();
-        YardChild c = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(m, 32, 16, 32), x -> x.wears(Part.HOOP) && x.awake() && of(x) == null && !x.airborne() && (x.owner() == null || x.owner().equals(by.getUUID())) && (x.free() || x.playing() != YardChild.Play.GAME))
+        YardChild c = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(m, 32, 16, 32), x -> x.wears(Part.HOOP) && x.awake() && of(x) == null && !x.airborne() && !Tricks.passing(x) && (x.free() || x.playing() != YardChild.Play.GAME))
                 .stream().min(Comparator.comparingDouble(x -> x.distanceToSqr(m))).orElse(null);
         return c != null && start(level, c, gate, by) != null;
     }
@@ -179,6 +181,10 @@ public final class HoopGame {
     // ---- Each tick ----
 
     static void tick(ServerLevel level) {
+        if (level.getGameTime() % 40 == 0) for (Left l : List.copyOf(LEFT)) if (l.level == level && !l.gate.stands(level)) {
+            l.rings.forEach(GateRing::drops);
+            LEFT.remove(l);
+        }
         for (HoopGame g : List.copyOf(ALL)) if (g.level == level) g.tick();
     }
 
@@ -189,6 +195,7 @@ public final class HoopGame {
 
     static void clear() {
         ALL.clear();
+        LEFT.clear();
     }
 
     private void tick() {
@@ -278,7 +285,7 @@ public final class HoopGame {
             if (in >= 0 && gate.stands(level)) {
                 scored = true;
                 Roll.Bounce off = Aim.banked(gate, r, in);
-                if (yours) {
+                if (yours && !theirs) {
                     made++;
                     wall = off;
                 }
@@ -293,6 +300,11 @@ public final class HoopGame {
             // Only nudged, or up against something: it's still your go.
             if (!scored && r.far < 1) {
                 phase(Phase.YOURS);
+                return;
+            }
+            if (theirs) {
+                // It wasn't yours: you have it back.
+                back();
                 return;
             }
             if (!scored) {
@@ -332,7 +344,36 @@ public final class HoopGame {
         rings.add(GateRing.put(level, gate, rings.size()));
         Vec3 m = gate.middle();
         level.playSound(null, m.x, m.y, m.z, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.35f, (float) Math.pow(2, Math.min(12, rings.size()) / 12.0) * 0.8f);
-        if (!Tricks.passing(lead)) Tricks.of(level.getServer()).rallied(Tricks.id(lead), rings.size());
+        // Only one that's yours goes on her plinth.
+        if (!Tricks.passing(lead) && player != null) Tricks.of(level.getServer()).rallied(Tricks.id(lead), rings.size());
+    }
+
+    /** Nobody has missed, so they're still there for whoever plays here next, till the world's shut or the gate's gone. */
+    private void leaves() {
+        rings.removeIf(net.minecraft.world.entity.Entity::isRemoved);
+        if (!rings.isEmpty()) LEFT.add(new Left(level, gate, new ArrayList<>(rings)));
+        rings.clear();
+    }
+
+    private void finds() {
+        for (Left l : List.copyOf(LEFT)) if (l.level == level && l.gate.equals(gate)) {
+            l.rings.stream().filter(r -> !r.isRemoved()).forEach(rings::add);
+            LEFT.remove(l);
+        }
+    }
+
+    private record Left(ServerLevel level, Gate gate, List<GateRing> rings) {}
+
+    private static final List<Left> LEFT = new ArrayList<>();
+
+    /** A gate with none on it, for a game that's counted from the start. */
+    static void clears(ServerLevel level, Gate gate) {
+        HoopGame on = at(level, gate);
+        if (on != null) on.finish();
+        for (Left l : List.copyOf(LEFT)) if (l.level == level && l.gate.equals(gate)) {
+            l.rings.forEach(net.minecraft.world.entity.Entity::discard);
+            LEFT.remove(l);
+        }
     }
 
     private void drops() {
@@ -484,7 +525,7 @@ public final class HoopGame {
         // Once a game a silly one goes over on purpose, before anybody else can.
         if (who == lead && who.temperament() == Temperament.SILLY && !fell) {
             fell = true;
-            steps.add(Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null));
+            steps.add(Moves.falls(null));
             steps.add(Steps.doing(Acts.LAUGH, 16, null));
         }
         steps.add(now(() -> linesUp(who)));
@@ -518,7 +559,10 @@ public final class HoopGame {
         if (good.wall() != null) {
             String key = who.getUUID() + " " + gate + " " + good.wall().off() + " " + Math.round(good.wall().off() == net.minecraft.core.Direction.Axis.X ? good.wall().at().x : good.wall().at().z);
             int n = tried.merge(key, 1, Integer::sum) - 1;
-            if (n < LEARNS.length) good = Aim.missing(level, gate, good, LEARNS[n], level.getRandom().nextBoolean());
+            if (level.getRandom().nextFloat() >= LEARNS * (n + 1)) good = Aim.missing(level, gate, good, OUT, level.getRandom().nextBoolean());
+        } else if (sure == null && who.cost(Part.Cost.AIM) > 0 && gate.gap() < 2 * who.cost(Part.Cost.AIM) + 1) {
+            // She can't see where she's sending it, and there's not that much room to be out in.
+            good = Aim.missing(level, gate, good, 1, level.getRandom().nextBoolean());
         } else if (sure != null ? !sure : level.getRandom().nextFloat() < misses(who)) good = Aim.missing(level, gate, good, 1, level.getRandom().nextBoolean());
         shot = good;
         Aim.Shot goes = good;
@@ -642,11 +686,11 @@ public final class HoopGame {
     private @Nullable Vec3 further() {
         Vec3 home = lead.home() == null ? lead.position() : lead.home();
         int side = gate.side(stood);
-        double far = Math.min(FURTHEST, first + made);
+        double far = Math.min(FURTHEST, NEAREST + made);
         for (int i = 0; i < 16; i++) {
-            double turned = level.getRandom().nextDouble() * 80 - 40;
+            double turned = (level.getRandom().nextDouble() * 2 - 1) * TURNED;
             if (Math.abs(turned - round) < 14) continue;
-            Vec3 want = gate.middle().add(Aim.turned(gate.through().scale(side), turned).scale(far - i / 6));
+            Vec3 want = gate.middle().add(Aim.turned(gate.through().scale(side), turned).scale(far));
             Vec3 at = Hops.nearest(level, want, 1, v -> true);
             if (at == null || at.distanceTo(want) > 1 || Math.abs(at.x - home.x) > Hops.REACH || Math.abs(at.z - home.z) > Hops.REACH || Aim.straight(level, gate, at) == null) continue;
             round = turned;
@@ -671,10 +715,10 @@ public final class HoopGame {
         if (player == null) {
             player = by.getUUID();
             active = lead;
-        } else if (!player.equals(by.getUUID())) player = by.getUUID();
+        }
+        // Anybody may have a hit at it. Only whoever's playing it can lose the rings.
+        theirs = !player.equals(by.getUUID());
         stood = by.position();
-        // How far off the first of a run was is what the rest are counted from.
-        if (made == 0) first = hoop.position().distanceTo(gate.middle());
         scored = false;
         wall = null;
         again = -1;
@@ -688,7 +732,6 @@ public final class HoopGame {
     private void ends() {
         if (phase == Phase.ENDS) return;
         phase(Phase.ENDS);
-        drops();
         List<Step> steps = new ArrayList<>();
         fetch(steps, lead);
         steps.add(now(() -> holds(lead, true)));
@@ -703,7 +746,7 @@ public final class HoopGame {
         over = true;
         turn++;
         ALL.remove(this);
-        drops();
+        leaves();
         if (hoop != null) hoop.discard();
         hands.forEach((c, had) -> c.shows(Part.Place.HANDS, had.part, had.size));
     }

@@ -34,11 +34,11 @@ public final class Statues {
     private static final double FACING = 1.7;
     private static final float LEVEL = 45;
     /** How far back they line up, and how near is there. */
-    private static final double LINE = 12, REACHES = 1.7, YARD = 17;
+    private static final double LINE = 12, REACHES = 1, YARD = 17;
     /** How far to each side of straight ahead you can see: to the corners of an ordinary screen and a little over. In degrees. */
     static final double SEES = 62;
     /** The most playing, and in the air at once. */
-    private static final int MOST = 16, AT_ONCE = 5, AMONG_THEM = 4;
+    private static final int MOST = 5, AT_ONCE = 5, AMONG_THEM = 4;
     /** Ticks: to get lined up in, for all of it, and wobbling. */
     private static final int LINES_UP = 400, ENOUGH = 2400, WOBBLES = 20, CLAPS = 20;
 
@@ -47,6 +47,8 @@ public final class Statues {
 
     private static final List<Statues> ALL = new ArrayList<>();
     private static final Map<UUID, Crouch> CROUCHED = new HashMap<>();
+    /** About to hop. */
+    private static final java.util.Set<YardChild> GOING = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     /** For how long, and where. */
     private record Crouch(int ticks, Vec3 at) {}
@@ -125,7 +127,7 @@ public final class Statues {
     public static @Nullable Statues start(ServerPlayer p) {
         if (of(p) != null) return null;
         List<YardChild> all = p.level().getEntitiesOfClass(YardChild.class, AABB.ofSize(p.position(), 2 * YARD, 18, 2 * YARD),
-                c -> c.awake() && !c.airborne() && c.playing() != YardChild.Play.GAME && c.isAlive() && (c.owner() == null || c.owner().equals(p.getUUID())) && inYard(c, p.position()));
+                c -> c.freed() && c.awake() && !c.airborne() && c.playing() != YardChild.Play.GAME && c.isAlive() && inYard(c, p.position()));
         Direction way = facing(p);
         return begin((ServerLevel) p.level(), p, way == null ? Direction.fromYRot(p.getYRot()).getOpposite() : way, all, MOST);
     }
@@ -172,7 +174,7 @@ public final class Statues {
     static @Nullable List<Step> choose(YardChild child, ServerLevel level) {
         Vec3 home = child.home() == null ? child.position() : child.home();
         if (ALL.stream().anyMatch(s -> s.level == level && s.began.distanceTo(home) < 24)) return null;
-        List<YardChild> others = level.getEntitiesOfClass(YardChild.class, child.getBoundingBox().inflate(YARD, 6, YARD), c -> c != child && c.free());
+        List<YardChild> others = level.getEntitiesOfClass(YardChild.class, child.getBoundingBox().inflate(YARD, 6, YARD), c -> c != child && c.freed() && c.free());
         if (others.size() < 2) return null;
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(home).offset(-10, 0, -10), BlockPos.containing(home).offset(10, 0, 10))) {
             if (!Gate.post(level, p)) continue;
@@ -230,6 +232,7 @@ public final class Statues {
     // ---- Each tick ----
 
     static void tick(ServerLevel level) {
+        GOING.removeIf(c -> c.isRemoved() || c.level() == level && c.airborne());
         for (Statues s : List.copyOf(ALL)) if (s.level == level) s.tick();
     }
 
@@ -306,6 +309,7 @@ public final class Statues {
                 else if (end == End.YOU_WON) c.next(List.of(Steps.doing(Acts.WAVE, 24, seeker.position())));
                 return How.DONE;
             }
+            GOING.remove(c);
             if (k.caught && !k.out) {
                 k.out = true;
                 c.next(List.of(Steps.doing(Acts.WOBBLE, WOBBLES, null), new Creeps(k)));
@@ -316,8 +320,7 @@ public final class Statues {
                 still = true;
                 return How.GOING;
             }
-            double far = c.position().distanceTo(seeker.position());
-            if (on && far <= REACHES && Math.abs(c.getY() - seeker.getY()) < 1.3) {
+            if (on && there(c.position())) {
                 ends(End.THEY_WON);
                 return How.GOING;
             }
@@ -333,7 +336,8 @@ public final class Statues {
             // A careful one stops well before they've come round to her. A bold one leaves it late.
             if (on && round(c) < SEES + (careful() ? 55 : c.temperament() == Temperament.BOLD ? 5 : 25)) return How.GOING;
             // Whoever else is about counts too: somebody may still be on her way down a slide.
-            if (level.getEntitiesOfClass(YardChild.class, AABB.ofSize(began, 48, 20, 48), YardChild::airborne).size() >= AT_ONCE) return How.GOING;
+            // So does whoever has said she'll go this very tick, and hasn't yet.
+            if (level.getEntitiesOfClass(YardChild.class, AABB.ofSize(began, 48, 20, 48), o -> o.airborne() || GOING.contains(o)).size() >= AT_ONCE) return How.GOING;
             Vec3 next = next(c, on ? seeker.position() : k.mark);
             if (next == null) {
                 k.rests = 20;
@@ -341,8 +345,14 @@ public final class Statues {
             }
             k.rests = careful() ? 8 + c.getRandom().nextInt(14) : c.temperament() == Temperament.BOLD ? 1 + c.getRandom().nextInt(4) : 3 + c.getRandom().nextInt(10);
             k.lands = next;
+            GOING.add(c);
             c.next(List.of(Steps.hopTo(next), new Creeps(k)));
             return How.DONE;
+        }
+
+        /** Within a block of them, from her side to theirs. */
+        private boolean there(Vec3 at) {
+            return Hops.box(at).inflate(REACHES).intersects(seeker.getBoundingBox());
         }
 
         private boolean careful() {
@@ -352,7 +362,7 @@ public final class Statues {
         private @Nullable Vec3 next(YardChild c, Vec3 to) {
             List<Vec3> taken = kids.stream().filter(o -> o != k).map(o -> o.child.position()).toList();
             if (k.way.isEmpty() || k.toward.distanceTo(to) > 1) {
-                Vec3 end = on ? Hops.nearest(level, to, 2, v -> v.distanceTo(to) > 0.8 && v.distanceTo(to) < REACHES && taken.stream().allMatch(o -> o.distanceTo(v) > 0.7)) : to;
+                Vec3 end = on ? Hops.nearest(level, to, 2, v -> v.distanceTo(to) > 0.8 && there(v) && taken.stream().allMatch(o -> o.distanceTo(v) > 0.7)) : to;
                 List<Vec3> way = end == null ? null : Hops.route(level, c.position(), end, c.home() == null ? c.position() : c.home(), taken);
                 if (way == null || way.isEmpty()) return null;
                 k.way = new ArrayList<>(way);

@@ -13,8 +13,8 @@ final class Teach {
 
     static final double WATCHING = 12;
 
-    /** She has done it, there. Everyone who saw has seen it once more. */
-    static void seen(ServerLevel level, YardChild by, String trick, Vec3 at, int act) {
+    /** She has done it, there, or somebody who isn't a child has. Everyone who saw has seen it once more. */
+    static void seen(ServerLevel level, @org.jspecify.annotations.Nullable YardChild by, String trick, Vec3 at, int act) {
         for (YardChild c : level.getEntitiesOfClass(YardChild.class, AABB.ofSize(at, 2 * WATCHING, 12, 2 * WATCHING), c -> c != by && c.isAlive() && c.awake() && !Tricks.passing(c))) watched(level, c, trick, at, act, List.of());
     }
 
@@ -23,7 +23,7 @@ final class Teach {
         if (level.clip(new ClipContext(c.getEyePosition(), at.add(0, 0.6, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, c)).getType() != HitResult.Type.MISS) return false;
         boolean tries = !c.knows(trick) && Tricks.of(level.getServer()).watches(Tricks.id(c), trick);
         if (!c.freed() || !c.free()) return false;
-        if (tries) c.starts(List.of(Steps.doing(act, 24, at), Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null), Steps.then(() -> Tricks.learnt(level, c, trick)), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), null);
+        if (tries) c.starts(List.of(Steps.doing(act, 24, at), Moves.falls(null), Steps.then(() -> Tricks.learnt(level, c, trick)), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), null);
         else if (!after.isEmpty()) c.starts(after, null);
         return tries;
     }

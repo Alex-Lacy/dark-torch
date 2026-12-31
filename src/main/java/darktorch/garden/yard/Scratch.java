@@ -17,14 +17,21 @@ import org.jspecify.annotations.Nullable;
 
 /** Something a child has scratched on the ground (The Yard, sections 3 and 10): a picture of what she'd like, or the mark she landed on. */
 public final class Scratch extends Entity {
-    /** What it's of. The last few pictures aren't drawn yet, so she doesn't ask for those things. A mark is only a line. */
+    /** What it's of. Nobody asks for anything there's no picture of. A mark is only a line, and a print only a foot. */
     public enum Of {
-        STEPS(true), POSTS(true), WATER(true), PERCH(true), BELL(true), HOOP(true), SAND(true), COLUMN(false), LADDER(false), FLOWERS(false), MARK(true);
+        STEPS, POSTS, WATER, PERCH, BELL, HOOP, SAND, COLUMN, LADDER, FLOWERS, MARK, THREE, PRINT,
+        /** Each school's own event. */
+        HILL, POND, NIGHT, RAIN, FORGE, PAPER, OLD;
 
+        /** There's a picture of it. A mark and a footprint are only shapes. */
         final boolean drawn;
 
-        Of(boolean drawn) {
-            this.drawn = drawn;
+        Of() {
+            drawn = name().equals("MARK") || name().equals("PRINT") || Scratch.class.getResource("/assets/darktorch/textures/block/garden_yard_draw_" + id() + ".png") != null;
+        }
+
+        public String id() {
+            return name().toLowerCase(java.util.Locale.ROOT);
         }
     }
 

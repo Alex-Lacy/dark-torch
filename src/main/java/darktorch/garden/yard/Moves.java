@@ -141,6 +141,43 @@ final class Moves {
         };
     }
 
+    /** Over she goes, and lies there, unless a broken toy near her has been mended and has her up again. */
+    static Step falls(@Nullable Vec3 facing) {
+        Step lies = Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, facing);
+        return new Step() {
+            private int t;
+
+            @Override
+            public How tick(YardChild c, ServerLevel level) {
+                return ++t > 12 && Floors.raised(c, level) ? How.DONE : lies.tick(c, level);
+            }
+
+            @Override
+            public boolean waits() {
+                return true;
+            }
+        };
+    }
+
+    /** A movement until something is so, or for as long as she'll wait for it. She goes on either way. */
+    static Step until(int act, java.util.function.BooleanSupplier so, int most) {
+        return new Step() {
+            private int t;
+
+            @Override
+            public How tick(YardChild c, ServerLevel level) {
+                if (so.getAsBoolean() || t >= most) return How.DONE;
+                if (t++ == 0) c.does(act);
+                return How.GOING;
+            }
+
+            @Override
+            public boolean waits() {
+                return true;
+            }
+        };
+    }
+
     /** Hops to beside something, as near as there's room, never where another child stands. Refused if there's no way. */
     static Step beside(Function<YardChild, @Nullable Vec3> what, double least, double most) {
         return (c, level) -> {
@@ -163,6 +200,11 @@ final class Moves {
         Vec3 home = home(c);
         for (Vec3 v : all.subList(0, Math.min(6, all.size()))) if (Hops.route(level, c.position(), v, home, List.of()) != null) return v;
         return null;
+    }
+
+    /** Whether there's a way there for her now. */
+    static boolean reaches(ServerLevel level, YardChild c, Vec3 at) {
+        return Hops.route(level, c.position(), at, home(c), List.of()) != null;
     }
 
     static boolean taken(ServerLevel level, Vec3 at, YardChild but) {

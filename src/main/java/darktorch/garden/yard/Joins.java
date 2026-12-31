@@ -20,6 +20,14 @@ final class Joins {
 
     /** What comes before a game that's there. A bold one has nothing to wait for. */
     static List<Step> first(YardChild c, ServerLevel level, Vec3 at) {
+        List<Step> steps = new ArrayList<>();
+        // Whatever's on her has to be seen to first.
+        if (Costs.late(c) > 0) steps.add(Steps.doing(Acts.PAT, Costs.late(c), null));
+        steps.addAll(manner(c, level, at));
+        return steps;
+    }
+
+    private static List<Step> manner(YardChild c, ServerLevel level, Vec3 at) {
         return switch (c.temperament()) {
             case SHY -> {
                 List<Step> s = new ArrayList<>();
@@ -29,7 +37,7 @@ final class Joins {
                 yield s;
             }
             case CAREFUL -> List.of(Steps.doing(Acts.AIM, LINES_UP, at));
-            case SILLY -> List.of(Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, at), Steps.doing(Acts.LAUGH, 16, at));
+            case SILLY -> List.of(Moves.falls(at), Steps.doing(Acts.LAUGH, 16, at));
             default -> List.of();
         };
     }
@@ -55,6 +63,8 @@ final class Joins {
 
     /** Whoever has fallen over is patted by a kind one, if there's one with nothing better to do. */
     static void tick(ServerLevel level, List<YardChild> all) {
+        // Not that near a serpent, thank you.
+        for (YardChild c : all) if (c.temperament() == Temperament.SHY && c.free()) all.stream().filter(o -> o != c && o.cost(Part.Cost.SHY_OFF) > 0 && o.distanceTo(c) < o.cost(Part.Cost.SHY_OFF)).findFirst().ifPresent(o -> c.starts(List.of(Steps.doing(Acts.WOBBLE, 8, o.position()), new Plays.Runs(o, 2)), null));
         for (YardChild down : all) {
             if (down.act() != Acts.TUMBLE && down.act() != Acts.WOBBLE || PATTED.getOrDefault(down, -AGAIN) > down.tickCount - AGAIN) continue;
             all.stream().filter(k -> k != down && k.temperament() == Temperament.KIND && k.freed() && k.free() && !Caps.sits(k) && k.distanceTo(down) < KIND).min(Comparator.comparingDouble(k -> k.distanceToSqr(down))).ifPresent(k -> {

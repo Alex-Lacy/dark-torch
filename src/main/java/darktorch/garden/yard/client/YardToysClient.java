@@ -10,11 +10,16 @@ import darktorch.client.YardHoopAnimations;
 import darktorch.client.YardHoopModel;
 import darktorch.garden.yard.Acts;
 import darktorch.garden.yard.GateRing;
+import darktorch.garden.yard.Part;
+import darktorch.garden.yard.Poses;
 import darktorch.garden.yard.RollingHoop;
 import darktorch.garden.yard.Scratch;
 import darktorch.garden.yard.Toy;
 import darktorch.garden.yard.YardToys;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -59,6 +64,16 @@ final class YardToysClient {
         event.registerEntityRenderer(YardToys.SCRATCH.get(), Scratched::new);
         event.registerEntityRenderer(YardToys.TOY.get(), Out::new);
         ActMoves.put(Acts.OTHERS, YardChildAnimations.RIDE);
+        // The nearest there is to each, till they've movements of their own.
+        ActMoves.put(Poses.SKIP, YardChildAnimations.HOP);
+        ActMoves.put(Poses.SNATCH, YardChildAnimations.CLAP);
+        ActMoves.put(Poses.SKIM, YardChildAnimations.ROLL);
+        ActMoves.put(Poses.COPY, YardChildAnimations.GLAD);
+        ActMoves.put(Poses.KING, YardChildAnimations.CHEER);
+        ActMoves.put(Poses.STATUE, YardChildAnimations.WOBBLE);
+        ActMoves.put(Poses.THROW, YardChildAnimations.ROLL);
+        ActMoves.put(Poses.SLEEPWALK, YardChildAnimations.HOLD);
+        ActMoves.put(Poses.KNEAD, YardChildAnimations.PAT);
     }
 
     static final class State extends LivingEntityRenderState {
@@ -153,6 +168,11 @@ final class YardToysClient {
 
         @Override
         public void submit(Flat s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            if (s.of == Scratch.Of.PRINT) {
+                prints(s, pose, collector);
+                super.submit(s, pose, collector, camera);
+                return;
+            }
             boolean mark = s.of == Scratch.Of.MARK;
             Identifier skin = mark ? Shaders.WHITE : DarkTorchMod.id("textures/block/garden_yard_draw_" + s.of.name().toLowerCase(Locale.ROOT) + ".png");
             float wide = mark ? 0.35f : 0.48f, deep = mark ? 0.035f : 0.48f;
@@ -171,6 +191,24 @@ final class YardToysClient {
             super.submit(s, pose, collector, camera);
         }
 
+        /** Two feet, side by side, as white as ash. */
+        private static void prints(Flat s, PoseStack pose, SubmitNodeCollector collector) {
+            int colour = (int) (230 * s.shows) << 24 | 0xF2F0EA;
+            pose.pushPose();
+            pose.translate(0, OVER, 0);
+            pose.rotate(Axis.YP.rotationDegrees(-s.yaw));
+            for (int side = -1; side <= 1; side += 2) {
+                float x = 0.11f * side;
+                collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(Shaders.WHITE), (p, vc) -> {
+                    corner(p, vc, x + 0.07f, 0.12f, 0, 0, colour, s.lightCoords);
+                    corner(p, vc, x + 0.07f, -0.12f, 0, 1, colour, s.lightCoords);
+                    corner(p, vc, x - 0.07f, -0.12f, 1, 1, colour, s.lightCoords);
+                    corner(p, vc, x - 0.07f, 0.12f, 1, 0, colour, s.lightCoords);
+                });
+            }
+            pose.popPose();
+        }
+
         private static void corner(PoseStack.Pose p, VertexConsumer vc, float x, float z, float u, float v, int colour, int light) {
             vc.addVertex(p, x, 0, z).setColor(colour).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
         }
@@ -178,6 +216,7 @@ final class YardToysClient {
 
     static final class Held extends LivingEntityRenderState {
         Toy.What what = Toy.What.BOAT;
+        Part part = Part.BOAT;
         float yaw, bob;
         final BlockModelRenderState flower = new BlockModelRenderState();
     }
@@ -203,13 +242,16 @@ final class YardToysClient {
     private static final class Out extends EntityRenderer<Toy, Held> {
         private static final Identifier CHILD = DarkTorchMod.id("textures/entity/garden_yard/child.png");
         private static final BlockDisplayContext CONTEXT = BlockDisplayContext.create();
-        private final Only boat, snail;
+        private final Map<Part, Only> parts = new EnumMap<>(Part.class);
         private final BlockModelResolver blocks;
 
         Out(EntityRendererProvider.Context context) {
             super(context);
-            boat = new Only(context.bakeLayer(YardChildRenderer.LAYER).createPartLookup().apply("boat"));
-            snail = new Only(context.bakeLayer(YardChildRenderer.LAYER).createPartLookup().apply("snail"));
+            Function<String, ModelPart> named = context.bakeLayer(YardChildRenderer.LAYER).createPartLookup();
+            for (Part p : Part.values()) {
+                ModelPart it = named.apply(p.id());
+                if (it != null) parts.put(p, new Only(it));
+            }
             blocks = context.getBlockModelResolver();
         }
 
@@ -222,6 +264,7 @@ final class YardToysClient {
         public void extractRenderState(Toy t, Held s, float partial) {
             super.extractRenderState(t, s, partial);
             s.what = t.what();
+            s.part = s.what == Toy.What.SNAIL ? Part.SNAIL : s.what == Toy.What.PART ? t.part() : Part.BOAT;
             s.yaw = Mth.rotLerp(partial, t.yRotO, t.getYRot());
             s.bob = Mth.sin((t.tickCount + partial) * 0.15f);
             if (s.what == Toy.What.FLOWER) blocks.update(s.flower, t.kind(), CONTEXT);
@@ -236,10 +279,9 @@ final class YardToysClient {
                 pose.scale(0.5f, 0.5f, 0.5f);
                 pose.translate(-0.5f, 0, -0.5f);
                 s.flower.submit(pose, collector, s.lightCoords, OverlayTexture.NO_OVERLAY, s.outlineColor);
-            } else {
-                Only it = s.what == Toy.What.BOAT ? boat : snail;
-                if (it == boat) pose.translate(0, 0.02f * s.bob, 0);
-                // Both are made going along x: the snail's horns are at that end, and so is the boat's prow.
+            } else if (parts.get(s.part) instanceof Only it) {
+                if (s.part == Part.BOAT) pose.translate(0, 0.02f * s.bob, 0);
+                // They're made going along x: the snail's horns are at that end, and so is the boat's prow.
                 pose.rotate(Axis.YP.rotationDegrees(90 - s.yaw));
                 pose.scale(-1, -1, 1);
                 pose.translate(0, -it.under, 0);
