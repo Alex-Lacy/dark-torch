@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:garden_dim_dusk_glass"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "darktorch:blocks/garden_dim_dusk_glass"
+}
