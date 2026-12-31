@@ -40,6 +40,10 @@ public final class DimNet {
         public static final int TORCH_STREAM = 7;
         /** How much an ordinary light in a cell has left to be drunk (spec 16.3): pane is that cell's pane, arg the sips left, 12 full to 0 gone dark. The client remembers it and draws the level on the light. */
         public static final int LEVEL = 8;
+        /** The pennants on a course's note block (spec 17.2): pane is the note block's pane, arg one bit for each caller beaten, the Hopper 1 to the Unlit 32. The client remembers it and draws them. */
+        public static final int PENNANTS = 9;
+        /** A cheer in a Run: pane is the one tapped, arg 1 in time (a clean ring), 0 not. */
+        public static final int CHEER = 10;
 
         static final Type<Fx> TYPE = new Type<>(DarkTorchMod.id("garden_dim_fx"));
         static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Fx::kind, BlockPos.STREAM_CODEC, Fx::pane,

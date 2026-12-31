@@ -56,6 +56,18 @@ public class Dim extends Entity {
     /** Whose household it belongs to, as the two halves of the owner's id; both 0 when nobody's (staging). */
     private static final EntityDataAccessor<Long> OWNER_MOST = id(EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> OWNER_LEAST = id(EntityDataSerializers.LONG);
+    /** The four knacks (spec 17.1), six bits each: Spring, then Glow, Slip, Thirst. */
+    private static final EntityDataAccessor<Integer> KNACKS = id(EntityDataSerializers.INT);
+    /** How many lives its line had before it: the rings on its wick (17.4). */
+    private static final EntityDataAccessor<Integer> LIVES = id(EntityDataSerializers.INT);
+    /** What it grew up into (17.3), 0 while young: see {@link #grown(int, int, int)}. */
+    private static final EntityDataAccessor<Integer> GROWN = id(EntityDataSerializers.INT);
+    /** The body it would become now, in the same form as {@link #GROWN}; thrown as its shadow on the back wall while it flares. 0 for none. */
+    private static final EntityDataAccessor<Integer> SHADOW = id(EntityDataSerializers.INT);
+    /** Its elder's flame colour, a streak in its tuft (17.4); 0 for none. */
+    private static final EntityDataAccessor<Integer> STREAK = id(EntityDataSerializers.INT);
+    /** Which way it turns (17.5): -7 Apart to 7 Near. Read from posture only. */
+    private static final EntityDataAccessor<Integer> BOND = id(EntityDataSerializers.INT);
 
     /** Flags. */
     public static final int OUTLINE = 1, ASLEEP = 2, EYES_ONLY = 4, GUEST = 8, YOURS = 16, LOOKS_AT_SPOT = 32, LOOKS_AT_PLAYER = 64,
@@ -64,7 +76,20 @@ public class Dim extends Entity {
             /** Gone dark for Seek (section 8.3): nothing shows but the lit tip of its wick. */
             HIDING = 256,
             /** Within an abyssal light's blackout (section 5 rule 7): set together with {@link #EYES_ONLY}; the tip of its tuft shows too. */
-            BLACKOUT = 512;
+            BLACKOUT = 512,
+            /** A grown Dim that has passed its flame on (17.4): it sits more than it hops. */
+            ELDER = 1024,
+            /** A wild Dim come to race (17.2). {@link #actArg()} of {@link #RUN_READY} says which caller. */
+            CALLER = 2048;
+
+    /** Knacks, as indexes into {@link #knack(int)}. */
+    public static final int SPRING = 0, GLOW = 1, SLIP = 2, THIRST = 3;
+    /** Grown bodies (17.3): the four, then the four heirlooms. */
+    public static final int YOUNG = 0, LEAPER = 1, BEACON = 2, COWL = 3, CASK = 4, FLICKER = 5, GEYSER = 6, LIGHTHOUSE = 7, CORONA = 8;
+    /** Flames. */
+    public static final int NO_FLAME = 0, WARM = 1, COLD = 2, STRANGE = 3;
+    /** Callers, in the order they are met. */
+    public static final int HOPPER = 0, BRIGHT_ONE = 1, SHY_ONE = 2, SPONGE = 3, PAIR = 4, UNLIT = 5;
 
     /** {@link #pattern()}: 0 is a plain belly; 1 to 11 are the floors' patterns, Keter 1 to Malkuth 11 (section 10). */
     public static final int NO_PATTERN = 0;
@@ -92,7 +117,31 @@ public class Dim extends Entity {
             /** The sprout's leaf is knocked off by a knock on the glass, and grows again (section 10). */
             LEAF = 41,
             /** The last one holds a paw up against a light in the room, for 80 ticks: -1 the light is to the viewer's left, 1 the right (section 10). */
-            SHADE = 42;
+            SHADE = 42,
+            /** Lined up at the start of a Run (17.2); for a caller, arg says which. */
+            RUN_READY = 43,
+            /** Crossing one cell of a course while it hops: arg 0 a sprint, 1 a hurdle cleared, 2 a hurdle scrambled over, 3 a swim, 4 a sip at a post, 5 feeling along the wall in the dark, 6 slipping through the dark, 7 lighting its own way. Add 16 for a clean stride after a good cheer. */
+            RUN_CELL = 44,
+            /** The end of a Run: arg 1 it won, 0 it lost (a shrug, or a caller's bow). */
+            RUN_END = 45,
+            /** Asking for something (17.5): 0 a Run, 1 a ride in the lantern, 2 a torch show, 3 to pass its flame on, 4 a note block, 5 a lectern. Lasts 400 ticks unless answered. */
+            ASK = 46,
+            /** Its paw to the glass against the player's palm, then it turns to its housemates (17.5). */
+            PALM = 47,
+            /** The change at a torch show (17.3): arg is what it becomes, as {@link #grown()}. About 100 ticks; the body is the new one from tick 60. */
+            GROW_UP = 48,
+            /** Leans over and lights the candle beside it from its wick (17.4): arg -1 the viewer's left, 1 right. */
+            LIGHT_WICK = 49,
+            /** The new small Dim catching alight where the candle stood, its straight wick bending. */
+            KINDLE = 50,
+            /** An elder teaching at a lectern, and a resident learning (17.2). */
+            TEACH = 51, LEARN = 52,
+            /** Points at what it has seen through its pane ({@link #look()} is where), 17.2's Watch. */
+            POINT = 53,
+            /** Two elders acting out the heirloom their line could grow: arg is that body. */
+            ACT_OUT = 54,
+            /** Watching a race from its pane: turns to follow the runners, bounces when one passes. */
+            WATCH_RUN = 55;
 
     /** On the server: the last thing it did that a plain neighbour can copy; its own idle until it has done anything. */
     private int habit = SIGNATURE;
@@ -146,6 +195,25 @@ public class Dim extends Entity {
     public int flareTick() { return entityData.get(FLARE_TICK); }
     public int flareLength() { return entityData.get(FLARE_LENGTH); }
     public int fillTick() { return entityData.get(FILL_TICK); }
+    /** One knack's points, by {@link #SPRING} to {@link #THIRST}. */
+    public int knack(int which) { return entityData.get(KNACKS) >> 6 * which & 63; }
+    public void knacks(int spring, int glow, int slip, int thirst) { entityData.set(KNACKS, spring & 63 | (glow & 63) << 6 | (slip & 63) << 12 | (thirst & 63) << 18); }
+    public int lives() { return entityData.get(LIVES); }
+    public void lives(int before) { entityData.set(LIVES, before); }
+    /** Packs a grown look: body {@link #LEAPER} to {@link #CORONA}, flame {@link #WARM} to {@link #STRANGE}, bearing 1 Near or 2 Apart (0 neither). */
+    public static int grown(int body, int flame, int bearing) { return body | flame << 4 | bearing << 6; }
+    public int grown() { return entityData.get(GROWN); }
+    public void grown(int look) { entityData.set(GROWN, look); }
+    public int body() { return grown() & 15; }
+    public int flame() { return grown() >> 4 & 3; }
+    public int bearing() { return grown() >> 6 & 3; }
+    public int shadow() { return entityData.get(SHADOW); }
+    public void shadow(int look) { entityData.set(SHADOW, look); }
+    public int streak() { return entityData.get(STREAK); }
+    public void streak(int rgb) { entityData.set(STREAK, rgb); }
+    public int bond() { return entityData.get(BOND); }
+    public void bond(int steps) { entityData.set(BOND, Math.clamp(steps, -7, 7)); }
+
     /** Whose household it belongs to, or null (staging). */
     public java.util.@org.jspecify.annotations.Nullable UUID owner() {
         long most = entityData.get(OWNER_MOST), least = entityData.get(OWNER_LEAST);
@@ -230,7 +298,8 @@ public class Dim extends Entity {
                 .define(FROM, BlockPos.ZERO).define(TO, BlockPos.ZERO).define(HOP_TICK, 0).define(HOP_LENGTH, 9)
                 .define(ACT, IDLE).define(ACT_TICK, 0).define(ACT_ARG, 0).define(LOOK, BlockPos.ZERO)
                 .define(FLARE_TICK, 0).define(FLARE_LENGTH, 0).define(FILL_TICK, 0)
-                .define(OWNER_MOST, 0L).define(OWNER_LEAST, 0L);
+                .define(OWNER_MOST, 0L).define(OWNER_LEAST, 0L)
+                .define(KNACKS, 0).define(LIVES, 0).define(GROWN, 0).define(SHADOW, 0).define(STREAK, 0).define(BOND, 0);
     }
 
     @Override
