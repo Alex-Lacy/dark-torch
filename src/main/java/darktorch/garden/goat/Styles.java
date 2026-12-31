@@ -35,8 +35,14 @@ final class Styles {
      * @param p      where whoever follows it is, or null
      * @param proven the widest gap they've followed it over
      * @param again  the kind of the last hop they led, or null
+     * @param did    that hop, from where it began, or null
+     * @param stage  how ripe the mark's worn: at each stage it asks for one more of what it asks for anyhow
      */
-    record Look(@Nullable Mark lead, List<BlockPos> route, @Nullable BlockPos middle, @Nullable Vec3 p, double proven, @Nullable HopKind again) {
+    record Look(@Nullable Mark lead, List<BlockPos> route, @Nullable BlockPos middle, @Nullable Vec3 p, double proven, @Nullable HopKind again, @Nullable BlockPos did, int stage) {
+        Look(@Nullable Mark lead, List<BlockPos> route, @Nullable BlockPos middle, @Nullable Vec3 p, double proven, @Nullable HopKind again) {
+            this(lead, route, middle, p, proven, again, null, 0);
+        }
+
         static Look of(@Nullable Mark lead) {
             return new Look(lead, List.of(), null, null, Perches.LEAST, null);
         }
@@ -52,7 +58,7 @@ final class Styles {
         BlockPos way = HopKind.way(from, to);
         double gap = HopKind.gap(from, to);
         int rise = to.getY() - from.getY();
-        return switch (look.lead) {
+        return (look.stage == 0 ? 0 : more(level, from, to, before, look, gap, rise)) + switch (look.lead) {
             // Never two level ones running.
             case BLASTED -> kind == HopKind.UP ? RIGHT : rise == 0 && look.route.size() > 1 && look.route.get(look.route.size() - 2).getY() == from.getY() ? WRONG : 0;
             case FELL -> (kind == HopKind.DROP ? RIGHT : 0) + rise * 1.5;
@@ -82,9 +88,74 @@ final class Styles {
         };
     }
 
+    /** What one more is worth. It's less than being right at all, and nothing but {@link Perches} says how far it can be. */
+    private static final double MORE = 3;
+
+    /** What it asks for besides, once its mark has ripened. Those that go by how they do it are in {@link Follow}. */
+    private static double more(ServerLevel level, BlockPos from, BlockPos to, @Nullable BlockPos before, Look look, double gap, int rise) {
+        int n = look.stage;
+        return switch (look.lead) {
+            // Two up after each level one, and then three.
+            case BLASTED -> rise == 0 && levels(look.route, 1 + n) ? WRONG : 0;
+            // Down by a block more each time, and then two.
+            case FELL -> MORE * Math.clamp(-rise - HopKind.DEEP, 0, n);
+            case BINAH -> MORE * Math.clamp(-rise, 0, n);
+            // Sharper corners.
+            case STRUCK -> before != null && Math.abs(turn(before, HopKind.way(from, to))) < 30 + 15 * n ? -2 * MORE : 0;
+            case GEVURAH -> before != null && Math.abs(turn(before, HopKind.way(from, to))) >= 45 + 15 * n ? MORE : 0;
+            // Over two of its hops at once, and then three.
+            case DIZZY -> MORE * Math.clamp(crossed(look.route, from, to) - 1, 0, n);
+            case SHOT -> gap >= 2 + n * 0.5 ? MORE : 0;
+            // Walls on two sides, and then three.
+            case WEBBED -> MORE * Math.clamp(walls(level, to) - 1, 0, n);
+            // To where there are more of the kind to go on to.
+            case DARK, PRICKED, DROWNED, FROZEN, CHESED -> MORE * onward(level, from, to, look, n);
+            case TIFERET -> rise > 0 ? MORE * onward(level, from, to, look, n) : 0;
+            // Half as much again for each block nearer them.
+            case HUNGRY -> look.p == null ? 0 : -0.75 * n * Vec3.atBottomCenterOf(to.above()).distanceTo(look.p);
+            // In sight of its first two, and then three.
+            case CHOKMAH -> look.route.subList(Math.min(1, look.route.size()), Math.min(1 + n, look.route.size())).stream().allMatch(q -> sees(level, q, to)) ? MORE : 0;
+            // As high as theirs was, and then as far.
+            case HOD -> look.did == null || rise != look.did.getY() ? 0 : n > 1 && Math.abs(gap - HopKind.gap(BlockPos.ZERO, look.did)) < 0.3 ? 2 * MORE : MORE;
+            case YESOD -> moon(level, to) * 2.5 * n * rise;
+            // Further out from the middle.
+            case MALKUTH -> look.middle == null ? 0 : MORE * Math.clamp(Math.max(Math.abs(to.getX() - look.middle.getX()), Math.abs(to.getZ() - look.middle.getZ())) - 2, 0, n);
+            default -> 0;
+        };
+    }
+
+    /** Whether one of its last so many hops was level. */
+    private static boolean levels(List<BlockPos> route, int many) {
+        for (int k = route.size() - 1; k > 0 && many-- > 0; k--) if (route.get(k).getY() == route.get(k - 1).getY()) return true;
+        return false;
+    }
+
+    /** How many of its mark's own kind it could go on to from there, up to so many. */
+    private static int onward(ServerLevel level, BlockPos from, BlockPos to, Look look, int most) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(to.offset(-3, -2, -3), to.offset(3, 1, 3))) {
+            if (p.equals(from) || p.equals(to) || look.route.contains(p) || !Perches.apart(to, p) || !Perches.perch(level, p, look.lead)) continue;
+            boolean kind = switch (look.lead) {
+                case DARK -> level.getMaxLocalRawBrightness(p.above()) < 8;
+                case PRICKED -> narrow(level.getBlockState(p));
+                case DROWNED -> watery(level, p);
+                case FROZEN -> slide(level, to, p) != null;
+                case CHESED -> green(level, p);
+                default -> p.getY() > to.getY();
+            };
+            if (kind && Perches.jumps(level, to, p, Perches.LEAST) && ++n == most) break;
+        }
+        return n;
+    }
+
+    /** Perches in a ring before it turns for home, with its mark this ripe. */
+    static int round(int stage) {
+        return ROUND + stage;
+    }
+
     /** Round and round the same way, neither straight on nor back, and home at last to where it began. */
     private static double ring(BlockPos from, BlockPos to, @Nullable BlockPos before, Look look) {
-        double home = look.first() == null || look.route.size() < ROUND ? 0 : 3 - Math.sqrt(to.distSqr(look.first()));
+        double home = look.first() == null || look.route.size() < round(look.stage) ? 0 : 3 - Math.sqrt(to.distSqr(look.first()));
         if (before == null) return home;
         double turn = turn(before, HopKind.way(from, to));
         return home + (turn >= 20 && turn <= 120 ? RIGHT * 2 : turn > 0 ? 0 : turn == 0 ? -RIGHT : WRONG);
@@ -127,11 +198,16 @@ final class Styles {
 
     /** Whether that hop goes over one that's in the route already, seen from above. */
     static boolean crosses(List<BlockPos> route, BlockPos from, BlockPos to) {
+        return crossed(route, from, to) > 0;
+    }
+
+    private static int crossed(List<BlockPos> route, BlockPos from, BlockPos to) {
+        int n = 0;
         for (int k = 1; k < route.size() - 1; k++) {
             BlockPos a = route.get(k - 1), b = route.get(k);
-            if (side(a, b, from) * side(a, b, to) < 0 && side(from, to, a) * side(from, to, b) < 0) return true;
+            if (side(a, b, from) * side(a, b, to) < 0 && side(from, to, a) * side(from, to, b) < 0) n++;
         }
-        return false;
+        return n;
     }
 
     private static int side(BlockPos a, BlockPos b, BlockPos p) {
@@ -207,6 +283,12 @@ final class Styles {
     static @Nullable Direction walled(ServerLevel level, BlockPos p) {
         for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.above().relative(d)).isFaceSturdy(level, p.above().relative(d), d.getOpposite())) return d;
         return null;
+    }
+
+    private static int walls(ServerLevel level, BlockPos p) {
+        int n = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.above().relative(d)).isFaceSturdy(level, p.above().relative(d), d.getOpposite())) n++;
+        return n;
     }
 
     static boolean watery(ServerLevel level, BlockPos p) {

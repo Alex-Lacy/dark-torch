@@ -96,7 +96,7 @@ final class Homecoming {
         else if (far <= HOME && OUT.remove(p.getUUID()) && !FlockLife.died(p)) BACK.put(p.getUUID(), new Back(now + GREETS, new HashSet<>()));
         Back b = BACK.get(p.getUUID());
         if (b == null) return;
-        if (now > b.until || b.greeted.size() >= own.size()) {
+        if (now > b.until || b.greeted.size() >= own.stream().filter(g -> !g.fixed() || g.family.stands).count()) {
             BACK.remove(p.getUUID());
             return;
         }

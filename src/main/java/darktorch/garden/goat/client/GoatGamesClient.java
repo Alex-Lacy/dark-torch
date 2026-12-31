@@ -49,7 +49,8 @@ public final class GoatGamesClient {
         };
         GoatNet.page = p -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.gui.screen() == null) mc.gui.setScreen(new PageScreen(p));
+            if (mc.gui.screen() instanceof PageScreen s) s.is(p);
+            else if (mc.gui.screen() == null) mc.gui.setScreen(new PageScreen(p));
         };
         GoatNet.own = o -> own = o.goats();
     }

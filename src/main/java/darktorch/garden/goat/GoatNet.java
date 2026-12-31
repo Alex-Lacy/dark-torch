@@ -21,13 +21,14 @@ public final class GoatNet {
 
     /**
      * Opens a goat's card, or brings an open one up to date: everything it carries and what it wears, by number, as {@link GoatRecord#packed} has it.
+     * For each thing it carries there's the stage that's reached, and four times the one that's shown.
      * The laden bits are 1 if it has carried every floor, and then 2 and 4 if it wears that on its horns and in its eyes.
      * The tricks are those its owner's goats know, a bit to each, and then the one it ends a route with, or -1.
      */
-    public record OpenCard(int kid, String name, List<Integer> carried, int worn, int lead, int laden, int tricks, int trick) implements CustomPacketPayload {
+    public record OpenCard(int kid, String name, List<Integer> carried, List<Integer> stages, int worn, int lead, int laden, int tricks, int trick) implements CustomPacketPayload {
         public static final Type<OpenCard> TYPE = GoatNet.type("open_card");
         static final StreamCodec<RegistryFriendlyByteBuf, OpenCard> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenCard::kid, ByteBufCodecs.STRING_UTF8, OpenCard::name,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, ByteBufCodecs.VAR_INT, OpenCard::laden,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::stages, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, ByteBufCodecs.VAR_INT, OpenCard::laden,
                 ByteBufCodecs.VAR_INT, OpenCard::tricks, ByteBufCodecs.VAR_INT, OpenCard::trick, OpenCard::new);
 
         @Override
@@ -36,15 +37,29 @@ public final class GoatNet {
         }
     }
 
-    /** One goat on the page: its record, and how many of its last forty hops went up, far, down and round. */
-    public record Hops(String name, int best, List<Integer> kinds) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Hops> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Hops::name, ByteBufCodecs.VAR_INT, Hops::best, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(8)), Hops::kinds, Hops::new);
+    /**
+     * One goat on the page: its record, and how many of its last forty hops went up, far, down and round. Then how well it knows each of those, out of
+     * {@link #FULL}, and a bit for each that it can be sure of.
+     *
+     * @param stopped the hop that was too much for it in its last trial, or -1
+     * @param elder   0 for one without the bell, 1 for one with it that's in from the fold, 2 for one that stands there, and 3 for one that's away
+     * @param line    a patch for each mother before it: twice the mark's number, and one more if it's stitched
+     */
+    public record Hops(java.util.UUID id, String name, int best, List<Integer> kinds, List<Integer> known, int sure, int stopped, int elder, List<Integer> line) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Hops> CODEC = StreamCodec.composite(net.minecraft.core.UUIDUtil.STREAM_CODEC, Hops::id, ByteBufCodecs.STRING_UTF8, Hops::name, ByteBufCodecs.VAR_INT, Hops::best,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(8)), Hops::kinds, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(8)), Hops::known, ByteBufCodecs.VAR_INT, Hops::sure, ByteBufCodecs.VAR_INT, Hops::stopped,
+                ByteBufCodecs.VAR_INT, Hops::elder, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), Hops::line, Hops::new);
     }
 
-    /** Opens the page, with the troubles that are waiting and whoever opens it's own goats. */
-    public record OpenPage(List<Integer> waiting, List<Hops> goats) implements CustomPacketPayload {
+    /** What a hop picture's full at. */
+    public static final int FULL = 14;
+    /** Goats of one owner that the page has room to be told of. */
+    static final int GOATS = 256;
+
+    /** Opens the page, with the troubles that are waiting and whoever opens it's own goats, or straight at the side with the goats on. */
+    public record OpenPage(List<Integer> waiting, List<Hops> goats, boolean family) implements CustomPacketPayload {
         public static final Type<OpenPage> TYPE = GoatNet.type("open_page");
-        static final StreamCodec<RegistryFriendlyByteBuf, OpenPage> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenPage::waiting, Hops.CODEC.apply(ByteBufCodecs.list(8)), OpenPage::goats, OpenPage::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenPage> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenPage::waiting, Hops.CODEC.apply(ByteBufCodecs.list(GOATS)), OpenPage::goats, ByteBufCodecs.BOOL, OpenPage::family, OpenPage::new);
 
         @Override
         public Type<OpenPage> type() {
@@ -93,6 +108,28 @@ public final class GoatNet {
         }
     }
 
+    /** Asks for a mark to be seen at a stage it has reached. */
+    public record Stage(int kid, int mark, int stage) implements CustomPacketPayload {
+        public static final Type<Stage> TYPE = GoatNet.type("stage");
+        static final StreamCodec<RegistryFriendlyByteBuf, Stage> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Stage::kid, ByteBufCodecs.VAR_INT, Stage::mark, ByteBufCodecs.VAR_INT, Stage::stage, Stage::new);
+
+        @Override
+        public Type<Stage> type() {
+            return TYPE;
+        }
+    }
+
+    /** Asks for a goat that has the bell on to stand in the fold, or not to. */
+    public record Stand(java.util.UUID goat, boolean is) implements CustomPacketPayload {
+        public static final Type<Stand> TYPE = GoatNet.type("stand");
+        static final StreamCodec<RegistryFriendlyByteBuf, Stand> CODEC = StreamCodec.composite(net.minecraft.core.UUIDUtil.STREAM_CODEC, Stand::goat, ByteBufCodecs.BOOL, Stand::is, Stand::new);
+
+        @Override
+        public Type<Stand> type() {
+            return TYPE;
+        }
+    }
+
     /** Asks for the trick a goat ends its routes with, or for any it knows (-1). */
     public record Trick(int kid, int trick) implements CustomPacketPayload {
         public static final Type<Trick> TYPE = GoatNet.type("trick");
@@ -134,6 +171,12 @@ public final class GoatNet {
         });
         net.playToServer(Lead.TYPE, Lead.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.leads(p, kid, m.place));
+        });
+        net.playToServer(Stage.TYPE, Stage.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.shown(p, kid, m.mark, m.stage));
+        });
+        net.playToServer(Stand.TYPE, Stand.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Page.asked(p, m.goat, m.is);
         });
         net.playToServer(Trick.TYPE, Trick.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.ends(p, kid, m.trick));

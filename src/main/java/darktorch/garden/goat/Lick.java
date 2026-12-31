@@ -54,7 +54,7 @@ final class Lick {
         final boolean again, far;
         Step step = Step.LICK;
         int at, nosed;
-        boolean popped, started;
+        boolean popped, started, rose;
         /** What it noses at last, the first time, and where it stands to. */
         @Nullable BlockPos fence, beside;
 
@@ -103,7 +103,9 @@ final class Lick {
                 case LICK -> {
                     if (again) {
                         popped = true;
+                        int was = g.ripeness(mark);
                         takes(owner, kid, g, mark, far);
+                        rose = g.ripeness(mark) > was;
                     }
                     // It's seen where it belongs while it swells, even if something else is worn there.
                     if (again && g.worn.get(mark.place) != mark) kid.wearsForNow(mark);
@@ -112,6 +114,12 @@ final class Lick {
                 case SHIVER -> begins(Step.STAGGER);
                 case STAGGER -> begins(Step.PROUD);
                 default -> {
+                    // It has ripened: there's more of it to be seen, and to be proud of.
+                    if (rose) {
+                        rose = false;
+                        begins(Step.PROUD);
+                        return true;
+                    }
                     boolean first = g.waits != null;
                     ends(g);
                     return first && noses();
@@ -148,7 +156,7 @@ final class Lick {
             if (nosed > 0) return --nosed > 0;
             if (!kid.standing().equals(beside)) {
                 List<BlockPos> way = Perches.path(kid, beside);
-                return way != null && !way.isEmpty() && kid.hop(way.getFirst(), 0);
+                return way != null && !way.isEmpty() && (kid.hop(way.getFirst(), 0) || kid.hop(way.getFirst(), 0, Hop.PLAIN));
             }
             Vec3 to = Vec3.atCenterOf(fence).subtract(kid.position());
             kid.setYRot((float) (net.minecraft.util.Mth.atan2(-to.x, to.z) * net.minecraft.util.Mth.RAD_TO_DEG));
@@ -187,11 +195,15 @@ final class Lick {
         return g.home() ? !Kept.of(p).licked().containsKey(g.id) : !Fold.of(p.level().getServer()).views.licked(p, g.id);
     }
 
-    /** The worst trouble it hasn't had yet, or the worst of all if it has had each of them. Not one that another goat's licking off. */
+    /**
+     * The worst trouble it hasn't had yet. If it has had each of them, the worst that will ripen it: one that befell them far from the post, whose mark
+     * isn't as ripe as it gets. Then the worst of all. Not one that another goat's licking off.
+     */
     static @Nullable Mark pick(ServerPlayer p, GoatRecord g) {
         List<Mark> all = new ArrayList<>(Kept.marks(p));
         for (Ceremony c : NOW.values()) if (c.owner == p && !c.popped) all.remove(c.mark);
-        return all.stream().filter(m -> !g.carried.contains(m)).findFirst().orElse(all.isEmpty() ? null : all.getFirst());
+        return all.stream().filter(m -> !g.carried.contains(m)).findFirst()
+                .or(() -> all.stream().filter(m -> Kept.far(p, m) && g.ripeness(m) < 2).findFirst()).orElse(all.isEmpty() ? null : all.getFirst());
     }
 
     /** It licks, if it may. */
@@ -220,7 +232,14 @@ final class Lick {
         Kept.taken(p, mark);
         if (g.home()) Kept.licked(p, g.id, false);
         else Fold.of(p.level().getServer()).views.licks(p, g.id);
-        if (!g.carried.add(mark)) return;
+        if (!g.carried.add(mark)) {
+            // Another of what it has: only one from far off goes any deeper. The first is the one it carries.
+            if (!far) return;
+            g.family.licks.merge(mark, 2, (n, two) -> n + 1);
+            Fold.of(p.level().getServer()).setDirty();
+            kid.refresh();
+            return;
+        }
         g.worn.putIfAbsent(mark.place, mark);
         if (g.lead < 0) g.lead = mark.place.ordinal();
         Fold.of(p.level().getServer()).setDirty();

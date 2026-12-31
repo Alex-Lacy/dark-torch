@@ -274,7 +274,7 @@ public final class GoatHabits {
                     way = new ArrayDeque<>(found);
                 }
                 at = way.poll();
-                if (kid.hop(at, 0)) return true;
+                if (kid.hop(at, 0) || kid.hop(at, 0, Hop.PLAIN)) return true;
                 // Something hangs in the way of that one: another that brings it nearer, and it looks again from there.
                 way.clear();
                 return GoatHabits.hops(kid, Hop.PLAIN, p -> true, p -> p.distSqr(to));

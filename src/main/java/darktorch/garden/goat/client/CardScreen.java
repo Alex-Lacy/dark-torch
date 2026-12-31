@@ -81,6 +81,12 @@ final class CardScreen extends Screen {
         return GoatNet.laden(card.laden(), place) ? GoatNet.LADEN : worn == null ? -1 : worn.ordinal();
     }
 
+    /** The stage a mark has reached, and four times the one that's shown. */
+    private int stage(int mark) {
+        int k = card.carried().indexOf(mark);
+        return k < 0 || k >= card.stages().size() ? 0 : card.stages().get(k);
+    }
+
     /** Where one of so many in a row is drawn. There are eight to a line, and two lines at most. */
     private int across(int k, int n) {
         return left() + FIRST + k % LINE * (n < LINE ? STEP : MarkIcons.SIZE);
@@ -108,7 +114,15 @@ final class CardScreen extends Screen {
             for (int k = 0; k < row.size(); k++) {
                 int ix = across(k, row.size()), iy = ry + down(k, row.size()), what = row.get(k);
                 if (what == GoatNet.LADEN) icons.picture(g, place == Mark.Place.HORNS ? "mark_laden_horns" : "mark_laden_eyes", ix, iy);
-                else icons.mark(g, Mark.values()[what], ix, iy);
+                else {
+                    icons.mark(g, Mark.values()[what], ix, iy);
+                    // A dot for each stage it has reached, with those that are shown filled in.
+                    int ripe = stage(what) & 3, shown = stage(what) >> 2;
+                    for (int s = 0; ripe > 0 && s <= ripe; s++) {
+                        g.fill(ix + 4 + s * 4, iy + 12, ix + 7 + s * 4, iy + 15, MarkIcons.INK);
+                        g.fill(ix + 5 + s * 4, iy + 13, ix + 6 + s * 4, iy + 14, s <= shown ? MarkIcons.GOLD : 0xFF7A6A58);
+                    }
+                }
             }
             // Over the rest, for they're close together.
             int on = row.indexOf(worn(place));
@@ -145,6 +159,12 @@ final class CardScreen extends Screen {
             for (int k = row.size() - 1; k >= 0; k--) {
                 int ix = across(k, row.size()), iy = ry + down(k, row.size());
                 if (e.x() < ix || e.x() >= ix + MarkIcons.SIZE || e.y() < iy || e.y() >= iy + MarkIcons.SIZE) continue;
+                // The other button, or the shift key, goes through the stages of one that has ripened.
+                int ripe = stage(row.get(k)) & 3;
+                if (e.button() == 1 || e.hasShiftDown()) {
+                    if (ripe > 0) ClientPacketDistributor.sendToServer(new GoatNet.Stage(card.kid(), row.get(k), ((stage(row.get(k)) >> 2) + 1) % (ripe + 1)));
+                    return true;
+                }
                 ClientPacketDistributor.sendToServer(new GoatNet.Wear(card.kid(), r, row.get(k) == worn(place) ? -1 : row.get(k)));
                 return true;
             }

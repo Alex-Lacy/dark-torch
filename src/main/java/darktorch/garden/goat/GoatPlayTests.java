@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -58,6 +59,15 @@ final class GoatPlayTests {
             add(e, "nobody_can_help_at_the_last_trial", 1500, h -> trial(h, Trying.NO_HELP));
             add(e, "a_trial_left_is_given_back", 1500, h -> trial(h, Trying.LEFT));
             add(e, "a_trial_is_given_back_if_it_goes", 1500, h -> trial(h, Trying.GONE));
+            add(e, "one_with_the_bell_on_learns_no_more", 60, GoatPlayTests::fixed);
+            add(e, "horns_come_in_after_a_clean_run", 1500, GoatPlayTests::horns);
+            add(e, "a_far_lick_ripens_a_mark", 60, GoatPlayTests::ripens);
+            add(e, "a_ripe_mark_asks_for_more", 200, GoatPlayTests::more);
+            add(e, "a_ripe_habit_is_watched", 200, GoatPlayTests::admired);
+            add(e, "an_elder_tries_her_own_kid", 3000, h -> tried(h, true));
+            add(e, "the_old_goat_tries_the_nearest", 3500, h -> tried(h, false));
+            add(e, "a_camp_tries_once_a_dive", 3000, GoatPlayTests::camp);
+            add(e, "the_page_has_the_family", 100, GoatPlayTests::family);
             add(e, "what_was_no_jump_only_puzzles_it", 1500, GoatPlayTests::puzzles);
             add(e, "a_flub_from_a_real_jump", 1500, GoatPlayTests::flub);
             add(e, "the_page_keeps_troubles_to_yourself", 40, GoatPlayTests::page);
@@ -1069,5 +1079,261 @@ final class GoatPlayTests {
             Attempt.jumped(s.p);
             s.stands(s.p, to);
         });
+    }
+
+    // ---- Growing up ----
+
+    /** One that took the bell at a record of three, sure of its long hops, and the kid that came of it. */
+    private static GoatRecord[] line(Scene s) {
+        GoatRecord g = s.goat(s.p);
+        g.grew = true;
+        g.family.horns = g.family.own = HopKind.LONG.ordinal();
+        g.tries[HopKind.LONG.ordinal()] = GoatRecord.SURE_OWN;
+        g.tries[HopKind.UP.ordinal()] = HopKind.CLEAN;
+        g.carried.add(Mark.BURNED);
+        g.worn.put(Mark.BURNED.place, Mark.BURNED);
+        g.lead = Mark.BURNED.place.ordinal();
+        g.best = 12;
+        GoatRecord kid = s.fold().bells(s.p, g);
+        s.check(kid != null, "it should take the bell");
+        return new GoatRecord[] {g, kid};
+    }
+
+    private static void fixed(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord[] line = line(s);
+        GoatRecord g = line[0], kid = line[1];
+        s.check(kid.practised.isEmpty() && kid.tries[HopKind.LONG.ordinal()] == 5 && !kid.setsHorns(), "what it was born with is no practice");
+        int[] was = g.tries.clone();
+        for (HopKind k : HopKind.values()) k.tries(g);
+        s.check(java.util.Arrays.equals(was, g.tries) && g.practised.isEmpty(), "with the bell on it learns no more");
+        for (int k = 0; k < 2; k++) HopKind.LONG.tries(kid);
+        s.check(kid.tries[HopKind.LONG.ordinal()] == 7 && kid.clean(HopKind.LONG) && kid.practised.size() == 2, "its kid does, from its sixth try on");
+        Trial exam = Trial.of(g);
+        s.check(exam.sure().equals(Set.of(HopKind.LONG)) && exam.clean().isEmpty() && exam.help(), "it asks its kid for what it's sure of itself: " + exam);
+        s.check(!exam.missing(kid::clean, kid::sure).isEmpty(), "which the kid can't do yet");
+        kid.tries[HopKind.LONG.ordinal()] = GoatRecord.SURE_REACH;
+        s.check(exam.missing(kid::clean, kid::sure).isEmpty(), "and now it can");
+        s.done();
+    }
+
+    /** Follows whatever it leads without a mistake, for as long as the game goes on. */
+    private static void follows(Scene s, Follow.Game game) {
+        if (game.over || s.p.hasDisconnected()) return;
+        if (s.p.onGround() && Follow.game(s.p) == game && game.phase == Follow.Phase.FOLLOWS && game.next.isEmpty() && game.run.next < game.run.route.size()) GoatGamesTests.jumps(s, s.p, game.run.route.get(game.run.next));
+        s.helper.runAfterDelay(8, () -> follows(s, game));
+    }
+
+    private static void horns(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        GoatRecord g = s.goat(s.p);
+        g.grew = true;
+        for (int k = 0; k < 40; k++) g.practised.add(HopKind.DROP.ordinal());
+        Kid kid = s.kid(g);
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(1, 0, 1)));
+        s.when(200, "it's down", () -> !kid.busy() && kid.onGround(), () -> {
+            Follow.stops(kid);
+            Follow.Game game = Follow.starts(s.p, kid, false);
+            s.check(game != null && !kid.hornsSet(), "it should lead, with only buds");
+            follows(s, game);
+            s.when(1200, "its horns come in", () -> g.family.horns != Family.NONE, () -> {
+                s.check(g.family.horns == HopKind.DROP.ordinal() && g.best >= 2 && kid.hornsSet() && kid.horns() == HopKind.DROP.ordinal(), "the way it hops most, and they show: " + g.family.horns);
+                s.done();
+            });
+        });
+    }
+
+    private static void ripens(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.lamps();
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        Lick.takes(s.p, kid, g, Mark.BURNED, false);
+        for (int k = 0; k < 9; k++) Lick.takes(s.p, kid, g, Mark.BURNED, false);
+        s.check(g.ripeness(Mark.BURNED) == 0 && g.family.licks.getOrDefault(Mark.BURNED, 1) == 1, "near home it only flares");
+        for (int n = 2; n <= 12; n++) {
+            Lick.takes(s.p, kid, g, Mark.BURNED, true);
+            s.check(g.ripeness(Mark.BURNED) == (n < 4 ? 0 : n < 12 ? 1 : 2), "ripe " + g.ripeness(Mark.BURNED) + " at " + n);
+        }
+        s.check(kid.ripe(Mark.BURNED.place) == 2, "its body shows it");
+        Lick.takes(s.p, kid, g, Mark.WHEEL, false);
+        Lick.takes(s.p, kid, g, Mark.WHEEL, true);
+        s.check(g.ripeness(Mark.WHEEL) == 1, "the rare ones are quicker");
+        // What it wears of that.
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(1, 0, 1)));
+        int fire = Mark.BURNED.ordinal();
+        s.check(Card.shown(s.p, kid, fire, 1) && g.worn(Mark.BURNED) == 1 && kid.ripe(Mark.BURNED.place) == 1, "it's worn as its owner likes it");
+        s.check(!Card.shown(s.p, kid, Mark.WHEEL.ordinal(), 2) && !Card.shown(s.p, kid, Mark.FELL.ordinal(), 0) && !Card.shown(s.p, kid, fire, -1) && !Card.shown(s.p, kid, 99, 0), "but only as ripe as it is, and only what it has");
+        ServerPlayer other = s.player();
+        other.snapTo(Vec3.atBottomCenterOf(s.post.offset(1, 0, 1)));
+        s.check(!Card.shown(other, kid, fire, 0) && g.worn(Mark.BURNED) == 1, "nobody else has a say");
+        s.check(Card.shown(s.p, kid, fire, 2) && g.family.stage.isEmpty(), "and the ripest is no choice");
+        // What it takes when more than one is waiting.
+        Kept.waits(s.p, new Kept.Trouble(Mark.BURNED, true, 0, 0, true));
+        Kept.waits(s.p, new Kept.Trouble(Mark.WHEEL, false, 3, 0, true));
+        s.check(Lick.pick(s.p, g) == Mark.WHEEL, "sooner one that can still ripen than a worse one that can't: " + Lick.pick(s.p, g));
+        Kept.waits(s.p, new Kept.Trouble(Mark.FELL, false, 3, 0, false));
+        s.check(Lick.pick(s.p, g) == Mark.FELL, "and what it hasn't had before all");
+        s.fold().ripens(false);
+        s.check(g.ripeness(Mark.BURNED) == 0 && g.worn(Mark.BURNED) == 0, "switched off there's none of it");
+        s.fold().ripens(true);
+        s.done();
+    }
+
+    private static Styles.Look ripe(Mark mark, List<BlockPos> route, Scene s, int stage) {
+        return new Styles.Look(mark, route, s.post, Vec3.atBottomCenterOf(s.post.offset(5, 1, 5)), 3, HopKind.LONG, new BlockPos(3, 0, 0), stage);
+    }
+
+    private static void more(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        s.block(s.post.offset(2, 1, 2));
+        s.block(s.post.offset(2, 1, 4));
+        s.block(s.post.offset(-1, 0, 2), net.minecraft.world.level.block.Blocks.OAK_FENCE);
+        List<BlockPos> route = List.of(s.post.offset(-4, 0, 0), s.post.offset(-2, 0, 0), s.post.offset(-2, 0, 2));
+        BlockPos from = route.getLast(), before = new BlockPos(0, 0, 2);
+        for (Mark mark : Mark.values()) {
+            // However ripe, it chooses among the same perches: those that can be jumped to. None of them is a place it couldn't have gone before.
+            Set<BlockPos> all = null;
+            for (int stage = 0; stage < 3; stage++) {
+                Set<BlockPos> could = Set.copyOf(Perches.styled(s.level, from, before, s.post, Follow.FOLD, Perches.LEAST, route, Set.of(), ripe(mark, route, s, stage), s.level.getRandom()));
+                s.check(!could.isEmpty() && could.stream().allMatch(q -> Perches.jumps(s.level, from, q, Perches.LEAST)), mark + " should have somewhere to go, that anybody can");
+                if (all != null && mark != Mark.STRUCK) s.check(all.containsAll(could) || could.containsAll(all), mark + " has other perches when it's ripe");
+                all = could;
+            }
+        }
+        // One more, of what each asks for.
+        BlockPos high = s.post.offset(2, 1, 2), low = s.post.offset(2, -2, 2);
+        s.check(gains(s, Mark.FELL, high, low, null, List.of(high)) > 0 && gains(s, Mark.BINAH, high, low, null, List.of(high)) > 0, "further down");
+        s.check(gains(s, Mark.SHOT, s.post.offset(-4, 0, 0), s.post.offset(0, 0, 0), null, List.of(s.post.offset(-4, 0, 0))) > 0, "further");
+        List<BlockPos> climb = List.of(s.post.offset(-6, 0, 0), s.post.offset(-4, 0, 0), s.post.offset(-4, 1, 2));
+        s.check(gains(s, Mark.BLASTED, climb.getLast(), s.post.offset(-4, 1, 4), null, climb) < 0, "two up after each level one");
+        s.check(gains(s, Mark.GEVURAH, from, s.post.offset(2, 0, 2), before, route) > 0, "sharper corners");
+        s.check(gains(s, Mark.STRUCK, from, s.post.offset(-1, 0, 4), before, route) < 0, "and no blunt ones");
+        s.check(gains(s, Mark.PRICKED, s.post.offset(-4, 0, 2), s.post.offset(-2, 0, 4), null, List.of(s.post.offset(-4, 0, 2))) > 0, "to where there's another fence");
+        s.check(gains(s, Mark.HOD, from, from.offset(3, 0, 0), before, route) > 0, "more like theirs");
+        s.check(gains(s, Mark.MALKUTH, from, s.post.offset(-4, 0, 4), before, route) > 0, "further out");
+        s.check(Styles.round(2) == Styles.ROUND + 2, "a bigger ring");
+        s.done();
+    }
+
+    /** What a hop is worth more to it with its mark at its ripest. */
+    private static double gains(Scene s, Mark mark, BlockPos from, BlockPos to, BlockPos before, List<BlockPos> route) {
+        return Styles.likes(s.level, from, to, before, ripe(mark, route, s, 2)) - Styles.likes(s.level, from, to, before, ripe(mark, route, s, 0));
+    }
+
+    private static void admired(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord a = s.goat(s.p), b = s.goat(s.p);
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(6, 0, 6)));
+        Kid one = s.kid(a), other = s.kid(b);
+        s.when(190, "one of them watches the other", () -> one.distanceTo(other) <= 4 && Habits.admired(one), () -> {
+            s.check(other.heldBy() instanceof GoatHabits.Routine r && r.name.equals("admires") && one.heldBy() == null, "it's the other that watches");
+            s.done();
+        });
+    }
+
+    /** Its owner follows a goat that leads its own route, and somebody younger steps up. */
+    private static void tried(GameTestHelper helper, boolean elder) {
+        Scene s = new Scene(helper);
+        s.perches();
+        GoatRecord[] line = elder ? line(s) : new GoatRecord[] {null, s.goat(s.p)};
+        GoatRecord g = line[1];
+        java.util.Arrays.fill(g.tries, 1, GoatRecord.KINDS, elder ? GoatRecord.SURE_REACH : HopKind.CLEAN);
+        int[] tries = g.tries.clone();
+        List<BlockPos> route = new ArrayList<>();
+        for (int x = -4; x <= 4; x += 2) route.add(s.post.offset(x, 0, -4));
+        s.stands(s.p, s.post.offset(1, -1, 1));
+        if (elder) line[0].route.addAll(route);
+        else s.check(OldGoat.comes(s.fold(), s.p, g.post), "the old goat should come");
+        GoatRecord leads = elder ? line[0] : OldGoat.of(s.fold(), s.p.getUUID());
+        Follow.Game[] game = new Follow.Game[1];
+        s.when(600, "it leads", () -> {
+            s.fold().views.pass(s.server);
+            Kid kid = Lick.body(s.fold(), g.id), leader = elder ? Lick.body(s.fold(), leads.id) : OldGoat.body(s.p);
+            if (kid == null || leader == null || leader.idle.going() || leader.busy() || !leader.onGround() || kid.busy() || !kid.onGround()) return false;
+            Follow.stops(leader);
+            Follow.stops(kid);
+            if (leader.heldBy() instanceof GoatHabits.Routine r) r.ends();
+            if (!elder) {
+                leads.route.clear();
+                leads.route.addAll(route);
+                leads.best = route.size();
+            }
+            game[0] = Follow.starts(s.p, leader, false);
+            return game[0] != null;
+        }, () -> {
+            s.check(game[0].route.equals(route), "its own route, all of it: " + game[0].route);
+            follows(s, game[0]);
+            s.when(1200, "the young one tries", () -> Attempt.of(s.p) != null, () -> {
+                s.check(Attempt.of(s.p).kid.goat() == g, "it should be the young one");
+                s.when(1200, "it's over", () -> Attempt.of(s.p) == null, () -> {
+                    if (elder) s.check(g.family.patches.getLast().stitched() && g.beads.isEmpty() && leads.route.equals(route) && leads.best == 12, "a gold stitch round its mother's patch, and she's as she was");
+                    else s.check(g.passed(0) && g.beads.equals(List.of(-1)) && leads.post == null, "a bead of bone, once, and then the old one goes: " + g.beads);
+                    s.check(java.util.Arrays.equals(tries, g.tries) && g.practised.isEmpty(), "and none of it was practice");
+                    s.done();
+                });
+            });
+        });
+    }
+
+    private static void camp(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        s.stands(s.p, s.post.offset(1, -1, 1));
+        GoatRecord g = s.goat(s.p);
+        g.tries[HopKind.LONG.ordinal()] = 2;
+        Kid kid = s.below(g, AbyssMap.CHOKMAH);
+        GoatRecord old = Elders.of(s.fold(), AbyssMap.CHOKMAH);
+        s.when(300, "they're both at the camp", () -> {
+            s.fold().views.pass(s.server);
+            return Elders.body(s.p) != null && !kid.busy() && kid.onGround();
+        }, () -> s.when(600, "it's tried", () -> {
+            if (Follow.game(s.p) instanceof Follow.Game f) Follow.stops(f.kid);
+            return Attempt.of(s.p) != null || Trials.below(s.p, kid, Elders.body(s.p));
+        }, () -> {
+            s.check(Attempt.of(s.p).kid == kid, "somebody's own goat tries, not the old one");
+            // They leave in the middle of it, and come back.
+            Attempt.stops(s.p);
+            s.when(100, "it's over", () -> Attempt.of(s.p) == null, () -> s.when(600, "it's given back", () -> {
+                if (Follow.game(s.p) instanceof Follow.Game f) Follow.stops(f.kid);
+                return Attempt.of(s.p) != null || Trials.below(s.p, kid, Elders.body(s.p));
+            }, () -> {
+                // Too much for it, for nobody shows it how.
+                Attempt a = Attempt.of(s.p);
+                s.when(1500, "it asks", () -> a.waits == HopKind.LONG, () -> {
+                    // Along the floor between the perches, as near it as that can be.
+                    BlockPos by = java.util.stream.IntStream.of(-5, -3, -1, 1, 3, 5).boxed().flatMap(z -> java.util.stream.IntStream.of(-5, -3, -1, 1).mapToObj(x -> s.post.offset(x, -1, z))).min(java.util.Comparator.comparingDouble(q -> q.offset(4, 0, 0).distSqr(kid.standing()) + q.distSqr(kid.standing()))).orElseThrow();
+                    jumps(s, by, by.offset(4, 0, 0));
+                    s.when(1500, "it's over", () -> Attempt.of(s.p) == null, () -> {
+                        s.check(g.passed(AbyssMap.CHOKMAH) && g.beads.equals(List.of(-1)), "with help it passes, for a bead of bone: " + g.beads);
+                        s.check(!Trials.below(s.p, kid, Elders.body(s.p)) && old.old, "and that was it for this dive");
+                        s.done();
+                    });
+                });
+            }));
+        }));
+    }
+
+    private static void family(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord[] line = line(s);
+        GoatRecord mother = line[0], kid = line[1];
+        List<GoatNet.Hops> all = Page.page(s.p, true).goats();
+        GoatNet.Hops m = all.stream().filter(h -> h.id().equals(mother.id)).findFirst().orElseThrow(), k = all.stream().filter(h -> h.id().equals(kid.id)).findFirst().orElseThrow();
+        int far = HopKind.LONG.ordinal() - 1, up = HopKind.UP.ordinal() - 1;
+        s.check(m.elder() == 2 && m.known().get(far) == GoatNet.FULL && m.known().get(up) == GoatNet.FULL && m.sure() == 1 << far && m.line().isEmpty(), "sure of one, clean at the other: " + m);
+        s.check(k.elder() == 0 && k.known().get(far) < GoatNet.FULL / 2 && k.known().get(up) > GoatNet.FULL / 2 && k.sure() == 1 << far && k.line().equals(List.of(Mark.BURNED.ordinal() * 2)) && k.stopped() == -1, "its kid has further to go: " + k);
+        s.fold().stitches(kid);
+        s.check(Page.goats(s.p).stream().anyMatch(h -> h.line().equals(List.of(Mark.BURNED.ordinal() * 2 + 1))), "a stitched patch shows");
+        ServerPlayer other = s.player();
+        s.check(!Page.stands(other, mother.id, false) && mother.family.stands, "nobody else has a say in who stands");
+        s.check(!Page.stands(s.p, kid.id, true) && !Page.stands(s.p, UUID.randomUUID(), true), "nor does it go for one without the bell");
+        s.check(Page.stands(s.p, mother.id, false) && !mother.family.stands && Page.stands(s.p, mother.id, true) && mother.family.stands, "her owner sends her in, and has her out again");
+        mother.floor = AbyssMap.BINAH;
+        s.check(!Page.stands(s.p, mother.id, false) && mother.family.stands, "one that's away keeps her place");
+        mother.floor = GoatRecord.HOME;
+        s.done();
     }
 }

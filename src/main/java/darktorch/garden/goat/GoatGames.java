@@ -112,6 +112,7 @@ public final class GoatGames {
             Lick.clear();
             Follow.clear();
             Attempt.clear();
+            Trials.clear();
             Elders.clear();
             Colours.clear();
             Uses.clear();
@@ -124,6 +125,7 @@ public final class GoatGames {
         Follow.tick(server);
         Attempt.tick(server);
         Uses.tick();
+        if (server.getTickCount() % 20 == 10) Trials.pass(server);
         if (server.getTickCount() % EVERY != 0) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Homecoming.pass(p);
@@ -183,8 +185,7 @@ public final class GoatGames {
                     Kid kid = kid(p), leader = OldGoat.body(p);
                     Trial trial = leader == null ? null : Trial.of(leader.goat().floor);
                     if (trial == null || kid.goat() == null) throw NOTHING.create();
-                    int[] tries = kid.goat().tries;
-                    if (Attempt.starts(p, kid, leader, trial, k -> k == HopKind.PLAIN || tries[k.ordinal()] >= HopKind.CLEAN, k -> k == HopKind.PLAIN || tries[k.ordinal()] >= HopKind.CLEAN + 24, o -> says(c.getSource(), "Trial " + o)) instanceof Attempt a)
+                    if (Attempt.starts(p, kid, leader, trial, o -> says(c.getSource(), "Trial " + o)) instanceof Attempt a)
                         return says(c.getSource(), "It can't do " + a.missing + " of " + trial);
                     throw NOTHING.create();
                 }))
