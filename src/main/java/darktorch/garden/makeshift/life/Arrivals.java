@@ -6,10 +6,12 @@ import darktorch.garden.makeshift.Records;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -24,6 +26,10 @@ public final class Arrivals {
     private static final int LEAST = 2, MOST = 4, TALL = 3;
     /** Any nearer, and it would be awake before they had looked round. So only if there is nowhere else. */
     private static final double BETTER = 3.2;
+    /** How much higher or lower than what it stands by it can be. */
+    private static final int UP_OR_DOWN = 2;
+    /** Blocks farther that a place counts as when it will only do if there is no other, and when it won't do. */
+    public static final double RATHER_NOT = 100, NEVER = Double.POSITIVE_INFINITY;
 
     public static void morning(PlayerWakeUpEvent e) {
         // Only a night slept through, and not getting up from one that wasn't.
@@ -46,9 +52,13 @@ public final class Arrivals {
 
     /** Null, and there is another chance next time, if there's no room for it. */
     public static @Nullable Makeshift comes(ServerPlayer p, Country who, Country wears, BlockPos by) {
+        BlockPos at = spot(p.level(), by, LEAST, MOST, q -> flat(q, by) < BETTER ? RATHER_NOT : 0);
+        return at == null ? null : comes(p, who, wears, at, Vec3.atCenterOf(by));
+    }
+
+    /** Stands just here, turned to something. */
+    public static @Nullable Makeshift comes(ServerPlayer p, Country who, Country wears, BlockPos at, Vec3 faces) {
         ServerLevel level = p.level();
-        BlockPos at = spot(level, by);
-        if (at == null) return null;
         Record r = new Record();
         r.meant = p.getUUID();
         r.from = who.ordinal();
@@ -60,7 +70,7 @@ public final class Arrivals {
         Records.add(level.getServer(), r);
         Vec3 stands = Vec3.atBottomCenterOf(at);
         // Full-size blocks stand square with the world.
-        return Bodies.make(level, r, stands, Living.squarely(stands, Vec3.atCenterOf(by)));
+        return Bodies.make(level, r, stands, Living.squarely(stands, faces));
     }
 
     /** Each player's twelve have the twelve habits among them, dealt differently for each player. */
@@ -71,12 +81,20 @@ public final class Arrivals {
         return all.get(who % all.size());
     }
 
-    private static @Nullable BlockPos spot(ServerLevel level, BlockPos by) {
+    public static double flat(BlockPos a, BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    /** The nearest place to something, so many blocks from it, with room for three blocks. Whoever asks may think some places worse than others: they are so many blocks farther, and {@link #NEVER} is no place at all. */
+    public static @Nullable BlockPos spot(ServerLevel level, BlockPos by, double least, double most, ToDoubleFunction<BlockPos> worse) {
         BlockPos best = null;
-        double nearest = Double.MAX_VALUE;
-        for (BlockPos q : BlockPos.betweenClosed(by.offset(-MOST, -2, -MOST), by.offset(MOST, 2, MOST))) {
-            double flat = Math.hypot(q.getX() - by.getX(), q.getZ() - by.getZ()), d = flat + 2 * Math.abs(q.getY() - by.getY()) + (flat < BETTER ? 100 : 0);
-            if (flat < LEAST || flat > MOST || d >= nearest || !stands(level, q)) continue;
+        double nearest = NEVER;
+        int wide = (int) Math.ceil(most);
+        for (BlockPos q : BlockPos.betweenClosed(by.offset(-wide, -UP_OR_DOWN, -wide), by.offset(wide, UP_OR_DOWN, wide))) {
+            double flat = flat(q, by), d = flat + 2 * Math.abs(q.getY() - by.getY());
+            if (flat < least || flat > most || d >= nearest || !stands(level, q)) continue;
+            d += worse.applyAsDouble(q);
+            if (d >= nearest) continue;
             nearest = d;
             best = q.immutable();
         }
@@ -86,7 +104,7 @@ public final class Arrivals {
     private static boolean stands(ServerLevel level, BlockPos q) {
         if (!level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)) return false;
         for (int i = 0; i < TALL; i++) if (!Bodies.open(level, q.above(i))) return false;
-        // Nor in another one that nobody has woken yet.
-        return level.getEntitiesOfClass(Makeshift.class, new AABB(q).expandTowards(0, TALL - 1, 0)).isEmpty();
+        // Nor in anybody, least of all another one that nobody has woken yet.
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(q).expandTowards(0, TALL - 1, 0)).isEmpty();
     }
 }
