@@ -38,6 +38,8 @@ public final class ThrownHeadRenderer extends EntityRenderer<ThrownHead, ThrownH
     private static final int DIMMEST = 4;
     /** It has finished its tumble this long before it lands. */
     private static final int FACES = 6;
+    /** Degrees a head that bends in the air tips over to the side it's going to, and how flat one that has stuck to something is. */
+    private static final float TIPS = 24, SPLAT = 0.75f;
     /** The ring, in pixels: how wide it starts and ends, and how many dabs it is made of. */
     private static final float WIDE = 11, CLOSED = 3.5f;
     private static final int DABS = 10;
@@ -54,7 +56,7 @@ public final class ThrownHeadRenderer extends EntityRenderer<ThrownHead, ThrownH
         final BlockModelRenderState block = new BlockModelRenderState();
         Mark mark = Mark.NONE;
         int dots;
-        float yaw, tumble, squash = 1, shut, lookY, big = 1, closes;
+        float yaw, tumble, tips, squash = 1, shut, lookY, big = 1, closes;
         @Nullable Vec3 landing;
     }
 
@@ -91,11 +93,12 @@ public final class ThrownHeadRenderer extends EntityRenderer<ThrownHead, ThrownH
         int doing = h.doing();
         boolean up = doing == ThrownHead.FLYING;
         s.tumble = up || doing == ThrownHead.HOMING ? 360 * Body.smooth(Body.part(t, 0, Math.max(4, h.flight() - FACES))) : 0;
-        s.squash = doing == ThrownHead.CAUGHT ? 1 - 0.3f * Body.bump(Body.part(s.ageInTicks % GameActs.CAUGHT, 0, GameActs.CAUGHT)) : 1;
+        s.squash = doing == ThrownHead.CAUGHT ? 1 - 0.3f * Body.bump(Body.part(s.ageInTicks % GameActs.CAUGHT, 0, GameActs.CAUGHT)) : doing == ThrownHead.STUCK ? SPLAT : 1;
+        s.tips = up ? Math.signum(h.bends()) * (h.getDeltaMovement().dot(Vec3.directionFromRotation(0, s.yaw)) < 0 ? -TIPS : TIPS) * Body.part(t, 0, 4) : 0;
         s.big = up ? 1.12f : 1;
         // Lying there, it watches with its dots half shut, and blinks now and then.
         float blink = s.ageInTicks % 34;
-        s.shut = doing == ThrownHead.LYING ? blink < 4 ? 1 : 0.45f : 0;
+        s.shut = doing == ThrownHead.LYING && !h.open() ? blink < 4 ? 1 : 0.45f : 0;
         s.lookY = up ? 0.6f : doing == ThrownHead.LOOSE ? 0.4f : 0;
         s.landing = up && h.landing != null ? h.landing.subtract(s.x, s.y, s.z) : null;
         s.closes = Body.part(t, 0, h.flight());
@@ -123,6 +126,11 @@ public final class ThrownHeadRenderer extends EntityRenderer<ThrownHead, ThrownH
         if (s.tumble != 0) {
             pose.translate(0, SIZE / 2, 0);
             pose.rotate(Axis.XP.rotationDegrees(s.tumble));
+            pose.translate(0, -SIZE / 2, 0);
+        }
+        if (s.tips != 0) {
+            pose.translate(0, SIZE / 2, 0);
+            pose.rotate(Axis.ZP.rotationDegrees(s.tips));
             pose.translate(0, -SIZE / 2, 0);
         }
         pose.pushPose();

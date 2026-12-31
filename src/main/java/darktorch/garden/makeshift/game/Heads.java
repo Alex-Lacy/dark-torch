@@ -6,7 +6,13 @@ import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
 import darktorch.garden.makeshift.doing.Acts;
 import darktorch.garden.makeshift.doing.Doing;
+import darktorch.garden.makeshift.game.visit.Visits;
+import darktorch.garden.makeshift.life.Living;
 import darktorch.garden.makeshift.parts.GameParts;
+import darktorch.garden.makeshift.play.Knocked;
+import darktorch.garden.makeshift.play.PlayActs;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -25,10 +31,17 @@ import org.jspecify.annotations.Nullable;
  * runs under it and bumps it over again, a little faster each time. Down on your side of the halfway line, the point is the makeshift's. Down past
  * its body, it is yours. Down in front of its body, nobody has won anything: it runs to it, scoops it up and bumps it back. Then the body, which
  * can't see, claps for you or hops for itself, and feels about until it finds its head, or has it handed back.
+ *
+ * <p>Two makeshifts with nothing to do toss one between themselves, which nobody wins: one lobs its head, the other catches it over its own and
+ * throws it back, and after a few of those it stays where it belongs. A player can bat it at any time, and then it is a game with them.
  */
 public final class Heads implements Doing {
     /** Notes: whom to play with now, and the world's time before which it won't start by itself. */
     public static final String NOW = "heads.now", NEXT = "heads.next";
+    /** The same for a toss: the time until which it is to start one if it can, and the time before which it won't be in another. */
+    private static final String TOSS = "heads.toss", TOSSED = "heads.tossed";
+    /** The note on each of those playing that says in which game. */
+    private static final String ON = "heads.on";
 
     /** How near a player must be to be lobbed to, and to go on playing. */
     private static final double NEAR = 6, STILL_NEAR = 10;
@@ -43,18 +56,12 @@ public final class Heads implements Doing {
     public static final int FIRST = 18, FASTEST = 10;
     /** Ticks before its body, which has no eyes just now, sets off after a head. */
     private static final int LISTENS = 4;
-    /** Ice: what it keeps of the way it was going each tick, and how hard it pushes the way it wants to. */
-    private static final double ICE_KEEPS = 0.88, ICE_PUSHES = 0.08;
     /** Metal's returns are this many ticks quicker. */
     private static final int HARD = 2;
-    /** How far from where it began it will run. */
-    private static final double LEASH = 7;
-    /** How far to the side it can be and still take a head on its neck, and how high it reaches without leaving the ground. */
-    private static final double UNDER = 0.8, LEANS_OUT = 1.1, REACHES = 1.35, LEAPS = 0.46;
 
     /** From losing its head to having it back, however it goes: when it hops, when it stops missing, and when it comes by itself. */
     private static final int STIRS = 40, SURE = 54, HOMES = 86;
-    private static final double PAST = 0.9;
+    private static final double PAST = 0.9, OVER_THE_LINE = 0.6;
     private static final float WRONG = 50;
     /** How far from the player it likes to serve from, how far out it can be and not mind, and how long it will take getting there. */
     private static final double PLACE = 4.5, STANDS_BACK = 5.2, NEARLY = 0.6;
@@ -63,12 +70,23 @@ public final class Heads implements Doing {
     private static final double ROLLS_PAST = 0.6;
     private static final int GIVES_UP = 120, SCOOP = 5;
 
+    /** A toss: how far apart the two stand, how level, and how far the one who catches will go for it. */
+    private static final double TOSS_LEAST = 3, TOSS_MOST = 6, TOSS_LEVEL = 1, GOES_FOR_IT = 2;
+    /** How near its way anyone else can stand, how near another toss can be, and how high one with its own head on can catch. */
+    private static final double CLEAR = 1, TOSSES_APART = 16, OVERHEAD = 1.75;
+    /** One time in this many that it thinks of it, it starts. Ticks before either is in another, and if it came to nothing; and how long it waits for the other to look up. */
+    private static final int TOSS_CHANCE = 10, TOSS_REST = 2400, TOSS_AGAIN = 200, LOOKS_UP = 60, SOON = 200;
+    /** How many times it is thrown back, at least and at most. */
+    private static final int RETURNS_LEAST = 2, RETURNS_MOST = 5;
+    /** Everyone who has begun one that isn't over. */
+    private static final Set<Makeshift> TOSSING = new HashSet<>();
+
     /** Whose point it is when a head comes down. */
     enum Whose { PLAYERS, ITS, NOBODYS }
 
-    private enum Now { TURNING, WINDING, RALLY, BLIND, PUTTING, RESTING, OVER }
+    private enum Now { TURNING, WINDING, RALLY, BLIND, PUTTING, RESTING, CHEERING, OVER }
 
-    private final boolean asked;
+    private final boolean asked, tosses;
     private Now now = Now.OVER;
     private int t, points, bumps, caught, loose;
     private @Nullable UUID player;
@@ -77,8 +95,15 @@ public final class Heads implements Doing {
     private Vec3 mine = Vec3.ZERO, theirs = Vec3.ZERO;
     /** Where the player has been standing. */
     private Vec3 stood = Vec3.ZERO;
-    /** Which way its body is going, for feet that can't stop. */
-    private Vec3 going = Vec3.ZERO;
+    /** How its body runs, and the other's in a toss. */
+    private final HeadsFeet legs = new HeadsFeet(), others = new HeadsFeet();
+    /** Who it is tossing with, where they stood, whether they are looking, whether it is on its way to them, how often they have thrown it back and how often they will. */
+    private @Nullable Makeshift with, thrower;
+    private Vec3 stands = Vec3.ZERO;
+    private boolean ready, over;
+    private int returns, most;
+    /** Whether this was a toss, as long as no player has joined it. */
+    private boolean tossing;
     private boolean joined, missed, scooping, placed;
     private int placing;
     /** Ticks after a point before it starts feeling about for its head. */
@@ -94,7 +119,22 @@ public final class Heads implements Doing {
 
     /** Asked to by a command, or of its own accord. */
     public Heads(boolean asked) {
+        this(asked, false);
+    }
+
+    private Heads(boolean asked, boolean tosses) {
         this.asked = asked;
+        this.tosses = tosses;
+    }
+
+    /** A toss with another makeshift: when told to, or of its own accord. */
+    public static Heads toss(boolean asked) {
+        return new Heads(asked, true);
+    }
+
+    /** With the world gone. */
+    public static void clear() {
+        TOSSING.clear();
     }
 
     public static @Nullable ThrownHead of(Makeshift m) {
@@ -102,14 +142,20 @@ public final class Heads implements Doing {
     }
 
     public static boolean playing(Makeshift m) {
-        return m.notes.containsKey("heads.on");
+        return m.notes.containsKey(ON);
+    }
+
+    /** Whether it is in a toss, at either end of it. */
+    public static boolean tossing(Makeshift m) {
+        return m.notes.get(ON) instanceof Heads h && h.tossing;
     }
 
     // ---- Starting ----
 
     @Override
     public boolean wants(Makeshift m) {
-        if (m.block(Makeshift.HEAD) == null || m.block(Makeshift.FEET) == null || m.headOut() || !m.onGround() || Stack.of(m) != null || Crew.member(m)) return false;
+        if (m.block(Makeshift.HEAD) == null || m.block(Makeshift.FEET) == null || m.headOut() || !m.onGround() || Stack.of(m) != null || Crew.member(m) && !Visits.visitor(m) || Visits.leaving(m)) return false;
+        if (tosses) return tosses(m);
         if (asked) {
             Player p = m.notes.remove(NOW) instanceof UUID id ? m.level().getPlayerByUUID(id) : null;
             return take(p);
@@ -118,6 +164,53 @@ public final class Heads implements Doing {
         if (m.getRandom().nextInt(CHANCE) != 0) return false;
         for (Player p : m.level().players()) if (p.distanceTo(m) <= NEAR && ready(m, p)) return take(p);
         return false;
+    }
+
+    private boolean tosses(Makeshift m) {
+        if (asked) {
+            if (!(m.notes.get(TOSS) instanceof Long until)) return false;
+            if (m.level().getGameTime() > until) m.notes.remove(TOSS);
+        } else if (m.getRandom().nextInt(TOSS_CHANCE) != 0) return false;
+        with = partner(m, asked);
+        if (with != null) m.notes.remove(TOSS);
+        return with != null;
+    }
+
+    /** It is to start one as soon as it can, if that is soon. */
+    public static void tossSoon(Makeshift m) {
+        m.notes.put(TOSS, m.level().getGameTime() + SOON);
+    }
+
+    /** Whoever it could toss its head to now: the nearest with nothing to do. Null if there is nobody, or if it can't itself. */
+    public static @Nullable Makeshift partner(Makeshift m, boolean asked) {
+        if (!canToss(m, asked)) return null;
+        TOSSING.removeIf(o -> o.isRemoved() || !tossing(o));
+        for (Makeshift o : TOSSING) if (o.level() == m.level() && o.distanceTo(m) < TOSSES_APART) return null;
+        Makeshift best = null;
+        for (Makeshift o : m.level().getEntitiesOfClass(Makeshift.class, m.getBoundingBox().inflate(TOSS_MOST, TOSS_LEVEL, TOSS_MOST))) {
+            double far = o.position().subtract(m.position()).horizontalDistance();
+            if (o == m || far < TOSS_LEAST || far > TOSS_MOST || Math.abs(o.getY() - m.getY()) > TOSS_LEVEL || best != null && far > best.distanceTo(m)) continue;
+            if (canToss(o, asked) && m.hasLineOfSight(o) && clear(m, o)) best = o;
+        }
+        return best;
+    }
+
+
+    private static boolean canToss(Makeshift m, boolean asked) {
+        for (int i = 0; i < 3; i++) if (m.block(i) == null) return false;
+        return PlayActs.idle(m) && !playing(m) && m.onGround() && !m.isInWater() && !m.sits() && m.sent == null && !m.walk().going(m) && !Knocked.sliding(m) && !Living.busy(m)
+                && Stack.of(m) == null && !Stack.fallen(m) && !m.notes.containsKey(Climb.ON) && (!Crew.member(m) || Visits.visitor(m)) && !Visits.leaving(m)
+                && (asked || !(m.notes.get(TOSSED) instanceof Long next) || m.level().getGameTime() >= next);
+    }
+
+    /** Nobody else is between them to be hit by it. */
+    private static boolean clear(Makeshift m, Makeshift to) {
+        Vec3 way = to.position().subtract(m.position());
+        for (Makeshift o : m.level().getEntitiesOfClass(Makeshift.class, m.getBoundingBox().minmax(to.getBoundingBox()).inflate(CLEAR), o -> o != m && o != to)) {
+            double along = Math.clamp(o.position().subtract(m.position()).dot(way) / way.lengthSqr(), 0, 1);
+            if (o.position().distanceTo(m.position().add(way.scale(along))) < CLEAR) return false;
+        }
+        return true;
     }
 
     private boolean take(@Nullable Player p) {
@@ -142,9 +235,18 @@ public final class Heads implements Doing {
     @Override
     public void start(Makeshift m) {
         m.walk().halt(m);
-        m.notes.put("heads.on", this);
+        thrower = m;
+        m.notes.put(ON, this);
         points = counted = rally = 0;
-        joined = false;
+        joined = ready = false;
+        tossing = tosses;
+        if (tossing) {
+            TOSSING.add(m);
+            with.notes.put(ON, this);
+            stands = with.position();
+            returns = 0;
+            most = RETURNS_LEAST + m.getRandom().nextInt(RETURNS_MOST - RETURNS_LEAST + 1);
+        }
         to(Now.TURNING);
     }
 
@@ -165,11 +267,11 @@ public final class Heads implements Doing {
         Vec3 to = far < 0.1 ? null : ground(m, p.position().add(off.scale(place(m) / far)).add(0, m.getY() - p.getY(), 0));
         if (to == null || Math.abs(far - place(m)) < NEARLY || Math.abs(to.y - m.getY()) > 1.1 || ++placing > PLACES) {
             placed = true;
-            going = Vec3.ZERO;
+            legs.stands();
             m.setDeltaMovement(0, m.getDeltaMovement().y, 0);
             return true;
         }
-        run(m, to, 0.8);
+        legs.run(m, to, 0.8);
         return false;
     }
 
@@ -189,10 +291,17 @@ public final class Heads implements Doing {
         if (head != null) head.discard();
         head = null;
         m.headOut(false);
-        m.notes.remove("heads.on");
+        m.notes.remove(ON);
         m.notes.remove("heads.head");
-        m.notes.put(NEXT, m.level().getGameTime() + (joined ? AFTER : IGNORED));
-        if (m.act() >= GameActs.SERVE && m.act() <= GameActs.HOPS) m.act(Acts.NONE);
+        long time = m.level().getGameTime();
+        if (tosses) {
+            m.notes.put(TOSSED, time + (returns > 0 ? TOSS_REST : TOSS_AGAIN));
+            TOSSING.remove(m);
+            lets(m);
+        }
+        if (!tossing) m.notes.put(NEXT, time + (joined ? AFTER : IGNORED));
+        tossing = false;
+        if (m.act() >= GameActs.SERVE && m.act() <= GameActs.HOPS || m.act() == Visits.HURRAH) m.act(Acts.NONE);
         now = Now.OVER;
     }
 
@@ -210,6 +319,11 @@ public final class Heads implements Doing {
         // Given a new one while it is off, that is the one in the air.
         if (head != null) head.of(m);
         t++;
+        if (with != null && !stillIn(m)) lets(m);
+        if (tossing && (now == Now.TURNING || now == Now.WINDING)) {
+            begins(m);
+            return;
+        }
         switch (now) {
             case TURNING -> {
                 if (p == null) now = Now.OVER;
@@ -235,10 +349,17 @@ public final class Heads implements Doing {
             case BLIND -> blind(m, p);
             case PUTTING -> {
                 if (p != null && t > 10) look(m, p.position(), 20);
-                if (t >= GameActs.PUTTING) to(Now.RESTING);
+                if (t >= GameActs.PUTTING) {
+                    if (tossing && with != null) cheers(m);
+                    else to(Now.RESTING);
+                }
+            }
+            case CHEERING -> {
+                if (with != null) look(m, with.position(), 20);
+                if (t >= Visits.HURRAHS) now = Now.OVER;
             }
             case RESTING -> {
-                if (p == null || points >= POINTS || !joined || !looks(m, p) && t > 60) now = Now.OVER;
+                if (p == null || points >= POINTS || !joined || Visits.leaving(m) || !looks(m, p) && t > 60) now = Now.OVER;
                 else {
                     look(m, p.position(), 12);
                     if (t >= 24 && looks(m, p)) to(Now.TURNING);
@@ -249,6 +370,14 @@ public final class Heads implements Doing {
     }
 
     private void serve(Makeshift m, Player p) {
+        theirs = stood = p.position();
+        // Down at their feet, so that it passes their hands on the way.
+        Vec3 near = m.position().subtract(theirs).multiply(1, 0, 1);
+        off(m, floor(m, theirs.add(near.lengthSqr() < 0.01 ? Vec3.ZERO : near.normalize().scale(0.5))), true);
+    }
+
+    /** Its head leaves its neck. False if it couldn't. */
+    private boolean off(Makeshift m, Vec3 to, boolean shortens) {
         ServerLevel level = (ServerLevel) m.level();
         ThrownHead h = new ThrownHead(GameParts.HEAD.get(), level);
         h.of(m);
@@ -256,22 +385,30 @@ public final class Heads implements Doing {
         h.setPos(m.position().add(back.x, 18 / 16.0, back.z));
         h.setYRot(m.getYRot());
         mine = m.position();
-        theirs = stood = p.position();
         rally = bumps = counted = 0;
         scooping = false;
-        going = Vec3.ZERO;
-        // Down at their feet, so that it passes their hands on the way.
-        Vec3 near = mine.subtract(theirs).multiply(1, 0, 1);
-        h.lob(floor(m, theirs.add(near.lengthSqr() < 0.01 ? Vec3.ZERO : near.normalize().scale(0.5))), h.longFor(FIRST));
+        legs.stands();
+        h.with = with;
+        h.lob(shortens ? gets(m, h, to) : to, h.longFor(FIRST));
         if (!level.addFreshEntity(h)) {
             now = Now.OVER;
-            return;
+            return false;
         }
         head = h;
         m.notes.put("heads.head", h);
         m.headOut(true);
         level.playSound(null, m.getX(), m.getY(), m.getZ(), h.sound().getPlaceSound(), SoundSource.NEUTRAL, 0.9f, 1.2f);
         to(Now.RALLY);
+        return true;
+    }
+
+    /** Where one it means for a place really comes down: loose is too heavy in the hand, and falls short, though never short of the line. */
+    private Vec3 gets(Makeshift m, ThrownHead h, Vec3 to) {
+        if (h.family() != Family.LOOSE) return to;
+        Vec3 way = to.subtract(m.position()).multiply(1, 0, 1), deep = theirs.subtract(mine).multiply(1, 0, 1).normalize();
+        double line = mine.lerp(theirs, 0.5).subtract(m.position()).dot(deep) + OVER_THE_LINE;
+        double far = way.dot(deep), least = far < 1e-6 ? 1 : line / far;
+        return floor(m, m.position().add(way.scale(Math.min(1, Math.max(ThrownHead.SHORT, least)))).add(0, to.y - m.getY(), 0));
     }
 
     private static Vec3 facing(Makeshift m) {
@@ -289,7 +426,7 @@ public final class Heads implements Doing {
         return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation();
     }
 
-    private static void look(Makeshift m, Vec3 at, float most) {
+    static void look(Makeshift m, Vec3 at, float most) {
         double dx = at.x - m.getX(), dz = at.z - m.getZ();
         if (dx * dx + dz * dz < 0.01) return;
         float yaw = Mth.approachDegrees(m.getYRot(), (float) Math.toDegrees(Math.atan2(-dx, dz)), most);
@@ -306,6 +443,18 @@ public final class Heads implements Doing {
             t = 0;
             rally++;
             player = h.last.getUUID();
+            legs.sets(m);
+            if (tossing) {
+                // From here on it's theirs, wherever they are standing.
+                tossing = false;
+                lets(m);
+                mine = m.position();
+                theirs = stood = h.last.position();
+            }
+        }
+        if (tossing && !scooping) {
+            tossed(m, h);
+            return;
         }
         if (scooping) {
             if (h.doing() != ThrownHead.HOME) return;
@@ -316,9 +465,9 @@ public final class Heads implements Doing {
             case ThrownHead.CAUGHT -> {
                 if (++caught >= GameActs.CAUGHT) bump(m, p);
             }
-            case ThrownHead.FLYING -> {
+            case ThrownHead.FLYING, ThrownHead.STUCK -> {
                 if (p != null) h.turn(p.position());
-                if (h.last == null) run(m, mine, 0.7);
+                if (h.last == null) legs.run(m, mine, 0.7);
                 else chase(m, h);
             }
             case ThrownHead.LOOSE -> fetch(m, h);
@@ -336,9 +485,9 @@ public final class Heads implements Doing {
     /** It fell short, in front of its body: it runs to it, and up it hops onto the neck. If it rolls on past or can't be got at, that's the player's. */
     private void fetch(Makeshift m, ThrownHead h) {
         double off = h.position().subtract(m.position()).horizontalDistance(), up = h.getY() - m.getY();
-        if (off < under(m) && Math.abs(up) < REACHES && (h.onGround() || h.isInWater())) {
+        if (off < HeadsFeet.under(m) && Math.abs(up) < HeadsFeet.REACHES && (h.onGround() || h.isInWater())) {
             scooping = true;
-            going = Vec3.ZERO;
+            legs.stands();
             m.setDeltaMovement(0, m.getDeltaMovement().y, 0);
             h.home(SCOOP);
             return;
@@ -348,21 +497,16 @@ public final class Heads implements Doing {
             point(m, h, true);
             return;
         }
-        run(m, h.position(), 1);
+        legs.run(m, h.position(), 1);
     }
 
     private void takes(Makeshift m, ThrownHead h) {
         h.doing(ThrownHead.CAUGHT);
         h.setDeltaMovement(Vec3.ZERO);
         caught = 0;
-        going = Vec3.ZERO;
+        legs.stands();
         m.act(GameActs.CATCH);
         sound(m, h, 0.9f);
-    }
-
-    /** How far to the side of it a head can come down and still be taken. Metal, which won't get to it, leans out for it. */
-    private static double under(Makeshift m) {
-        return m.family(Makeshift.FEET) == Family.METAL ? LEANS_OUT : UNDER;
     }
 
     /** How far from the player it serves from and comes back to. Metal stands well back, since nothing behind it will be got. */
@@ -370,77 +514,173 @@ public final class Heads implements Doing {
         return m.family(Makeshift.FEET) == Family.METAL ? STANDS_BACK : PLACE;
     }
 
-    /** Blocks a tick its feet can run when they must. Metal hardly can, so it stands and makes you place your shots. */
-    public static double runs(Family feet) {
-        return switch (feet) {
-            case WOOL -> 0.24;
-            case DARK -> 0.25;
-            case ICE -> 0.34;
-            case HAY -> 0.17;
-            case WOOD, STONE, GILT -> 0.18;
-            case METAL -> 0.07;
-            case SLIME -> runs(Family.HAY); // borrowed for now
-            case GLASS -> runs(Family.ICE); // borrowed for now
-            case LOOSE -> runs(Family.STONE); // borrowed for now
-            case ASH -> runs(Family.HAY); // borrowed for now
-            case STAR -> runs(Family.WOOL); // borrowed for now
-            case NIGHT -> runs(Family.STONE); // borrowed for now
-            case MERCY -> runs(Family.ICE); // borrowed for now
-            case WRATH -> runs(Family.STONE); // borrowed for now
-            case LAUREL -> runs(Family.WOOD); // borrowed for now
-            case PAPER -> runs(Family.WOOL); // borrowed for now
-            case DREAM -> runs(Family.WOOL); // borrowed for now
-            case KINGDOM -> runs(Family.STONE); // borrowed for now
-        };
-    }
-
     private void chase(Makeshift m, ThrownHead h) {
         double off = h.position().subtract(m.position()).horizontalDistance(), up = h.getY() - m.getY();
-        Family feet = m.family(Makeshift.FEET), head = m.family(Makeshift.HEAD);
-        boolean wool = feet == Family.WOOL
-                || feet == Family.STAR // borrowed for now
-                || feet == Family.PAPER // borrowed for now
-                || feet == Family.DREAM; // borrowed for now
-        boolean soft = head == Family.WOOL
-                || head == Family.STAR // borrowed for now
-                || head == Family.PAPER // borrowed for now
-                || head == Family.DREAM; // borrowed for now
-        if (off < under(m) && up > 0.3 && up < REACHES + (m.onGround() ? 0 : 0.2) && h.getDeltaMovement().y < 0.15) {
+        if (reaches(m, h, off, up)) {
             takes(m, h);
             return;
         }
-        // Wool goes up for the high ones.
-        if (wool && m.onGround() && off < 1.4 && up > 1.6 && up < 3.2) {
-            m.setDeltaMovement(m.getDeltaMovement().x, LEAPS, m.getDeltaMovement().z);
+        // Some go up for the high ones.
+        if (legs.leaps(m, off, up)) {
+            m.setDeltaMovement(m.getDeltaMovement().x, HeadsFeet.LEAPS, m.getDeltaMovement().z);
             m.act(GameActs.LEAP);
         }
-        if (t < LISTENS + (soft ? 1 : 0)) return;
+        if (t < LISTENS + (m.family(Makeshift.HEAD) == Family.WOOL ? 1 : 0)) return;
         Vec3 to = h.comesDown(m.getY() + 1.1);
         Vec3 from = to.subtract(mine).multiply(1, 0, 1);
-        if (from.length() > LEASH) to = mine.add(from.normalize().scale(LEASH));
-        run(m, to, 1);
+        double leash = HeadsFeet.leash(m);
+        if (from.length() > leash) to = mine.add(from.normalize().scale(leash));
+        legs.run(m, to, 1);
     }
 
-    /** One tick of running, headless, by its own feet. */
-    private void run(Makeshift m, Vec3 to, double hard) {
-        Vec3 way = to.subtract(m.position()).multiply(1, 0, 1);
-        double far = way.length(), most = runs(m.family(Makeshift.FEET)) * hard;
-        Vec3 v = m.getDeltaMovement();
-        Family feet = m.family(Makeshift.FEET);
-        boolean slides = feet == Family.ICE
-                || feet == Family.GLASS // borrowed for now
-                || feet == Family.MERCY; // borrowed for now
-        if (slides) {
-            // It pushes the way it wants to go, and goes the way it was going.
-            going = going.scale(ICE_KEEPS).add(far < 0.05 ? Vec3.ZERO : way.normalize().scale(ICE_PUSHES * hard));
-            if (going.length() > most) going = going.normalize().scale(most);
-            if (m.horizontalCollision) going = going.scale(0.3);
-            if (far < 0.4 && going.length() < 0.06) going = Vec3.ZERO;
-        } else going = far < 0.08 ? Vec3.ZERO : way.normalize().scale(Math.min(most, far));
-        if (going.lengthSqr() > 1e-5) look(m, m.position().add(going.normalize()), 45);
-        // Up a step it would have climbed, had it seen it.
-        double y = m.horizontalCollision && m.onGround() && m.walk().climbs >= 1 && going.lengthSqr() > 1e-4 ? 0.42 : v.y;
-        m.setDeltaMovement(going.x, y, going.z);
+    /** Whether it can take it on its neck where it is. */
+    private static boolean reaches(Makeshift m, ThrownHead h, double off, double up) {
+        return off < HeadsFeet.under(m) && up > HeadsFeet.low(m) && up < HeadsFeet.REACHES + (m.onGround() ? 0 : 0.2) && h.getDeltaMovement().y < 0.15;
+    }
+
+    // ---- Tossing it to and fro ----
+
+    /** Whether the other is still there to throw it to, with nothing better to do. */
+    private boolean stillIn(Makeshift m) {
+        return !with.isRemoved() && with.level() == m.level() && !Living.busy(with) && !with.sits() && Stack.of(with) == null && !Stack.fallen(with) && with.distanceTo(m) < STILL_NEAR;
+    }
+
+    /** The other is out of it. What it has hold of drops. */
+    private void lets(Makeshift m) {
+        if (with == null) return;
+        if (with.notes.get(ON) == this) with.notes.remove(ON);
+        with.notes.put(TOSSED, m.level().getGameTime() + (returns > 0 ? TOSS_REST : TOSS_AGAIN));
+        // It still doesn't knock them on its way down.
+        if (head != null && head.held && head.doing() == ThrownHead.CAUGHT) head.lob(head.position().add(0, -1, 0), 8);
+        with = null;
+    }
+
+    /** Whether this one is still the other in it, for as long as it's on. */
+    private boolean goesOnWith(Makeshift o) {
+        return with == o && now != Now.OVER && o.notes.get(ON) == this && !thrower.isRemoved() && thrower.notes.get(ON) == this;
+    }
+
+    private void begins(Makeshift m) {
+        if (with == null) {
+            if (now == Now.WINDING) m.act(Acts.NONE);
+            now = Now.OVER;
+            return;
+        }
+        look(m, with.position(), 20);
+        if (now == Now.TURNING) {
+            if (t >= 8 && ready) {
+                m.act(GameActs.SERVE);
+                to(Now.WINDING);
+            } else if (t > LOOKS_UP) now = Now.OVER;
+        } else if (t >= GameActs.WINDUP) {
+            theirs = stood = stands = with.position();
+            over = off(m, theirs.add(0, 1, 0), false);
+        }
+    }
+
+    /** One tick of its being in the air, or in somebody's hands, with nobody but the two of them playing. */
+    private void tossed(Makeshift m, ThrownHead h) {
+        switch (h.doing()) {
+            case ThrownHead.CAUGHT -> {
+                if (++caught < GameActs.CAUGHT) return;
+                if (h.held) {
+                    if (returns++ == 0) Records.shared(m, with);
+                    over = false;
+                    sound(with, h, 1 + 0.05f * returns);
+                    h.lob(m.position().add(0, 1, 0), h.longFor(FIRST));
+                } else if (with == null || returns >= most) putOn(m);
+                else {
+                    over = true;
+                    stands = with.position();
+                    h.setPos(h.getX(), m.getY() + 1, h.getZ());
+                    h.lob(with.position().add(0, 1, 0), h.longFor(FIRST));
+                    sound(m, h, 0.9f + 0.05f * returns);
+                    m.act(Acts.NONE);
+                }
+            }
+            case ThrownHead.FLYING, ThrownHead.STUCK -> {
+                if (with != null) h.turn(over ? m.position() : with.position());
+                if (!over || with == null) {
+                    chase(m, h);
+                    return;
+                }
+                legs.run(m, mine, 0.7);
+                look(with, h.position(), 20);
+                double up = h.getY() - with.getY();
+                if (h.position().subtract(with.position()).horizontalDistance() < HeadsFeet.under(with) && up > HeadsFeet.low(with) && up < OVERHEAD && h.getDeltaMovement().y < 0) {
+                    h.doing(ThrownHead.CAUGHT);
+                    h.setDeltaMovement(Vec3.ZERO);
+                    h.held = true;
+                    caught = 0;
+                    others.stands();
+                    with.setDeltaMovement(0, with.getDeltaMovement().y, 0);
+                    look(with, m.position(), 180);
+                    with.act(Visits.CATCHES);
+                    sound(with, h, 1.1f);
+                    return;
+                }
+                Vec3 to = h.comesDown(with.getY() + 1.4), from = to.subtract(stands).multiply(1, 0, 1);
+                if (from.length() > GOES_FOR_IT) to = stands.add(from.normalize().scale(GOES_FOR_IT));
+                if (to.subtract(with.position()).horizontalDistance() > 0.3) others.run(with, to, 1);
+            }
+            default -> {
+                // One of them missed it. It's found as it always is, and that's that.
+                lets(m);
+                point(m, h, false);
+            }
+        }
+    }
+
+    private void cheers(Makeshift m) {
+        for (Makeshift o : new Makeshift[] {m, with}) {
+            o.act(Visits.HURRAH);
+            BlockState b = o.block(Makeshift.FEET);
+            o.level().playSound(null, o.getX(), o.getY(), o.getZ(), b.getSoundType().getFallSound(), SoundSource.NEUTRAL, 0.6f, 1.2f);
+        }
+        look(with, m.position(), 180);
+        to(Now.CHEERING);
+    }
+
+    /** The other end of a toss: it looks up, and does nothing else until that's over. The one who began it moves it. */
+    public static final class Catches implements Doing {
+        private @Nullable Heads in;
+
+        @Override
+        public boolean wants(Makeshift m) {
+            in = m.notes.get(ON) instanceof Heads h && h.with == m ? h : null;
+            return in != null;
+        }
+
+        @Override
+        public void start(Makeshift m) {
+            m.notes.remove(TOSS);
+            m.walk().halt(m);
+            m.setDeltaMovement(0, m.getDeltaMovement().y, 0);
+            in.others.stands();
+            in.ready = true;
+        }
+
+        @Override
+        public void tick(Makeshift m, int t) {
+            if (m.act() < 10 && in.goesOnWith(m)) m.act(Visits.READY);
+            if (in.now == Now.TURNING || in.now == Now.WINDING) look(m, in.thrower.position(), 20);
+        }
+
+        @Override
+        public boolean done(Makeshift m, int t) {
+            return !in.goesOnWith(m);
+        }
+
+        @Override
+        public void stop(Makeshift m) {
+            if (m.act() == Visits.READY || m.act() == Visits.CATCHES || m.act() == Visits.HURRAH) m.act(Acts.NONE);
+            in = null;
+        }
+
+        @Override
+        public boolean holds() {
+            return true;
+        }
     }
 
     /** Up off its neck and away again, to where the player hasn't been standing. */
@@ -475,10 +715,10 @@ public final class Heads implements Doing {
             }
         }
         // It can't be thrown short of the line: that would be giving the point away.
-        double line = mine.lerp(theirs, 0.5).subtract(m.position()).dot(deep) + 0.6, far = to.subtract(m.position()).dot(deep);
+        double line = mine.lerp(theirs, 0.5).subtract(m.position()).dot(deep) + OVER_THE_LINE, far = to.subtract(m.position()).dot(deep);
         if (far < line) to = to.add(deep.scale(line - far));
         h.setPos(h.getX(), m.getY() + 1, h.getZ());
-        h.lob(aimed = floor(m, to), Math.max(7, h.longFor(Math.max(FASTEST, FIRST - rally - (m.family(Makeshift.FEET) == Family.METAL ? HARD : 0))) + extra));
+        h.lob(aimed = gets(m, h, floor(m, to)), Math.max(7, h.longFor(Math.max(FASTEST, FIRST - rally - (m.family(Makeshift.FEET) == Family.METAL ? HARD : 0))) + extra));
         sound(m, h, 0.9f + 0.05f * Math.min(rally, 14));
         m.act(Acts.NONE);
     }
@@ -510,10 +750,11 @@ public final class Heads implements Doing {
             else r.headsLost++;
             r.longestRally = Math.max(r.longestRally, rally);
             r.changed();
+            Visits.point(m, player, won, rally);
             m.level().playSound(null, h.getX(), h.getY(), h.getZ(), won ? SoundEvents.NOTE_BLOCK_BELL.value() : SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.NEUTRAL, 0.7f, won ? 1.4f : 1);
         }
         missed = false;
-        going = Vec3.ZERO;
+        legs.stands();
         m.setDeltaMovement(0, m.getDeltaMovement().y, 0);
         wrong = (m.getRandom().nextBoolean() ? 1 : -1) * WRONG;
         feels = joined ? GameActs.SHOWS : 0;
@@ -588,6 +829,8 @@ public final class Heads implements Doing {
 
     /** Every tick, whatever it is doing: a head that is off with nobody playing goes back on. */
     public static void check(Makeshift m) {
+        // The one it was tossing with has gone from the world.
+        if (m.notes.get(ON) instanceof Heads h && h.with == m && !h.goesOnWith(m)) m.notes.remove(ON);
         if (m.notes.get("heads.head") instanceof ThrownHead h && !playing(m)) {
             h.discard();
             m.notes.remove("heads.head");
