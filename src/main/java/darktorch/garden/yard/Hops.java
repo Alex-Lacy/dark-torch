@@ -186,7 +186,7 @@ public final class Hops {
     }
 
     /** The nearest place to stand, or null if there's none that near. */
-    static @Nullable Vec3 nearest(Level level, Vec3 to, int within, Predicate<Vec3> allowed) {
+    public static @Nullable Vec3 nearest(Level level, Vec3 to, int within, Predicate<Vec3> allowed) {
         if (stands(level, to) && allowed.test(to)) return to;
         Tops tops = new Tops(level, Mth.floor(to.y) - within - 1, Mth.floor(to.y) + within);
         Vec3 best = null;

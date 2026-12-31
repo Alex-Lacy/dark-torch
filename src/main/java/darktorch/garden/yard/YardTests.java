@@ -2,6 +2,10 @@ package darktorch.garden.yard;
 
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -50,6 +54,7 @@ final class YardTests {
         add(event, "a_block_set_down_on_her_sends_her_home", 700, YardTests::buried);
         add(event, "a_floor_taken_away_lets_her_down", 400, YardTests::dropped);
         add(event, "horns_butt_another_off_a_perch", 900, YardTests::butts);
+        add(event, "a_game_runs_its_steps_and_is_told_if_its_cut_short", 300, YardTests::game);
         add(event, "nothing_hurts_or_moves_her", 100, YardTests::safe);
     }
 
@@ -59,6 +64,9 @@ final class YardTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
         event.registerTest(DarkTorchMod.id(id), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, h -> {
             ground(h.getLevel(), at);
+            List<Runnable> all = new ArrayList<>();
+            WATCHING.put(h, all);
+            h.onEachTick(() -> List.copyOf(all).forEach(Runnable::run));
             body.accept(h, at);
         }));
     }
@@ -151,7 +159,7 @@ final class YardTests {
     private static void watch(GameTestHelper helper, YardChild c, boolean mayBePutHome) {
         Vec3[] was = {c.position()};
         int[] still = {0};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             if (c.isRemoved()) return; // only a test's own end takes her away
             check(helper, !c.inside(), "she's inside a block at " + c.position() + " doing " + c.act());
             double far = c.position().distanceTo(was[0]);
@@ -162,9 +170,21 @@ final class YardTests {
         });
     }
 
+    /** What's asked every tick. The game's own list can't be added to while it's being gone through, which is when most of these are. */
+    private static final Map<GameTestHelper, List<Runnable>> WATCHING = new WeakHashMap<>();
+
+    private static void each(GameTestHelper helper, Runnable what) {
+        WATCHING.get(helper).add(what);
+    }
+
+    private static void after(GameTestHelper helper, int ticks, Runnable what) {
+        long at = helper.getTick() + ticks;
+        then(helper, () -> helper.getTick() >= at, what);
+    }
+
     private static void then(GameTestHelper helper, BooleanSupplier when, Runnable what) {
         boolean[] done = {false};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             if (done[0] || !when.getAsBoolean()) return;
             done[0] = true;
             what.run();
@@ -179,7 +199,7 @@ final class YardTests {
     private static void slides(GameTestHelper helper, BlockPos at, Builds stair) {
         ServerLevel level = helper.getLevel();
         int steps = stair.on(level, at);
-        YardChild c = Yard.child(level, on(at, -5, 0, 3), 0, false, YardChild.BARE);
+        YardChild c = Yard.child(level, on(at, -5, 0, 3), 0, false, null);
         watch(helper, c, false);
         var found = Playthings.round(level, c.position());
         check(helper, found.slides().size() == 1 && found.slides().getFirst().steps().size() == steps && found.slides().getFirst().down() == Direction.WEST, "one slide of " + steps + " steps, not " + found.slides());
@@ -187,11 +207,11 @@ final class YardTests {
         double top = found.slides().getFirst().head().y;
         double[] high = {0};
         boolean[] slid = {false};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             if (Hops.stands(level, c.position())) high[0] = Math.max(high[0], c.getY());
-            slid[0] |= c.act() == YardChild.SLIDE;
+            slid[0] |= c.act() == Acts.SLIDE;
         });
-        helper.runAfterDelay(5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
+        after(helper, 5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
         then(helper, () -> helper.getTick() > 10 && c.playing() == null, () -> {
             check(helper, slid[0] && Math.abs(high[0] - top) < 0.01, "she should have been to the top, not only " + high[0]);
             check(helper, c.freed(), "she should be out of her block");
@@ -211,17 +231,17 @@ final class YardTests {
     private static void blocked(GameTestHelper helper, BlockPos at, double past) {
         ServerLevel level = helper.getLevel();
         slabs(level, at);
-        YardChild c = Yard.child(level, on(at, -4, 0, 2), 0, false, YardChild.BARE);
+        YardChild c = Yard.child(level, on(at, -4, 0, 2), 0, false, null);
         Vec3 home = c.position();
         watch(helper, c, false);
         boolean[] looked = {false}, put = {false};
-        helper.runAfterDelay(5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
+        after(helper, 5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
         // 0.5: she's on the first step. More: she has left it.
         then(helper, () -> past > 0.5 ? c.getX() > at.getX() + 1 + past : c.position().distanceTo(on(at, 1, 0.5, 0)) < 0.01, () -> {
             set(level, at, 2, 2, 0, Blocks.STONE_BRICKS);
             put[0] = true;
         });
-        helper.onEachTick(() -> looked[0] |= put[0] && c.act() == YardChild.LOOK);
+        each(helper, () -> looked[0] |= put[0] && c.act() == Acts.LOOK);
         then(helper, () -> put[0] && c.playing() == null, () -> {
             check(helper, looked[0], "she should have looked at it");
             check(helper, !c.freed() && c.position().distanceTo(home) < 0.01, "she should be home, not at " + c.position());
@@ -233,16 +253,16 @@ final class YardTests {
     private static void buried(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
         slabs(level, at);
-        YardChild c = Yard.child(level, on(at, -4, 0, 2), 0, false, YardChild.BARE);
+        YardChild c = Yard.child(level, on(at, -4, 0, 2), 0, false, null);
         Vec3 home = c.position();
-        helper.runAfterDelay(5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
+        after(helper, 5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
         then(helper, () -> c.position().distanceTo(on(at, 2, 1, 0)) < 0.01, () -> {
             set(level, at, 2, 2, 0, Blocks.STONE_BRICKS);
-            helper.runAfterDelay(2, () -> {
+            after(helper, 2, () -> {
                 check(helper, !c.inside() && c.position().distanceTo(home) < 0.01, "she should be home at once, not at " + c.position());
                 // And with a block on that too, as near as there's room.
                 level.setBlock(BlockPos.containing(home), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-                helper.runAfterDelay(2, () -> {
+                after(helper, 2, () -> {
                     check(helper, !c.inside() && Hops.stands(level, c.position()) && c.position().distanceTo(home) < 2, "she should be beside it, not at " + c.position());
                     c.discard();
                     helper.succeed();
@@ -254,10 +274,10 @@ final class YardTests {
     private static void dropped(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
         set(level, at, 0, 1, 0, Blocks.STONE_BRICKS);
-        YardChild c = Yard.child(level, on(at, 0, 1, 0), 0, true, YardChild.BARE);
+        YardChild c = Yard.child(level, on(at, 0, 1, 0), 0, true, null);
         watch(helper, c, false);
-        helper.runAfterDelay(5, () -> set(level, at, 0, 1, 0, Blocks.AIR));
-        helper.runAfterDelay(40, () -> {
+        after(helper, 5, () -> set(level, at, 0, 1, 0, Blocks.AIR));
+        after(helper, 40, () -> {
             check(helper, c.getY() == at.getY() + 1 && Hops.stands(level, c.position()), "she should be on the ground, not at " + c.position());
             c.discard();
             helper.succeed();
@@ -267,19 +287,19 @@ final class YardTests {
     private static void butts(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
         set(level, at, 0, 1, 0, Blocks.CHISELED_STONE_BRICKS);
-        YardChild sits = Yard.child(level, on(at, 3, 0, 2), 0, true, YardChild.BARE), horned = Yard.child(level, on(at, -4, 0, 1), 0, false, YardChild.HORNS);
+        YardChild sits = Yard.child(level, on(at, 3, 0, 2), 0, true, null), horned = Yard.child(level, on(at, -4, 0, 1), 0, false, Part.HORNS);
         watch(helper, sits, false);
         watch(helper, horned, false);
         Vec3 top = on(at, 0, 1, 0);
         boolean[] tumbled = {false};
-        helper.onEachTick(() -> tumbled[0] |= sits.act() == YardChild.TUMBLE);
-        helper.runAfterDelay(5, () -> check(helper, sits.play(level, YardChild.Play.PERCH), "she should find the perch"));
-        then(helper, () -> sits.position().distanceTo(top) < 0.01 && sits.act() == YardChild.LOOK, () -> {
+        each(helper, () -> tumbled[0] |= sits.act() == Acts.TUMBLE);
+        after(helper, 5, () -> check(helper, sits.play(level, YardChild.Play.PERCH), "she should find the perch"));
+        then(helper, () -> sits.position().distanceTo(top) < 0.01 && sits.act() == Acts.LOOK, () -> {
             check(helper, horned.play(level, YardChild.Play.BUTT), "the other should see her on it");
             then(helper, () -> horned.playing() == null, () -> {
                 check(helper, tumbled[0], "she should have been knocked off");
-                helper.runAfterDelay(YardChild.TUMBLES, () -> {
-                    check(helper, sits.getY() == at.getY() + 1 && sits.act() != YardChild.TUMBLE && sits.getHealth() == sits.getMaxHealth(), "and be up again and unhurt, at " + sits.position());
+                after(helper, YardChild.TUMBLES, () -> {
+                    check(helper, sits.getY() == at.getY() + 1 && sits.act() != Acts.TUMBLE && sits.getHealth() == sits.getMaxHealth(), "and be up again and unhurt, at " + sits.position());
                     double side = (sits.getX() - top.x) * (horned.getX() - top.x) + (sits.getZ() - top.z) * (horned.getZ() - top.z);
                     check(helper, side < 0, "on the far side");
                     sits.discard();
@@ -290,18 +310,39 @@ final class YardTests {
         });
     }
 
+    private static void game(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild c = Yard.child(level, on(at, 0, 0, 0), 0, true, null);
+        watch(helper, c, false);
+        int[] then = {0};
+        boolean[] cut = {false};
+        then(helper, () -> helper.getTick() > 3, () -> {
+            check(helper, c.free(), "she should be free, not at " + c.playing() + " with act " + c.act() + ", in the air " + c.airborne() + ", alive " + c.isAlive());
+            check(helper, c.starts(List.of(Steps.doing(Acts.AIM, 10, on(at, 5, 0, 0)), Steps.goTo(on(at, 5, 0, 0)), Steps.then(() -> then[0]++)), () -> cut[0] = true) && !c.free(), "she should start");
+            then(helper, () -> c.playing() == null, () -> {
+                check(helper, then[0] == 1 && !cut[0] && c.position().distanceTo(on(at, 5, 0, 0)) < 0.01, "she should have gone there and been told so, once");
+                c.starts(List.of(Steps.hopTo(on(at, 11, 0, 0)), Steps.then(() -> then[0]++)), () -> cut[0] = true);
+                then(helper, () -> c.playing() == null, () -> {
+                    check(helper, then[0] == 1 && cut[0], "too far for one hop, so it should be cut short");
+                    c.discard();
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static void safe(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
-        YardChild c = Yard.child(level, on(at, 0, 0, 0), 0, false, YardChild.BARE);
+        YardChild c = Yard.child(level, on(at, 0, 0, 0), 0, false, null);
         Vec3 was = c.position();
-        helper.runAfterDelay(3, () -> {
+        after(helper, 3, () -> {
             check(helper, !c.hurtServer(level, level.damageSources().lava(), 100) && c.getHealth() == c.getMaxHealth(), "nothing hurts her");
             c.push(1, 1, 1);
             c.knockback(3, 1, 1, level.damageSources().generic(), 1);
-            helper.runAfterDelay(5, () -> {
+            after(helper, 5, () -> {
                 check(helper, c.position().equals(was), "nor shoves her");
                 c.kill(level);
-                helper.runAfterDelay(3, () -> {
+                after(helper, 3, () -> {
                     check(helper, c.isRemoved(), "but a command can take her away");
                     helper.succeed();
                 });

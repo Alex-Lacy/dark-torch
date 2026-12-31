@@ -1,0 +1,16 @@
+package darktorch.garden.yard;
+
+/**
+ * The numbers of everything a {@link YardChild} can be seen doing. They're sent to players, and {@code client/ActMoves} says which movement
+ * each is drawn with. Another class can have acts of its own from {@link #OTHERS} up, and give their movements there.
+ */
+public final class Acts {
+    private Acts() {}
+
+    public static final int IDLE = 0, HOP = 1, SLIDE = 2, FREE = 3, BUTT = 4, TUMBLE = 5, GLAD = 6, LOOK = 7, SIT = 8;
+    /** Stone still, as she's left when nobody should see her move. */
+    public static final int STILL = 9;
+    public static final int PAT = 10, FEEL = 11, ROLL = 12, AIM = 13, DRAW = 14, WAVE = 15, CLAP = 16, HOLD = 17, WOBBLE = 18, SPLASH = 19, PEEK = 20, SHAKE = 21, TEACH = 22, REACH = 23;
+    /** The first number that's free for another class. */
+    public static final int OTHERS = 64;
+}

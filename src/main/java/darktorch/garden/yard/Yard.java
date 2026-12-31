@@ -35,6 +35,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jspecify.annotations.Nullable;
 
 /** The Yard: small stone children who play on what you build. Everything of theirs is registered here. */
 @Mod(DarkTorchMod.MODID)
@@ -77,13 +78,14 @@ public final class Yard {
     }
 
     /** A new child, whose home is where she's put. */
-    public static YardChild child(ServerLevel level, Vec3 at, float yaw, boolean freed, int head) {
+    public static YardChild child(ServerLevel level, Vec3 at, float yaw, boolean freed, @Nullable Part head) {
         YardChild c = CHILD.get().create(level, EntitySpawnReason.COMMAND);
         Vec3 to = Hops.nearest(level, at, 2, v -> true);
         c.snapTo(to == null ? at : to, yaw, 0);
         c.yBodyRot = c.yHeadRot = yaw;
         c.freed(freed);
-        c.head(head);
+        if (head != null) c.wear(head.place, head, 1);
+        c.temperament(Temperament.values()[level.getRandom().nextInt(Temperament.values().length)]);
         level.addFreshEntity(c);
         return c;
     }
@@ -100,16 +102,16 @@ public final class Yard {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> spawns(String word, boolean freed) {
-        return Commands.literal(word).executes(c -> spawn(c.getSource(), freed, YardChild.BARE)).then(Commands.literal("horns").executes(c -> spawn(c.getSource(), freed, YardChild.HORNS)));
+        return Commands.literal(word).executes(c -> spawn(c.getSource(), freed, null)).then(Commands.literal("horns").executes(c -> spawn(c.getSource(), freed, Part.HORNS)));
     }
 
-    private static int spawn(CommandSourceStack from, boolean freed, int head) {
+    private static int spawn(CommandSourceStack from, boolean freed, @Nullable Part head) {
         child(from.getLevel(), from.getPosition(), from.getRotation().y, freed, head);
         return Command.SINGLE_SUCCESS;
     }
 
     private static int play(CommandSourceStack from, YardChild.Play what) {
-        YardChild c = from.getLevel().getEntitiesOfClass(YardChild.class, AABB.ofSize(from.getPosition(), 64, 64, 64), x -> x.isAlive() && (what != YardChild.Play.BUTT || x.head() == YardChild.HORNS)).stream()
+        YardChild c = from.getLevel().getEntitiesOfClass(YardChild.class, AABB.ofSize(from.getPosition(), 64, 64, 64), x -> x.isAlive() && (what != YardChild.Play.BUTT || x.wears(Part.HORNS))).stream()
                 .min(Comparator.comparingDouble(x -> x.distanceToSqr(from.getPosition()))).orElse(null);
         if (c == null) {
             from.sendFailure(Component.translatable("command.darktorch.garden_yard.nobody"));

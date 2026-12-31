@@ -6,7 +6,11 @@ import darktorch.DarkTorchMod;
 import darktorch.client.YardChildAnimations;
 import darktorch.client.YardChildModel;
 import darktorch.garden.yard.Hops;
+import darktorch.garden.yard.Acts;
+import darktorch.garden.yard.Part;
 import darktorch.garden.yard.YardChild;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -18,14 +22,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /** A {@link YardChild}: in her block or out of it, with what she wears, going from each movement into the next. */
-final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.State, YardChildRenderer.Body> {
+public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.State, YardChildRenderer.Body> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("garden_yard_child"), "main");
     private static final Identifier SKIN = DarkTorchMod.id("textures/entity/garden_yard/child.png");
     /** Ticks to go from one movement into another. */
     private static final float BLENDS = 3;
 
     static final class State extends LivingEntityRenderState {
-        int act, was, head;
+        int act, was;
+        boolean horns;
         /** Ticks into each, and how long her hop is. */
         float into, wasInto, hop, lean;
         boolean freed;
@@ -56,7 +61,7 @@ final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.S
         s.hop = c.hopTicks();
         s.lean = c.lean(partial);
         s.freed = c.freed();
-        s.head = c.head();
+        s.horns = c.wears(Part.HORNS);
         s.bodyRot = Mth.rotLerp(partial, c.yRotO, c.getYRot());
     }
 
@@ -69,14 +74,12 @@ final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.S
     }
 
     static final class Body extends YardChildModel {
-        private final KeyframeAnimation[] does;
+        private final Int2ObjectMap<KeyframeAnimation> does = new Int2ObjectOpenHashMap<>();
         private final ModelPart block, left, right, horns;
 
         Body(ModelPart root) {
             super(root);
-            // In the order of the numbers in YardChild.
-            does = new KeyframeAnimation[] {YardChildAnimations.IDLE.bake(root), YardChildAnimations.HOP.bake(root), YardChildAnimations.SLIDE.bake(root), YardChildAnimations.FREE.bake(root),
-                    YardChildAnimations.BUTT.bake(root), YardChildAnimations.TUMBLE.bake(root), YardChildAnimations.GLAD.bake(root), YardChildAnimations.LOOK.bake(root), YardChildAnimations.SIT.bake(root)};
+            ActMoves.ALL.forEach((act, how) -> does.put((int) act, how.bake(root)));
             Function<String, ModelPart> parts = root.createPartLookup();
             block = parts.apply("block");
             left = parts.apply("leg_left");
@@ -90,17 +93,17 @@ final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.S
             State s = (State) state;
             block.visible = !s.freed;
             left.visible = right.visible = s.freed;
-            horns.visible = s.head == YardChild.HORNS;
+            horns.visible = s.horns;
             float now = Math.min(1, s.into / BLENDS);
             if (now < 1) does(s.was, s.wasInto, s.hop, 1 - now);
             does(s.act, s.into, s.hop, now);
         }
 
         private void does(int act, float into, float hop, float much) {
-            if (much <= 0 || act < 0 || act >= does.length) return;
+            if (much <= 0 || act == Acts.STILL) return;
             // A hop's movement is stretched over however long the hop is.
-            float ticks = act == YardChild.HOP ? Math.min(1, into / hop) * YardChildAnimations.HOP.lengthInSeconds() * 20 : into;
-            does[act].apply((long) (ticks * 50), much);
+            float ticks = act == Acts.HOP ? Math.min(1, into / hop) * YardChildAnimations.HOP.lengthInSeconds() * 20 : into;
+            does.getOrDefault(act, does.get(Acts.IDLE)).apply((long) (ticks * 50), much);
         }
     }
 }

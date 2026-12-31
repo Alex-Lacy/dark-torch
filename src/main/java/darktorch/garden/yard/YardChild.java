@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -39,13 +41,8 @@ import org.jspecify.annotations.Nullable;
  * her. She can never be stuck: whatever goes wrong, she's at home again.
  */
 public final class YardChild extends Quiet {
-    /** What she's doing, in the order her renderer lists its movements. */
-    public static final int IDLE = 0, HOP = 1, SLIDE = 2, FREE = 3, BUTT = 4, TUMBLE = 5, GLAD = 6, LOOK = 7, SIT = 8;
-    /** What she wears on her head. */
-    public static final int BARE = 0, HORNS = 1;
-
-    /** What she can be set on doing. */
-    public enum Play {SLIDE, PERCH, BUTT, WANDER, HOME}
+    /** What she can be set on doing. A game is anything another class gave her the steps of. */
+    public enum Play {SLIDE, PERCH, BUTT, WANDER, HOME, GAME}
 
     /** Ticks: crouched before a hop and squashed after, getting nowhere before she's put back home, for her empty block to show, and how long a movement lasts. */
     static final int CROUCH = 3, SQUASH = 3, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, STAYS = 100, BORED = 100;
@@ -54,11 +51,19 @@ public final class YardChild extends Quiet {
     private static final int GIVES_UP = 3;
 
     private static final EntityDataAccessor<Boolean> FREED = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Integer> HEAD = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
+    /** One for each place, in order: the part's number from 1, and its size in the bits over the first eight. */
+    private static final List<EntityDataAccessor<Integer>> WORN = List.of(SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT),
+            SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT), SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT));
+    private static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LEAN = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TEMPERAMENT = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HOP_TICKS = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
 
     /** Where she is as far as she knows. If she's anywhere else, somebody has put her there. */
     private @Nullable Vec3 spot;
+    private @Nullable UUID owner;
+    /** Told if the game she was set on is cut short, by a refusal or anything else. */
+    private @Nullable Runnable cut;
     private @Nullable Vec3 home;
     private @Nullable Play play;
     /** Where the plaything she's set on is, so that two don't go for one. */
@@ -85,7 +90,10 @@ public final class YardChild extends Quiet {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FREED, false);
-        builder.define(HEAD, BARE);
+        for (EntityDataAccessor<Integer> w : WORN) builder.define(w, 0);
+        builder.define(FACE, 0);
+        builder.define(LEAN, 0);
+        builder.define(TEMPERAMENT, 0);
         builder.define(HOP_TICKS, CROUCH + Hops.LEAST + SQUASH);
     }
 
@@ -98,12 +106,57 @@ public final class YardChild extends Quiet {
         entityData.set(FREED, is);
     }
 
-    public int head() {
-        return entityData.get(HEAD);
+    public @Nullable Part worn(Part.Place place) {
+        int n = (entityData.get(WORN.get(place.ordinal())) & 255) - 1;
+        return n < 0 || n >= Part.values().length ? null : Part.values()[n];
     }
 
-    public void head(int part) {
-        entityData.set(HEAD, part);
+    public boolean wears(Part part) {
+        return worn(part.place) == part;
+    }
+
+    /** From 1 to 3, or 0 if there's nothing there. */
+    public int size(Part.Place place) {
+        return entityData.get(WORN.get(place.ordinal())) >> 8;
+    }
+
+    /** Puts something on her, in place of whatever was there; null for nothing. */
+    public void wear(Part.Place place, @Nullable Part part, int size) {
+        entityData.set(WORN.get(place.ordinal()), part == null ? 0 : part.ordinal() + 1 | Mth.clamp(size, 1, Part.LARGEST) << 8);
+    }
+
+    /** 0 has two dents for eyes, 1 has eyes and a mouth, 2 has hair as well. */
+    public int face() {
+        return entityData.get(FACE);
+    }
+
+    public void face(int stage) {
+        entityData.set(FACE, Mth.clamp(stage, 0, 2));
+    }
+
+    /** From -3, squat and broad, to 3, slim and long-necked. */
+    public int leaning() {
+        return entityData.get(LEAN);
+    }
+
+    public void leaning(int to) {
+        entityData.set(LEAN, Mth.clamp(to, -3, 3));
+    }
+
+    public Temperament temperament() {
+        return Temperament.values()[Mth.clamp(entityData.get(TEMPERAMENT), 0, Temperament.values().length - 1)];
+    }
+
+    public void temperament(Temperament is) {
+        entityData.set(TEMPERAMENT, is.ordinal());
+    }
+
+    public @Nullable UUID owner() {
+        return owner;
+    }
+
+    public void owner(@Nullable UUID is) {
+        owner = is;
     }
 
     public @Nullable Vec3 home() {
@@ -119,7 +172,11 @@ public final class YardChild extends Quiet {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("freed", freed());
-        output.putInt("head", head());
+        for (Part.Place p : Part.Place.values()) output.putInt("yard_" + p.ordinal(), entityData.get(WORN.get(p.ordinal())));
+        output.putInt("face", face());
+        output.putInt("lean", leaning());
+        output.putInt("temperament", temperament().ordinal());
+        output.storeNullable("yard_owner", UUIDUtil.CODEC, owner);
         output.storeNullable("yard_home", Vec3.CODEC, home);
     }
 
@@ -127,7 +184,11 @@ public final class YardChild extends Quiet {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         freed(input.getBooleanOr("freed", false));
-        head(input.getIntOr("head", BARE));
+        for (Part.Place p : Part.Place.values()) entityData.set(WORN.get(p.ordinal()), input.getIntOr("yard_" + p.ordinal(), 0));
+        face(input.getIntOr("face", 0));
+        leaning(input.getIntOr("lean", 0));
+        entityData.set(TEMPERAMENT, input.getIntOr("temperament", 0));
+        owner = input.read("yard_owner", UUIDUtil.CODEC).orElse(null);
         home = input.read("yard_home", Vec3.CODEC).orElse(null);
         setNoGravity(true);
     }
@@ -240,12 +301,13 @@ public final class YardChild extends Quiet {
                 return;
             }
             progress = tickCount;
-            if (act() != IDLE) act(IDLE);
+            if (act() != Acts.IDLE) act(Acts.IDLE);
             if (--bored <= 0) choose(level);
             return;
         }
         Step s = steps.peek();
-        switch (s.tick(level)) {
+        if (s.waits()) progress = tickCount;
+        switch (s.tick(this, level)) {
             case GOING -> {}
             case DONE -> {
                 steps.remove(s);
@@ -279,6 +341,8 @@ public final class YardChild extends Quiet {
     }
 
     private void stop() {
+        Runnable told = cut;
+        cut = null;
         steps.clear();
         play = null;
         playsAt = null;
@@ -286,9 +350,11 @@ public final class YardChild extends Quiet {
         obstacle = null;
         refused = 0;
         bored = BORED + random.nextInt(BORED);
+        if (told != null) told.run();
     }
 
     private void finished() {
+        cut = null;
         stop();
     }
 
@@ -304,7 +370,7 @@ public final class YardChild extends Quiet {
         put(at);
         puff(level);
         progress = tickCount;
-        act(IDLE);
+        act(Acts.IDLE);
     }
 
     private void puff(ServerLevel level) {
@@ -325,16 +391,39 @@ public final class YardChild extends Quiet {
 
     // ---- What to do ----
 
+    /** Slides, perches and wandering, among the games other classes have added. */
+    private static final Activities.Entry OWN = new Activities.Entry((child, level) -> null, 4);
+
     /** Something of her own choosing. */
     private void choose(ServerLevel level) {
         bored = BORED + random.nextInt(BORED);
-        List<Play> what = new ArrayList<>(List.of(Play.SLIDE, Play.SLIDE, Play.PERCH, Play.WANDER));
-        if (head() == HORNS) what.add(0, Play.BUTT);
+        if (wears(Part.HORNS) && play(level, Play.BUTT)) return;
+        List<Activities.Entry> what = new ArrayList<>(Activities.ALL);
+        what.add(OWN);
         while (!what.isEmpty()) {
-            Play p = head() == HORNS && what.contains(Play.BUTT) ? Play.BUTT : what.get(random.nextInt(what.size()));
-            if (play(level, p)) return;
-            what.removeIf(p::equals);
+            int all = 0;
+            for (Activities.Entry e : what) all += e.weight();
+            int n = random.nextInt(all);
+            Activities.Entry e = what.getFirst();
+            for (Activities.Entry x : what) if ((n -= x.weight()) < 0) {
+                e = x;
+                break;
+            }
+            what.remove(e);
+            if (e == OWN) {
+                for (Play p : own()) if (play(level, p)) return;
+                continue;
+            }
+            List<Step> game = e.what().choose(this, level);
+            if (game != null && starts(game, null)) return;
         }
+    }
+
+    /** What every child does, in the order she fancies them now. */
+    private List<Play> own() {
+        List<Play> p = new ArrayList<>(List.of(Play.SLIDE, Play.SLIDE, Play.PERCH, Play.WANDER));
+        java.util.Collections.shuffle(p, new java.util.Random(random.nextLong()));
+        return p;
     }
 
     /** Sets her on doing something now, instead of whatever she was. False if there's nothing here to do it on, or no way to it. */
@@ -351,8 +440,69 @@ public final class YardChild extends Quiet {
         return true;
     }
 
+    // ---- For games in other classes ----
+
+    /** Whether she'd start something new now: she's doing nothing, or only standing about on a perch or wandering. */
+    public boolean free() {
+        return !airborne() && isAlive() && (play == null || play == Play.WANDER || play == Play.HOME);
+    }
+
+    /**
+     * Sets her on a game, step by step, instead of whatever she was doing. False if she's in the air: ask again next tick. She's {@link Play#GAME}
+     * till the last step's done.
+     * @param cutShort told if it's ended by anything else: a step refused, a command, or being put back home
+     */
+    public boolean starts(List<Step> what, @Nullable Runnable cutShort) {
+        if (airborne() || !(level() instanceof ServerLevel level)) return false;
+        if (spot == null) settle(level);
+        stop();
+        progress = tickCount;
+        play = Play.GAME;
+        steps.addAll(what);
+        cut = cutShort;
+        return true;
+    }
+
+    /** Adds a step to the end of what she's doing. If she's doing nothing, it's a game by itself. */
+    public void then(Step what) {
+        if (play == null) starts(List.of(what), null);
+        else steps.add(what);
+    }
+
+    /** Puts steps in right after the one she's on, before the rest. */
+    public void next(List<Step> what) {
+        Step on = steps.poll();
+        for (int i = what.size() - 1; i >= 0; i--) steps.push(what.get(i));
+        if (on != null) steps.push(on);
+    }
+
+    /** Drops whatever she's doing. False if she's in the air: ask again next tick. */
+    public boolean stops() {
+        if (airborne()) return false;
+        stop();
+        return true;
+    }
+
+    /** Shows a movement from {@link Acts}, from its beginning. */
+    public void does(int act) {
+        act(act);
+    }
+
+    /** Turns all of her toward something, by so many degrees at most. */
+    public void faces(Vec3 at, float most) {
+        face(at.subtract(position()), most);
+    }
+
+    /** Puts in the hops that take her there, right after the step she's on. False if there's no way. */
+    public boolean goes(ServerLevel level, Vec3 to) {
+        List<Vec3> way = Hops.route(level, position(), to, home == null ? position() : home, others(level));
+        if (way == null) return false;
+        next(way.stream().map(Steps::hopTo).toList());
+        return true;
+    }
+
     /** In the middle of a hop, a slide or a fall. */
-    private boolean airborne() {
+    public boolean airborne() {
         return !steps.isEmpty() && steps.peek().moving();
     }
 
@@ -380,8 +530,8 @@ public final class YardChild extends Quiet {
                     for (Vec3 side : near(p.beside(), v -> v)) {
                         if (!go(level, from, side, home, taken)) continue;
                         steps.add(new Hop(p.top()));
-                        steps.add(new Doing(LOOK, LOOKS, null));
-                        steps.add(new Doing(IDLE, STAYS, null));
+                        steps.add(new Doing(Acts.LOOK, LOOKS, null));
+                        steps.add(new Doing(Acts.IDLE, STAYS, null));
                         steps.add(new Hop(side));
                         playsAt = p.top();
                         return true;
@@ -389,15 +539,15 @@ public final class YardChild extends Quiet {
                 }
             }
             case BUTT -> {
-                if (head() != HORNS) return false;
+                if (!wears(Part.HORNS)) return false;
                 for (Playthings.Perch p : near(Playthings.round(level, home).perches(), Playthings.Perch::top)) for (YardChild on : near(level)) {
                     if (on.airborne() || on.position().distanceToSqr(p.top()) > 0.01) continue;
                     for (Vec3 side : near(p.beside(), v -> v)) {
                         if (p.off(level, side) == null || !go(level, from, side, home, taken)) continue;
                         on.waits();
-                        steps.add(new Doing(IDLE, 4, p.top()));
+                        steps.add(new Doing(Acts.IDLE, 4, p.top()));
                         steps.add(new Butts(p, on));
-                        steps.add(new Doing(GLAD, GLADDENS, null));
+                        steps.add(new Doing(Acts.GLAD, GLADDENS, null));
                         return true;
                     }
                 }
@@ -459,16 +609,20 @@ public final class YardChild extends Quiet {
             steps.add(new Hop(to));
         } else {
             steps.clear();
-            steps.add(new Doing(LOOK, LOOKS, at == null ? null : Vec3.atCenterOf(at)));
+            steps.add(new Doing(Acts.LOOK, LOOKS, at == null ? null : Vec3.atCenterOf(at)));
         }
-        // What she does about it is worked out once she's looked.
-        steps.add(new Again(wanted == null ? Play.HOME : wanted));
+        if (wanted == Play.GAME) {
+            // Whoever set her on it knows what to do about it.
+            Runnable told = cut;
+            cut = null;
+            if (told != null) told.run();
+        } else steps.add(new Again(wanted == null ? Play.HOME : wanted));
         refused = times;
         obstacle = null;
     }
 
     private void waits() {
-        if (steps.peek() instanceof Doing d && d.what == IDLE) d.ticks += STUCK;
+        if (steps.peek() instanceof Doing d && d.what == Acts.IDLE) d.ticks += STUCK;
     }
 
     /** Knocked off a perch. */
@@ -479,21 +633,13 @@ public final class YardChild extends Quiet {
 
     // ---- The steps she does it in ----
 
-    private enum How {GOING, DONE, REFUSED}
-
-    private abstract static class Step {
+    /** A step of her own, which counts its ticks. */
+    private abstract static class Own implements Step {
         int t;
-
-        abstract How tick(ServerLevel level);
-
-        /** Off the ground, and not to be interrupted. */
-        boolean moving() {
-            return false;
-        }
     }
 
     /** One hop: a crouch, the arc and a squash. If something gets in the way after she's left the ground, she goes back the way she came. */
-    private final class Hop extends Step {
+    static final class Hop extends Own {
         private final Vec3 to;
         private Hops.@Nullable Arc arc;
         private int crouch, i, landed, waited;
@@ -504,61 +650,61 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        boolean moving() {
+        public boolean moving() {
             return arc != null;
         }
 
         @Override
-        How tick(ServerLevel level) {
-            Vec3 way = to.subtract(position());
+        public How tick(YardChild child, ServerLevel level) {
+            Vec3 way = to.subtract(child.position());
             if (arc == null) {
                 if (way.lengthSqr() < 1.0E-4) return How.DONE;
-                if (others(level).stream().anyMatch(o -> o.distanceToSqr(to) < 0.3)) {
+                if (child.others(level).stream().anyMatch(o -> o.distanceToSqr(to) < 0.3)) {
                     // Somebody's there. She waits for them a little.
-                    if (act() != IDLE) act(IDLE);
+                    if (child.act() != Acts.IDLE) child.act(Acts.IDLE);
                     return ++waited > 40 ? How.REFUSED : How.GOING;
                 }
-                arc = Hops.hop(level, position(), to);
+                arc = Hops.hop(level, child.position(), to);
                 if (arc == null || !Hops.stands(level, to)) {
                     arc = null;
-                    obstacle = Hops.refusal(level, position(), to);
+                    child.obstacle = Hops.refusal(level, child.position(), to);
                     return How.REFUSED;
                 }
-                float round = way.horizontalDistanceSqr() < 1.0E-4 ? 0 : Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-way.x, way.z)) - getYRot()));
+                float round = way.horizontalDistanceSqr() < 1.0E-4 ? 0 : Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-way.x, way.z)) - child.getYRot()));
                 crouch = Math.max(CROUCH, Mth.ceil(round / TURNS));
-                entityData.set(HOP_TICKS, crouch + arc.ticks() + SQUASH);
-                act(HOP);
+                child.entityData.set(HOP_TICKS, crouch + arc.ticks() + SQUASH);
+                child.act(Acts.HOP);
             }
             if (t < crouch) {
-                face(way, TURNS);
+                child.face(way, TURNS);
                 t++;
                 return How.GOING;
             }
             if (landed > 0) return ++landed <= SQUASH ? How.GOING : back ? How.REFUSED : How.DONE;
             Vec3 next = arc.at()[back ? i - 1 : i + 1];
-            BlockPos hit = Hops.between(level, position(), next, null);
+            BlockPos hit = Hops.between(level, child.position(), next, null);
             if (hit != null) {
-                obstacle = hit;
+                child.obstacle = hit;
                 if (back) {
-                    placeHome(level);
+                    child.placeHome(level);
                     return How.GOING;
                 }
                 if (i == 0) return How.REFUSED;
                 back = true;
                 return How.GOING;
             }
-            put(next);
+            child.put(next);
             i += back ? -1 : 1;
             if (i == (back ? 0 : arc.ticks())) {
                 landed = 1;
-                playSound(SoundEvents.STONE_STEP, 0.4f, 1.1f + random.nextFloat() * 0.3f);
+                child.playSound(SoundEvents.STONE_STEP, 0.4f, 1.1f + child.random.nextFloat() * 0.3f);
             }
             return How.GOING;
         }
     }
 
     /** She turns at the top, sits, and goes down it. The first time, she comes out of her block at the foot. */
-    private final class Slides extends Step {
+    private final class Slides extends Own {
         private final Playthings.Slide slide;
         private Hops.@Nullable Arc path;
         private int i;
@@ -568,15 +714,15 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        boolean moving() {
+        public boolean moving() {
             return path != null;
         }
 
         @Override
-        How tick(ServerLevel level) {
+        public How tick(YardChild child, ServerLevel level) {
             Vec3 way = new Vec3(slide.down().getStepX(), 0, slide.down().getStepZ());
             if (path == null) {
-                if (t++ == 0) act(SIT);
+                if (t++ == 0) act(Acts.SIT);
                 face(way, TURNS / 2);
                 if (t <= SITS) return How.GOING;
                 path = slide.path(level, !freed());
@@ -584,7 +730,7 @@ public final class YardChild extends Quiet {
                     obstacle = BlockPos.containing(slide.head().add(way));
                     return How.REFUSED;
                 }
-                act(SLIDE);
+                act(Acts.SLIDE);
             }
             BlockPos hit = Hops.between(level, position(), path.at()[i + 1], null);
             if (hit != null) {
@@ -594,13 +740,13 @@ public final class YardChild extends Quiet {
             put(path.at()[++i]);
             if (i % 5 == 1) playSound(SoundEvents.STONE_STEP, 0.25f, 0.7f);
             if (i < path.ticks()) return How.GOING;
-            steps.add(freed() ? new Doing(GLAD, GLADDENS, null) : new Frees(slide.down()));
+            steps.add(freed() ? new Doing(Acts.GLAD, GLADDENS, null) : new Frees(slide.down()));
             return How.DONE;
         }
     }
 
     /** She stands up out of her block and lands on her own two feet beside it. */
-    private final class Frees extends Step {
+    private final class Frees extends Own {
         private final Direction way;
         private Hops.@Nullable Arc out;
 
@@ -609,12 +755,12 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        boolean moving() {
+        public boolean moving() {
             return true;
         }
 
         @Override
-        How tick(ServerLevel level) {
+        public How tick(YardChild child, ServerLevel level) {
             if (t == 0) {
                 BlockPos here = blockPosition();
                 Hops.Tops tops = new Hops.Tops(level, here.getY() - 3, here.getY() + 1);
@@ -637,7 +783,7 @@ public final class YardChild extends Quiet {
                 freed(true);
                 playSound(SoundEvents.STONE_BREAK, 0.6f, 1.2f);
                 puff(level);
-                act(FREE);
+                act(Acts.FREE);
             }
             if (out != null && i < out.ticks()) {
                 if (Hops.between(level, position(), out.at()[i + 1], leaving) != null) {
@@ -651,7 +797,7 @@ public final class YardChild extends Quiet {
     }
 
     /** One movement where she is, for a while, turned to something if it's given. */
-    private final class Doing extends Step {
+    static final class Doing extends Own {
         private final int what;
         private final @Nullable Vec3 at;
         private int ticks;
@@ -663,18 +809,21 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        How tick(ServerLevel level) {
-            if (t == 0) act(what);
-            if (at != null) face(at.subtract(position()), TURNS / 2);
-            if (!Hops.stands(level, position())) return How.REFUSED;
-            // Staying put on purpose isn't being stuck.
-            progress = tickCount;
+        public How tick(YardChild child, ServerLevel level) {
+            if (t == 0) child.act(what);
+            if (at != null) child.face(at.subtract(child.position()), TURNS / 2);
+            if (!Hops.stands(level, child.position())) return How.REFUSED;
             return ++t < ticks ? How.GOING : How.DONE;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
         }
     }
 
     /** Works it out again, after she's looked at what stopped her. */
-    private final class Again extends Step {
+    private final class Again extends Own {
         private final Play what;
 
         Again(Play what) {
@@ -682,7 +831,7 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        How tick(ServerLevel level) {
+        public How tick(YardChild child, ServerLevel level) {
             int times = refused;
             steps.clear();
             playsAt = null;
@@ -697,7 +846,7 @@ public final class YardChild extends Quiet {
     }
 
     /** Her horns, and whoever's on the perch. */
-    private final class Butts extends Step {
+    private final class Butts extends Own {
         private final Playthings.Perch perch;
         private final YardChild on;
 
@@ -707,8 +856,8 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        How tick(ServerLevel level) {
-            if (t == 0) act(BUTT);
+        public How tick(YardChild child, ServerLevel level) {
+            if (t == 0) act(Acts.BUTT);
             face(perch.top().subtract(position()), TURNS);
             if (t == LANDS) {
                 if (!on.isAlive() || on.airborne() || on.position().distanceToSqr(perch.top()) > 0.01) return How.REFUSED;
@@ -722,7 +871,7 @@ public final class YardChild extends Quiet {
     }
 
     /** Over like a skittle, off the far side, a rock or two, and up again. */
-    private final class Tumbles extends Step {
+    private final class Tumbles extends Own {
         private final Hops.Arc off;
         private final Vec3 from;
 
@@ -732,16 +881,16 @@ public final class YardChild extends Quiet {
         }
 
         @Override
-        boolean moving() {
+        public boolean moving() {
             return true;
         }
 
         @Override
-        How tick(ServerLevel level) {
+        public How tick(YardChild child, ServerLevel level) {
             if (t == 0) {
                 // She goes over backwards, whichever way she was looking.
                 face(from.subtract(position()), 360);
-                act(TUMBLE);
+                act(Acts.TUMBLE);
             }
             if (t < off.ticks()) {
                 if (Hops.between(level, position(), off.at()[t + 1], null) != null) {
@@ -769,7 +918,7 @@ public final class YardChild extends Quiet {
         }
         leanO = lean;
         double along = Math.hypot(getX() - xo, getZ() - zo);
-        float to = act() == SLIDE && along > 0.01 ? (float) Mth.clamp(Math.atan2(yo - getY(), along), 0, 1) : 0;
+        float to = act() == Acts.SLIDE && along > 0.01 ? (float) Mth.clamp(Math.atan2(yo - getY(), along), 0, 1) : 0;
         lean += (to - lean) * 0.5f;
     }
 
