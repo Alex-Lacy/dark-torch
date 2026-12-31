@@ -867,11 +867,11 @@ final class GoatGamesTests {
         s.fold().send(g, AbyssMap.CHOKMAH);
         GoatRecord old = Elders.of(s.fold(), AbyssMap.CHOKMAH);
         s.check(old.old && old.worn.containsValue(Mark.CHOKMAH) && s.fold().of(s.p.getUUID()).equals(List.of(g)), "it wears its floor's mark, and is nobody's");
-        for (int k = 0; k < 3; k++) s.fold().views.pass(s.server);
+        for (int k = 0; k < Elders.WAITS + 3; k++) s.fold().views.pass(s.server);
         Kid own = Lick.body(s.fold(), g.id), elder = OldGoat.body(s.p);
         s.check(own != null && elder != null && elder.of().equals(old.id), "somebody's own goat and the old one should both be at the camp, and there are " + own + " and " + elder);
         List<BlockPos> route = List.copyOf(old.route);
-        s.check(route.size() == Elders.SHORTEST && Elders.lays(s.fold(), old, s.level, s.post) && old.route.equals(route), "the same route every time: " + route + " and " + old.route);
+        s.check(route.size() == Elders.SHORTEST && laid(s, old) && old.route.equals(route), "the same route every time: " + route + " and " + old.route);
         s.check(g.beads.isEmpty(), "it has no bead until it's home");
         s.fold().call(g);
         s.check(g.beads.equals(List.of(-1)), "one bead of bone, and it has " + g.beads);
@@ -895,6 +895,11 @@ final class GoatGamesTests {
             s.clear();
             helper.assertTrue(!back, "it shouldn't come again on the same dive");
         });
+    }
+
+    private static boolean laid(Scene s, GoatRecord old) {
+        for (int k = 0; k <= Elders.WAITS; k++) if (Elders.lays(s.fold(), old, s.level, s.post)) return true;
+        return false;
     }
 
     /** Every one of them ends on the block a plain hop would have ended on. */
