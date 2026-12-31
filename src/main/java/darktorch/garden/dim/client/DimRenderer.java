@@ -5,44 +5,55 @@ import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.client.Shaders;
 import darktorch.garden.dim.Dim;
+import darktorch.garden.dim.Kind;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-/** A Dim: a dim body that is never black, bright eyes, and a belly and tuft in the colour it last ate. */
+/**
+ * Draws a Dim (the Dark Room spec, sections 2 and 8.2) from its synced data: where it is in its hop, how it holds itself, the light it
+ * throws behind it and on its floor, and then the body itself, which {@link DimLook} puts together.
+ */
 final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("garden_dim_dim"), "main");
-    private static final Identifier SKIN = skin("skin"), EYES = skin("eyes"), GLOW = skin("glow");
     /** The body is lit at least this much, or it is a hole in the dark. */
     private static final int LEAST = 7;
-    /** Width and height for each shape. */
-    private static final float[][] SHAPES = {{1, 1}, {0.72f, 1.2f}, {1.15f, 0.7f}};
-    /** The halo's reach, how far behind the middle it hangs, and its slices. */
-    private static final float HALO = 0.6f, BEHIND = 0.44f;
-    private static final int SLICES = 24;
-    private final DimModel model;
+    /** How long an outline takes to fill with colour, and when in that its tuft lights. */
+    static final int FILLS = 36, TUFT_LIGHTS = 30;
+    /** How far behind the middle of the body its halo hangs, and its slices. */
+    private static final float BEHIND = 0.36f;
+    private static final int SLICES = 28;
+    /** The game's time is cut to this, so that it fits a float with room for parts of a tick. */
+    private static final int DAY = 144000;
+
+    private final DimLook look;
+    /** For each Dim: the stage it is changing from, the one it is changing to, and when that began, so that no change is a jump. */
+    private final Map<Dim, float[]> stages = new WeakHashMap<>();
 
     static final class State extends EntityRenderState {
-        int belly, shape;
-        float yaw, side, up, squash;
+        final DimPose.Of of = new DimPose.Of();
+        DimPose p = new DimPose();
+        float stage, yaw, bright, iris, socket, halo, fill;
+        int belly, tuft, sparks;
+        boolean outline, eyesOnly, asleep, yours, filling;
+        double atX, atY, atZ;
     }
 
     DimRenderer(EntityRendererProvider.Context context) {
         super(context);
-        model = new DimModel(context.bakeLayer(LAYER));
-    }
-
-    private static Identifier skin(String name) {
-        return DarkTorchMod.id("textures/entity/garden/dim/" + name + ".png");
+        look = new DimLook(context.bakeLayer(LAYER));
     }
 
     @Override
@@ -52,60 +63,158 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
 
     @Override
     protected AABB getBoundingBoxForCulling(Dim e, float partial) {
-        return super.getBoundingBoxForCulling(e, partial).inflate(1.5);
+        BlockPos a = e.from(), b = e.to();
+        AABB box = super.getBoundingBoxForCulling(e, partial).inflate(1);
+        return a.equals(BlockPos.ZERO) || a.distSqr(b) > 400 ? box : box.minmax(new AABB(a)).minmax(new AABB(b));
+    }
+
+    /** The stage a body is at now, easing over from the last one. */
+    private float stage(Dim e, float now) {
+        float[] m = stages.computeIfAbsent(e, d -> new float[] {d.stage(), d.stage(), -100});
+        if (m[1] != e.stage()) {
+            m[0] = Mth.lerp(Mth.clamp((now - m[2]) / 6, 0, 1), m[0], m[1]);
+            m[1] = e.stage();
+            m[2] = now;
+        }
+        return Mth.lerp(Mth.smoothstep(Mth.clamp((now - m[2]) / 6, 0, 1)), m[0], m[1]);
     }
 
     @Override
     public void extractRenderState(Dim e, State s, float partial) {
         super.extractRenderState(e, s, partial);
+        int tick = e.now();
+        DimPose.Of o = s.of;
+        o.now = tick % DAY + partial;
+        o.id = e.getId();
+        o.kind = e.kind();
+        o.act = e.act();
+        o.arg = e.actArg();
+        o.into = Math.max(0, tick - e.actTick() + partial);
+        o.asleep = s.asleep = e.is(Dim.ASLEEP);
+        Direction front = e.front();
+        s.yaw = front.toYRot();
+        Vec3 right = Vec3.atLowerCornerOf(front.getCounterClockWise().getUnitVec3i()), ahead = Vec3.atLowerCornerOf(front.getUnitVec3i());
+
+        // Where it is.
+        BlockPos a = e.from(), b = e.to();
+        boolean seated = !b.equals(BlockPos.ZERO);
+        float since = e.hopTick() == 0 ? -1 : tick - e.hopTick() + partial;
+        o.hop = since >= 0 && since < e.hopLength() + 14 && seated ? since : -1;
+        o.hopLength = e.hopLength();
+        o.hopSide = (float) right.dot(Vec3.atLowerCornerOf(b.subtract(a)));
+        float k = o.hop < 0 ? 1 : DimPose.along(o.hop, o.hopLength);
+        s.atX = seated ? Mth.lerp(k, a.getX(), b.getX()) + 0.5 : s.x;
+        s.atY = seated ? Mth.lerp(k, a.getY(), b.getY()) : s.y;
+        s.atZ = seated ? Mth.lerp(k, a.getZ(), b.getZ()) + 0.5 : s.z;
+
+        // What it looks at. The player is whoever is watching.
+        Vec3 eye = new Vec3(s.atX, s.atY + 0.5, s.atZ);
+        o.looksAtSpot = e.is(Dim.LOOKS_AT_SPOT);
+        o.looksAtPlayer = e.is(Dim.LOOKS_AT_PLAYER);
+        Vec3 to = (o.looksAtSpot ? Vec3.atCenterOf(e.look()) : Minecraft.getInstance().gameRenderer.mainCamera().position()).subtract(eye);
+        double flat = Math.max(0.3, Math.abs(to.dot(ahead)));
+        o.lookX = (float) Math.clamp(Math.atan2(to.dot(right), flat) / 0.8, -1.15, 1.15);
+        o.lookY = (float) Math.clamp(-Math.atan2(to.y, Math.hypot(flat, to.dot(right))) / 0.7, -1, 1);
+        o.spot = e.look().equals(BlockPos.ZERO) ? 0 : (float) Vec3.atCenterOf(e.look()).subtract(eye).dot(right);
+
+        // How far it has come from a drawing to a body.
+        float filled = e.fillTick() == 0 ? -1 : tick - e.fillTick() + partial;
+        s.filling = filled >= 0 && filled < FILLS;
+        s.fill = s.filling ? filled : FILLS;
+        s.outline = o.outline = e.is(Dim.OUTLINE) && filled < FILLS && !s.filling;
+        s.eyesOnly = e.is(Dim.EYES_ONLY);
+        s.yours = e.is(Dim.YOURS);
+        s.p = DimPose.of(o);
+        s.stage = stage(e, o.now) + s.p.grown;
         s.belly = e.belly();
-        s.shape = e.stage() < 0 ? 1 : e.stage() > 0 ? 0 : 2;
-        s.yaw = e.getYRot(partial);
-        s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
-        s.squash = Mth.sin(s.ageInTicks * 0.16f + e.getId() * 1.7f) * 0.045f;
-        s.side = s.up = 0;
-        if (false) {
-            // Three seconds: over, a rest, back, a rest.
-            float t = s.ageInTicks % 60, one = Mth.clamp((t - 10) / 9, 0, 1), two = Mth.clamp((t - 40) / 9, 0, 1), air = two > 0 ? two : one;
-            s.side = one - two;
-            s.up = Mth.sin(air * Mth.PI) * 0.16f;
-            s.squash += Mth.sin(air * Mth.PI) * 0.12f;
-            float land = two > 0 ? t - 49 : t - 19;
-            if (land > 0 && land < 6) s.squash -= Mth.sin(land / 6 * Mth.PI) * 0.18f;
+        s.tuft = e.tuft();
+        s.sparks = e.sparks();
+        s.bright = e.bright() * s.p.light;
+        s.iris = 1;
+        s.halo = 1;
+        s.socket = 0;
+
+        // A flare: up in four ticks, held, and closed to a dot as the time runs out.
+        float t = e.flareTick() == 0 ? -1 : tick - e.flareTick() + partial, length = e.flareLength();
+        if (t >= 0 && t < length + 5) {
+            float up = Math.min(1, t / 4), shut = Mth.clamp((t / length - 0.35f) / 0.65f, 0, 1), open = t < length ? 1 - 0.86f * shut : Mth.lerp((t - length) / 5, 0.14f, 1);
+            s.iris = open;
+            s.socket = 1;
+            s.bright = Mth.lerp(up, s.bright, t < length ? 1.45f : 1);
+            s.halo = 1 + 0.45f * up * open;
+            if (t >= length) s.halo = open;
         }
+        if (s.filling) {
+            float f = Mth.clamp(s.fill / 12, 0, 1);
+            s.iris = f * (2 - f);
+            s.socket = 1;
+            s.bright *= 1 + 0.4f * DimPose.during(s.fill, 26, 36, 3);
+            s.halo = Mth.clamp(s.fill / 26, 0, 1) + 0.35f * DimPose.during(s.fill, 28, 36, 2);
+        }
+        s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), 0);
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        float wide = SHAPES[s.shape][0] * (1 - s.squash), high = SHAPES[s.shape][1] * (1 + s.squash);
         pose.pushPose();
+        pose.translate((float) (s.atX - s.x), (float) (s.atY - s.y), (float) (s.atZ - s.z));
+        if (!s.outline && !s.eyesOnly) light(s, pose, collector, camera);
         pose.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
-        pose.translate(s.side, s.up, 0);
-        halo(s, pose, collector);
-        pose.scale(-0.5f * wide, -0.5f * high, 0.5f * Math.min(1, wide));
-        int bright = LightCoordsUtil.pack(15, 15);
-        collector.submitModel(model, s, pose, RenderTypes.entityCutout(SKIN), s.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
-        collector.order(1).submitModel(model, s, pose, RenderTypes.eyes(GLOW), bright, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.belly, null, 0);
-        collector.order(2).submitModel(model, s, pose, RenderTypes.eyes(EYES), bright, OverlayTexture.NO_OVERLAY, -1, null, 0);
+        look.submit(s, pose, collector);
         pose.popPose();
         super.submit(s, pose, collector, camera);
     }
 
-    /** The belly's light on the wall behind: a disc of added light, fading to nothing at its rim in two steps. */
-    private static void halo(State s, PoseStack pose, SubmitNodeCollector collector) {
+    /** The belly's light: a soft disc behind it that always faces the camera, and a pool on its floor. */
+    private static void light(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        float much = Math.min(1.5f, s.bright) * s.halo;
+        if (much < 0.03f) return;
         int r = s.belly >> 16 & 255, g = s.belly >> 8 & 255, b = s.belly & 255;
+        double turn = Math.toRadians(s.yaw);
+        // The way the viewer's right goes in the world.
+        // It goes where the middle of the body goes as that leans, hangs or flattens.
+        float side = s.p.side + 0.36f * Mth.sin(s.p.roll * Mth.DEG_TO_RAD) * (1 - 2 * s.p.hung), rx = (float) Math.cos(turn), rz = (float) Math.sin(turn);
+        float mx = rx * side, my = 0.4f * Mth.clamp(s.p.high * Mth.cos(s.p.roll * Mth.DEG_TO_RAD), 0.6f, 1.1f) + Math.max(-0.2f, s.p.up) + 0.12f * s.p.hung, mz = rz * side;
+        float vx = (float) (s.atX + mx - camera.pos.x), vy = (float) (s.atY + my - camera.pos.y), vz = (float) (s.atZ + mz - camera.pos.z);
+        float far = Mth.sqrt(vx * vx + vy * vy + vz * vz);
+        if (far < 0.01f) return;
+        float nx = vx / far, ny = vy / far, nz = vz / far, flat = Math.max(0.05f, Mth.sqrt(nx * nx + nz * nz));
+        // Across and up the disc.
+        float ax = -nz / flat, az = nx / flat, ux = -ny * az, uy = flat, uz = ny * ax;
+        ux = -ny * nx / flat;
+        uz = -ny * nz / flat;
+        float cx = mx + nx * BEHIND, cy = my + ny * BEHIND, cz = mz + nz * BEHIND;
+        float wide = 0.42f + 0.055f * Math.abs(s.stage) * (s.stage > 0 ? 1 : 0.2f), tall = 0.5f, grow = 0.75f + 0.25f * Math.min(1.45f, much);
+        float[] at = {0, 0.55f, 0.8f, 1.12f};
+        int[] glow = {alpha(150 * much), alpha(118 * much), alpha(48 * much), 0}, pool = {alpha(96 * much), alpha(60 * much), alpha(24 * much), 0};
+        float fux = ux, fuz = uz;
         Shaders.light(collector, pose, (p, vc) -> {
-            float[] at = {0, HALO * 0.5f, HALO};
-            int[] much = {150, 62, 0};
             for (int i = 0; i < SLICES; i++) {
-                float a = i * Mth.TWO_PI / SLICES, c = (i + 1) * Mth.TWO_PI / SLICES;
-                for (int k = 0; k < 2; k++) {
-                    vc.addVertex(p, Mth.cos(a) * at[k], 0.4f + Mth.sin(a) * at[k], BEHIND).setColor(r, g, b, much[k]);
-                    vc.addVertex(p, Mth.cos(c) * at[k], 0.4f + Mth.sin(c) * at[k], BEHIND).setColor(r, g, b, much[k]);
-                    vc.addVertex(p, Mth.cos(c) * at[k + 1], 0.4f + Mth.sin(c) * at[k + 1], BEHIND).setColor(r, g, b, much[k + 1]);
-                    vc.addVertex(p, Mth.cos(a) * at[k + 1], 0.4f + Mth.sin(a) * at[k + 1], BEHIND).setColor(r, g, b, much[k + 1]);
+                float a = i * Mth.TWO_PI / SLICES, c = (i + 1) * Mth.TWO_PI / SLICES, ca = Mth.cos(a), sa = Mth.sin(a), cc = Mth.cos(c), sc = Mth.sin(c);
+                for (int k = 0; k < 3; k++) {
+                    float n = at[k] * grow, f = at[k + 1] * grow;
+                    float[][] q = {{ca * n, sa * n}, {cc * n, sc * n}, {cc * f, sc * f}, {ca * f, sa * f}};
+                    // In both windings, since only one side of a shape made of light is drawn.
+                    for (int v = 0; v < 8; v++) {
+                        int j = v < 4 ? v : 7 - v;
+                        float x = q[j][0] * wide, y = q[j][1] * tall;
+                        vc.addVertex(p, cx + ax * x + fux * y, cy + uy * y, cz + az * x + fuz * y).setColor(r, g, b, glow[j < 2 ? k : k + 1]);
+                    }
+                    for (int v = 0; v < 8; v++) {
+                        int j = v < 4 ? v : 7 - v;
+                        vc.addVertex(p, mx + q[j][0] * 0.52f, 0.012f, mz + q[j][1] * 0.45f).setColor(r, g, b, pool[j < 2 ? k : k + 1]);
+                    }
                 }
             }
         });
+    }
+
+    private static int alpha(float a) {
+        return Mth.clamp((int) a, 0, 255);
+    }
+
+    /** A Croak's eyes are up on its bumps. */
+    static boolean high(Kind k) {
+        return k == Kind.CROAK;
     }
 }

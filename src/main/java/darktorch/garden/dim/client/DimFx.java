@@ -1,0 +1,263 @@
+package darktorch.garden.dim.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
+import darktorch.client.abyss.AbyssSky;
+import darktorch.garden.dim.DimGarden;
+import darktorch.garden.dim.DimNet.Fx;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/**
+ * What shows on and through a nook's glass (the Dark Room spec, sections 6 and 8.2): a tap's ring, nose-prints, smears, and light streaming
+ * in. All of it is drawn in pixels of the game's own kind, 32 to a block, and only where there is Dusk Glass. First draft art; needs
+ * Astra review.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class DimFx {
+    private DimFx() {}
+
+    private static final int PIXELS = 32, RING = 14, STREAM = 16, FAINT = 40, FLASH = 16, WIPED = 6;
+    private static final float OFF = 0.504f;
+    /** A nose pressed on glass, and the corners of the mouth under it. */
+    private static final String[] NOSE = {
+            "...#######...",
+            "..#########..",
+            "..#########..",
+            "...#######...",
+            ".....###.....",
+            "......#......",
+            "#.....#.....#",
+            "##...###...##",
+            ".#####.#####.",
+            "..###...###.."};
+    /** A tap that found nobody. */
+    private static final String[] SMUDGE = {
+            "..........##..",
+            ".......####...",
+            "....#####..##.",
+            "..####...###..",
+            ".##...#####...",
+            "...#####......",
+            ".####....##...",
+            ".#....####....",
+            "...###........"};
+
+    private static final class Mark {
+        final Fx fx;
+        final Direction face;
+        int age, wiped = -1, flashed = -1, brighter = -1, times;
+
+        Mark(Fx fx) {
+            this.fx = fx;
+            face = Direction.from2DDataValue(fx.face());
+        }
+
+        boolean over() {
+            return wiped >= 0 && age - wiped > WIPED || switch (fx.kind()) {
+                case Fx.RING -> age > RING + 3 * Math.abs(fx.arg());
+                case Fx.FAINT_PRINT -> age > FAINT;
+                case Fx.STREAM, Fx.TORCH_STREAM -> age > STREAM + 2;
+                default -> false;
+            };
+        }
+    }
+
+    private static final List<Mark> MARKS = new ArrayList<>();
+
+    static void add(Fx f) {
+        for (Mark m : MARKS) {
+            if (!m.fx.pane().equals(f.pane()) || m.fx.face() != f.face() || m.wiped >= 0) continue;
+            boolean print = m.fx.kind() == Fx.PRINT;
+            if (f.kind() == Fx.CLEAR && (print || m.fx.kind() == Fx.SMEAR || m.fx.kind() == Fx.FAINT_PRINT)) m.wiped = m.age;
+            else if (f.kind() == Fx.FLASH && print) m.flashed = m.age;
+            else if (f.kind() == Fx.PRINT && print) {
+                m.brighter = m.age;
+                m.times++;
+                return;
+            }
+        }
+        if (f.kind() != Fx.CLEAR && f.kind() != Fx.FLASH && MARKS.size() < 200) MARKS.add(new Mark(f));
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) MARKS.clear();
+        else if (!mc.isPaused()) MARKS.removeIf(m -> {
+            m.age++;
+            boolean onGlass = m.fx.kind() != Fx.TORCH_STREAM;
+            return m.over() || onGlass && mc.level.isLoaded(m.fx.pane()) && !glass(mc.level, m.fx.pane());
+        });
+    }
+
+    private static boolean glass(ClientLevel level, BlockPos p) {
+        return level.getBlockState(p).is(DimGarden.DUSK_GLASS.get());
+    }
+
+    @SubscribeEvent
+    public static void draw(SubmitCustomGeometryEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (MARKS.isEmpty() || level == null) return;
+        Vec3 eye = mc.gameRenderer.mainCamera().position();
+        float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        PoseStack pose = event.getPoseStack();
+        List<Mark> now = List.copyOf(MARKS);
+        event.getSubmitNodeCollector().submitCustomGeometry(pose, AbyssSky.CLOUD, (p, out) -> {
+            for (Mark m : now) solid(new Ink(p, out, eye, true), level, m, m.age + part);
+        });
+        Shaders.light(event.getSubmitNodeCollector(), pose, (p, out) -> {
+            for (Mark m : now) glow(new Ink(p, out, eye, false), level, m, m.age + part);
+        });
+    }
+
+    /** Draws small squares, either laid on or as added light. */
+    private record Ink(PoseStack.Pose pose, VertexConsumer out, Vec3 eye, boolean laid) {
+        void corner(Vec3 v, int rgb, float a) {
+            float x = (float) (v.x - eye.x), y = (float) (v.y - eye.y), z = (float) (v.z - eye.z);
+            if (laid) AbyssSky.vertex(pose, out, x, y, z, rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
+            else out.addVertex(pose, x, y, z).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Math.clamp((int) (a * 255), 0, 255));
+        }
+
+        void square(Vec3 at, Vec3 across, Vec3 up, int rgb, float a) {
+            if (a <= 0.004f) return;
+            corner(at, rgb, a);
+            corner(at.add(across), rgb, a);
+            corner(at.add(across).add(up), rgb, a);
+            corner(at.add(up), rgb, a);
+        }
+    }
+
+    private static Vec3 across(Mark m) {
+        return Vec3.atLowerCornerOf(m.face.getCounterClockWise().getUnitVec3i());
+    }
+
+    /** The bottom left of a pane's face, just off the glass. */
+    private static Vec3 corner(Mark m) {
+        return Vec3.atCenterOf(m.fx.pane()).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(OFF)).subtract(across(m).scale(0.5)).subtract(0, 0.5, 0);
+    }
+
+    private static int pale(int rgb, float k) {
+        return DimLook.lit(rgb, 1 + 4 * k) & 0xFFFFFF;
+    }
+
+    private static void solid(Ink ink, ClientLevel level, Mark m, float age) {
+        Fx f = m.fx;
+        float going = m.wiped < 0 ? 1 : Math.clamp(1 - (age - m.wiped) / WIPED, 0, 1);
+        switch (f.kind()) {
+            case Fx.PRINT, Fx.FAINT_PRINT -> {
+                boolean faint = f.kind() == Fx.FAINT_PRINT;
+                // It lands large and draws in.
+                float size = faint ? 1 : DimPose.keys(age, 0, 1.6f, 3, 0.9f, 5, 1);
+                if (m.brighter >= 0) size *= 1 + 0.25f * Math.max(0, 1 - (age - m.brighter) / 5);
+                if (m.flashed >= 0) size *= 1 + 0.35f * DimPose.during(age - m.flashed, 0, FLASH, 4);
+                float a = faint ? 0.42f * Math.clamp((FAINT - age) / 18, 0, 1) : 0.95f;
+                float white = Math.max(Math.max(0, 1 - age / 5) * (faint ? 0 : 1), m.flashed >= 0 ? DimPose.during(age - m.flashed, 0, FLASH, 3) : 0) * 0.3f + Math.min(0.09f, 0.03f * m.times);
+                stamp(ink, m, NOSE, size, pale(f.colour(), white), a * going);
+            }
+            case Fx.SMEAR -> stamp(ink, m, SMUDGE, 1, 0x9A98A4, 0.62f * going * Math.min(1, age / 2));
+            case Fx.RING -> ring(ink, level, m, age);
+            case Fx.STREAM, Fx.TORCH_STREAM -> stream(ink, level, m, age);
+            default -> { }
+        }
+    }
+
+    private static void glow(Ink ink, ClientLevel level, Mark m, float age) {
+        Fx f = m.fx;
+        if (f.kind() == Fx.PRINT) {
+            float going = m.wiped < 0 ? 1 : Math.clamp(1 - (age - m.wiped) / WIPED, 0, 1);
+            float flash = m.flashed >= 0 ? DimPose.during(age - m.flashed, 0, FLASH, 4) : 0, much = (0.2f + 0.07f * Math.min(4, m.times) + 0.5f * Math.max(0, 1 - age / 7) + 0.5f * flash) * going;
+            disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(-0.002)), across(m), new Vec3(0, 1, 0), 0.34f + 0.2f * flash, f.colour(), much);
+        } else if (f.kind() == Fx.STREAM || f.kind() == Fx.TORCH_STREAM) stream(ink, level, m, age);
+        else if (f.kind() == Fx.RING && age < 6)
+            disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0), across(m), new Vec3(0, 1, 0), 0.16f + 0.03f * age, f.colour(), 0.6f * (1 - age / 6));
+    }
+
+    /** A picture on the glass with its middle where the touch was. */
+    private static void stamp(Ink ink, Mark m, String[] picture, float size, int rgb, float a) {
+        Vec3 across = across(m), up = new Vec3(0, 1, 0);
+        int w = picture[0].length(), h = picture.length;
+        double px = size / PIXELS;
+        // Kept wholly on its pane, and on the pane's own pixels.
+        double u = Math.round(Math.clamp(m.fx.u(), 0.26, 0.74) * PIXELS) / (double) PIXELS, v = Math.round(Math.clamp(m.fx.v(), 0.22, 0.78) * PIXELS) / (double) PIXELS;
+        Vec3 from = corner(m).add(across.scale(u - w / 2 * px)).add(0, v + h * px / 2, 0);
+        for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+            if (picture[j].charAt(i) == '.') continue;
+            boolean top = j == 0 || picture[j - 1].charAt(i) == '.';
+            ink.square(from.add(across.scale(i * px)).add(0, -(j + 1) * px, 0), across.scale(px), up.scale(px), top ? pale(rgb, 0.12f) : rgb, a);
+        }
+    }
+
+    /** Spreads from the touch, over this pane and its neighbours, or runs along the glass to a pane further on. */
+    private static void ring(Ink ink, ClientLevel level, Mark m, float age) {
+        Fx f = m.fx;
+        int run = f.arg();
+        float along = Math.clamp(age / Math.max(1, 3 * Math.abs(run)), 0, 1), spread = run == 0 ? age / RING : Math.clamp((age - 2.4f * Math.abs(run)) / RING, 0, 1);
+        float r = 0.07f + 0.8f * (1 - (1 - spread) * (1 - spread)), thick = 0.075f * (1 - 0.6f * spread), a = 1 - spread * spread;
+        Vec3 across = across(m), up = new Vec3(0, 1, 0), from = corner(m);
+        double px = 1.0 / PIXELS, cu = f.u() + run * along, cv = f.v();
+        int reach = (int) Math.ceil((r + thick) * PIXELS) + 1, mu = (int) Math.floor(cu * PIXELS), mv = (int) Math.floor(cv * PIXELS);
+        for (int i = mu - reach; i <= mu + reach; i++) {
+            int pane = Math.floorDiv(i, PIXELS);
+            for (int j = Math.max(0, mv - reach); j <= Math.min(PIXELS - 1, mv + reach); j++) {
+                double d = Math.hypot((i + 0.5) * px - cu, (j + 0.5) * px - cv);
+                if (Math.abs(d - r) > thick || !glass(level, m.fx.pane().relative(m.face.getCounterClockWise(), pane))) continue;
+                ink.square(from.add(across.scale(i * px)).add(0, j * px, 0), across.scale(px), up.scale(px), pale(f.colour(), d > r ? 0.02f : 0.12f), a * 0.92f);
+            }
+        }
+    }
+
+    /** Light in small pieces, bending down from where it starts to the belly it goes to. */
+    private static void stream(Ink ink, ClientLevel level, Mark m, float age) {
+        Fx f = m.fx;
+        Entity to = level.getEntity(f.arg());
+        if (to == null) return;
+        Direction face = m.face;
+        Vec3 a = f.kind() == Fx.TORCH_STREAM ? Vec3.atBottomCenterOf(f.pane()).add(0, 0.62, 0) : corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0);
+        if (to instanceof darktorch.garden.dim.Dim dim) face = dim.front();
+        Vec3 b = to.position().add(0, 0.16, 0).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.3)), mid = a.add(b).scale(0.5).add(0, 0.12 + 0.12 * a.distanceTo(b), 0);
+        Vec3 view = b.add(a).scale(0.5).subtract(ink.eye).normalize(), side = view.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(view);
+        int n = 26;
+        for (int i = 0; i < n; i++) {
+            float t = (age - i * 0.36f) / 6.5f;
+            if (t <= 0 || t >= 1) continue;
+            float q = 1 - t;
+            double off = Math.sin(i * 2.4) * 0.07 * Math.sin(t * Math.PI), off2 = Math.cos(i * 1.7) * 0.07 * Math.sin(t * Math.PI);
+            Vec3 at = a.scale(q * q).add(mid.scale(2 * q * t)).add(b.scale(t * t)).add(side.scale(off)).add(up.scale(off2));
+            double big = (ink.laid ? 0.035 : 0.2) * (0.7 + 0.5 * Mth.sin(i * 5f)) * (0.6 + 0.6 * Math.sin(t * Math.PI));
+            if (ink.laid) ink.square(at.subtract(side.scale(big / 2)).subtract(up.scale(big / 2)), side.scale(big), up.scale(big), pale(f.colour(), 0.1f), 1);
+            else disc(ink, at, side, up, (float) Math.abs(big) * 0.7f + 0.03f, f.colour(), 0.3f);
+        }
+    }
+
+    private static void disc(Ink ink, Vec3 at, Vec3 side, Vec3 up, float r, int rgb, float a) {
+        for (int i = 0; i < 12; i++) {
+            double c = i * Math.PI / 6, d = (i + 1) * Math.PI / 6;
+            Vec3 e = at.add(side.scale(Math.cos(c) * r)).add(up.scale(Math.sin(c) * r)), g = at.add(side.scale(Math.cos(d) * r)).add(up.scale(Math.sin(d) * r));
+            // Both windings, since only one side of a shape made of light is drawn.
+            ink.corner(at, rgb, a);
+            ink.corner(at, rgb, a);
+            ink.corner(e, rgb, 0);
+            ink.corner(g, rgb, 0);
+            ink.corner(g, rgb, 0);
+            ink.corner(e, rgb, 0);
+            ink.corner(at, rgb, a);
+            ink.corner(at, rgb, a);
+        }
+    }
+}
