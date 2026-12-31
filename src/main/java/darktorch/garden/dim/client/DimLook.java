@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.client.Shaders;
+import darktorch.garden.dim.Dim;
 import darktorch.garden.dim.Kind;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,7 @@ import net.minecraft.util.Mth;
  * pointing down. First draft art; needs Astra review.
  */
 final class DimLook {
-    private static final String[] BUILDS = {"long2", "long1", "plain", "round1", "round2"};
+    static final String[] BUILDS = {"long2", "long1", "plain", "round1", "round2"};
     /** By build, as in the drawing script: body width and depth, torso height, top of the head, belly width and height. */
     private static final float[][] SIZES = {{12, 12, 16, 26, 6, 13}, {14, 14, 14, 24, 6, 11}, {20, 18, 11, 21, 12, 8}, {26, 20, 13, 23, 18, 10}, {28, 22, 15, 25, 20, 12}};
     private static final int WIDE = 0, DEEP = 1, TORSO = 2, TOP = 3, BELLY_WIDE = 4, BELLY_HIGH = 5;
@@ -45,7 +46,8 @@ final class DimLook {
 
     private static final int CLEAR = 3;
 
-    private static final Identifier BODY = skin("body"), SPILL = skin("spill");
+    static final Identifier BODY = skin("body");
+    private static final Identifier SPILL = skin("spill");
     /** The skin of only the viewer's left half, or right half, for a Dim at the edge of a light. */
     private static final Identifier[] HALF = {skin("half_0"), skin("half_1")};
     private static final Identifier[] DRAWN = new Identifier[9];
@@ -65,10 +67,10 @@ final class DimLook {
     }
 
     /** One part, where it stands and how it's coloured. */
-    private record Piece(ModelPart part, PoseStack.Pose at, float roll, float wide, float high, int colour) {}
+    record Piece(ModelPart part, PoseStack.Pose at, float roll, float wide, float high, int colour) {}
 
     /** The pieces drawn with one texture in one way. */
-    private static final class Pile {
+    static final class Pile {
         final List<Piece> pieces = new ArrayList<>();
 
         void draw(SubmitNodeCollector collector, int order, PoseStack pose, RenderType type, int light) {
@@ -86,14 +88,29 @@ final class DimLook {
                     q.part.zRot += q.roll;
                     q.part.xScale = q.wide;
                     q.part.yScale = q.high;
-                    q.part.render(own, vc, light, OverlayTexture.NO_OVERLAY, tint == -1 ? q.colour : tint);
+                    q.part.render(own, vc, light, OverlayTexture.NO_OVERLAY, tint == -1 ? q.colour : times(q.colour, tint));
                 }
             });
         }
     }
 
+    /** One colour through another. */
+    static int times(int a, int b) {
+        int out = 0;
+        for (int i = 24; i >= 0; i -= 8) out = out << 8 | (a >>> i & 255) * (b >>> i & 255) / 255;
+        return out;
+    }
+
+    static float top(int build) {
+        return SIZES[build][TOP];
+    }
+
     /** Everything one Dim is made of this time round. */
-    private final class Work {
+    final class Work {
+        /** How far everything is gone to a black shape, 0 to 1. */
+        float shade;
+        /** What the fur is seen through. */
+        int fur = -1;
         final PoseStack pose;
         /** The front of the belly, where a pattern goes. */
         PoseStack.Pose front;
@@ -103,7 +120,16 @@ final class DimLook {
             this.pose = pose;
         }
 
+        boolean has(String part) {
+            return root.hasChild(part);
+        }
+
         void add(Pile pile, String part, float roll, float wide, float high, int colour) {
+            if (pile == skin && fur != -1) colour = times(colour, fur);
+            if (shade > 0) {
+                int left = (int) (255 * (1 - shade));
+                colour = times(colour, pile == spill ? left << 24 | 0xFFFFFF : 0xFF000000 | left << 16 | left << 8 | left);
+            }
             if (root.hasChild(part)) pile.pieces.add(new Piece(root.getChild(part), pose.last().copy(), roll * Mth.DEG_TO_RAD, wide, high, colour));
         }
 
@@ -137,13 +163,23 @@ final class DimLook {
         return out;
     }
 
+    /** How much of a Dim there is in the pane it is not in. */
+    private float ghostly;
+
+    void ghost(DimRenderer.State s, float much, PoseStack pose, SubmitNodeCollector collector) {
+        ghostly = much;
+        submit(s, pose, collector);
+    }
+
     void submit(DimRenderer.State s, PoseStack pose, SubmitNodeCollector collector) {
         DimPose p = s.p;
         Kind kind = s.of.kind;
         int k = kind.ordinal();
         float wide = size(s.stage, WIDE), deep = size(s.stage, DEEP), torso = size(s.stage, TORSO), top = size(s.stage, TOP), bellyWide = size(s.stage, BELLY_WIDE), bellyHigh = size(s.stage, BELLY_HIGH);
+        boolean caller = s.caller >= 0;
+        int raised = caller || s.body == DimGrown.NONE || s.outline || s.filling ? DimGrown.NONE : s.body;
         // Its tuft is the same size at every build. Where a tall body leaves too little room for it, the body gives way.
-        float reach = REACH[k], fit = Math.min(1, (ROOM - reach) / top), high = p.high, up = p.up;
+        float reach = caller ? DimGrown.REACH[s.caller] : s.flame > 0 ? 11 : REACH[k], fit = Math.min(1, (ROOM - reach) / top), high = p.high, up = p.up;
 
         // Nothing goes through the ceiling of a one-block cell.
         float room = ROOM / 32, tall = (top * fit + reach) / 32;
@@ -156,7 +192,7 @@ final class DimLook {
             up *= p.size;
         }
         float across = p.wide / Mth.sqrt(Math.max(0.3f, high));
-        across = Math.min(across, 31.5f / Math.max(wide, 20));
+        across = Math.min(across, raised != DimGrown.NONE ? 0.95f : 31.5f / Math.max(wide, 20));
         if (p.heap > 0) {
             high = Mth.lerp(p.heap, Math.min(high, 1), BRICK_HIGH / (top * fit) * p.high);
             across = Mth.lerp(p.heap, 1, BRICK_WIDE / Math.max(wide, HEADS[k]));
@@ -166,6 +202,8 @@ final class DimLook {
         float front = (deep / 2 + 1) / 32 * p.deep, out = Mth.lerp(p.touch, p.out, 0.47f - front);
 
         Work w = new Work(pose);
+        w.shade = p.shade;
+        if (caller) w.fur = DimGrown.fur(s.caller);
         pose.pushPose();
         pose.translate(-p.side, up + hang, p.size < 0.98f ? -out : -Math.min(out, 0.48f - front));
         pose.scale(p.size, p.size, p.size);
@@ -179,56 +217,99 @@ final class DimLook {
         pose.rotate(Axis.YP.rotationDegrees(p.turn));
         pose.scale(-0.5f * across, -0.5f * high * fit, 0.5f * p.deep * Mth.sqrt(Math.min(1.2f, across)));
 
+        if (p.candle > 0.02f) {
+            // Still the candle it was, with somebody waking up in it.
+            float t = s.of.into, small = p.candle;
+            w.add(w.glow, "candle", 0, small, small, lit(0xFFFFFF, 0.85f));
+            w.add(w.glow, "candle_wick", 0, small, small, lit(0xFFFFFF, 0.85f));
+            pose.pushPose();
+            w.move(0, -14 * small, 0);
+            w.add(w.glow, "flame_warm_0", 6 * DimPose.wave(t, 9), 0.8f * small, small * (0.9f + 0.2f * DimPose.wave(t, 7)), lit(s.streak != 0 ? s.streak : s.tuft, 1.2f));
+            pose.popPose();
+            if (p.lid > 0.05f) for (int side = -1; side <= 1; side += 2) {
+                pose.pushPose();
+                w.move(side * 1.9f * small, -7 * small, -4.6f);
+                w.add(w.glow, "eye", 0, 0.62f, 0.62f * p.lid, -1);
+                w.move(0.2f, 0.3f, -0.7f);
+                w.add(w.glow, "pupil", 0, 0.62f, 0.62f * p.lid, -1);
+                pose.popPose();
+            }
+            pose.popPose();
+            int full = LightCoordsUtil.pack(15, 15);
+            w.glow.draw(collector, 0, pose, RenderTypes.entityCutout(BODY), full);
+            w.glow.draw(collector, 4, pose, RenderTypes.eyes(BODY), full);
+            return;
+        }
         boolean body = !s.eyesOnly && !s.hiding, drawn = s.outline || s.filling, tuftLit = !drawn || s.filling && s.fill >= DimRenderer.TUFT_LIGHTS;
         String build = BUILDS[Mth.clamp(Math.round(s.stage) + 2, 0, 4)];
         float[] mesh = SIZES[Mth.clamp(Math.round(s.stage) + 2, 0, 4)];
-        int spill = Math.clamp((int) (230 * Math.min(1.1f, s.bright * s.halo) * s.iris), 0, 255) << 24 | s.belly;
+        int at = Mth.clamp(Math.round(s.stage) + 2, 0, 4), low = 0;
+        if (raised != DimGrown.NONE) {
+            // A grown body has a belly of its own, and shoulders.
+            int[] own = DimGrown.belly(raised, at), frame = DimGrown.FRAMES[at];
+            float w0 = wide / mesh[WIDE], d0 = deep / mesh[DEEP], h0 = bellyHigh / mesh[BELLY_HIGH];
+            mesh = new float[] {frame[1], frame[2], mesh[TORSO], mesh[TOP], own[0], own[1]};
+            low = own[2];
+            wide = frame[1] * w0;
+            deep = frame[2] * d0;
+            bellyWide = own[0] * w0;
+            bellyHigh = own[1] * h0;
+        }
+        int spill = s.spill = Math.clamp((int) (230 * Math.min(1.1f, s.bright * s.halo) * s.iris), 0, 255) << 24 | s.belly;
         if (body) {
             pose.pushPose();
             pose.scale(wide / mesh[WIDE], torso / mesh[TORSO], deep / mesh[DEEP]);
-            w.add(w.skin, "torso_" + build, -1);
-            w.add(w.drawn, "torso_" + build, -1);
-            if (!s.outline) w.add(w.spill, "torso_" + build, spill);
+            if (raised != DimGrown.NONE) DimGrown.body(w, s, raised, build);
+            else {
+                w.add(w.skin, "torso_" + build, -1);
+                w.add(w.drawn, "torso_" + build, -1);
+                if (!s.outline) w.add(w.spill, "torso_" + build, spill);
+            }
             pose.popPose();
 
             pose.pushPose();
+            String glass = raised == DimGrown.NONE ? "belly_" + build : "belly_" + DimGrown.name(raised) + "_" + build;
             float bw = bellyWide / mesh[BELLY_WIDE] * p.belly, bh = bellyHigh / mesh[BELLY_HIGH] * p.belly, bd = deep / mesh[DEEP];
             pose.scale(bw, bh, bd);
-            if (s.outline) w.add(w.waiting, "belly_" + build, -1);
+            if (s.outline) w.add(w.waiting, glass, -1);
             else {
                 if (s.socket > 0) {
                     // The empty place behind a belly that is closing or filling.
                     pose.pushPose();
                     pose.translate(0, 0, 0.012f);
-                    if (s.filling) w.add(w.waiting, "belly_" + build, -1);
-                    else w.add(w.glow, "belly_" + build, 0xFF000000 | EMPTY);
+                    if (s.filling) w.add(w.waiting, glass, -1);
+                    else w.add(w.glow, glass, 0xFF000000 | EMPTY);
                     pose.popPose();
                 }
                 if (s.iris > 0.03f) {
                     // It closes on its own middle, which is the middle of the round part and not of the floor.
-                    float middle = mesh[BELLY_HIGH] * 0.5f / 16;
+                    float middle = (low + mesh[BELLY_HIGH] * 0.5f) / 16;
                     pose.translate(0, -middle, 0);
                     float iw = s.iris, ih = s.iris;
                     if (s.iris < 0.99f) { float even = mesh[BELLY_WIDE] / mesh[BELLY_HIGH]; iw *= Mth.lerp(s.iris, 1 / Math.max(1, even), 1); ih *= Mth.lerp(s.iris, Math.min(1, even), 1); }
                     pose.scale(iw, ih, 1.02f);
                     pose.translate(0, middle, 0);
-                    w.add(w.glow, "belly_" + build, lit(s.belly, s.bright));
-                    if (s.pattern > 0) w.front = pose.last().copy();
+                    w.add(w.glow, glass, lit(s.belly, s.bright));
+                    if ((s.pattern > 0 || s.level >= 0) && raised != Dim.CORONA && p.shade <= 0) {
+                        pose.translate(0, -low / 16f, 0);
+                        w.front = pose.last().copy();
+                    }
                 }
             }
             pose.popPose();
 
-            for (int i = 0; i < 2; i++) paw(w, p, i, wide, deep, torso, top, bellyWide, bellyHigh, drawn, s.half == (i == DimPose.R ? 1 : -1));
+            for (int i = 0; i < 2; i++) paw(w, p, i, wide, deep, torso, top, bellyWide, Math.min(bellyHigh + low, top - 14), drawn, s.half == (i == DimPose.R ? 1 : -1));
         }
 
         if (body && s.guest) ribbon(w, wide, deep, torso);
+        if (body && caller) DimGrown.outside(w, s, wide, deep, torso);
 
         // The head, turning about its neck.
         // Pressed on the glass, the face comes as far forward as the belly.
         w.move(p.headSide * 32, -(top - 11) - p.headUp * 32, -0.2f - Math.max(0, deep / 2 + 0.4f - 8) * p.touch);
         pose.rotate(Axis.ZP.rotationDegrees(p.headRoll));
         w.move(0, -11, 0);
-        String name = kind.name().toLowerCase(Locale.ROOT);
+        String name = caller ? DimGrown.caller(s) : kind.name().toLowerCase(Locale.ROOT);
         if (body) {
             w.add(w.skin, "head_" + name, -1);
             w.add(w.drawn, "head_" + name, -1);
@@ -241,10 +322,25 @@ final class DimLook {
             w.add(w.glow, "glow_tip_0", 0.4f * p.wick, 1, taller, lit(s.tuft, 0.62f + 0.16f * DimPose.wave(s.of.now, 37)));
         } else {
             // Of one that has stepped back, only the eyes; in an abyssal light's blackout, the tip of its tuft too (section 5, rule 7).
-            if (!s.eyesOnly) for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop, taller, tuftLit);
+            boolean plain = kind == Kind.STUB && !caller;
+            if (!s.eyesOnly && s.flame > 0 && !drawn) {
+                DimGrown.flame(w, s, s.flame, pop, taller, s.tuft);
+                if (!plain) for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop, taller, tuftLit);
+            } else if (!s.eyesOnly && plain && p.bend < 1) bent(w, s, taller);
+            else if (!s.eyesOnly) for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop, taller, tuftLit);
             else if (s.blackout) w.add(w.glow, "glow_tip_0", 0.4f * p.wick, 1, taller, lit(s.tuft, 0.6f));
-            if (s.yours && !s.eyesOnly && kind != Kind.STUB) bit(w, s, Kind.STUB, "stub", 0, pop, taller, tuftLit);
-            eyes(w, p, kind);
+            if (s.yours && !s.eyesOnly && kind != Kind.STUB && s.flame == 0) bit(w, s, Kind.STUB, "stub", 0, pop, taller, tuftLit);
+            if (!s.eyesOnly && !drawn) {
+                if (s.streak != 0 && !caller && p.bend >= 1) {
+                    pose.pushPose();
+                    if (s.flame > 0) w.move(0.6f, -4, -0.8f);
+                    w.add(w.glow, "glow_streak_0", p.wick, 1.1f, taller * p.wickHigh, lit(s.streak, 1.05f * p.gutter));
+                    pose.popPose();
+                }
+                if (!caller) DimGrown.line(w, s, taller);
+                DimGrown.pot(w, s);
+            }
+            if (p.shade < 0.6f) eyes(w, p, kind);
             if (!s.eyesOnly) mouth(w, p, deep);
         }
         if (p.balance > 0 && !s.eyesOnly) {
@@ -277,9 +373,16 @@ final class DimLook {
         }
 
         int full = LightCoordsUtil.pack(15, 15);
+        if (s.ghost) {
+            // Only its light is in the other pane.
+            int pale = (int) (150 * ghostly) << 24 | 0xFFFFFF;
+            w.skin.draw(collector, 3, pose, RenderTypes.eyes(BODY), full, pale);
+            w.glow.draw(collector, 4, pose, RenderTypes.eyes(BODY), full, pale);
+            return;
+        }
         w.skin.draw(collector, 0, pose, RenderTypes.entityCutout(BODY), s.lightCoords);
         // Some of its own colour shows whatever the light, or torchlight turns violet to brown.
-        if (!s.outline) w.skin.draw(collector, 1, pose, RenderTypes.eyes(BODY), full, (s.half != 0 ? OWN / 2 : OWN) << 24 | 0xFFFFFF);
+        if (!s.outline) w.skin.draw(collector, 1, pose, RenderTypes.eyes(BODY), full, (s.half != 0 ? OWN / 2 : (int) (OWN * (1 - p.shade))) << 24 | 0xFFFFFF);
         if (s.half != 0) {
             // The side toward the light, warm, over a body that is otherwise the dark's.
             w.skin.draw(collector, 1, pose, RenderTypes.entityTranslucent(HALF[s.half > 0 ? 1 : 0]), Math.max(s.lightCoords, LightCoordsUtil.pack(12, 0)));
@@ -296,8 +399,8 @@ final class DimLook {
             w.waiting.draw(collector, 0, pose, RenderTypes.entityCutout(DRAWN[0]), full);
             w.waiting.draw(collector, 3, pose, RenderTypes.eyes(DRAWN[0]), full);
         }
-        w.glow.draw(collector, 4, pose, RenderTypes.eyes(BODY), full);
-        if (w.front != null) DimBelly.draw(collector, pose, w.front, s, (int) mesh[BELLY_WIDE], (int) mesh[BELLY_HIGH], mesh[DEEP] / 2 + 1);
+        if (p.shade < 0.5f) w.glow.draw(collector, 4, pose, RenderTypes.eyes(BODY), full);
+        if (w.front != null) DimBelly.draw(collector, pose, w.front, s, (int) mesh[BELLY_WIDE], (int) mesh[BELLY_HIGH], mesh[DEEP] / 2 + (raised != DimGrown.NONE ? 2.4f : 1));
     }
 
     /** A guest's ribbon, round the top of its body under its chin. */
@@ -565,7 +668,7 @@ final class DimLook {
         if (!root.hasChild(glow) && !root.hasChild(horn)) return;
         // The fish's eye goes wherever the fish does.
         int at = kind == Kind.SITTER ? 0 : i;
-        float roll = p.wick * SWINGS[kind.ordinal()] + p.bit[at], high = p.bitHigh[at] * size * taller, wide = p.bitWide[at] * size;
+        float roll = p.wick * (s.caller >= 0 ? 0.35f : SWINGS[kind.ordinal()]) + p.bit[at], high = p.bitHigh[at] * size * taller, wide = p.bitWide[at] * size;
         w.pose.pushPose();
         w.move(p.bitX[at], -p.bitY[at], 0);
         if (flat(kind, i)) roll = p.bit[at];
@@ -592,10 +695,21 @@ final class DimLook {
         }
         if (lit) {
             int colour = kind == Kind.STUB && s.of.kind != Kind.STUB ? Kind.STUB.tuft : colour(kind, i, s.tuft);
-            float much = (s.eyesOnly ? 0.5f : 1) * p.bitLight[at] * (s.asleep ? 0.55f : 0.72f + 0.28f * Math.min(1, s.bright));
+            float much = (s.eyesOnly ? 0.5f : 1) * p.bitLight[at] * p.gutter * (s.asleep ? 0.55f : 0.72f + 0.28f * Math.min(1, s.bright));
             if (much > 0.02f) w.add(w.glow, glow, roll, wide, high, lit(colour, much));
         } else w.add(w.waiting, glow, roll, wide, high, -1);
         w.pose.popPose();
+    }
+
+    /** The wick of one that has only just caught, in three pieces: straight, and then bent as everybody's is. */
+    private void bent(Work w, DimRenderer.State s, float taller) {
+        float b = s.p.bend;
+        for (int i = 0; i < 3; i++) {
+            w.pose.pushPose();
+            w.move(i * i * 0.5f * b + i * 0.5f * b, i == 2 ? -3 * (1 - b) : 0, 0);
+            w.add(w.glow, "glow_bend_" + i, s.p.wick * b, 1, taller, lit(s.tuft, 0.9f));
+            w.pose.popPose();
+        }
     }
 
     private void eyes(Work w, DimPose p, Kind kind) {

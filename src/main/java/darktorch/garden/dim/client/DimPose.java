@@ -48,6 +48,15 @@ final class DimPose {
     int drawnAs;
     /** The ladder it climbs to say "high up": how lit that is, and how far it has climbed, in pixels. */
     float ladder, climbed;
+    /** How far it is gone to a black shape, with a light behind it; and how much of its tuft's light is left. */
+    float shade, behind, gutter = 1;
+    /** Still the candle it was: how big. How far its wick has bent. And how far the candle beside it has caught, while it lights that. */
+    float candle, bend = 1, lights;
+    /** Its paw's print on the glass, the shadow it helps to throw, how far a scarf flies out, and how deep it sits under its pot. */
+    float print, cast, flies, shy;
+    /** What it draws in chalk while it asks ({@link DimIcons}): which, how much of it, how lit, and where its middle is in pixels. */
+    int icon = -1;
+    float iconDrawn, iconLit, iconX, iconY;
     /** How much its flashes are turned down to, for this player. */
     float flash = 1;
 
@@ -76,6 +85,9 @@ final class DimPose {
         float crossing = -1;
         int way;
         boolean front;
+        /** Its knacks, its bond and its bearing, whether it is an elder, and which caller it is, or -1 (section 17). */
+        int spring, slip, bond, bearing, caller = -1;
+        boolean elder;
         /** For one who watches: how near the runners are, 0 to 1. */
         float passes;
     }
@@ -131,6 +143,8 @@ final class DimPose {
         p.look(o);
         if (o.act == Dim.RUN_CELL) p.crosses(o);
         else if (o.hop >= 0) p.hop(o);
+        if (o.elder) DimRaised.sits(p, o);
+        if (rests(o) && !o.outline && (o.bond != 0 || o.bearing != 0)) DimRaised.bonds(p, o, o.now + o.id * 17 % 97);
         p.act(o, o.into);
         p.ducks(o);
         p.blink(o);
@@ -147,6 +161,13 @@ final class DimPose {
         headRoll += 1.6f * wave(t - 9, 121);
         wick += 8 * wave(t, 58) + 3 * wave(t, 23);
         for (int i = 0; i < 2; i++) raise[i] += 0.035f * breath;
+        // One with Slip puts its own tuft out now and then, looks about, and lets it up again.
+        if (o.slip >= 4 && o.caller < 0) {
+            float c = (o.now + o.id * 53 % 400) % 330, out_ = during(c, 0, 26, 5);
+            gutter = 1 - out_ * Math.min(0.9f, 0.35f + 0.05f * o.slip);
+            eyeWide += 0.15f * out_;
+            headRoll += 5 * out_ * wave(c, 26);
+        }
         switch (o.kind) {
             case PLUME -> { for (int i = 0; i < 4; i++) bit[i] = 0.9f * i * wave(t - i * 7, 44); }
             case FIN -> { bit[0] = 6 * wave(t, 40); bit[1] = -bit[0]; bit[2] = 4 * wave(t - 6, 40); }
@@ -168,7 +189,8 @@ final class DimPose {
             case DRIP -> bitHigh[1] = 1 + 0.08f * breath;
             default -> { }
         }
-        if (rests(o)) fidget(o);
+        // One that has found which way it faces fidgets less.
+        if (rests(o) && !o.elder && Math.abs(o.bond) < 5 && o.bearing == 0) fidget(o);
     }
 
     /** Nothing in particular is asked of it. */
@@ -176,7 +198,7 @@ final class DimPose {
         return o.hop < 0 && !o.asleep && (o.act == Dim.IDLE || o.into > 120 && switch (o.act) {
             case Dim.SIGNATURE, Dim.PUFF, Dim.WAVE, Dim.LOOK_AWAY, Dim.TUMBLE, Dim.RASPBERRY, Dim.BOW, Dim.JUMP, Dim.GROW_ROUND, Dim.GROW_LONG, Dim.DRINK, Dim.SHRUG,
                  Dim.SHUFFLE, Dim.PAT_WALL, Dim.HEAD_TILT, Dim.FLOP, Dim.COUGH, Dim.PAT_FLOOR,
-                 Dim.PAT_BESIDE, Dim.LEAF, Dim.SHADE -> true;
+                 Dim.PAT_BESIDE, Dim.LEAF, Dim.SHADE, Dim.PALM, Dim.GROW_UP, Dim.LIGHT_WICK, Dim.KINDLE, Dim.POINT, Dim.ACT_OUT, Dim.RUN_END -> true;
             default -> false;
         });
     }
@@ -366,6 +388,13 @@ final class DimPose {
         float f = o.hop / o.hopLength, after = o.hop - o.hopLength, way = Math.signum(o.hopSide);
         if (after > 14) return;
         still = true;
+        // The more Spring, the deeper it gathers itself and the higher it goes, tucked up small so that there is room.
+        float spring = Math.min(1, o.spring / 20f), fly_ = after < 0 ? Mth.sin(Mth.PI * Mth.clamp((f - 0.2f) / 0.65f, 0, 1)) : 0;
+        if (o.spring > 0 && o.over <= 0) {
+            high *= 1 - 0.3f * spring * fly_ - 0.12f * spring * (after < 0 ? during(f, 0.08f, 0.3f, 0.08f) : 0);
+            up += 0.24f * spring * fly_;
+            wickHigh += 0.6f * spring * fly_;
+        }
         high *= after < 0 ? keys(f, 0, 1, 0.2f, 0.62f, 0.4f, 1.1f, 0.62f, 0.86f, 0.8f, 0.95f, 0.9f, 0.64f, 1, 0.72f) : 1 - 0.28f * ring(after, 8, 14);
         up += after < 0 ? 0.2f * Mth.sin(Mth.PI * Mth.clamp((f - 0.2f) / 0.65f, 0, 1)) : 0;
         if (o.over > 0) {
@@ -409,10 +438,16 @@ final class DimPose {
         float f = o.crossing, w = o.way;
         still = true;
         if (f < 0) {
-            // Gathering itself for the next.
-            high *= 0.9f;
+            // Between two cells it trots on the spot, down on its haunches for the next.
+            float trot = wave(o.now, 7);
+            high *= 0.88f + 0.04f * Math.abs(trot);
+            up += 0.035f * Math.abs(trot);
             eyeX += w;
             turn += 24 * w;
+            roll += 7 * w;
+            raise[L] += 0.2f + 0.2f * trot;
+            raise[R] += 0.2f - 0.2f * trot;
+            if (o.caller >= 0) DimRaised.crosses(this, o, 0);
             return;
         }
         turn += 32 * w;
@@ -479,6 +514,7 @@ final class DimPose {
             for (int i = 0; i < PIECES; i++) bitHigh[i] *= 1 - 0.45f * o.over;
         }
         wick -= w * 34;
+        DimRaised.crosses(this, o, f);
         if ((o.arg & 16) != 0) {
             // A clean stride.
             light += 0.7f * flash;
@@ -518,6 +554,17 @@ final class DimPose {
                 if (o.kind == Kind.STAR_COUNTER && o.sparks > 0) counts(o, t);
                 else signature(o.kind, t);
             }
+            case Dim.RUN_READY -> DimRaised.ready(this, o, t);
+            case Dim.RUN_END -> DimRaised.ends(this, o, t);
+            case Dim.ASK -> DimRaised.asks(this, o, t);
+            case Dim.PALM -> DimRaised.palm(this, o, t);
+            case Dim.GROW_UP -> DimRaised.grows(this, o, t);
+            case Dim.LIGHT_WICK -> DimRaised.lights(this, o, t);
+            case Dim.KINDLE -> DimRaised.kindles(this, o, t);
+            case Dim.TEACH -> DimRaised.teaches(this, o, t);
+            case Dim.LEARN -> DimRaised.learns(this, o, t);
+            case Dim.POINT -> DimRaised.points(this, o, t);
+            case Dim.ACT_OUT -> DimRaised.acts(this, o, t);
             case Dim.FACE_PRESS -> press(t, 1);
             case Dim.LEAN_IN -> { press(t, 0.8f); paws(during(t, 3, 1e9f, 5) * 0.75f, during(t, 3, 1e9f, 5) * 0.5f); }
             case Dim.MIME -> mime(o, t);
@@ -632,7 +679,14 @@ final class DimPose {
                     still = true;
                     return;
                 }
-                float k = during(t, 0, 24, 4), knock = Math.max(during(t, 5, 9, 1.8f), during(t, 11, 15, 1.8f));
+                boolean warns = o.arg == Dim.RAP_WARNS;
+                // Two knocks to ask; four, fast, to warn.
+                float k = during(t, 0, warns ? 34 : 24, 4), knock = warns ? during(t, 4, 29, 2) * Math.max(0, wave(t - 4, 6)) : Math.max(during(t, 5, 9, 1.8f), during(t, 11, 15, 1.8f));
+                if (warns) {
+                    eyeWide += 0.35f * k;
+                    wickHigh += 0.3f * k;
+                    mouth = 0.5f * k;
+                }
                 touch = 0.7f * k + 0.3f * knock;
                 raise[R] += k * 0.78f;
                 reach[R] = k * (0.15f + 0.85f * knock);
@@ -690,8 +744,11 @@ final class DimPose {
                 roll += way * 20 * k;
                 side += way * 0.09f * k;
                 headRoll += way * 6 * k;
-                wick -= way * 62 * k;
-                wickHigh += 0.2f * Math.abs(k);
+                // With enough Slip it puts out the very thing that gives it away.
+                float out_ = Math.min(1, o.slip / 10f) * Math.abs(k);
+                wick -= way * 62 * k * (1 - 0.6f * out_);
+                wickHigh += 0.2f * Math.abs(k) * (1 - out_);
+                gutter = 1 - 0.85f * out_;
                 eyeX += way * 0.7f * k;
                 high *= 1 - 0.12f * Math.abs(k);
                 for (int i = 0; i < 2; i++) raise[i] += 0.15f * Math.abs(k);

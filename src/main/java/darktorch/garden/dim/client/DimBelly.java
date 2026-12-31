@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 final class DimBelly {
     private DimBelly() {}
 
-    static final int ASH = 1, FRECKLES = 2, TIDE = 3, DRAINED = 4, WET = 5, FLAME = 6, HEART = 7, CREEPER = 8, RULED = 9, MOON = 10, LAMP = 11;
+    static final int ASH = 1, FRECKLES = 2, TIDE = 3, DRAINED = 4, WET = 5, FLAME = 6, HEART = 7, CREEPER = 8, RULED = 9, MOON = 10, LAMP = 11, LEVEL = 12;
     private static final String[] HEARTS = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
 
     /** Draws it on a belly so many pixels wide and high, whose front is that far forward of the middle of the body. */
@@ -66,7 +66,7 @@ final class DimBelly {
     private static int colour(DimRenderer.State s, int x, int y, int w, int h, int edge) {
         float t = s.of.now + s.of.id * 13 % 97, flash = DimPage.flash(), up = (h - y - 0.5f) / h, mid = x + 0.5f - w / 2f;
         int own = dim(s.belly, edge == 0 ? 0.76f : edge == 1 ? 0.9f : 1);
-        switch (s.pattern) {
+        switch (s.pattern == 0 ? LEVEL : s.pattern) {
             case ASH -> {
                 // White, with a rim as dark as Keter's sky, and ash coming down inside it.
                 if (edge == 0) return 0x241C34;
@@ -164,6 +164,12 @@ final class DimBelly {
                 // A lamp: hot in the middle, and it pushes light out into the cell. The halo behind it is made larger to match.
                 float far = (float) Math.hypot(mid / (w / 2f), (y + 0.5f - h * 0.5f) / (h / 2f)), push = 0.5f + 0.5f * DimPose.wave(t - far * 16, 64);
                 return mix(mix(own, 0xFFF6DC, 0.95f - 0.75f * far), 0xFFD890, 0.35f * push * far);
+            }
+            case LEVEL -> {
+                // What it has drunk, up to a line that slops about as it moves (17.1, Thirst).
+                float line = s.level + 0.012f * s.p.roll * mid / w * 4 + 0.025f * DimPose.wave(t + x * 9, 34);
+                if (Math.abs(up - line) < 0.6f / h) return mix(own, 0xFFFFFF, 0.6f);
+                return up > line ? mix(dim(own, 0.3f), 0x2C2438, 0.35f) : own;
             }
             default -> {
                 return own;

@@ -13,6 +13,7 @@ import math
 from sculpt import *
 
 SKIN = hexes('3b3148 4d425d 625574 796b8e 9080a8 aa99c0 c9b9da e8ddf2')
+BRASS = hexes('5e4238 8a6240 b98a4c e2bd74')
 CREAM, CHALK, INK, POCKET = (255, 246, 220), (255, 226, 178), (17, 12, 22), (52, 38, 50)
 KINDS = ('stub fork fan vee hoop stair plume spire crown fin cap grin croak tear coal twin drift '
          'glint soot bell moss smoulder frost echo_ear lump needle weep knot blot hush stray '
@@ -38,7 +39,7 @@ def put(name, sort, *boxes, at=(0, 0, 0), roll=0):
     cells = set()
     for x, y, z, w, h, d in flat_:
         cells |= {(math.floor(x) + i, math.floor(y) + j) for i in range(round(w)) for j in range(round(h))}
-    if sort == 'torso':     # The head goes on from here, so there is no edge between them.
+    if sort == 'torso' and not name.startswith(('limb', 'hind')):     # The head goes on from here, so there is no edge between them.
         top = min(y for _, y in cells)
         cells |= {(x, top - j) for x in range(-8, 8) for j in (1, 2, 3)}
         low = max(y for _, y in cells)
@@ -91,9 +92,59 @@ def painter(name):
         ex, ey = eyes_at(name)
         if sort == 'head' and s.face == 'front' and 'croak' not in name and abs(abs(x + 0.5) - ex) < 3 and abs(y + 0.5 + ey + 12 - 0) < 0:
             t = 1
+        if name == 'head_c_sponge' and s.face == 'front' and d > 1:
+            for hx, hy, r in ((-9, -9, 1.7), (-10, -2.5, 2), (9, -10.5, 1.4), (10, -5, 2), (0, 0, 1.6), (0, -9.5, 1), (-5, -12, 1), (6, -1, 1)):
+                if math.hypot(x + 0.5 - hx, -(y + 0.5) - hy) < r:
+                    return pick(SKIN, 1)
         if fleck and d > 2:
             t += 0.9
         return pick(SKIN, t)
+
+    def worn(s):
+        """A grown body: its fur, and what has become of it."""
+        body, build = name.split('_')[1:3]
+        high, neck, _, _ = FRAMES[build]
+        x, up, c = math.floor(s.X), -1 - math.floor(s.Y), fur(s)
+        side, d = s.face in ('left', 'right'), deep(name, s)
+        flat_ = s.face in ('top', 'bottom')
+        t = 5.8 if d == 1 else 4.4 - 0.12 * max(0, neck - up)
+        if side:
+            t = 3.4
+        limb = name.startswith('limb')
+        if body == 'cask' and limb:
+            return pick(BRASS, 3 if s.face == 'top' or s.y == 0 else 2 if not side else 1)
+        if body in ('cask', 'geyser') and not flat_:
+            hoop = body == 'cask' and up in (2, 3, high - 4, high - 3) or body == 'geyser' and not limb and up == neck - 2
+            if hoop:
+                return pick(BRASS, (2 if up in (3, high - 3) else 1) + (x % 9 == 2) - side)
+            if not limb and up > 0:
+                return pick(SKIN, t - 1.6 * ((x if not side else math.floor(s.Z)) % 4 == 0) + 0.5 * ((x + up * 3) % 11 == 0))
+        if body in ('geyser', 'leaper') and limb:
+            return pick(SKIN, 7 if s.face == 'top' or s.y == 0 else 5 if not side else 3.6)
+        if body == 'leaper' and up < 9 and not flat_:
+            # The curve of a thigh, and a pale foot.
+            r = math.hypot((abs(s.X + 0.5) - 9) / 6, (up - 3.5) / 4.5)
+            return pick(SKIN, 6.8 if up < 2 and s.Z < -8 else 6 if 0.8 < r < 1.05 and up > 3 else 4.8 - 0.5 * r) if not side else c
+        if body == 'cowl' and not flat_:
+            # Folds from the throat down, and a paler hem.
+            fold = math.floor((s.X + 0.5) * (1 + 0.5 * up / neck) / 2.0) if not side else math.floor(s.Z / 3)
+            if limb:
+                return pick(SKIN, 6.6 if d == 1 else 1.4)
+            return pick(SKIN, 6.4 if d == 1 or up in (3, 4) and abs(x + 0.5) > 6 and fold % 2 == 0 else (4.2 if fold % 2 else 3) + 0.7 * (up / neck) - 0.6 * side)
+        if body == 'beacon' and not flat_ and neck - 6 <= up < neck:
+            return pick(SKIN, 7 if up in (neck - 3, neck - 1) else 4.4 + (0.9 if (x + up) % 4 == 0 else 0) if up >= neck - 4 else 6)
+        if body == 'lighthouse' and not flat_:
+            if up >= neck - 3 and up < neck - 1:
+                return pick(SKIN, 7 if up == neck - 2 else 4)
+            if up >= neck - 1 and abs(x + 0.5) > 9:
+                return pick(SKIN, 6)
+            return pick(SKIN, (6.2 if (up // max(2, (neck - 3) // 4)) % 2 else 2.6) - 0.7 * side)
+        if body == 'flicker' and not flat_ and limb:
+            # Its edges are a little ahead of it on one side, and behind on the other.
+            return (120, 214, 226) if s.x == 0 and not side else (236, 128, 200) if s.x == s.w - 1 and not side and d == 1 else pick(SKIN, t + (1 if s.y == 0 else 0) - 0.4 * (s.y % 2))
+        if body == 'corona':
+            return pick(SKIN, 6.5 if d == 1 and not side else 1.2 if d > 2 else 2)
+        return c
 
     def shine(s):
         """Grey, for the renderer to colour. Darkest at the edge, and never white in the middle."""
@@ -118,6 +169,25 @@ def painter(name):
         c = fur(s)
         return c
 
+    def pane(s):
+        """The Beacon's belly, with bars; and the Corona's, all but a crescent of it gone."""
+        v = shine(s)
+        _, body, build = name.split('_')
+        w, h, up0 = BELLIES[body][build]
+        x, up = math.floor(s.X) + 0.5, -0.5 - math.floor(s.Y) - up0
+        if body == 'corona':
+            if s.face != 'front':
+                return None
+            if math.hypot(x / (w * 0.5 - 1.2), (up - h * 0.8) / (h * 0.62)) < 1 or up > h * 0.8:
+                return None
+        if body == 'beacon' and s.face == 'front' and (abs(x) < 1 or h > 6 and math.floor(up) == h // 2 or s.x in (0, s.w - 1) or s.y in (0, s.h - 1)):
+            return 74, 66, 78
+        return v
+
+    if name.startswith(('grown', 'limb')) and sort == 'torso':
+        return worn
+    if sort == 'belly' and name.count('_') == 2 and name.startswith('belly'):
+        return pane
     return {'torso': fur, 'head': fur, 'paw': lambda s: pick(SKIN, 6 if s.face == 'top' or s.y >= s.h - 1 else 4.8 if s.face in ('front', 'back') else 3.4), 'horn': ear,
             'belly': shine, 'tuft': shine, 'plain': None}[sort] if sort != 'own' else owns[name]
 
@@ -299,8 +369,164 @@ for i, k in ((1, -1), (2, 1)):
     tuft('moon_calf', i, box(k * 2, -2, 0, 5, 3, 3), box(k * 5, -4, 0, 3, 3, 3), at=(k * 9, -4, 1), sort='horn')
 tuft('last_one', 0, box(0, -4, 0, 5, 6, 5), round_(1, 2, 30, 20, 3), round_(3, 2, 22, 14, 3), box(0, 5, 0, 8, 1, 8), at=(0, 1, 0), roll=13, sort='horn')
 tuft('last_one', 0, box(-12, -1, -8, 3, 2, 2), box(-5, 0, -9.4, 3, 1, 1), box(3, 0, -9.4, 3, 1, 1), box(11, -1, -8, 3, 2, 2), box(-6, 5, 0, 4, 1, 4), box(5, 3, -7.4, 4, 2, 1), at=(0, 1, 0), roll=13)
+
+# ---- Grown Dims (section 17.3): a body of its own below the head, in all five builds. The face and the bent wick stay the Stub's. ----
+
+GROWN = 'leaper beacon cowl cask flicker geyser lighthouse corona'.split()
+# By build: the torso's height, the bottom of the head, and how wide the chest is.
+FRAMES = {'long2': (16, 14, 12, 12), 'long1': (14, 12, 14, 14), 'plain': (11, 9, 18, 17), 'round1': (13, 11, 21, 19), 'round2': (15, 13, 23, 20)}
+
+
+# The belly of each: how wide, how high, and how far off the floor. The Beacon's is a pane of glass with bars, the Corona's a crescent.
+BELLIES = {'leaper': {'long2': (6, 12, 0), 'long1': (6, 11, 0), 'plain': (10, 8, 0), 'round1': (13, 9, 0), 'round2': (14, 11, 0)},
+           'beacon': {'long2': (8, 8, 2), 'long1': (8, 6, 2), 'plain': (12, 4, 2), 'round1': (12, 5, 2), 'round2': (12, 7, 2)},
+           'cowl': {'long2': (6, 12, 0), 'long1': (6, 10, 0), 'plain': (10, 8, 0), 'round1': (14, 9, 0), 'round2': (16, 11, 0)},
+           'cask': {'long2': (6, 12, 0), 'long1': (8, 11, 0), 'plain': (12, 8, 0), 'round1': (14, 10, 0), 'round2': (16, 12, 0)},
+           'flicker': {'long2': (6, 12, 0), 'long1': (6, 11, 0), 'plain': (8, 8, 0), 'round1': (10, 10, 0), 'round2': (12, 12, 0)},
+           'geyser': {'long2': (6, 7, 7), 'long1': (8, 7, 5), 'plain': (12, 5, 4), 'round1': (16, 6, 5), 'round2': (18, 7, 6)},
+           'lighthouse': {'long2': (6, 10, 0), 'long1': (6, 8, 0), 'plain': (8, 6, 0), 'round1': (10, 7, 0), 'round2': (10, 9, 0)},
+           'corona': {'long2': (10, 11, 1), 'long1': (10, 9, 1), 'plain': (12, 8, 0), 'round1': (14, 10, 0), 'round2': (16, 12, 0)}}
+
+
+def grown(body, build):
+    """What stands still of a grown body, and the pieces that move, each with the place it turns about and what it is made of."""
+    high, neck, c, d = FRAMES[build]
+    rows = lambda *r: [b for y, h, w in r if h > 0 for b in round_(y, h, w, d if w > 14 else min(d, w), 1 if w < 14 else 2)]
+    limbs = []
+    if body == 'leaper':
+        chest, wide = min(c, 18), {'long2': 24, 'long1': 25, 'plain': 28, 'round1': 29, 'round2': 30}[build]
+        h = min(8, neck - 2)
+        still = [*round_(0, high, chest - 2, d - 2)]
+        for k in (-1, 1):
+            x = k * (wide / 2 - 5)
+            still += [*round_(1, h - 2, 10, d, 2, x), *round_(0, 1, 11, d + 1, 1, x), *round_(h - 1, 2, 6, d - 4, 1, x - k)]
+            still += [box(k * (wide / 2 - 3.5), 0, -d / 2 - 1, 7, 2, 4)]
+        n = {'long2': 4, 'long1': 4, 'plain': 3, 'round1': 3, 'round2': 4}[build]
+        # A spring, seen from the side: one rung to a turn, joined at one end and then the other.
+        coil = [box(0, i * 4, 0, 6, 2, 6) for i in range(n)] + [box(2 if i % 2 else -2, i * 4 + 2, 0, 2, 2, 4) for i in range(n)]
+        limbs.append(((13, h - 1, 2), 'torso', coil))
+        limbs.append(((13, h - 1, 2), 'tuft', [*round_(n * 4, 4, 5, 5, 1)]))
+    elif body == 'beacon':
+        w = {'long2': 12, 'long1': 12, 'plain': 16, 'round1': 16, 'round2': 16}[build]
+        still = [*round_(0, 2, 28 if w > 12 else 25, d + 1), *round_(2, 1, w + 5, d)] + rows((2, neck - 5, w), (neck - 1, high - neck + 1, 16)) + [*round_(neck - 4, 2, 31, d + 2), *round_(neck - 2, 2, 25, d), box(-14.5, neck - 6, 0, 2, 2, 4), box(14.5, neck - 6, 0, 2, 2, 4)]
+    elif body == 'cowl':
+        foot = {'long2': 25, 'long1': 27, 'plain': 30, 'round1': 31, 'round2': 31}[build]
+        steps = max(3, (neck - 2) // 2)
+        still = []
+        for i in range(steps):
+            y0, y1 = 3 + round((neck - 2) * i / steps), 3 + round((neck - 2) * (i + 1) / steps)
+            f = i / (steps - 1)
+            still += round_(y0, y1 - y0, round(foot - 1 + (17 - foot) * f ** 0.75), d)
+        still += [box(0, 0, 1, foot - 14, 3, d - 4)]
+        # Its hem hangs in points.
+        for k in (-1, 1):
+            still += [box(k * (foot / 2 - 2), 0, 0, 4, 3, d - 1), box(k * (foot / 2 - 1), 0, 0, 2, 1, d - 3), box(k * (foot / 2 - 6), 2, 0, 4, 1, d - 1)]
+        limbs += [((k * 8.5, neck - 2, 0), 'torso', [box(k * 1.5, 0, 0, 5, 3, 9), box(k * 3, 3, 0, 4, 3, 7), box(k * 4.5, 6, 0, 2, 2, 5)]) for k in (-1, 1)]
+    elif body == 'cask':
+        w = min(c + 2, 22)
+        third = max(2, (high - 4) // 3)
+        still = rows((0, high, w - 4), (1, high - 3, w - 2), (2 + third // 2, high - 5, w)) + [*round_(2, 2, w + 1, d + 1), *round_(high - 4, 2, w + 1, d + 1)]
+        x = w / 2
+        limbs.append(((x, max(5, round(high * 0.45)), 0), 'torso', [box(2, 0, 0, 5, 3, 4), box(3.5 if w > 21 else 5, -4, 0, 3, 6, 3), box(3.5 if w > 21 else 5, -5, 0, 4 if w > 21 else 5, 2, 4), box(2.5, 3, 0, 1, 2, 2), box(2.5, 5, 0, 5, 2, 2)]))
+    elif body == 'flicker':
+        w, a = min(c + 1, 20), 5
+        cut = [round(high * f) for f in (0, 0.36, 0.7, 1)]
+        still = [*round_(0, high, 8, 8)]
+        for i, k in enumerate((1, -1, 1)):
+            y, h = cut[i], cut[i + 1] - cut[i] - (i < 2)
+            limbs.append(((k * a, y, 0), 'torso', [*round_(0, h, w if i < 2 else w - 3, d - 2, 1), box(k * (w / 2 + 1 - (i == 2) * 1.5), h - 2, 0, 2, 2, d - 6)]))
+    elif body == 'geyser':
+        up, w = BELLIES[body][build][2], max(16, min(c, 21))
+        still = [*round_(0, 1, 20, 14), *round_(up, high - up, w - 2, d), *round_(up + 1, max(1, neck - up - 2), w, d)]
+        # It stands on its spring.
+        rungs = [(1, 1, 9), (2, 1, 5), (3, 1, 9), (4, 1, 5), (5, 1, 9), (6, 1, 5)][:up - 1]
+        limbs.append(((0, 0, 0), 'torso', [box((0 if v == 9 else 2 if y % 4 else -2), y, 0, v, h, 9) for y, h, v in rungs]))
+        for k in (-1, 1):
+            # Water from each shoulder, up and over.
+            limbs.append(((k * (w / 2 - 1), neck - 3, 0), 'belly', [box(k * 1, 0, 0, 3, 5, 3), box(k * (17 - w / 2) / 2, 4, 0, 17 - w // 2, 2, 3), box(k * (16 - w / 2), 1, 0, 2, 4, 2), box(k * (16 - w / 2), -2, 0, 1, 2, 1)]))
+    elif body == 'lighthouse':
+        foot, top = {'long2': 20, 'long1': 21, 'plain': 23, 'round1': 25, 'round2': 26}[build], 12
+        room = neck - 5
+        n = max(2, room // 2)
+        still = rows((0, 2, foot))
+        for i in range(n):
+            y0, y1 = 2 + round(room * i / n), 2 + round(room * (i + 1) / n)
+            still += round_(y0, y1 - y0, round(foot - 3 + (top - foot + 3) * i / max(1, n - 1)), d - 2)
+        still += [*round_(neck - 3, 2, 31, d + 2), *round_(neck - 1, high - neck + 1, 15, d - 2)]
+        # The rail round the top.
+        still += [box(k * 14.5, neck - 1, 0, 2, 6, 2) for k in (-1, 1)] + [box(k * 11, neck - 1, 0, 1, 4, 2) for k in (-1, 1)]
+    else:
+        w = min(c + 1, 20)
+        still = rows((0, 1, w - 4), (1, 1, w - 2), (2, high - 5, w), (high - 3, 3, w - 3))
+        long = 15.5 - w / 2
+        for i in range(3):
+            for k in (-1, 1):
+                y = round((neck - 2) * i / 2)
+                a, b_ = round(long * 0.45), round(long * 0.8)
+                limbs.append(((k * (w / 2 - 1), y, 0), 'tuft', [box(k * (a / 2 + 0.5), 0, 0, a + 1, 3, 3), box(k * (b_ / 2 + 0.5), 1 if i else 0, 0, b_ + 1, 2 if i else 1, 2), box(k * (long / 2 + 1), 2 * (i > 0), 0, long, 1, 2)]))
+    return still, limbs
+
+
+def glass(name, body, build):
+    """A grown Dim's belly."""
+    w, h, up = BELLIES[body][build]
+    z = -FRAMES[build][3] / 2 - (2.4 if body in ('leaper', 'cask', 'beacon') else 1.5)
+    if body == 'beacon':
+        put(name, 'belly', box(0, up, z, w, h, 1))
+    elif w > 8:
+        put(name, 'belly', box(0, up, z, w, h - 3, 1), box(0, up + h - 3, z, w - 2, 2, 1), box(0, up + h - 1, z, max(2, w - 6), 1, 1))
+    else:
+        put(name, 'belly', box(0, up, z, w, h - 2, 1), box(0, up + h - 2, z, w - 2, 1, 1), box(0, up + h - 1, z, w - 4, 1, 1))
+
+
+LIMBS = {}
+for body in GROWN:
+    for build in FRAMES:
+        still, limbs = grown(body, build)
+        put(f'grown_{body}_{build}', 'torso', *still)
+        glass(f'belly_{body}_{build}', body, build)
+        for i, (at, sort, boxes) in enumerate(limbs):
+            put(f'limb_{body}_{build}_{i}', sort, *boxes, at=at)
+        LIMBS[body] = [sort for _, sort, _ in limbs]
+
+# Its bent wick, dark now, and the three flames that stand on it.
+put('horn_wick_0', 'horn', box(0, -1, 0, 4, 4, 4), box(1, 3, 0, 3, 2, 3))
+put('flame_warm_0', 'tuft', box(0, 0, 0, 4, 1, 4), box(0, 1, 0, 6, 3, 5), box(0, 4, 0, 4, 2, 4), box(0, 6, 0, 2, 2, 2))
+for i, k in ((0, -1), (1, 1)):
+    put(f'flame_cold_{i}', 'tuft', box(0, 0, 0, 3, 2, 3), box(k * 1.5, 2, 0, 3, 2, 3), box(k * 3, 4, 0, 2, 2, 2), box(k * 4, 6, 0, 1, 2, 1))
+put('flame_strange_0', 'tuft', box(0, -1, 0, 2, 2, 2))
+
+
 # The lit tip of a wick, all that shows of a Dim in hiding.
 tuft('tip', 0, box(0, 0, 0, 3, 2, 3), box(1, 2, 0, 2, 1, 2))
+
+
+# ---- What a line hands on, and wild ones that come to race (sections 17.2 and 17.4). ----
+
+# The tuft of one that has only just caught: a wick in three pieces, which stand straight and then bend.
+for i, b in enumerate((box(0, -1, 0, 4, 5, 4), box(0, 4, 0, 4, 2, 4), box(0, 5, 0, 4, 3, 3))):
+    put(f'glow_bend_{i}', 'tuft', b)
+# Its elder's flame, a streak up the front of its tuft.
+put('glow_streak_0', 'tuft', box(0.5, 0, -2.2, 1, 4, 1), box(1.5, 3, -2.2, 1, 3, 1), box(3.5, 5, -1.7, 1, 2, 1))
+
+# The six callers' heads. The eyes are where everybody's are.
+put('head_c_hopper', 'head', round_(-12, 9, 17, 16, 1), round_(-3, 2, 13, 13), round_(-1, 1, 8, 9))
+for i, k in ((0, -1), (1, 1)):
+    tuft('c_hopper', i, box(0, -1, 0, 2, 5, 2), box(k * 1, 4, 0, 2, 3, 2), box(k * 3, 6, 0, 4, 1, 2), at=(k * 4, 0, 0), sort='horn')
+    tuft('c_hopper', i, *round_(5, 3, 3, 3, 1, k * 6), at=(k * 4, 0, 0))
+put('head_c_bright', 'head', round_(-13, 3, 20, 14), round_(-11, 8, 24, 16), round_(-3, 2, 20, 14), round_(-1, 1, 12, 10))
+tuft('c_bright', 0, box(0, -1, 2, 2, 5, 2), box(1, 4, 1, 3, 2, 2), box(3.5, 5, -1, 4, 2, 5), box(6, 5, -5, 2, 2, 5), sort='horn')
+tuft('c_bright', 0, *round_(-2, 7, 7, 6, 1, 6, -8))
+put('head_c_shy', 'head', round_(-12, 9, 16, 15, 1), round_(-3, 2, 12, 12))
+put('head_c_sponge', 'head', box(0, -13, 0, 25, 14, 16), box(-9, 1, 0, 5, 1, 12), box(3, 1, 0, 9, 1, 10))
+for i, k in ((0, -1), (1, 1)):
+    put('head_c_pair_' + 'ab'[i], 'head', round_(-12, 9, 18, 16), round_(-3, 2, 14, 14))
+    tuft('c_pair_' + 'ab'[i], 0, box(0, -2, 0, 7, 5, 6), box(k * 1, 3, 0, 5, 4, 5), box(k * 3, 7, 0, 4, 2, 4), at=(-k * 5, -1, 0), sort='horn')
+    tuft('c_pair_' + 'ab'[i], 0, box(k * 4, 8, 0, 4, 3, 4), box(k * 1, 1, -3.2, 2, 4, 1), at=(-k * 5, -1, 0))
+put('head_c_unlit', 'head', round_(-13, 11, 20, 16), round_(-3, 2, 18, 14), round_(-1, 1, 12, 10))
+for i, (x, h, r) in enumerate(((-6, 6, -16), (0, 9, 4), (6, 5, 20))):
+    tuft('c_unlit', i, box(0, -2, 0, 3, h, 3), box(1, h - 2, 0, 2, 2, 2), at=(x, 0, 0), roll=r, sort='horn')
+    tuft('c_unlit', i, box(1.5, h - 1, 0, 1, 1, 2), at=(x, 0, 0), roll=r)
 
 owns = {}
 
@@ -332,6 +558,20 @@ sorts['paw'] = 'paw'
 # From the shoulder down, so a paw at rest hangs and a raised one is turned up.
 put('paw', 'paw', box(0, -6, -1, 4, 6, 3), box(0, -7, -1, 2, 1, 3))
 
+# One gold ring on the wick for each life before; melted wax down the brow of one that has passed its flame on; and the candle it lights.
+own('wick_ring', lambda s: (255, 224, 130) if s.y == 0 or s.face == 'top' else (196, 138, 58), box(0, 0, 0, 6, 1, 6))
+own('wax', lambda s: (255, 250, 232) if s.y == 0 or s.face == 'top' else (206, 190, 176) if s.y == s.h - 1 else (238, 226, 206), *round_(-1, 2, 12, 12, 2), box(-7, -3, 0, 3, 4, 13), box(7, -4, 0, 3, 5, 12), box(-8.5, -8, -2, 2, 6, 6), box(8.5, -10, -1, 2, 7, 5), box(-5, -4, -7.5, 2, 4, 2), box(-1, -2, -8, 3, 2, 2), box(5.5, -3, -7.5, 2, 3, 2))
+own('candle', lambda s: (255, 248, 226) if s.y < 2 or s.face == 'top' else (240, 224, 196) if s.face == 'front' else (206, 186, 164), box(0, 0, 0, 7, 12, 7), box(-3.5, 6, -1, 1, 5, 3), box(2, 0, -4, 2, 8, 1))
+own('candle_wick', lambda s: (70, 52, 58), box(0, 12, 0, 1, 3, 1))
+# A pot upside down, to hide under.
+own('pot', lambda s: None if s.face == 'bottom' else (214, 128, 86) if s.y == 0 else (120, 58, 46) if s.y == s.h - 1 else (188, 98, 66) if (s.x * 5 + s.y * 3) % 13 else (164, 82, 58), box(0, -5, 0, 24, 4, 20), box(0, -1, 0, 20, 5, 17), box(0, 4, 0, 16, 3, 14))
+# Everybody who comes from outside wears a scarf in the colour of their pennant.
+put('scarf', 'tuft', *round_(0, 3, 19, 18, 2), box(5, -1, -9.5, 5, 4, 2))
+put('scarf_tail', 'tuft', box(-2, -1, 0, 5, 3, 2), box(-6, -2, 0, 5, 3, 1), box(-10, -2, 0, 4, 3, 1))
+# The Hopper's back legs, folded, its knees over its shoulders.
+put('hind', 'torso', box(0, 0, 0, 5, 4, 7), box(1, 3, 0, 5, 9, 6), box(2, 11, 0, 4, 4, 5), box(4.5, 2, -2, 2, 11, 3), box(3, 0, -4, 6, 2, 5))
+# The Sponge's drips.
+own('drop', lambda s: (226, 250, 255) if s.y == 0 else (120, 206, 240), box(0, -3, 0, 2, 3, 2), box(0, 0, 0, 1, 1, 1))
 # The one long sleeper (section 9), lying along the window with its head at the viewer's left: a chest, as many slices of flank as it
 # needs (its breath runs along them), a rump with a tail brought round in front, a big sleeping head, and the lights in its flank.
 TALL = 23
@@ -403,6 +643,8 @@ def skins():
         sort = sorts[name]
         if sort in ('own',):
             continue
+        # Nobody comes home grown, nor races as an outline.
+        raised = name.startswith(('grown', 'limb', 'hind', 'scarf', 'flame')) or '_c_' in name or sort == 'belly' and name.count('_') == 2
         # Where this stands on a plain Dim, for how far the colour has come.
         lift = 21 if name.startswith(('head', 'glow', 'horn')) else 10 if name == 'paw' else 0
         for b in part['boxes']:
@@ -433,7 +675,7 @@ def skins():
                         if sort == 'belly' and face == 'front' and s.Y >= -1: edge = True
                         c = CHALK if edge else POCKET if sort == 'belly' else INK
                         far = math.hypot(X * 0.9, up - 5) + r.uniform(-0.8, 0.8) + (6 if face in ('left', 'right') else 12 if face == 'back' else 0)
-                        for k in range(9):
+                        for k in range(0 if raised else 9):
                             reach = -1 if k == 0 else 4 + k * 3
                             if sort in ('belly', 'tuft') and k: continue
                             if far > reach:
@@ -441,7 +683,10 @@ def skins():
                                 out[k].putpixel((x0 + x, y0 + y), (*(CHALK if k and far < reach + 1.4 else c), 255))
                         if sort in ('torso', 'head', 'paw') and face == 'front':
                             bw, bh, _ = BELLY.get(name[6:], (12, 8, 18))
-                            near = math.hypot(max(0, abs(X) - bw / 2), max(0, up - bh))
+                            low = 0
+                            if name.startswith('grown'):
+                                bw, bh, low = BELLIES[name.split('_')[1]][name.split('_')[2]]
+                            near = math.hypot(max(0, abs(X) - bw / 2), max(0, up - bh - low, low - up))
                             a = max(0, 118 - 24 * near) if sort != 'head' else max(0, 60 - 15 * max(0, up - 9))
                             if a > 0: spill.putpixel((x0 + x, y0 + y), (255, 255, 255, round(a)))
     for k, im in enumerate(out): im.save(ART / f'garden/dim/outline_{k}.png')

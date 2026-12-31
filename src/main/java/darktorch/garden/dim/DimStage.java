@@ -41,7 +41,30 @@ public final class DimStage {
         who.then(one("pattern", "number", IntegerArgumentType.integer(0), (d, c) -> d.pattern(number(c, "number"))));
         who.then(one("bright", "much", FloatArgumentType.floatArg(0, 4), (d, c) -> d.bright(FloatArgumentType.getFloat(c, "much"))));
         who.then(one("flare", "ticks", IntegerArgumentType.integer(0), (d, c) -> d.flare(number(c, "ticks"))));
-        // Bits by name: outline, asleep, eyes, guest, yours, loose, hiding.
+        // Section 17: its four knacks, the lives before it, its elder's colour, its bond, and the body it has grown or would grow, with its flame and its bearing.
+        who.then(one("lives", "many", IntegerArgumentType.integer(0, 9), (d, c) -> d.lives(number(c, "many"))));
+        who.then(one("streak", "colour", StringArgumentType.word(), (d, c) -> d.streak(colour(c))));
+        who.then(one("bond", "steps", IntegerArgumentType.integer(-7, 7), (d, c) -> d.bond(number(c, "steps"))));
+        who.then(Commands.literal("knacks").then(Commands.argument("spring", IntegerArgumentType.integer(0, 40)).then(Commands.argument("glow", IntegerArgumentType.integer(0, 40))
+                .then(Commands.argument("slip", IntegerArgumentType.integer(0, 40)).then(Commands.argument("thirst", IntegerArgumentType.integer(0, 40))
+                        .executes(c -> each(c, (d, q) -> d.knacks(number(q, "spring"), number(q, "glow"), number(q, "slip"), number(q, "thirst")))))))));
+        who.then(look("grown", (d, c) -> d.grown(look(c))));
+        who.then(look("shadow", (d, c) -> d.shadow(look(c))));
+        // The change itself: dark, and then somebody else.
+        who.then(look("grow_up", (d, c) -> {
+            d.act(Dim.GROW_UP, look(c));
+            int to = look(c);
+            Nooks.later((net.minecraft.server.level.ServerLevel) d.level(), Growing.TURNS, () -> d.grown(to));
+        }));
+        // Which caller it is, 0 to 5, in that caller's colours.
+        who.then(one("caller", "which", IntegerArgumentType.integer(0, 5), (d, c) -> {
+            int which = number(c, "which"), look[] = Callers.LOOKS[which];
+            d.tuft(look[0]);
+            d.belly(look[1]);
+            d.stage(look[2]);
+            d.flags(Dim.CALLER | which * Dim.CALLER_IS);
+        }));
+        // Bits by name: outline, asleep, eyes, guest, yours, loose, hiding, elder.
         who.then(Commands.literal("is").then(Commands.argument("flag", StringArgumentType.word()).executes(c -> each(c, (d, q) -> d.set(flag(q), true)))
                 .then(Commands.literal("off").executes(c -> each(c, (d, q) -> d.set(flag(q), false))))));
         who.then(one("front", "way", IntegerArgumentType.integer(0, 3), (d, c) -> d.front(net.minecraft.core.Direction.from2DDataValue(number(c, "way")))));
@@ -85,6 +108,22 @@ public final class DimStage {
         }))));
     }
 
+    private static final java.util.List<String> BODIES = java.util.List.of("young", "leaper", "beacon", "cowl", "cask", "flicker", "geyser", "lighthouse", "corona"),
+            FLAMES = java.util.List.of("none", "warm", "cold", "strange"), BEARINGS = java.util.List.of("neither", "near", "apart");
+
+    /** A body, a flame and a bearing, by name. */
+    private static ArgumentBuilder<CommandSourceStack, ?> look(String what, Does does) {
+        return Commands.literal(what).then(Commands.argument("body", StringArgumentType.word()).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(BODIES, b))
+                .then(Commands.argument("flame", StringArgumentType.word()).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(FLAMES, b)).executes(c -> each(c, does))
+                        .then(Commands.argument("bearing", StringArgumentType.word()).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(BEARINGS, b)).executes(c -> each(c, does)))));
+    }
+
+    private static int look(CommandContext<CommandSourceStack> c) {
+        int bearing = 0;
+        for (var n : c.getNodes()) if (n.getNode().getName().equals("bearing")) bearing = Math.max(0, BEARINGS.indexOf(text(c, "bearing")));
+        return Dim.grown(Math.max(0, BODIES.indexOf(text(c, "body"))), Math.max(0, FLAMES.indexOf(text(c, "flame"))), bearing);
+    }
+
     private static int flag(CommandContext<CommandSourceStack> c) {
         return switch (text(c, "flag")) {
             case "outline" -> Dim.OUTLINE;
@@ -94,6 +133,7 @@ public final class DimStage {
             case "yours" -> Dim.YOURS;
             case "loose" -> Dim.LOOSE;
             case "hiding" -> Dim.HIDING;
+            case "elder" -> Dim.ELDER;
             default -> 0;
         };
     }

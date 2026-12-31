@@ -66,6 +66,12 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         /** Its belly's pattern, the moon's phase for the one that follows it, and which side of a Dim at the edge of a light is lit: 1 the viewer's right, -1 the left. */
         int pattern, moon, half;
         double atX, atY, atZ;
+        /** Raised (section 17): its grown body and flame, its lives, its elder's colour, what it would become and which way that is thrown, whether it is an elder, and which caller it is, or -1. */
+        int body, flame, lives, streak, shadow, caller = -1, spill;
+        boolean elder, ghost;
+        float glow, level = -1, throwsAt, thrown;
+        /** How far through a flare it is, or -1. */
+        float flare = -1;
     }
 
     DimRenderer(EntityRendererProvider.Context context) {
@@ -111,6 +117,21 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         o.into = Math.max(0, tick - e.actTick() + partial);
         // The moon-calf sleeps the day away unless something is asked of it (section 10).
         o.asleep = s.asleep = e.is(Dim.ASLEEP) || o.kind == Kind.MOON_CALF && e.act() == Dim.IDLE && !e.is(Dim.OUTLINE) && !e.hopping() && !e.level().isDarkOutside();
+        int grown = e.grown();
+        // The change is shown before the body is told of it.
+        if (e.act() == Dim.GROW_UP && o.into < DimRaised.GROWN) grown = DimRaised.turned(o.into, DimPage.flash()) ? e.actArg() : 0;
+        s.body = grown & 15;
+        s.flame = grown >> 4 & 3;
+        o.bearing = grown >> 6 & 3;
+        o.bond = e.bond();
+        o.spring = e.knack(Dim.SPRING);
+        o.slip = e.knack(Dim.SLIP);
+        o.elder = s.elder = e.is(Dim.ELDER);
+        o.caller = s.caller = e.caller();
+        s.lives = s.caller >= 0 ? 0 : e.lives();
+        s.streak = e.streak();
+        s.shadow = e.shadow();
+        s.glow = Math.min(1, e.knack(Dim.GLOW) / 20f);
         Direction front = e.front();
         s.yaw = front.toYRot();
         Vec3 right = Vec3.atLowerCornerOf(front.getCounterClockWise().getUnitVec3i()), ahead = Vec3.atLowerCornerOf(front.getUnitVec3i());
@@ -165,6 +186,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
             s.atZ = c.getZ() + 0.5 + right.z * x + ahead.z * out;
         } else leap(e, o, partial);
         o.passes = 0;
+        if (o.act != Dim.RUN_CELL && o.act != Dim.RUN_READY) o.way = 0;
         if (e.act() == Dim.WATCH_RUN) DimRun.watch(e, o, right);
         lean(e, o, right, ahead, eye);
         others(e, s, right, partial);
@@ -182,17 +204,24 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         // Full to the brim, but still its own colour.
         if (o.act == Dim.DRINK && o.arg != 1 && s.bright > BRIM) s.bright = Math.max(BRIM, e.bright());
         s.iris = 1;
-        s.halo = 1;
+        s.halo = 1 + 0.55f * s.glow;
         s.socket = 0;
+        s.flare = -1;
+        // The rest of the row goes down while somebody grows up in it.
+        s.bright *= 1 - 0.8f * dark(e, partial);
+        // What it has drunk, once it has learned to hold it: a line in its belly, higher the brighter it is.
+        int thirst = e.knack(Dim.THIRST);
+        s.level = thirst < 3 || s.pattern > 0 || s.outline ? -1 : Mth.clamp(0.34f + 0.42f * (s.bright - 0.5f) + 0.012f * thirst, 0.2f, 0.92f);
 
         // A flare: up in four ticks, held, and closed to a dot as the time runs out.
         float t = e.flareTick() == 0 ? -1 : tick - e.flareTick() + partial, length = e.flareLength();
-        if (t >= 0 && t < length + 5) {
+        if (t >= 0 && t < length + 5 && e.act() != Dim.GROW_UP) {
+            s.flare = Math.min(1, t / length);
             float up = Math.min(1, t / 4), shut = Mth.clamp((t / length - 0.35f) / 0.65f, 0, 1), open = t < length ? 1 - 0.86f * shut : Mth.lerp((t - length) / 5, 0.14f, 1);
             s.iris = open;
             s.socket = 1;
             s.bright = Mth.lerp(up, s.bright, t < length ? 1 + (0.5f + 0.75f * open) * DimPage.flash() : 1);
-            s.halo = 1 + 0.9f * DimPage.flash() * up * open;
+            s.halo = 1 + 0.55f * s.glow + (0.9f + 0.7f * s.glow) * DimPage.flash() * up * open;
             if (t >= length) s.halo = open;
         }
         if (s.filling) {
@@ -202,6 +231,16 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
             s.bright *= 1 + 0.4f * DimPage.flash() * DimPose.during(s.fill, 26, 36, 3);
             s.halo = Mth.clamp(s.fill / 26, 0, 1) + 0.35f * DimPage.flash() * DimPose.during(s.fill, 28, 36, 2);
         }
+        s.halo *= 1 - s.p.shade;
+        // The shadow of what it would become, while it flares; or of what two of them could make together.
+        s.throwsAt = s.thrown = 0;
+        if (s.shadow != 0 && s.flare >= 0 && s.caller < 0) {
+            s.thrown = DimPose.during(s.flare, 0, 1, 0.16f);
+            s.throwsAt = side(e, right) * 0.86f;
+        } else if (s.p.cast > 0) {
+            s.thrown = s.p.cast;
+            s.throwsAt = Math.abs(o.spot) < 0.1f ? 0.5f : o.spot / 2;
+        }
         if (s.pattern == DimBelly.LAMP) s.halo *= 1.55f;
         if (s.loose) s.halo *= 0.45f;
         s.halo *= 1 - 0.55f * s.p.heap;
@@ -209,6 +248,27 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         if (s.loose && s.half != 0) s.lightCoords = LightCoordsUtil.pack(3, 0);
         else if (s.loose) return;
         else s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), 0);
+    }
+
+    /** Which side of it a shadow has room: the emptier of the two cells beside it. */
+    private static int side(Dim e, Vec3 right) {
+        int[] full = new int[2];
+        for (int i = 0; i < 2; i++) {
+            BlockPos at = cell(e).offset((int) Math.round(right.x) * (i * 2 - 1), 0, (int) Math.round(right.z) * (i * 2 - 1));
+            if (!e.level().getBlockState(at).isAir()) full[i] = 2;
+            for (Dim d : SEEN) if (d != e && !d.isRemoved() && d.level() == e.level() && cell(d).equals(at)) full[i]++;
+        }
+        return full[1] > full[0] ? -1 : 1;
+    }
+
+    /** How dark the row is for somebody in it who is growing up, for everyone else there. */
+    private static float dark(Dim e, float partial) {
+        for (Dim d : SEEN) {
+            if (d == e || d.act() != Dim.GROW_UP || d.isRemoved() || d.level() != e.level() || d.front() != e.front() || Math.abs(d.getY() - e.getY()) > 0.6) continue;
+            float t = d.now() - d.actTick() + partial;
+            if (d.distanceToSqr(e) < 400) return DimPose.keys(t, 0, 0, 14, 1, DimRaised.CATCHES, 1, DimRaised.CATCHES + 14, 0);
+        }
+        return 0;
     }
 
     /** Whoever looks at a light in the room and has nothing else to do leans over to it (section 9). */
@@ -330,13 +390,39 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         pose.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
         if (s.sleeper.isEmpty()) look.submit(s, pose, collector);
         else look.sleeper(s, pose, collector);
+        if (s.sleeper.isEmpty() && !s.eyesOnly && !s.hiding) raised(s, pose, collector);
         pose.popPose();
         super.submit(s, pose, collector, camera);
+    }
+
+    /** What a raised Dim puts round itself. */
+    private void raised(State s, PoseStack pose, SubmitNodeCollector collector) {
+        DimPose p = s.p;
+        if (s.thrown > 0) DimGrown.shadow(look, s, p.cast > 0 ? s.of.arg | Dim.WARM << 4 : s.shadow, s.throwsAt, s.thrown, pose, collector);
+        if (p.behind > 0.02f) DimGrown.behind(s, p.behind, pose, collector);
+        DimIcons.draw(p, pose, collector);
+        DimIcons.print(s, pose, collector, 0.497f);
+        if (s.body == Dim.LIGHTHOUSE && (s.flare >= 0 || s.of.act == Dim.SIGNATURE && s.of.into < 40)) DimGrown.beam(s, s.flare >= 0 ? s.flare : s.of.into / 40, 0.47f, pose, collector);
+        // Two of it, in two panes, for a blink.
+        if (s.body == Dim.FLICKER && !s.outline && p.shade <= 0) {
+            float c = (s.of.now + s.of.id * 31) % 96, on = DimPose.during(c, 0, 15, 2) * ((int) (c / 2) % 3 == 1 ? 0.45f : 1);
+            if (on > 0.05f) {
+                s.ghost = true;
+                pose.pushPose();
+                pose.translate(DimPose.chance(s.of.id, (int) ((s.of.now + s.of.id * 31) / 96)) < 0.5f ? -1 : 1, 0, 0);
+                look.ghost(s, on, pose, collector);
+                pose.popPose();
+                s.ghost = false;
+            }
+        }
+        if (p.lights > 0) DimGrown.caught(s, s.of.arg < 0 ? -1 : 1, p.lights, pose, collector, look);
     }
 
     /** The belly's light: a soft disc behind it that always faces the camera, and a pool on its floor. */
     private static void light(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         float much = Math.min(1.7f, s.bright) * s.halo;
+        // More Glow makes it wider, and not only brighter.
+        float broad = 1 + 0.5f * s.glow;
         if (much < 0.03f) return;
         int r = s.belly >> 16 & 255, g = s.belly >> 8 & 255, b = s.belly & 255;
         double turn = Math.toRadians(s.yaw);
@@ -353,7 +439,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         ux = -ny * nx / flat;
         uz = -ny * nz / flat;
         float cx = mx + nx * BEHIND, cy = my + ny * BEHIND, cz = mz + nz * BEHIND;
-        float wide = 0.42f + 0.055f * Math.abs(s.stage) * (s.stage > 0 ? 1 : 0.2f), tall = 0.5f, grow = 0.75f + 0.25f * Math.min(2.4f, much);
+        float wide = broad * (0.42f + 0.055f * Math.abs(s.stage) * (s.stage > 0 ? 1 : 0.2f)), tall = 0.5f * broad, grow = 0.75f + 0.25f * Math.min(2.4f, much);
         float[] at = {0, 0.55f, 0.8f, 1.12f};
         int[] glow = {alpha(150 * much), alpha(118 * much), alpha(48 * much), 0}, pool = {alpha(96 * much), alpha(60 * much), alpha(24 * much), 0};
         float fux = ux, fuz = uz;
