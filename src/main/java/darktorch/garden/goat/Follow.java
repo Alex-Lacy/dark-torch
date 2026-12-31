@@ -476,7 +476,7 @@ final class Follow {
             int tries = 8;
             for (BlockPos to : could) {
                 if (tries-- == 0) break;
-                if (next.isEmpty()) kid.flourishes();
+                if (next.isEmpty() && lead != Mark.FROZEN) kid.flourishes();
                 BlockPos on = lead == Mark.FROZEN ? Styles.slide(level, from, to) : null;
                 if (on == null || !kid.hop(on, 0, Hop.PLAIN)) {
                     on = null;

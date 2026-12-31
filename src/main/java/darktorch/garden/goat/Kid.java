@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18);
+        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(40);
 
         public final int ticks;
 
@@ -50,7 +50,12 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<String> RECORD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> WORN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEAD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             FRONT = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), MIDDLE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), BACK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
-            BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+            HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+    /** The colours of its beads, the last so many of them, each as a hexadecimal number. */
+    private static final EntityDataAccessor<String> BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
+    /** As many beads as there's room for on its thread, and what bone looks like. */
+    public static final int THREAD = 7;
+    private static final int BONE = 0xECE2CC;
     private static final EntityDataAccessor<Boolean> OLD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN);
     /** The block a hop ends on. Its {@link #HOP} says the rest. A position of floats would be half a block out in the Abyss. */
     private static final EntityDataAccessor<BlockPos> STAND = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BLOCK_POS);
@@ -64,6 +69,9 @@ public final class Kid extends Quiet {
     /** What it does on its next hop, and how often it still hops on the spot after this one. */
     private @Nullable Flourish trick;
     private int again;
+    /** Ticks until it does the same hop over again, and the hop. */
+    private int echo;
+    private @Nullable Hop echoes;
     /** What it did before this, for a client to fade out of. */
     private Act was = Act.IDLE, seen = Act.IDLE;
     private int wasFrom, seenFrom;
@@ -83,7 +91,7 @@ public final class Kid extends Quiet {
         builder.define(FRONT, 0);
         builder.define(MIDDLE, 0);
         builder.define(BACK, 0);
-        builder.define(BEADS, 0);
+        builder.define(BEADS, "");
         builder.define(OLD, false);
         builder.define(HOP, 0);
         builder.define(TRICK, 0);
@@ -108,7 +116,7 @@ public final class Kid extends Quiet {
         entityData.set(FRONT, g.blanket[0]);
         entityData.set(MIDDLE, g.blanket[1]);
         entityData.set(BACK, g.blanket[2]);
-        entityData.set(BEADS, g.beads.size());
+        entityData.set(BEADS, String.join(" ", g.beads.subList(Math.max(0, g.beads.size() - THREAD), g.beads.size()).stream().map(c -> Integer.toHexString((c == -1 ? BONE : c) & 0xFFFFFF)).toList()));
         entityData.set(OLD, g.old);
         entityData.set(LADEN, g.laden() ? (g.ladenHorns ? 1 : 0) | (g.ladenEyes ? 2 : 0) : 0);
     }
@@ -153,8 +161,10 @@ public final class Kid extends Quiet {
         return entityData.get(k == 0 ? FRONT : k == 1 ? MIDDLE : BACK);
     }
 
-    public int beads() {
-        return entityData.get(BEADS);
+    /** The colours of the beads it wears. */
+    public int[] beads() {
+        String all = entityData.get(BEADS);
+        return all.isEmpty() ? new int[0] : java.util.Arrays.stream(all.split(" ")).mapToInt(c -> Integer.parseInt(c, 16)).toArray();
     }
 
     public boolean old() {
@@ -193,7 +203,7 @@ public final class Kid extends Quiet {
 
     /** In the middle of a hop, or of something that ends by itself. */
     public boolean busy() {
-        return hop != null || back != null || playing().ticks > 0;
+        return hop != null || back != null || echo > 0 || playing().ticks > 0;
     }
 
     public void face(Entity at) {
@@ -234,6 +244,7 @@ public final class Kid extends Quiet {
         if (h == null) return false;
         trick = null;
         again = h.trick() == Flourish.BOUNCE ? 2 : h.trick() == Flourish.SECOND ? 1 : 0;
+        echo = 0;
         entityData.set(TRICK, h.trick() == null ? 0 : h.trick().ordinal() + 1);
         entityData.set(STAND, stand.immutable());
         entityData.set(HOP, pack(h, ++count));
@@ -264,6 +275,31 @@ public final class Kid extends Quiet {
         boolean does = hop(standing(), 0, Hop.PLAIN);
         trick = null;
         return does;
+    }
+
+    /** Between a hop and its echo, in ticks. */
+    private static final int BEAT = 9;
+
+    /** The very same hop again, on to whatever's as far on, or up from where it is if a game wants it here or there's nothing there. */
+    private void echoes() {
+        Act last = then;
+        Hop h = echoes;
+        echoes = null;
+        BlockPos on = standing().offset(BlockPos.containing(h.to()).subtract(BlockPos.containing(h.from()))), middle = Fold.of(((ServerLevel) level()).getServer()).views.anchor(this);
+        Hop same = holder != null || on.equals(standing()) || !kind(on) || taken(on) || middle != null && !on.closerThan(middle, Idle.FOLD) ? null : plan(on, 0, Hop.PLAIN, Flourish.ECHO);
+        if (same == null) same = plan(on = standing(), 0, Hop.PLAIN, Flourish.ECHO);
+        if (same != null) {
+            // The echo has none of its own.
+            entityData.set(TRICK, 0);
+            entityData.set(STAND, on.immutable());
+            Hop plain = new Hop(same.from(), same.to(), same.high(), same.ticks(), same.style(), 0, null);
+            entityData.set(HOP, pack(plain, ++count));
+            begins(plain, on.immutable());
+            then = last;
+        } else if (last != Act.IDLE) {
+            then = Act.IDLE;
+            act(last.ordinal());
+        }
     }
 
     /** Straight off the ground again: twice on the spot, or once more the way it was going. */
@@ -321,7 +357,7 @@ public final class Kid extends Quiet {
         left = standing();
         ledge = h.flub() == 1 ? stand : null;
         stands = ledge == null ? stand : BlockPos.containing(h.to().x, h.to().y - 0.01, h.to().z);
-        faces(h.trick() == Flourish.BACKWARDS ? h.from().subtract(h.to()) : h.to().subtract(h.from()));
+        faces(h.to().subtract(h.from()));
         setDeltaMovement(Vec3.ZERO);
         if (!level().isClientSide()) {
             then = Act.IDLE;
@@ -389,8 +425,8 @@ public final class Kid extends Quiet {
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
         if (level() instanceof ServerLevel level) {
-            if (hopped == Math.round(h.ticks() * Hop.LEAVES)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.5f, 1.4f);
-            if (hopped == Math.round(h.ticks() * Hop.LANDS)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.8f, 1.1f);
+            if (hopped == Math.round(h.ticks() * Hop.LEAVES) && !isSilent()) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.5f, 1.4f);
+            if (hopped == Math.round(h.ticks() * Hop.LANDS) && !isSilent()) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.8f, 1.1f);
         }
         if (!h.done(hopped)) return;
         setPos(h.to());
@@ -399,11 +435,16 @@ public final class Kid extends Quiet {
         setOnGround(true);
         if (level() instanceof ServerLevel level && h.trick() == Flourish.STAMP) {
             level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, level.getBlockState(standing())), getX(), getY() + 0.05, getZ(), 14, 0.3, 0.02, 0.3, 0.05);
-            level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 1.2f, 0.7f);
+            if (!isSilent()) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 1.2f, 0.7f);
         }
         if (!level().isClientSide() && again > 0) {
             hopsAgain(h);
             if (hop != null) return;
+        }
+        if (!level().isClientSide() && h.trick() == Flourish.ECHO) {
+            echo = BEAT;
+            echoes = h;
+            return;
         }
         if (!level().isClientSide() && then != Act.IDLE) {
             act(then.ordinal());
@@ -424,6 +465,11 @@ public final class Kid extends Quiet {
             if (playing() != seen) {
                 was = seen;
                 wasFrom = seenFrom;
+                // It's already the other way about in the last of that, and mustn't be seen to turn again.
+                if (was == Act.LEAVE && old() && beforeFor() >= Act.LEAVE.ticks - 2) {
+                    setYRot(getYRot() + 180);
+                    yRotO = yBodyRotO = yHeadRotO = yBodyRot = yHeadRot = getYRot();
+                }
                 seen = playing();
                 seenFrom = tickCount;
             }
@@ -457,9 +503,15 @@ public final class Kid extends Quiet {
 
     @Override
     protected void step(ServerLevel level) {
+        if (echo > 0 && hop == null && --echo == 0) {
+            echoes();
+            return;
+        }
         Act now = playing();
         if (hop == null && now.ticks > 0 && at >= now.ticks) {
             act(Act.IDLE.ordinal());
+            // It has turned its back.
+            if (now == Act.LEAVE && goat() != null && goat().old) setYRot(getYRot() + 180);
             now = Act.IDLE;
         }
         if (hop == null && back != null && now.ticks == 0) {
@@ -519,6 +571,7 @@ public final class Kid extends Quiet {
     /** Put down somewhere else, out of any hop. */
     void putAt(Vec3 at) {
         hop = null;
+        echo = 0;
         stands = back = null;
         setDeltaMovement(Vec3.ZERO);
         teleportTo(at.x, at.y, at.z);

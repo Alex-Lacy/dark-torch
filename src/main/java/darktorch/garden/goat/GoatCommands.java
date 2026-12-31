@@ -64,6 +64,13 @@ final class GoatCommands {
                 .then(Commands.literal("hop").then(Commands.argument("to", BlockPosArgument.blockPos()).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), 0, -1))
                         .then(Commands.argument("flub", IntegerArgumentType.integer(0, 3)).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), IntegerArgumentType.getInteger(c, "flub"), -1))
                                 .then(Commands.argument("style", IntegerArgumentType.integer(0, GoatRecord.KINDS - 1)).executes(c -> hop(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "to"), IntegerArgumentType.getInteger(c, "flub"), IntegerArgumentType.getInteger(c, "style")))))))
+                .then(Commands.literal("laden").then(Commands.argument("which", IntegerArgumentType.integer(0, 3)).executes(c -> changes(c.getSource(), g -> {
+                    g.carried.addAll(java.util.EnumSet.range(Mark.CHOKMAH, Mark.MALKUTH));
+                    g.ladenHorns = (IntegerArgumentType.getInteger(c, "which") & 1) != 0;
+                    g.ladenEyes = (IntegerArgumentType.getInteger(c, "which") & 2) != 0;
+                }))))
+                .then(Commands.literal("bead").then(Commands.argument("colour", IntegerArgumentType.integer(-1, 0xFFFFFF)).executes(c -> changes(c.getSource(), g -> g.beads.add(IntegerArgumentType.getInteger(c, "colour"))))))
+                .then(Commands.literal("camp").executes(c -> camp(c.getSource())))
                 .then(Commands.literal("trick").then(Commands.argument("trick", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Flourish.values()).map(f -> f.name().toLowerCase(Locale.ROOT)), b)).executes(c -> {
                     Kid kid = nearest(c.getSource());
                     kid.hold(STAGED);
@@ -184,6 +191,36 @@ final class GoatCommands {
         fold.send(g, floor);
         source.sendSuccess(() -> Component.literal(g.name + " has gone down to " + AbyssMap.floorKey(floor)), false);
         return 1;
+    }
+
+    /** What an old goat has to go by at the nearest camp, for whoever is laying them out, who's put down beside its lamp. */
+    private static int camp(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer p = source.getPlayerOrException();
+        ServerLevel level = p.level();
+        BlockPos lamp = Floors.lamp(level, p.position(), 96);
+        if (lamp == null) {
+            source.sendFailure(Component.literal("No lamp near"));
+            return 0;
+        }
+        int near = 0, far = 0, flat = 0, longest = 0;
+        for (BlockPos q : BlockPos.betweenClosed(lamp.offset(-Follow.FOLD, -8, -Follow.FOLD), lamp.offset(Follow.FOLD, 8, Follow.FOLD))) {
+            if (!Perches.within(q, lamp, Follow.FOLD) || !Perches.perch(level, q, null)) continue;
+            if (!Perches.raised(level, q)) flat++;
+            else {
+                far++;
+                if (Perches.within(q, lamp, Follow.CAMP)) near++;
+            }
+        }
+        long began = System.nanoTime();
+        for (int n = 3; n <= 16; n++) if (OldGoat.route(level, lamp, n, net.minecraft.util.RandomSource.create(lamp.asLong())) != null) longest = n;
+        int a = near, b = far, d = flat, most = longest;
+        long took = (System.nanoTime() - began) / 1000000;
+        for (BlockPos q : BlockPos.withinManhattan(lamp, 6)) if (Perches.stands(level, q) && q.distManhattan(lamp) > 1) {
+            p.teleportTo(q.getX() + 0.5, Hop.top(level, q).y, q.getZ() + 0.5);
+            break;
+        }
+        source.sendSuccess(() -> Component.literal("Camp on floor " + Floors.at(level, p.position()) + " at " + lamp.toShortString() + ": raised within 8: " + a + ", within 12: " + b + ", flat: " + d + ", longest route " + most + ", " + took + " ms"), false);
+        return most;
     }
 
     private static int call(CommandSourceStack source) throws CommandSyntaxException {

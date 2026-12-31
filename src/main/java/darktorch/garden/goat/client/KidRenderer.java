@@ -5,6 +5,11 @@ import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.client.GoatKidAnimations;
 import darktorch.client.GoatKidModel;
+import darktorch.abyss.Abyss;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Moon;
+import darktorch.abyss.Slabs;
+import darktorch.abyss.Yesod;
 import darktorch.garden.goat.Flourish;
 import darktorch.garden.goat.Kid;
 import darktorch.garden.goat.Mark;
@@ -58,11 +63,18 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         double sunk;
         boolean ladenHorns, ladenEyes;
         @Nullable Flourish trick;
+        /** The colours of its beads, and the phase of the Moon it's under. */
+        int[] beads = {};
+        int moon;
     }
 
     private final Identifier skin, old;
     private final @Nullable Identifier glow, oldGlow;
     private final @Nullable Identifier[] bands = new Identifier[3];
+    /** The Moon in its eye, lit and shining, for each of its phases. */
+    private final @Nullable Identifier[] moons = new Identifier[8], moonGlows = new Identifier[8];
+    /** A model for each bead, that draws nothing else: every bead has a colour of its own. */
+    private final Body[] beads = new Body[Kid.THREAD];
     private final Map<Mark, Identifier> over = new EnumMap<>(Mark.class), glows = new EnumMap<>(Mark.class);
 
     KidRenderer(EntityRendererProvider.Context context) {
@@ -76,6 +88,14 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             if (is(all, name) instanceof Identifier i) over.put(m, i);
             if (is(all, name + "_glow") instanceof Identifier i) glows.put(m, i);
         }
+        for (int k = 0; k < moons.length; k++) {
+            moons[k] = is(all, "_yesod_" + k);
+            moonGlows[k] = is(all, "_yesod_" + k + "_glow");
+        }
+        for (int k = 0; k < beads.length; k++) {
+            beads[k] = new Body(context.bakeLayer(LAYER));
+            beads[k].onlyBead(k + 1);
+        }
         glow = is(all, "_glow");
         oldGlow = is(all, "_old_glow");
         addLayer(new RenderLayer<>(this) {
@@ -83,6 +103,11 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             public void submit(PoseStack pose, SubmitNodeCollector to, int light, State s, float yRot, float xRot) {
                 if (s.isInvisible) return;
                 for (Mark m : s.worn.values()) if (over.get(m) instanceof Identifier i) to.order(1).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(i), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+                if (s.worn.containsValue(Mark.YESOD)) {
+                    if (moons[s.moon] != null) to.order(1).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(moons[s.moon]), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+                    if (moonGlows[s.moon] != null) to.order(4).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(moonGlows[s.moon]), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+                }
+                if (!s.old) for (int k = 0; k < Math.min(beads.length, s.beads.length); k++) to.order(1).submitModel(beads[k], s, pose, RenderTypes.entityCutout(skin), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.beads[k], null, s.outlineColor);
                 if (!s.old) for (int k = 0; k < 3; k++) if (bands[k] != null) to.order(2).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(bands[k]), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.bands[k], null, s.outlineColor);
                 Identifier eyes = s.old && oldGlow != null ? oldGlow : glow;
                 if (eyes != null) to.order(3).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(eyes), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
@@ -128,6 +153,14 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.ladenHorns = e.ladenHorns();
         s.ladenEyes = e.ladenEyes();
         s.sunk = e.sunk(partial);
+        s.beads = e.beads();
+        s.moon = s.worn.containsValue(Mark.YESOD) ? moon(e) : 0;
+    }
+
+    /** On Yesod its own Moon, and anywhere else whichever that world has. */
+    private static int moon(Kid e) {
+        if (e.level().dimension() == Abyss.LEVEL && Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ())) == AbyssMap.YESOD) return Moon.phase(Yesod.time(e.level()));
+        return e.level().environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, e.position()).index();
     }
 
     @Override
@@ -156,8 +189,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             pose.translate(0, MIDDLE, 0);
             switch (s.trick) {
                 case BACKFLIP -> pose.rotate(Axis.XP.rotationDegrees(360 * turned));
-                // Twice, or it would be the same as a corkscrew.
-                case SPIN -> pose.rotate(Axis.YP.rotationDegrees(720 * turned));
+                case SPIN -> pose.rotate(Axis.YP.rotationDegrees(360 * turned));
                 // Nose down once it's over the top, and level again as it lands.
                 case DIVE -> pose.rotate(Axis.XP.rotationDegrees(-75 * Mth.sin(Mth.PI * Mth.clamp((u - 0.3f) / 0.7f, 0, 1))));
                 case FLOAT -> pose.rotate(Axis.ZP.rotationDegrees(9 * Mth.sin(u * Mth.TWO_PI)));
@@ -175,9 +207,11 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
 
     /** Every movement by its name, whichever of them there are. */
     static final class Body extends GoatKidModel {
-        private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class);
+        private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class), aged = new EnumMap<>(Kid.Act.class);
         private static final String[] EYES = {"mark_dizzy_left", "mark_dizzy_right"};
         private final KeyframeAnimation idle, pronk, tuck, held;
+        /** The one bead it draws, or nought if it draws the goat. */
+        private int only;
         private final Map<String, ModelPart> named = new HashMap<>();
         private final Map<Mark, List<ModelPart>> marks = new EnumMap<>(Mark.class);
 
@@ -188,6 +222,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             tuck = find("TUCK") instanceof AnimationDefinition d ? d.bake(root) : pronk;
             held = find("HELD_POSE") instanceof AnimationDefinition d ? d.bake(root) : pronk;
             for (Kid.Act a : Kid.Act.values()) if (a != Kid.Act.IDLE && find(a.name()) instanceof AnimationDefinition d) acts.put(a, d.bake(root));
+            for (Kid.Act a : Kid.Act.values()) if (find(a.name() + "_OLD") instanceof AnimationDefinition d) aged.put(a, d.bake(root));
+            if (acts.get(Kid.Act.MUNCH) instanceof KeyframeAnimation m) acts.putIfAbsent(Kid.Act.PAW, m);
             var parts = root.createPartLookup();
             root.visit(new PoseStack(), (pose, path, index, cube) -> {
                 for (String n : path.split("/")) if (parts.apply(n) instanceof ModelPart p) named.put(n, p);
@@ -209,6 +245,18 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             }
         }
 
+        /** Draws nothing of the whole goat but one of its beads. */
+        void onlyBead(int n) {
+            only = n;
+            root().skipDraw = true;
+            named.forEach((name, p) -> p.skipDraw = !name.equals("bead_" + n));
+        }
+
+        /** Whichever of its movements an old goat has its own way of, that. */
+        private @Nullable KeyframeAnimation does(State s, Kid.Act act) {
+            return s.old && aged.get(act) instanceof KeyframeAnimation a ? a : acts.get(act);
+        }
+
         private void shows(String part, boolean is) {
             if (named.get(part) instanceof ModelPart p) p.visible = is;
         }
@@ -220,16 +268,21 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             wears(s);
             if (s.hop >= 0 && s.hop < 1) {
                 (s.trick == Flourish.BACKFLIP || s.trick == Flourish.DIVE ? tuck : s.trick == Flourish.POSE ? held : pronk).apply((long) (s.hop * 1000), 1);
+                // Its head stays as it was, on whoever's looking, while the rest of it goes round.
+                if (s.trick == Flourish.SPIN && named.get("head") instanceof ModelPart head) {
+                    float in = Mth.clamp(Math.min(s.aloft, 1 - s.aloft) * 6, 0, 1);
+                    head.yRot += Mth.wrapDegrees((s.looker * Mth.RAD_TO_DEG + 360 * Mth.smoothstep(s.aloft))) * Mth.DEG_TO_RAD * in;
+                }
                 return;
             }
-            KeyframeAnimation does = acts.get(s.act);
+            KeyframeAnimation does = s.act == Kid.Act.IDLE ? null : does(s, s.act);
             // What goes on and on comes in gently. The rest begin and end as it stands.
-            KeyframeAnimation did = s.before == s.act ? null : acts.get(s.before);
+            KeyframeAnimation did = s.before == s.act ? null : does(s, s.before);
             boolean cut = did != null && s.before.ticks > 0 && s.beforeInto < s.before.ticks;
             float much = does == null ? 0 : s.act.ticks > 0 && !cut ? 1 : Mth.clamp(s.into / 5, 0, 1);
             // One thing breaking in on another before it's over: the first fades as the second comes in.
             if (much < 1 && cut) did.apply((long) (s.beforeInto * 50), 1 - much);
-            else if (much < 1) idle.apply((long) (s.ageInTicks * 50), 1 - much);
+            else if (much < 1) (s.old && aged.get(Kid.Act.IDLE) instanceof KeyframeAnimation a ? a : idle).apply((long) (s.ageInTicks * 50), 1 - much);
             if (much > 0) does.apply((long) (s.into * 50), much);
             if (s.act == Kid.Act.SHAKE_HEAD && named.get("head") instanceof ModelPart head) head.yRot += Mth.sin(s.into * 0.8f) * 0.6f * Mth.clamp((Kid.Act.SHAKE_HEAD.ticks - s.into) / 8, 0, 1);
             if (s.act == Kid.Act.FLARE) {
@@ -251,11 +304,12 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             shows("laden_horns", seven);
             shows("laden_eyes", s.ladenEyes);
             boolean own = seven || horned != null && horned != Mark.SHOT && horned != Mark.WHEEL && !marks.get(horned).isEmpty();
-            boolean grown = s.worn.size() == Mark.Place.values().length, aged = s.old && named.containsKey("horns_old");
-            shows("horns_old", !own && aged);
-            shows("horns_grown", !own && !aged && (grown || s.old));
-            shows("horns_buds", !own && !aged && !grown && !s.old);
+            boolean grown = s.worn.size() == Mark.Place.values().length, hoary = s.old && named.containsKey("horns_old");
+            shows("horns_old", !own && hoary);
+            shows("horns_grown", !own && !hoary && (grown || s.old));
+            shows("horns_buds", !own && !hoary && !grown && !s.old);
             shows("bead", grown && !s.old);
+            for (int k = 1; k <= Kid.THREAD; k++) shows("bead_" + k, only == k);
             shows("bell", s.old);
             shows("blanket", !s.old);
             shows("thread", !s.old);

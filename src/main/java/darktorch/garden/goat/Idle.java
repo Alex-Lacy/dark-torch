@@ -12,7 +12,7 @@ final class Idle {
     /** Blocks: the fold, how near its owner it stops, how far behind it gives up hopping, and where it turns up again. */
     static final int FOLD = 12, CLOSE = 4, LOST = 28, BEHIND = 9;
     /** Ticks: how long it tries to reach its owner when it comes, and by when it's gone when it goes. */
-    private static final int COMES_BY = 100, GONE_BY = 260, ROUND = 5;
+    private static final int COMES_BY = 100, GONE_BY = 260, BOWS = 100, ROUND = 5;
     /** Blocks, and half seconds: how near its owner has to be to make it stand still by looking at it, and for how long that works. */
     private static final double NEAR = 4.5;
     private static final int STANDS = 20;
@@ -78,7 +78,7 @@ final class Idle {
 
     void step(ServerLevel level) {
         if (arriving >= 0) arriving++;
-        if (leaving >= 0 && ++leaving > GONE_BY) left = true;
+        if (leaving >= 0 && ++leaving > GONE_BY + (kid.old() ? BOWS : 0)) left = true;
         if (kid.busy() || --rest > 0) return;
         GoatRecord g = kid.goat();
         if (g == null) return;
