@@ -57,7 +57,6 @@ final class FledgeShow {
             EggState s = new EggState();
             s.look = egg;
             s.kept = egg.kept();
-            s.filled = egg.filled();
             s.yaw = yaw;
             float t = into() + partial;
             switch (act) {
@@ -209,6 +208,6 @@ final class FledgeShow {
                 else crack = w.charAt(0) - '0';
             }
         }
-        return new EggLook(fill, filled < 0 ? EggLook.FULL : filled, crack, words.contains("askew"), mark, words.contains("peep") ? now() : -1);
+        return new EggLook(fill, null, filled < 0 ? EggLook.FULL : filled, crack, words.contains("askew"), mark, words.contains("peep") ? now() : -1);
     }
 }

@@ -22,25 +22,16 @@ record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean c
 
     /** The only place that reads a body. */
     static BirdLook of(FledgeBird bird) {
-        // seam: down(), crown(), wings(), tail(), crownFrom(), wingsFrom(), tailFrom(), crownKept(), wingsKept(), tailKept(), wingOuter() and stray() replace marks()
-        return of(bird.marks(), bird.stage() == Stage.CHICK);
+        return of(bird.marks(), bird.stage() == Stage.CHICK, bird.stray());
     }
 
     static Doing doing(FledgeBird bird) {
-        // seam: new Doing(Does.named(bird.act().name()), bird.actStart())
-        return new Doing(switch (bird.act()) {
-            case FledgeBird.FLYING_IN -> Does.FLY_IN;
-            case FledgeBird.CLIMBING -> Does.CLIMB;
-            default -> Does.SIT;
-        }, -1);
+        return new Doing(Does.named(bird.act().name()), bird.actStart());
     }
 
-    /** Marks with no origins: all its own. */
-    static BirdLook of(Marks marks, boolean chick) {
-        String down = marks.down().name();
-        // seam: a bird that is plain in everything passes for the stray until stray() says
-        return new BirdLook(chick, !chick && marks.equals(Marks.PLAIN), down, Head.named(marks.crown().name()), false, down, marks.wings().ordinal() + 1, false, down,
-                marks.tail().name(), false, down, marks.wingtips() == null ? null : marks.wingtips().name());
+    static BirdLook of(Marks m, boolean chick, boolean stray) {
+        return new BirdLook(chick, stray, m.down().name(), Head.named(m.crown().name()), m.crownKept(), m.crownFrom().name(), m.wings().ordinal() + 1, m.wingsKept(), m.wingsFrom().name(),
+                m.tail().name(), m.tailKept(), m.tailFrom().name(), m.wingOuter() == null ? null : m.wingOuter().name());
     }
 
     int body() {

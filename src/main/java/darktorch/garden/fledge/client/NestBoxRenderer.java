@@ -2,6 +2,7 @@ package darktorch.garden.fledge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import darktorch.garden.fledge.Fledge;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
@@ -33,7 +34,7 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
         float facing;
     }
 
-    /** What was seen of one box before: its turn, and when that changed; and the colour of its egg, for one that changes. */
+    /** What was seen of one box before: its turn, and when that changed. */
     private static final class Seen {
         int turn, turns, kept, keptBefore;
         double turned = -1000;
@@ -48,11 +49,12 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
         this.reads = reads;
     }
 
-    /**
-     * Called from {@link FledgeClient#renderers} once there is a block entity.
-     * seam: NestBoxRenderer.register(event, Fledge.NEST_BOX_ENTITY.get(), b -> new Nest(b.hasEgg() ? new EggLook(...) : null, b.turn(), b.hatchStart(), -1))
-     */
-    static <T extends BlockEntity> void register(EntityRenderersEvent.RegisterRenderers event, BlockEntityType<T> type, Function<T, Nest> reads) {
+    static void register(EntityRenderersEvent.RegisterRenderers event) {
+        // seam: a plain egg that's asked to turn should rock, and nobody says when yet
+        register(event, Fledge.NEST_BOX_ENTITY.get(), box -> new Nest(EggLook.of(box.egg()), box.turn(), box.hatchStart(), -1));
+    }
+
+    private static <T extends BlockEntity> void register(EntityRenderersEvent.RegisterRenderers event, BlockEntityType<T> type, Function<T, Nest> reads) {
         event.registerBlockEntityRenderer(type, context -> new NestBoxRenderer<>(new EggArt(context.entityModelSet()), reads));
     }
 
@@ -87,7 +89,6 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
         was.kept = nest.egg().kept();
         EggState e = new EggState();
         e.look = nest.egg();
-        e.filled = e.look.filled();
         e.hatch = nest.hatchStart() < 0 ? -1 : (float) (now - nest.hatchStart());
         float into = (float) (now - was.turned);
         boolean turning = into < TURNS;

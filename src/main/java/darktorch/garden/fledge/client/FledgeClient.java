@@ -40,7 +40,7 @@ final class FledgeClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Fledge.BIRD.get(), FledgeBirdRenderer::new);
-        // seam: NestBoxRenderer.register(event, the nest box's block entity type, ...), as it says there
+        NestBoxRenderer.register(event);
     }
 
     @SubscribeEvent

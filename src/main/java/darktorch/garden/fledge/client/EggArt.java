@@ -35,11 +35,11 @@ final class EggArt {
         layer(s, pose, to, 0, "", light, -1);
         if (!s.egg) return;
         EggLook look = s.look;
-        if (look.fill() != null && s.filled > 0) {
-            if (s.under != null && s.filled < EggLook.FULL) layer(s, pose, to, 1, "_fill" + EggLook.FULL, light, Palette.of(s.under).body());
-            layer(s, pose, to, 2, "_fill" + s.filled, light, Palette.of(look.fill()).body());
+        if (look.fill() != null && look.filled() > 0) {
+            if (look.under() != null && look.filled() < EggLook.FULL) layer(s, pose, to, 1, "_fill" + EggLook.FULL, light, Palette.of(look.under()).body());
+            layer(s, pose, to, 2, "_fill" + look.filled(), light, Palette.of(look.fill()).body());
         }
-        String kept = new EggLook(null, 0, 0, false, s.kept, -1).keptSkin();
+        String kept = EggLook.keptSkin(s.kept);
         if (kept != null) layer(s, pose, to, 3, "_kept_" + kept, light, -1);
         int crack = crack(s);
         if (crack > 0) layer(s, pose, to, 4, "_crack" + crack, light, -1);

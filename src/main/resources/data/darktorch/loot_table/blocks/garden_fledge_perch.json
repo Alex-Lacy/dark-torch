@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:garden_fledge_perch"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "darktorch:blocks/garden_fledge_perch"
+}

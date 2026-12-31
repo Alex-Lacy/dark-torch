@@ -1,11 +1,18 @@
 package darktorch.garden.fledge;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +26,14 @@ final class FledgeCommand {
         event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("garden_fledge").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("home").executes(FledgeCommand::home))
                 .then(Commands.literal("give").then(Commands.literal("flier").executes(c -> give(c, Stage.FLIER))).then(Commands.literal("egg").executes(c -> give(c, Stage.EGG))))
+                .then(Commands.literal("egg").executes(FledgeCommand::egg))
+                .then(marks("trip", FledgeCommand::trip))
+                .then(marks("chick", (c, m) -> add(c, Stage.CHICK, m)))
+                .then(marks("flier", (c, m) -> add(c, Stage.FLIER, m)))
+                .then(Commands.literal("hits").then(Commands.argument("hits", IntegerArgumentType.integer(0)).executes(FledgeCommand::hits)))
+                .then(Commands.literal("fledge").executes(FledgeCommand::fledge))
+                .then(Commands.literal("lay").executes(FledgeCommand::lay))
+                .then(Commands.literal("stray").executes(FledgeCommand::stray))
                 .then(Commands.literal("release").executes(FledgeCommand::release))
                 .then(Commands.literal("arrive").executes(FledgeCommand::arrive))
                 .then(Commands.literal("status").executes(FledgeCommand::status))
@@ -40,6 +55,126 @@ final class FledgeCommand {
 
     private static Component name(Enum<?> e) {
         return Component.translatable("garden_fledge.darktorch." + e.getClass().getSimpleName().toLowerCase(Locale.ROOT) + "." + e.name().toLowerCase(Locale.ROOT));
+    }
+
+    private interface WithMarks {
+        int run(CommandContext<CommandSourceStack> c, Marks marks) throws CommandSyntaxException;
+    }
+
+    /** {@code <name> <down> <crown> <wings> <tail>}. */
+    private static LiteralArgumentBuilder<CommandSourceStack> marks(String name, WithMarks with) {
+        return Commands.literal(name).then(one("down", Down.values()).then(one("crown", Crown.values()).then(one("wings", Wings.values()).then(one("tail", Tail.values())
+                .executes(c -> with.run(c, new Marks(read(c, "down", Down.values()), read(c, "crown", Crown.values()), read(c, "wings", Wings.values()), read(c, "tail", Tail.values()), null)))))));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> one(String name, Enum<?>[] all) {
+        return Commands.argument(name, StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(all).map(FledgeCommand::id), b));
+    }
+
+    private static String id(Enum<?> e) {
+        return e.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static <E extends Enum<E>> E read(CommandContext<CommandSourceStack> c, String name, E[] all) throws CommandSyntaxException {
+        String said = StringArgumentType.getString(c, name);
+        for (E e : all) if (id(e).equalsIgnoreCase(said)) return e;
+        throw UNKNOWN.create(said);
+    }
+
+    private static final DynamicCommandExceptionType UNKNOWN = new DynamicCommandExceptionType(said -> Component.translatable("commands.darktorch.garden_fledge.unknown", said));
+
+    /** An egg on the back with its trip begun, wherever they are. */
+    private static int egg(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        if (give(c, Stage.EGG) == 0) return 0;
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        loft.trip = new Trip();
+        loft.trip.committed = true;
+        lofts(c).read(p, loft);
+        lofts(c).sling(p);
+        return 1;
+    }
+
+    /** Makes the trip of the egg on the back one that gives these marks. It goes on from there: a hit or a deeper place still changes it. */
+    private static int trip(CommandContext<CommandSourceStack> c, Marks marks) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        if (loft.carried(Stage.EGG) == null) return fail(c, "no_egg");
+        Trip t = new Trip();
+        t.committed = true;
+        t.force(marks.down());
+        t.hits = marks.crown() == Crown.CAP ? Numbers.CAP_HITS : marks.crown() == Crown.SHARD ? Numbers.SHARD_HITS : 0;
+        t.died = marks.crown() == Crown.CROOKED;
+        t.gone[marks.wings().ordinal()] = FAR;
+        if (marks.tail() != Tail.STUB) t.did(marks.tail());
+        if (t.crack() > 0) t.peepAt = p.level().getGameTime();
+        loft.trip = t;
+        lofts(c).setDirty();
+        lofts(c).sling(p);
+        say(c, "trip", look(t.marks()));
+        return 1;
+    }
+
+    /** Further than anybody goes after it. */
+    private static final double FAR = 1e9;
+
+    private static int hits(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        if (loft.carried(Stage.EGG) == null) return fail(c, "no_egg");
+        int before = loft.trip.crack();
+        loft.trip.committed = true;
+        loft.trip.hits = IntegerArgumentType.getInteger(c, "hits");
+        if (loft.trip.crack() > before) {
+            loft.trip.peepAt = p.level().getGameTime();
+            Sounds.peep(p);
+        }
+        lofts(c).setDirty();
+        lofts(c).sling(p);
+        say(c, "hits", loft.trip.hits);
+        return 1;
+    }
+
+    private static int add(CommandContext<CommandSourceStack> c, Stage stage, Marks marks) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        lofts(c).loft(p.getUUID()).add(stage, Where.NEST).marks = marks;
+        lofts(c).setDirty();
+        lofts(c).reconcile(p);
+        say(c, "add", name(stage), look(marks));
+        return 1;
+    }
+
+    private static int fledge(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        int n = lofts(c).fledge(p, lofts(c).loft(p.getUUID()));
+        say(c, "fledge", n);
+        return n;
+    }
+
+    /** The first flier at home that may lay does. */
+    private static int lay(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Loft loft = lofts(c).loft(p.getUUID());
+        for (Bird b : List.copyOf(loft.birds)) {
+            if (b.stage != Stage.FLIER || b.where != Where.NEST || lofts(c).layInSight(p, loft, b) == null) continue;
+            say(c, "lay", b.order + 1);
+            return 1;
+        }
+        return fail(c, "lay.none");
+    }
+
+    /** Brings the stray again, if it has been cleared away. */
+    private static int stray(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        Loft loft = lofts(c).loft(c.getSource().getPlayerOrException().getUUID());
+        if (loft.stray() != null || loft.nests.isEmpty()) return fail(c, "stray.none");
+        loft.callStray();
+        lofts(c).setDirty();
+        say(c, "stray");
+        return 1;
+    }
+
+    private static String look(Marks m) {
+        return id(m.down()) + " " + id(m.crown()) + " " + id(m.wings()) + " " + id(m.tail()) + (m.wingOuter() == null ? "" : " / " + id(m.wingOuter()));
     }
 
     private static int home(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -85,7 +220,8 @@ final class FledgeCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Loft loft = lofts(c).loft(p.getUUID());
         if (loft.home == null) say(c, "status.homeless");
-        for (Bird b : loft.birds) say(c, b.changedUnseen ? "status.bird.unseen" : "status.bird", b.order + 1, name(b.stage), name(b.where), b.flightLeft);
+        for (Bird b : loft.birds) say(c, b.changedUnseen ? "status.bird.unseen" : "status.bird", b.order + 1, name(b.stage), name(b.where), b.flightLeft, look(b.marks));
+        if (loft.trip.committed) say(c, "status.trip", look(loft.trip.marks()), loft.trip.hits);
         List<FledgeBird> bodies = Lofts.bodies(p.getUUID());
         say(c, "status.bodies", loft.birds.size(), bodies.size());
         return bodies.size();

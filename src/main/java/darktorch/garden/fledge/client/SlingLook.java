@@ -17,21 +17,17 @@ record SlingLook(@Nullable EggLook egg, @Nullable BirdLook flier, boolean ducks,
         if (shown != null) return shown;
         Sling sling = player.getExistingDataOrNull(Fledge.SLING);
         if (sling == null) return NONE;
-        // seam: hasEgg with the egg's fields; the flier's look with its origins, flags and wingOuter; flierDuck and flierLean
-        return new SlingLook(sling.egg().map(EggLook::of).orElse(null), sling.flier().map(m -> BirdLook.of(m, false)).orElse(null), false, false);
+        return new SlingLook(EggLook.of(sling.egg()), sling.flier() == null ? null : BirdLook.of(sling.flier(), false, sling.flierStray()), sling.flierDuck(), sling.flierLean());
     }
 
-    /** What has been seen on one back, so that a new colour climbs over the last, and a flier goes down and comes up again. */
+    /** What has been seen on one back, so that a flier goes down and comes up again. */
     private static final class Seen {
-        @Nullable String fill, under;
-        double filledSince = -1000, last = -1;
+        double last = -1;
         /** Ticks into DUCK, and 0 to 1 of LEAN_OUT. */
         float duck, lean;
     }
 
     private static final Map<Player, Seen> SEEN = new WeakHashMap<>();
-    /** Ticks a new colour takes to climb each of its six steps. */
-    private static final float CLIMBS = 3.5f;
     /** DUCK is down by the first of these and starts up at the second, and is over at the third. */
     private static final float DOWN = 10, RISES = 21, UP = 34;
 
@@ -58,16 +54,8 @@ record SlingLook(@Nullable EggLook egg, @Nullable BirdLook flier, boolean ducks,
         if (look.egg != null) {
             egg.look = look.egg;
             egg.kept = look.egg.kept();
-            String fill = look.egg.filled() > 0 ? look.egg.fill() : null;
-            if (!java.util.Objects.equals(fill, was.fill)) {
-                was.under = was.fill;
-                was.fill = fill;
-                was.filledSince = now;
-            }
-            egg.under = was.under;
-            egg.filled = Math.min(look.egg.filled(), 1 + (int) ((now - was.filledSince) / CLIMBS));
             egg.peep = look.egg.peepAt() < 0 ? -1 : (float) (now - look.egg.peepAt());
-        } else was.fill = was.under = null;
+        }
 
         BirdState bird = null;
         if (look.flier != null) {

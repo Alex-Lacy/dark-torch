@@ -152,8 +152,8 @@ final class Motion {
     }
 
     private static @Nullable Player owner(FledgeBird bird) {
-        // seam: bird.level().getPlayerByUUID(bird.ownerId()), and nobody if they aren't there
-        return bird.level().getNearestPlayer(bird, 32);
+        // One on show belongs to nobody, and looks at whoever is there.
+        return bird.ownerId() == null ? bird.level().getNearestPlayer(bird, 32) : bird.level().getPlayerByUUID(bird.ownerId());
     }
 
     /** The other birds hold still with it, and a few flecks of shell drop when the shell does. */

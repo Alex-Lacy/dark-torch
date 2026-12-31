@@ -10,15 +10,24 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -38,22 +47,51 @@ public final class Fledge {
     public static final Supplier<AttachmentType<Sling>> SLING = ATTACHMENTS.register("garden_fledge_sling", () -> AttachmentType.builder(() -> Sling.EMPTY)
             .serialize(Sling.CODEC, s -> !s.empty()).copyOnDeath().sync(Sling.STREAM.cast()).build());
 
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
+    private static final float HARDNESS = 2;
+
+    private static BlockBehaviour.Properties wood(BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(HARDNESS, LoftBlock.BLAST_PROOF).noOcclusion().pushReaction(PushReaction.IMMOVEABLE);
+    }
+
+    public static final DeferredBlock<NestBoxBlock> NEST_BOX = BLOCKS.registerBlock("garden_fledge_nest_box", NestBoxBlock::new, Fledge::wood);
+    public static final DeferredBlock<PerchBlock> PERCH = BLOCKS.registerBlock("garden_fledge_perch", PerchBlock::new, Fledge::wood);
+    static final DeferredItem<LoftItem> NEST_BOX_ITEM = ITEMS.registerItem("garden_fledge_nest_box", p -> new LoftItem(NEST_BOX.get(), p), p -> p.useBlockDescriptionPrefix());
+    static final DeferredItem<LoftItem> PERCH_ITEM = ITEMS.registerItem("garden_fledge_perch", p -> new LoftItem(PERCH.get(), p), p -> p.useBlockDescriptionPrefix());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NestBox>> NEST_BOX_ENTITY = BLOCK_ENTITIES.register("garden_fledge_nest_box", () -> new BlockEntityType<>(NestBox::new, NEST_BOX.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Perch>> PERCH_ENTITY = BLOCK_ENTITIES.register("garden_fledge_perch", () -> new BlockEntityType<>(Perch::new, PERCH.get()));
+
     static {
         TESTS.register("garden_fledge_test", () -> FledgeTests.Instance.CODEC);
     }
 
     public Fledge(IEventBus modBus) {
         TYPES.register(modBus);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         ATTACHMENTS.register(modBus);
         TESTS.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BIRD.get(), Mob.createMobAttributes().build()));
+        modBus.addListener(FledgeNet::payloads);
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() != CreativeModeTabs.FUNCTIONAL_BLOCKS) return;
+            e.accept(NEST_BOX_ITEM.get());
+            e.accept(PERCH_ITEM.get());
+        });
         modBus.addListener(FledgeTests::register);
         IEventBus gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener(FledgeCommand::register);
+        Deeds.listen(gameBus);
         gameBus.addListener((ServerTickEvent.Post e) -> Lofts.tick(e.getServer()));
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Lofts.discard(p.getUUID());
         });
-        gameBus.addListener((ServerStoppedEvent e) -> Lofts.forget());
+        gameBus.addListener((ServerStoppedEvent e) -> {
+            Lofts.forget();
+            Deeds.forget();
+        });
     }
 }
