@@ -21,7 +21,9 @@ public final class Scratch extends Entity {
     public enum Of {
         STEPS, POSTS, WATER, PERCH, BELL, HOOP, SAND, COLUMN, LADDER, FLOWERS, MARK, CHILDREN, PRINT,
         /** Each school's own event. */
-        SCHOOL_HILL, SCHOOL_POND, SCHOOL_NIGHT, SCHOOL_RAIN, SCHOOL_FORGE, SCHOOL_PAPER, SCHOOL_OLD;
+        SCHOOL_HILL, SCHOOL_POND, SCHOOL_NIGHT, SCHOOL_RAIN, SCHOOL_FORGE, SCHOOL_PAPER, SCHOOL_OLD,
+        /** What a child who's done enough of everything would be dressed in. */
+        SMOCK_AIR, SMOCK_WATER, SMOCK_GAMES, SMOCK_COMPANY, SMOCK_AWAY;
 
         /** There's a picture of it. A mark and a footprint are only shapes. */
         final boolean drawn;

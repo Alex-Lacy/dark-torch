@@ -41,23 +41,24 @@ public final class Carry {
      * @param plinth  her empty block is carried too, for a new home
      * @param worn    for each {@link Part.Place} in order, the part's ordinal plus one with its size in the bits over the first eight, or 0
      * @param refused the game time she last wouldn't get down, or -1
+     * @param smock   what she's dressed as and the trim she wears, as {@link YardChild#calling} has them
      * @param act     something she's doing there, from {@link Acts}, and since when; 0 for only riding
      */
-    public record Carried(UUID id, boolean freed, boolean plinth, List<Integer> worn, int face, int lean, int notches, long refused, String stone, int act, long since) {
-        static final Carried NOBODY = new Carried(Util.NIL_UUID, false, false, List.of(0, 0, 0), 0, 0, 0, -1, "", 0, 0);
+    public record Carried(UUID id, boolean freed, boolean plinth, List<Integer> worn, int face, int lean, int notches, long refused, String stone, int act, long since, int smock) {
+        static final Carried NOBODY = new Carried(Util.NIL_UUID, false, false, List.of(0, 0, 0), 0, 0, 0, -1, "", 0, 0, 0);
         static final Codec<Carried> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(Carried::id), Codec.BOOL.fieldOf("freed").forGetter(Carried::freed), Codec.BOOL.fieldOf("plinth").forGetter(Carried::plinth),
                 Codec.INT.listOf(3, 3).fieldOf("worn").forGetter(Carried::worn), Codec.INT.fieldOf("face").forGetter(Carried::face), Codec.INT.fieldOf("lean").forGetter(Carried::lean), Codec.INT.fieldOf("notches").forGetter(Carried::notches),
                 Codec.LONG.fieldOf("refused").forGetter(Carried::refused), Codec.STRING.optionalFieldOf("stone", "").forGetter(Carried::stone),
-                Codec.INT.optionalFieldOf("act", 0).forGetter(Carried::act), Codec.LONG.optionalFieldOf("since", 0L).forGetter(Carried::since)).apply(i, Carried::new));
+                Codec.INT.optionalFieldOf("act", 0).forGetter(Carried::act), Codec.LONG.optionalFieldOf("since", 0L).forGetter(Carried::since), Codec.INT.optionalFieldOf("smock", 0).forGetter(Carried::smock)).apply(i, Carried::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Carried> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Carried::id, ByteBufCodecs.BOOL, Carried::freed, ByteBufCodecs.BOOL, Carried::plinth,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(3)), Carried::worn, ByteBufCodecs.VAR_INT, Carried::face, ByteBufCodecs.INT, Carried::lean, ByteBufCodecs.VAR_INT, Carried::notches, ByteBufCodecs.LONG, Carried::refused, ByteBufCodecs.STRING_UTF8, Carried::stone, ByteBufCodecs.VAR_INT, Carried::act, ByteBufCodecs.LONG, Carried::since, Carried::new);
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(3)), Carried::worn, ByteBufCodecs.VAR_INT, Carried::face, ByteBufCodecs.INT, Carried::lean, ByteBufCodecs.VAR_INT, Carried::notches, ByteBufCodecs.LONG, Carried::refused, ByteBufCodecs.STRING_UTF8, Carried::stone, ByteBufCodecs.VAR_INT, Carried::act, ByteBufCodecs.LONG, Carried::since, ByteBufCodecs.VAR_INT, Carried::smock, Carried::new);
 
         static Carried of(Life l, long refused) {
-            return new Carried(l.id, l.freed, l.freed && l.home == null, Stream.of(Part.Place.values()).map(p -> packed(l.worn(p), l.size(p))).toList(), l.face, l.lean, l.notches, refused, l.stone, 0, 0);
+            return new Carried(l.id, l.freed, l.freed && l.home == null, Stream.of(Part.Place.values()).map(p -> packed(l.worn(p), l.size(p))).toList(), l.face, l.lean, l.notches, refused, l.stone, 0, 0, YardChild.packed(l.raised));
         }
 
         Carried doing(int act, long since) {
-            return new Carried(id, freed, plinth, worn, face, lean, notches, refused, stone, act, since);
+            return new Carried(id, freed, plinth, worn, face, lean, notches, refused, stone, act, since, smock);
         }
 
         public @Nullable Part worn(Part.Place place) {

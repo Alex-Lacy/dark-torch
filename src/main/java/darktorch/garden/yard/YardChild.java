@@ -330,17 +330,22 @@ public final class YardChild extends Quiet {
     }
 
     private void raised(Raising r) {
-        entityData.set(SMOCK, packed(r.calling()) | packed(r.trim()) << 4);
+        entityData.set(SMOCK, packed(r));
         int ranks = 0;
         for (Raising.Tally t : Raising.Tally.values()) ranks |= r.rank(t) << 3 * t.ordinal();
         entityData.set(RANKS, ranks);
+    }
+
+    static int packed(Raising r) {
+        return packed(r.calling()) | packed(r.trim()) << 4;
     }
 
     private static int packed(Raising.@Nullable Tally t) {
         return t == null ? 0 : t.ordinal() + 1;
     }
 
-    private static Raising.@Nullable Tally unpacked(int n) {
+    /** One of the five by its number from 1, as they're packed. */
+    public static Raising.@Nullable Tally unpacked(int n) {
         return n < 1 || n > Raising.Tally.values().length ? null : Raising.Tally.values()[n - 1];
     }
 

@@ -31,7 +31,83 @@ final class YardRaisingTests {
         YardTests.add(event, "raised_ranks_wait_for_her_mark", 40, YardRaisingTests::ranks);
         YardTests.add(event, "raised_a_slide_you_ask_for_counts", 600, YardRaisingTests::slides);
         YardTests.add(event, "raised_at_school_her_plinth_stays", 100, YardRaisingTests::school);
+        YardTests.add(event, "raised_ready_to_be_dressed", 40, YardRaisingTests::ready);
+        YardTests.add(event, "raised_dressed_at_dawn", 1400, (h, at) -> dressed(h, at, true));
+        YardTests.add(event, "raised_dressed_as_you_come_home", 1400, (h, at) -> dressed(h, at, false));
         YardTests.add(event, "raised_marks_above_hand_down_their_moves", 40, YardRaisingTests::marks);
+    }
+
+    // ---- Being dressed ----
+
+    /** Everything she has to have done to be ready, bar none. */
+    private static void readies(Life l) {
+        for (int i = l.things(); i < Raising.DRESSES; i++) l.did("thing_" + i);
+        l.raised.days = 1;
+        l.raised.learned = true;
+        l.raised.adds(Tally.AWAY, 50);
+    }
+
+    private static void ready(GameTestHelper helper, BlockPos at) {
+        Life l = new Life(UUID.randomUUID(), UUID.randomUUID());
+        l.freed = true;
+        for (int i = 0; i < 24; i++) l.did("thing_" + i);
+        l.raised.days = 1;
+        l.raised.learned = true;
+        check(helper, !l.ready(), "not at twenty-four");
+        l.did("one_more");
+        check(helper, l.ready(), "at twenty-five");
+        l.raised.days = 0;
+        check(helper, !l.ready(), "not without a Field Day");
+        l.raised.days = 1;
+        l.raised.learned = false;
+        check(helper, !l.ready(), "not with nothing learned from another");
+        helper.succeed();
+    }
+
+    /** dawn: at home as it comes, and otherwise back from a long way off. */
+    private static void dressed(GameTestHelper helper, BlockPos at, boolean dawn) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, on(at, 5, 0, 0));
+        Lives lives = lives(helper);
+        Life l = lives.found(level, on(at, 0, 0, 0), p.getUUID(), true), other = lives.found(level, on(at, 3, 0, 3), p.getUUID(), true);
+        readies(l);
+        boolean[] claps = {false};
+        YardTests.each(helper, () -> {
+            if (level.getGameTime() % 10 == 0) Dressing.tick(p);
+            YardChild o = lives.body(other);
+            claps[0] |= o != null && o.act() == Acts.CLAP;
+        });
+        then(helper, () -> Dressing.drawn(l) != null, () -> {
+            check(helper, l.raised.stage() == Stage.OFFERED && Dressing.drawn(l).of() == Scratch.Of.SMOCK_AWAY, "she should draw a cape");
+            check(helper, Dressing.drawn(other) == null, "nobody else should");
+            // Something else is what she does most of now.
+            l.raised.adds(Tally.WATER, 60);
+            then(helper, () -> Dressing.drawn(l) != null && Dressing.drawn(l).of() == Scratch.Of.SMOCK_WATER, () -> {
+                Dressing.NIGHT.put(p.getUUID(), true);
+                after(helper, 30, () -> {
+                    check(helper, !l.raised.dressed(), "nothing's settled till it's tapped");
+                    BlockPos ground = Dressing.drawn(l).blockPosition().below();
+                    check(helper, Dressing.tapped(p, ground) && !Dressing.tapped(p, ground), "a tap settles it, once");
+                    l.raised.adds(Tally.GAMES, 200);
+                    if (dawn) Dressing.NIGHT.put(p.getUUID(), true);
+                    else {
+                        p.teleportTo(p.getX() + 60, p.getY(), p.getZ());
+                        Dressing.tick(p);
+                        p.teleportTo(p.getX() - 60, p.getY(), p.getZ());
+                    }
+                    then(helper, () -> l.raised.dressed(), () -> {
+                        YardChild c = lives.body(l);
+                        check(helper, c != null && c.calling() == Tally.WATER && l.raised.calling() == Tally.WATER, "she should be dressed as she drew it");
+                        check(helper, c.position().distanceTo(c.home()) < 0.6, "up on her plinth");
+                        then(helper, () -> claps[0] && c.position().distanceTo(c.home()) > 0.6, () -> {
+                            check(helper, Dressing.drawn(l) == null, "and there's no more to draw");
+                            lives.forget(other);
+                            ends(helper, l, p);
+                        });
+                    });
+                });
+            });
+        });
     }
 
     static Raising.Mark mark(Tally calling, Temperament t, int build) {

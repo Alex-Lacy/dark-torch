@@ -5,6 +5,7 @@ import darktorch.DarkTorchMod;
 import darktorch.client.YardChildModel;
 import darktorch.garden.yard.Carry;
 import darktorch.garden.yard.Part;
+import darktorch.garden.yard.YardChild;
 import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -78,6 +79,8 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
         s.face = c.face();
         s.build = c.lean();
         s.stone = c.stone();
+        s.calling = YardChild.unpacked(c.smock() & 15);
+        s.trim = YardChild.unpacked(c.smock() >> 4);
         for (Part.Place p : Part.Place.values()) {
             s.worn[p.ordinal()] = c.worn(p);
             s.size[p.ordinal()] = c.size(p);
