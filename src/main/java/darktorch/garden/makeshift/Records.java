@@ -14,6 +14,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.SavedDataStorage;
 import org.jspecify.annotations.Nullable;
 
 /** Every somebody the world has, and what each owner has found, kept with the world. Everyone reads and writes them through here. */
@@ -82,6 +84,15 @@ public final class Records {
 
     public static Book book(MinecraftServer server) {
         return server.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    /** Writes the book to the disk and reads it back into a new one, as stopping the server and starting it again does. False if nothing could be read. */
+    public static boolean reopen(MinecraftServer server) {
+        server.getDataStorage().saveAndJoin();
+        Book again = new SavedDataStorage(server.getWorldPath(LevelResource.DATA), server.getFixerUpper(), server.registryAccess()).get(TYPE);
+        if (again == null) return false;
+        server.getDataStorage().set(TYPE, again);
+        return true;
     }
 
     /** The record a body is the view of. A body without one is given one of its own, wild. Server only. */

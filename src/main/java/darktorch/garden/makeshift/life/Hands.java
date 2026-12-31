@@ -4,7 +4,10 @@ import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
+import darktorch.garden.makeshift.game.Crew;
 import darktorch.garden.makeshift.parts.Touch;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +18,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
 /** What its owner's hands can do to it: swap a block of it, give it one it lacks, name it, pick it up, and wake it. */
 public final class Hands implements Touch {
@@ -23,7 +27,7 @@ public final class Hands implements Touch {
         ItemStack held = player.getItemInHand(hand);
         boolean block = Family.fits(held), tag = held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME);
         // The client only knows what it can see. The server says who may.
-        if (!(player instanceof ServerPlayer p)) return block || tag || m.act() == LifeActs.ASK || m.act() == LifeActs.SLEEP && held.isEmpty() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        if (!(player instanceof ServerPlayer p)) return tag ? InteractionResult.CONSUME : block || m.act() == LifeActs.ASK || m.act() == LifeActs.SLEEP && held.isEmpty() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         if (p.isSpectator()) return InteractionResult.PASS;
         Record r = Records.of(m);
         if (!r.woken) {
@@ -31,7 +35,9 @@ public final class Hands implements Touch {
             return InteractionResult.SUCCESS_SERVER;
         }
         boolean owner = p.getUUID().equals(r.owner);
-        if (tag && owner) {
+        if (tag) {
+            // Nobody else's tag does anything, and they keep it.
+            if (!owner) return InteractionResult.CONSUME;
             r.name = held.get(DataComponents.CUSTOM_NAME).getString();
             r.changed();
             m.setCustomName(Component.literal(r.name));
@@ -39,7 +45,7 @@ public final class Hands implements Touch {
             return InteractionResult.SUCCESS_SERVER;
         }
         if (block) {
-            if (!owner && (r.owner != null || r.meant != null && !r.meant.equals(p.getUUID()))) return InteractionResult.PASS;
+            if (!mayRebuild(m, r, p)) return InteractionResult.PASS;
             if (m.headOut() || Living.of(m).leaving) return InteractionResult.CONSUME;
             if (r.size() < 3) add(m, r, p, held);
             else swap(m, r, p, held, place);
@@ -54,6 +60,19 @@ public final class Hands implements Touch {
             return InteractionResult.SUCCESS_SERVER;
         }
         return InteractionResult.PASS;
+    }
+
+    /** Its owner may. So may whoever a wild one came to find. One put there by a command came for nobody, and only an operator may; a crew's body is nobody's to take. */
+    static boolean mayRebuild(Makeshift m, Record r, ServerPlayer p) {
+        if (crew(m)) return false;
+        if (r.owner != null) return r.owner.equals(p.getUUID());
+        if (r.meant != null) return r.meant.equals(p.getUUID());
+        return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(p.createCommandSourceStack());
+    }
+
+    /** Whether it is one of a crew's. */
+    private static boolean crew(Makeshift m) {
+        return m.notes.get("crew") instanceof Crew;
     }
 
     private static BlockState from(ItemStack s) {
@@ -118,15 +137,19 @@ public final class Hands implements Touch {
 
     /** Into the pack as an item, and its blocks beside it. */
     static void pocket(Makeshift m, ServerPlayer p) {
-        Record r = Records.of(m);
+        pocket(Records.of(m), m, p);
+    }
+
+    /** The same for one whose body may be out of reach, or gone. */
+    static void pocket(Record r, @Nullable Makeshift m, ServerPlayer p) {
         if (r.state == Record.POCKETED || !p.getUUID().equals(r.owner)) return;
         BlockState[] had = r.blocks.clone();
         for (int i = 0; i < 3; i++) r.blocks[i] = null;
         r.state = Record.POCKETED;
         r.serial++;
-        if (r.home == null) r.home = Bodies.here(m);
+        if (r.home == null) r.home = m != null ? Bodies.here(m) : GlobalPos.of(p.level().dimension(), p.blockPosition());
         r.changed();
-        m.discard();
+        if (m != null) m.discard();
         give(p, SomebodyItem.of(r));
         for (BlockState b : had) if (b != null) give(p, new ItemStack(b.getBlock()));
     }

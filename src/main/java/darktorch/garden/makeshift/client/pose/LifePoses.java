@@ -155,18 +155,14 @@ public final class LifePoses {
         b.wide[BELLY] *= 1 + 0.015f * in;
     }
 
-    /** How near another sleeper must be to lean on, in blocks, and how far it leans, in degrees. */
-    private static final double BESIDE = 1.1;
+    /** How far it leans on another, in degrees. */
     private static final float LEANS = 11;
 
-    /** Two asleep side by side lean on each other. */
+    /** Two friends asleep side by side lean on each other, once both of them have settled. */
     private static void against(Body b, float t, Makeshift m) {
-        float on = smooth(part(t, 24, LifeActs.SETTLED));
+        if (m.against() == 0 || !(m.level().getEntity(m.against()) instanceof Makeshift by) || by.act() != LifeActs.SLEEP) return;
+        float on = smooth(part(Math.min(t, by.into(t % 1)), 24, LifeActs.SETTLED));
         if (on == 0) return;
-        Makeshift by = null;
-        for (Makeshift o : m.level().getEntitiesOfClass(Makeshift.class, m.getBoundingBox().inflate(BESIDE), o -> o != m && o.act() == LifeActs.SLEEP && o.distanceTo(m) < BESIDE))
-            if (by == null || o.distanceToSqr(m) < by.distanceToSqr(m)) by = o;
-        if (by == null) return;
         double dx = by.getX() - m.getX(), dz = by.getZ() - m.getZ(), far = Math.max(0.01, Math.hypot(dx, dz));
         float yaw = m.yBodyRot * Mth.DEG_TO_RAD, left = (float) ((dx * Mth.cos(yaw) + dz * Mth.sin(yaw)) / far), ahead = (float) ((dz * Mth.cos(yaw) - dx * Mth.sin(yaw)) / far);
         b.tip += LEANS * left * on;

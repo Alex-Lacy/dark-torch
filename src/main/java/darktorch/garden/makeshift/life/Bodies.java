@@ -30,6 +30,8 @@ public final class Bodies {
     public static final double NEAR = 48;
     /** Seconds its owner can be without its item, near its home, before the dots come home by themselves. */
     static final int PATIENCE = 5;
+    /** How far its new owner can get, in blocks, before one that goes along with them is in their pack without having run there. */
+    static final double OUTRUN = 32;
 
     private static final Map<UUID, Makeshift> LIVE = new HashMap<>();
     private static final Map<UUID, Integer> WITHOUT = new HashMap<>();
@@ -101,9 +103,17 @@ public final class Bodies {
             UUID whose = r.owner != null ? r.owner : r.meant;
             if (whose == null || r.home == null) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(whose);
-            if (p != null && near(p, r)) keep(p, r);
+            if (p != null && leftBehind(p, r)) Hands.pocket(r, body(r.id), p);
+            else if (p != null && near(p, r)) keep(p, r);
             else WITHOUT.remove(r.id);
         }
+    }
+
+    /** Theirs, never put down yet, and its new owner has gone where it can't run after them. */
+    private static boolean leftBehind(ServerPlayer p, Record r) {
+        if (r.owner == null || r.settled || !r.woken || r.state != Record.AWAKE || !p.isAlive() || p.isSpectator()) return false;
+        Makeshift m = body(r.id);
+        return m == null ? !near(p, r) : m.level() != p.level() || m.distanceTo(p) > OUTRUN;
     }
 
     static boolean near(ServerPlayer p, Record r) {
@@ -137,7 +147,10 @@ public final class Bodies {
             at = near.immutable();
             break;
         }
-        return make(level, r, Vec3.atBottomCenterOf(at), 0);
+        Makeshift m = make(level, r, Vec3.atBottomCenterOf(at), 0);
+        // It is made again because its owner has come near, so it hasn't seen them for a while.
+        if (m != null) Living.of(m).ownerWasAway = true;
+        return m;
     }
 
     private static boolean free(ServerLevel level, BlockPos p) {

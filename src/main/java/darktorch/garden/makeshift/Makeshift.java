@@ -77,6 +77,8 @@ public final class Makeshift extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> STAR = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.BOOLEAN);
     /** Where it is drawn from where it stands, while another carries it. */
     private static final EntityDataAccessor<Vector3fc> RIDE = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.VECTOR3);
+    /** The number of the body it is asleep against, or 0. */
+    private static final EntityDataAccessor<Integer> AGAINST = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     /** Drawn all in one grey, to judge its walk by. */
     private static final EntityDataAccessor<Boolean> GREY = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.BOOLEAN);
 
@@ -122,6 +124,7 @@ public final class Makeshift extends PathfinderMob {
         builder.define(STILTS, false);
         builder.define(STAR, false);
         builder.define(RIDE, new Vector3f());
+        builder.define(AGAINST, 0);
         builder.define(GREY, false);
     }
 
@@ -240,6 +243,15 @@ public final class Makeshift extends PathfinderMob {
 
     public void ride(Vector3fc from) {
         entityData.set(RIDE, new Vector3f(from));
+    }
+
+    /** Who it is leaning on in its sleep, by the number of their body, or 0 for nobody. */
+    public int against() {
+        return entityData.get(AGAINST);
+    }
+
+    public void against(int body) {
+        entityData.set(AGAINST, body);
     }
 
     public boolean grey() {
