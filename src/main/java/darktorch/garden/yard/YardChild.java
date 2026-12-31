@@ -1225,7 +1225,10 @@ public final class YardChild extends Quiet {
                 }
                 put(out.at()[i + 1]);
             } else leaving = null;
-            return i + 1 < FREES ? How.GOING : How.DONE;
+            if (i + 1 < FREES) return How.GOING;
+            // Her own two feet first, and then a look back at what she came out of.
+            if (left != null) steps.add(new Doing(Acts.LOOK, LOOKS, Vec3.atBottomCenterOf(left)));
+            return How.DONE;
         }
     }
 
