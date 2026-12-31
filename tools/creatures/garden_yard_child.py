@@ -1,62 +1,327 @@
-"""A yard child, sitting in the block she hasn't been cut out of yet. A STAND-IN for trying out how she moves: rough art, to be replaced
-by the artist's own file under the same names (sculpt YardChild; parts block, leg_left, leg_right, horns; and the movements below)."""
+"""The Yard Child: a small plain field-stone child, not finished yet, who turns up one morning sitting in her own uncut block.
+First-draft art by Opus, second pass: **needs Astra review**.
+
+What the code does with her:
+- Hidden to begin with: seat, and every mark in MARKS. `eyes` has her smile with it, and `mouth` is empty.
+- In her block, after any movement: put both legs back to their rest (resetPose) and apply BOXED on top, which puts her toes in the notches
+  and lifts her arms a little, off the walls. Then keep
+  the block out of the ground, whichever way she tips: body.y = min(body.y, 24 - 6 * (|sin body.xRot| + |sin body.zRot|)).
+- With the boat, put both arms back and apply CARRY; with the bell or the feather, put the right arm back and apply RAISE. Not in TICKLE.
+- Build: scale only chest_bulk, hips_bulk and the legs, which nothing hangs from, and move the arms, legs, neck and head by what BUILDS says.
+- What rides on top of a hat (snail, boat) goes up by what HATS says."""
+import math
+
 from sculpt import *
 
-STONE = hexes('6f6d69 85827c 9b9790 b0aca3 c4bfb5 d5d0c5 e2ddd2')
-ROUGH = hexes('5f5d59 74716b 88847d 9b968e aca79d bab5aa')
-HORN = hexes('4a443c 665d51 83786a a09482 b9ad99')
+STONE = hexes('85817b 9b9790 b1ada5 c6c2ba d7d3ca e4e0d8 efece5')
+CUT = hexes('716d67 85817a 9a958d ada8a0 bfbab1 d0cbc2')
+HAIR = hexes('6a655f 7c7770 8f8a82 a29d94 b4afa6')
+DARK_HORN = hexes('2c2523 3b302c 4c3e38 604f46')
+EMBER = hexes('8e2412 c23f15 ee7420 ffb648')
+IRON = hexes('20252e 2d3440 3d4654 525d6d 6d7a8b 94a2b2')
+LEAF = hexes('1f4a1c 2c6625 3b8230 4f9d3c 6cb84d 9ad46c')
+GOLD = hexes('7a4210 a8641a cf8a1f e8ab2c f6c94a ffe58a')
+WHITE = hexes('b4bccb d9dfe8 f3f6fa ffffff')
+SMOCK = hexes('b9b8b4 cbcac5 dcdbd6 eae9e4 f6f5f0')
+RUST = hexes('6e2f16 944422 b65a2c cf7440')
+POT = hexes('6e3121 8a412b a65236 bd6544 cf7c57 df9871')
+WOOL = hexes('130e1c 1d152b 291e3b 372950 493768')
+PUMPKIN = hexes('8f4207 b85a0b d97413 ee8d22 f8a73d')
+BARK = hexes('3d2716 553720 6d482b 875c38 a17349')
+PALE_WOOD = hexes('b99763 d2b27c e6cb98')
+RED = hexes('7c1518 a51f20 c93029 e04c3b')
+BRASS = hexes('6b4512 93661b bd8a27 e0b03c f6d568 fff1a8')
+SHELL = hexes('8e2f2a c24a3e ea6d58 fb8f76 ffb79c')
+SNAIL = hexes('b0705a d0917a e8b49c f8d3bd')
+
+MARKS = ('horns', 'bucket', 'leaf_hat', 'pot', 'scarf', 'mask', 'hoop_held', 'boat', 'bell', 'feather', 'snail', 'band', 'eyes', 'mouth', 'hair')
+# How far each hat lifts what's on top of her head.
+HATS = {'bucket': 5, 'pot': 5, 'leaf_hat': 1.2, 'horns': 0, 'mask': 0}
+
+
+def build(k):
+    """From -3, light, to 3, heavy: how much wider and deeper each bulk is, how far each thing moves (in units, out from her middle or up), and
+    how tall the whole of her is."""
+    w, h = abs(k) / 3, k > 0
+    chest = 1 + (0.8 if h else -0.2) * w
+    return {'chest_bulk': (chest, 1, 1 + (0.45 if h else -0.15) * w), 'hips_bulk': (1 + (0.6 if h else -0.22) * w, 1, 1 + (0.45 if h else -0.15) * w), 'leg': (1 + (0.4 if h else -0.2) * w, 1, 1 + (0.25 if h else -0.1) * w),
+            'arms_out': (chest - 1) * 2.5, 'legs_out': (1.1 if h else -0.3) * w, 'head_up': 0 if h else 2 * w, 'tall': 1 + (-0.1 if h else 0.04) * w}
+
+
+BUILDS = {k: build(k) for k in range(-3, 4)}
+
+
+def ring(g, name, parent, at, radius, bits, wide, thick, of, rot=(0, 0, 0)):
+    """A hoop facing the front, in straight bits. The first few are of the paler wood it was mended with."""
+    g.part(name, parent, at, rot=rot)
+    long = math.ceil(2 * radius * math.tan(math.pi / bits))
+    for i in range(bits):
+        g.part(f'{name}_bit{i}', name, (0, 0, 0), (-long / 2, -radius, -wide / 2, long, thick, wide, of(i), {'grow': -0.02 * (i % 2)}), rot=(0, 0, 360 * i / bits))
 
 
 def make():
-    g = Sculpt('YardChild', 'garden_yard/child', seed=71, note='A yard child: a stand-in for how she moves, until the real one is drawn.')
-    plain = stone(STONE, base=4.0, rough=0.5)
-    face = stone(STONE, base=4.4, rough=0.3)
-    cap = stone(STONE, base=3.0, rough=0.4)
-    rough = stone(ROUGH, base=2.8, rough=1.3, cracks=1.0)
+    g = Sculpt('YardChild', 'garden_yard/child', seed=31, note='A plain stone child, not finished yet. Which parts of her show is up to her yard.')
+    face, plain = stone(STONE, base=5.0, rough=0.28), stone(STONE, base=4.4, rough=0.5)
+    smooth = stone(STONE, base=3.6, rough=0.16)
+
+    def rough(p):
+        """Never dressed: slanting chisel strokes, paler along the top."""
+        stroke = (p.round + 2 * p.y + round(2 * p.noise(p.X, p.Y, p.Z, 5))) % 6 if p.face not in ('top', 'bottom') else (p.x + p.y) % 5
+        t = 2.1 + 0.7 * p.light + 1.0 * p.noise(p.X, p.Y, p.Z, 3) + (-1.4 if stroke == 0 else 0.8 if stroke == 1 else 0) + p.r.uniform(-0.3, 0.3)
+        return pick(CUT, t + (0.8 if p.Y <= -8 and p.face != 'bottom' else 0))
+
+    def hollow(p): return pick(CUT, 0) if p.r.random() < 0.8 else (92, 88, 83)
+
+    def worn(p):
+        """Where she sat: smooth, and palest in the middle."""
+        if p.face != 'top': return hollow(p)
+        return pick(CUT, 5.2 - 0.35 * max(abs(p.X + 0.5), abs(p.Z + 0.5)) + p.r.uniform(-0.2, 0.2))
+
+    # ---- Herself ----
     g.part('body', None, (0, 24, 0))
-    g.part('block', 'body', (0, 0, 0), (-4, -8, -4, 8, 8, 8, rough))
-    g.part('hips', 'body', (0, -5.5, 0), (-2.5, -2, -1.5, 5, 4, 3, plain, {'grow': 0.1}))
-    g.part('chest', 'hips', (0, -1.5, 0), (-2.5, -5, -1.5, 5, 5, 3, plain))
-    g.part('head', 'chest', (0, -5, 0), (-3.5, -6, -3.5, 7, 6, 7, face), (-3.5, -6.2, -3.5, 7, 2, 7, lambda p: cap(p) if p.face != 'bottom' else None, {'grow': 0.3}))
-    # Two dents of a thumb, and no mouth yet.
-    g.paint('head', 0, 'front', 1, 3, ['dd.dd', 'ss.ss'], {'d': (104, 101, 96), 's': (136, 132, 125)})
-    g.both('arm', 'chest', (2.5, -4.4, 0), (0, -0.5, -1, 2, 5, 2, plain), (0, 3.4, -1, 2, 2, 2, plain, {'grow': 0.2}), rot=(0, 0, -9))
-    g.both('leg', 'hips', (1.4, 0.5, 0), (-1, 0, -1, 2, 5, 2, plain), (-1, 3.5, -1.6, 2, 1, 1, plain))
-    bone = horn(HORN, along='x', ring=2)
-    curl = [(2.6, -6.4, -1.4, 3, 2, 2, bone), (4.4, -5.6, -1.6, 2, 3, 2, bone), (4.2, -3.6, -3.4, 2, 2, 3, bone)]
-    g.part('horns', 'head', (0, 0, 0), *curl, *[(-x - w, y, z, w, h, d, m) for x, y, z, w, h, d, m in curl])
+    g.part('hips', 'body', (0, -3, 0))
+    g.part('hips_bulk', 'hips', (0, 0, 0), (-3, -3, -2, 6, 3, 4, plain, {'grow': 0.15}))
+    g.part('chest', 'hips', (0, -3, 0))
+    g.part('chest_bulk', 'chest', (0, 0, 0), (-2.5, -4, -2, 5, 4, 4, lambda p: pick(STONE, 2.4) if p.y == 0 and p.face != 'top' else plain(p), {'grow': -0.1}))
+    # Down inside her chest, until she's slim enough for it to show.
+    g.part('neck', 'chest', (0, -4, 0), (-1.5, 0.3, -1.5, 3, 3, 3, plain))
+    # Her smock: grey, for the code to tint.
+    g.part('band', 'chest_bulk', (0, 0, 0), (-2.5, -4, -2, 5, 4, 4, lambda p: pick(SMOCK, 2.4 + 0.6 * p.light + (-1 if p.round % 3 == 0 else 0.4) - (1.2 if p.y == p.h - 1 else 0)) if p.face not in ('top', 'bottom') else None, {'grow': 0.12}))
+    g.part('head', 'chest', (0, -4, 0), (-4, -7, -3.5, 8, 7, 7, face), (-4, -7, -3.5, 8, 2, 7, lambda p: None if p.face == 'bottom' else smooth(p), {'grow': 0.28}), (-3, -8, -2.5, 6, 1, 5, smooth, {'grow': 0.15}))
+    # Two dents, as from a thumb: dark above, where they go in, and lit below.
+    g.paint('head', 0, 'front', 1, 3, ['ab..ba', 'bc..cb'], {'a': (122, 117, 110), 'b': (146, 141, 133), 'c': (176, 171, 162)})
+    g.both('arm', 'chest', (2.6, -3.6, 0), (-0.2, -0.4, -1, 2, 3, 2, plain), (-0.6, 2.1, -1.5, 3, 3, 3, face, {'grow': -0.05}), (-0.9, 2.3, -2.2, 1, 2, 2, face), rot=(0, 0, -10))
+    # Pale under her feet, which is what shows of them in her block.
+    sole = lambda p: STONE[6] if p.face in ('bottom', 'front') else plain(p)
+    g.both('leg', 'hips', (1.5, 0, 0), (-1.5, 0, -1.5, 3, 3, 3, lambda p: STONE[5] if p.face == 'bottom' else plain(p), {'grow': -0.12}), (-1.5, 1.8, -2.3, 3, 1, 1, sole, {'grow': -0.14}))
+    # Low and wide. Four walls and a dark inside, with a notch in the front for the toes of each foot.
+    front = lambda: [(-6, -1, -6, 12, 1, 2, rough), (-6, -8, -6, 12, 3, 2, rough), (-6, -5, -6, 2, 4, 2, rough), (-1, -5, -6, 2, 4, 2, rough), (4, -5, -6, 2, 4, 2, rough)]
+    lumps = lambda: [(-6.4, -8.6, -5, 3, 2, 3, rough), (3.1, -8.8, 3.1, 3, 2, 3, rough), (-6.5, -4, 1, 1, 3, 4, rough), (5.5, -5.5, -3, 1, 4, 3, rough), (-3, -5, 5.6, 5, 4, 1, rough)]
+    g.part('block', 'body', (0, 0, 0), *front(), (-6, -8, 4, 12, 8, 2, rough), (-6, -8, -4, 2, 8, 8, rough), (4, -8, -4, 2, 8, 8, rough), (-4, -6, -3.6, 8, 5, 8, hollow, {'grow': -0.05}), (-4, -1, -4, 8, 1, 8, rough, {'grow': -0.02}), *lumps())
+    # The same block when nobody's in it, a hair smaller, so that the two never fight for a place.
+    g.part('seat', 'body', (0, 0, 0), *[(*b, {'grow': -0.03}) for b in front()], (-6, -8, -4, 12, 8, 10, rough, {'grow': -0.03}), (-4.5, -8, -4.5, 9, 1, 9, worn, {'grow': 0.05}), (-4, -5, -4.1, 8, 4, 1, hollow), *[(*b, {'grow': -0.03}) for b in lumps()])
+
+    # ---- Her face, as it comes in ----
+    show = lambda p: None
+    g.part('eyes', 'head', (0, 0, 0), (-4, -7.6, -3.54, 8, 7, 1, show), (-4, -7, -3.56, 8, 7, 1, show))
+    g.paint('eyes', 0, 'front', 1, 3, ['wk..wk', 'kk..kk'], {'k': (56, 51, 50), 'w': (250, 248, 242)})
+    g.paint('eyes', 1, 'front', 2, 5, ['m..m', '.mm.'], {'m': (118, 94, 88)})
+    g.part('mouth', 'head', (0, 0, 0))
+
+    def bob(p):
+        if p.face == 'bottom': return None
+        if p.face == 'front' and p.y >= (2 if p.x in (2, 3, 5) else 3) and p.x not in (0, 7): return None
+        if p.face == 'front' and p.y == 3: return pick(HAIR, 1)
+        lock = (p.round + p.y // 4) % 3 if p.face != 'top' else (p.x + 1) % 3
+        return pick(HAIR, 2.3 + 0.9 * p.light + (-1.2 if lock == 0 else 0.4) + p.r.uniform(-0.25, 0.25))
+    g.part('hair', 'head', (0, 0, 0), (-4, -7, -3.5, 8, 7, 7, bob, {'grow': 0.5}), (-3, -8, -2.5, 6, 1, 5, bob, {'grow': 0.3}), (-5.2, -2, -2.1, 1, 3, 6, bob), (4.2, -2, -2.1, 1, 3, 6, bob), (-4, -2, 3.3, 8, 3, 1, bob, {'grow': 0.2}))
+
+    # ---- Marks on her head ----
+    horned = horn(DARK_HORN, 'y', 2)
+    glowing = lambda p: pick(EMBER, 0.5 + (p.h - 1 - p.y) * 0.8 + 0.4 * p.light + p.r.uniform(-0.4, 0.4)) if p.face != 'bottom' else EMBER[0]
+    g.part('horns', 'head', (0, -5.2, -0.5))
+    # Out, up, and the tip curled in over itself.
+    g.both('horn', 'horns', (3.4, 0, 0), (-1.5, -3.6, -1.5, 3, 4, 3, horned), rot=(-6, 0, 82))
+    g.both('horn_bend', 'horn_{}', (0, -2.8, 0), (-1.5, -3.4, -1.5, 3, 4, 3, horned, {'grow': -0.25}), rot=(0, 0, -58))
+    g.both('horn_tip', 'horn_bend_{}', (0, -2.7, 0), (-1, -2.6, -1, 2, 3, 2, glowing), (-0.5, -3.7, -0.5, 1, 2, 1, glowing, {'grow': 0.1}), rot=(0, 0, -52))
+
+    # Straight-sided and dark, one hoop of it rusted, and its handle swung out at the side.
+    steel = lambda p: pick(IRON, 2.0 + 0.9 * p.light + (1.6 if p.round % 9 in (2, 3) else -0.8 if p.round % 9 == 7 else 0) + p.r.uniform(-0.25, 0.25))
+    band = lambda p: pick(IRON, 3.9 + 0.7 * p.light)
+    rusty = lambda p: pick(RUST, 1.6 + 0.6 * p.light + p.r.uniform(-0.9, 0.9))
+    g.part('bucket', 'head', (0, -5.2, 0), (-5, 0, -5, 10, 1, 10, band, {'grow': 0.25}), (-5, -4, -5, 10, 4, 10, steel, {'grow': -0.1}), (-4.5, -8, -4.5, 9, 4, 9, steel), (-5, -5, -5, 10, 1, 10, rusty, {'grow': 0.12}), (-4, -9, -4, 8, 1, 8, band), rot=(-3, 0, 7))
+    wire = flat(IRON[1], 5)
+    g.part('bucket_handle', 'bucket', (0, 0.5, 0), (-0.5, -1, -6, 1, 8, 1, wire), (-0.5, -1, 5, 1, 8, 1, wire), (-0.5, 7, -6, 1, 1, 12, wire, {'grow': 0.02}), rot=(0, 0, -84))
+
+    g.part('leaf_hat', 'head', (0, -8.1, 0), (-0.5, -4, 4.4, 1, 4, 1, flat(GOLD[5])), (-0.5, -4.6, 2.6, 1, 1, 2, flat(GOLD[5]), {'grow': -0.03}), rot=(6, 0, 0))
+
+    def blade(p):
+        """Pale down the middle, with veins slanting off it."""
+        if p.face in ('front', 'back', 'left', 'right'): return pick(GOLD, 1.2)
+        out, along = abs(math.floor(p.X) + 0.5), math.floor(p.Z)
+        if out < 1: return GOLD[5]
+        return pick(GOLD, (4.2 if (along + out) % 4 < 1 else 2.7) + 0.4 * p.light + p.r.uniform(-0.4, 0.4) - (0.9 if out > 6 else 0))
+    strips = [(-10, 2), (-8, 4), (-6, 6), (-4, 7), (-2, 6), (0, 7), (2, 7), (4, 5), (6, 3)]
+    for side, k in (('left', 1), ('right', -1)):
+        g.part(f'leaf_{side}', 'leaf_hat', (0, -0.6, 0.015 * k), *[(0 if k > 0 else -w, -0.5 + (0.6 if z == -10 else 0.25 if z == -8 else 0), z, w, 1, 2, blade) for z, w in strips], rot=(0, 0, 13 * k))
+
+    clay_ = clay(POT, rough=0.45, base=3.0)
+    lip = clay(POT, rough=0.3, base=4.0)
+    g.part('pot', 'head', (0, -5.3, 0), (-5.5, -2, -5.5, 11, 3, 11, lip), (-4.5, -7, -4.5, 9, 5, 9, clay_), (-3.5, -7.6, -3.5, 7, 1, 7, clay_), rot=(-3, 0, -4))
+    petal, heart = flat((244, 226, 92), 8), flat((196, 104, 30))
+    g.part('pot_flower', 'pot', (0, -7.4, 0), (-0.5, -4, -0.5, 1, 4, 1, flat(LEAF[3], 8), {'grow': -0.06}), (0.3, -2.4, -0.5, 2, 1, 1, flat(LEAF[4], 8), {'grow': -0.1}), (-2.5, -6.5, -0.5, 5, 2, 1, petal), (-1, -8, -0.4, 2, 5, 1, petal, {'grow': 0.02}), (-1, -6.5, -1, 2, 2, 2, heart, {'grow': 0.06}), rot=(0, 0, 6))
+
+    knit = lambda p: pick(WOOL, 1.8 + 0.7 * p.light + (0.9 if (p.round + p.y) % 2 == 0 else -0.3) + p.r.uniform(-0.3, 0.3))
+    g.part('scarf', 'chest', (0, -3.6, 0), (-5, -1.2, -4, 10, 3, 8, knit, {'grow': 0.1}), (-4, 1, -3.4, 8, 1, 6, knit, {'grow': 0.15}))
+    def tail(p):
+        if p.y == 9 and p.face in ('front', 'back') and p.x == 1: return None
+        return pick(STONE, 5.4 + 0.5 * p.light) if p.y >= 7 and p.face != 'top' else knit(p)
+    # One blown out to each side, the left behind her and the right before.
+    g.part('scarf_end', 'scarf', (4, 0.4, 2.6), (-1.5, 0, -0.5, 3, 10, 1, tail), rot=(22, 0, -54))
+    g.part('scarf_tail', 'scarf', (-4, 0.4, -2.8), (-1.5, 0, -0.5, 3, 10, 1, tail), rot=(-26, 0, 50))
+
+    def rind(p):
+        """Ribbed, and darker in the grooves."""
+        i = p.x if p.face in ('front', 'back', 'top', 'bottom') else p.y + 1
+        return pick(PUMPKIN, 2.7 + 0.6 * p.light + (-1.4 if i % 3 == 0 else 0.4) + p.r.uniform(-0.3, 0.3))
+    strap = lambda p: pick(BARK, 1) if p.face not in ('top', 'bottom', 'front') else None
+    g.part('mask', 'head', (0, -3.5, -3.5), (-5.5, -4.5, -1.7, 11, 9, 1, rind), (-4.5, -5.5, -1.5, 9, 11, 1, rind, {'grow': -0.1}), (-6, -3.5, -1.3, 1, 7, 2, rind), (5, -3.5, -1.3, 1, 7, 2, rind),
+           (-1, -7.4, -1.2, 2, 2, 1, flat(LEAF[1], 8)), (0.4, -8, -1.2, 2, 1, 1, flat(LEAF[1], 8), {'grow': 0.04}), (-4, -1.6, 0, 8, 1, 7, strap, {'grow': 0.75}))
+    g.paint('mask', 0, 'front', 0, 0, ['...........', '..k.....k..', '.kkk...kkk.', '.kkk...kkk.', '.....k.....', '.k.......k.', '.kk.kkk.kk.', '..kkk.kkk..', '...........'], {'k': (43, 20, 10)})
+
+    # ---- In her hands ----
+    bark, splice = wood(BARK, 'x', base=2.8), wood(PALE_WOOD, 'x')
+    ring(g, 'hoop_held', 'arm_right', (-6.6, 3.2, -0.6), 6, 12, 2, 1, lambda i: splice if i in (1, 2) else bark, rot=(0, 28, -10))
+    hull = wood(BARK, 'x', base=3.0, planks=0)
+    canvas = lambda p: pick(RED, 1.9 + 0.5 * p.light + (0.7 if p.y % 3 == 0 else 0) + p.r.uniform(-0.3, 0.3))
+    # Over her head, resting on it, with both mittens to it.
+    g.part('boat', 'head', (0, -8.4, -0.5), (-5, -2, -2, 10, 2, 4, hull), (-7, -3.2, -1.5, 3, 2, 3, hull), (4, -3.2, -1.5, 3, 2, 3, hull), (-4.5, -2.4, -1.5, 9, 1, 3, flat(BARK[0], 4), {'grow': -0.05}), (-0.5, -11, -0.5, 1, 9, 1, flat(PALE_WOOD[0], 6)),
+           (0.5, -5, -0.4, 5, 2, 1, canvas), (0.5, -7, -0.4, 4, 2, 1, canvas, {'grow': -0.02}), (0.5, -9, -0.4, 3, 2, 1, canvas), (0.6, -10.6, -0.4, 1, 2, 1, canvas, {'grow': -0.05}), (-3.5, -5, -0.4, 3, 2, 1, canvas), (-2.5, -8, -0.4, 2, 3, 1, canvas, {'grow': -0.03}), rot=(0, 24, 0))
+    def brass(p):
+        if p.face == 'bottom': return BRASS[0]
+        return pick(BRASS, 2.5 + 0.7 * p.light + (1.9 if p.x == 1 and p.face != 'top' else -0.9 if p.x == p.w - 1 else 0))
+    grip = flat(BARK[1], 6)
+    # Hung from her fist, which RAISE holds up at arm's length.
+    g.part('bell', 'arm_right', (-1.2, 3.8, -0.8), (-0.5, -2.8, -0.5, 1, 5, 1, grip), (-1, -3.6, -1, 2, 1, 2, grip), (-1.5, 1.8, -1.5, 3, 1, 3, brass), (-2, 2.6, -2, 4, 3, 4, brass), (-3, 5.4, -3, 6, 1, 6, brass), (-1, 6, -1, 2, 1, 2, flat(BARK[0]), {'grow': -0.1}), rot=(0, 0, -122))
+
+    def vane(p):
+        """A white feather: grey up the middle, and the barbs slanting off it."""
+        return pick(WHITE, 2.7 + 0.4 * p.light - (1.3 if (p.y + abs(2 * p.x - p.w + 1) // 2) % 3 == 0 and p.face in ('front', 'back') else 0) + p.r.uniform(-0.2, 0.2))
+    quill = flat(WHITE[0], 5)
+    g.part('feather', 'arm_right', (-0.9, 4, 0), (-0.5, -2, -0.5, 1, 5, 1, quill, {'grow': 0.05}), (-2, 2.4, -0.5, 4, 5, 1, vane), (-0.5, 2, -0.7, 1, 6, 1, quill, {'grow': -0.22}), rot=(0, 0, 34))
+    g.part('feather_top', 'feather', (0, 7.2, 0), (-1.5, -0.2, -0.5, 4, 3, 1, vane, {'grow': -0.03}), (-0.5, 2.6, -0.5, 3, 2, 1, vane, {'grow': -0.04}), (0.65, 4.4, -0.5, 1, 1, 1, vane, {'grow': -0.07}), rot=(0, 0, -16))
+
+    # ---- On top of her head, going nowhere in particular ----
+    foot = stone(SNAIL, base=1.8, rough=0.4)
+    whorl = stone(SHELL, base=2.4, rough=0.3)
+    g.part('snail', 'head', (0, -8.2, 0), (-4.5, -1.5, -1.5, 8, 2, 3, foot, {'grow': -0.1}), (2.8, -3.6, -1, 2, 3, 2, foot, {'grow': 0.05}), (2.4, -6, -1, 1, 3, 1, foot, {'grow': -0.12}), (4.3, -6, 0, 1, 3, 1, foot, {'grow': -0.12}),
+           (-4, -5.4, -1.4, 5, 4, 3, whorl, {'grow': 0.04}), (-3, -6.3, -1.4, 3, 6, 3, whorl, {'grow': -0.04}), rot=(0, 20, 0))
+    for side in ('front', 'back'): g.paint('snail', 4, side, 0, 0, ['.ddd.', 'd...d', 'd.ddd', 'dd...'], {'d': SHELL[0]})
     moves(g)
     return g
 
 
+# ---- Movements ----
+
+def arms(x, out, turn=0):
+    """Both alike: x swings them (forward is less than nothing), out lifts them from her sides."""
+    return {'arm_left': (x, turn, -out), 'arm_right': (x, -turn, out)}
+
+
+def size(tall):
+    """Squashed or stretched, and as much stone in her as before."""
+    wide = 1 / math.sqrt(tall)
+    return (wide, tall, wide)
+
+
+def bow(hips, chest=0, head=0):
+    """Bent forward at the hips, her feet staying where they are."""
+    return {'hips': (hips, 0, 0), 'leg_left': (-hips, 0, 0), 'leg_right': (-hips, 0, 0), 'chest': (chest, 0, 0), 'head': (head, 0, 0)}
+
+
+ZERO = (0, 0, 0)
+BOXED = {'leg_left': {'r': (-88, 0, 0), 'p': (1, -0.6, 0), 's': (1, 2, 1)}, 'leg_right': {'r': (-88, 0, 0), 'p': (-1, -0.6, 0), 's': (1, 2, 1)}}
+IN = {'arm_left': {'p': (-0.5, 1.1, 0)}, 'arm_right': {'p': (0.5, 1.1, 0)}}
+DOWN = {'hips': {'r': ZERO, 'p': (0, -2.8, 0)}, 'leg_left': {'r': (-84, -13, 0), 'p': (0, 1.3, 0)}, 'leg_right': {'r': (-84, 13, 0), 'p': (0, 1.3, 0)}}
+STAND = {'hips': {'r': ZERO, 'p': ZERO}, 'leg_left': {'r': ZERO, 'p': ZERO}, 'leg_right': {'r': ZERO, 'p': ZERO}}
+
+
+def body(r=ZERO, p=ZERO, s=1.0): return {'body': {'r': r, 'p': p, 's': size(s)}}
+
+
 def moves(g):
-    g.move('IDLE', 5, [(0, {'head': (0, 0, 0), 'chest': (0, 0, 0)}), (1.3, {'head': (-3, 16, 0), 'chest': (1, 4, 0), 'arm_left': (0, 0, -4)}), (2.6, {'head': (4, 4, 3), 'chest': (-1, 0, 0), 'arm_right': (0, 0, 4)}), (3.8, {'head': (-2, -16, 0), 'chest': (1, -4, 0)}), (5, {'head': (0, 0, 0), 'chest': (0, 0, 0)})], loop=True)
-    # The first fifth is the crouch and the last fifth the squash, on the ground; between them she's in the air, however long that is.
-    g.move('HOP', 0.5, [(0, {'body': {'s': (1, 1, 1)}, 'arm_left': (0, 0, 0), 'arm_right': (0, 0, 0)}),
-                        (0.08, {'body': {'s': (1.03, 0.84, 1.03)}, 'chest': (10, 0, 0), 'head': (-6, 0, 0), 'arm_left': (24, 0, -8), 'arm_right': (24, 0, 8), 'leg_left': (-10, 0, 0), 'leg_right': (-10, 0, 0)}),
-                        (0.18, {'body': {'s': (0.97, 1.08, 0.97)}, 'chest': (4, 0, 0), 'head': (-10, 0, 0), 'arm_left': (-50, 0, -40), 'arm_right': (-50, 0, 40), 'leg_left': (14, 0, 0), 'leg_right': (14, 0, 0)}),
-                        (0.32, {'body': {'s': (1, 1, 1)}, 'chest': (6, 0, 0), 'head': (2, 0, 0), 'arm_left': (-30, 0, -60), 'arm_right': (-30, 0, 60), 'leg_left': (-22, 0, 0), 'leg_right': (-22, 0, 0)}),
-                        (0.42, {'body': {'s': (1.03, 0.82, 1.03)}, 'chest': (12, 0, 0), 'head': (4, 0, 0), 'arm_left': (6, 0, -14), 'arm_right': (6, 0, 14), 'leg_left': (0, 0, 0), 'leg_right': (0, 0, 0)}),
-                        (0.5, {'body': {'s': (1, 1, 1)}, 'chest': (0, 0, 0), 'head': (0, 0, 0), 'arm_left': (0, 0, 0), 'arm_right': (0, 0, 0)})])
-    seat = {'hips': {'p': (0, -3, 0)}, 'leg_left': (-86, -8, 0), 'leg_right': (-86, 8, 0)}
-    g.move('SIT', 4, [(0, {**seat, 'head': (4, 0, 0), 'arm_left': (-20, 0, -6), 'arm_right': (-20, 0, 6)}), (1.4, {'head': (0, 18, 0)}), (2.8, {'head': (2, -16, 0)}), (4, {**seat, 'head': (4, 0, 0)})], loop=True)
-    back = {'hips': {'p': (0, -3, 0)}, 'leg_left': (-96, -10, 0), 'leg_right': (-96, 10, 0), 'chest': (-20, 0, 0), 'head': (12, 0, 0)}
-    g.move('SLIDE', 0.6, [(0, {**back, 'arm_left': (-20, 0, -110), 'arm_right': (-20, 0, 110)}), (0.3, {'arm_left': (-20, 0, -130), 'arm_right': (-20, 0, 130), 'chest': (-23, 0, 0)}), (0.6, {**back, 'arm_left': (-20, 0, -110), 'arm_right': (-20, 0, 110)})], loop=True)
-    # She goes up out of her block for the first half second, lands, and finds she's standing.
-    g.move('FREE', 1.2, [(0, seat), (0.15, {'arm_left': (-10, 0, -20), 'arm_right': (-10, 0, 20)}), (0.3, {'hips': {'p': (0, 0, 0)}, 'arm_left': (-20, 0, -130), 'arm_right': (-20, 0, 130), 'leg_left': (20, 0, 0), 'leg_right': (20, 0, 0), 'head': (-12, 0, 0)}),
-                         (0.5, {'body': {'s': (1, 1, 1)}, 'leg_left': (0, 0, 0), 'leg_right': (0, 0, 0)}), (0.6, {'body': {'s': (1.06, 0.78, 1.06)}, 'chest': (22, 0, 0), 'head': (10, 0, 0), 'arm_left': (-40, 0, -50), 'arm_right': (-40, 0, 50)}),
-                         (0.8, {'body': {'s': (1, 1, 1)}, 'chest': (0, 0, 0), 'arm_left': (0, 0, -70), 'arm_right': (0, 0, 70)}), (0.95, {'head': (34, 0, 0), 'arm_left': (0, 0, -30), 'arm_right': (0, 0, 30)}), (1.2, {'head': (0, 0, 0), 'arm_left': (0, 0, 0), 'arm_right': (0, 0, 0)})])
-    # The blow lands three tenths of a second in.
-    g.move('BUTT', 0.6, [(0.16, {'body': {'p': (0, 0, 2), 's': (1.03, 0.86, 1.03)}, 'chest': (-12, 0, 0), 'head': (-14, 0, 0), 'arm_left': (30, 0, -10), 'arm_right': (30, 0, 10)}),
-                         (0.3, {'body': {'p': (0, 7, -2.5), 's': (1, 1.05, 1)}, 'chest': (26, 0, 0), 'head': (34, 0, 0), 'arm_left': (50, 0, -20), 'arm_right': (50, 0, 20), 'leg_left': (24, 0, 0), 'leg_right': (24, 0, 0)}),
-                         (0.45, {'body': {'p': (0, 0, 0), 's': (1.03, 0.88, 1.03)}, 'chest': (6, 0, 0), 'head': (0, 0, 0), 'leg_left': (0, 0, 0), 'leg_right': (0, 0, 0)}), (0.6, {'body': {'s': (1, 1, 1)}, 'chest': (0, 0, 0)})])
-    # Over like a skittle, a rock to each side, and up again. She's in the air for the first half second. (Lifted, so that lying down she's on the ground and not in it.)
-    g.move('TUMBLE', 1.6, [(0, {'body': (0, 0, 0)}), (0.2, {'body': {'r': (-50, 0, 0), 'p': (0, 3, -4)}, 'arm_left': (0, 0, -120), 'arm_right': (0, 0, 120)}), (0.5, {'body': {'r': (-90, 0, 0), 'p': (0, 4, -8)}, 'head': (14, 0, 0)}),
-                           (0.7, {'body': {'r': (-90, 0, 16), 'p': (0, 4.6, -8)}, 'leg_left': (-40, 0, 0), 'leg_right': (-10, 0, 0)}), (0.9, {'body': {'r': (-90, 0, -14), 'p': (0, 4.6, -8)}, 'leg_left': (-10, 0, 0), 'leg_right': (-40, 0, 0)}), (1.05, {'body': {'r': (-90, 0, 0), 'p': (0, 4, -8)}, 'arm_left': (0, 0, -60), 'arm_right': (0, 0, 60)}),
-                           (1.3, {'body': {'r': (12, 0, 0), 'p': (0, 1, 0)}, 'head': (0, 0, 0), 'leg_left': (0, 0, 0), 'leg_right': (0, 0, 0)}), (1.45, {'body': {'r': (-4, 0, 0), 'p': (0, 0, 0)}, 'head': (0, 0, 14)}), (1.6, {'body': (0, 0, 0), 'head': (0, 0, 0), 'arm_left': (0, 0, 0), 'arm_right': (0, 0, 0)})])
-    g.move('GLAD', 0.9, [(0.15, {'body': {'p': (0, 0, 0), 's': (1.03, 0.86, 1.03)}, 'chest': (8, 0, 0)}), (0.35, {'body': {'p': (0, 4, 0), 's': (0.97, 1.05, 0.97)}, 'arm_left': (-20, 0, -120), 'arm_right': (-20, 0, 120), 'head': (-14, 0, 0), 'leg_left': (-24, 0, 0), 'leg_right': (18, 0, 0)}),
-                         (0.55, {'body': {'p': (0, 0, 0), 's': (1.03, 0.88, 1.03)}, 'leg_left': (0, 0, 0), 'leg_right': (0, 0, 0)}), (0.7, {'body': {'s': (1, 1, 1)}, 'arm_left': (0, 0, -60), 'arm_right': (0, 0, 60)}), (0.9, {'arm_left': (0, 0, 0), 'arm_right': (0, 0, 0), 'head': (0, 0, 0), 'chest': (0, 0, 0)})])
-    g.move('LOOK', 1.2, [(0.25, {'head': (6, 0, 22), 'chest': (8, 0, 0)}), (0.6, {'head': (6, 0, 22), 'chest': (8, 0, 0)}), (0.8, {'head': (6, 0, -18)}), (1.0, {'head': (4, 0, -18), 'chest': (6, 0, 0)}), (1.2, {'head': (0, 0, 0), 'chest': (0, 0, 0)})])
+    # Small looks about, a rise and fall of the chest, and a glance at her own toes, which she tries.
+    g.move('IDLE', 7, [(0, {'head': ZERO, 'chest': ZERO, **arms(0, 0), 'leg_right': ZERO, **body()}), (1.0, {'head': (-3, 18, 3), 'chest': (0, 5, 0)}), (2.1, {'head': (-3, 20, 5), 'chest': (0, 6, 0), **arms(0, 5)}), (2.6, {'head': (4, -4, 0), **body(s=0.97)}),
+                       (3.2, {'head': (-6, -20, -4), 'chest': (0, -5, 0), **body()}), (4.1, {'head': (-6, -22, -6), 'chest': (0, -5, 0), 'leg_right': ZERO}), (4.6, {'head': (24, 6, 0), 'chest': (6, 0, 0), 'leg_right': (-22, 0, 0), **arms(-8, 10)}), (4.9, {'leg_right': (4, 0, 0)}), (5.2, {'head': (26, 6, 0), 'chest': (6, 0, 0), 'leg_right': (-22, 0, 0)}),
+                       (5.6, {'leg_right': ZERO, 'head': (10, 0, 0), 'chest': ZERO}), (7, {'head': ZERO, 'chest': ZERO, **arms(0, 0), **body()})], loop=True)
+    # She only changes shape: the code carries her through the air, and leaves the ground at about a fifth and comes down at about four. Her head is
+    # still going when the rest of her has stopped, and comes up as this gives way to what's next.
+    late = {'head': (13, 0, 0)}
+    g.move('HOP', 0.5, [(0, {**body(), **late, **arms(0, 0), 'scarf_end': ZERO, 'scarf_tail': ZERO, 'chest': ZERO}), (0.1, {**body((-9, 0, 0), s=0.84), 'head': (4, 0, 0), 'chest': (-9, 0, 0), **arms(34, 14), 'leg_left': (9, 0, 0), 'leg_right': (9, 0, 0)}), (0.17, {**body((5, 0, 0), s=1.17), 'head': (-12, 0, 0), 'chest': (3, 0, 0), **arms(-24, 58), 'leg_left': (10, 0, 0), 'leg_right': (10, 0, 0), 'scarf_end': (-26, 0, 0), 'scarf_tail': (-20, 0, 0)}),
+                        (0.29, {**body(s=1.05), 'head': (-10, 0, 0), 'chest': (2, 0, 0), **arms(-14, 82), 'leg_left': (-28, 0, 0), 'leg_right': (-28, 0, 0), 'scarf_end': (16, 0, -14), 'scarf_tail': (16, 0, 14)}), (0.39, {**body(s=1.04), 'head': (-6, 0, 0), **arms(-14, 74), 'leg_left': ZERO, 'leg_right': ZERO}), (0.44, {**body(s=0.76), 'head': (6, 0, 0), 'chest': (7, 0, 0), **arms(-12, 30), 'scarf_end': (-14, 0, 0), 'scarf_tail': (-10, 0, 0)}),
+                        (0.5, {**body(), **late, **arms(0, 0), 'scarf_end': ZERO, 'scarf_tail': ZERO, 'chest': ZERO})], ends=True)
+    whee = lambda k: {'chest': (-15, 0, 2 * k), 'head': (4, 0, 5 * k), 'arm_left': (-24, 0, -108 - 8 * k), 'arm_right': (-24, 0, 108 - 8 * k), 'scarf_end': (24 + 14 * k, 0, 0)}
+    kick = lambda k: {'leg_left': {'r': (-90 - 7 * k, -14, 0), 'p': (0, 1.6, 0)}, 'leg_right': {'r': (-90 + 7 * k, 14, 0), 'p': (0, 1.6, 0)}}
+    g.move('SLIDE', 0.6, [(0, {**DOWN, **whee(-1), **kick(-1)}), (0.3, {**whee(1), **kick(1)}), (0.6, {**DOWN, **whee(-1), **kick(-1)})], loop=True)
+    # The same for the first time down, sitting as high as her block lets her.
+    g.move('SLIDE_BLOCK', 0.6, [(0, {**whee(-1), 'block': (0, 0, -1)}), (0.3, {**whee(1), 'block': (0, 0, 1)}), (0.6, {**whee(-1), 'block': (0, 0, -1)})], loop=True)
+    # Tipped out: her legs come straight from where they were in her block, and she's down at 0.4 on feet she has never stood on.
+    g.move('FREE', 1.2, [(0, {**body((-6, 0, 0)), **BOXED, **arms(-24, 100), 'head': (-4, 0, 0), 'chest': (-12, 0, 0)}), (0.2, {**body((-3, 0, 0), s=1.05), 'leg_left': {'r': (-50, -4, 0), 'p': (0.3, 0, 0), 's': (1, 1.2, 1)}, 'leg_right': {'r': (-50, 4, 0), 'p': (-0.3, 0, 0), 's': (1, 1.2, 1)}, **arms(-14, 112), 'head': (6, 0, 0), 'chest': (0, 0, 0)}), (0.36, {**body(s=1.1), **{n: {'r': ZERO, 'p': ZERO, 's': (1, 1, 1)} for n in ('leg_left', 'leg_right')}, **arms(-10, 88), 'head': (12, 0, 0)}), (0.44, {**body(s=0.7), 'head': (16, 0, 0), 'chest': (10, 0, 0), **arms(-20, 45)}),
+                         (0.54, {**body((0, 0, 9), s=0.94), 'chest': (0, 0, 7), 'head': (4, 0, -14), 'arm_left': (0, 0, -96), 'arm_right': (0, 0, 40)}), (0.65, {**body((0, 0, -8), s=0.98), 'chest': (0, 0, -6), 'head': (2, 0, 12), 'arm_left': (0, 0, -40), 'arm_right': (0, 0, 92)}), (0.77, {**body(s=1.07), 'chest': (-5, 0, 0), 'head': (-10, 0, 0), **arms(0, 20)}),
+                         (0.9, {**body(), 'chest': (10, 0, 0), 'head': (36, 0, 0), **arms(16, 22), 'leg_left': {'r': ZERO}}), (0.97, {'leg_left': {'r': (-20, 0, 0)}}), (1.06, {'head': (36, 6, 0), 'chest': (10, 0, 0), 'leg_left': {'r': ZERO}}), (1.2, {'head': ZERO, 'chest': ZERO, **arms(0, 0), **body()})])
+    g.move('BUTT', 0.6, [(0.16, {**body((-9, 0, 0), (0, 0, 2.2), 0.88), 'chest': (-6, 0, 0), 'head': (30, 0, 0), **arms(-20, 20)}), (0.26, {**body((22, 0, 0), (0, 0.4, -4.5), 1.06), 'chest': (18, 0, 0), 'head': (24, 0, 0), **arms(62, 22)}), (0.34, {**body((14, 0, 0), (0, 0, -3.4), 0.92), 'chest': (12, 0, 0), 'head': (12, 0, 0), **arms(36, 26)}), (0.46, {**body((-5, 0, 0), (0, 0, -0.6)), 'chest': (-3, 0, 0), 'head': (-8, 0, 0), **arms(0, 14)}), (0.6, {**body()})])
+    # Up off the ground as she's hit, flat on her back, rocking there with her feet in the air, and up again with a bounce.
+    flat_ = lambda a, k: {**body((-88 + a, 0, k)), 'head': (18 - a / 2, 0, -k), 'chest': (6, 0, 0)}
+    g.move('TUMBLE', 1.6, [(0.08, {**body((-24, 0, 5), (0, 2.5, 0)), 'head': (18, 0, 0), **arms(-50, 50)}), (0.24, {**flat_(0, 6), **arms(-30, 95), 'leg_left': (-20, 0, 0), 'leg_right': (-35, 0, 0)}), (0.42, {**flat_(24, 8), **arms(-60, 60), 'leg_left': (-50, 0, 0), 'leg_right': (-30, 0, 0)}), (0.6, {**flat_(-9, -8), **arms(-20, 80), 'leg_left': (-24, 0, 0), 'leg_right': (-52, 0, 0)}),
+                           (0.78, {**flat_(15, -5), **arms(-60, 60), 'leg_left': (-48, 0, 0), 'leg_right': (-26, 0, 0)}), (0.95, {**flat_(0, 0), **arms(20, 40), 'leg_left': (-60, 0, 0), 'leg_right': (-60, 0, 0)}), (1.16, {**body((8, 0, 0), (0, 1.8, 0), 1.05), 'head': (6, 0, 0), 'chest': (6, 0, 0), **arms(-40, 40), 'leg_left': ZERO, 'leg_right': ZERO}),
+                           (1.26, {**body((0, 0, 0), s=0.84), 'head': (10, 0, 0)}), (1.36, {**body(s=1.02), 'head': (-2, 26, 0), **arms(0, 8)}), (1.46, {**body(), 'head': (-2, -26, 0)}), (1.6, {**body(), 'head': ZERO, 'chest': ZERO, **arms(0, 0)})])
+    up = lambda k: {**arms(-14, 116), 'head': (-14, 0, 7 * k), 'chest': (-3, 0, 3 * k)}
+    g.move('GLAD', 0.9, [(0.1, {**body(s=0.82), **arms(-20, 26), 'head': (10, 0, 0), 'chest': (6, 0, 0)}), (0.26, {**body(p=(0, 3.4, 0), s=1.12), **up(1), 'leg_left': (-18, 0, 0), 'leg_right': (14, 0, 0)}), (0.4, {**body(s=0.84), **arms(-12, 112), 'head': (2, 0, 0), 'leg_left': ZERO, 'leg_right': ZERO}), (0.55, {**body(p=(0, 2.6, 0), s=1.1), **up(-1), 'leg_left': (14, 0, 0), 'leg_right': (-18, 0, 0)}),
+                         (0.69, {**body(s=0.86), **arms(-10, 70), 'head': (6, 0, 0), 'leg_left': ZERO, 'leg_right': ZERO}), (0.8, {**body(s=1.03), **arms(0, 10)}), (0.9, {**body()})])
+    g.move('LOOK', 1.2, [(0.2, {'head': (10, 0, 22), 'chest': (9, 0, 0), **arms(8, 6)}), (0.5, {'head': (12, 0, 24), 'chest': (10, 0, 0)}), (0.68, {'head': (10, 0, -20), 'chest': (8, 0, 0)}), (0.95, {'head': (10, 0, -21), 'chest': (8, 0, 0), **arms(8, 6)}), (1.2, {'head': ZERO, 'chest': ZERO, **arms(0, 0)})])
+    prop = {**DOWN, 'chest': (-6, 0, 0), 'arm_left': (24, 0, -16), 'arm_right': (24, 0, 16)}
+    g.move('SIT', 6, [(0, {**prop, 'head': (4, 0, 0)}), (1.4, {'head': (0, 22, 4), 'chest': (-4, 0, 0)}), (2.4, {'head': (0, 22, 4), 'leg_left': (-84, -13, 0), 'leg_right': (-84, 13, 0)}), (2.8, {'leg_left': (-96, -13, 0), 'head': (12, 4, 0)}), (3.2, {'leg_left': (-84, -13, 0), 'leg_right': (-96, 13, 0)}), (3.6, {'leg_left': (-96, -13, 0), 'leg_right': (-84, 13, 0)}),
+                      (4.0, {'leg_left': (-84, -13, 0), 'head': (12, 0, 0)}), (4.9, {'head': (-12, -16, -5), 'chest': (-8, 0, 0)}), (6, {**prop, 'head': (4, 0, 0)})], loop=True)
+
+    # Up on one edge and over to the other, her mittens on the rim.
+    def tip(a): return {'body': {'r': (0, 0, a), 'p': (0, 6 * math.sin(math.radians(abs(a))), 0)}, 'chest': (0, 0, -0.9 * a)}
+    rim = {'arm_left': {'r': (-8, 0, -52), 'p': (0.8, 0, 0)}, 'arm_right': {'r': (-8, 0, 52), 'p': (-0.8, 0, 0)}}
+    g.move('ROCK', 4.8, [(0, {**tip(0), **rim, 'head': ZERO}), (0.3, {**tip(9), 'head': (0, 6, -6)}), (0.6, tip(0)), (0.9, {**tip(-9), 'head': (0, -6, 6)}), (1.2, tip(0)), (1.5, {**tip(8), 'head': (0, 14, -4)}), (1.8, tip(0)), (2.1, {**tip(0), 'head': (-4, 32, 0), **rim}), (2.8, {**tip(0), 'head': (-6, 34, 5)}), (3.4, {**tip(0), 'head': (-4, -30, 0)}), (4.1, {**tip(0), 'head': (4, -32, -5), **rim}), (4.8, {**tip(0), **rim, 'head': ZERO})], loop=True)
+    wriggle = lambda k: {'body': {'r': (0, 5 * k, 2 * k)}, 'chest': (0, 9 * k, 4 * k), 'head': (12, -6 * k, 9 * k), **arms(-26, 16)}
+    g.move('PAT', 1, [(0.12, {**wriggle(0), 'body': {'r': ZERO}, 'head': (18, 0, 0)})] + [(0.12 + 0.15 * i, wriggle((-1) ** i)) for i in range(1, 5)] + [(0.84, {'head': (-12, 0, 0), 'chest': (-3, 0, 0), **arms(0, 20)}), (1, {n: ZERO for n in ('chest', 'head', 'arm_left', 'arm_right')})])
+    reach = lambda k, h: {'arm_left': {'r': (-10, 0, -158 + 9 * k), 'p': (2.2, 1.5, 0), 's': (1, 1.42, 1)}, 'arm_right': {'r': (-10, 0, 158 + 9 * k), 'p': (-2.2, 1.5, 0), 's': (1, 1.42, 1)}, 'head': h}
+    one = {'p': ZERO, 's': (1, 1, 1)}
+    g.move('FEEL', 1.5, [(0, {'arm_left': {'r': ZERO, **one}, 'arm_right': {'r': ZERO, **one}, 'head': ZERO}), (0.25, reach(0, (12, 0, 0))), (0.45, reach(1, (14, 0, 5))), (0.62, reach(-1, (14, 0, -5))), (0.8, reach(1, (10, 8, 5))), (0.98, reach(-1, (-10, 0, 0))), (1.15, reach(0, (-14, 0, 0))), (1.5, {'arm_left': {'r': ZERO, **one}, 'arm_right': {'r': ZERO, **one}, 'head': ZERO})])
+    g.move('ROLL', 0.7, [(0.2, {**bow(16, 12, -14), 'arm_right': (58, 0, 0), 'arm_left': (-26, 0, -12)}), (0.34, {**bow(26, 16, -26), 'arm_right': (-74, 0, 0), 'arm_left': (24, 0, -22)}), (0.46, {**bow(14, 6, -16), 'arm_right': (-112, 0, 0), 'arm_left': (16, 0, -16)}), (0.7, {**bow(0), **arms(0, 0)})])
+    aim = lambda z: {**bow(10, 14, -16), 'arm_right': (-104, 0, z), 'arm_left': (30, 0, -16)}
+    g.move('AIM', 1.2, [(0.22, {**aim(4), 'head': (-16, 0, 14)}), (0.45, {**aim(-7), 'head': (-14, 5, 16)}), (0.66, {**aim(3), 'head': (-14, -3, 16)}), (0.95, {**aim(-1), 'head': (-14, 0, 16), **{'body': {'s': size(0.96)}}}), (1.2, {**bow(0), **arms(0, 0), 'body': {'s': size(1)}})])
+    draw = lambda x, z: {'arm_right': {'r': (-68 + x, 0, z), 's': (1, 1.25, 1)}}
+    bent = {**bow(34, 36, -30), 'arm_left': (20, 0, -30)}
+    g.move('DRAW', 2, [(0, {**bent, **draw(0, -10)}), (0.25, draw(-14, 12)), (0.5, draw(8, 10)), (0.75, draw(-6, -16)), (1.0, {**draw(-18, 4), 'head': (-28, 8, 8)}), (1.25, draw(8, -8)), (1.45, draw(-4, 12)), (1.65, {**draw(-4, 10), 'head': (-34, -6, -8)}), (2, {**bent, **draw(0, -10)})], loop=True)
+    g.move('WAVE', 1.2, [(0.2, {'arm_right': (-14, 0, 112), 'head': (-4, 0, 9), 'chest': (0, 0, 4), 'body': {'s': size(1.03)}})] + [(0.2 + 0.16 * i, {'arm_right': (-14, 0, 112 + 20 * (-1) ** i)}) for i in range(1, 5)] + [(0.95, {'arm_right': (-14, 0, 108), 'head': (-4, 0, 9), 'chest': (0, 0, 4), 'body': {'s': size(1.03)}}), (1.2, {'arm_right': ZERO, 'head': ZERO, 'chest': ZERO, 'body': {'s': size(1)}})])
+    apart, shut = arms(-74, 16, -8), arms(-74, -10, 24)
+    g.move('CLAP', 1, [(0.14, {**apart, 'head': (-4, 0, 6)})] + [(0.14 + 0.1 * i, {**(shut if i % 2 else apart), 'body': {'p': (0, 0 if i % 2 else 0.9, 0)}}) for i in range(1, 7)] + [(0.82, {**apart, 'head': (-4, 0, -6)}), (1, {**arms(0, 0), 'head': ZERO, 'body': {'p': ZERO}})])
+    # Up on her toes: feet tipped, and the whole of her that much higher.
+    toes = {'leg_left': (16, 0, 0), 'leg_right': (16, 0, 0)}
+    out = {**arms(-52, -8), 'head': (-14, 0, 0), 'chest': (4, 0, 0), **toes, 'hips': {'p': (0, 0.9, 0)}}
+    g.move('HOLD', 3, [(0, out), (1.0, {**out, 'head': (-17, 5, 5), 'hips': {'p': (0, 1.3, 0)}}), (1.5, {**out, **arms(-57, -8), 'hips': {'p': (0, 0.7, 0)}}), (2.1, {**out, 'head': (-17, -5, -5), 'hips': {'p': (0, 1.3, 0)}}), (3, out)], loop=True)
+    # These three only hold a pose, for the code to lay over any other movement.
+    g.move('BOXED', 1, [(0, {**BOXED, **IN}), (1, {**BOXED, **IN})], loop=True)
+    lift = {'arm_left': {'r': (-6, 0, -158), 'p': (2.7, 1.8, -0.5), 's': (1, 1.35, 1)}, 'arm_right': {'r': (-6, 0, 158), 'p': (-2.7, 1.8, -0.5), 's': (1, 1.35, 1)}}
+    g.move('CARRY', 1, [(0, lift), (1, lift)], loop=True)
+    lift = {'arm_right': {'r': (-8, 0, 114), 'p': (-2.2, 2, 0)}}
+    g.move('RAISE', 1, [(0, lift), (1, lift)], loop=True)
+    back = {'hips': (16, 0, 0), 'chest': (12, 0, 0), 'leg_left': {'r': (-66, -34, 0), 'p': (0.6, 0.6, 0)}, 'leg_right': {'r': (-66, 34, 0), 'p': (-0.6, 0.6, 0)}, 'arm_left': (-112, 10, 0), 'arm_right': (-112, -10, 0)}
+    g.move('RIDE', 5, [(0, {**back, 'head': (-20, 0, 0)}), (1.0, {'head': (-20, 26, 0), 'chest': (12, 4, 0)}), (1.9, {'head': (-26, 28, 6), 'chest': (12, 4, 0)}), (2.8, {'head': (-20, -24, 0), 'chest': (12, -4, 0)}), (3.7, {'head': (-8, -20, -12), 'chest': (14, -4, 0)}), (5, {**back, 'head': (-20, 0, 0)})], loop=True)
+    mill = lambda a: {'arm_left': (a, 0, -62), 'arm_right': (a + 180, 0, 62)}
+    g.move('WOBBLE', 1, [(0, {**mill(0), 'head': ZERO}), (0.14, {**mill(-120), **body((-10, 0, 0)), 'head': (10, 0, 0)}), (0.3, {**mill(-260), **body((12, 0, 5)), 'head': (-8, 0, -6)}), (0.46, {**mill(-400), **body((-13, 0, -5)), 'head': (12, 0, 6), **STAND}), (0.62, {**DOWN, **body(s=0.86), 'head': (14, 0, 0), 'arm_left': (-336, 0, -40), 'arm_right': (-156 - 180, 0, 40), 'chest': (6, 0, 0)}),
+                         (0.74, {**DOWN, **body(s=1.03), 'head': (-4, 0, 0), 'chest': (-3, 0, 0)}), (1, {**DOWN, **body(), 'head': (6, 0, 8), 'chest': ZERO, 'arm_left': (-344, 0, -14), 'arm_right': (-344, 0, 14)})], ends=True)
+    g.move('SPLASH', 0.8, [(0.12, {**body(s=0.8), **arms(24, 22), 'head': (10, 0, 0)}), (0.3, {**body(p=(0, 5, 0), s=1.12), **arms(-10, 122), 'head': (12, 0, 0), 'leg_left': (-52, -8, 0), 'leg_right': (-52, 8, 0)}), (0.42, {**body(s=0.72), **arms(-16, 60), 'head': (16, 0, 0), 'leg_left': (0, 0, -12), 'leg_right': (0, 0, 12)}), (0.54, {**body(p=(0, 0.8, 0), s=1.06), 'head': (-10, 0, 0), **arms(-8, 84)}), (0.66, {**body(s=0.96)}), (0.8, {**body(), 'leg_left': ZERO, 'leg_right': ZERO, 'head': ZERO, **arms(0, 0)})])
+    lean = lambda a: {'body': {'r': (0, 0, a), 'p': (0, 0.6, 0)}, 'chest': (0, 0, a * 0.8), 'arm_left': (-40, 0, -30), 'arm_right': (-60, 0, 10)}
+    g.move('PEEK', 2, [(0, {**lean(-4), 'head': (0, 0, 4)}), (0.45, {**lean(-20), 'head': (0, 8, 24)}), (0.8, {**lean(-21), 'head': (-4, 16, 26)}), (1.15, {**lean(-21), 'head': (2, -8, 22)}), (1.35, {**lean(-20), 'head': (0, 0, 24)}), (1.6, {**lean(-4), 'head': (8, 0, 4)}), (2, {**lean(-4), 'head': (0, 0, 4)})], loop=True)
+    g.move('SHAKE', 0.8, [(0.1, {'head': (6, 26, 0), 'chest': (0, -4, 0)}), (0.24, {'head': (6, -30, 0), 'chest': (0, 5, 0)}), (0.38, {'head': (6, 28, 0), 'chest': (0, -4, 0)}), (0.52, {'head': (6, -22, 0), 'chest': (0, 3, 0)}), (0.66, {'head': (3, 10, 0), 'chest': ZERO}), (0.8, {'head': ZERO})])
+    g.move('TEACH', 1.5, [(0.2, {'arm_right': (-92, 26, 0), 'head': (-2, 24, 0), 'chest': (0, 12, 0)}), (0.34, {'arm_right': (-84, 26, 0)}), (0.46, {'arm_right': (-96, 26, 0)}), (0.62, {'arm_right': (-90, 26, 0), 'head': (-2, 24, 0), 'chest': (0, 12, 0), 'arm_left': ZERO}), (0.82, {'arm_right': (0, 0, 6), 'arm_left': (-80, 0, -14), 'head': (-6, -6, -8), 'chest': (0, -6, 0)}),
+                          (0.94, {'arm_left': (-134, 0, -14)}), (1.06, {'arm_left': (-80, 0, -14)}), (1.18, {'arm_left': (-134, 0, -14), 'head': (-10, -6, -10), 'chest': (0, -6, 0)}), (1.28, {'arm_left': (-84, 0, -14)}), (1.5, {n: ZERO for n in ('arm_left', 'arm_right', 'head', 'chest')})])
+    # From right down in it, with only the top of her head out: up, a mitten to one eye, and a look round.
+    rest = {n: {'r': ZERO, 'p': ZERO} for n in ('arm_left', 'arm_right', 'chest')}
+    rub = lambda k: {'chest': {'r': (4, 0, 0), 'p': (0, 0.3, 0)}, 'arm_left': {'r': (-128 + 6 * k, -4 + 9 * k, 10), 'p': (0.4, 0.6, -0.6)}, 'arm_right': {'r': (-8, 0, 50), 'p': (-0.6, 0.9, 0)}, 'head': (12, 4 * k, -10)}
+    g.move('WAKE', 1.5, [(0, {'chest': {'r': (6, 0, 0), 'p': (0, -5.6, 0)}, 'head': (6, 0, 0), 'arm_left': {'r': (-30, 0, 0), 'p': ZERO}, 'arm_right': {'r': (-30, 0, 0), 'p': ZERO}}), (0.18, {'chest': {'r': (6, 0, 0), 'p': (0, -5.2, 0)}, 'head': (6, 14, 0)}), (0.3, {'arm_left': {'r': (-44, 0, 0), 'p': (-0.6, 0, 0)}, 'arm_right': {'r': (-44, 0, 0), 'p': (0.6, 0, 0)}}), (0.42, {'chest': {'r': (-6, 0, 0), 'p': (0, 0.8, 0)}, 'head': (-10, 0, 0), **rim}), (0.58, rub(-1)), (0.68, rub(1)), (0.78, rub(-1)), (0.88, rub(1)),
+                         (1.04, {**rest, **rim, 'head': (-4, 26, 0)}), (1.16, {'head': (-4, 28, 3)}), (1.34, {**rest, **rim, 'head': (-4, -22, 0)}), (1.5, {**rest, 'head': ZERO})])
+    nap = lambda k: {'chest': {'r': (14 - k, 0, 0), 'p': (0, -2.6 + 0.35 * k, 0.6)}, 'head': (24 - 2 * k, 14, 13), 'arm_left': {'r': (-104 + k, 40, 0), 'p': (1, 1.2, -1.6)}, 'arm_right': {'r': (-104 + k, -40, 0), 'p': (-1, 1.2, -1.6)}}
+    g.move('ASLEEP', 4, [(0, nap(0)), (1.7, nap(1)), (2.1, nap(1)), (4, nap(0))], loop=True)
+    ask = lambda k: {**arms(-88 - 6 * k, 4), 'head': (-14, 0, 6 * k), 'chest': (10, 0, 0), 'hips': {'p': (0, 1.1, 0)}, **toes}
+    g.move('REACH', 0.8, [(0.1, {**arms(-20, 10), 'head': (6, 0, 0), 'hips': {'p': (0, -0.2, 0)}}), (0.28, ask(0)), (0.4, ask(1)), (0.52, ask(-1)), (0.62, ask(0)), (0.8, {**arms(0, 0), 'head': ZERO, 'chest': ZERO, 'hips': {'p': ZERO}, 'leg_left': ZERO, 'leg_right': ZERO})])
+    jab = lambda out, k: {'arm_right': {'r': (-92, 10 * k, 0), 'p': (0, 0, -1.6 * out)}, 'feather': (0, 0, -34), 'feather_top': (0, 0, 16 * k), 'chest': (6 + 10 * out, 8 * out, 0), 'head': (-6 - 6 * out, -6 * out, 7 * k), 'arm_left': (20 * out, 0, -14)}
+    g.move('TICKLE', 1, [(0.12, jab(-0.3, 0)), (0.24, jab(1, 1)), (0.32, jab(0.7, -1)), (0.4, jab(1, 1)), (0.5, jab(-0.2, 0)), (0.62, jab(1, -1)), (0.7, jab(0.7, 1)), (0.78, jab(1, -1)), (1, {'arm_right': {'r': ZERO, 'p': ZERO}, 'feather': ZERO, 'feather_top': ZERO, 'chest': ZERO, 'head': ZERO, 'arm_left': ZERO})])
+    shake = lambda k: {'chest': {'r': (-7 + 5 * k, 0, 0), 'p': (0, 0.25 * k, 0)}, 'head': (-16 + 5 * k, 0, 4), 'arm_left': (-50, 34, 0), 'arm_right': (-50, -34, 0)}
+    up_ = lambda a, b: {'leg_left': {'r': (a, -13, 0), 'p': (0, 1.3, 0)}, 'leg_right': {'r': (b, 13, 0), 'p': (0, 1.3, 0)}}
+    g.move('LAUGH', 1.2, [(0.1, shake(1)), (0.18, shake(-1)), (0.26, shake(1)), (0.34, shake(-1)), (0.42, {**shake(1), **STAND, 'body': {'s': size(1)}}), (0.58, {**shake(-1), **DOWN, 'head': (10, 0, 0), 'body': {'s': size(0.86)}}), (0.7, {**shake(1), **up_(-112, -84), 'body': {'s': size(1)}}), (0.8, {**shake(-1), **up_(-84, -112)}), (0.9, {**shake(1), **up_(-110, -84)}), (1.0, {**shake(-1), **up_(-84, -106)}), (1.2, {**DOWN, 'chest': {'r': ZERO, 'p': ZERO}, 'head': (4, 0, 0), **arms(0, 10)})], ends=True)
+    # Hide and seek: one arm up on the post, her forehead on it, the other behind her back, and she can't keep her feet still.
+    post = lambda up, k: {**bow(5, 9, 16), 'head': (16, 0, 5 * k), 'arm_right': {'r': (-168, 0, -22), 'p': (0.4, 0.2, -4.4)}, 'arm_left': (44, 20, 6 * k), 'body': {'p': (0, up, 0)}, 'leg_left': (5 + 7 * up, 0, 0), 'leg_right': (5 + 7 * up, 0, 0)}
+    g.move('COUNT', 1.6, [(0, post(0, 1)), (0.2, post(1.5, 1)), (0.4, post(0, 1)), (0.6, post(1.5, 0)), (0.8, post(0, -1)), (1.0, post(1.5, -1)), (1.2, post(0, -1)), (1.4, post(1.5, 0)), (1.6, post(0, 1))], loop=True)
+    pump = lambda k, up: {'arm_left': (-20, 0, -118 if k > 0 else -62), 'arm_right': (-20, 0, 118 if k < 0 else 62), 'chest': (0, 8 * k, -5 * k), 'head': (-10, 0, -6 * k), 'body': {'p': (0, up, 0), 's': size(1.08 if up else 0.88)}}
+    g.move('CHEER', 0.8, [(0.08, pump(-1, 0)), (0.2, pump(1, 2)), (0.32, pump(1, 0)), (0.44, pump(-1, 2)), (0.56, pump(-1, 0)), (0.66, pump(1, 1)), (0.8, {**arms(0, 0), 'chest': ZERO, 'head': ZERO, 'body': {'p': ZERO, 's': size(1)}})])
+    g.settle(leave=('block', 'seat', *MARKS), but=('BOXED', 'WAKE', 'ASLEEP'))
 
 
 MADE = [make()]

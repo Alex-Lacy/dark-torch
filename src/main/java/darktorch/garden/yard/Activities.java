@@ -15,12 +15,17 @@ public final class Activities {
         @Nullable List<Step> choose(YardChild child, ServerLevel level);
     }
 
-    record Entry(Activity what, int weight) {}
+    record Entry(Activity what, int weight, @Nullable Part suits) {}
 
     static final List<Entry> ALL = new CopyOnWriteArrayList<>();
 
     /** weight: how often she picks it, against 2 for a slide and 1 for a perch. */
     public static void add(Activity what, int weight) {
-        ALL.add(new Entry(what, weight));
+        add(what, weight, null);
+    }
+
+    /** suits: the part it's best with, so that she goes straight to it when she's given one. She may pick it at any other time as well. */
+    public static void add(Activity what, int weight, @Nullable Part suits) {
+        ALL.add(new Entry(what, weight, suits));
     }
 }
