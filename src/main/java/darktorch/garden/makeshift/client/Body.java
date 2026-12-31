@@ -57,7 +57,7 @@ public final class Body {
 
     /** Where it looks, to its left and up, up to 1, and how far its dots are shut. */
     public float lookX, lookY, shut;
-    /** How far each dot is shut besides, left then right, and how wide both go: half as wide again at 1, or as wide as its face has room for. */
+    /** How far each dot is shut besides, left then right, and how wide both go with surprise, 0 to 1: bigger both ways, and standing out from the face. */
     public final float[] shutEach = new float[2];
     public float dotsWide;
     /** How far a sprout of soot has come up out of its head, 0 to 1. */

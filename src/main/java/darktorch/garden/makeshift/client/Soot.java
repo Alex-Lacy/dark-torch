@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 
 /** The parts of a makeshift that are itself: its dots, its mitts, its feet and its mark. Sizes are in pixels. */
 final class Soot {
@@ -22,6 +23,8 @@ final class Soot {
     private static final int DARK = 0, CREAM = 16;
     /** The picture's size, then the dots: their rims, how far they stand off the face, how high their middles are, and how far they go to look. */
     private static final float SHEET = 32, RIM = 0.5f, RAISED = 0.4f, LOW = 2.3f, LOOKS = 0.5f;
+    /** Wide with surprise, a dot is half as wide again and half as tall again, and never less than this wide and tall. The two draw together, reach this far past the edges of the face, and stand this much further off it. */
+    private static final float WIDER = 1.5f, WIDEST_LEAST = 2.2f, TALLEST_LEAST = 3.1f, TOGETHER = 0.4f, PAST = 0.4f, POPS = 0.7f;
     /** Shut, a dot is a line this tall. Wet, each runs this far down, one side further than the other. */
     private static final float LINE = 0.4f;
     private static final float[] RUNS = {1.3f, 0.9f};
@@ -56,14 +59,22 @@ final class Soot {
     /** On the front of a block this big, whose bottom middle the pose is at. */
     static void dots(PoseStack pose, SubmitNodeCollector to, int light, int shape, float size, Body b, float wet, boolean star, boolean starLast, float twinkle) {
         float[] s = SHAPES[Math.floorMod(shape, SHAPES.length)];
-        float face = size / 2, room = Math.max(1, (size - 4 * RIM - s[0]) / (s[1] + s[3])), swell = Math.min(1 + b.dotsWide / 2, room), across = (s[1] + s[3]) * swell + 4 * RIM + s[0];
+        float wide = b.dotsWide, face = size / 2, gap = Mth.lerp(wide, s[0], TOGETHER);
+        float[] w2 = {Math.max(s[1] * WIDER, WIDEST_LEAST), Math.max(s[3] * WIDER, WIDEST_LEAST)};
+        // No wider than there is room for.
+        float fits = Math.min(1, (size + 2 * PAST - 4 * RIM - TOGETHER) / (w2[0] + w2[1]));
+        float[] wides = {Mth.lerp(wide, s[1], w2[0] * fits), Mth.lerp(wide, s[3], w2[1] * fits)};
+        float across = wides[0] + wides[1] + 4 * RIM + gap;
         to.submitCustomGeometry(pose, RenderTypes.entityCutout(SOOT), (p, out) -> {
             float left = across / 2;
             for (int k = 0; k < 2; k++) {
-                float w = s[1 + k * 2] * swell, open = s[2 + k * 2] * (1 - b.shut - b.shutEach[k]), cx = left - RIM - w / 2 + b.lookX * LOOKS, cy = LOW + (k == 0 ? s[5] : 0) - s[5] / 2 + b.lookY * LOOKS;
-                left -= w + 2 * RIM + s[0];
+                float w = wides[k], full = Mth.lerp(wide, s[2 + k * 2], Math.max(s[2 + k * 2] * WIDER, TALLEST_LEAST)), open = full * (1 - b.shut - b.shutEach[k]);
+                float cx = left - RIM - w / 2 + b.lookX * LOOKS, cy = LOW + (k == 0 ? s[5] : 0) - s[5] / 2 + b.lookY * LOOKS;
+                left -= w + 2 * RIM + gap;
+                // It swells upward where there is no more room below.
+                cy = Mth.lerp(wide, cy, Math.max(cy, full / 2 + RIM));
                 // Shut, it is a line on a bar.
-                float h = Math.max(open, LINE), front = face + RAISED;
+                float h = Math.max(open, LINE), front = face + RAISED + POPS * wide;
                 box(p, out, light, CREAM, cx - w / 2 - RIM, cy - h / 2 - RIM, face - 0.1f, cx + w / 2 + RIM, cy + h / 2 + RIM, front);
                 box(p, out, light, DARK, cx - w / 2, cy - h / 2, face, cx + w / 2, cy + h / 2, front + 0.06f);
                 if (wet > 0) for (int i = 0; i < 2; i++) {

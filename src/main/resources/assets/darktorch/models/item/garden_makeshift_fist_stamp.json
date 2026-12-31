@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "darktorch:item/garden_makeshift_in_hand",
   "textures": {
     "layer0": "darktorch:item/garden_makeshift_fist_stamp"
   }
