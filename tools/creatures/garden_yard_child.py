@@ -66,6 +66,15 @@ def build(k):
 
 BUILDS = {k: build(k) for k in range(-3, 4)}
 
+# What a dressed child wears over her smock, and what a carved child has from her carver, which is one small thing. All hidden to begin with. Show
+# every part whose name starts with it. First draft by Opus, needs Astra review: outlines only, in flat grey, not coloured yet.
+SMOCKS = ('smock_flyer', 'smock_pond', 'smock_player', 'smock_minder', 'smock_traveller')
+TRIMS = ('trim_cuffs', 'trim_ripple', 'trim_sash', 'trim_pocket', 'trim_bedroll')
+# How they follow her build. What's inside chest_bulk or hips_bulk is scaled with it already, as band is. These aren't scaled, only moved out to each side:
+WITH_HIPS = ('smock_flyer_side', 'smock_pond_side', 'smock_minder_side', 'smock_minder_bow', 'trim_ripple_side', 'trim_pocket')  # as far as the side of her hips goes
+WITH_CHEST = ('smock_player_tails', 'smock_traveller_side', 'smock_traveller_end', 'trim_sash_tail')  # as far as the side of her chest goes, which is what her arms do
+WITH_LEGS = ('smock_player_thigh',)  # and these are scaled and moved just as her legs are
+
 
 def ring(g, name, parent, at, radius, bits, wide, thick, of, rot=(0, 0, 0)):
     """A hoop facing the front, in straight bits. The first few are of the paler wood it was mended with."""
@@ -244,6 +253,7 @@ def make():
            (0.5, -5, -0.4, 5, 2, 1, canvas), (0.5, -7, -0.4, 4, 2, 1, canvas, {'grow': -0.02}), (0.5, -9, -0.4, 3, 2, 1, canvas), (0.6, -10.6, -0.4, 1, 2, 1, canvas, {'grow': -0.05}), (-3.5, -5, -0.4, 3, 2, 1, canvas), (-2.5, -8, -0.4, 2, 3, 1, canvas, {'grow': -0.03}), rot=(16, 0, 36))
 
     floor_marks(g)
+    dressed(g)
     moves(g)
     return g
 
@@ -488,6 +498,58 @@ def floor_marks(g):
     g.part('clod_sprig', 'clod', (0, -9.6, 0.6), (-0.5, -3, -0.5, 1, 3, 1, shoot), (-0.5, -4, -1, 3, 1, 2, shoot), rot=(0, 0, 20))
 
 
+# ---- Dressed ----
+# First draft by Opus, needs Astra review. Grey on purpose: the outline has to do it alone.
+
+GREY = hexes('6e6e6e 808080 929292 a4a4a4')
+
+
+def dressed(g):
+    """The bottom of her chest is 6 units off the ground and that of her hips 3. The band goes right round her chest, and nothing here may cover it."""
+    cloth = lambda p: pick(GREY, 1.6 + 0.8 * p.light)
+    edge = lambda p: pick(GREY, 0.4 + 0.6 * p.light)
+
+    # A flyer: out and out to a hem that the wind has got under, longer behind.
+    g.part('smock_flyer_core', 'hips_bulk', (0, 0, 0), (-3, -2.6, -2.5, 6, 2, 5, cloth, {'grow': 0.1}), (-3, -0.8, -3.1, 6, 2, 6, cloth))
+    g.part('smock_flyer_back', 'hips_bulk', (0, -2, 2), (-2.8, 0, -0.7, 5, 5, 1, cloth, {'grow': 0.1}), (-2.8, 4.6, -0.9, 5, 1, 1, edge, {'grow': 0.26}), rot=(58, 0, 0))
+    g.part('smock_flyer_fill', 'hips_bulk', (0, -1.4, 1.4), (-2.6, 0, -1.6, 5, 4, 3, cloth, {'grow': 0.04}), rot=(30, 0, 0))
+    g.both('smock_flyer_side', 'hips', (2.4, -2.8, 0), (-0.6, 0, -2.5, 2, 5, 5, cloth), rot=(0, 0, -52))
+    g.both('smock_flyer_gore', 'smock_flyer_side_{}', (-0.4, 0, 0), (-0.8, 0.3, -2.6, 2, 5, 5, cloth, {'grow': 0.05}), rot=(0, 0, 22))
+    g.both('smock_flyer_inner', 'smock_flyer_side_{}', (-0.6, 0.2, 0), (-1, 0.4, -2.7, 2, 4, 5, cloth, {'grow': 0.1}), rot=(0, 0, 44))
+    g.both('smock_flyer_tip', 'smock_flyer_side_{}', (0.5, 4.4, 0), (-1, -0.2, -2.9, 1, 3, 6, edge, {'grow': 0.08}), rot=(0, 0, -56))
+
+    # A pond child: a round bell down to the ground, and a ring standing out where each ripple is.
+    g.part('smock_pond_core', 'hips_bulk', (0, 0, 0), (-3, -2.8, -2.6, 6, 2, 5, cloth, {'grow': 0.1}), (-3, -1.1, -3.6, 6, 2, 7, cloth), (-3, 0.7, -4.2, 6, 2, 8, cloth, {'grow': 0.05}))
+    g.both('smock_pond_side', 'hips', (3, 0, 0), (-0.5, -2.8, -2, 2, 2, 4, cloth), (-0.5, -1.4, -3, 3, 1, 6, edge, {'grow': 0.12}), (-0.5, -0.6, -2.4, 3, 1, 5, cloth), (-0.5, 0.4, -3.4, 4, 1, 7, edge, {'grow': 0.16}), (-0.5, 1.2, -2.8, 4, 1, 6, cloth), (-0.5, 1.9, -3.6, 4, 1, 7, edge, {'grow': 0.02}))
+
+    # A player: cut off short at the waist, long bare legs apart, and the ends of a sash flying. hips_bulk itself isn't drawn, or it would be a skirt.
+    g.part('smock_player_core', 'chest_bulk', (0, 0, 0), (-2.5, 0.5, -2, 5, 1, 4, edge, {'grow': 0.4}), (-2.5, 1.4, -2, 5, 1, 4, cloth, {'grow': 0.16}))
+    g.both('smock_player_thigh', 'hips', (1.7, 0, 0), (-1.1, -2.6, -1.2, 2, 3, 2, edge, {'grow': 0.1}))
+    g.part('smock_player_tails', 'chest', (2.5, 1, 0.4), (-0.4, -1.2, -1.4, 2, 2, 3, edge))
+    g.part('smock_player_end_long', 'smock_player_tails', (0.8, 0, -0.4), (-1, 0, -0.5, 2, 7, 1, edge), rot=(28, 0, -66))
+    g.part('smock_player_end_short', 'smock_player_tails', (0.8, 0.4, 0.5), (-1, 0, -0.5, 2, 5, 1, edge), rot=(44, 0, -30))
+
+    # A minder: a pocket like a sack across the front of her, and the bow that ties it standing out behind.
+    g.part('smock_minder_core', 'hips_bulk', (0, 0, 0), (-3, -3, -2, 6, 1, 4, edge, {'grow': 0.3}), (-3, -2, -4.8, 6, 3, 4, cloth), (-2.5, 0.4, -4.3, 5, 1, 3, cloth), (-3, -2.6, -5.2, 6, 1, 4, edge, {'grow': 0.06}))
+    g.both('smock_minder_side', 'hips', (3, 0, 0), (-0.5, -1.7, -4.5, 3, 3, 5, cloth), (-0.4, 0.6, -4.2, 2, 1, 4, cloth, {'grow': 0.04}), (-0.5, -2.3, -4.8, 3, 1, 5, edge, {'grow': 0.14}), (2.1, -1, -4, 1, 2, 4, cloth, {'grow': 0.1}))
+    g.both('smock_minder_bow', 'hips', (1, -2.2, 2.8), (0, -1.4, -0.5, 6, 3, 1, edge), (4.8, -1.9, -0.5, 1, 4, 1, edge, {'grow': 0.08}), rot=(0, -12, 26))
+
+    # A traveller: a short cape, and a bedroll across her back that's wider than her shoulders.
+    g.part('smock_traveller_core', 'chest_bulk', (0, -3.8, 1.9), (-2.5, 0, 0, 5, 7, 1, cloth), rot=(16, 0, 0))
+    g.both('smock_traveller_side', 'chest', (2.2, -3.6, 2.2), (-0.6, 0, 0, 3, 7, 1, cloth, {'grow': 0.05}), rot=(16, 0, -26))
+    g.part('smock_traveller_roll', 'chest', (0, -3, 5.6), (-6, -2, -1.5, 12, 4, 3, edge), (-6, -1.5, -2, 12, 3, 4, edge, {'grow': -0.02}))
+    g.both('smock_traveller_end', 'chest', (5, -3, 5.6), (0, -2, -1.5, 4, 4, 3, cloth, {'grow': 0.12}), (0, -1.5, -2, 4, 3, 4, cloth, {'grow': 0.1}))
+
+    # What a carved child has from her carver, on a plain smock.
+    g.both('trim_cuffs', 'arm_{}', (1.6, 2.2, 0), (0, -0.6, -1.5, 4, 1, 3, edge), (0.4, 0.3, -1, 3, 1, 2, cloth, {'grow': 0.04}), rot=(0, -28, -34))
+    g.part('trim_ripple_core', 'hips_bulk', (0, 0, 0), (-3, -0.9, -3, 6, 1, 6, edge, {'grow': 0.1}))
+    g.both('trim_ripple_side', 'hips', (3, -0.4, 0), (-0.4, -0.5, -2.4, 3, 1, 5, edge, {'grow': 0.05}), (2, -1.3, -2, 1, 1, 4, edge, {'grow': 0.14}))
+    g.part('trim_sash_core', 'chest_bulk', (0, 0, 0), (-2.5, 0.45, -2, 5, 1, 4, edge, {'grow': 0.38}))
+    g.part('trim_sash_tail', 'chest', (2.7, 0.9, 0.3), (-0.8, 0, -0.5, 2, 6, 1, edge), (-0.6, -0.7, -1, 2, 2, 2, edge, {'grow': 0.05}), rot=(30, 0, -48))
+    g.part('trim_pocket', 'hips', (-2.8, -0.4, -0.6), (-3.6, -0.8, -1.5, 4, 3, 3, cloth), (-3.8, -1.4, -1.5, 4, 1, 3, edge, {'grow': 0.14}))
+    g.part('trim_bedroll', 'chest', (0, -2.2, 4.4), (-1, -7, -1.5, 2, 14, 3, edge), (-1.5, -7, -1, 3, 14, 2, edge, {'grow': -0.03}), (-1.5, -5, -1.5, 3, 1, 3, cloth, {'grow': 0.16}), (-1.5, 4, -1.5, 3, 1, 3, cloth, {'grow': 0.16}), rot=(0, 0, 52))
+
+
 # ---- Movements ----
 
 def arms(x, out, turn=0):
@@ -681,7 +743,7 @@ def moves(g):
     kicks = lambda a, b: {'leg_left': (a, 0, -16), 'leg_right': (b, 0, 16)}
     g.move('FLOPPED', 1.4, [(0.1, {**down, 'body': {'r': (86, 0, 0), 'p': (0, 4.8, 8), 's': (0.98, 1, 1.06)}, 'head': (-10, 0, 0)}), (0.2, {**down, 'body': {'r': (88, 0, 0), 'p': (0, 3.2, 8), 's': (1.03, 1, 0.94)}}), (0.36, {**down, 'head': (-52, 0, 0), 'chest': (-8, 0, 0), **arms(-20, 70)}), (0.48, {**kicks(50, 0), 'head': (-52, 0, 8)}), (0.6, {**kicks(0, 50), 'head': (-52, 0, -8)}), (0.72, {**kicks(50, 0), 'head': (-52, 0, 8)}), (0.84, {**down, **kicks(0, 20), 'head': (-46, 0, 0), 'chest': (-8, 0, 0), **arms(-70, 30)}),
                              (1.02, {**body((44, 0, 0), (0, 2.4, 4)), 'leg_left': (-44, 0, 0), 'leg_right': (-44, 0, 0), 'chest': (10, 0, 0), 'head': (-20, 0, 0), **arms(-60, 20)}), (1.16, {**body(s=0.82), 'leg_left': ZERO, 'leg_right': ZERO, 'chest': (6, 0, 0), 'head': (4, 0, 0), **arms(-10, 24)}), (1.28, {**body(s=1.04)}), (1.4, {**body(), 'chest': ZERO, 'head': ZERO, **arms(0, 0)})], begins='FLOP')
-    g.settle(leave=('block', 'seat', *MARKS), but=('BOXED', 'WAKE', 'ASLEEP', 'LUG'))
+    g.settle(leave=('block', 'seat', *MARKS, *(n for n in g.parts if n.startswith(('smock_', 'trim_')))), but=('BOXED', 'WAKE', 'ASLEEP', 'LUG'))
 
 
 MADE = [make()]
