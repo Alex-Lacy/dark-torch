@@ -245,7 +245,7 @@ final class DimLook {
             else if (s.blackout) w.add(w.glow, "glow_tip_0", 0.4f * p.wick, 1, taller, lit(s.tuft, 0.6f));
             if (s.yours && !s.eyesOnly && kind != Kind.STUB) bit(w, s, Kind.STUB, "stub", 0, pop, taller, tuftLit);
             eyes(w, p, kind);
-            mouth(w, p, deep);
+            if (!s.eyesOnly) mouth(w, p, deep);
         }
         if (p.balance > 0) {
             pose.pushPose();
