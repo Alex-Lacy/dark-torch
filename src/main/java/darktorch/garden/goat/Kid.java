@@ -51,7 +51,7 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<Integer> WORN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEAD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             FRONT = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), MIDDLE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), BACK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
-            FLARES = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+            FLARES = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), OWNER = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
     /** The colours of its beads, the last so many of them, each as a hexadecimal number. */
     private static final EntityDataAccessor<String> BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     /** As many beads as there's room for on its thread, and what bone looks like. */
@@ -60,6 +60,8 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<Boolean> OLD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN), GLINTS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN);
     /** The block a hop ends on. Its {@link #HOP} says the rest. A position of floats would be half a block out in the Abyss. */
     private static final EntityDataAccessor<BlockPos> STAND = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BLOCK_POS);
+
+    private static final int NOBODY = -1;
 
     private @Nullable UUID of;
     private @Nullable Object holder;
@@ -103,6 +105,7 @@ public final class Kid extends Quiet {
         builder.define(LADEN, 0);
         builder.define(FLARES, 0);
         builder.define(GLINTS, false);
+        builder.define(OWNER, NOBODY);
         builder.define(STAND, BlockPos.ZERO);
     }
 
@@ -515,6 +518,7 @@ public final class Kid extends Quiet {
         // A client hears which way its head is turned, and nothing turns it while it does something else.
         if (!level().isClientSide() || hop != null || playing().ticks > 0) yHeadRot = getYRot();
         if (glint > 0 && --glint == 0) entityData.set(GLINTS, false);
+        if (!level().isClientSide() && tickCount % 10 == 1) entityData.set(OWNER, owner() instanceof ServerPlayer p && p.level() == level() && !p.isSpectator() ? p.getId() : NOBODY);
         // Whatever it stood on has gone.
         if (hop == null && stands != null && !level().isClientSide() && (Hop.top(level(), stands) == null || position().distanceToSqr(Hop.top(level(), stands)) > 0.3)) stands = null;
     }
@@ -560,6 +564,17 @@ public final class Kid extends Quiet {
             return;
         }
         if (holder == null) idle.step(level);
+    }
+
+    /** Whoever it belongs to, for whoever draws it, if they're in this world and near enough to be known of. */
+    public net.minecraft.world.entity.@Nullable Entity seenOwner() {
+        int id = entityData.get(OWNER);
+        return id == NOBODY ? null : level().getEntity(id);
+    }
+
+    /** Whether a sound heard right beside a goat is one that goats make: their voices and hops, and what they do to the ground, which sounds like the block it is but not as blocks do. */
+    public static boolean makes(net.minecraft.resources.Identifier sound, net.minecraft.sounds.SoundSource source) {
+        return sound.getPath().contains("goat") || sound.getNamespace().contains("garden_goat") || source == net.minecraft.sounds.SoundSource.NEUTRAL && (sound.getPath().startsWith("block.") || sound.getPath().startsWith("entity.generic."));
     }
 
     /** One hoof, over the ground in front of it. */
@@ -609,10 +624,10 @@ public final class Kid extends Quiet {
         return false;
     }
 
-    /** Its record says where it is, so nothing carries it far from there: not a chain that hauls whatever stands near, nor anything else like it. */
+    /** Its record says where it is, so nothing carries it anywhere: not a chain that hauls whatever stands near, nor anything else like it. {@link #putAt} doesn't come through here. */
     @Override
     public boolean teleportTo(ServerLevel to, double x, double y, double z, java.util.Set<net.minecraft.world.entity.Relative> relatives, float yaw, float pitch, boolean camera) {
-        return relatives.isEmpty() && to == level() && position().closerThan(new Vec3(x, y, z), Views.STRAYS) && super.teleportTo(to, x, y, z, relatives, yaw, pitch, camera);
+        return false;
     }
 
     /** Put down somewhere else, out of any hop. */

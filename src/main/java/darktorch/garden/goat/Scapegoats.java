@@ -58,6 +58,7 @@ public final class Scapegoats {
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Knots.uses(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> Knots.uses(e));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open e) -> Knots.opens(e));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(KID.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.22).add(Attributes.SAFE_FALL_DISTANCE, 1000).build()));
         if (FMLEnvironment.getDist().isDedicatedServer()) GoatTests.register(modBus);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
