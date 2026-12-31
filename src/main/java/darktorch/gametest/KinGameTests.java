@@ -137,15 +137,26 @@ final class KinGameTests {
         BlockPos lamp = new BlockPos(1, 1, 0);
         helper.setBlock(lamp, Blocks.LANTERN);
         ServerPlayer p = player(helper, 0, 0);
-        var it = put(helper, MalkuthBeasts.JACKAL.get(), 10, 0);
+        // Light is worked out on a thread of its own, and on a busy machine it can come later than the jackal would.
+        MalkuthBeasts.Jackal[] made = new MalkuthBeasts.Jackal[1];
+        long[] since = new long[1];
         boolean[] called = {false};
         helper.onEachTick(() -> {
-            if (helper.getTick() > 20 && helper.getTick() < 200) check(helper, it.distanceTo(p) > 5 && it.act() == 0, "it should keep off: " + it.distanceTo(p) + ", " + it.act());
-            if (helper.getTick() == 200) helper.setBlock(lamp, Blocks.AIR);
+            if (made[0] == null) {
+                if (helper.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p.blockPosition()) < 10) return;
+                made[0] = put(helper, MalkuthBeasts.JACKAL.get(), 10, 0);
+                since[0] = helper.getTick();
+            }
+            var it = made[0];
+            long t = helper.getTick() - since[0];
+            if (t > 20 && t < 200) check(helper, it.distanceTo(p) > 5 && it.act() == 0, "it should keep off: " + it.distanceTo(p) + ", " + it.act());
+            if (t == 200) helper.setBlock(lamp, Blocks.AIR);
             if (it.act() == MalkuthBeasts.Jackal.CALL) called[0] = true;
         });
         helper.succeedWhen(() -> {
-            check(helper, helper.getTick() > 200 && called[0], "it should have called");
+            var it = made[0];
+            check(helper, it != null, "the lamp never lit");
+            check(helper, helper.getTick() - since[0] > 200 && called[0], "it should have called");
             check(helper, p.getHealth() < p.getMaxHealth(), "it should have bitten: " + it.distanceTo(p) + ", " + it.act());
             p.discard();
         });
@@ -292,20 +303,26 @@ final class KinGameTests {
         for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(0, y, 0), Blocks.OAK_LOG);
         var it = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(0, 6, 0));
         it.setPersistenceRequired();
+        // It can sit down, or fly, past the plot's edge, where nothing would tick: the ground goes with it.
+        var kept = new java.util.HashSet<net.minecraft.world.level.ChunkPos>();
+        helper.onEachTick(() -> net.minecraft.world.level.ChunkPos.rangeClosed(it.chunkPosition(), 1).forEach(c -> {
+            if (helper.getLevel().setChunkForced(c.x(), c.z(), true)) kept.add(c);
+        }));
         // How far its first flight goes is chance, so it is waited for.
         Vec3[] sat = new Vec3[1];
         ServerPlayer[] p = new ServerPlayer[1];
         helper.startSequence().thenIdle(20)
                 .thenWaitUntil(() -> check(helper, it.act() == 0, "it should be sitting, not " + it.act() + " " + it.way()))
                 .thenExecute(() -> {
-                    // Its first flight can end on ground past the plot's edge that never ticks, where nothing it does would happen; it's set back on its log.
-                    if (!helper.getLevel().isPositionEntityTicking(it.blockPosition())) it.snapTo(helper.absoluteVec(new Vec3(0.5, 6, 0.5)));
                     sat[0] = it.position();
                     p[0] = player(helper, 0, 0);
                     p[0].snapTo(it.position().add(2, 0, 0));
                 })
                 .thenWaitUntil(() -> check(helper, it.position().distanceTo(sat[0]) > 5, "it should have gone: " + it.act() + " " + it.way() + (helper.getLevel().isPositionEntityTicking(it.blockPosition()) ? "" : ", where nothing ticks")))
-                .thenExecute(() -> p[0].discard())
+                .thenExecute(() -> {
+                    p[0].discard();
+                    kept.forEach(c -> helper.getLevel().setChunkForced(c.x(), c.z(), false));
+                })
                 .thenSucceed();
     }
 
