@@ -20,3 +20,6 @@ glint = [(3, 6), (4, 5), (5, 4), (6, 3), (3, 7), (4, 6), (9, 12), (10, 11), (11,
 for at in glint: held.putpixel(at, (170, 146, 214, 255) if at[0] < 7 else (120, 96, 164, 255))
 side.save(OUT + '.png')
 held.save(OUT + '_held.png')
+# With only air above, no top rail: it would cross the Dims' eyes for whoever looks down into a low window.
+for x in range(16): side.putpixel((x, 0), (0, 0, 0, 0))
+side.save(OUT + '_open.png')
