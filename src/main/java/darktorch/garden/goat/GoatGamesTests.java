@@ -62,6 +62,7 @@ final class GoatGamesTests {
             add(e, "the_dark_wins", 60, GoatGamesTests::dark);
             add(e, "real_damage_is_heard", 40, GoatGamesTests::real);
             add(e, "a_climb_leaves_its_floor", 40, GoatGamesTests::climb);
+            add(e, "a_trouble_knows_how_far_off_it_was", 40, GoatGamesTests::far);
             add(e, "troubles_are_saved", 40, GoatGamesTests::saved);
             add(e, "a_name_tag_names_it", 20, GoatGamesTests::names);
             add(e, "one_lick_a_dive", 20, GoatGamesTests::below);
@@ -266,7 +267,7 @@ final class GoatGamesTests {
         }
 
         void waits(Mark mark, boolean died, float left) {
-            Kept.waits(p, new Kept.Trouble(mark, died, left, level.getGameTime()));
+            Kept.waits(p, new Kept.Trouble(mark, died, left, level.getGameTime(), false));
         }
 
         void check(boolean right, String wrong) {
@@ -468,7 +469,7 @@ final class GoatGamesTests {
         Kept.licked(s.p, g.id, true);
         g.floor = darktorch.abyss.AbyssMap.BINAH;
         s.check(Lick.could(s.p, kid), "it could, though it licked at home");
-        Lick.takes(s.p, kid, g, Mark.FELL);
+        Lick.takes(s.p, kid, g, Mark.FELL, false);
         s.check(!Lick.could(s.p, kid) && s.fold().views.licked(s.p, g.id), "and then not, on this dive");
         g.floor = GoatRecord.HOME;
         s.done();
@@ -723,7 +724,7 @@ final class GoatGamesTests {
         s.p.snapTo(Vec3.atBottomCenterOf(s.post));
         Homecoming.pass(s.p);
         s.check(Lick.could(s.p, kid), "it could again, come home from far off");
-        Lick.takes(s.p, kid, g, Mark.FELL);
+        Lick.takes(s.p, kid, g, Mark.FELL, false);
         s.waits(Mark.WEBBED, false, 2);
         Homecoming.pass(s.p);
         s.check(!Lick.could(s.p, kid), "and then not");
@@ -802,7 +803,7 @@ final class GoatGamesTests {
         Kid kid = s.kid(g);
         ServerPlayer other = s.player();
         kid.putAt(other.position());
-        Kept.waits(other, new Kept.Trouble(Mark.FELL, true, 0, 0));
+        Kept.waits(other, new Kept.Trouble(Mark.FELL, true, 0, 0, false));
         s.check(!Card.opens(other, kid) && !Card.wears(other, kid, Mark.Place.HORNS.ordinal(), Mark.SHOT.ordinal()) && !Card.wears(other, kid, Mark.Place.HORNS.ordinal(), -1) && !Card.leads(other, kid, Mark.Place.HORNS.ordinal()), "a stranger has no card");
         Uses.uses(other, kid, false);
         s.check(!Lick.licking(kid) && !Lick.begins(other, kid), "it licks nothing off a stranger");
@@ -1247,6 +1248,30 @@ final class GoatGamesTests {
         g.carried.add(Mark.MALKUTH);
         Kid kid = s.kid(g);
         s.check(g.laden() && kid.ladenHorns() && !kid.ladenEyes(), "ten are, and it shows what it was told to");
+        s.done();
+    }
+
+    /** More than sixty-four blocks from the post, or in another world. It isn't forgotten when the same befalls them again at home. */
+    private static void far(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        var fall = s.level.damageSources().fall();
+        Troubles.hurt(s.p, fall, 20, 0, true);
+        s.check(Kept.waits(s.p, Mark.FELL) && !Kept.far(s.p, Mark.FELL), "that was at home");
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post).add(Homecoming.AWAY + 2, 0, 0));
+        Troubles.hurt(s.p, fall, 20, 3, false);
+        s.check(Kept.far(s.p, Mark.FELL) && Kept.of(s.p).waiting().size() == 1 && Kept.of(s.p).waiting().getFirst().died(), "one far off counts as that, and the worse of the two is still what's remembered");
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post));
+        Troubles.hurt(s.p, fall, 20, 0, true);
+        s.check(Kept.far(s.p, Mark.FELL), "another at home doesn't undo it");
+        var saved = Kept.CODEC.codec().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, Kept.of(s.p)).getOrThrow();
+        s.check(Kept.CODEC.codec().parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(Kept.of(s.p)), "it should be saved with them");
+        var before = new net.minecraft.nbt.CompoundTag();
+        before.putString("mark", Mark.FELL.getSerializedName());
+        s.check(!Kept.Trouble.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, before).getOrThrow().far(), "one from before this was thought of was at home");
+        g.post = GlobalPos.of(Level.NETHER, s.post);
+        Troubles.hurt(s.p, s.level.damageSources().cactus(), 20, 0, true);
+        s.check(Kept.far(s.p, Mark.PRICKED), "another world is far off");
         s.done();
     }
 }

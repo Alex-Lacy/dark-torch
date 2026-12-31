@@ -853,7 +853,7 @@ final class Follow {
     static @Nullable Game starts(ServerPlayer p, Kid kid, boolean asks) {
         GoatRecord g = kid.goat();
         if (GoatHabits.dozes(kid)) ((GoatHabits.Routine) kid.heldBy()).ends();
-        if (g == null || !(g.old ? OldGoat.leads(p, kid) : g.owner.equals(p.getUUID()) || below(kid)) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
+        if (g == null || !(g.old ? OldGoat.leads(p, kid) : g.owner.equals(p.getUUID()) || below(kid)) || kid.heldBy() != null || game(p) != null || Attempt.of(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
         Game game = new Game(kid, p, Phase.OFFERS);
         GAMES.put(g.id, game);
         ABOUT.put(g.id, 0);
@@ -942,7 +942,7 @@ final class Follow {
 
     /** Every so many ticks: an owner who's been about for a while is asked. */
     static void offers(ServerPlayer p, int ticks) {
-        if (!p.isAlive() || p.isSpectator() || game(p) != null) return;
+        if (!p.isAlive() || p.isSpectator() || game(p) != null || Attempt.of(p) != null) return;
         List<Kid> all = Lick.bodies(p);
         if (OldGoat.body(p) instanceof Kid o) all.add(o);
         for (Kid kid : p.level().getEntitiesOfClass(Kid.class, p.getBoundingBox().inflate(FOLD), k -> p.getUUID().equals(STROKED.get(k.of())))) {

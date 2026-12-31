@@ -71,10 +71,14 @@ public final class GoatGames {
         bus.addListener((LivingEvent.LivingJumpEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) {
                 Follow.jumped(p);
+                Attempt.jumped(p);
                 Habits.echoes(p, true);
             }
         });
-        bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl e) -> Follow.pearls(e.getPlayer()));
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl e) -> {
+            Follow.pearls(e.getPlayer());
+            Attempt.carried(e.getPlayer());
+        });
         // Its name is over it like anybody else's, for whoever looks at it. The page has a switch for those of other people's.
         bus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
             if (e.getEntity() instanceof Kid kid && !e.getLevel().isClientSide()) named(kid);
@@ -107,6 +111,7 @@ public final class GoatGames {
             Homecoming.clear();
             Lick.clear();
             Follow.clear();
+            Attempt.clear();
             Elders.clear();
             Colours.clear();
             Uses.clear();
@@ -117,6 +122,7 @@ public final class GoatGames {
     private static void tick(MinecraftServer server) {
         Lick.tick(server);
         Follow.tick(server);
+        Attempt.tick(server);
         Uses.tick();
         if (server.getTickCount() % EVERY != 0) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -149,7 +155,7 @@ public final class GoatGames {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     String name = StringArgumentType.getString(c, "mark");
                     Mark mark = Arrays.stream(Mark.values()).filter(m -> m.getSerializedName().equals(name)).findFirst().orElseThrow(NOTHING::create);
-                    Kept.waits(p, new Kept.Trouble(mark, false, 6, p.level().getGameTime()));
+                    Kept.waits(p, new Kept.Trouble(mark, false, 6, p.level().getGameTime(), false));
                     return says(c.getSource(), "Waiting to be licked off: " + Kept.marks(p));
                 })))
                 .then(Commands.literal("lick").executes(c -> {
@@ -172,6 +178,16 @@ public final class GoatGames {
                             if (game == null || !Follow.stops(game.kid)) throw NOTHING.create();
                             return 1;
                         })))
+                .then(Commands.literal("trial").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Kid kid = kid(p), leader = OldGoat.body(p);
+                    Trial trial = leader == null ? null : Trial.of(leader.goat().floor);
+                    if (trial == null || kid.goat() == null) throw NOTHING.create();
+                    int[] tries = kid.goat().tries;
+                    if (Attempt.starts(p, kid, leader, trial, k -> k == HopKind.PLAIN || tries[k.ordinal()] >= HopKind.CLEAN, k -> k == HopKind.PLAIN || tries[k.ordinal()] >= HopKind.CLEAN + 24, o -> says(c.getSource(), "Trial " + o)) instanceof Attempt a)
+                        return says(c.getSource(), "It can't do " + a.missing + " of " + trial);
+                    throw NOTHING.create();
+                }))
                 .then(Commands.literal("route").executes(c -> {
                     Follow.Game game = Follow.game(c.getSource().getPlayerOrException());
                     if (game == null) throw NOTHING.create();

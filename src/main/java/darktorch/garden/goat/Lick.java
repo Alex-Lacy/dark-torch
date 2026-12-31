@@ -50,7 +50,8 @@ final class Lick {
         final Kid kid;
         final ServerPlayer owner;
         final Mark mark;
-        final boolean again;
+        /** It has had this one before; and it befell its owner far from home. Both as they were when it began. */
+        final boolean again, far;
         Step step = Step.LICK;
         int at, nosed;
         boolean popped, started;
@@ -62,6 +63,7 @@ final class Lick {
             this.owner = owner;
             this.mark = mark;
             again = kid.goat().carried.contains(mark);
+            far = Kept.far(owner, mark);
         }
 
         void begins(Step s) {
@@ -92,7 +94,7 @@ final class Lick {
             at++;
             if (step == Step.SHIVER && at == POPS) {
                 popped = true;
-                takes(owner, kid, g, mark);
+                takes(owner, kid, g, mark, far);
                 // Whatever its owner has chosen for that place comes back at the end.
                 if (g.worn.get(mark.place) != mark) kid.wearsForNow(mark);
             }
@@ -101,7 +103,7 @@ final class Lick {
                 case LICK -> {
                     if (again) {
                         popped = true;
-                        takes(owner, kid, g, mark);
+                        takes(owner, kid, g, mark, far);
                     }
                     // It's seen where it belongs while it swells, even if something else is worn there.
                     if (again && g.worn.get(mark.place) != mark) kid.wearsForNow(mark);
@@ -209,8 +211,12 @@ final class Lick {
         return true;
     }
 
-    /** The trouble leaves its owner and shows on the goat. */
-    static void takes(ServerPlayer p, Kid kid, GoatRecord g, Mark mark) {
+    /**
+     * The trouble leaves its owner and shows on the goat.
+     *
+     * @param far whether it befell them far from the post: only those will deepen a mark that it has already
+     */
+    static void takes(ServerPlayer p, Kid kid, GoatRecord g, Mark mark, boolean far) {
         Kept.taken(p, mark);
         if (g.home()) Kept.licked(p, g.id, false);
         else Fold.of(p.level().getServer()).views.licks(p, g.id);

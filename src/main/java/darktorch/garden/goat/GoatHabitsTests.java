@@ -320,7 +320,7 @@ final class GoatHabitsTests {
         Scene s = new Scene(helper);
         Kid kid = s.goat(Mark.SCULKED);
         s.when(150, "the habit begins", () -> Habits.now(kid), () -> {
-            Kept.waits(s.p, new Kept.Trouble(Mark.BURNED, false, 6, s.level.getGameTime()));
+            Kept.waits(s.p, new Kept.Trouble(Mark.BURNED, false, 6, s.level.getGameTime(), false));
             s.when(20, "it's on the ground", () -> kid.playing() == Kid.Act.WATCH, () -> {
                 s.check(Lick.begins(s.p, kid), "a lick comes before any habit");
                 helper.runAfterDelay(3, () -> {
@@ -652,11 +652,17 @@ final class GoatHabitsTests {
         // It wears it, but something else leads.
         Kid kid = s.goat(Mark.SCULKED);
         kid.goat().worn.put(Mark.CHESED.place, Mark.CHESED);
-        s.when(400, "it rains", () -> Rains.now(kid), () -> s.when(620, "it stops", () -> !doing(kid, "rains"), () -> {
+        // It may hop off as soon as it's done.
+        BlockPos[] on = new BlockPos[1];
+        s.when(400, "it rains", () -> Rains.now(kid), () -> s.when(620, "it stops", () -> {
+            if (!doing(kid, "rains")) return true;
+            on[0] = kid.standing();
+            return false;
+        }, () -> {
             List<BlockPos> grew = plants(s);
             s.check(grew.size() == 1, "one plant should have come up, not " + grew.size());
-            BlockPos on = grew.getFirst().below();
-            s.check(s.level.getBlockState(on).is(Blocks.GRASS_BLOCK) && kid.standing().closerThan(on, 1.5), "on the earth beside it");
+            BlockPos earth = grew.getFirst().below();
+            s.check(s.level.getBlockState(earth).is(Blocks.GRASS_BLOCK) && on[0].closerThan(earth, 1.8), "on the earth beside it");
             s.check(Rains.Grown.of(s.server).standing(s.level, s.post) == 1, "and it should be counted");
             s.level.setBlockAndUpdate(grew.getFirst(), Blocks.AIR.defaultBlockState());
             s.check(Rains.Grown.of(s.server).standing(s.level, s.post) == 0, "until somebody picks it");

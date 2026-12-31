@@ -64,7 +64,7 @@ final class Troubles {
         bus.addListener((LivingDeathEvent e) -> {
             if (!(e.getEntity() instanceof Abaddon boss) || !(boss.level() instanceof ServerLevel level)) return;
             for (ServerPlayer p : level.getServer().getPlayerList().getPlayers())
-                if (boss.woundedBy(p.getUUID())) Kept.waits(p, new Kept.Trouble(Mark.WHEEL, false, p.getHealth(), p.level().getGameTime()));
+                if (boss.woundedBy(p.getUUID())) Kept.waits(p, new Kept.Trouble(Mark.WHEEL, false, p.getHealth(), p.level().getGameTime(), far(p)));
         });
     }
 
@@ -95,8 +95,15 @@ final class Troubles {
         if (mark == Mark.WHEEL ? !died : !died && after > LOW && !half && !always) return null;
         // Counted, so the next scrape starts from nothing.
         scrape.remove(mark);
-        Kept.waits(p, new Kept.Trouble(mark, died, after, p.level().getGameTime()));
+        Kept.waits(p, new Kept.Trouble(mark, died, after, p.level().getGameTime(), far(p)));
         return mark;
+    }
+
+    /** More than a long walk from their goats' post, or in another world altogether. With no post yet, home is where they sleep. */
+    static boolean far(ServerPlayer p) {
+        net.minecraft.core.GlobalPos home = Fold.of(p.level().getServer()).of(p.getUUID()).stream().map(g -> g.post).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        if (home == null) home = Homecoming.bed(p);
+        return home.dimension() != p.level().dimension() || net.minecraft.world.phys.Vec3.atBottomCenterOf(home.pos()).distanceToSqr(p.position()) > Homecoming.AWAY * Homecoming.AWAY;
     }
 
     /** Which mark a kind of harm leaves, the first that fits, or null for none (goat spec, R35). */
@@ -152,7 +159,7 @@ final class Troubles {
             if (k >= AbyssMap.FALL && c.to >= AbyssMap.FALL) continue;
             Mark mark = floor(k);
             if (mark == null || !(k == AbyssMap.DAAT ? AbyssRules.blankUntil(p) > 0 : AbyssRules.cursed(p, MobEffects.NAUSEA))) continue;
-            Kept.waits(p, new Kept.Trouble(mark, false, p.getHealth(), level.getGameTime()));
+            Kept.waits(p, new Kept.Trouble(mark, false, p.getHealth(), level.getGameTime(), far(p)));
             marked = true;
         }
         if (marked || level.getGameTime() > c.until) CLIMBED.remove(id);

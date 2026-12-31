@@ -318,7 +318,7 @@ final class FlockLife {
 
     /** The owner of a goat, if they're in its fold and not at a game. Lessons are only for them to see. */
     private static boolean attended(Kid kid) {
-        return GoatHabits.visits(kid) instanceof ServerPlayer p && Follow.game(p) == null;
+        return GoatHabits.visits(kid) instanceof ServerPlayer p && Follow.game(p) == null && Attempt.of(p) == null;
     }
 
     /** Whatever any of them could show another, with where still to be found. */

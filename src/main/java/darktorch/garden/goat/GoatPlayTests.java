@@ -51,6 +51,13 @@ final class GoatPlayTests {
             add(e, "a_zigzag_turns_at_the_edge", 5000, GoatPlayTests::turns);
             add(e, "routes_go_over_hills", 40, GoatPlayTests::hills);
             add(e, "a_block_that_was_really_jumped_joins", 60, GoatPlayTests::joins);
+            add(e, "every_floor_asks_for_its_own_hops", 40, GoatPlayTests::table);
+            add(e, "a_trial_is_passed_alone", 1500, h -> trial(h, Trying.ALONE));
+            add(e, "a_trial_is_passed_with_help", 2000, h -> trial(h, Trying.SHOWN));
+            add(e, "a_trial_can_be_too_much", 2000, h -> trial(h, Trying.TWO_SHORT));
+            add(e, "nobody_can_help_at_the_last_trial", 1500, h -> trial(h, Trying.NO_HELP));
+            add(e, "a_trial_left_is_given_back", 1500, h -> trial(h, Trying.LEFT));
+            add(e, "a_trial_is_given_back_if_it_goes", 1500, h -> trial(h, Trying.GONE));
             add(e, "what_was_no_jump_only_puzzles_it", 1500, GoatPlayTests::puzzles);
             add(e, "a_flub_from_a_real_jump", 1500, GoatPlayTests::flub);
             add(e, "the_page_keeps_troubles_to_yourself", 40, GoatPlayTests::page);
@@ -155,7 +162,7 @@ final class GoatPlayTests {
         g.carried.add(Mark.STRUCK);
         Kid kid = s.below(g, AbyssMap.CHESED);
         ServerPlayer q = s.player();
-        Kept.waits(q, new Kept.Trouble(Mark.FELL, true, 0, 0));
+        Kept.waits(q, new Kept.Trouble(Mark.FELL, true, 0, 0, false));
         kid.putAt(q.position().add(1, 0, 0));
         ItemStack tag = new ItemStack(Items.NAME_TAG);
         tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mine"));
@@ -929,6 +936,138 @@ final class GoatPlayTests {
                 });
             });
             step[0].run();
+        });
+    }
+
+    // ---- Trials ----
+
+    private static void table(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        java.util.function.Predicate<HopKind> all = k -> true, none = k -> k == HopKind.PLAIN;
+        for (int floor : Trial.TABLE.keySet()) s.check(floor == GoatRecord.HOME || Floors.CAMPED.contains(floor), "nobody camps on " + floor);
+        for (int floor : Floors.CAMPED) {
+            Trial t = Trial.of(floor);
+            s.check(t != null && t.clean().isEmpty() == floor >= AbyssMap.TIFERET && t.sure().isEmpty() != t.clean().isEmpty(), "clean above, sure below, on " + floor);
+            s.check(t.help() == (floor != AbyssMap.YESOD) && !t.asks().contains(HopKind.PLAIN), "help everywhere but at the last");
+            s.check(t.missing(all, all).isEmpty() && t.passes(List.of(), null), "one that can do everything passes");
+            s.check(t.missing(all, none).equals(List.copyOf(t.sure())) && t.missing(none, all).equals(List.copyOf(t.clean())), "it's short of just what it can't do");
+        }
+        s.check(Trial.of(AbyssMap.TIFERET).sure().size() == 1 && Trial.of(AbyssMap.NETZACH).sure().size() == 2 && Trial.of(AbyssMap.HOD).sure().size() == 3 && Trial.of(AbyssMap.YESOD).sure().size() == 4, "one more on each");
+        s.check(Trial.of(GoatRecord.HOME).clean().size() == 2 && Trial.of(AbyssMap.KETER) == null && Trial.of(AbyssMap.MALKUTH) == null, "two at the fold, and none where there's no old goat");
+        Trial two = Trial.of(AbyssMap.GEVURAH), last = Trial.of(AbyssMap.YESOD);
+        s.check(two.missing(none, none).equals(List.of(HopKind.LONG, HopKind.TWIST)), "in order");
+        s.check(two.passes(List.of(HopKind.TWIST), HopKind.TWIST) && !two.passes(List.of(HopKind.TWIST), null) && !two.passes(List.of(HopKind.TWIST), HopKind.LONG) && !two.passes(List.of(HopKind.LONG, HopKind.TWIST), HopKind.TWIST), "one kind can be shown");
+        s.check(!last.passes(List.of(HopKind.UP), HopKind.UP), "but not at the last");
+        // Whatever the blocks are like, everything's asked for, once.
+        for (int n = 2; n < 8; n++) {
+            List<BlockPos> flat = new ArrayList<>();
+            for (int k = 0; k < n; k++) flat.add(s.post.offset(k * 2, k == 1 ? 1 : 0, 0));
+            for (Trial t : Trial.TABLE.values()) {
+                List<Attempt.Step> steps = Attempt.steps(flat, t);
+                s.check(steps.stream().filter(Attempt.Step::asked).map(Attempt.Step::kind).sorted().toList().equals(List.copyOf(t.asks())), "asked for " + steps + " of " + t);
+                s.check(steps.stream().map(Attempt.Step::to).distinct().toList().equals(flat), "over the whole route");
+            }
+        }
+        s.done();
+    }
+
+    private enum Trying { ALONE, SHOWN, TWO_SHORT, NO_HELP, LEFT, GONE }
+
+    /** The old goat goes from perch to perch, and somebody's own goat after it. */
+    private static void trial(GameTestHelper helper, Trying how) {
+        Scene s = new Scene(helper);
+        s.perches();
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        s.stands(s.p, s.post.offset(1, -1, 1));
+        s.check(OldGoat.comes(s.fold(), s.p, g.post), "the old goat should come");
+        GoatRecord old = OldGoat.of(s.fold(), s.p.getUUID());
+        List<BlockPos> route = new ArrayList<>();
+        for (int x = -4; x <= 4; x += 2) route.add(s.post.offset(x, 0, -4));
+        route.add(s.post.offset(4, 0, -2));
+        List<Attempt.Outcome> out = new ArrayList<>();
+        Set<BlockPos> been = new HashSet<>();
+        Set<Kid.Act> seen = EnumSet.noneOf(Kid.Act.class);
+        Attempt[] a = new Attempt[1];
+        boolean shown = how == Trying.SHOWN || how == Trying.TWO_SHORT;
+        Trial trial = new Trial(Set.of(HopKind.UP, HopKind.LONG), Set.of(), how != Trying.NO_HELP);
+        // Up is the one it can't do, and long as well if it's two short.
+        int[] tries = {0, how == Trying.ALONE ? 7 : 2, how == Trying.TWO_SHORT ? 1 : 7, 0, 0};
+        System.arraycopy(tries, 0, g.tries, 0, tries.length);
+        s.when(400, "they're both here", () -> {
+            Kid leader = OldGoat.body(s.p);
+            if (leader == null || leader.idle.going() || leader.busy() || !leader.onGround() || kid.busy() || !kid.onGround()) return false;
+            Follow.stops(leader);
+            Follow.stops(kid);
+            old.route.clear();
+            old.route.addAll(route);
+            a[0] = Attempt.starts(s.p, kid, leader, trial, k -> k == HopKind.PLAIN || g.tries[k.ordinal()] >= HopKind.CLEAN, k -> false, out::add);
+            return a[0] != null;
+        }, () -> {
+            Kid leader = a[0].leader;
+            s.check(Follow.starts(s.p, leader, false) == null && Follow.starts(s.p, kid, false) == null && Attempt.starts(s.p, kid, leader, trial, k -> true, k -> true, out::add) == null, "one thing at a time");
+            java.util.function.BooleanSupplier over = () -> {
+                if (!kid.hopping()) been.add(kid.standing());
+                seen.add(kid.playing());
+                return !out.isEmpty();
+            };
+            Runnable ends = () -> s.when(1200, "it's over", over, () -> {
+                Attempt.End end = switch (how) {
+                    case ALONE, SHOWN -> Attempt.End.PASSED;
+                    case TWO_SHORT, NO_HELP -> Attempt.End.FAILED;
+                    case LEFT, GONE -> Attempt.End.GIVEN_BACK;
+                };
+                s.check(out.size() == 1 && out.getFirst().end() == end && Attempt.of(s.p) == null, "it should be " + end + ", not " + out);
+                s.check(java.util.Arrays.equals(g.tries, tries) && g.practised.isEmpty() && g.best == 0 && g.route.isEmpty(), "none of that was practice");
+                s.check(!(kid.heldBy() instanceof Attempt) && !(leader.heldBy() instanceof Attempt), "they should be let go");
+                if (end == Attempt.End.PASSED) s.check(been.containsAll(route), "it should have been to all of them, not only " + been);
+                if (end == Attempt.End.FAILED) {
+                    s.check(out.getFirst().stopped() == (how == Trying.NO_HELP ? HopKind.UP : HopKind.LONG), "stopped by the wrong one: " + out);
+                    s.check(seen.contains(Kid.Act.FLUB_SIT) || seen.contains(Kid.Act.FLUB_SCRABBLE), "it should flub, but it only did " + seen);
+                }
+                if (end != Attempt.End.GIVEN_BACK) s.check(seen.contains(Kid.Act.PROUD), "it's pleased with itself either way");
+                if (how == Trying.ALONE || how == Trying.NO_HELP) s.check(!seen.contains(Kid.Act.INVITE), "it shouldn't have looked for help");
+                s.done();
+            });
+            if (how == Trying.ALONE || how == Trying.NO_HELP) {
+                ends.run();
+                return;
+            }
+            s.when(600, "it looks back", () -> {
+                over.getAsBoolean();
+                return a[0].waits != null && kid.playing() == Kid.Act.INVITE;
+            }, () -> {
+                s.check(a[0].waits == HopKind.UP && out.isEmpty(), "it's up that it can't do, not " + a[0].waits);
+                if (how == Trying.LEFT) s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(Follow.LEAVES + 2, 0, 0)));
+                if (how == Trying.GONE) s.fold().views.gone(g.id);
+                if (!shown) {
+                    ends.run();
+                    return;
+                }
+                // Up on to something, but too far off to see. Then a wrong one near by. Then the right one.
+                jumps(s, s.post.offset(5, -1, 6), s.post.offset(6, 0, 6));
+                helper.runAfterDelay(80, () -> {
+                    s.check(a[0].waits == HopKind.UP, "it can't have seen that");
+                    jumps(s, s.post.offset(-1, -1, -1), s.post.offset(-5, -1, -1));
+                });
+                helper.runAfterDelay(180, () -> {
+                    s.check(a[0].waits == HopKind.UP, "that was another kind");
+                    jumps(s, s.post.offset(-3, -1, -3), s.post.offset(-4, 0, -2));
+                });
+                helper.runAfterDelay(184, () -> {
+                    s.check(a[0].waits == null && a[0].helped == HopKind.UP, "that's how");
+                    ends.run();
+                });
+            });
+        });
+    }
+
+    /** Somebody walks to one block, and jumps from there to another. */
+    private static void jumps(Scene s, BlockPos from, BlockPos to) {
+        s.stands(s.p, from);
+        s.helper.runAfterDelay(2, () -> {
+            Attempt.jumped(s.p);
+            s.stands(s.p, to);
         });
     }
 }

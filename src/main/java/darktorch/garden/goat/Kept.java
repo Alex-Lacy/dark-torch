@@ -22,10 +22,10 @@ import org.jspecify.annotations.Nullable;
 public record Kept(List<Trouble> waiting, Map<UUID, Boolean> licked, List<Integer> colours) {
     static final Kept NONE = new Kept(List.of(), Map.of(), List.of());
 
-    /** One bad thing that happened: whether it killed them, the health it left them, and the game time. */
-    public record Trouble(Mark mark, boolean died, float left, long when) {
+    /** One bad thing that happened: whether it killed them, the health it left them, the game time, and whether it was far from their goats' post. */
+    public record Trouble(Mark mark, boolean died, float left, long when, boolean far) {
         static final Codec<Trouble> CODEC = RecordCodecBuilder.create(i -> i.group(Mark.CODEC.fieldOf("mark").forGetter(Trouble::mark), Codec.BOOL.optionalFieldOf("died", false).forGetter(Trouble::died),
-                Codec.FLOAT.optionalFieldOf("left", 0f).forGetter(Trouble::left), Codec.LONG.optionalFieldOf("when", 0L).forGetter(Trouble::when)).apply(i, Trouble::new));
+                Codec.FLOAT.optionalFieldOf("left", 0f).forGetter(Trouble::left), Codec.LONG.optionalFieldOf("when", 0L).forGetter(Trouble::when), Codec.BOOL.optionalFieldOf("far", false).forGetter(Trouble::far)).apply(i, Trouble::new));
         /** The worst first: what killed them, then what left them least, then the latest. */
         static final Comparator<Trouble> WORST = Comparator.comparing((Trouble t) -> !t.died).thenComparingDouble(t -> t.left).thenComparing(Comparator.comparingLong(Trouble::when).reversed());
     }
@@ -37,13 +37,14 @@ public record Kept(List<Trouble> waiting, Map<UUID, Boolean> licked, List<Intege
         return p.getData(GoatGames.KEPT);
     }
 
-    /** Each mark waits once at most, and it's the worse of the two that's remembered. */
+    /** Each mark waits once at most, and it's the worse of the two that's remembered. If either was far away, so was that. */
     static void waits(ServerPlayer p, Trouble t) {
         Kept k = of(p);
         List<Trouble> all = new ArrayList<>(k.waiting);
         for (int n = 0; n < all.size(); n++) if (all.get(n).mark == t.mark) {
-            if (Trouble.WORST.compare(t, all.get(n)) >= 0) return;
-            all.remove(n);
+            Trouble was = all.remove(n), worse = Trouble.WORST.compare(t, was) < 0 ? t : was;
+            t = new Trouble(worse.mark, worse.died, worse.left, worse.when, was.far || t.far);
+            if (t.equals(was)) return;
             break;
         }
         all.add(t);
@@ -57,6 +58,11 @@ public record Kept(List<Trouble> waiting, Map<UUID, Boolean> licked, List<Intege
 
     static boolean waits(ServerPlayer p, Mark mark) {
         return of(p).waiting.stream().anyMatch(t -> t.mark == mark);
+    }
+
+    /** Whether the trouble of this mark that's waiting befell them a long way from the post. */
+    static boolean far(ServerPlayer p, Mark mark) {
+        return of(p).waiting.stream().anyMatch(t -> t.mark == mark && t.far);
     }
 
     static List<Mark> marks(ServerPlayer p) {
