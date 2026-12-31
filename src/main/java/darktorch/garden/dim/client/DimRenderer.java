@@ -142,8 +142,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
             float up = Math.min(1, t / 4), shut = Mth.clamp((t / length - 0.35f) / 0.65f, 0, 1), open = t < length ? 1 - 0.86f * shut : Mth.lerp((t - length) / 5, 0.14f, 1);
             s.iris = open;
             s.socket = 1;
-            s.bright = Mth.lerp(up, s.bright, t < length ? 1.5f + 0.75f * open : 1);
-            s.halo = 1 + 0.9f * up * open;
+            s.bright = Mth.lerp(up, s.bright, t < length ? 1 + (0.5f + 0.75f * open) * DimPage.flash() : 1);
+            s.halo = 1 + 0.9f * DimPage.flash() * up * open;
             if (t >= length) s.halo = open;
         }
         if (s.filling) {

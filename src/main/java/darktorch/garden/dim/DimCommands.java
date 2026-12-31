@@ -10,6 +10,7 @@ import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +21,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * {@code /darktorch garden_dim …} (the Dark Room spec, section 15): sets up a household by hand, so that films can be
- * staged. All of these need permission level 2.
+ * staged. Those need permission level 2; {@code page},
+ * {@code trust} and {@code untrust} are for everyone.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID)
 final class DimCommands {
@@ -31,10 +33,19 @@ final class DimCommands {
         String run(ServerPlayer p, ServerLevel level, Roost roost, Household h) throws CommandSyntaxException;
     }
 
-    @SubscribeEvent
+    /** First of all, so that what anyone may use here isn't shut behind the staging commands' permission. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
     static void onRegister(RegisterCommandsEvent event) {
         var kind = Commands.argument("kind", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Kind.values()).map(k -> k.name().toLowerCase(Locale.ROOT)), b));
         event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("garden_dim")
+                .then(Commands.literal("page").executes(c -> {
+                    PageNet.open(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("trust").then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(c -> trust(c, true))))
+                .then(Commands.literal("untrust").then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(c -> trust(c, false))))
+                // DimStage fills this one in.
+                .then(staging("stage"))
                 .then(staging("give").then(kind
                         .executes(c -> run(c, (p, l, r, h) -> give(c, l, r, h, null)))
                         .then(Commands.argument("stage", IntegerArgumentType.integer(-2, 2)).executes(c -> run(c, (p, l, r, h) -> give(c, l, r, h, IntegerArgumentType.getInteger(c, "stage")))))))
@@ -54,16 +65,22 @@ final class DimCommands {
                     }
                     return k.name() + "'s belly is " + StringArgumentType.getString(c, "rgb");
                 })))))
+                .then(staging("spark").then(Commands.argument("floor", IntegerArgumentType.integer(0, Sparks.COUNT - 1)).executes(c -> run(c, (p, l, r, h) -> {
+                    if (h.yours() == null) return "You have no Dim of your own yet.";
+                    Sparks.keep(h.yours(), h.yours().sparks ^ 1 << IntegerArgumentType.getInteger(c, "floor"));
+                    return "Your Dim has " + Integer.bitCount(h.yours().sparks) + " sparks.";
+                }))))
                 .then(staging("clear").executes(c -> run(c, (p, l, r, h) -> {
                     Nooks.empty(l, r, p.getUUID());
                     return "Your household is empty. Lures still standing will draw their kinds again.";
                 })))
                 .then(staging("tag").then(Commands.literal("start").executes(c -> run(c, (p, l, r, h) -> {
                     Resident d = h.yours();
-                    return d != null && d.nook() != null && Tag.start(l, d.nook(), p) ? "Tag has begun." : "Tag needs your own Dim, at home, with three empty dark cells it can reach.";
+                    return d != null && d.nook() != null && Tag.start(l, d.nook(), p) ? "Tag has begun." : "Tag needs the page to have been opened once (/darktorch garden_dim page), and your own Dim at home with three empty dark cells it can reach.";
                 }))))
                 .then(staging("show").executes(c -> run(c, (p, l, r, h) -> {
                     Nook n = nearest(l, r, p);
+                    if (!Nooks.mayFlare(l, p.getUUID())) return "Open the page once first: /darktorch garden_dim page";
                     return n != null && Show.begin(l, r, n, p.blockPosition()) ? "The show has begun." : "No live nook of yours with anyone in it here.";
                 })))));
     }
@@ -79,6 +96,21 @@ final class DimCommands {
         roost.setDirty();
         c.getSource().sendSuccess(() -> Component.literal(said), false);
         return 1;
+    }
+
+    /** Lets somebody feed, put in, take out and break in every nook of the caller's, or stops that. */
+    private static int trust(CommandContext<CommandSourceStack> c, boolean trusted) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Roost roost = Roost.of(p.level().getServer());
+        var friends = roost.household(p.getUUID()).trusted;
+        int n = 0;
+        for (var who : GameProfileArgument.getGameProfiles(c, "player")) {
+            if (who.id().equals(p.getUUID())) continue;
+            if (trusted ? friends.add(who.id()) : friends.remove(who.id())) n++;
+            c.getSource().sendSuccess(() -> Component.translatable("commands.darktorch.garden_dim." + (trusted ? "trust" : "untrust"), who.name()), false);
+        }
+        roost.setDirty();
+        return n;
     }
 
     private static @Nullable Kind kind(CommandContext<CommandSourceStack> c) {

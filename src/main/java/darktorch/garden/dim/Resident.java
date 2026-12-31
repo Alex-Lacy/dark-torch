@@ -22,6 +22,8 @@ public final class Resident {
     int arrival;
     /** Only your Dim's: below 0 long, above 0 round; and one bit for each floor's spark. */
     int lean, sparks;
+    /** The name a name tag gave it, or none. */
+    String name = "";
 
     // Not saved: where it is just now.
     @Nullable Nook nook;
@@ -86,6 +88,7 @@ public final class Resident {
         t.putInt("arrival", arrival);
         t.putInt("lean", lean);
         t.putInt("sparks", sparks);
+        t.putString("name", name);
         return t;
     }
 
@@ -100,6 +103,7 @@ public final class Resident {
             r.arrival = t.getIntOr("arrival", 0);
             r.lean = Math.clamp(t.getIntOr("lean", 0), -LEAN_LIMIT, LEAN_LIMIT);
             r.sparks = t.getIntOr("sparks", 0);
+            r.name = t.getStringOr("name", "");
             return r;
         } catch (IllegalArgumentException e) {
             return null;

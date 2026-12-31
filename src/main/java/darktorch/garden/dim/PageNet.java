@@ -1,0 +1,67 @@
+package darktorch.garden.dim;
+
+import darktorch.DarkTorchMod;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** The messages behind the page (the Dark Room spec, section 11): the server opens it, and hears that it has been seen. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+public final class PageNet {
+    private PageNet() {}
+
+    /** One resident for the page: its kind as a number, and the name it was given, or none. */
+    public record Row(int kind, String name) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Row::kind, ByteBufCodecs.STRING_UTF8, Row::name, Row::new);
+    }
+
+    /** Opens the page, with the reader's own residents in the order they arrived. */
+    public record Open(List<Row> residents) implements CustomPacketPayload {
+        static final Type<Open> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(Row.CODEC.apply(ByteBufCodecs.list(64)), Open::residents, Open::new);
+
+        @Override
+        public Type<Open> type() {
+            return TYPE;
+        }
+    }
+
+    /** The page is on the reader's screen, its two sliders with it. */
+    public record Seen() implements CustomPacketPayload {
+        static final Type<Seen> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page_seen"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Seen> CODEC = StreamCodec.unit(new Seen());
+
+        @Override
+        public Type<Seen> type() {
+            return TYPE;
+        }
+    }
+
+    /** Set by the client. */
+    public static Consumer<Open> page = o -> {};
+
+    @SubscribeEvent
+    static void payloads(RegisterPayloadHandlersEvent event) {
+        var net = event.registrar("1");
+        net.playToClient(Open.TYPE, Open.CODEC, (m, c) -> page.accept(m));
+        net.playToServer(Seen.TYPE, Seen.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Nooks.sawPage(p.level(), p.getUUID());
+        });
+    }
+
+    /** Opens the page for a player. */
+    static void open(ServerPlayer p) {
+        List<Row> rows = new ArrayList<>();
+        for (Resident r : Roost.of(p.level().getServer()).household(p.getUUID()).all()) rows.add(new Row(r.kind.ordinal(), r.name));
+        if (p.connection.hasChannel(Open.TYPE)) PacketDistributor.sendToPlayer(p, new Open(rows));
+    }
+}

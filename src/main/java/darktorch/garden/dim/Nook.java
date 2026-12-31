@@ -103,6 +103,8 @@ public final class Nook {
     long checked = Long.MIN_VALUE / 2, busyUntil, idleAt;
     /** Until when everyone here is busy with an answer, and nobody idles or looks round. */
     long quietUntil;
+    /** When two neighbours next do something together. */
+    long neighbourAt;
     /** A game or a show has everyone here: nobody idles or hops home until it lets go. */
     boolean held;
     /** Tag (section 8.2): the round being played, when an invitation ends, when it may ask again, and what was last tapped. */

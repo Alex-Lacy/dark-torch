@@ -32,13 +32,14 @@ public final class Show {
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.level != level.dimension() || !n.live() || n.held) continue;
             var near = level.getNearestPlayer(torch.getX(), torch.getY(), torch.getZ(), Nooks.SEEN_FROM, false);
-            if (near == null || !Nooks.mayFlare(level, near.getUUID())) continue;
+            if (near == null) continue;
             for (BlockPos c : n.cells()) {
                 BlockPos pane = n.pane(c), d = torch.subtract(pane);
                 int out = d.getX() * n.front().getStepX() + d.getZ() * n.front().getStepZ();
                 int aside = Math.abs(n.shape().across(pane, torch));
                 if (out < 1 || out > REACH || aside > REACH || Math.abs(d.getY()) > REACH) continue;
-                begin(level, roost, n, torch.immutable());
+                if (Nooks.mayFlare(level, near.getUUID())) begin(level, roost, n, torch.immutable());
+                else Nooks.asksForPage(level, n);
                 break;
             }
         }

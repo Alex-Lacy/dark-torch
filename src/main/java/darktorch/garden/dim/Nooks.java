@@ -265,25 +265,20 @@ public final class Nooks {
         Map<Resident, Seat> seats = new LinkedHashMap<>();
         List<Resident> all = h.all();
         if (all.size() > AWAKE) all = all.subList(0, AWAKE);
-        for (Resident r : all) {
-            Seat best = null;
-            int near = Integer.MAX_VALUE;
-            for (Nook n : mine) {
-                if (!n.live) continue;
-                for (var lure : n.lures.entrySet()) {
-                    if (lure.getValue() != r.kind) continue;
-                    for (BlockPos c : n.open) {
-                        Seat s = new Seat(n, c);
-                        // Twice the distance, less one where it lives already, so nobody moves for nothing.
-                        int d = c.distManhattan(lure.getKey()) * 2 - (r.nook == n && c.equals(r.home) ? 1 : 0);
-                        if (d < near && !taken.contains(s)) {
-                            near = d;
-                            best = s;
-                        }
-                    }
-                }
-                if (best != null) break;
+        // Your own Dim always has a cell before anyone else, whatever lamps stand.
+        Resident yours = h.yours();
+        if (yours != null) {
+            Seat s = lureSeat(mine, yours, taken);
+            if (s == null && yours.nook != null && mine.contains(yours.nook) && yours.nook.open.contains(yours.home) && !taken.contains(new Seat(yours.nook, yours.home))) s = new Seat(yours.nook, yours.home);
+            if (s == null) s = anySeat(mine, taken);
+            if (s != null) {
+                taken.add(s);
+                seats.put(yours, s);
             }
+        }
+        for (Resident r : all) {
+            if (seats.containsKey(r)) continue;
+            Seat best = lureSeat(mine, r, taken);
             if (best != null) {
                 taken.add(best);
                 seats.put(r, best);
@@ -296,22 +291,45 @@ public final class Nooks {
         }
         for (Resident r : all) {
             if (seats.containsKey(r)) continue;
-            find:
-            for (Nook n : mine) {
-                if (!n.live) continue;
-                for (BlockPos c : n.open) {
-                    Seat s = new Seat(n, c);
-                    if (!taken.add(s)) continue;
-                    seats.put(r, s);
-                    break find;
-                }
-            }
+            Seat s = anySeat(mine, taken);
+            if (s == null) break;
+            taken.add(s);
+            seats.put(r, s);
         }
         for (Resident r : h.each()) {
             Seat s = seats.get(r);
             if (s != null) sit(at, r, s);
             else if (r.nook != null) goesIn(at, r);
         }
+    }
+
+    /** The nearest free cell to a resident's own lure, in the oldest nook where that stands, or null. */
+    private static @Nullable Seat lureSeat(List<Nook> mine, Resident r, Set<Seat> taken) {
+        for (Nook n : mine) {
+            if (!n.live) continue;
+            Seat best = null;
+            int near = Integer.MAX_VALUE;
+            for (var lure : n.lures.entrySet()) {
+                if (lure.getValue() != r.kind) continue;
+                for (BlockPos c : n.open) {
+                    // Twice the distance, less one where it lives already, so nobody moves for nothing.
+                    int d = c.distManhattan(lure.getKey()) * 2 - (r.nook == n && c.equals(r.home) ? 1 : 0);
+                    Seat s = new Seat(n, c);
+                    if (d < near && !taken.contains(s)) {
+                        near = d;
+                        best = s;
+                    }
+                }
+            }
+            if (best != null) return best;
+        }
+        return null;
+    }
+
+    /** The first free cell of a live nook, or null. */
+    private static @Nullable Seat anySeat(List<Nook> mine, Set<Seat> taken) {
+        for (Nook n : mine) if (n.live) for (BlockPos c : n.open) if (!taken.contains(new Seat(n, c))) return new Seat(n, c);
+        return null;
     }
 
     private static void sit(ServerLevel at, Resident r, Seat s) {
@@ -502,6 +520,7 @@ public final class Nooks {
             else appears(level, r);
             return;
         }
+        if (Neighbours.think(level, n, here)) return;
         if (n.idleAt == 0) n.idleAt = now + 60;
         if (now >= n.idleAt && !here.isEmpty()) {
             // The more of them there are, the sooner the next one does its own thing.
@@ -545,13 +564,22 @@ public final class Nooks {
 
     /**
      * Section 11: no rap, no game and no show's flares for a player until they have seen the page's sound and flash
-     * sliders. The page isn't built yet, so this lets everyone through until it is.
+     * sliders.
      */
-    static final boolean PAGE_FIRST = false;
+    static final boolean PAGE_FIRST = true;
 
     /** Whether flares may play for a player. */
     static boolean mayFlare(ServerLevel level, UUID player) {
         return !PAGE_FIRST || Roost.of(level.getServer()).household(player).pageSeen;
+    }
+
+    /** Instead of any flare, for a player who hasn't seen the page: your Dim holds a small page up to the glass. */
+    static void asksForPage(ServerLevel level, Nook n) {
+        Resident r = Roost.of(level.getServer()).household(n.owner).yours();
+        if (n.held || r == null || r.nook != n || r.body() == null || r.body.is(Dim.OUTLINE)) return;
+        r.body.lookAtPlayer();
+        r.body.act(Dim.SHOW_PAGE, 0);
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 60);
     }
 
     /** The page calls this once a player has seen the sliders. */

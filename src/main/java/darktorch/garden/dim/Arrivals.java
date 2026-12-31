@@ -32,7 +32,7 @@ public final class Arrivals {
     static final int FIRST_OUTLINE_TICKS = 20;
     /** From the belly's first colour to the tuft lighting: 1.8 seconds, as the client draws it. */
     static final int FILL_TICKS = 36;
-    /** One round of a mime: eyes, lean, two pats, the mime itself, a look at the player, and a two-second rest. */
+    /** One round of a mime, as the client draws it: eyes, lean, two pats, the mime itself, a look at the player, and a two-second rest. */
     public static final int MIME_TICKS = 110;
     /** Two lures of different families with at most two cells between them are a pair. */
     static final int PAIR_REACH = 3;
@@ -54,7 +54,7 @@ public final class Arrivals {
 
     // ---- The table (section 5.1) ----
 
-    /** Each family by the block its dark light copies, so a dark light and its abyssal twin count as one. */
+    /** Each family by the block its dark light copies. */
     private static final Map<Block, Kind> FAMILIES = new HashMap<>();
 
     private static void family(Kind k, Block... twins) {
@@ -79,9 +79,9 @@ public final class Arrivals {
         family(Kind.COAL, Blocks.MAGMA_BLOCK);
     }
 
-    /** The kind a block in a cell draws, or null: any dark light of its family that is drinking light now (a candle must be lit). */
+    /** The kind a block in a cell draws, or null: any dark light of its family that is drinking light now (a candle must be lit). The abyssal twins draw nobody. */
     public static @Nullable Kind lure(BlockState s) {
-        return s.getBlock() instanceof DarkSource d && Nook.drinks(s) ? FAMILIES.get(d.twin()) : null;
+        return s.getBlock() instanceof DarkSource d && Nook.drinks(s) && !darktorch.block.Absorption.isAbyssal(s) ? FAMILIES.get(d.twin()) : null;
     }
 
     /** The colour a kind's tuft burns when this lure drew it: a Croak's is its froglight's. */
@@ -335,8 +335,9 @@ public final class Arrivals {
             for (Resident r : h.each())
                 if (r.nook == n && r.body() != null && (end == null || n.cells().indexOf(r.at) > n.cells().indexOf(end.at))) end = r;
             if (end == null) return;
-            end.body.lookAt(n.cells().getLast().relative(n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH));
-            end.body.act(Dim.PAT_WALL, 0);
+            BlockPos last = n.cells().getLast(), wall = last.relative(n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH);
+            end.body.lookAt(wall);
+            end.body.act(Dim.PAT_WALL, n.shape().across(last, wall));
         });
     }
 

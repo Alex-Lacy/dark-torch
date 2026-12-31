@@ -37,6 +37,7 @@ public final class DimGarden {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(DimNet::payloads);
+        DimSounds.register(modBus);
         DimTests.register(modBus);
     }
 }

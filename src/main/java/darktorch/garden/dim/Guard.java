@@ -1,0 +1,79 @@
+package darktorch.garden.dim;
+
+import darktorch.DarkTorchMod;
+import darktorch.compat.Claims;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.monster.Enderman;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.PistonEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+
+/**
+ * Keeps a live nook shut (the Dark Room spec, section 12): only its owner and those they trust may break its glass, its
+ * walls or what stands in it, and no explosion, piston or mob opens one. On land claimed with Dominion, whoever may
+ * break blocks there may break these too, so nobody can wall a nook into another's house for good.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+final class Guard {
+    private Guard() {}
+
+    /** Further than an Enderman can take a block from, in blocks from the glass. */
+    private static final double ENDERMAN_REACH = 7;
+
+    /** The live nooks a block is part of: a pane, a wall, or a thing in a cell. */
+    private static List<Nook> holding(ServerLevel level, BlockPos pos) {
+        List<Nook> out = new ArrayList<>(1);
+        for (Nook n : Roost.of(level.getServer()).touching(level.dimension(), pos)) if (n.live()) out.add(n);
+        return out;
+    }
+
+    static boolean kept(ServerLevel level, BlockPos pos) {
+        return !holding(level, pos).isEmpty();
+    }
+
+    /** Whether a player may break a block of this nook. */
+    static boolean mayBreak(ServerPlayer p, Nook n, BlockPos pos) {
+        return Hands.tends(p, n) || Claims.claimed(p.level(), pos) && Claims.mayTake(p.level(), pos, p.getUUID());
+    }
+
+    @SubscribeEvent
+    static void onBreak(BreakBlockEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer p)) return;
+        for (Nook n : holding(p.level(), event.getPos())) if (!mayBreak(p, n, event.getPos())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    static void onExplode(ExplosionEvent.Detonate event) {
+        if (event.getLevel() instanceof ServerLevel level) event.getAffectedBlocks().removeIf(p -> kept(level, p));
+    }
+
+    @SubscribeEvent
+    static void onPiston(PistonEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || Roost.of(level.getServer()).nooks.isEmpty()) return;
+        var moves = event.getStructureHelper();
+        if (moves == null || !moves.resolve()) return;
+        for (BlockPos p : moves.getToPush()) if (kept(level, p)) event.setCanceled(true);
+        for (BlockPos p : moves.getToDestroy()) if (kept(level, p)) event.setCanceled(true);
+    }
+
+    /** An Enderman takes a block without a word about which, so near a live nook it takes none. */
+    @SubscribeEvent
+    static void onEnderman(EntityMobGriefingEvent event) {
+        if (!(event.getEntity() instanceof Enderman e) || !(e.level() instanceof ServerLevel level)) return;
+        for (Nook n : Roost.of(level.getServer()).nooks)
+            if (n.level == level.dimension() && n.live() && n.distance(e.position()) <= ENDERMAN_REACH) event.setCanGrief(false);
+    }
+
+    @SubscribeEvent
+    static void onMob(LivingDestroyBlockEvent event) {
+        if (event.getEntity().level() instanceof ServerLevel level && kept(level, event.getPos())) event.setCanceled(true);
+    }
+}
