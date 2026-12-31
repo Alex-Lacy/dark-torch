@@ -121,7 +121,7 @@ final class VisitTests {
             lookAt(p, p.getEyePosition().add(-1, 0, -1));
             boolean now = both.stream().anyMatch(m -> Heads.of(m) != null);
             long time = h.getLevel().getGameTime();
-            check(h, !now || both.getFirst().tickCount >= 600, "they should have had a look round before");
+            check(h, !now || both.getFirst().tickCount >= 1800, "they should have had a look round before");
             if (now && ended[0] > 0) {
                 check(h, time - ended[0] >= 2400 - 60, "they should have rested for two minutes, and did for " + (time - ended[0]));
                 leave(p);
@@ -158,7 +158,7 @@ final class VisitTests {
         });
     }
 
-    /** It isn't for the first half minute, nor by a crew, and a hand held out for one of them comes first. */
+    /** It isn't for the first minute and a half, nor by a crew, and a hand held out for one of them comes first. */
     private static void givesWay(GameTestHelper h) {
         floor(h);
         ServerPlayer p = player(h, 1, 1);
@@ -170,7 +170,7 @@ final class VisitTests {
                 case 0 -> {
                     if (Heads.partner(m, true) != with) return;
                     check(h, Heads.partner(m, false) == null, "they should have a look round first");
-                    m.tickCount = with.tickCount = 600;
+                    m.tickCount = with.tickCount = 1800;
                     check(h, Heads.partner(m, false) == with, "and toss after that");
                     Crew c = Crew.call(h.getLevel(), 1, h.absoluteVec(new Vec3(14, 3, 4.5)), 0);
                     check(h, Heads.partner(m, false) == null, "but not next to a crew");

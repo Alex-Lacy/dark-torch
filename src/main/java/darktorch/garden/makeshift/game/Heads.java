@@ -72,7 +72,7 @@ public final class Heads implements Doing {
 
     /** A toss: how far apart the two stand, how level, and how far the one who catches will go for it. */
     /** Ticks one has to have been about before it thinks of tossing by itself, and how near a crew keeps it from that, in blocks. */
-    private static final int SETTLES = 600;
+    private static final int SETTLES = 1800;
     private static final double CREW_BY = 24;
     private static final double TOSS_LEAST = 3, TOSS_MOST = 6, TOSS_LEVEL = 1, GOES_FOR_IT = 2;
     /** How near its way anyone else can stand, how near another toss can be, and how high one with its own head on can catch. */
