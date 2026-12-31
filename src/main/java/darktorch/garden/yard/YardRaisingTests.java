@@ -256,7 +256,9 @@ final class YardRaisingTests {
             List<Step> steps = move("move_lead", c, level);
             check(helper, steps != null && steps.size() > 5 && c.starts(steps, null), "she should lead her");
             int was = level.getBrightness(LightLayer.BLOCK, by), sky = level.getBrightness(LightLayer.SKY, by);
-            then(helper, () -> c.act() == Acts.CHEER, () -> after(helper, 40, () -> {
+            boolean[] out = {false};
+            YardTests.each(helper, () -> out[0] |= c.act() == Acts.CHEER);
+            then(helper, () -> out[0] && led.stream().noneMatch(Callings::led), () -> after(helper, 1, () -> {
                 check(helper, c.getX() > at.getX() + 2, "she should be out on the far side, not at " + c.position().subtract(on(at, 0, 0, 0)));
                 for (int i = 0; i < many; i++) {
                     check(helper, in[i], "friend " + i + " should have gone through the dark");

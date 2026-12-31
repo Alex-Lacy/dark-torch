@@ -179,7 +179,7 @@ final class SlateScreen extends Screen {
         s.into = s.wasInto = s.ageInTicks;
         s.bodyRot = 180 + 24;
         OnBack.looks(s, her.looks());
-        g.entity(s, 58, new Vector3f(0, s.boundingBoxHeight / 2 + 0.42f, 0), new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), x, y, x + DRAWN, y + 132);
+        g.entity(s, 50, new Vector3f(0, s.boundingBoxHeight / 2 + 0.83f, 0), new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), x, y, x + DRAWN, y + 160);
 
         int left = x + DRAWN + 16, down = y + 2;
         for (int i = 0; i < ROWS.length; i++, down += ROW) {
@@ -193,15 +193,15 @@ final class SlateScreen extends Screen {
         }
         g.text(font, her.of() == 0 ? Component.literal(String.valueOf(her.things())) : text("of", Math.min(her.things(), her.of()), her.of()), left, down + 6, CHALK, false);
 
-        // Those above hers first, as they stand on her plinth.
-        int across = x;
+        // Those above hers first, as they stand on her plinth, and hers beside them.
+        down = y + 146;
         for (Slate.Handed h : her.above()) {
-            tally(g, ROWS[(h.mark() - 1) / 15 % ROWS.length], across, y + 148);
+            tally(g, ROWS[(h.mark() - 1) / 15 % ROWS.length], left, down);
             Part with = h.with();
-            if (with != null) g.text(font, Component.translatable("garden_yard.darktorch.part." + with.id()), across + SIDE + 4, y + 152, FAINT, false);
-            across += w / 3;
+            if (with != null) g.text(font, Component.translatable("garden_yard.darktorch.part." + with.id()), left + SIDE + 4, down + 4, FAINT, false);
+            down += SIDE + 2;
         }
-        if (her.mark() > 0) tally(g, ROWS[(her.mark() - 1) / 15 % ROWS.length], across, y + 148);
+        if (her.mark() > 0) tally(g, ROWS[(her.mark() - 1) / 15 % ROWS.length], x + w - SIDE, y + 146);
     }
 
     private static void tally(GuiGraphicsExtractor g, Raising.Tally of, int x, int y) {

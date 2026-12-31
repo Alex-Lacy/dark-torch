@@ -202,6 +202,7 @@ final class Dressing {
         // A moment for them all to get there.
         steps.add(Moves.until(Acts.STILL, () -> {
             calls.run();
+            c.faces(p.position(), 12);
             return others.stream().allMatch(o -> o.isRemoved() || come.contains(o) && o.position().distanceTo(plinth) < 3.6);
         }, 160));
         steps.add(new Step() {
@@ -209,6 +210,7 @@ final class Dressing {
 
             @Override
             public How tick(YardChild x, ServerLevel in) {
+                x.faces(p.position(), 12);
                 if (t == 0) x.does(Acts.SHAKE);
                 if (t % 5 == 0) {
                     in.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Yard.PLINTH.get().defaultBlockState()), x.getX(), x.getY() + 0.7, x.getZ(), 7, 0.25, 0.25, 0.25, 0);
