@@ -405,7 +405,13 @@ public final class Hands {
             return;
         }
         Resident r = Arrivals.wanted(level, n, cell);
-        if (r == null || r.body.hopping()) r = nearest(h, n, cell);
+        if (r != null && !r.body.hopping()) {
+            // Whoever is in that cell lets your Dim have it.
+            if (there != null && there != r) {
+                makeRoom(level, n, cell, r.at);
+                there.awayUntil = now + Nooks.CALLED_TICKS;
+            }
+        } else r = nearest(h, n, cell);
         if (r == null) return;
         comes(level, n, r, cell);
     }
@@ -419,7 +425,10 @@ public final class Hands {
             return;
         }
         int wait = 0;
-        if (!cell.equals(r.at)) {
+        if (!cell.equals(r.at) && !n.reach(r.at).contains(cell)) {
+            Nooks.slips(level, r, cell);
+            wait = Arrivals.EYES_TICKS;
+        } else if (!cell.equals(r.at)) {
             Nooks.hop(n, r, cell);
             wait = r.body.hopLength();
         }
@@ -484,7 +493,7 @@ public final class Hands {
     private static boolean putIn(ServerPlayer p, ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos cell, Vec3 hit, ItemStack stack) {
         BlockState s = facing(level, ((BlockItem) stack.getItem()).getBlock().defaultBlockState(), shape, cell, hit);
         if (!s.canSurvive(level, cell)) return false;
-        if (n != null) makeRoom(level, n, cell);
+        if (n != null) makeRoom(level, n, cell, null);
         level.setBlock(cell, s, 3);
         BlockItem.updateCustomBlockEntityTag(level, p, cell, stack);
         BlockEntity holder = level.getBlockEntity(cell);
@@ -510,15 +519,22 @@ public final class Hands {
         return s;
     }
 
-    /** Whoever is in a cell that is about to get a thing hops to the nearest cell nobody is in, or goes in for now. */
-    private static void makeRoom(ServerLevel level, Nook n, BlockPos cell) {
+    /** Whoever is in a cell that is wanted hops to the nearest cell nobody is in; or slips past a lamp to one, or to the cell that is being left; or goes in for now. */
+    private static void makeRoom(ServerLevel level, Nook n, BlockPos cell, @Nullable BlockPos left) {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Resident r = Nooks.isAt(h, n, cell);
         if (r == null) return;
         BlockPos best = null;
         for (BlockPos c : n.reach(cell))
             if (!c.equals(cell) && !n.kept(c) && Nooks.isAt(h, n, c) == null && (best == null || c.distManhattan(cell) < best.distManhattan(cell))) best = c;
-        if (best != null) Nooks.hop(n, r, best);
+        if (best != null) {
+            Nooks.hop(n, r, best);
+            return;
+        }
+        for (BlockPos c : n.open())
+            if (!c.equals(cell) && !n.kept(c) && Nooks.isAt(h, n, c) == null && (best == null || c.distManhattan(cell) < best.distManhattan(cell))) best = c;
+        if (best == null) best = left;
+        if (best != null) Nooks.slips(level, r, best);
         else if (r.body() != null) r.body.discard();
     }
 

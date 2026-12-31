@@ -225,10 +225,10 @@ public final class Arrivals {
         return yours == null || yours.nook != n || yours.body() == null || yours.body.is(Dim.ASLEEP) ? null : yours;
     }
 
-    /** Whether a tap on a cell should bring your own Dim, since an outline next door is waiting for it. */
+    /** Whether a tap on a cell should bring your own Dim, since an outline next door is waiting for it. Even past a lamp: the pair that drew the outline may well stand between them. */
     static @Nullable Resident wanted(ServerLevel level, Nook n, BlockPos cell) {
         Resident yours = yours(level, n);
-        if (yours == null || !n.reach(yours.at).contains(cell)) return null;
+        if (yours == null || !n.open().contains(cell) || n.kept(cell)) return null;
         for (Nook.Outline o : n.outlines) {
             if (o.cell == null || !Neighbours.nextDoor(n, cell, o.cell)) continue;
             Want w = next(level, n, o);
