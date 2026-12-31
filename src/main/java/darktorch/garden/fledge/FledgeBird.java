@@ -9,6 +9,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.PositionAndRotation;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -63,7 +64,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private static final int LANDING = 2;
     /** One hop: how long, how far and how high. A flier hops no further than this, and flies the rest. */
     static final int HOP_TICKS = 10;
-    private static final double HOP_LONG = 0.9, HOP_HIGH = 0.3, HOPS_FAR = 4;
+    private static final double HOP_LONG = 0.9, HOP_HIGH = 0.3, HOPS_FAR = 2;
     /** Nearer its seat than this, it's on it. */
     private static final double THERE = 0.02;
     /** When in hatching the three taps come from inside, and the chirp. */
@@ -598,8 +599,8 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     // ---- A chick and a fist ----
 
     private static final int UP_TICKS = 8, DOWN_TICKS = 6;
-    /** How far in front of somebody a chick stands to try, how low the fist is held at most, and how far under it a beak holds on. */
-    private static final double STANDS_OFF = 1.5, LOW = 0.75, BEAK = 0.72;
+    /** How far in front of somebody a chick stands to try, how far out and how low the fist is held at most, and how far under it a beak holds on. */
+    private static final double STANDS_OFF = 2.3, REACHES = 1.7, ASIDE = 0.25, LOW = 0.95, BEAK = 0.72;
     /** The tick of FAIL_HOP at which it's on its rump. */
     private static final int RUMP = 21;
 
@@ -608,16 +609,20 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         stop();
         young = grows;
         ServerLevel level = (ServerLevel) level();
-        Vec3 side = position().subtract(p.position()).multiply(1, 0, 1);
-        side = side.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, p.getYRot()) : side.normalize();
+        // In front of them, a little to the side of the fist, where they see all of it; or on its own side if there's no room there.
+        Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot()), side = ahead.add(ahead.yRot(-Mth.HALF_PI).scale(ASIDE)).normalize();
+        if (!open(level, p.position().add(0, 0.4, 0), p.position().add(side.scale(STANDS_OFF + 0.3)).add(0, 0.4, 0))) {
+            Vec3 its = position().subtract(p.position()).multiply(1, 0, 1);
+            if (its.lengthSqr() > 0.01) side = its.normalize();
+        }
         Vec3 from = ground(level, p.position().add(side.scale(STANDS_OFF)));
         float to = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
-        Vec3 fist = new Vec3(p.getX() + side.x * 0.9, Math.min(Fist.of(p).y, p.getY() + LOW), p.getZ() + side.z * 0.9);
+        Vec3 fist = new Vec3(p.getX() + side.x * REACHES, Math.min(Fist.of(p).y, p.getY() + LOW), p.getZ() + side.z * REACHES);
         double far = position().distanceTo(from);
         if (far > 0.3) {
             Vec3 here = position();
             int hops = Math.max(1, (int) Math.ceil(far / HOP_LONG));
-            legs.add(new Leg(Act.HOP, hops * HOP_TICKS, t -> here.lerp(from, t).add(0, Math.abs(Math.sin(Math.PI * t * hops)) * HOP_HIGH, 0), to));
+            legs.add(new Leg(Act.HOP, hops * HOP_TICKS, t -> hopping(here, from, hops, t), to));
         } else legs.add(new Leg(Act.HOP, HOP_TICKS, null, to));
         int before = legs.peek().ticks;
         if (tries == 0) {
@@ -994,16 +999,31 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         lofts.setDirty();
     }
 
-    /** The way to somewhere near: a chick hops there, however far, and a flier flies if it's more than a few hops. */
+    /** Brushing past a corner, its middle may be inside a block, where it's dark: then it's as light as it is over that. */
+    @Override
+    public Vec3 getLightProbePosition(float partial) {
+        Vec3 at = super.getLightProbePosition(partial);
+        for (int up = 0; up < 3 && level().getBlockState(BlockPos.containing(at)).isSolidRender(); up++) at = at.add(0, 1, 0);
+        return at;
+    }
+
+    /** So many hops along: down off a high place with the first, or up onto one with the last, and level between. */
+    private static Vec3 hopping(Vec3 from, Vec3 to, int hops, double t) {
+        double up = to.y < from.y ? Math.min(1, t * hops) : Math.max(0, t * hops - hops + 1);
+        Vec3 at = from.lerp(to, t);
+        return new Vec3(at.x, Mth.lerp(up, from.y, to.y) + Math.abs(Math.sin(Math.PI * t * hops)) * HOP_HIGH, at.z);
+    }
+
+    /** The way to somewhere near: a chick hops there, however far, and a flier flies if it's more than a hop or two, or leaves a fist. */
     private Leg to(Loft.Seat to) {
         Vec3 start = position();
         double far = start.distanceTo(to.at());
-        if (stage() == Stage.FLIER && (far > HOPS_FAR || act().flies() || Math.abs(start.y - to.at().y) > 1)) {
+        if (stage() == Stage.FLIER && (far > HOPS_FAR || act() == Act.ON_FIST || act().flies() || Math.abs(start.y - to.at().y) > 1)) {
             Path path = in((ServerLevel) level(), start, to.at());
             return new Leg(Act.ROUND, Math.max(LEAST_ROUND, (int) (far / FLIES * 1.2)), act().flies() ? path : t -> path.at(sitting(t)), to.yaw(), () -> lands(to));
         }
         int hops = Math.max(1, (int) Math.ceil(far / HOP_LONG));
-        return new Leg(Act.HOP, hops * HOP_TICKS, t -> start.lerp(to.at(), t).add(0, Math.abs(Math.sin(Math.PI * t * hops)) * HOP_HIGH, 0), to.yaw());
+        return new Leg(Act.HOP, hops * HOP_TICKS, t -> hopping(start, to.at(), hops, t), to.yaw());
     }
 
     /** The same way, but setting off from sitting: slow at first. */

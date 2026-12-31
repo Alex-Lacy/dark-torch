@@ -25,7 +25,7 @@ final class PageScreen extends Screen {
     private static final List<String> LINES = List.of("hurt", "stays", "leaves", "down", "crown", "wings", "tail", "catch", "egg", "hop", "overhead");
 
     private final FledgePage.Page page;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     private @Nullable ScrollableLayout scroll;
     private boolean quiet, gentle, flock, totals;
 
@@ -44,6 +44,8 @@ final class PageScreen extends Screen {
 
     @Override
     protected void init() {
+        // It is made again when the totals are asked for.
+        layout = new HeaderAndFooterLayout(this);
         layout.addTitleHeader(title, font);
         LinearLayout rows = LinearLayout.vertical().spacing(6);
         if (page.first()) {
@@ -100,16 +102,17 @@ final class PageScreen extends Screen {
 
     private void birds(LinearLayout rows) {
         for (FledgePage.Row r : page.birds()) {
+            // The button is first, so that they stand in a column.
             LinearLayout row = LinearLayout.horizontal().spacing(6);
             Component what = r.stray() ? text("stray") : text("bird", name("down", r.marks().down()), name("crown", r.marks().crown()), name("wings", r.marks().wings()), name("tail", r.marks().tail()));
             String knows = r.knows().stream().map(m -> name("manoeuvre", m).getString()).collect(Collectors.joining(", "));
             Component where = text(r.chick() ? "chick" : r.overhead() ? "up" : r.home() ? "home" : "out");
-            row.addChild(new MultiLineTextWidget(text(knows.isEmpty() || r.chick() ? "row" : "row.knows", r.number(), where, what, knows), font).setMaxWidth(WIDE - SEND - 6));
             if (!r.chick() && (r.home() || r.overhead())) {
                 Button send = Button.builder(text(r.overhead() ? "call_down" : "send_up"), b -> ClientPacketDistributor.sendToServer(new FledgePage.Send(r.id(), !r.overhead()))).width(SEND).build();
                 send.active = !r.overhead() || !page.full();
                 row.addChild(send);
             }
+            row.addChild(new MultiLineTextWidget(text(knows.isEmpty() || r.chick() ? "row" : "row.knows", r.number(), where, what, knows), font).setMaxWidth(WIDE - SEND - 6));
             rows.addChild(row);
         }
     }
@@ -128,9 +131,9 @@ final class PageScreen extends Screen {
 
     /** However the card is closed, that's an answer, and the stray comes. */
     @Override
-    public void onClose() {
+    public void removed() {
         if (page.first()) send();
-        super.onClose();
+        super.removed();
     }
 
     @Override
