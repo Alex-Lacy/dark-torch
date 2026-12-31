@@ -1,0 +1,84 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "marker": "darktorch:block/garden_fledge_marker",
+  "particle": "darktorch:block/garden_fledge_marker"
+ },
+ "elements": [
+  {
+   "from": [
+    6.6,
+    6.6,
+    7
+   ],
+   "to": [
+    9.4,
+    9.4,
+    8.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#marker",
+     "uv": [
+      6,
+      6,
+      10,
+      10
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#marker",
+     "uv": [
+      6,
+      6,
+      10,
+      10
+     ],
+     "tintindex": 0
+    },
+    "west": {
+     "texture": "#marker",
+     "uv": [
+      6,
+      10,
+      10,
+      12
+     ],
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#marker",
+     "uv": [
+      6,
+      10,
+      10,
+      12
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#marker",
+     "uv": [
+      6,
+      10,
+      10,
+      12
+     ],
+     "tintindex": 0
+    },
+    "down": {
+     "texture": "#marker",
+     "uv": [
+      6,
+      10,
+      10,
+      12
+     ],
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

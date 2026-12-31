@@ -1,0 +1,44 @@
+{
+ "multipart": [
+  {
+   "apply": {
+    "model": "darktorch:block/garden_fledge_perch_post"
+   }
+  },
+  {
+   "when": {
+    "arm": "north"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_fledge_perch_arm"
+   }
+  },
+  {
+   "when": {
+    "arm": "east"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_fledge_perch_arm",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "arm": "south"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_fledge_perch_arm",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "arm": "west"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_fledge_perch_arm",
+    "y": 270
+   }
+  }
+ ]
+}

@@ -1,0 +1,155 @@
+{
+  "peep": {
+    "subtitle": "subtitles.darktorch_garden_fledge.peep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.baby_chicken.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "tap": {
+    "subtitle": "subtitles.darktorch_garden_fledge.tap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.turtle.egg_crack",
+        "type": "event"
+      }
+    ]
+  },
+  "chirp": {
+    "subtitle": "subtitles.darktorch_garden_fledge.chirp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.baby_chicken.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "note": {
+    "subtitle": "subtitles.darktorch_garden_fledge.note",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "hum": {
+    "subtitle": "subtitles.darktorch_garden_fledge.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "coo": {
+    "subtitle": "subtitles.darktorch_garden_fledge.coo",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "rustle": {
+    "subtitle": "subtitles.darktorch_garden_fledge.rustle",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.step",
+        "type": "event"
+      }
+    ]
+  },
+  "snap": {
+    "subtitle": "subtitles.darktorch_garden_fledge.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.fly",
+        "type": "event"
+      }
+    ]
+  },
+  "thump": {
+    "subtitle": "subtitles.darktorch_garden_fledge.thump",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.fall",
+        "type": "event"
+      }
+    ]
+  },
+  "wings": {
+    "subtitle": "subtitles.darktorch_garden_fledge.wings",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.fly",
+        "type": "event"
+      }
+    ]
+  },
+  "wings_soft": {
+    "subtitle": "subtitles.darktorch_garden_fledge.wings_soft",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event"
+      }
+    ]
+  },
+  "lay": {
+    "subtitle": "subtitles.darktorch_garden_fledge.lay",
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.egg",
+        "type": "event"
+      }
+    ]
+  },
+  "creak": {
+    "subtitle": "subtitles.darktorch_garden_fledge.creak",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "straw": {
+    "subtitle": "subtitles.darktorch_garden_fledge.straw",
+    "sounds": [
+      {
+        "name": "minecraft:block.grass.place",
+        "type": "event"
+      }
+    ]
+  },
+  "turn": {
+    "subtitle": "subtitles.darktorch_garden_fledge.turn",
+    "sounds": [
+      {
+        "name": "minecraft:entity.turtle.egg_crack",
+        "type": "event"
+      }
+    ]
+  },
+  "shake": {
+    "subtitle": "subtitles.darktorch_garden_fledge.shake",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "beat": {
+    "subtitle": "subtitles.darktorch_garden_fledge.beat",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  }
+}
