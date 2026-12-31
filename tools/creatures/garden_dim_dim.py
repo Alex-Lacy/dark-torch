@@ -419,11 +419,12 @@ def skins():
                         if ink is None:
                             continue
                         X, up = s.X + 0.5, -s.Y + lift
-                        # A body half in the light: one side of it, with a broken edge down the middle.
+                        # A body half in the light: strongest on the one side, and gone just past the middle.
                         for k, im in enumerate(half):
                             way = X if k else -X
-                            if name.startswith(('head', 'horn', 'torso')) and face != ('left' if k == 0 else 'right') and face != 'back' and way > -1.5 + (math.floor(s.Y) * 5 + math.floor(s.X) * 3) % 4:
-                                im.putpixel((x0 + x, y0 + y), (*ink[:3], 255))
+                            if name.startswith(('head', 'horn', 'torso')) and face != ('left' if k == 0 else 'right') and face != 'back' and way > -3:
+                                a = min(1, (way + 3) / 12)
+                                im.putpixel((x0 + x, y0 + y), (*ink[:3], round(255 * a * a * (3 - 2 * a))))
                         edge = face in ('front', 'back') and deep(name, s) == 1
                         # Dashed round the body, whole round the head and the ring of the belly.
                         if sort == 'torso' and (math.floor(s.X) + 2 * math.floor(s.Y)) % 7 > 4: edge = False

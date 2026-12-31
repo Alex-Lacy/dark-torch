@@ -272,7 +272,7 @@ final class DimLook {
         if (!s.outline) w.skin.draw(collector, 1, pose, RenderTypes.eyes(BODY), full, (s.half != 0 ? OWN / 2 : OWN) << 24 | 0xFFFFFF);
         if (s.half != 0) {
             // The side toward the light, warm, over a body that is otherwise the dark's.
-            w.skin.draw(collector, 1, pose, RenderTypes.entityCutout(HALF[s.half > 0 ? 1 : 0]), Math.max(s.lightCoords, LightCoordsUtil.pack(12, 0)));
+            w.skin.draw(collector, 1, pose, RenderTypes.entityTranslucent(HALF[s.half > 0 ? 1 : 0]), Math.max(s.lightCoords, LightCoordsUtil.pack(12, 0)));
             w.skin.draw(collector, 2, pose, RenderTypes.eyes(HALF[s.half > 0 ? 1 : 0]), full, 0x96FFC48C);
             w.warm.draw(collector, 2, pose, RenderTypes.eyes(BODY), full, 0xC0FFC48C);
         }

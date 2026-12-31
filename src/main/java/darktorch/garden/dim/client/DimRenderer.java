@@ -145,7 +145,9 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.hiding = e.is(Dim.HIDING);
         s.loose = e.is(Dim.LOOSE);
         s.guest = e.is(Dim.GUEST);
-        s.half = s.loose ? half(e, right) : 0;
+        // By day there is no edge of the light to sit at: it is lit as anything else is.
+        boolean day = s.loose && e.level().isBrightOutside() && LightCoordsUtil.sky(s.lightCoords) > 7;
+        s.half = s.loose && !day ? half(e, right) : 0;
         s.pattern = s.outline ? 0 : e.pattern();
         if (s.pattern == DimBelly.MOON) s.moon = e.level().environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, eye).index();
         s.yours = e.is(Dim.YOURS);
@@ -184,7 +186,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         if (s.loose) s.halo *= 0.45f;
         s.halo *= 1 - 0.55f * s.p.heap;
         s.halo *= s.p.size * s.p.size;
-        if (s.loose) s.lightCoords = LightCoordsUtil.pack(3, 0);
+        if (s.loose && s.half != 0) s.lightCoords = LightCoordsUtil.pack(3, 0);
+        else if (s.loose) return;
         else s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), 0);
     }
 
