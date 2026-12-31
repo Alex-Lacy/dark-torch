@@ -193,6 +193,8 @@ final class NetzachGameTests {
 
     /** With somewhere to go, the flock goes there. */
     private static void moves(GameTestHelper helper) {
+        // They burst out over the next chunk if it's that near, and would hang there for good if nothing kept it going.
+        TiferetGameTests.hold(helper, 1);
         // Tests share their ground, and one of the dead from an earlier one, up and wandering, may be nearer than the one meant for it.
         ServerLevel level = helper.getLevel();
         for (Mob m : level.getEntitiesOfClass(Mob.class, helper.getBounds().inflate(64), m -> Bodies.of(m) != null || m instanceof darktorch.fight.Unkindness)) m.discard();

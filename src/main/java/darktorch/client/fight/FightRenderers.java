@@ -254,7 +254,7 @@ public final class FightRenderers {
         protected AABB getBoundingBoxForCulling(T e, float partial) {
             // A thread goes up out of sight.
             if (e instanceof Prop p && p.kind().equals("skin")) return e.getBoundingBox().inflate(40, 6, 50);
-            if (e instanceof Prop p && p.kind().equals("rises")) return e.getBoundingBox().inflate(80, 90, 80);
+            if (e instanceof Prop p && p.kind().equals("rises")) return e.getBoundingBox().inflate(80, 16, 80);
             if (e instanceof Prop p && BROAD.contains(p.kind())) return e.getBoundingBox().inflate(16, 4, 16);
             return e instanceof Prop p && FAR.contains(p.kind()) ? e.getBoundingBox().inflate(40).expandTowards(0, 40, 0) : e.getBoundingBox().inflate(8);
         }

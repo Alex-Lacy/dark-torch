@@ -58,7 +58,7 @@ final class FaceTests {
         return (had - b.left()) * b.pool();
     }
 
-    /** It comes up out of the Deep, and only when it has lain back is it the ground. Nothing can be done to it until then. */
+    /** It comes up out of the Deep, and only when it has settled is it the ground. Nothing can be done to it until then. */
     static void rises(GameTestHelper helper) {
         deep(helper, (b, p, t) -> {
             at(p, b.home().add(0, 0, 60));
