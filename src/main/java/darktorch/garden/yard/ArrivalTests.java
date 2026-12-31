@@ -47,7 +47,9 @@ final class ArrivalTests {
         // All of it in sight but what's behind them.
         looks(p, on(at, 10, 0, 0));
         check(helper, Arrival.first(p, 12500) == null, "nothing has brought her");
-        Arrival.begins(p, on(at, 0, 0, 0));
+        // Slept there, as a bed tells it.
+        p.setRespawnPosition(new ServerPlayer.RespawnConfig(net.minecraft.world.level.storage.LevelData.RespawnData.of(level.dimension(), at.above(), 0, 0), false), false);
+        check(helper, Keeper.of(p).near().isPresent(), "their first bed should count");
         Arrival.begins(p, on(at, 9, 0, 0));
         check(helper, Keeper.of(p).near().get().at().equals(on(at, 0, 0, 0)), "only the first bed or torch counts");
         check(helper, Arrival.first(p, 6000) == null, "not by day");
