@@ -125,7 +125,7 @@ public final class Statues {
     public static @Nullable Statues start(ServerPlayer p) {
         if (of(p) != null) return null;
         List<YardChild> all = p.level().getEntitiesOfClass(YardChild.class, AABB.ofSize(p.position(), 2 * YARD, 18, 2 * YARD),
-                c -> !c.airborne() && c.playing() != YardChild.Play.GAME && c.isAlive() && (c.owner() == null || c.owner().equals(p.getUUID())) && inYard(c, p.position()));
+                c -> c.awake() && !c.airborne() && c.playing() != YardChild.Play.GAME && c.isAlive() && (c.owner() == null || c.owner().equals(p.getUUID())) && inYard(c, p.position()));
         Direction way = facing(p);
         return begin((ServerLevel) p.level(), p, way == null ? Direction.fromYRot(p.getYRot()).getOpposite() : way, all, MOST);
     }
@@ -374,10 +374,11 @@ public final class Statues {
                 if (end != End.NOBODY) c.next(List.of(Steps.doing(end == End.YOU_WON ? Acts.GLAD : Acts.CLAP, CLAPS, kids.isEmpty() ? null : kids.getFirst().child.position())));
                 return How.DONE;
             }
-            if (!begun) c.does(Acts.STILL);
+            if (!begun) c.does(Acts.COUNT);
             begun = true;
             if (--turns <= 0) {
                 looking = !looking;
+                c.does(looking ? Acts.STILL : Acts.COUNT);
                 turns = looking ? 24 : 35 + c.getRandom().nextInt(50);
                 if (looking) c.playSound(SoundEvents.STONE_STEP, 0.4f, 1.6f);
             }

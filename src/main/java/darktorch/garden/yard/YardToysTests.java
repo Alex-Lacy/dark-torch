@@ -52,6 +52,7 @@ final class YardToysTests {
         add(event, "hoop_game_copies_a_banked_shot", 3000, YardToysTests::banks);
         add(event, "hoop_game_follows_a_moved_post", 1200, YardToysTests::moved);
         add(event, "hoop_game_between_two_children", 4000, YardToysTests::two);
+        add(event, "hoop_game_started_by_herself", 4000, YardToysTests::herself);
         add(event, "a_child_who_watches_three_times_learns_it", 400, YardToysTests::learns);
         add(event, "statues_never_move_while_seen", 3000, YardToysTests::unseen);
         add(event, "statues_caught_in_the_air_sit_out", 1600, YardToysTests::caught);
@@ -382,6 +383,21 @@ final class YardToysTests {
             check(helper, a.wears(Part.HOOP) && b.wears(Part.BELL) && b.size(Part.Place.HANDS) == 2, "and each has her own thing back");
             a.discard();
             b.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Nobody has asked her to. */
+    private static void herself(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        gate(level, at);
+        YardChild c = child(level, on(at, 1, 0, 4), Temperament.KIND);
+        c.wear(Part.Place.HANDS, Part.HOOP, 1);
+        then(helper, () -> HoopGame.of(c) != null && HoopGame.of(c).phase() == HoopGame.Phase.HERS_ROLLS, () -> {
+            check(helper, !c.wears(Part.HOOP), "it should be out of her hands");
+            HoopGame.of(c).finish();
+            check(helper, c.wears(Part.HOOP) && level.getEntitiesOfClass(RollingHoop.class, c.getBoundingBox().inflate(20)).isEmpty(), "and back in them after");
+            c.discard();
             helper.succeed();
         });
     }

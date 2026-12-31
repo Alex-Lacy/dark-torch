@@ -21,6 +21,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -46,7 +47,7 @@ public final class YardToys {
             for (Gate g : Gate.round(level, child.home() == null ? child.position() : child.home(), Playthings.REACH - 2))
                 if (HoopGame.at(level, g) == null) return java.util.List.of(Steps.then(() -> HoopGame.start(level, child, g, null)));
             return null;
-        }, 4);
+        }, 4, Part.HOOP);
         Activities.add(Statues::choose, 1);
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (!(e.getLevel() instanceof ServerLevel level)) return;
@@ -56,6 +57,7 @@ public final class YardToys {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Statues.crouches(p);
         });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> HoopGame.stop());
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             HoopGame.clear();
             Statues.clear();

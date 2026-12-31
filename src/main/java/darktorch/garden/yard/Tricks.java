@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -63,6 +64,20 @@ public final class Tricks extends SavedData {
         children.put(child, child(child).saw(trick, n));
         setDirty();
         return n >= WATCHES;
+    }
+
+    /** Who she is for good, if she's anybody, since her body comes and goes. */
+    static UUID id(YardChild child) {
+        return child.life() == null ? child.getUUID() : child.life();
+    }
+
+    static boolean known(ServerLevel level, YardChild child, String trick) {
+        return child.knows(trick) || of(level.getServer()).knows(id(child), trick);
+    }
+
+    static void learnt(ServerLevel level, YardChild child, String trick) {
+        of(level.getServer()).learns(id(child), trick);
+        child.learns(trick);
     }
 
     /** The longest rally she has kept going. */

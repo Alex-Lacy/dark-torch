@@ -85,13 +85,13 @@ public final class HoopGame {
 
     /** Starts one with this child, who has a hoop. Null if there's no gate free near her home or she's busy. */
     public static @Nullable HoopGame start(ServerLevel level, YardChild lead, @Nullable Gate at, @Nullable ServerPlayer with) {
-        if (!lead.wears(Part.HOOP) || of(lead) != null || lead.airborne()) return null;
+        if (!lead.wears(Part.HOOP) || of(lead) != null || lead.airborne() || !lead.awake()) return null;
         Vec3 home = lead.home() == null ? lead.position() : lead.home();
         Gate gate = at;
         if (gate == null) for (Gate g : Gate.round(level, home, Playthings.REACH - 2)) if (gate == null && at(level, g) == null) gate = g;
         if (gate == null || at(level, gate) != null) return null;
         HoopGame game = new HoopGame(level, gate, lead, with);
-        Tricks.of(level.getServer()).learns(lead.getUUID(), Tricks.HOOP);
+        Tricks.learnt(level, lead, Tricks.HOOP);
         ALL.add(game);
         game.begins();
         return game;
@@ -104,7 +104,7 @@ public final class HoopGame {
         }
         if (player == null) {
             for (YardChild c : level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> c != lead && c.free() && of(c) == null)) {
-                if (!c.wears(Part.HOOP) && !Tricks.of(level.getServer()).knows(c.getUUID(), Tricks.HOOP)) continue;
+                if (!c.wears(Part.HOOP) && !Tricks.known(level, c, Tricks.HOOP)) continue;
                 friend = c;
                 hands.put(c, new Hands(c.worn(Part.Place.HANDS), c.size(Part.Place.HANDS)));
                 break;
@@ -155,7 +155,7 @@ public final class HoopGame {
         HoopGame on = at(level, gate);
         if (on != null) return on.joins(by);
         Vec3 m = gate.middle();
-        YardChild c = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(m, 32, 16, 32), x -> x.wears(Part.HOOP) && of(x) == null && !x.airborne() && (x.owner() == null || x.owner().equals(by.getUUID())) && (x.free() || x.playing() != YardChild.Play.GAME))
+        YardChild c = level.getEntitiesOfClass(YardChild.class, AABB.ofSize(m, 32, 16, 32), x -> x.wears(Part.HOOP) && x.awake() && of(x) == null && !x.airborne() && (x.owner() == null || x.owner().equals(by.getUUID())) && (x.free() || x.playing() != YardChild.Play.GAME))
                 .stream().min(Comparator.comparingDouble(x -> x.distanceToSqr(m))).orElse(null);
         return c != null && start(level, c, gate, by) != null;
     }
@@ -179,13 +179,19 @@ public final class HoopGame {
         for (HoopGame g : List.copyOf(ALL)) if (g.level == level) g.tick();
     }
 
+    /** Before the world's saved for the last time: everybody has her own things back. */
+    static void stop() {
+        List.copyOf(ALL).forEach(HoopGame::finish);
+    }
+
     static void clear() {
         ALL.clear();
     }
 
     private void tick() {
         since++;
-        if (lead.isRemoved() || friend != null && friend.isRemoved()) {
+        // Taken away, or a statue again because her owner has gone.
+        if (lead.isRemoved() || !lead.awake() || friend != null && (friend.isRemoved() || !friend.awake())) {
             finish();
             return;
         }
@@ -312,7 +318,7 @@ public final class HoopGame {
         rings.add(GateRing.put(level, gate, rings.size()));
         Vec3 m = gate.middle();
         level.playSound(null, m.x, m.y, m.z, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.35f, (float) Math.pow(2, Math.min(12, rings.size()) / 12.0) * 0.8f);
-        Tricks.of(level.getServer()).rallied(lead.getUUID(), rings.size());
+        Tricks.of(level.getServer()).rallied(Tricks.id(lead), rings.size());
     }
 
     private void drops() {
@@ -329,10 +335,10 @@ public final class HoopGame {
         Vec3 m = gate.middle();
         for (YardChild c : level.getEntitiesOfClass(YardChild.class, around(WATCHING), c -> c != active && c.isAlive())) {
             if (level.clip(new ClipContext(c.getEyePosition(), m.add(0, 0.6, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, c)).getType() != HitResult.Type.MISS) continue;
-            boolean tries = tricks.watches(c.getUUID(), trick);
+            boolean tries = !c.knows(trick) && tricks.watches(Tricks.id(c), trick);
             if (hands.containsKey(c) || !c.free()) continue;
             if (tries) c.starts(List.of(Steps.doing(Acts.AIM, AIMS, m), Steps.doing(Acts.ROLL, ROLLS, m), Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null),
-                    Steps.then(() -> tricks.learns(c.getUUID(), trick)), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), null);
+                    Steps.then(() -> Tricks.learnt(level, c, trick)), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), null);
             else c.starts(List.of(Steps.doing(Acts.IDLE, 40, m)), null);
         }
     }
