@@ -11,10 +11,10 @@ public final class SaturnaliaMouth {
     private SaturnaliaMouth() {}
 
     private static final Identifier FRAMES = DarkTorchMod.id("textures/gui/saturnalia_mouth.png");
-    private static final int SIZE = 32, COUNT = 34;
-    private static final int SHUT = 0, BREATH = 1, AJAR = 2, HALF = 3, OPEN = 4, LICK = 5, WAG = 6, BITE = 14, LEFT = 15, GRIND = 16, RIGHT = 17, FULL = 18, GULP = 19, SINK = 23, OPEN_LEFT = 21, OPEN_RIGHT = 22;
+    private static final int SIZE = 32, COUNT = 36;
+    private static final int SHUT = 0, BREATH = 1, AJAR = 2, HALF = 3, OPEN = 4, LICK = 5, WAG = 6, BITE = 14, LEFT = 15, GRIND = 16, RIGHT = 17, FULL = 18, GULP = 19, SINK = 23, OPEN_LEFT = 21, OPEN_RIGHT = 22, SMILE = 34, SMIRK = 35;
     /** How many ticks it chews an ordinary thing and a fitting relic, and how long the gulp that follows the relic lasts. */
-    public static final int CHEW = 20, FEAST = 120, GULPS = 40;
+    public static final int CHEW = 20, FEAST = 120, GULPS = 54;
 
     /** Nothing in it: shut, or with the pointer over it for so many ticks, or (below nothing) with the pointer gone for so many. hungry: something is held out to it. */
     public static void waits(GuiGraphicsExtractor g, int x, int y, float over, float time, boolean hungry) {
@@ -40,9 +40,12 @@ public final class SaturnaliaMouth {
             if (d < 5) frame(g, x + (int) (at) % 2, y, FULL, ItemStack.EMPTY, 0, -1);
             else if (d < 9) frame(g, x, y, GULP, ItemStack.EMPTY, 0, -1);
             else if (d < 14) frame(g, x, y, GULP + 1, ItemStack.EMPTY, 0, -1);
-            else if (d < 17) frame(g, x, y, SHUT, ItemStack.EMPTY, 0, -1);
+            else if (d < 16) frame(g, x, y, SHUT, ItemStack.EMPTY, 0, -1);
+            else if (d < 18.5f) frame(g, x, y, SMILE, ItemStack.EMPTY, 0, -1);
+            // Well pleased with itself: it sits there and smirks, with one small hitch of a laugh, and goes down smirking.
+            else if (d < 31) frame(g, x, y - (d >= 22 && d < 23.5f || d >= 25 && d < 26.5f ? 1 : 0), SMIRK, ItemStack.EMPTY, 0, -1);
             else {
-                frame(g, x, y, SINK + Math.min(10, (int) ((d - 17) / 2.1f)), ItemStack.EMPTY, 0, -1);
+                frame(g, x, y, SINK + Math.min(10, (int) ((d - 31) / 2.1f)), ItemStack.EMPTY, 0, -1);
             }
         }
     }
