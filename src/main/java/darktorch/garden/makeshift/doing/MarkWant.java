@@ -13,7 +13,8 @@ final class MarkWant implements Doing {
     public boolean wants(Makeshift m) {
         if (m.mark() != mark) {
             mark = m.mark();
-            want = mark.want == null ? null : mark.want.get();
+            var w = mark.want();
+            want = w == null ? null : w.get();
         }
         return want != null && want.wants(m);
     }

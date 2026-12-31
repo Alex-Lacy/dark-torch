@@ -23,6 +23,8 @@ public final class PlayParts {
     public static final List<Supplier<Doing>> IDLE = List.of();
     /** What a hand can do to it. */
     public static final List<Touch> TOUCHES = List.of();
+    /** What each mark of this part's wants: the thing it does, made once for each makeshift. */
+    public static final java.util.Map<darktorch.garden.makeshift.Mark, Supplier<Doing>> WANTS = java.util.Map.of();
     /** Run for every makeshift, every tick, on the server. */
     public static final List<Consumer<Makeshift>> TICKS = List.of();
 }
