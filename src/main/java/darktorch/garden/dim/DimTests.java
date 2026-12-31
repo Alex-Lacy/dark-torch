@@ -153,6 +153,8 @@ final class DimTests {
             add(event, "nothing_is_drunk_while_the_owner_is_away", 900, DimTests::away);
             add(event, "only_a_window_with_somebody_in_it_takes_a_light", 500, DimTests::taken);
         }
+        add(event, "a_light_for_somebody_out_is_answered", 700, DimTests::answersMore);
+        add(event, "they_look_at_a_light_in_the_room", 500, DimTests::roomLight);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -2776,5 +2778,67 @@ final class DimTests {
                 });
             });
         });
+    }
+
+    /** Section 5 rule 6: a light whose Dim is home in no window, and a pair whose Dim finds no free cell. */
+    private static void answersMore(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_LANTERN.get());
+        r.home().join(Kind.HOOP);
+        r.home().join(Kind.STUB);
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB), hoop = r.dim(Kind.HOOP);
+            r.nook().askAgain = Long.MAX_VALUE;
+            r.hold(new ItemStack(ModBlocks.DARK_LANTERN.get()));
+            int pane = r.nook().cells().indexOf(stub.at());
+            r.face(pane);
+            r.click(pane);
+            r.check(stub.out == Resident.Out.CARRIED, "your Dim should be in the lantern");
+            r.after(40, () -> {
+            r.set(5, ModBlocks.DARK_TORCH.get());
+            r.after(16, () -> {
+                r.check(hoop.body() != null && hoop.body().act() == Dim.HEAD_TILT && hoop.body().look().equals(r.cell(5)), "with your own Dim out, somebody else should look at its light, not " + (hoop.body() == null ? "gone" : hoop.body().act() + " at " + hoop.body().look() + r.cell(5) + hoop.at() + r.nook().live() + stub.nook()));
+                for (Kind k : List.of(Kind.FAN, Kind.GRIN, Kind.CROWN)) r.home().join(k);
+                Nooks.seat(r.level, r.roost(), r.home());
+                r.after(30, () -> {
+                    r.check(r.nook().open().size() == 4 && r.home().all().stream().filter(d -> d.nook() != null).count() == 4, "every cell should be full");
+                    // Two cells from the lantern, in a cell somebody is in: the pair draws the Bell, and there is nowhere for it.
+                    r.hold(new ItemStack(ModBlocks.DARK_COPPER_TORCH.get()));
+                    r.click(2);
+                    r.after(16, () -> {
+                        r.check(r.home().tried.containsValue("BELL") && !r.home().has(Kind.BELL), "the pair should have been tried, and nobody have come");
+                        r.check(Nooks.bodies(r.level, r.nook()).stream().anyMatch(d -> d.act() == Dim.SHUFFLE), "they should shuffle up: there is no room");
+                        r.done();
+                    });
+                });
+            });
+            });
+        });
+    }
+
+    /** They turn to a light in the room with a player there too, and glance at the player between. */
+    private static void roomLight(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        BlockPos lamp = r.pane(3).south(3);
+        r.level.setBlock(lamp, Blocks.GLOWSTONE.defaultBlockState(), 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            int[] seen = {0, 0};
+            r.nook().askAgain = Long.MAX_VALUE;
+            looks(r, stub, lamp, seen, 200);
+        });
+    }
+
+    private static void looks(Room r, Resident stub, BlockPos lamp, int[] seen, int left) {
+        if (left == 0) {
+            r.check(seen[0] > seen[1] && seen[1] > 0, "it should look mostly at the light, and now and then at the player: " + seen[0] + ", " + seen[1]);
+            r.level.setBlock(lamp, Blocks.AIR.defaultBlockState(), 3);
+            r.done();
+            return;
+        }
+        if (stub.body().is(Dim.LOOKS_AT_SPOT) && stub.body().look().equals(lamp)) seen[0]++;
+        if (stub.body().is(Dim.LOOKS_AT_PLAYER)) seen[1]++;
+        r.after(1, () -> looks(r, stub, lamp, seen, left - 1));
     }
 }

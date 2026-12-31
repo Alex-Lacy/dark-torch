@@ -401,9 +401,11 @@ public final class Arrivals {
             o.mimed = 0;
         }
         n.quietUntil = Math.max(n.quietUntil, now + 40);
+        List<Integer> began = two.stream().map(Dim::actTick).toList();
         Nooks.later(level, 24, () -> {
             for (Dim d : two) {
-                if (d.isRemoved()) continue;
+                // Unless something else has been asked of it since.
+                if (d.isRemoved() || d.actTick() != began.get(two.indexOf(d))) continue;
                 d.lookAhead();
                 d.act(Dim.LOOK_AWAY, 0);
             }
