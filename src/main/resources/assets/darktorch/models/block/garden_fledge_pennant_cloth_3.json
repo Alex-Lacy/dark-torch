@@ -1,0 +1,44 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "pennant": "darktorch:block/garden_fledge_pennant",
+  "particle": "darktorch:block/garden_fledge_pennant"
+ },
+ "elements": [
+  {
+   "from": [
+    20,
+    20,
+    8
+   ],
+   "to": [
+    25,
+    30,
+    8
+   ],
+   "shade": false,
+   "faces": {
+    "south": {
+     "texture": "#pennant",
+     "uv": [
+      11,
+      0,
+      16,
+      10
+     ]
+    },
+    "north": {
+     "texture": "#pennant",
+     "uv": [
+      16,
+      0,
+      11,
+      10
+     ]
+    }
+   }
+  }
+ ],
+ "render_type": "minecraft:cutout"
+}
