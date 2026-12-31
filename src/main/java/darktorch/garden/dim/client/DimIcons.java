@@ -92,7 +92,66 @@ final class DimIcons {
                     "..ccccccccccc..",
                     "......ccc......",
                     "......ccc......",
-                    "....ccccccc...."}};
+                    "....ccccccc...."},
+            // The lesson at the lectern has none of its own.
+            {"."},
+            // What a caller wants of a course. Three low dark lights in a row, and the jump over them.
+            {
+                    "..d...d...d.....",
+                    ".d.d.d.d.d.d....",
+                    "d...d...d...d...",
+                    "............d.d.",
+                    ".............d..",
+                    "................",
+                    "..ppp.ppp.ppp...",
+                    "..pPp.pPp.pPp...",
+                    "..ppp.ppp.ppp...",
+                    "...c...c...c....",
+                    "...c...c...c....",
+                    "...c...c...c...."},
+            // Two lit torches to stop at.
+            {
+                    "..y.......y..",
+                    "y...y...y...y",
+                    "..y.......y..",
+                    ".yoy.....yoy.",
+                    ".yoy.....yoy.",
+                    ".ooo.....ooo.",
+                    "..c.......c..",
+                    "..c.......c..",
+                    "..c.......c..",
+                    "..c.......c..",
+                    "..c.......c.."},
+            // A stretch where nothing shines: two eyes in it.
+            {
+                    ".cccccccccccc.",
+                    "cppppppppppppc",
+                    "cppppppppppppc",
+                    "cppppppppppppc",
+                    "cppeeppppeeppc",
+                    "cppeeppppeeppc",
+                    "cppppppppppppc",
+                    "cppppppppppppc",
+                    "cppppppppppppc",
+                    ".cccccccccccc."},
+            // One of each: a dark light, a torch, water, and the dark.
+            {
+                    "..ppp.......y....",
+                    "..pPp......yoy...",
+                    "..ppp......yoy...",
+                    "...c.......ooo...",
+                    "...c........c....",
+                    "...c........c....",
+                    "...c........c....",
+                    ".................",
+                    "........d........",
+                    ".................",
+                    ".b..b..b.ccccccc.",
+                    "b.bb.bb..cpppppc.",
+                    ".........cpepepc.",
+                    ".b..b..b.cpepepc.",
+                    "b.bb.bb..cpppppc.",
+                    ".........ccccccc."}};
     /** A paw on glass. */
     private static final String[] PAW = {
             "...##..##...",
@@ -113,6 +172,8 @@ final class DimIcons {
             case 'e' -> 0xFFFFFF;
             case 'w' -> 0xF4F0FF;
             case 'd' -> 0x9C8A78;
+            case 'p' -> 0x5A2C8C;
+            case 'P' -> 0x1A0A30;
             default -> CHALK;
         };
     }
@@ -124,7 +185,7 @@ final class DimIcons {
         int w = of[0].length(), h = of.length, all = 0;
         for (String row : of) for (int i = 0; i < w; i++) if (row.charAt(i) != '.') all++;
         int shown = Math.round(all * p.iconDrawn), last = shown;
-        boolean low = p.icon == 3;
+        boolean low = p.icon == 3 || p.icon > DimRaised.LESSON;
         // One in the next cell stands on the floor of it; the rest hang over its head, under the ceiling.
         float px = low ? 1.7f : 1.42f, top = low ? h * px + 0.5f : 31;
         for (int pass = 0; pass < 2; pass++) {

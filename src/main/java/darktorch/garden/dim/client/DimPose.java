@@ -1610,6 +1610,12 @@ final class DimPose {
         high *= 1 + 0.05f * ask;
         float m = t - OWN, on = during(t, OWN, OWN_ENDS, 4);
         if (on > 0) want(o.arg, m, on, way);
+        if (o.arg >= 12) {
+            icon = DimRaised.LESSON + o.arg - 11;
+            iconX = 32 * way;
+            iconDrawn = Mth.clamp((m + 3) / 13, 0, 1);
+            iconLit = during(t, OWN, ASK_ENDS + 8, 4);
+        }
         if (o.arg == 9 || o.arg == 10) {
             // The drawing stays up while it asks.
             drawn = Mth.clamp((m - 2) / 23, 0, 1);
@@ -1617,6 +1623,39 @@ final class DimPose {
             drawnX = 32 * way * Mth.clamp(Math.abs(o.spot), 0.9f, 1.05f);
             drawnAs = o.arg == 9 ? -2 : 2;
         }
+    }
+
+    private void jumps(float hop, float on) {
+        up += 0.32f * hop;
+        high *= 1 + 0.1f * hop - (hop > 0 ? 0 : 0.2f * on);
+        raise[L] += 0.5f * hop;
+        raise[R] += 0.5f * hop;
+        wick -= 10 * hop;
+    }
+
+    /** Leans in with its mouth open, and swells with it. */
+    private void sips(float k, float m, int way) {
+        k = Mth.clamp(k, 0, 1);
+        bow += 13 * k;
+        roll += way * 6 * k;
+        mouth = Math.max(mouth, 0.9f * k);
+        belly += 0.1f * k * (0.5f + 0.5f * wave(m, 6));
+        eyeY += 0.4f * k;
+        reach[L] = Math.max(reach[L], 0.6f * k);
+        reach[R] = Math.max(reach[R], 0.6f * k);
+    }
+
+    /** Its own light goes out, and it feels its way with both paws and wide eyes. */
+    private void gropes(float k, float m, int way) {
+        light *= 1 - 0.8f * k;
+        gutter *= 1 - 0.7f * k;
+        eyeWide += 0.4f * k;
+        eyeX = Mth.lerp(k, eyeX, wave(m, 14));
+        for (int i = 0; i < 2; i++) {
+            raise[i] += k * (0.45f + 0.2f * wave(m + i * 5, 10));
+            longer[i] += 0.8f * k;
+        }
+        high *= 1 - 0.06f * k;
     }
 
     /** The middle of a want's acting: m runs from 0 to 44. */
@@ -1785,6 +1824,28 @@ final class DimPose {
                 }
                 wickHigh += 0.3f * grow;
                 roll += 7 * grow * wave(m, 22);
+            }
+            // What a caller wants of a course before it will race: things to jump, to sip at, to grope through, and one of each. It is drawn in the cell that could have it.
+            case 12 -> {
+                float hop = Math.max(0, wave(m, 15));
+                jumps(hop, on);
+            }
+            case 13 -> {
+                sips(during(m, 3, 20, 3) + during(m, 23, 42, 3), m, way);
+            }
+            case 14 -> {
+                gropes(on, m, way);
+            }
+            case 15 -> {
+                jumps(Mth.sin(Mth.PI * Mth.clamp((m - 2) / 9, 0, 1)), on);
+                sips(during(m, 11, 22, 2), m, way);
+                float under = during(m, 22, 33, 3);
+                raise[R] += 0.4f * under;
+                reach[R] = 0.25f * under;
+                lid = Math.min(lid, 1 - under);
+                grown += under;
+                up -= 0.2f * under;
+                gropes(during(m, 33, 45, 2), m, way);
             }
             default -> { }
         }

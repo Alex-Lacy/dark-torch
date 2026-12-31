@@ -168,6 +168,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         boolean strange = e.owner() != null && DimNet.strangers.contains(e.owner());
         s.eyesOnly = e.is(Dim.EYES_ONLY) || strange;
         s.blackout = e.is(Dim.BLACKOUT) && !strange;
+        // An abyssal light's dark reaches over the whole window, but a race in it has to be seen: there it is the runner's pose that goes out, in the dark cell itself.
+        if (s.blackout && (e.caller() >= 0 || o.act == Dim.RUN_READY || o.act == Dim.RUN_CELL || o.act == Dim.RUN_END || o.act == Dim.WATCH_RUN)) s.eyesOnly = s.blackout = false;
         s.hiding = e.is(Dim.HIDING);
         s.loose = e.is(Dim.LOOSE);
         s.guest = e.is(Dim.GUEST);
