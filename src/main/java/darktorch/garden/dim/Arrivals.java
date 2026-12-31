@@ -151,6 +151,36 @@ public final class Arrivals {
         return k;
     }
 
+    /** What draws a kind, as items to show on the page: one dark light, two, or a thing of the Abyss. Empty for an odd one, whose pair is the world's secret. */
+    public static List<net.minecraft.world.item.ItemStack> drawnBy(Kind k) {
+        for (int i = 0; i < Sparks.COUNT; i++) if (Sparks.draws(i) == k) return List.of(Sparks.thing(i));
+        if (k.ordinal() <= Kind.COAL.ordinal()) return List.of(light(k));
+        for (int a = 0; a <= Kind.COAL.ordinal(); a++)
+            for (int b = a + 1; b <= Kind.COAL.ordinal(); b++) if (between(Kind.of(a), Kind.of(b)) == k) return List.of(light(Kind.of(a)), light(Kind.of(b)));
+        return List.of();
+    }
+
+    /** One dark light of a family. */
+    public static net.minecraft.world.item.ItemStack light(Kind family) {
+        return new net.minecraft.world.item.ItemStack(switch (family) {
+            case FORK -> darktorch.ModBlocks.DARK_SOUL_TORCH.get();
+            case FAN -> darktorch.ModBlocks.DARK_COPPER_TORCH.get();
+            case VEE -> darktorch.ModBlocks.DARK_REDSTONE_TORCH.get();
+            case HOOP -> darktorch.ModBlocks.DARK_LANTERN.get();
+            case STAIR -> darktorch.ModBlocks.DARK_CANDLE.get();
+            case PLUME -> darktorch.ModBlocks.DARK_CAMPFIRE.get();
+            case SPIRE -> darktorch.ModBlocks.DARK_END_ROD.get();
+            case CROWN -> darktorch.ModBlocks.DARK_GLOWSTONE.get();
+            case FIN -> darktorch.ModBlocks.DARK_SEA_LANTERN.get();
+            case CAP -> darktorch.ModBlocks.DARK_SHROOMLIGHT.get();
+            case GRIN -> darktorch.ModBlocks.DARK_JACK_O_LANTERN.get();
+            case CROAK -> darktorch.ModBlocks.DARK_OCHRE_FROGLIGHT.get();
+            case TEAR -> darktorch.ModBlocks.DARK_CRYING_OBSIDIAN.get();
+            case COAL -> darktorch.ModBlocks.DARK_MAGMA_BLOCK.get();
+            default -> darktorch.ModBlocks.DARK_TORCH.get();
+        });
+    }
+
     /** Whether a kind comes from the Abyss; those make no pairs. */
     static boolean deep(Kind k) {
         return k.ordinal() >= Kind.STAR_COUNTER.ordinal();

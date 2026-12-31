@@ -1,6 +1,7 @@
 package darktorch.garden.dim.client;
 
 import darktorch.DarkTorchMod;
+import darktorch.garden.dim.Arrivals;
 import darktorch.garden.dim.DimSounds;
 import darktorch.garden.dim.Kind;
 import darktorch.garden.dim.PageNet;
@@ -31,6 +32,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -47,8 +49,10 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DimPage extends Screen {
     private static final String KEY = "page.darktorch.garden_dim.";
-    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "steer", "greet");
-    private static final int TEXT = 0xFFECE4F6, HEAD = 0xFFFFC870, LINE = 10, GAP = 5;
+    /** What can and can't happen; and, over the five shapes, how they come about. */
+    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play"), SHAPING = List.of("steer", "greet");
+    /** Ink on paper, the same paper your Dim holds up to the glass. */
+    private static final int PAPER = 0xFFF1E6CB, SHEET = 0xFFE3D3B0, RIM = 0xFF6E5648, INK = 0xFF43324A, HEAD = 0xFF9A4A1C, FAINT = 0xFF8F7C78, RULE = 0x40705850, KNOB = 0xFFD6543C, LINE = 9, GAP = 5;
 
     // ---- The two settings ----
 
@@ -96,108 +100,140 @@ public final class DimPage extends Screen {
 
     // ---- The screen ----
 
+    private static final int HOW = 0, SHAPE = 1, HOME = 2, TRIED = 3;
+    private static final List<String> TABS = List.of("tab.how", "tab.shape", "tab.home", "tab.tried");
+
     private record Line(FormattedCharSequence text, int colour, int x, int y) {}
 
-    private record Picture(Identifier of, int y) {}
+    /** A resident's portrait with its name and what drew it, or a pair that was tried; tip is said when it's pointed at. */
+    private record Card(@Nullable Identifier portrait, @Nullable Component name, int colour, List<ItemStack> lights, Component tip, int x, int y, int wide, int high) {}
 
-    /** The five shapes, longest first: torso and belly, wide by high, as the Dims themselves are built (section 2). */
-    private static final int[][] SHAPES = {{6, 12, 3, 8}, {7, 12, 3, 7}, {10, 9, 6, 4}, {13, 9, 9, 5}, {14, 10, 10, 6}};
-    private static final int SHAPES_HIGH = 52, PORTRAIT = 16, TORSO = 0xFF6A5C84, EDGE = 0xFF9C8CB8, BELLY = 0xFFFFA028, EYE = 0xFFFFF4D8, FAINT = 0xFF9088A0;
+    /** The five shapes, longest first: torso and belly, wide by high, and the top of the head, as the Dims themselves are built (section 2). */
+    private static final int[][] SHAPES = {{12, 16, 6, 13, 26}, {14, 14, 6, 11, 24}, {20, 11, 12, 8, 21}, {26, 13, 18, 10, 23}, {28, 15, 20, 12, 25}};
+    private static final int SHAPES_HIGH = 66, PORTRAIT = 32, CARD = 36, PAIR = 19, BODY = 0xFF77698C, BELLY = 0xFFFF9A20, TUFT = 0xFFF07818;
 
     private final List<PageNet.Row> residents;
     private final List<PageNet.Pair> tried;
     private final int stage;
     private final List<Line> lines = new ArrayList<>();
-    private final List<Picture> pictures = new ArrayList<>();
-    private int shapesAt;
+    private final List<Card> cards = new ArrayList<>();
+    private final double[] scrolled = new double[TABS.size()];
+    private int tab, shapesAt = -1;
     private boolean counted;
     private int left, wide, top, bottom, long_;
-    private double scrolled;
 
     DimPage(PageNet.Open open) {
         super(Component.translatable(KEY + "title"));
         residents = open.residents();
         tried = open.tried();
         stage = open.stage();
+        // What it is all about comes first; after that, whoever lives here.
+        tab = PageNet.seen && !residents.isEmpty() ? HOME : HOW;
     }
 
     @Override
     protected void init() {
-        wide = Math.min(340, width - 24);
+        wide = Math.min(348, width - 24);
         left = (width - wide) / 2;
-        top = 26;
-        bottom = height - 58;
-        int half = (wide - 6) / 2;
-        addRenderableWidget(new Slide(left, height - 52, half, "sound", sound) {
+        top = 44;
+        bottom = height - 40;
+        int half = (wide - 10) / 2, third = wide / TABS.size();
+        for (int i = 0; i < TABS.size(); i++) {
+            int to = i;
+            if (i == TRIED && tried.isEmpty() || i == HOME && residents.isEmpty()) continue;
+            addRenderableWidget(new Tab(left + third * i, 24, third - 2, i, b -> {
+                tab = to;
+                write();
+            }));
+        }
+        addRenderableWidget(new Slide(left, height - 34, half - 26, "sound", sound) {
             @Override
             protected void applyValue() {
                 sound = (float) value;
             }
         });
-        addRenderableWidget(new Slide(left + half + 6, height - 52, half, "flash", flash) {
+        addRenderableWidget(new Slide(left + half - 16, height - 34, half - 26, "flash", flash) {
             @Override
             protected void applyValue() {
                 flash = (float) value;
             }
         });
-        Button kinds = addRenderableWidget(Button.builder(Component.translatable(KEY + "kinds"), b -> {
-            counted = true;
-            b.active = false;
-            write();
-            scrolled = furthest();
-        }).bounds(left, height - 28, half, 20).build());
-        kinds.active = !counted;
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left + half + 6, height - 28, half, 20).build());
+        addRenderableWidget(new Paper(left + wide - 44, height - 32, 44, 16, CommonComponents.GUI_DONE, b -> onClose()));
         write();
         // The sliders are on the screen now, which is all the server needs to know.
         PageNet.seen = true;
         ClientPacketDistributor.sendToServer(new PageNet.Seen());
     }
 
-    /** Lays the sentences out for this width. */
+    /** Lays the open tab out for this width. */
     private void write() {
         lines.clear();
-        long_ = 0;
-        pictures.clear();
-        for (String s : SENTENCES) line(Component.translatable(KEY + s), TEXT);
-        shapesAt = long_;
-        long_ += SHAPES_HIGH + GAP;
-        if (!residents.isEmpty()) {
-            line(Component.translatable(KEY + "home"), HEAD);
-            for (PageNet.Row r : residents) {
-                String kind = "kind.darktorch.garden_dim." + Kind.of(r.kind()).name().toLowerCase(Locale.ROOT);
-                Component who = r.name().isEmpty() ? Component.translatable(kind) : Component.translatable(KEY + "named", r.name(), Component.translatable(kind));
-                // A kind nobody has painted yet has only its line.
-                Identifier portrait = DarkTorchMod.id("textures/gui/garden/dim/" + Kind.of(r.kind()).name().toLowerCase(Locale.ROOT) + ".png");
-                boolean painted = Minecraft.getInstance().getResourceManager().getResource(portrait).isPresent();
-                int from = long_;
-                if (painted) pictures.add(new Picture(portrait, from));
-                line(Component.translatable(KEY + "row", who, Component.translatable(kind + ".came")), TEXT, painted ? PORTRAIT + 5 : 0);
-                if (painted) long_ = Math.max(long_, from + PORTRAIT + GAP);
-            }
+        cards.clear();
+        long_ = 2;
+        shapesAt = -1;
+        for (var w : List.copyOf(children())) if (w instanceof Count) removeWidget(w);
+        if (tab == HOW) for (String s : SENTENCES) line(Component.translatable(KEY + s), INK);
+        if (tab == SHAPE) {
+            shapesAt = long_;
+            long_ += SHAPES_HIGH;
+            for (String s : SHAPING) line(Component.translatable(KEY + s), INK);
         }
-        if (!tried.isEmpty()) {
-            line(Component.translatable(KEY + "tried"), HEAD);
-            for (PageNet.Pair p : tried) {
-                Component came = p.came() < 0 ? Component.translatable(KEY + "tried.nobody") : Component.translatable("kind.darktorch.garden_dim." + Kind.of(p.came()).name().toLowerCase(Locale.ROOT));
-                line(Component.translatable(KEY + "tried.row", light(p.a()), light(p.b()), came), p.came() < 0 ? FAINT : TEXT);
-            }
+        if (tab == HOME) home();
+        if (tab == TRIED) pairs();
+        if (tab == HOW) {
+            // Off until it is pressed.
+            if (counted) line(Component.translatable(KEY + "kinds.shown", Kind.values().length), HEAD);
+            else addRenderableWidget(new Count(left, 0, font.width(Component.translatable(KEY + "kinds")) + 12, 16, Component.translatable(KEY + "kinds"), long_ + 2));
+            if (!counted) long_ += 22;
         }
-        if (counted) line(Component.translatable(KEY + "kinds.shown", Kind.values().length), HEAD);
-        scrolled = Mth.clamp(scrolled, 0, furthest());
+        scrolled[tab] = Mth.clamp(scrolled[tab], 0, furthest());
+    }
+
+    private void home() {
+        int across = Math.max(1, (wide - 6) / 112), each = (wide - 6) / across, n = 0;
+        for (PageNet.Row r : residents) {
+            Kind k = Kind.of(r.kind());
+            Component kind = Component.translatable(kind(k)), who = r.name().isEmpty() ? kind : Component.literal(r.name());
+            Component tip = Component.translatable(KEY + "row", r.name().isEmpty() ? kind : Component.translatable(KEY + "named", r.name(), kind), Component.translatable(kind(k) + ".came"));
+            List<ItemStack> lights = Arrivals.drawnBy(k);
+            // What drew an odd one is known from having tried it.
+            if (lights.isEmpty()) for (PageNet.Pair p : tried) if (p.came() == r.kind()) lights = List.of(Arrivals.light(Kind.of(p.a())), Arrivals.light(Kind.of(p.b())));
+            cards.add(new Card(portrait(k), who, INK, lights, tip, n % across * each, long_ + n / across * CARD, each - 4, CARD - 3));
+            n++;
+        }
+        long_ += (n + across - 1) / across * CARD;
+    }
+
+    /** Those that drew somebody first, and then the rest. */
+    private void pairs() {
+        int each = (wide - 6) / 2, n = 0;
+        for (int pass = 0; pass < 2; pass++) for (PageNet.Pair p : tried) {
+            if (p.came() < 0 != (pass == 1)) continue;
+            Component came = p.came() < 0 ? Component.translatable(KEY + "tried.nobody") : Component.translatable(kind(Kind.of(p.came())));
+            cards.add(new Card(p.came() < 0 ? null : portrait(Kind.of(p.came())), came, p.came() < 0 ? FAINT : INK, List.of(Arrivals.light(Kind.of(p.a())), Arrivals.light(Kind.of(p.b()))),
+                    Component.translatable(KEY + "tried.row", light(p.a()), light(p.b()), came), n % 2 * each, long_ + n / 2 * PAIR, each - 4, PAIR - 2));
+            n++;
+        }
+        long_ += (n + 1) / 2 * PAIR;
+    }
+
+    private static String kind(Kind k) {
+        return "kind.darktorch.garden_dim." + k.name().toLowerCase(Locale.ROOT);
     }
 
     private static Component light(int family) {
         return Component.translatable("light.darktorch.garden_dim." + Kind.of(family).name().toLowerCase(Locale.ROOT));
     }
 
-    private void line(Component text, int colour) {
-        line(text, colour, 0);
+    /** A kind's picture, or null if nobody has painted it yet. */
+    private static @Nullable Identifier portrait(Kind k) {
+        Identifier at = DarkTorchMod.id("textures/gui/garden/dim/" + k.name().toLowerCase(Locale.ROOT) + ".png");
+        return Minecraft.getInstance().getResourceManager().getResource(at).isPresent() ? at : null;
     }
 
-    private void line(Component text, int colour, int in) {
-        for (FormattedCharSequence part : font.split(text, wide - 8 - in)) {
-            lines.add(new Line(part, colour, in, long_ + (in == 0 ? 0 : 4)));
+    private void line(Component text, int colour) {
+        for (FormattedCharSequence part : font.split(text, wide - 10)) {
+            lines.add(new Line(part, colour, 0, long_));
             long_ += LINE;
         }
         long_ += GAP;
@@ -209,57 +245,117 @@ public final class DimPage extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double across, double up) {
-        scrolled = Mth.clamp(scrolled - up * LINE * 2, 0, furthest());
+        scrolled[tab] = Mth.clamp(scrolled[tab] - up * LINE * 2, 0, furthest());
         return true;
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float a) {
+        extractTransparentBackground(g);
+        // The sheet, a little worn at the corners, with another under it.
+        int x0 = left - 10, x1 = left + wide + 10, y0 = 4, y1 = height - 6;
+        sheet(g, x0 + 3, y0 + 3, x1 + 3, y1 + 3, 0xFFC9B48E);
+        sheet(g, x0, y0, x1, y1, PAPER);
+        g.fill(left - 2, bottom + 2, left + wide + 2, bottom + 3, RULE);
+    }
+
+    private static void sheet(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int colour) {
+        g.fill(x0 + 2, y0 - 1, x1 - 2, y1 + 1, RIM);
+        g.fill(x0 - 1, y0 + 2, x1 + 1, y1 - 2, RIM);
+        g.fill(x0, y0 + 1, x1, y1 - 1, RIM);
+        g.fill(x0 + 2, y0, x1 - 2, y1, colour);
+        g.fill(x0, y0 + 2, x1, y1 - 2, colour);
+        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, colour);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
+        int off = (int) scrolled[tab];
+        for (var w : children()) if (w instanceof Count c) {
+            c.setY(top + c.at - off);
+            c.visible = c.getY() >= top && c.getY() + c.getHeight() <= bottom;
+        }
         super.extractRenderState(g, mx, my, a);
-        g.centeredText(font, title, width / 2, 10, HEAD);
-        g.enableScissor(left, top, left + wide, bottom);
+        middle(g, title, width / 2, 10, HEAD);
+        g.enableScissor(left - 4, top, left + wide + 4, bottom);
         for (Line l : lines) {
-            int y = top + l.y - (int) scrolled;
-            if (y > top - LINE && y < bottom) g.text(font, l.text, left + l.x, y, l.colour);
+            int y = top + l.y - off;
+            if (y > top - LINE && y < bottom) g.text(font, l.text, left + l.x, y, l.colour, false);
         }
-        for (Picture p : pictures) {
-            int y = top + p.y - (int) scrolled;
-            if (y > top - PORTRAIT && y < bottom) g.blit(RenderPipelines.GUI_TEXTURED, p.of, left, y, 0, 0, PORTRAIT, PORTRAIT, PORTRAIT, PORTRAIT);
+        Card pointed = null;
+        for (Card c : cards) {
+            int x = left + c.x, y = top + c.y - off;
+            if (y <= top - c.high || y >= bottom) continue;
+            boolean at = mx >= x && mx < x + c.wide && my >= Math.max(top, y) && my < Math.min(bottom, y + c.high);
+            if (at) pointed = c;
+            if (tab == HOME) resident(g, c, x, y, at);
+            else pair(g, c, x, y, at);
         }
-        shapes(g, top + shapesAt - (int) scrolled);
+        if (shapesAt >= 0) shapes(g, top + shapesAt - off);
         g.disableScissor();
+        if (pointed != null) g.setTooltipForNextFrame(font, font.split(pointed.tip, 200), mx, my);
         if (furthest() > 0) {
-            int room = bottom - top, high = Math.max(12, room * room / long_), at = top + (int) ((room - high) * scrolled / furthest());
-            g.fill(left + wide - 3, top, left + wide, bottom, 0x40FFFFFF);
-            g.fill(left + wide - 3, at, left + wide, at + high, 0xFFB0A0C8);
+            int room = bottom - top, high = Math.max(12, room * room / long_), at = top + (int) ((room - high) * scrolled[tab] / furthest());
+            g.fill(left + wide + 1, top, left + wide + 3, bottom, RULE);
+            g.fill(left + wide, at, left + wide + 4, at + high, FAINT);
         }
     }
 
-    /** The five shapes in a row, the reader's own marked, with an arrow each way that says what goes there. */
+    private void resident(GuiGraphicsExtractor g, Card c, int x, int y, boolean pointed) {
+        sheet(g, x + 1, y + 1, x + c.wide, y + c.high, pointed ? 0xFFFFF6DE : SHEET);
+        // Every picture on a dark ground, as behind its glass.
+        g.fill(x + 1, y + 1, x + PORTRAIT + 1, y + c.high, 0xFF2A2030);
+        if (c.portrait != null) g.blit(RenderPipelines.GUI_TEXTURED, c.portrait, x + 1, y + 1, 0, 0, PORTRAIT, PORTRAIT, 16, 16, 16, 16);
+        g.text(font, font.split(c.name, c.wide - PORTRAIT - 6).getFirst(), x + PORTRAIT + 5, y + 5, c.colour, false);
+        for (int i = 0; i < c.lights.size(); i++) g.item(c.lights.get(i), x + PORTRAIT + 4 + i * 16, y + 15);
+    }
+
+    private void pair(GuiGraphicsExtractor g, Card c, int x, int y, boolean pointed) {
+        if (pointed) g.fill(x, y, x + c.wide, y + c.high, 0xFFFFF6DE);
+        for (int i = 0; i < 2; i++) g.item(c.lights.get(i), x + 1 + i * 18, y);
+        g.fill(x + 40, y + 8, x + 46, y + 9, FAINT);
+        g.fill(x + 44, y + 7, x + 45, y + 10, FAINT);
+        if (c.portrait != null) {
+            g.fill(x + 50, y, x + 66, y + 16, 0xFF2A2030);
+            g.blit(RenderPipelines.GUI_TEXTURED, c.portrait, x + 50, y, 0, 0, 16, 16, 16, 16);
+        }
+        g.text(font, c.name, x + (c.portrait != null ? 70 : 51), y + 5, c.colour, false);
+    }
+
+    private void middle(GuiGraphicsExtractor g, Component text, int x, int y, int colour) {
+        g.text(font, text, x - font.width(text) / 2, y, colour, false);
+    }
+
+    /** The five shapes in a row, drawn as chalk outlines but for the reader's own, with an arrow each way that says what goes there. */
     private void shapes(GuiGraphicsExtractor g, int y) {
         if (y > bottom || y < top - SHAPES_HIGH) return;
-        int step = (wide - 8) / 5, floor = y + 26;
+        int step = (wide - 8) / 5, floor = y + 35;
         for (int i = 0; i < 5; i++) {
             int[] s = SHAPES[i];
-            int mid = left + step * i + step / 2;
-            g.fill(mid - s[0], floor - s[1] * 2, mid + s[0], floor, EDGE);
-            g.fill(mid - s[0] + 1, floor - s[1] * 2 + 1, mid + s[0] - 1, floor, TORSO);
-            g.fill(mid - s[2], floor - s[3] * 2, mid + s[2], floor, BELLY);
-            for (int e = -1; e <= 1; e += 2) g.fill(mid + e * 3 - 1, floor - s[1] * 2 + 2, mid + e * 3 + 1, floor - s[1] * 2 + 5, EYE);
-            if (stage == i - 2) {
-                g.fill(mid - 16, floor + 2, mid + 16, floor + 3, HEAD);
-                g.centeredText(font, Component.translatable(KEY + "yours"), mid, floor + 5, HEAD);
+            int mid = left + step * i + step / 2, line = stage == i - 2 ? 0xFF3A2C46 : FAINT, head = floor - s[4], neck = floor - s[1];
+            for (int pass = 0; pass < 2; pass++) {
+                // The line first, and whatever is inside it over that.
+                int in = pass, c = pass == 0 ? line : stage == i - 2 ? BODY : PAPER;
+                g.fill(mid - s[0] / 2 + in, neck + (s[0] > 18 ? in : 0), mid + s[0] / 2 - in, floor - in, c);
+                g.fill(mid - 9 + in, head + in, mid + 9 - in, neck + 2 - (s[0] > 18 ? 0 : in), c);
+                g.fill(mid - 2 + in, head - 5 + in, mid + 2 - in, head + (pass == 0 ? 1 : 0), pass == 1 && stage == i - 2 ? TUFT : c);
+                g.fill(mid + in, head - 8 + in, mid + 5 - in, head - 4 - (pass == 0 ? 0 : 1), pass == 1 && stage == i - 2 ? TUFT : c);
             }
+            g.fill(mid - s[2] / 2, floor - s[3], mid + s[2] / 2, floor - 1, stage == i - 2 ? BELLY : 0x30FF9A20);
+            for (int e = -1; e <= 1; e += 2) g.fill(mid + e * 4 - 1, head + 5, mid + e * 4 + 1, head + 9, stage == i - 2 ? 0xFFFFF4D8 : FAINT);
+            if (stage == i - 2) middle(g, Component.translatable(KEY + "yours"), mid, floor + 3, HEAD);
         }
         Component tap = Component.translatable(KEY + "longer"), knock = Component.translatable(KEY + "rounder");
-        g.text(font, tap, left, floor + 16, FAINT);
-        g.text(font, knock, left + wide - 8 - font.width(knock), floor + 16, FAINT);
+        g.fill(left + 4, floor + 13, left + wide - 12, floor + 14, RULE);
+        g.text(font, tap, left, floor + 16, INK, false);
+        g.text(font, knock, left + wide - 8 - font.width(knock), floor + 16, INK, false);
     }
 
     @Override
     public Component getNarrationMessage() {
         List<Component> all = new ArrayList<>(List.of(title));
         for (String s : SENTENCES) all.add(Component.translatable(KEY + s));
+        for (String s : SHAPING) all.add(Component.translatable(KEY + s));
         return CommonComponents.joinForNarration(all.toArray(Component[]::new));
     }
 
@@ -273,14 +369,68 @@ public final class DimPage extends Screen {
         keep();
     }
 
-    /** One of the two sliders. What it's set to counts at once. */
-    private abstract static class Slide extends AbstractSliderButton {
+    /** A button cut from the same paper. */
+    private class Paper extends Button {
+        Paper(int x, int y, int wide, int high, Component text, OnPress does) {
+            super(x, y, wide, high, text, does, DEFAULT_NARRATION);
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float a) {
+            sheet(g, getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + getHeight() - 1, isHoveredOrFocused() ? 0xFFFFF6DE : SHEET);
+            middle(g, getMessage(), getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, isHoveredOrFocused() ? HEAD : INK);
+        }
+    }
+
+    /** One of the headings at the top; the open one is underlined. */
+    private final class Tab extends Paper {
+        private final int which;
+
+        Tab(int x, int y, int wide, int which, OnPress does) {
+            super(x, y, wide, 15, Component.translatable(KEY + TABS.get(which)), does);
+            this.which = which;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float a) {
+            boolean open = tab == which;
+            middle(g, getMessage(), getX() + getWidth() / 2, getY() + 3, open ? HEAD : isHoveredOrFocused() ? INK : FAINT);
+            g.fill(getX() + 6, getY() + 14, getX() + getWidth() - 6, getY() + (open ? 16 : 15), open ? HEAD : RULE);
+        }
+    }
+
+    /** Says how many kinds there are, once pressed. It lies among the lines and goes up and down with them. */
+    private final class Count extends Paper {
+        final int at;
+
+        Count(int x, int y, int wide, int high, Component text, int at) {
+            super(x, y, wide, high, text, b -> {
+                counted = true;
+                write();
+                scrolled[tab] = furthest();
+            });
+            this.at = at;
+        }
+    }
+
+    /** One of the two sliders: a line and a knob, as on the page your Dim holds up. What it's set to counts at once. */
+    private abstract class Slide extends AbstractSliderButton {
         private final String what;
 
         Slide(int x, int y, int wide, String what, float at) {
             super(x, y, wide, 20, Component.empty(), at);
             this.what = what;
             updateMessage();
+        }
+
+        @Override
+        public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
+            int x = getX() + 4 + (int) (value * (getWidth() - 8)), y = getY() + 14;
+            g.text(font, getMessage(), getX(), getY() + 1, isHoveredOrFocused() ? HEAD : INK, false);
+            g.fill(getX(), y, getX() + getWidth(), y + 2, 0xFFB9A48C);
+            g.fill(getX(), y, x, y + 2, FAINT);
+            sheet(g, x - 3, y - 3, x + 3, y + 5, isHoveredOrFocused() ? 0xFFF07858 : KNOB);
+            handleCursor(g);
         }
 
         @Override
