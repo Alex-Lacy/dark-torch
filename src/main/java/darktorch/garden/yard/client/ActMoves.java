@@ -10,8 +10,8 @@ import net.minecraft.client.animation.AnimationDefinition;
 public final class ActMoves {
     private ActMoves() {}
 
-    /** Down a slide in her block. Not an act: she does {@link Acts#SLIDE} either way. */
-    static final int IN_BLOCK = -1;
+    /** Down a slide in her block, and about nothing in it. Not acts: she does {@link Acts#SLIDE} and {@link Acts#IDLE} either way. */
+    static final int IN_BLOCK = -1, ROCK = -9;
     /** Held over whatever else she does: her legs in her block, and her arms round a boat or up with a bell or a feather. */
     static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5, SPREAD = -6, LOW = -7, RAISE_WIDE = -8;
     /** Skipping, which has arms of its own. */
@@ -63,6 +63,7 @@ public final class ActMoves {
         put(Acts.LAUGH, YardChildAnimations.LAUGH);
         put(Acts.COUNT, YardChildAnimations.COUNT);
         put(Acts.CHEER, YardChildAnimations.CHEER);
+        put(ROCK, YardChildAnimations.ROCK);
         put(IN_BLOCK, YardChildAnimations.SLIDE_BLOCK);
         put(Acts.HIDDEN, YardChildAnimations.ASLEEP);
         put(Acts.TRACK, YardChildAnimations.TRACK);

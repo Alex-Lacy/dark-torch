@@ -546,6 +546,12 @@ public final class YardChild extends Quiet {
         return false;
     }
 
+    /** A plate or a wire she only crosses never knows it. One she's let jump on is put down by {@link Plates}. */
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        return true;
+    }
+
     @Override
     public boolean isPushedByFluid() {
         return false;

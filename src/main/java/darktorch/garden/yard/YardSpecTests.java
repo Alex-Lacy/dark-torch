@@ -40,6 +40,7 @@ final class YardSpecTests {
         YardTests.add(event, "at_a_campfire_she_plays_with_whats_there", 900, YardSpecTests::campfire);
         YardTests.add(event, "nobody_plays_on_what_has_a_use", 40, YardSpecTests::used);
         YardTests.add(event, "a_sapling_makes_a_leaf_hat", 40, YardSpecTests::sapling);
+        YardTests.add(event, "a_plate_she_crosses_stays_up", 200, YardSpecTests::crosses);
         YardTests.add(event, "grass_doesnt_hide_her", 40, YardSpecTests::grass);
         YardTests.add(event, "an_apple_makes_her_less_what_shes_built", 40, YardSpecTests::apple);
         YardTests.add(event, "nobody_climbs_where_a_ravens_waiting", 400, YardSpecTests::ravens);
@@ -286,6 +287,31 @@ final class YardSpecTests {
         t = Things.look(level, on(at, 0, 0, 0));
         check(helper, t.first().perches().size() == 1 && t.sands().size() == 1, "but one of brick is a perch, and sand of either colour's sand");
         helper.succeed();
+    }
+
+    /** Nobody has offered it to her, so no door opens for her passing. Anything else puts one down. */
+    private static void crosses(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 1; x <= 4; x++) YardTests.set(level, at, x, 1, 0, x % 2 == 0 ? Blocks.OAK_PRESSURE_PLATE : Blocks.STONE_PRESSURE_PLATE);
+        YardTests.set(level, at, 0, 1, 4, Blocks.OAK_PRESSURE_PLATE);
+        helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, helper.relativePos(at.offset(0, 1, 4)));
+        YardChild c = Yard.child(level, on(at, 0, 0, 0), 0, true, null);
+        java.util.function.Predicate<BlockPos> down = p -> level.getBlockState(p).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED);
+        boolean[] over = {false}, pig = {false};
+        each(helper, () -> {
+            for (int x = 1; x <= 4; x++) {
+                BlockPos p = at.offset(x, 1, 0);
+                over[0] |= !c.airborne() && BlockPos.containing(c.position()).equals(p);
+                check(helper, !down.test(p), "she put down the plate at " + x);
+            }
+            pig[0] |= down.test(at.offset(0, 1, 4));
+        });
+        c.starts(List.of(Steps.goTo(on(at, 2, 0, 0)), Steps.doing(Acts.IDLE, 30, null), Steps.goTo(on(at, 3, 0, 0)), Steps.doing(Acts.IDLE, 30, null)), null);
+        then(helper, () -> c.playing() == null, () -> {
+            check(helper, over[0] && pig[0], "she should have stood on one, and the pig on his: " + over[0] + pig[0]);
+            c.discard();
+            helper.succeed();
+        });
     }
 
     /** Standing in a tuft of it she can still be lifted, but not through a wall. */

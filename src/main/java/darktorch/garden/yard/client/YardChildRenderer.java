@@ -311,6 +311,12 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
                     does.get(ActMoves.CARRY).apply((long) (s.ageInTicks * 50), 1);
                 }
                 case BELL, FEATHER, BROKEN_TOY, SKIPPING_STONE, GREY_APPLE, TONGS, HAND_MIRROR, PAPER_BIRD, CLOD -> {
+                    // That mitten's full, so she strikes with the other.
+                    if (s.act == Poses.STRIKE) {
+                        armLeft.xRot = armRight.xRot;
+                        armLeft.yRot = -armRight.yRot;
+                        armLeft.zRot = -armRight.zRot;
+                    }
                     armRight.resetPose();
                     does.get(s.worn[Part.Place.HEAD.ordinal()] != null && WIDE.contains(s.worn[Part.Place.HEAD.ordinal()]) && does.containsKey(ActMoves.RAISE_WIDE) ? ActMoves.RAISE_WIDE : ActMoves.RAISE).apply(0, 1);
                 }
@@ -427,7 +433,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             // Of a hop, only the part in the air is stretched to fit. It's drawn as 3 ticks leaning back, 5 in the air and 2 landing.
             float ticks = into;
             if (act == Acts.HOP) ticks = into < s.crouch ? into * 3 / s.crouch : into < s.crouch + s.air ? 3 + (into - s.crouch) * 5 / s.air : Math.min(10, 8 + into - s.crouch - s.air);
-            does.getOrDefault(act == Acts.SLIDE && !s.freed ? ActMoves.IN_BLOCK : act, does.get(Acts.IDLE)).apply((long) (ticks * 50), much);
+            does.getOrDefault(s.freed ? act : act == Acts.SLIDE ? ActMoves.IN_BLOCK : act == Acts.IDLE ? ActMoves.ROCK : act, does.get(Acts.IDLE)).apply((long) (ticks * 50), much);
         }
     }
 }
