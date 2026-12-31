@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Who comes for a Field Day (The Yard, section 11), in the order they come: three children alike in build and dress, and the thing they're best at. */
 enum School {
-    HILL(1, List.of(Part.LEAF_HAT), "", FieldDay.Kind.SLIDE, List.of(Part.LEAF_HAT), 14, 3, Scratch.Of.SCHOOL_HILL),
+    HILL(1, List.of(Part.LEAF_HAT), "", FieldDay.Kind.SLIDE, List.of(Part.LEAF_HAT), 11, 3, Scratch.Of.SCHOOL_HILL),
     POND(-1, List.of(Part.BUCKET, Part.BOAT), "", FieldDay.Kind.POND, List.of(Part.BUCKET), 17, 4, Scratch.Of.SCHOOL_POND),
     NIGHT(0, List.of(Part.SCARF, Part.MASK), "binah", FieldDay.Kind.HIDE, List.of(Part.SCARF, Part.MASK), 20, 5, Scratch.Of.SCHOOL_NIGHT),
     RAIN(2, List.of(Part.FROG, Part.RAIN_HAT), "chesed", FieldDay.Kind.OVER, List.of(Part.FROG, Part.LEAF_HAT), 26, 6, Scratch.Of.SCHOOL_RAIN),

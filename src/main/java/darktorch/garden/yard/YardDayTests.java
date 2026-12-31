@@ -15,6 +15,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.Map;
+import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -33,6 +36,7 @@ final class YardDayTests {
 
     static void register(RegisterGameTestsEvent event) {
         add(event, "in_her_block_only_a_slide_will_do", 60, YardDayTests::wants);
+        add(event, "day_first_school_by_the_second_try", 40, YardDayTests::firstSchool);
         add(event, "a_hoop_gets_to_you_behind_the_slide", 1600, (h, at) -> hoop(h, at, false));
         add(event, "a_hoop_gets_to_you_where_she_cant", 1600, (h, at) -> hoop(h, at, true));
         add(event, "day_waits_for_you_at_the_hoop", 6000, YardDayTests::waits);
@@ -164,6 +168,76 @@ final class YardDayTests {
             // How many rings is only a number.
             String s = all.get(k).getAsString().replace("%s", "x".repeat(k.endsWith("day_hoop") ? 2 : event));
             check(helper, s.length() <= 70, k + " is " + s.length() + " letters");
+        }
+        helper.succeed();
+    }
+
+    /** What three children have had by the end of a first hour, and what there is in the yard. */
+    private record Hour(String who, List<FieldDays.Kid> team) {}
+
+    private static FieldDays.Kid had(Part... gifts) {
+        int lean = 0;
+        Map<Part, Integer> all = new java.util.HashMap<>();
+        Map<Part.Place, Part> on = new java.util.EnumMap<>(Part.Place.class);
+        for (Part p : gifts) {
+            lean = Life.leans(lean, p);
+            all.merge(p, 1, Integer::sum);
+            on.put(p.place, p);
+        }
+        return new FieldDays.Kid(lean, List.copyOf(on.values()), all, Set.of(), Temperament.KIND, "", 0);
+    }
+
+    /** The scores of a day as near won as these three can have it: the first of them in the school's own event, and the others in two of these. */
+    private static List<Integer> day(School s, List<FieldDays.Kid> team, List<FieldDay.Kind> yard, List<Integer> who) {
+        List<Integer> best = List.of();
+        int most = -1;
+        for (int[] o : new int[][] {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}) for (FieldDay.Kind a : yard) for (FieldDay.Kind b : yard) {
+            if (a == b) continue;
+            List<Integer> does = List.of(FieldDay.score(s.best, team.get(o[0]), s.suits, s.trick()), FieldDay.score(a, team.get(o[1]), null, s.trick()), FieldDay.score(b, team.get(o[2]), null, s.trick()));
+            int well = 100 * (int) does.stream().filter(n -> n > s.score).count() + does.stream().mapToInt(n -> Math.min(n, s.score + 1)).sum();
+            if (well <= most) continue;
+            most = well;
+            best = does;
+            who.clear();
+            for (int i : o) who.add(i);
+        }
+        return best;
+    }
+
+    /** The day it's won, or 0 if it isn't by the fifth. Whoever loses is shown their trick; so is one of them if the hoop's lost. */
+    private static int won(School s, List<FieldDays.Kid> team, List<FieldDay.Kind> yard, boolean hoop, List<String> told) {
+        List<FieldDays.Kid> now = new ArrayList<>(team);
+        for (int day = 1; day <= 5; day++) {
+            List<Integer> who = new ArrayList<>(), does = day(s, now, yard, who);
+            long wins = does.stream().filter(n -> n > s.score).count();
+            if (day <= 2) told.add(does.toString());
+            if (wins == 3 || hoop && wins > 0) return day;
+            Set<Integer> learn = new HashSet<>();
+            for (int i = 0; i < 3; i++) if (does.get(i) <= s.score) learn.add(who.get(i));
+            if (!hoop) for (int i = 0; i < 3; i++) if (!learn.contains(i) && !now.get(i).tricks().contains(s.trick())) {
+                learn.add(i);
+                break;
+            }
+            for (int i : learn) {
+                FieldDays.Kid k = now.get(i);
+                now.set(i, new FieldDays.Kid(k.lean(), k.on(), k.gifts(), Set.of(s.trick()), k.temperament(), "", 0));
+            }
+        }
+        return 0;
+    }
+
+    /** The first hour ends with a pennant by about the second try: worked out for whoever there'd be by then, wherever they'd play. */
+    private static void firstSchool(GameTestHelper helper, BlockPos at) {
+        FieldDays.Kid none = had(), hoop = had(Part.HOOP), leaf = had(Part.LEAF_HAT), bucket = had(Part.BUCKET), boat = had(Part.BOAT), feather = had(Part.FEATHER), pot = had(Part.POT);
+        List<Hour> hours = List.of(new Hour("Hoop; bucket; leaf hat (the first hour)", List.of(hoop, bucket, leaf)), new Hour("Hoop; bucket; nothing", List.of(hoop, bucket, none)), new Hour("Hoop; leaf hat; nothing", List.of(hoop, leaf, none)),
+                new Hour("Hoop; nothing; nothing", List.of(hoop, none, none)), new Hour("Hoop and bucket; leaf hat; bucket", List.of(had(Part.HOOP, Part.BUCKET), leaf, bucket)), new Hour("Hoop; two buckets; two leaf hats", List.of(hoop, had(Part.BUCKET, Part.BUCKET), had(Part.LEAF_HAT, Part.LEAF_HAT))),
+                new Hour("Hoop; feather; flower pot", List.of(hoop, feather, pot)), new Hour("Hoop; boat; bucket", List.of(hoop, boat, bucket)), new Hour("Bucket; bucket; bucket", List.of(bucket, bucket, bucket)), new Hour("Leaf hat; leaf hat; leaf hat", List.of(leaf, leaf, leaf)));
+        List<List<FieldDay.Kind>> yards = List.of(List.of(FieldDay.Kind.SLIDE, FieldDay.Kind.PERCH), List.of(FieldDay.Kind.SLIDE, FieldDay.Kind.POND), List.of(FieldDay.Kind.SLIDE, FieldDay.Kind.PERCH, FieldDay.Kind.POND, FieldDay.Kind.SAND));
+        for (Hour h : hours) for (List<FieldDay.Kind> yard : yards) {
+            List<String> told = new ArrayList<>();
+            int without = won(School.HILL, h.team, yard, false, told), with = won(School.HILL, h.team, yard, true, new ArrayList<>());
+            check(helper, hours.indexOf(h) > 3 || without == 1 || without == 2, h.who + " at " + yard + " should have it by the second try, not on day " + without);
+            check(helper, with == 1 || with == 2, h.who + " at " + yard + " should have it by the second try with the hoop, not on day " + with);
         }
         helper.succeed();
     }
