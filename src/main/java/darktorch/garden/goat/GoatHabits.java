@@ -83,7 +83,7 @@ public final class GoatHabits {
     /** At home, and with nothing to do. */
     static boolean free(Kid kid) {
         GoatRecord g = kid.isRemoved() ? null : kid.goat();
-        return g != null && kid.heldBy() == null && !kid.busy() && kid.onGround() && kid.playing() == Kid.Act.IDLE && home(fold(kid), g) == kid;
+        return g != null && kid.heldBy() == null && !kid.idle.going() && !kid.busy() && kid.onGround() && kid.playing() == Kid.Act.IDLE && home(fold(kid), g) == kid;
     }
 
     /** Nor does its owner seem to be about to do something with it. */
@@ -239,8 +239,8 @@ public final class GoatHabits {
             }
 
             boolean hops() {
-                if (way.isEmpty() || !kid.standing().equals(at)) {
-                    List<BlockPos> found = Perches.path(level, kid.standing(), to);
+                if (way.isEmpty() || !kid.standing().equals(at) || kid.taken(way.peek())) {
+                    List<BlockPos> found = Perches.path(kid, to);
                     if (found == null || found.isEmpty()) return false;
                     way = new ArrayDeque<>(found);
                 }

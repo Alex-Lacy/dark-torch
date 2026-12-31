@@ -28,6 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Draws a goat: its body, its owner's colours, and up to four marks. A mark whose art isn't here yet is simply not drawn. */
@@ -51,6 +52,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         /** How far through a hop, or below nought, and how far through the air. */
         float hop, aloft, flubbing;
         int style, flub;
+        double sunk;
     }
 
     private final Identifier skin, old;
@@ -117,11 +119,17 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.flubbing = e.flubbing(partial);
         s.style = e.hopStyle();
         s.flub = e.flub();
+        s.sunk = e.sunk(partial);
     }
 
     @Override
     public Identifier getTextureLocation(State s) {
         return s.old ? old : skin;
+    }
+
+    @Override
+    public Vec3 getRenderOffset(State s) {
+        return super.getRenderOffset(s).subtract(0, s.sunk, 0);
     }
 
     @Override

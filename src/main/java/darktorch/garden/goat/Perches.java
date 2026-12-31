@@ -146,9 +146,9 @@ final class Perches {
         return path(level, from, goal, p -> true);
     }
 
-    /** The same for a goat where it stands. The first hop is one it really can do, whatever hangs or stands in the way. */
+    /** The same for a goat where it stands. The first hop is one it really can do, whatever hangs or stands in the way, and not onto another goat. */
     static @Nullable List<BlockPos> path(Kid kid, BlockPos goal) {
-        return path((ServerLevel) kid.level(), kid.standing(), goal, kid::could);
+        return path((ServerLevel) kid.level(), kid.standing(), goal, p -> kid.could(p) && (p.equals(goal) || !kid.taken(p)));
     }
 
     private static @Nullable List<BlockPos> path(ServerLevel level, BlockPos from, BlockPos goal, java.util.function.Predicate<BlockPos> first) {

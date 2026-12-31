@@ -81,6 +81,13 @@ record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
         return t >= ticks + (flub == 3 ? RECOVERS : 0);
     }
 
+    /** How much higher that is than what's seen of the block. A fence stops whatever would jump it half a block over its own top. */
+    static double over(BlockGetter level, BlockPos stand) {
+        var s = level.getBlockState(stand);
+        double high = s.getCollisionShape(level, stand).max(Direction.Axis.Y, 0.5, 0.5), seen = s.getShape(level, stand).max(Direction.Axis.Y, 0.5, 0.5);
+        return high > 0 && seen > 0 ? Math.max(0, high - seen) : 0;
+    }
+
     /** The middle of a block's top, or null if there's nothing there to stand on. */
     static @org.jspecify.annotations.Nullable Vec3 top(BlockGetter level, BlockPos stand) {
         double high = level.getBlockState(stand).getCollisionShape(level, stand).max(Direction.Axis.Y, 0.5, 0.5);
