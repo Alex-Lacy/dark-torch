@@ -47,6 +47,7 @@ final class Dressing {
         OUT.clear();
         NIGHT.clear();
         DUE.clear();
+        TRIED.clear();
     }
 
     static Scratch.Of picture(Tally of) {
@@ -95,6 +96,10 @@ final class Dressing {
     /** Whose time has come, and who isn't free to be dressed yet. */
     private static final Set<UUID> DUE = new HashSet<>();
 
+    /** How many times each has been called away before she could be. */
+    private static final Map<UUID, Integer> TRIED = new HashMap<>();
+    private static final int TRIES = 12;
+
     private static void offers(ServerLevel level, Lives lives, Life l, ServerPlayer p) {
         YardChild c = lives.body(l);
         if (c == null || !c.awake()) return;
@@ -127,7 +132,7 @@ final class Dressing {
         for (BlockPos p : BlockPos.betweenClosed(home.offset(-3, -1, -3), home.offset(3, 1, 3))) {
             Vec3 v = Vec3.atBottomCenterOf(p);
             if (v.subtract(l.home.at()).horizontalDistance() < 1.2 || !level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP) || best != null && best.distanceTo(front) <= v.distanceTo(front)) continue;
-            if (level.getEntitiesOfClass(Scratch.class, new net.minecraft.world.phys.AABB(p)).isEmpty() && Moves.near(level, c, v, 0.8, 1.7) != null) best = v;
+            if (level.getEntities(c, new net.minecraft.world.phys.AABB(p), e -> e instanceof Scratch || e instanceof Prop).isEmpty() && Moves.near(level, c, v, 0.8, 1.7) != null) best = v;
         }
         return best;
     }
@@ -156,10 +161,26 @@ final class Dressing {
         return false;
     }
 
+    /** To somewhere round it, and out of her owner's way. */
+    private static Step round(Vec3 plinth, ServerPlayer p) {
+        return (x, level) -> {
+            Vec3 owner = p.position().subtract(plinth).multiply(1, 0, 1).normalize(), from = x.position().subtract(plinth);
+            List<Vec3> all = new ArrayList<>();
+            for (int turn = 0; turn < 360; turn += 30) {
+                Vec3 way = Vec3.directionFromRotation(0, turn);
+                Vec3 at = way.dot(owner) > 0.45 ? null : Hops.nearest(level, plinth.add(way.scale(2.3)), 1, v -> v.subtract(plinth).horizontalDistance() > 1.3 && !Moves.taken(level, v, x));
+                if (at != null) all.add(at);
+            }
+            all.sort(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(plinth.add(from))));
+            for (Vec3 at : all) if (x.goes(level, at)) break;
+            return Step.How.DONE;
+        };
+    }
+
     /** Up on her plinth with the others round her, till the dust's off, and down again in what she'll wear for good. */
     private static void dresses(ServerLevel level, Lives lives, Life l, YardChild c, ServerPlayer p) {
         Vec3 plinth = l.home.at();
-        boolean[] done = {false};
+        boolean[] done = {false}, off = {false};
         Runnable is = () -> {
             if (done[0]) return;
             done[0] = true;
@@ -169,7 +190,10 @@ final class Dressing {
         Set<YardChild> come = new HashSet<>();
         // Whoever's in the middle of something comes when she's done.
         Runnable calls = () -> {
-            for (YardChild o : others) if (!done[0] && !o.isRemoved() && Jobs.asked(o) && come.add(o)) o.startsSoon(List.of(Floors.ifCan(plinth, 1.4, 3.2), Moves.until(Acts.LOOK, () -> done[0], 400), Steps.doing(Acts.CLAP, 40, plinth), Steps.doing(Acts.CHEER, 32, plinth)));
+            for (YardChild o : others) if (!done[0] && !o.isRemoved() && Jobs.asked(o) && come.add(o)) o.startsSoon(List.of(round(plinth, p), Moves.until(Acts.LOOK, () -> done[0] || off[0], 400), (x, in) -> {
+                if (done[0]) x.next(List.of(Steps.doing(Acts.CLAP, 40, plinth), Steps.doing(Acts.CHEER, 32, plinth)));
+                return Step.How.DONE;
+            }));
         };
         calls.run();
         List<Step> steps = new ArrayList<>();
@@ -205,13 +229,19 @@ final class Dressing {
         });
         steps.add(Moves.beside(x -> plinth, 1, 2.4));
         steps.add(Steps.doing(Acts.CHEER, 32, p.position()));
-        // Called away, she's dressed all the same.
-        c.starts(steps, is);
+        // Called away before the dust's off, she's back to it when she can be. It's only skipped if that keeps happening.
+        if (!c.starts(steps, () -> {
+            if (done[0]) return;
+            off[0] = true;
+            if (TRIED.merge(l.id, 1, Integer::sum) < TRIES) DUE.add(l.id);
+            else is.run();
+        })) DUE.add(l.id);
     }
 
     static void dressed(Lives lives, Life l) {
         Raising r = l.raised;
         if (r.calling == null) r.calling = r.most();
+        TRIED.remove(l.id);
         r.stage = Stage.DRESSED;
         r.agreed = false;
         lives.look(l);
