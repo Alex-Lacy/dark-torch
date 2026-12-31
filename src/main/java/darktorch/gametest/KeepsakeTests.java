@@ -59,6 +59,9 @@ final class KeepsakeTests {
         add(event, "the_hourglass_globe_and_hare_move", 100, KeepsakeTests::moving);
         add(event, "daats_headstone_breaks_and_nothing_else_there", 200, KeepsakeTests::headstone);
         add(event, "a_keepsake_find_takes_its_own_blocks", 200, KeepsakeTests::takes);
+        add(event, "a_flame_thaws_the_pilgrim", 600, KeepsakeTests::thaws);
+        add(event, "a_fire_thaws_the_pilgrim", 600, KeepsakeTests::warmed);
+        add(event, "a_pilgrim_cut_short_gives_once", 200, KeepsakeTests::cut);
     }
 
     private static int n;
@@ -304,6 +307,81 @@ final class KeepsakeTests {
         check(helper, level.getEntitiesOfClass(ItemEntity.class, box).stream().anyMatch(i -> i.getItem().is(Keepsakes.HOURGLASS.get().asItem())), "giving the hourglass");
         clear(level, at);
         helper.succeed();
+    }
+
+    private static List<FindPart> pilgrim(GameTestHelper helper, BlockPos at, long from) {
+        ServerLevel level = helper.getLevel();
+        DarkTorchGameTests.awake(level, at.offset(-24, 0, -24), at.offset(24, 0, 24));
+        AABB box = clear(level, at);
+        FindTesting.build(level, at, "chesed_ice_pilgrim", FindTesting.hash("chesed_ice_pilgrim", false, from));
+        List<FindPart> parts = level.getEntitiesOfClass(FindPart.class, box);
+        check(helper, !parts.isEmpty(), "it has parts");
+        return parts;
+    }
+
+    /** Once, with a gift that's food and none of what it breaks into, and nothing of it left. */
+    private static void gone(GameTestHelper helper, BlockPos at, List<FindPart> parts) {
+        ServerLevel level = helper.getLevel();
+        AABB box = new AABB(at).inflate(12);
+        check(helper, parts.stream().allMatch(Entity::isRemoved) && level.getEntitiesOfClass(net.minecraft.world.entity.Display.class, box).isEmpty(), "it should be gone");
+        List<ItemEntity> got = level.getEntitiesOfClass(ItemEntity.class, box);
+        check(helper, got.size() == 1 && (got.getFirst().getItem().has(net.minecraft.core.component.DataComponents.FOOD) || got.getFirst().getItem().is(net.minecraft.world.item.Items.CAKE)), "one gift of food: " + got.stream().map(ItemEntity::getItem).toList());
+    }
+
+    /** A torch thaws it and isn't used up, a blow does nothing to it then, and it gives once. */
+    private static void thaws(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = new BlockPos(X + 192, Y, Z);
+        List<FindPart> parts = pilgrim(helper, at, 93_000_000L);
+        ServerPlayer p = player(helper);
+        p.snapTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 3.5, 180, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH));
+        parts.getFirst().interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, Vec3.ZERO);
+        check(helper, p.getMainHandItem().getCount() == 1 && !darktorch.abyss.IcePilgrim.starts(level, parts.getLast()), "it should have begun, once");
+        for (int k = 0; k < 6; k++) FindBreaks.hit(level, parts.getFirst(), p);
+        check(helper, !parts.getFirst().isRemoved(), "a blow shouldn't stop it");
+        helper.runAfterDelay(darktorch.abyss.IcePilgrim.GIVES - 10, () -> check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(12)).isEmpty() && !parts.getFirst().isRemoved(), "it's still dancing"));
+        helper.runAfterDelay(darktorch.abyss.IcePilgrim.GONE + 10, () -> {
+            // It throws the gift to whoever's nearest, who may have it already.
+            check(helper, parts.stream().allMatch(Entity::isRemoved), "it should be gone");
+            int got = level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(12)).size() + (int) p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty() && !s.is(net.minecraft.world.item.Items.TORCH)).count();
+            check(helper, got == 1, "one gift, not " + got);
+            clear(level, at);
+            done(helper, p);
+        });
+    }
+
+    /** A fire near it does the same, with somebody there to see. */
+    private static void warmed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = new BlockPos(X + 288, Y, Z);
+        List<FindPart> parts = pilgrim(helper, at, 103_000_000L);
+        level.setBlockAndUpdate(at.offset(0, 1, 2), Blocks.CAMPFIRE.defaultBlockState());
+        ServerPlayer p = player(helper);
+        p.snapTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 7.5, 0, 0);
+        helper.succeedWhen(() -> {
+            gone(helper, at, parts);
+            level.getServer().getPlayerList().remove(p);
+            clear(level, at);
+        });
+    }
+
+    /** Its ground dug away partway: it still gives, and only once. */
+    private static void cut(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = new BlockPos(X + 384, Y, Z);
+        List<FindPart> parts = pilgrim(helper, at, 113_000_000L);
+        helper.runAfterDelay(30, () -> {
+            check(helper, darktorch.abyss.IcePilgrim.starts(level, parts.getFirst()), "it should begin");
+            helper.runAfterDelay(40, () -> {
+                for (BlockPos q : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 3, 3))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
+                helper.runAfterDelay(20, () -> {
+                    gone(helper, at, parts);
+                    clear(level, at);
+                    helper.succeed();
+                });
+            });
+        });
     }
 
     private static int count(ServerLevel level, BlockPos at, Block of) {
