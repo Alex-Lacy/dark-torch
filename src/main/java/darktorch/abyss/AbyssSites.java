@@ -410,6 +410,12 @@ final class AbyssSites {
             fill(x0, 2, z0, x1, up, z1, Blocks.AIR.defaultBlockState());
         }
 
+        /** Lays a cloth over what's here, and somebody kneels facing it, that way off. */
+        void cover(int dx, int dy, int dz, int kx, int ky, int kz, Direction facing) {
+            b.cover(wx(dx, dz), y + dy, wz(dx, dz));
+            b.put(wx(kx, kz), y + ky, wz(kx, kz), block("mourner").setValue(MournerBlock.FACING, face(facing)), "darktorch:mourner", t -> {});
+        }
+
         void chest(int dx, int dy, int dz, Direction facing, String table) {
             b.chest(wx(dx, dz), y + dy, wz(dx, dz), face(facing), table);
         }
@@ -584,6 +590,8 @@ final class AbyssSites {
                 t -> t.putString("LootTable", "darktorch:chests/" + floor + "_camp_barrel"));
         s.set(0, 0, 0, block("polished_" + stone));
         s.set(0, 1, 0, block("vigil_lamp"));
+        if (slab == AbyssMap.BINAH && covered(s.i, 1, -4)) s.cover(1, 1, -4, 1, 1, -3, N);
+        if (CoveredBlock.born(s.i)) s.cover(0, 1, 0, 0, 1, 1, N);
         // The one thing that works on lightning.
         if (slab == AbyssMap.CHESED) {
             s.fill(5, 1, 0, 5, 3, 0, block("mercywood_fence"));
@@ -1080,6 +1088,11 @@ final class AbyssSites {
         return null;
     }
 
+    /** Whether somebody has covered the chest there. */
+    static boolean covered(AbyssMap.Island i, int dx, int dz) {
+        return roll(i, dx, dz, 77) < CoveredBlock.CHESTS;
+    }
+
     private static double roll(AbyssMap.Island i, int a, int c, int n) {
         return AbyssMap.unit(AbyssMap.mix(i.hash(), a, c, n), 0);
     }
@@ -1274,6 +1287,10 @@ final class AbyssSites {
         boolean house = GravePlan.mausoleum(s.i);
         BlockState brick = block("nightstone_bricks"), cracked = block("cracked_nightstone_bricks"), soil = block("gravesoil"), bones = block("buried_bones"), stone = block("headstone"), iron = block("mourning_iron_fence");
         s.clear(-r, -r, r, r, 9);
+        if (GravePlan.unmarked(s.i)) {
+            unmarked(s);
+            return;
+        }
         // The fence, on a low kerb, with a pillar each corner and one gate; round a chapel, a wall instead.
         for (int k = -r; k <= r; k++) {
             boolean pillar = Math.abs(k) == r, gate = Math.abs(k) < 2;
@@ -1326,6 +1343,7 @@ final class AbyssSites {
                 s.set(side, 5, 0, block("marah_lamp"));
             }
         }
+        GravePlan.Plot covered = GravePlan.covered(s.i);
         for (GravePlan.Plot p : GravePlan.plots(s.i)) {
             int u = p.dy();
             s.set(p.dx(), u, p.dz(), block("nightstone"));
@@ -1338,13 +1356,31 @@ final class AbyssSites {
                 s.set(p.dx() + 1, u + 1, gz, block("gravesoil"));
                 continue;
             }
-            s.set(p.dx(), u - 1, gz, bones);
+            s.set(p.dx(), u - 1, gz, bones.setValue(BuriedBonesBlock.RICH, p.equals(covered)));
             s.set(p.dx(), u, gz, soil);
             s.set(p.dx(), u + 1, gz, block("asphodel"));
+            if (p.equals(covered)) s.b.cover(s.wx(p.dx(), p.dz()), s.y + u + 1, s.wz(p.dx(), p.dz()));
             if (p.mourned()) s.b.put(s.wx(p.dx(), gz - 1), s.y + u + 1, s.wz(p.dx(), gz - 1), block("mourner").setValue(MournerBlock.FACING, s.face(S)), "darktorch:mourner", t -> {});
         }
         if (layout == GravePlan.CHAPEL) mausoleum(s, -20, 0, house);
         else if (house) mausoleum(s, 0, layout == GravePlan.TERRACES ? GravePlan.terrace(10) : 0, true);
+    }
+
+    /** Black sand, and asphodels in rows with nothing to say why ({@link GravePlan#unmarked}). */
+    private static void unmarked(Site s) {
+        int r = GravePlan.YARD;
+        BlockState sand = block("black_sand"), rock = block("nightstone"), rich = block("buried_bones").setValue(BuriedBonesBlock.RICH, true);
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                s.set(dx, -1, dz, rock);
+                s.set(dx, 0, dz, sand);
+                s.set(dx, 1, dz, Blocks.AIR.defaultBlockState());
+            }
+        for (GravePlan.Plot p : GravePlan.plots(s.i)) {
+            s.set(p.dx(), -2, p.dz() - 1, rock);
+            s.set(p.dx(), -1, p.dz() - 1, rich);
+            s.set(p.dx(), 1, p.dz() - 1, block("asphodel"));
+        }
     }
 
     /** A graveyard wall: three high, capped, one gate. */
@@ -1395,7 +1431,10 @@ final class AbyssSites {
                 for (int y = 1; y <= 3; y += 2) if (s.roll(side + y, dz, 32) < 0.75) s.set(side, u + y, dz + o, block("buried_bones"));
         s.set(0, u + 1, 15 + o, block("chiseled_nightstone"));
         for (int side = -3; side <= 3; side += 6) s.set(side, u + 5, 10 + o, block("chiseled_nightstone"));
-        if (chest) s.chest(0, u + 2, 15 + o, N, "binah_mausoleum");
+        if (chest) {
+            s.chest(0, u + 2, 15 + o, N, "binah_mausoleum");
+            if (covered(s.i, 0, 15 + o)) s.cover(0, u + 2, 15 + o, 0, u + 1, 14 + o, S);
+        }
         else s.set(0, u + 2, 15 + o, block("marah_lamp"));
         s.set(-3, u + 1, 15 + o, block("marah_lamp"));
         s.set(3, u + 1, 15 + o, block("marah_lamp"));
@@ -1425,6 +1464,7 @@ final class AbyssSites {
         s.fill(0, 1, 2, 1, 1, 2, block("buried_bones"));
         s.fill(-1, 2, 1, 1, 2, 2, block("nightstone_slab"));
         s.chest(0, 1, 3, N, "binah_barrow");
+        if (covered(s.i, 0, 3)) s.cover(0, 1, 3, 0, 1, 2, S);
         s.set(-2, 1, 3, block("marah_lamp"));
         s.set(2, 1, 3, block("marah_lamp"));
     }

@@ -32,12 +32,18 @@ final class BinahGameTests {
         add(event, env, "heavy_water_sinks", BinahGameTests::sinks);
         add(event, env, "headstones_stand", BinahGameTests::stands);
         add(event, env, "lidless_waits_buried", BinahGameTests::lidless);
+        add(event, env, "cloth_hides_a_chest_and_gives_it_back", PallTests::chest);
+        add(event, env, "cloth_puts_out_a_camp_lamp", PallTests::lamp);
+        add(event, env, "rich_graves_hold_more", PallTests::rich);
+        add(event, env, "pall_thrown_covers_a_chest", PallTests::thrown);
+        add(event, env, "pall_blinds_the_living", PallTests::living);
+        add(event, env, "pall_thrown_up_covers_you", PallTests::yourself);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
         String id = "binah_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 300, 0, true, Rotation.NONE, false, 1, 1, name.startsWith("pall_thrown"), 8), id, body));
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {

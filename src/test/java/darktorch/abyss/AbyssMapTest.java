@@ -185,6 +185,7 @@ class AbyssMapTest {
         int yards = 0;
         for (AbyssMap.Island i : map.islands(AbyssMap.BINAH, -1500, -1500, 1500, 1500, Slabs.MIN_Y, Slabs.MAX_Y)) {
             if (i.kind() != AbyssMap.Kind.GRAVEYARD) continue;
+            if (GravePlan.unmarked(i)) continue; // (Those have a plan of their own: someGraveyardsHaveNoStones.)
             yards++;
             var plots = GravePlan.plots(i);
             assertTrue(plots.size() >= 20, "Only " + plots.size() + " graves, layout " + GravePlan.layout(i) + " house " + GravePlan.mausoleum(i));
@@ -348,5 +349,25 @@ class AbyssMapTest {
         double each = (double) quiet / yards;
         System.out.println("A Warden quiets " + each + " other graveyards");
         assertTrue(each > 8 && each < 28, "it quiets " + each);
+    }
+
+    /** About one graveyard in eight has no stones, twelve graves and nobody at them; and in one of the others in three somebody has covered a stone. */
+    @Test
+    void someGraveyardsHaveNoStones() {
+        int yards = 0, bare = 0, covered = 0;
+        for (AbyssMap.Island i : all(MAP, AbyssMap.BINAH, 1000)) {
+            if (i.kind() != AbyssMap.Kind.GRAVEYARD) continue;
+            yards++;
+            if (GravePlan.covered(i) != null) covered++;
+            if (!GravePlan.unmarked(i)) continue;
+            bare++;
+            List<GravePlan.Plot> plots = GravePlan.plots(i);
+            assertEquals(12, plots.size());
+            assertTrue(plots.stream().noneMatch(p -> p.open() || p.mourned()), "nobody is to know");
+            assertTrue(!GravePlan.mausoleum(i) && GravePlan.covered(i) == null);
+        }
+        double b = (double) bare / yards, c = (double) covered / yards;
+        System.out.println(yards + " graveyards, " + b + " with no stones, " + c + " with a covered one");
+        assertTrue(b > 0.07 && b < 0.18 && c > 0.2 && c < 0.4, b + ", " + c);
     }
 }

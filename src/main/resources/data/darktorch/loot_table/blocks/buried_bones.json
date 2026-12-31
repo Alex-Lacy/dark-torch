@@ -22,8 +22,23 @@
   {
    "rolls": 1,
    "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.5
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:inverted",
+      "term": {
+       "type": "minecraft:match_block",
+       "blocks": "darktorch:buried_bones",
+       "state": {
+        "rich": "true"
+       }
+      }
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.5
+     }
+    ]
    },
    "entries": [
     {
@@ -43,8 +58,23 @@
   {
    "rolls": 1,
    "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.3
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:inverted",
+      "term": {
+       "type": "minecraft:match_block",
+       "blocks": "darktorch:buried_bones",
+       "state": {
+        "rich": "true"
+       }
+      }
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.3
+     }
+    ]
    },
    "entries": [
     {
@@ -195,8 +225,374 @@
   {
    "rolls": 1,
    "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.01
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:inverted",
+      "term": {
+       "type": "minecraft:match_block",
+       "blocks": "darktorch:buried_bones",
+       "state": {
+        "rich": "true"
+       }
+      }
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.01
+     }
+    ]
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:heart_scarab"
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:mourners_veil"
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:match_block",
+    "blocks": "darktorch:buried_bones",
+    "state": {
+     "rich": "true"
+    }
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:obol",
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:buried_bones",
+      "state": {
+       "rich": "true"
+      }
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.6
+     }
+    ]
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_helmet",
+     "weight": 6,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_chestplate",
+     "weight": 6,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_leggings",
+     "weight": 6,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_boots",
+     "weight": 6,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_sword",
+     "weight": 9,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_shovel",
+     "weight": 3,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_axe",
+     "weight": 3,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_pickaxe",
+     "weight": 3,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_helmet",
+     "weight": 1,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_chestplate",
+     "weight": 1,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_leggings",
+     "weight": 1,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_boots",
+     "weight": 1,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_sword",
+     "weight": 1,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_pickaxe",
+     "weight": 1,
+     "modifier": [
+      {
+       "type": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.05,
+        "max": 0.45
+       }
+      },
+      {
+       "type": "minecraft:enchant_randomly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:buried_bones",
+      "state": {
+       "rich": "true"
+      }
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.08333333333333333
+     }
+    ]
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_apple"
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:buried_bones",
+      "state": {
+       "rich": "true"
+      }
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.03
+     }
+    ]
    },
    "entries": [
     {

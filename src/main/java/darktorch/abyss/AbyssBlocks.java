@@ -145,6 +145,8 @@ public final class AbyssBlocks {
     /** She never moves but to turn her head. Nothing hurts her. */
     public static final DeferredBlock<MournerBlock> MOURNER = block("mourner", MournerBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOL));
     /** The floor of the Great Sea, which nothing goes through. */
+    public static final DeferredBlock<CoveredBlock> COVERED = bare("covered", CoveredBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOL).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CoveredBlock.Under>> COVERED_ENTITY = BLOCK_ENTITIES.register("covered", () -> new BlockEntityType<>(CoveredBlock.Under::new, COVERED.get()));
     public static final DeferredBlock<Block> SEABED = bare("seabed", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.SAND));
     static { HeavyWater.init(); }
 

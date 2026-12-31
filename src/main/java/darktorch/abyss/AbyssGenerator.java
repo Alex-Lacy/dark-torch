@@ -182,6 +182,18 @@ public final class AbyssGenerator extends ChunkGenerator {
             chunk.setBlockEntityNbt(tag);
         }
 
+        /** Lays a cloth over what was last put here, with whatever is in it ({@link CoveredBlock}). */
+        void cover(long x, int y, long z) {
+            if (!inside(x, z)) return;
+            BlockPos at = new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0);
+            BlockState was = chunk.getBlockState(at);
+            CompoundTag data = chunk.getBlockEntityNbt(at);
+            put(x, y, z, AbyssBlocks.COVERED.get().defaultBlockState().setValue(CoveredBlock.LAMP, was.is(AbyssBlocks.VIGIL_LAMP.get())), "darktorch:covered", t -> {
+                t.store("under", BlockState.CODEC, was);
+                if (data != null) t.put("data", data.copy());
+            });
+        }
+
         /** Has a block fit itself to its neighbours once they're all there. */
         void join(long x, int y, long z) {
             if (inside(x, z) && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) chunk.markPosForPostProcessing(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0));

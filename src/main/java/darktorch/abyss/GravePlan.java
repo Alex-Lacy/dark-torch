@@ -27,18 +27,35 @@ final class GravePlan {
                 && Math.sqrt(Math.pow(i.x() - own.x(), 2) + Math.pow(i.y() - own.y(), 2) + Math.pow(i.z() - own.z(), 2)) <= r).toList();
     }
 
+    /** Balance's (balance/floor-changes.md Part V): how many graveyards have no stones. */
+    static final double UNMARKED = 0.12;
+
+    /**
+     * A graveyard nobody marked (AL, 31 December): black sand with asphodels in rows, no stones, fence, house or anybody mourning. Its graves are the richest
+     * on the floor, and it always has a Warden. Nothing says what it is until the bell.
+     */
+    static boolean unmarked(AbyssMap.Island i) {
+        return i.kind() == AbyssMap.Kind.GRAVEYARD && AbyssMap.unit(i.hash(), 75) < UNMARKED;
+    }
+
     static int layout(AbyssMap.Island i) {
+        if (unmarked(i)) return ROWS;
         return (int) (AbyssMap.unit(i.hash(), 73) * 4);
     }
 
     /** Whether this graveyard's house has a chest. */
     static boolean mausoleum(AbyssMap.Island i) {
-        return AbyssMap.unit(i.hash(), 74) < MAUSOLEUM;
+        return !unmarked(i) && AbyssMap.unit(i.hash(), 74) < MAUSOLEUM;
     }
 
     /** How high a terrace stands at this depth into the yard: four steps up from the gate. */
     static int terrace(int dz) {
         return dz < -6 ? 0 : dz < 2 ? 1 : dz < 10 ? 2 : 3;
+    }
+
+    /** The grave whose headstone somebody has covered, in one marked graveyard in three. It's a rich one. */
+    static Plot covered(AbyssMap.Island i) {
+        return AbyssMap.unit(i.hash(), 77) >= CoveredBlock.STONES ? null : plots(i).stream().filter(Plot::mourned).findFirst().orElse(null);
     }
 
     static List<Plot> plots(AbyssMap.Island i) {
@@ -72,6 +89,11 @@ final class GravePlan {
         }
         int open = 3 + (int) (AbyssMap.unit(i.hash(), 71) * 6), mourners = 2 + (int) (AbyssMap.unit(i.hash(), 72) * 3);
         List<Plot> out = new ArrayList<>();
+        if (unmarked(i)) {
+            // Three rows of four.
+            for (int dz = -8; dz <= 8; dz += 8) for (int dx : new int[] {-10, -4, 4, 10}) out.add(new Plot(dx, 0, dz, false, false, 0));
+            return out;
+        }
         // The first few in a shuffled order are the open ones, and the next few have someone at them.
         List<int[]> order = new ArrayList<>(at);
         order.sort(java.util.Comparator.comparingDouble(p -> AbyssMap.unit(AbyssMap.mix(i.hash(), p[0], 6, p[1]), 0)));

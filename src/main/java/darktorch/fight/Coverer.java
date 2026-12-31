@@ -735,4 +735,14 @@ public class Coverer extends Fight<Coverer.Act> {
     public @Nullable Prop hem() {
         return hem;
     }
+
+    /** One win in so many gives its Pall, for each who fought (AL's rule, 26 December). */
+    public static final int PALL_ONE_IN = 3;
+
+    @Override
+    protected void gone(ServerLevel level) {
+        super.gone(level);
+        for (ServerPlayer p : fighters(level))
+            if (Chance.wins(p, "pall", PALL_ONE_IN)) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() + 0.6, getZ(), new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.PALL.get()), 0, 0.2, 0));
+    }
 }
