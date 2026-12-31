@@ -504,7 +504,8 @@ public final class Nooks {
         }
         if (n.idleAt == 0) n.idleAt = now + 60;
         if (now >= n.idleAt && !here.isEmpty()) {
-            n.idleAt = now + 100 + level.getRandom().nextInt(100);
+            // The more of them there are, the sooner the next one does its own thing.
+            n.idleAt = now + (100 + level.getRandom().nextInt(100)) / Math.clamp((here.size() + 1) / 2, 1, 4);
             here.get(level.getRandom().nextInt(here.size())).body.act(Dim.SIGNATURE, 0);
         }
     }

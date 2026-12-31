@@ -173,7 +173,13 @@ public final class Hands {
         boolean held = press.pane.equals(pane) && now - press.last <= KNOCK_GAP;
         press.pane = pane;
         press.last = now;
-        if (!held) knock(p, n, cell);
+        if (!held) {
+            // Where the look meets the glass; the event doesn't say.
+            Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), face = Vec3.atCenterOf(pane).add(Vec3.atLowerCornerOf(n.front().getUnitVec3i()).scale(0.5));
+            Vec3 in = Vec3.atLowerCornerOf(n.front().getOpposite().getUnitVec3i());
+            double ahead = look.dot(in);
+            knock(p, n, ahead < 0.05 ? cell : seen(p, n, n.shape(), cell, eye.add(look.scale(face.subtract(eye).dot(in) / ahead)), false));
+        }
     }
 
     /** Whether a player may feed, put in, take out and break here: the owner, and those they trust. */
@@ -183,10 +189,37 @@ public final class Hands {
 
     // ---- Right clicks ----
 
-    private static void click(ServerPlayer p, ServerLevel level, Nook.Shape shape, BlockPos cell, Vec3 hit, Sort sort) {
+    /** How far behind the glass's face the fronts of the Dims are. */
+    private static final double DEEP = 1.3;
+
+    /**
+     * What a player who touched the glass means: the Dim or thing they are looking at through it, which from the side isn't behind its own
+     * pane, or the pane's own cell if they are looking at nothing.
+     */
+    static BlockPos seen(ServerPlayer p, @Nullable Nook n, Nook.Shape shape, BlockPos cell, Vec3 hit, boolean pours) {
+        Vec3 in = Vec3.atLowerCornerOf(shape.front().getOpposite().getUnitVec3i()), way = hit.subtract(p.getEyePosition());
+        double ahead = way.dot(in);
+        if (ahead < 0.2) return cell;
+        Vec3 at = hit.add(way.scale(DEEP / ahead));
+        BlockPos seen = shape.front().getAxis() == Direction.Axis.Z ? new BlockPos(net.minecraft.util.Mth.floor(at.x), cell.getY(), cell.getZ()) : new BlockPos(cell.getX(), cell.getY(), net.minecraft.util.Mth.floor(at.z));
+        if (!shape.cells().contains(seen)) return cell;
+        boolean thing = !p.level().getBlockState(seen).isAir();
+        // A Dim either way comes before a thing, unless what they hold only goes into things.
+        if (pours) return thing ? seen : cell;
+        if (someone(p, n, seen)) return seen;
+        return someone(p, n, cell) || !thing ? cell : seen;
+    }
+
+    private static boolean someone(ServerPlayer p, @Nullable Nook n, BlockPos cell) {
+        return n != null && (n.outlineAt(cell) != null || Nooks.isAt(Roost.of(p.level().getServer()).household(n.owner), n, cell) != null);
+    }
+
+    /** {@code touched} is the cell behind the pane that was clicked; things go in there, and anything else is done to what {@link #seen} says. */
+    private static void click(ServerPlayer p, ServerLevel level, Nook.Shape shape, BlockPos touched, Vec3 hit, Sort sort) {
         Roost roost = Roost.of(level.getServer());
-        Nook n = roost.withCell(level.dimension(), cell);
-        BlockPos pane = shape.pane(cell);
+        Nook n = roost.withCell(level.dimension(), touched);
+        BlockPos cell = sort == Sort.THING ? touched : seen(p, n, shape, touched, hit, sort == Sort.BUCKET || sort == Sort.PLANT);
+        BlockPos pane = shape.pane(touched);
         // A nook that came to life with nobody by is found the first time somebody touches it.
         if (n == null) Nooks.changed(level, pane, p.getUUID());
         ItemStack stack = p.getMainHandItem();
@@ -219,8 +252,8 @@ public final class Hands {
             case EMPTY -> {
                 if (p.isShiftKeyDown() && !in.isAir()) {
                     if (mine && Claims.mayTake(level, cell, p.getUUID())) takeOut(p, level, cell, in);
-                    else ring(level, shape, cell, hit, 0);
-                } else tap(p, level, n, shape, cell, hit);
+                    else ring(level, shape, touched, hit, 0);
+                } else tap(p, level, n, shape, touched, cell, hit);
             }
             case THING -> {
                 boolean free = in.isAir() && (n == null || n.outlineAt(cell) == null);
@@ -229,11 +262,11 @@ public final class Hands {
                 } else ring(level, shape, cell, hit, free ? 0 : toFree(level, n, shape, cell));
             }
             case BUCKET -> {
-                if (!mine || !(in.getBlock() instanceof AbstractCauldronBlock) || !Claims.mayTake(level, cell, p.getUUID()) || !pour(p, level, cell, in, stack)) ring(level, shape, cell, hit, 0);
+                if (!mine || !(in.getBlock() instanceof AbstractCauldronBlock) || !Claims.mayTake(level, cell, p.getUUID()) || !pour(p, level, cell, in, stack)) ring(level, shape, touched, hit, 0);
             }
             case PLANT -> {
                 if (!mine || !in.is(Blocks.FLOWER_POT) || !Claims.mayTake(level, cell, p.getUUID())) {
-                    ring(level, shape, cell, hit, 0);
+                    ring(level, shape, touched, hit, 0);
                     break;
                 }
                 level.setBlockAndUpdate(cell, ((FlowerPotBlock) in.getBlock()).getFullPot(((BlockItem) stack.getItem()).getBlock()).defaultBlockState());
@@ -281,8 +314,8 @@ public final class Hands {
 
     // ---- Tap, Follow and greetings ----
 
-    private static void tap(ServerPlayer p, ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos cell, Vec3 hit) {
-        ring(level, shape, cell, hit, 0);
+    private static void tap(ServerPlayer p, ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos touched, BlockPos cell, Vec3 hit) {
+        ring(level, shape, touched, hit, 0);
         if (n == null || !n.live()) return;
         Household h = Roost.of(level.getServer()).household(n.owner);
         if (Tag.tapped(p, level, n, cell, hit)) return;

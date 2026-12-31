@@ -173,7 +173,7 @@ public final class DimFx {
                 float white = Math.max(Math.max(0, 1 - age / 5) * (faint ? 0 : 1), m.flashed >= 0 ? DimPose.during(age - m.flashed, 0, FLASH, 3) : 0) * 0.3f + Math.min(0.09f, 0.03f * m.times);
                 stamp(ink, m, NOSE, size, pale(f.colour(), white), a * going);
             }
-            case Fx.SMEAR -> stamp(ink, m, SMUDGE, 1, 0x9A98A4, 0.62f * going * Math.min(1, age / 2));
+            case Fx.SMEAR -> stamp(ink, m, SMUDGE, 1, 0x9A98A4, 0.45f * going * Math.min(1, age / 2));
             case Fx.RING -> ring(ink, level, m, age);
             case Fx.STREAM, Fx.TORCH_STREAM -> stream(ink, level, m, age);
             default -> { }
