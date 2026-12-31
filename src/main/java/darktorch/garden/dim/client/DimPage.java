@@ -77,9 +77,12 @@ public final class DimPage extends Screen {
         return v >= 0 && v <= 1 ? v : 1;
     }
 
-    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. None until they have had these sliders before them. */
+    /** Both, for somebody who hasn't seen the page yet (section 16.2). */
+    private static final float GENTLE = 0.6f;
+
+    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. Until they have had these sliders before them, no more than {@link #GENTLE}. */
     public static float flash() {
-        return PageNet.seen ? flash : 0;
+        return PageNet.seen ? flash : Math.min(flash, GENTLE);
     }
 
     /** How loud the Dims are for this player, from 0 to 1. */

@@ -65,7 +65,7 @@ public final class DimStage {
         var arg = Commands.argument("arg", IntegerArgumentType.integer()).executes(c -> fx(c, number(c, "arg")));
         var to = Commands.literal("to").then(Commands.argument("dim", EntityArgument.entity()).executes(c -> fx(c, EntityArgument.getEntity(c, "dim").getId())));
         // Which effect, the pane, its side as a number (south 0, west 1, north 2, east 3), where on it, a colour, and a number or a Dim.
-        var fx = Commands.literal("fx").then(Commands.argument("effect", IntegerArgumentType.integer(0, 7)).then(Commands.argument("pane", BlockPosArgument.blockPos())
+        var fx = Commands.literal("fx").then(Commands.argument("effect", IntegerArgumentType.integer(0, 8)).then(Commands.argument("pane", BlockPosArgument.blockPos())
                 .then(Commands.argument("face", IntegerArgumentType.integer(0, 3)).then(Commands.argument("u", FloatArgumentType.floatArg(0, 1)).then(Commands.argument("v", FloatArgumentType.floatArg(0, 1))
                         .then(Commands.argument("colour", StringArgumentType.word()).then(arg).then(to)))))));
         event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("garden_dim").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))

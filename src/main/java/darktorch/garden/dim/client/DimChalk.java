@@ -77,7 +77,7 @@ final class DimChalk {
     }
 
     private static boolean cell(Level level, BlockPos p, BlockState s) {
-        return s.isAir() || Nook.isCellThing(s);
+        return s.isAir() || Nook.isCellThing(s) || DimDrunk.has(p);
     }
 
     private static void look(Level level, Row row, BlockPos from, long now) {
@@ -110,7 +110,7 @@ final class DimChalk {
             return;
         }
         // The Abyss's things have a light of their own to be seen by.
-        if (s.getBlock() instanceof FloorThingBlock) return;
+        if (s.getBlock() instanceof FloorThingBlock || DimDrunk.dark(s) != null) return;
         var shape = s.getShape(level, p);
         shape.forAllEdges((x, y, z, u, v, w) -> to.add(new Line(put(p, out, x, y, z), put(p, out, u, v, w), CHALK, 0.3f, THIN)));
         if (!(s.getBlock() instanceof DarkSource) || !s.getValueOrElse(BlockStateProperties.LIT, true) || shape.isEmpty()) return;

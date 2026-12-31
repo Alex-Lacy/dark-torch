@@ -55,6 +55,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         DimPose p = new DimPose();
         float stage, yaw, bright, iris, socket, halo, fill;
         int belly, tuft, sparks;
+        /** Which of its sparks a star-counter in the window points at now, or -1. */
+        int counted;
         boolean outline, eyesOnly, blackout, asleep, yours, filling, hiding, loose, guest;
         /** If it is the head of the one long sleeper, everyone in that; and whether it is itself taken into one already, with nothing of its own to draw. */
         List<DimSleeper.Length> sleeper = List.of();
@@ -140,8 +142,9 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.filling = filled >= 0 && filled < FILLS;
         s.fill = s.filling ? filled : FILLS;
         s.outline = o.outline = e.is(Dim.OUTLINE) && filled < FILLS && !s.filling;
-        s.eyesOnly = e.is(Dim.EYES_ONLY) || e.owner() != null && DimNet.strangers.contains(e.owner());
-        s.blackout = e.is(Dim.BLACKOUT);
+        boolean strange = e.owner() != null && DimNet.strangers.contains(e.owner());
+        s.eyesOnly = e.is(Dim.EYES_ONLY) || strange;
+        s.blackout = e.is(Dim.BLACKOUT) && !strange;
         s.hiding = e.is(Dim.HIDING);
         s.loose = e.is(Dim.LOOSE);
         s.guest = e.is(Dim.GUEST);
@@ -153,6 +156,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.yours = e.is(Dim.YOURS);
         leap(e, o, partial);
         lean(e, o, right, ahead, eye);
+        others(e, s, right, partial);
+        o.flash = DimPage.flash();
         s.p = DimPose.of(o);
         s.sleeper = DimSleeper.lengths(e, partial);
         s.taken = s.sleeper.isEmpty() && DimSleeper.taken(e, partial);
@@ -160,7 +165,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.belly = e.belly();
         s.tuft = e.tuft();
         s.sparks = e.sparks();
-        s.bright = e.bright() * s.p.light;
+        // What being fed adds is turned down as the flashes are.
+        s.bright = (e.bright() > 1 ? 1 + (e.bright() - 1) * o.flash : e.bright()) * s.p.light;
         s.iris = 1;
         s.halo = 1;
         s.socket = 0;
@@ -209,6 +215,39 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         m[2] = o.now;
         o.leanX = m[0];
         o.leanOut = m[1];
+    }
+
+    /** What it does depends on somebody else in the window: whom the plain one copies, whose sparks the star-counter counts, and who counts these. */
+    private static void others(Dim e, State s, Vec3 right, float partial) {
+        DimPose.Of o = s.of;
+        o.sparks = 0;
+        s.counted = -1;
+        // A sip is taken facing the light it's from.
+        BlockPos from = o.act == Dim.DRINK ? DimDrunk.SIPS.get(e.getId()) : null;
+        if (from != null) o.spot = (float) Vec3.atCenterOf(from).subtract(Vec3.atCenterOf(cell(e))).dot(right);
+        boolean counter = o.kind == Kind.STAR_COUNTER && o.act == Dim.SIGNATURE, copies = o.act == Dim.COPY, yours = e.is(Dim.YOURS) && e.sparks() != 0;
+        if (!counter && !copies && !yours) return;
+        BlockPos at = cell(e);
+        double nearest = 3.5;
+        for (Dim d : SEEN) {
+            if (d == e || d.isRemoved() || d.level() != e.level() || d.front() != e.front() || d.is(Dim.EYES_ONLY)) continue;
+            BlockPos far = cell(d).subtract(at);
+            double x = far.getX() * right.x + far.getZ() * right.z;
+            if (far.getY() != 0 || Math.abs(x) > 16 || Math.abs(far.getX()) + Math.abs(far.getZ()) > Math.abs(x) + 0.1) continue;
+            if (counter && d.is(Dim.YOURS) && d.sparks() != 0) {
+                o.sparks = Integer.bitCount(d.sparks() & 0x7FF);
+                o.sparksWay = x < 0 ? -1 : 1;
+            }
+            if (yours && d.kind() == Kind.STAR_COUNTER && d.act() == Dim.SIGNATURE) s.counted = DimPose.counting(d.now() - d.actTick() + partial, Integer.bitCount(e.sparks() & 0x7FF));
+            // The nearest who is doing what it copies.
+            int what = Math.abs(o.arg) <= 1 ? Dim.SIGNATURE : Math.abs(o.arg);
+            if (copies && Math.abs(x) < nearest && d.act() == what) {
+                nearest = Math.abs(x);
+                o.copies = d.kind();
+                o.copiesArg = d.actArg();
+                o.spot = (float) x;
+            }
+        }
     }
 
     /** The cell it sits in. One summoned by hand hasn't been told. */

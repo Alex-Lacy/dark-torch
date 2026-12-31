@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 public final class DimFx {
     private DimFx() {}
 
-    private static final int PIXELS = 32, RING = 14, STREAM = 16, FAINT = 40, FLASH = 16, WIPED = 6;
+    private static final int PIXELS = 32, RING = 14, STREAM = 16, FAINT = 100, FLASH = 16, WIPED = 6;
     /** Drawn after every Dim: light keeps whatever is drawn later from showing behind it. */
     static final int LAST = 60;
     private static final double NOSE_HIGH = 0.72;
@@ -83,6 +83,11 @@ public final class DimFx {
     private static final List<Mark> MARKS = new ArrayList<>();
 
     static void add(Fx f) {
+        if (f.kind() == Fx.LEVEL) {
+            DimDrunk.level(f);
+            return;
+        }
+        if (f.kind() == Fx.TORCH_STREAM) DimDrunk.SIPS.put(f.arg(), f.pane());
         for (Mark m : MARKS) {
             if (!m.fx.pane().equals(f.pane()) || m.fx.face() != f.face() || m.wiped >= 0) continue;
             boolean print = m.fx.kind() == Fx.PRINT;
@@ -103,9 +108,19 @@ public final class DimFx {
         if (mc.level == null) MARKS.clear();
         else if (!mc.isPaused()) MARKS.removeIf(m -> {
             m.age++;
+            // The invitation is taken: your Dim is off, and its faint print goes.
+            if (m.fx.kind() == Fx.FAINT_PRINT && m.wiped < 0 && played(mc.level, m)) m.wiped = m.age;
             boolean onGlass = m.fx.kind() != Fx.TORCH_STREAM;
             return m.over() || onGlass && mc.level.isLoaded(m.fx.pane()) && !glass(mc.level, m.fx.pane());
         });
+    }
+
+    /** Whether the Dim that left a faint print has gone from there, or gone dark, or is burning a flare. */
+    private static boolean played(ClientLevel level, Mark m) {
+        BlockPos cell = m.fx.pane().relative(m.face.getOpposite());
+        for (darktorch.garden.dim.Dim d : level.getEntitiesOfClass(darktorch.garden.dim.Dim.class, new net.minecraft.world.phys.AABB(cell).inflate(16, 0, 16)))
+            if (d.is(darktorch.garden.dim.Dim.YOURS) && d.front() == m.face && (!DimRenderer.cell(d).equals(cell) || d.is(darktorch.garden.dim.Dim.HIDING) || d.flareTick() != 0 && d.now() - d.flareTick() < m.age)) return true;
+        return false;
     }
 
     private static boolean glass(ClientLevel level, BlockPos p) {
@@ -130,7 +145,7 @@ public final class DimFx {
     }
 
     /** Draws small squares, either laid on or as added light. */
-    private record Ink(PoseStack.Pose pose, VertexConsumer out, Vec3 eye, boolean laid) {
+    record Ink(PoseStack.Pose pose, VertexConsumer out, Vec3 eye, boolean laid) {
         void corner(Vec3 v, int rgb, float a) {
             float x = (float) (v.x - eye.x), y = (float) (v.y - eye.y), z = (float) (v.z - eye.z);
             if (laid) AbyssSky.vertex(pose, out, x, y, z, rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
@@ -155,7 +170,7 @@ public final class DimFx {
         return Vec3.atCenterOf(m.fx.pane()).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(OFF)).subtract(across(m).scale(0.5)).subtract(0, 0.5, 0);
     }
 
-    private static int pale(int rgb, float k) {
+    static int pale(int rgb, float k) {
         return DimLook.lit(rgb, 1 + 4 * k) & 0xFFFFFF;
     }
 
@@ -249,7 +264,13 @@ public final class DimFx {
         if (to == null) return;
         Direction face = m.face;
         Vec3 a = f.kind() == Fx.TORCH_STREAM ? Vec3.atBottomCenterOf(f.pane()).add(0, 0.62, 0) : corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0);
-        if (to instanceof darktorch.garden.dim.Dim dim) face = dim.front();
+        if (to instanceof darktorch.garden.dim.Dim dim) {
+            face = dim.front();
+            if (f.kind() == Fx.TORCH_STREAM && DimDrunk.inWindow(level, dim, f.pane())) {
+                straw(ink, level, dim, m, age);
+                return;
+            }
+        }
         Vec3 b = to.position().add(0, 0.16, 0).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.3)), mid = a.add(b).scale(0.5).add(0, 0.12 + 0.12 * a.distanceTo(b), 0);
         Vec3 view = b.add(a).scale(0.5).subtract(ink.eye).normalize(), side = view.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(view);
         int n = 26;
@@ -261,11 +282,36 @@ public final class DimFx {
             Vec3 at = a.scale(q * q).add(mid.scale(2 * q * t)).add(b.scale(t * t)).add(side.scale(off)).add(up.scale(off2));
             double big = (ink.laid ? 0.035 : 0.2) * (0.7 + 0.5 * Mth.sin(i * 5f)) * (0.6 + 0.6 * Math.sin(t * Math.PI));
             if (ink.laid) ink.square(at.subtract(side.scale(big / 2)).subtract(up.scale(big / 2)), side.scale(big), up.scale(big), pale(f.colour(), 0.1f * DimPage.flash()), 1);
-            else disc(ink, at, side, up, (float) Math.abs(big) * 0.7f + 0.03f, f.colour(), 0.08f + 0.22f * DimPage.flash());
+            else disc(ink, at.add(view.scale(0.1)), side, up, (float) Math.abs(big) * 0.7f + 0.03f, f.colour(), 0.08f + 0.22f * DimPage.flash());
         }
     }
 
-    private static void disc(Ink ink, Vec3 at, Vec3 side, Vec3 up, float r, int rgb, float a) {
+    /** A sip: one unbroken straw of light out of the lamp and into its mouth, with the gulps going down it. */
+    private static void straw(Ink ink, ClientLevel level, darktorch.garden.dim.Dim dim, Mark m, float age) {
+        BlockPos cell = m.fx.pane();
+        Vec3 out = Vec3.atLowerCornerOf(dim.front().getUnitVec3i()), right = Vec3.atLowerCornerOf(dim.front().getCounterClockWise().getUnitVec3i());
+        Vec3 from = Vec3.atBottomCenterOf(cell), to = Vec3.atBottomCenterOf(DimRenderer.cell(dim));
+        double way = Math.signum(from.subtract(to).dot(right)), far = Math.abs(from.subtract(to).dot(right));
+        Vec3 a = from.add(0, DimDrunk.height(level, cell), 0).add(out.scale(0.24)).subtract(right.scale(way * 0.06)), b = to.add(0, 0.37, 0).add(out.scale(0.46)).add(right.scale(way * 0.27));
+        // Over the heads of whoever sits between, under the ceiling.
+        Vec3 mid = a.lerp(b, far > 1.5 ? 0.5 : 0.35).add(0, Math.min(0.95, 0.12 + 0.3 * far), 0).add(out.scale(0.08));
+        mid = new Vec3(mid.x, Math.min(mid.y, cell.getY() + (far > 1.5 ? 1.45 : 1.15)), mid.z);
+        Vec3 view = b.add(a).scale(0.5).subtract(ink.eye).normalize(), side = view.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(view);
+        // Out from the light to the lips in four ticks, and the end of it is swallowed.
+        float tip = Math.clamp(age / 4, 0, 1), tail = Math.clamp((age - 12) / 5, 0, 1), flash = DimPage.flash();
+        int n = (int) (22 + 16 * far);
+        for (int i = 0; i <= n; i++) {
+            float t = i / (float) n;
+            if (t > tip || t < tail) continue;
+            float q = 1 - t, gulp = Math.max(0, Mth.sin((t * (float) (1.2 + far) * 1.6f - age * 0.32f) * Mth.TWO_PI) - 0.45f) / 0.55f;
+            Vec3 at = a.scale(q * q).add(mid.scale(2 * q * t)).add(b.scale(t * t));
+            double big = 0.05 + 0.045 * gulp;
+            if (ink.laid) ink.square(at.subtract(side.scale(big / 2)).subtract(up.scale(big / 2)), side.scale(big), up.scale(big), pale(m.fx.colour(), 0.05f + 0.2f * gulp), 1);
+            else if (i % 2 == 0) disc(ink, at.add(view.scale(0.12)), side, up, 0.07f + 0.07f * gulp, m.fx.colour(), 0.1f + 0.16f * flash * (0.5f + gulp));
+        }
+    }
+
+    static void disc(Ink ink, Vec3 at, Vec3 side, Vec3 up, float r, int rgb, float a) {
         for (int i = 0; i < 12; i++) {
             double c = i * Math.PI / 6, d = (i + 1) * Math.PI / 6;
             Vec3 e = at.add(side.scale(Math.cos(c) * r)).add(up.scale(Math.sin(c) * r)), g = at.add(side.scale(Math.cos(d) * r)).add(up.scale(Math.sin(d) * r));

@@ -11,10 +11,10 @@ import net.minecraft.util.Mth;
 final class DimPose {
     static final int L = 0, R = 1;
     /** One turn of a want's acting: eyes, lean, two pats, the mime, a look at the player, back, and a rest. */
-    static final float MIME = 110;
+    static final float MIME = 136;
     /** The most pieces any tuft has. */
     static final int PIECES = 7;
-    private static final float PAT = 14, OWN = 30, OWN_ENDS = 74, ASK = 78, ASK_ENDS = 94;
+    private static final float PAT = 14, OWN = 30, OWN_ENDS = 74, ASK = 78, ASK_ENDS = 96;
 
     /** Height against its usual one; the width answers it. */
     float high = 1, wide = 1, deep = 1;
@@ -46,6 +46,10 @@ final class DimPose {
     /** The build it draws in the air beside it, as a stage: how much of the line there is, how lit it is, and how far off its middle is in pixels. */
     float drawn, drawnLit, drawnX;
     int drawnAs;
+    /** The ladder it climbs to say "high up": how lit that is, and how far it has climbed, in pixels. */
+    float ladder, climbed;
+    /** How much its flashes are turned down to, for this player. */
+    float flash = 1;
 
     private static float[] ones() {
         float[] f = new float[PIECES];
@@ -64,6 +68,10 @@ final class DimPose {
         float under, sprung, underSide, over;
         /** How far it leans to the right, and toward the glass, for a light in the room: each from 0 to 1, and to -1 for the left. */
         float leanX, leanOut;
+        /** Who the plain one copies, and that one's number; and for the star-counter, which way your Dim is and how many sparks it has. */
+        Kind copies = Kind.STUB;
+        int copiesArg, sparksWay, sparks;
+        float flash = 1;
     }
 
     // ---- Time ----
@@ -108,6 +116,7 @@ final class DimPose {
 
     static DimPose of(Of o) {
         DimPose p = new DimPose();
+        p.flash = o.flash;
         p.idle(o);
         if (o.asleep) {
             p.sleep(o);
@@ -380,7 +389,10 @@ final class DimPose {
     private void act(Of o, float t) {
         int way = o.arg < 0 ? -1 : 1;
         switch (o.act) {
-            case Dim.SIGNATURE -> signature(o.kind, t);
+            case Dim.SIGNATURE -> {
+                if (o.kind == Kind.STAR_COUNTER && o.sparks > 0) counts(o, t);
+                else signature(o.kind, t);
+            }
             case Dim.FACE_PRESS -> press(t, 1);
             case Dim.LEAN_IN -> { press(t, 0.8f); paws(during(t, 3, 1e9f, 5) * 0.75f, during(t, 3, 1e9f, 5) * 0.5f); }
             case Dim.MIME -> mime(o, t);
@@ -408,9 +420,9 @@ final class DimPose {
                 grown += 1.3f * keys(t, 0, 0, 3, -0.4f, 8, 1, 18, 0.9f, 24, 0);
                 lid = Math.min(lid, 1 - 0.8f * during(t, 6, 20, 4));
                 high *= 1 + 0.05f * keys(t, 0, 0, 5, 1, 24, 0);
-                light += 0.45f * during(t, 3, 22, 5);
+                light += 0.45f * flash * during(t, 3, 22, 5);
                 wickHigh += 0.4f * during(t, 4, 20, 4);
-                for (int i = 0; i < PIECES; i++) bitLight[i] = 1.2f;
+                for (int i = 0; i < PIECES; i++) bitLight[i] = 1 + 0.2f * flash;
             }
             case Dim.WAVE -> {
                 float k = during(t, 0, 40, 6);
@@ -421,16 +433,27 @@ final class DimPose {
                 high *= 1 + 0.05f * k * Math.abs(wave(t, 16));
             }
             case Dim.DRINK -> {
-                float k = during(t, 0, 26, 4);
-                bow += 6 * k;
+                // Round to the light, a straw of it to the lips, and down it goes: each gulp shows in the belly.
+                float k = during(t, 0, 26, 4), gulp = Math.max(0, wave(t - 7, 6)) * during(t, 6, 24, 3), full = during(t, 8, 34, 6);
+                float to = Math.abs(o.spot) > 0.3f ? Math.signum(o.spot) : 0;
+                turn += 27 * to * k;
+                roll += 7 * to * k;
+                side += 0.05f * to * k;
+                eyeX = Mth.lerp(k, eyeX, to);
+                eyeY = Mth.lerp(k, eyeY, 0.2f);
+                bow += (to == 0 ? 6 : 3) * k;
                 out += 0.08f * k;
-                mouth = during(t, 1, 18, 2);
-                headUp += 0.02f * k * wave(t, 5);
-                belly += 0.16f * during(t, 8, 26, 6) * (1 + 0.5f * wave(t, 6));
-                light += 0.4f * during(t, 8, 30, 5);
-                grown += 0.5f * during(t, 10, 26, 6);
-                lid = Math.min(lid, 1 - 0.85f * during(t, 18, 30, 4));
-                wickHigh += 0.25f * during(t, 12, 28, 5);
+                mouth = 0.55f * during(t, 1, 24, 2);
+                headUp += 0.02f * gulp;
+                headRoll -= 5 * to * k;
+                high *= 1 - 0.05f * gulp + 0.08f * during(t, 26, 36, 4);
+                belly += 0.13f * full + 0.14f * gulp;
+                light += flash * (0.45f * full + 0.25f * gulp);
+                grown += 0.95f * full;
+                paws(raise[L] + 0.1f * k, 0.3f * k);
+                lid = Math.min(lid, 1 - 0.5f * during(t, 5, 25, 3));
+                happy = during(t, 25, 38, 2);
+                wickHigh += 0.3f * during(t, 10, 34, 5);
             }
             case Dim.JUMP -> {
                 high *= keys(t, 0, 1, 1.5f, 0.62f, 4, 1.12f, 6, 0.9f, 8, 0.7f, 11, 1.08f, 14, 1);
@@ -488,7 +511,7 @@ final class DimPose {
                 happy = joy;
                 mouth = 0.8f * during(t, 8, 30, 2);
                 roll += 9 * during(t, 9, 33, 3) * wave(t - 9, 12);
-                light += 0.4f * during(t, 6, 30, 3);
+                light += 0.4f * flash * during(t, 6, 30, 3);
                 wick += 34 * ring(t - 7, 7, 20);
                 wickHigh += 0.3f * during(t, 7, 28, 3);
             }
@@ -593,12 +616,24 @@ final class DimPose {
                 raise[R] += 0.12f * k;
             }
             case Dim.COPY -> {
-                float k = during(t, 0, 80, 8);
-                eyeX = Mth.lerp(k, eyeX, way);
-                roll += 12 * k * wave(t - 6, 40);
-                raise[way > 0 ? R : L] += k * 0.75f * Math.max(0, wave(t - 6, 40));
-                raise[way > 0 ? L : R] += k * 0.55f * Math.max(0, -wave(t - 6, 40));
-                headRoll += way * 6 * k;
+                // A look at what the other is doing, and the same a beat later, done a little quicker so as to end with them.
+                int what = Math.abs(o.arg);
+                float k = during(t, 0, BEAT + 3, 3);
+                eyeX = Mth.lerp(k, eyeX, o.spot < 0 ? -1.1f : 1.1f);
+                turn += (o.spot < 0 ? -12 : 12) * k;
+                eyeWide += 0.2f * k;
+                headRoll += (o.spot < 0 ? -7 : 7) * k;
+                if (t < BEAT) return;
+                float then = (t - BEAT) * COPIED / (COPIED - BEAT);
+                if (what <= 1) signature(o.copies, then);
+                else if (what != Dim.COPY && what != Dim.HEAP && what != Dim.LANTERN && what != Dim.MIME && what != Dim.HOLD_PAGE) {
+                    int act = o.act, arg = o.arg;
+                    o.act = what;
+                    o.arg = o.copiesArg;
+                    act(o, then);
+                    o.act = act;
+                    o.arg = arg;
+                }
             }
             case Dim.SHUFFLE -> {
                 float b = Math.abs(wave(t, 14)) * during(t, 0, 35, 4);
@@ -734,6 +769,40 @@ final class DimPose {
         }
     }
 
+    /** How far behind the copier is, and how long what it copies goes on for. */
+    private static final float BEAT = 10, COPIED = 82;
+
+    /** Which of the sparks it is counting it points at now, or -1. */
+    static int counting(float t, int sparks) {
+        int n = (int) ((t - 6) / 11);
+        return t < 6 || n >= Math.min(5, sparks) ? -1 : n;
+    }
+
+    /** The star-counter counts the sparks round your Dim: points at each, and lights a star of its own for it. */
+    private void counts(Of o, float t) {
+        int many = Math.min(5, o.sparks), way = o.sparksWay < 0 ? -1 : 1, paw = way > 0 ? R : L;
+        float end = 6 + 11 * many, k = during(t, 1, end + 4, 5), beat = t < 6 || t > end ? 0 : Math.max(0, wave(t - 6, 11));
+        for (int i = 0; i < 5; i++) {
+            float on = t - 6 - i * 11;
+            boolean counted = i < many && on >= 0;
+            bitLight[i] = Mth.lerp(during(t, 0, 80, 5), bitLight[i], counted ? 1 + 0.6f * Math.max(0, 1 - on / 9) : 0.35f);
+            bitHigh[i] = bitWide[i] = counted ? 1 + 0.5f * ring(on, 8, 11) : 1;
+        }
+        turn += way * 24 * k;
+        roll += way * 8 * k;
+        side += way * 0.06f * k;
+        eyeX = Mth.lerp(k, eyeX, way);
+        eyeY = Mth.lerp(k, eyeY, -0.5f);
+        raise[paw] += k * (0.6f + 0.1f * beat);
+        longer[paw] += k * (0.9f + 0.4f * beat);
+        headRoll += way * 6 * beat * k;
+        // And turns to tell you.
+        float told = during(t, end + 6, 80, 5);
+        paws(Mth.lerp(told, raise[L], 0.85f), 0);
+        happy = told;
+        high *= 1 + 0.06f * told * Math.abs(wave(t, 9));
+    }
+
     /** Toward and back, quick at the meeting. */
     private static float bounce(float t, float every) {
         return t > every * 4 ? 0 : Math.max(0, wave(t, every));
@@ -761,7 +830,7 @@ final class DimPose {
         float k = keys(t, 0, 0, 3, -0.5f, 8, 2.35f, 10, 1.9f, 12, 2, 21, 2, 25, -0.3f, 28, 0.15f, 31, 0);
         grown += round ? k : -k;
         eyeWide += (round ? 0.16f : 0.38f) * during(t, 4, 24, 4);
-        light += 0.35f * during(t, 5, 24, 5);
+        light += 0.35f * flash * during(t, 5, 24, 5);
         if (round) {
             // And it bumps the glass.
             touch = Math.max(during(t, 7, 11, 2), 0.7f * during(t, 13, 17, 2));
@@ -1298,9 +1367,13 @@ final class DimPose {
     // ---- Acting out a want ----
 
     private void mime(Of o, float all) {
+        // Room to play is wanted all about it and not at a spot, so that begins at once.
+        if (o.arg == 0) all += OWN;
         float t = all % MIME, spot = Math.abs(o.spot) < 0.1f ? 1 : o.spot;
         int way = spot < 0 ? -1 : 1;
-        float there = Math.max(during(t, 0, OWN, 4), during(t, ASK_ENDS, MIME, 5) * 0.8f);
+        // Its eyes go over in eight ticks, there and back. The last two seconds are a rest.
+        float there = Math.max(during(t, 0, OWN, 8), during(t, ASK_ENDS - 2, MIME + 8, 8) * 0.8f);
+        there = Math.max(there, during(t + MIME, MIME - 8, MIME + 8, 8) * 0.8f);
         eyeX = Mth.lerp(there, eyeX, way * 1.15f);
         turn += way * 16 * there;
         float lean = during(t, 8, OWN + 2, 5);
@@ -1331,18 +1404,27 @@ final class DimPose {
     private void want(int want, float m, float on, int way) {
         switch (want) {
             case 0 -> {
-                // Feels out a small room round itself: this wall, that wall, the ceiling, and curls up in it.
-                float a = during(m, 0, 11, 3), b = during(m, 11, 22, 3), c = during(m, 22, 33, 3), d = during(m, 33, 44, 3);
-                raise[L] += 0.5f * a + 0.95f * c;
-                raise[R] += 0.5f * b + 0.95f * c;
-                longer[L] += 0.7f * a + 0.6f * c;
-                longer[R] += 0.7f * b + 0.6f * c;
-                side += 0.09f * (b - a);
-                eyeX += b - a;
-                eyeY -= c;
-                roll += 8 * (b - a);
-                high *= 1 + 0.06f * c - 0.3f * d;
-                lid = Math.min(lid, 1 - d);
+                // No room! Shoves at the wall on one side and on the other, is squeezed thin between them, and then shows how much it would like: this much.
+                float a = during(m, 0, 10, 2.5f), b = during(m, 9, 19, 2.5f), thin = during(m, 17, 29, 3), wide_ = during(m, 28, 45, 3);
+                float shove = Math.max(0, wave(m, 4.5f));
+                side += 0.13f * (b - a) + 0.012f * thin * wave(m, 2.4f);
+                roll += 13 * (b - a) + (2 + 2 * shove) * (b - a);
+                eyeX = Mth.lerp(Math.max(a, b), eyeX, b > a ? 1 : -1);
+                raise[L] += 0.42f * a + 0.38f * thin;
+                raise[R] += 0.42f * b + 0.38f * thin;
+                longer[L] += (0.5f + 0.4f * shove) * a + 0.25f * thin;
+                longer[R] += (0.5f + 0.4f * shove) * b + 0.25f * thin;
+                grown -= 2 * thin;
+                wide *= 1 - 0.16f * thin;
+                high *= 1 + 0.1f * thin - 0.07f * wide_;
+                lid = Math.min(lid, 1 - 0.7f * thin);
+                raise[L] = Mth.lerp(wide_, raise[L], 0.5f + 0.06f * wave(m, 7));
+                raise[R] = Mth.lerp(wide_, raise[R], 0.5f + 0.06f * wave(m, 7));
+                longer[L] += 1.3f * wide_;
+                longer[R] += 1.3f * wide_;
+                eyeX = Mth.lerp(wide_, eyeX, 0);
+                eyeWide += 0.35f * wide_;
+                roll += 6 * wide_ * wave(m, 9);
             }
             case 1 -> {
                 // Cold feet: shivers and rubs its paws.
@@ -1369,15 +1451,23 @@ final class DimPose {
                 wick += -16 * k * wave(m - 13, 13);
             }
             case 3 -> {
-                // On tiptoe, with a paw to shade its eyes, looking up.
-                high *= 1 + 0.12f * on;
-                raise[R] += on * 0.72f;
-                reach[R] = 0.3f * on;
-                longer[R] += 0.45f * on;
-                eyeY -= 1.2f * on;
-                eyeX = Mth.lerp(on, eyeX, wave(m, 30));
-                roll += 4 * on * wave(m, 11);
-                headRoll += 5 * on * wave(m, 30);
+                // Climbs a ladder, paw over paw, past the clouds and up to the ceiling. There it looks down, and clings on.
+                float climb = Mth.clamp((m - 1) / 25, 0, 1), step = Mth.sin(climb * 4 * Mth.TWO_PI) * during(m, 1, 27, 3), there = during(m, 26, 45, 3);
+                ladder = during(m, -1, 46, 3);
+                climbed = 62 * climb + 1.2f * step;
+                up += 0.27f * Mth.smoothstep(climb) * during(m, -1, 45, 3);
+                high *= 1 - 0.27f * on;
+                raise[L] = Mth.lerp(on, raise[L], 0.84f + 0.13f * step);
+                raise[R] = Mth.lerp(on, raise[R], 0.84f - 0.13f * step);
+                longer[L] += on * (0.35f + 0.35f * step);
+                longer[R] += on * (0.35f - 0.35f * step);
+                roll += 9 * step;
+                headRoll -= 5 * step;
+                eyeX *= 1 - on;
+                eyeY = Mth.lerp(on, eyeY, Mth.lerp(there, -1.2f, 1.2f));
+                eyeWide += 0.4f * there;
+                side += 0.012f * there * wave(m, 2.6f);
+                wick += 14 * there * wave(m, 5);
             }
             case 4 -> {
                 // Holds its nose, fills its cheeks, goes under, blows bubbles, and comes up shaking.

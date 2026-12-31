@@ -41,7 +41,9 @@ final class DimLook {
     private static final int OWN = 104;
     private static final int EMPTY = 0x5C5070, SHUT = 0xD8C49C;
     /** Each floor's spark, Keter to Malkuth. */
-    private static final int[] FLOORS = {0xFFFFFF, 0xB8C4FF, 0x8A6CFF, 0xB060FF, 0x58A8FF, 0xFF4838, 0xFFC840, 0x48E078, 0xFF9038, 0xC8B8FF, 0xB89058};
+    private static final int[] FLOORS = {0xFFFFFF, 0xB8C4FF, 0x8494A8, 0xF0FAFF, 0x58A8FF, 0xFF4838, 0xFFC840, 0x48E078, 0xF2EAD6, 0xC8B8FF, 0xB89058};
+
+    private static final int CLEAR = 3;
 
     private static final Identifier BODY = skin("body"), SPILL = skin("spill");
     /** The skin of only the viewer's left half, or right half, for a Dim at the edge of a light. */
@@ -238,8 +240,9 @@ final class DimLook {
             w.move(0.12f * p.wick, 0, 0);
             w.add(w.glow, "glow_tip_0", 0.4f * p.wick, 1, taller, lit(s.tuft, 0.62f + 0.16f * DimPose.wave(s.of.now, 37)));
         } else {
-            // Of one that has stepped back, only the eyes; in an abyssal light's blackout, the tips of its tuft too (section 5, rule 7).
-            if (!s.eyesOnly || s.blackout) for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop * (s.eyesOnly ? 0.6f : 1), taller, tuftLit);
+            // Of one that has stepped back, only the eyes; in an abyssal light's blackout, the tip of its tuft too (section 5, rule 7).
+            if (!s.eyesOnly) for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop, taller, tuftLit);
+            else if (s.blackout) w.add(w.glow, "glow_tip_0", 0.4f * p.wick, 1, taller, lit(s.tuft, 0.6f));
             if (s.yours && !s.eyesOnly && kind != Kind.STUB) bit(w, s, Kind.STUB, "stub", 0, pop, taller, tuftLit);
             eyes(w, p, kind);
             mouth(w, p, deep);
@@ -255,11 +258,18 @@ final class DimLook {
             float a = s.of.now * 0.09f + n++ * Mth.TWO_PI / all;
             pose.pushPose();
             w.move(Mth.cos(a) * 10, -4 + 1.5f * Mth.sin(a * 2 + i), Mth.sin(a) * 8);
-            w.add(w.glow, "mote", 0, 0.9f, 0.9f, 0xFF000000 | FLOORS[i]);
+            // Da'at's has no colour: nothing is there but a glint now and then. The one the star-counter points at swells.
+            float glint = i == CLEAR ? Math.max(0, DimPose.wave(s.of.now + 9, 26)) : 1, much = i == CLEAR ? 0.3f + 0.7f * glint * glint * glint : 1, big = 0.9f * (i == CLEAR ? 0.55f + 0.75f * glint * glint * glint : 1) * (n - 1 == s.counted ? 1.9f : 1);
+            w.add(w.glow, "mote", i == CLEAR ? 45 : 0, big, big, lit(FLOORS[i], much));
             pose.popPose();
         }
         pose.popPose();
         loose(w, s, top);
+        if (p.ladder > 0.05f && s.outline) {
+            pose.pushPose();
+            ladder(p, pose, collector);
+            pose.popPose();
+        }
         if (p.drawn > 0 && p.drawnLit > 0.05f && s.outline) {
             pose.pushPose();
             drawing(p, pose, collector);
@@ -463,12 +473,37 @@ final class DimLook {
         }
     }
 
+    /** The ladder of one that wants to be high up, in chalk behind it, and the clouds it leaves below. */
+    private static void ladder(DimPose p, PoseStack pose, SubmitNodeCollector collector) {
+        String[] cloud = {"...###....", ".#######..", "##########", ".########."};
+        for (int pass = 0; pass < 2; pass++) {
+            RenderType type = pass == 0 ? RenderTypes.entityCutout(Shaders.WHITE) : RenderTypes.eyes(Shaders.WHITE);
+            collector.order(pass * 5).submitCustomGeometry(pose, type, (at, vc) -> {
+                int chalk = lit(0xFFE2B2, 0.62f * p.ladder), white = lit(0xE8F0FF, 0.85f * p.ladder);
+                for (int side = -1; side <= 1; side += 2) for (float y = 1; y < 31; y++) ink(at, vc, side * 13, y, 1.4f, chalk, 0.2f);
+                for (float y = 8 - p.climbed % 8; y < 31; y += 8) if (y > 0.7f) for (float x = -12; x <= 12; x++) ink(at, vc, x, y, 1.4f, chalk, 0.2f);
+                // One to each side, and one that ends under its feet.
+                for (int i = 0; i < 4; i++) {
+                    float x0 = new float[] {-17, 5, -15, 4}[i], y0 = new float[] {34, 48, 66, 69}[i] - p.climbed;
+                    for (int r = 0; r < cloud.length; r++) for (int c = 0; c < cloud[r].length(); c++) {
+                        float y = y0 - r, x = x0 + c * 1.1f;
+                        if (cloud[r].charAt(c) == '#' && y > 0.6f && y < 31) ink(at, vc, Math.clamp(x, -15.5f, 15.5f), y, 1.15f, white, -0.44f);
+                    }
+                }
+            });
+        }
+    }
+
     /** One square of a drawing in the air, in pixels to the viewer's right of the middle of the cell and up from its floor. */
     private static void ink(PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer vc, float x, float y, float big, int argb) {
+        ink(at, vc, x, y, big, argb, -0.43f);
+    }
+
+    private static void ink(PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer vc, float x, float y, float big, int argb, float z) {
         float h = big / 2;
         for (int i = 0; i < 4; i++) {
             float cx = x + (i == 0 || i == 1 ? -h : h), cy = y + (i == 1 || i == 2 ? h : -h);
-            vc.addVertex(at, -cx / 32, cy / 32, -0.43f).setColor(argb).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.pack(15, 15)).setNormal(at, 0, 0, -1);
+            vc.addVertex(at, -cx / 32, cy / 32, z).setColor(argb).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.pack(15, 15)).setNormal(at, 0, 0, -1);
         }
     }
 
