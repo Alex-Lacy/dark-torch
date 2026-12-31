@@ -1,0 +1,388 @@
+package darktorch.garden.yard;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Statues (The Yard, section 6). You start it, by crouching with your face to a post or a wall. The children line up behind you and come on
+ * by hops, only while you aren't looking at them. Look round at one in the air and she lands, wobbles and sits out. If one gets to you
+ * they've won; if they're all out you have. They play it among themselves too, one of them with her face to a post.
+ */
+public final class Statues {
+    /** Ticks crouched with your face to it, to start; how near it has to be; and how level you have to be looking. */
+    static final int HIDES = 40;
+    private static final double FACING = 1.7;
+    private static final float LEVEL = 45;
+    /** How far back they line up, and how near is there. */
+    private static final double LINE = 12, REACHES = 1.7, YARD = 17;
+    /** How far to each side of straight ahead you can see: to the corners of an ordinary screen and a little over. In degrees. */
+    static final double SEES = 62;
+    /** The most playing, and in the air at once. */
+    private static final int MOST = 16, AT_ONCE = 5, AMONG_THEM = 4;
+    /** Ticks: to get lined up in, for all of it, and wobbling. */
+    private static final int LINES_UP = 400, ENOUGH = 2400, WOBBLES = 20, CLAPS = 20;
+
+    /** Whether a player wants it: false for whoever has asked that nobody moves while they aren't looking. */
+    public static Predicate<ServerPlayer> wanted = p -> true;
+
+    private static final List<Statues> ALL = new ArrayList<>();
+    private static final Map<UUID, Crouch> CROUCHED = new HashMap<>();
+
+    /** For how long, and where. */
+    private record Crouch(int ticks, Vec3 at) {}
+
+    enum End {THEY_WON, YOU_WON, NOBODY}
+
+    /** One of them coming on. */
+    static final class Kid {
+        final YardChild child;
+        final Vec3 mark;
+        boolean ready, out, caught;
+        private int rests;
+        private List<Vec3> way = List.of();
+        private Vec3 toward = Vec3.ZERO;
+        /** Where the hop she's on ends. */
+        private Vec3 lands = Vec3.ZERO;
+
+        Kid(YardChild child, Vec3 mark) {
+            this.child = child;
+            this.mark = mark;
+        }
+    }
+
+    private final ServerLevel level;
+    /** Whoever has their face to the post: you, or one of them. */
+    private final LivingEntity seeker;
+    private final Vec3 began;
+    private final Vec3 back;
+    final List<Kid> kids = new ArrayList<>();
+    private boolean on;
+    private int t;
+    /** One of them hiding her face turns round now and then. */
+    private int turns;
+    private boolean looking;
+    private @Nullable End end;
+
+    private Statues(ServerLevel level, LivingEntity seeker, Direction back) {
+        this.level = level;
+        this.seeker = seeker;
+        this.back = new Vec3(back.getStepX(), 0, back.getStepZ());
+        began = seeker.position();
+        turns = 60;
+    }
+
+    // ---- Starting ----
+
+    /** Asked for every player, every tick. */
+    static void crouches(ServerPlayer p) {
+        if (!p.isCrouching() || p.isSpectator() || p.isSwinging() || facing(p) == null || of(p) != null) {
+            CROUCHED.remove(p.getUUID());
+            return;
+        }
+        Crouch was = CROUCHED.get(p.getUUID());
+        Crouch now = new Crouch(was != null && was.at.distanceToSqr(p.position()) < 1.0E-4 ? was.ticks + 1 : 1, p.position());
+        CROUCHED.put(p.getUUID(), now);
+        if (now.ticks == HIDES && wanted.test(p)) start(p);
+    }
+
+    /** Which side of what they've got their face to they're on, or null if it isn't a post or a wall. */
+    static @Nullable Direction facing(LivingEntity p) {
+        if (Math.abs(p.getXRot()) > LEVEL) return null;
+        Vec3 eye = p.getEyePosition(), look = Vec3.directionFromRotation(0, p.getYRot());
+        BlockHitResult hit = p.level().clip(new ClipContext(eye, eye.add(look.scale(FACING)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            // A fence is lower than a face: at chest height, then.
+            Vec3 chest = p.position().add(0, 0.7, 0);
+            hit = p.level().clip(new ClipContext(chest, chest.add(look.scale(FACING)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            if (hit.getType() != HitResult.Type.BLOCK) return null;
+        }
+        BlockPos at = hit.getBlockPos();
+        boolean solid = Gate.post(p.level(), at) || p.level().getBlockState(at).isFaceSturdy(p.level(), at, hit.getDirection());
+        return solid && hit.getDirection().getAxis().isHorizontal() ? Direction.fromYRot(p.getYRot()).getOpposite() : null;
+    }
+
+    /** With every child who's near enough and has nothing better to do. Null if there are none. */
+    public static @Nullable Statues start(ServerPlayer p) {
+        if (of(p) != null) return null;
+        List<YardChild> all = p.level().getEntitiesOfClass(YardChild.class, AABB.ofSize(p.position(), 2 * YARD, 18, 2 * YARD),
+                c -> !c.airborne() && c.playing() != YardChild.Play.GAME && c.isAlive() && (c.owner() == null || c.owner().equals(p.getUUID())) && inYard(c, p.position()));
+        Direction way = facing(p);
+        return begin((ServerLevel) p.level(), p, way == null ? Direction.fromYRot(p.getYRot()).getOpposite() : way, all, MOST);
+    }
+
+    private static boolean inYard(YardChild c, Vec3 at) {
+        Vec3 home = c.home() == null ? c.position() : c.home();
+        return Math.abs(home.x - at.x) <= YARD && Math.abs(home.z - at.z) <= YARD;
+    }
+
+    private static @Nullable Statues begin(ServerLevel level, LivingEntity seeker, Direction back, List<YardChild> all, int most) {
+        Statues s = new Statues(level, seeker, back);
+        Vec3 along = new Vec3(back.getStepZ(), 0, -back.getStepX());
+        List<Vec3> marks = new ArrayList<>();
+        for (YardChild c : all.stream().sorted(Comparator.comparingDouble(x -> x.distanceToSqr(seeker))).limit(most).toList()) {
+            int n = marks.size();
+            double side = (n + 1) / 2 * 1.6 * (n % 2 == 0 ? 1 : -1);
+            Vec3 home = c.home() == null ? c.position() : c.home(), mark = null;
+            // Twelve back, or as near to it as there's room for.
+            for (double far = LINE; far >= 5 && mark == null; far--) {
+                Vec3 want = s.began.add(s.back.scale(far)).add(along.scale(side));
+                mark = Hops.nearest(level, want, 1, v -> marks.stream().allMatch(m -> m.distanceTo(v) > 0.9) && Math.abs(v.x - home.x) <= Hops.REACH && Math.abs(v.z - home.z) <= Hops.REACH);
+                if (mark != null && Hops.route(level, c.position(), mark, home, List.of()) == null) mark = null;
+            }
+            if (mark == null) continue;
+            marks.add(mark);
+            s.kids.add(new Kid(c, mark));
+        }
+        if (s.kids.isEmpty()) return null;
+        ALL.add(s);
+        for (Kid k : s.kids) k.child.starts(List.of(s.new Creeps(k)), () -> s.leaves(k));
+        s.note(0.6f);
+        return s;
+    }
+
+    /** Among themselves: one of them hides her face, and the rest come on. For {@link Activities}. */
+    static @Nullable List<Step> choose(YardChild child, ServerLevel level) {
+        Vec3 home = child.home() == null ? child.position() : child.home();
+        if (ALL.stream().anyMatch(s -> s.level == level && s.began.distanceTo(home) < 24)) return null;
+        List<YardChild> others = level.getEntitiesOfClass(YardChild.class, child.getBoundingBox().inflate(YARD, 6, YARD), c -> c != child && c.free());
+        if (others.size() < 2) return null;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(home).offset(-8, 0, -8), BlockPos.containing(home).offset(8, 0, 8))) {
+            if (!Gate.post(level, p)) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                Vec3 by = Vec3.atBottomCenterOf(p.relative(d));
+                // Room for the rest to come on over.
+                if (!Hops.stands(level, by) || Hops.nearest(level, by.add(d.getStepX() * 8, 0, d.getStepZ() * 8), 1, v -> true) == null) continue;
+                BlockPos post = p.immutable();
+                return List.of(Steps.goTo(by), Steps.then(() -> {
+                    List<YardChild> free = others.stream().filter(YardChild::free).toList();
+                    Statues s = free.size() < 2 ? null : begin(level, child, d, free, AMONG_THEM);
+                    if (s != null) child.next(List.of(s.new Hides(post)));
+                }));
+            }
+        }
+        return null;
+    }
+
+    static @Nullable Statues of(LivingEntity seeker) {
+        for (Statues s : ALL) if (s.seeker == seeker) return s;
+        return null;
+    }
+
+    // ---- Looking ----
+
+    /** Whether somebody with their eyes there and looking that way could see any of her. */
+    static boolean sees(Level level, LivingEntity who, Vec3 look, YardChild child) {
+        Vec3 eye = who.getEyePosition(), at = child.position().add(0, Hops.TALL / 2, 0).subtract(eye);
+        if (at.length() > 1 && at.normalize().dot(look) < Math.cos(SEES * Mth.DEG_TO_RAD)) return false;
+        Vec3 side = new Vec3(-at.z, 0, at.x);
+        side = side.lengthSqr() < 1.0E-6 ? Vec3.ZERO : side.normalize().scale(Hops.WIDE / 2);
+        for (Vec3 p : new Vec3[] {child.position().add(0, 0.95, 0), child.position().add(0, 0.5, 0), child.position().add(0, 0.1, 0), child.position().add(side).add(0, 0.7, 0), child.position().subtract(side).add(0, 0.7, 0)})
+            if (level.clip(new ClipContext(eye, p, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, who)).getType() == HitResult.Type.MISS) return true;
+        return false;
+    }
+
+    private boolean sees(YardChild c) {
+        // One of them sees nothing with her face hidden.
+        if (seeker instanceof YardChild s) return looking && sees(level, s, Vec3.directionFromRotation(0, s.getYRot()), c);
+        return sees(level, seeker, seeker.getLookAngle(), c);
+    }
+
+    /** How far round she is from where they're looking, in degrees. */
+    private double round(YardChild c) {
+        if (seeker instanceof YardChild && !looking) return 180;
+        Vec3 look = seeker instanceof YardChild s ? Vec3.directionFromRotation(0, s.getYRot()) : seeker.getLookAngle();
+        return Math.toDegrees(Math.acos(Mth.clamp(c.position().subtract(seeker.position()).multiply(1, 0, 1).normalize().dot(look.multiply(1, 0, 1).normalize()), -1, 1)));
+    }
+
+    // ---- Each tick ----
+
+    static void tick(ServerLevel level) {
+        for (Statues s : List.copyOf(ALL)) if (s.level == level) s.tick();
+    }
+
+    static void clear() {
+        ALL.clear();
+        CROUCHED.clear();
+    }
+
+    private void tick() {
+        t++;
+        kids.removeIf(k -> k.child.isRemoved());
+        if (seeker.isRemoved() || !seeker.isAlive() || seeker.level() != level || kids.isEmpty() || t > ENOUGH || seeker.position().distanceTo(began) > 2 * YARD) {
+            ends(End.NOBODY);
+            return;
+        }
+        if (!on && (kids.stream().allMatch(k -> k.ready) || t > LINES_UP)) {
+            on = true;
+            note(1);
+        }
+        for (Kid k : kids) {
+            // On her way through the air, or about to be, when they looked round.
+            if (!on || k.out || k.caught || !k.child.airborne() || k.child.position().distanceToSqr(k.lands) < 1.0E-4 || !sees(k.child)) continue;
+            k.caught = true;
+        }
+        if (on && kids.stream().allMatch(k -> k.out)) ends(End.YOU_WON);
+    }
+
+    private void leaves(Kid k) {
+        // She couldn't get any further, or she's been called away.
+        if (end == null) kids.remove(k);
+    }
+
+    private void note(float pitch) {
+        level.playSound(null, seeker.getX(), seeker.getY(), seeker.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.4f, pitch);
+    }
+
+    void ends(End how) {
+        if (end != null) return;
+        end = how;
+        ALL.remove(this);
+        if (how == End.NOBODY) return;
+        note(how == End.THEY_WON ? 1.5f : 0.8f);
+        if (how == End.THEY_WON) level.playSound(null, seeker.getX(), seeker.getY(), seeker.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 0.35f, 1.5f);
+    }
+
+    @Nullable End end() {
+        return end;
+    }
+
+    boolean on() {
+        return on;
+    }
+
+    // ---- What they do ----
+
+    /** Coming on, a hop at a time. Between hops it's her turn to think again. */
+    private final class Creeps implements Step {
+        private final Kid k;
+        private boolean still;
+
+        Creeps(Kid k) {
+            this.k = k;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+
+        @Override
+        public How tick(YardChild c, ServerLevel level) {
+            if (end != null) {
+                if (end == End.THEY_WON) c.next(List.of(Steps.doing(Acts.CLAP, CLAPS, seeker.position()), Steps.doing(Acts.GLAD, YardChild.GLADDENS, seeker.position())));
+                else if (end == End.YOU_WON) c.next(List.of(Steps.doing(Acts.WAVE, 24, seeker.position())));
+                return How.DONE;
+            }
+            if (k.caught && !k.out) {
+                k.out = true;
+                c.next(List.of(Steps.doing(Acts.WOBBLE, WOBBLES, null), new Creeps(k)));
+                return How.DONE;
+            }
+            if (k.out) {
+                if (!still) c.does(Acts.SIT);
+                still = true;
+                return How.GOING;
+            }
+            double far = c.position().distanceTo(seeker.position());
+            if (on && far <= REACHES && Math.abs(c.getY() - seeker.getY()) < 1.3) {
+                ends(End.THEY_WON);
+                return How.GOING;
+            }
+            if (!still) c.does(Acts.STILL);
+            still = true;
+            // Not a finger while they're looking.
+            if (sees(c)) {
+                k.rests = Math.max(k.rests, careful() ? 12 : 2);
+                return How.GOING;
+            }
+            if (!k.ready && c.position().distanceToSqr(k.mark) < 0.01) k.ready = true;
+            if (k.ready && !on || --k.rests > 0) return How.GOING;
+            // A careful one stops well before they've come round to her. A bold one leaves it late.
+            if (on && round(c) < SEES + (careful() ? 55 : c.temperament() == Temperament.BOLD ? 5 : 25)) return How.GOING;
+            if (kids.stream().filter(o -> o.child.airborne()).count() >= AT_ONCE) return How.GOING;
+            Vec3 next = next(c, on ? seeker.position() : k.mark);
+            if (next == null) {
+                k.rests = 20;
+                return How.GOING;
+            }
+            k.rests = careful() ? 8 + c.getRandom().nextInt(14) : c.temperament() == Temperament.BOLD ? 1 + c.getRandom().nextInt(4) : 3 + c.getRandom().nextInt(10);
+            k.lands = next;
+            c.next(List.of(Steps.hopTo(next), new Creeps(k)));
+            return How.DONE;
+        }
+
+        private boolean careful() {
+            return k.child.temperament() == Temperament.CAREFUL || k.child.temperament() == Temperament.SHY;
+        }
+
+        private @Nullable Vec3 next(YardChild c, Vec3 to) {
+            List<Vec3> taken = kids.stream().filter(o -> o != k).map(o -> o.child.position()).toList();
+            if (k.way.isEmpty() || k.toward.distanceTo(to) > 1) {
+                Vec3 end = on ? Hops.nearest(level, to, 2, v -> v.distanceTo(to) > 0.8 && v.distanceTo(to) < REACHES && taken.stream().allMatch(o -> o.distanceTo(v) > 0.7)) : to;
+                List<Vec3> way = end == null ? null : Hops.route(level, c.position(), end, c.home() == null ? c.position() : c.home(), taken);
+                if (way == null || way.isEmpty()) return null;
+                k.way = new ArrayList<>(way);
+                k.toward = to;
+            }
+            Vec3 v = k.way.removeFirst();
+            // Somebody's there now, or something is. She thinks again.
+            if (taken.stream().anyMatch(o -> o.distanceToSqr(v) < 0.5) || !Hops.stands(level, v) || Hops.hop(level, c.position(), v) == null) {
+                k.way = List.of();
+                return null;
+            }
+            return v;
+        }
+    }
+
+    /** One of them with her face to the post, looking round now and then. */
+    private final class Hides implements Step {
+        private final BlockPos post;
+        private boolean begun;
+
+        Hides(BlockPos post) {
+            this.post = post;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+
+        @Override
+        public How tick(YardChild c, ServerLevel level) {
+            if (end != null) {
+                if (end != End.NOBODY) c.next(List.of(Steps.doing(end == End.YOU_WON ? Acts.GLAD : Acts.CLAP, CLAPS, kids.isEmpty() ? null : kids.getFirst().child.position())));
+                return How.DONE;
+            }
+            if (!begun) c.does(Acts.STILL);
+            begun = true;
+            if (--turns <= 0) {
+                looking = !looking;
+                turns = looking ? 24 : 35 + c.getRandom().nextInt(50);
+                if (looking) c.playSound(SoundEvents.STONE_STEP, 0.4f, 1.6f);
+            }
+            c.faces(looking ? c.position().add(back.scale(5)) : Vec3.atCenterOf(post), 45);
+            return How.GOING;
+        }
+    }
+}
