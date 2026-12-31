@@ -770,7 +770,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             case SWEET -> {
                 if (since == COMES_UP && tear != null) {
                     tear.discard();
-                    if (darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.MOTHERS_TEAR.get())) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, falls().x, falls().y, falls().z, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.MOTHERS_TEAR.get())));
+                    if (darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.MOTHERS_TEAR.get())) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, falls().x, falls().y, falls().z, darktorch.relic.RelicRegister.of(level).again(darktorch.relic.Relics.MOTHERS_TEAR.get())));
                 }
                 if (since >= 100) {
                     beaten(level);

@@ -114,7 +114,7 @@ public final class RelicSites {
         from.removeTag(tag(name));
         Item item = relic(name);
         boolean got = item != null && RelicRegister.of(level).claim(item);
-        if (got) give(level, p, new ItemStack(item));
+        if (got) give(level, p, RelicRegister.of(level).again(item));
         if (from instanceof ItemFrame) {
             if (got) from.discard();
             else gone(level, from);
@@ -173,7 +173,7 @@ public final class RelicSites {
         if (!(event.getLevel() instanceof ServerLevel level) || !level.getBlockState(event.getPos()).is(King.COFFER.get()) || !(level.getBlockEntity(event.getPos()) instanceof TitheCofferBlock.Coffer c) || !c.dead) return;
         Item item = relic("devourer");
         if (item == null || !fed(event.getPos()) || !RelicRegister.of(level).claim(item)) return;
-        give(level, event.getEntity(), new ItemStack(item));
+        give(level, event.getEntity(), RelicRegister.of(level).again(item));
         event.getEntity().sendOverlayMessage(Component.translatable("message.darktorch.abyss.coffer_fed"));
         event.setCancellationResult(InteractionResult.SUCCESS_SERVER);
         event.setCanceled(true);

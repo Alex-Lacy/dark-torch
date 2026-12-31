@@ -249,7 +249,7 @@ public final class Gevurah {
         // The Burner: 1 Golachab in 30 put down by a player gives it, while none is held (relics/build-entries/06-gevurah.md).
         if (event.getSource().getEntity() instanceof ServerPlayer && event.getEntity().level() instanceof ServerLevel level && level.getRandom().nextInt(BURNER_IN) == 0
                 && darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.BURNER.get()))
-            event.getEntity().spawnAtLocation(level, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.BURNER.get()));
+            event.getEntity().spawnAtLocation(level, darktorch.relic.RelicRegister.of(level).again(darktorch.relic.Relics.BURNER.get()));
     }
 
     static void experience(LivingExperienceDropEvent event) {

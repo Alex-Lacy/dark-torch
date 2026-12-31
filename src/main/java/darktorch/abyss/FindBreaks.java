@@ -342,7 +342,7 @@ public final class FindBreaks {
         if (!comes) return ItemStack.EMPTY;
         Item item = g.item.get();
         if (g.once && !RelicRegister.of(level).claim(item)) return ItemStack.EMPTY;
-        return new ItemStack(item);
+        return g.once ? RelicRegister.of(level).again(item) : new ItemStack(item);
     }
 
     /** Whether a floor is the find's own, and that floor isn't Da'at. */

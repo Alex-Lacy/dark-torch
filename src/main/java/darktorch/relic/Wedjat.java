@@ -64,7 +64,7 @@ public final class Wedjat {
     static void drops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getEntity() instanceof darktorch.abyss.mob.Disputer d) || !d.isElder() || !(d.level() instanceof ServerLevel level)) return;
         if (level.getRandom().nextInt(DISPUTERS_IN) != 0 || !RelicRegister.of(level).claim(Relics.WEDJAT.get())) return;
-        event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, d.getX(), d.getY() + 1, d.getZ(), new ItemStack(Relics.WEDJAT.get())));
+        event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, d.getX(), d.getY() + 1, d.getZ(), RelicRegister.of(level).again(Relics.WEDJAT.get())));
     }
 
     /** When the server stops: nothing of this world is carried into the next one. */

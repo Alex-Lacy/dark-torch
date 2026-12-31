@@ -79,9 +79,9 @@ public final class CrownOfTheWood extends RelicItem {
         Reign r = Reign.of(level);
         r.age++;
         r.setDirty();
-        ItemStack crown = new ItemStack(Relics.CROWN_OF_THE_WOOD.get());
-        crown.set(Relics.REIGN.get(), r.age);
         RelicRegister.of(level).claim(Relics.CROWN_OF_THE_WOOD.get());
+        ItemStack crown = RelicRegister.of(level).again(Relics.CROWN_OF_THE_WOOD.get());
+        crown.set(Relics.REIGN.get(), r.age);
         if (!p.getInventory().add(crown)) p.spawnAtLocation(level, crown);
     }
 

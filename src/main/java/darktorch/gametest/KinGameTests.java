@@ -62,6 +62,7 @@ final class KinGameTests {
         add(event, env, "unicorn_leaves_at_a_drawn_sword", KinGameTests::flees);
         add(event, env, "unicorn_is_won_with_lotus", 600, KinGameTests::fed);
         add(event, env, "unicorn_struck_gores", KinGameTests::gored);
+        add(event, env, "whispers_are_known_however_typed", KinGameTests::whispers);
         add(event, env, "frozen_blow_chills", KinGameTests::chills);
         add(event, env, "dew_bees_take_nectar_home", 4800, KinGameTests::honey);
         add(event, env, "dew_bees_breed_with_bees", 800, KinGameTests::bees);
@@ -1038,6 +1039,22 @@ final class KinGameTests {
             check(helper, !up && !cat.isInSittingPose() && !cat.isNoGravity(), "it should have jumped down");
             m.discard();
         });
+    }
+
+    /** None of these may leave Da'at, and of a whisper only its words are kept. */
+    private static void whispers(GameTestHelper helper) {
+        var commands = helper.getLevel().getServer().getCommands().getDispatcher();
+        var by = helper.getLevel().getServer().createCommandSourceStack();
+        for (String typed : java.util.List.of("msg @a meet me at the pier", "tell @a[limit=1, sort=nearest] meet me at the pier", "w @a meet me at the pier", "execute as @a run msg @s meet me at the pier")) {
+            var s = darktorch.abyss.Hearsay.spoken(commands.parse(typed, by));
+            check(helper, s.speaks() && "meet me at the pier".equals(s.whisper()), typed + " gave " + s);
+        }
+        for (String typed : java.util.List.of("say hello to all of you", "execute as @a run say hello to all of you", "me waves at all of you")) {
+            var s = darktorch.abyss.Hearsay.spoken(commands.parse(typed, by));
+            check(helper, s.speaks() && s.whisper() == null, typed + " gave " + s);
+        }
+        check(helper, !darktorch.abyss.Hearsay.spoken(commands.parse("time set day", by)).speaks(), "that says nothing");
+        helper.succeed();
     }
 
     /** Its blow slows you while it's in ice, and not once it's out. */

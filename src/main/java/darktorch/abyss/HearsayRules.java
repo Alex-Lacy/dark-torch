@@ -45,24 +45,31 @@ public final class HearsayRules {
         return (int) Math.round(number(name) * each);
     }
 
-    /** One line: what was typed, when, whether it was in Da'at, and whether it has come back. */
-    public record Line(String text, long when, boolean below, boolean shown) {
+    /** One line: what was typed, when, whether it was in Da'at, whether it has come back, and whether it was only whispered. */
+    public record Line(String text, long when, boolean below, boolean shown, boolean whispered) {
         Line seen(boolean is) {
-            return new Line(text, when, below, is);
+            return new Line(text, when, below, is, whispered);
         }
     }
 
     private static final Pattern LINK = Pattern.compile("://|www\\.|\\b[\\w-]+\\.(com|net|org|gg|io|tv|be|co|dev|me|xyz|ru|uk|de)\\b", Pattern.CASE_INSENSITIVE);
     /** Two numbers with nothing between them but a comma, a gap or a letter for which way, as places are written. */
-    private static final Pattern PLACE = Pattern.compile("-?\\d{2,}[\\s,/;]+([xyzXYZ][:=\\s]*)?-?\\d{2,}|[xyzXYZ]\\s*[:=]?\\s*-?\\d{2,}");
+    private static final Pattern PLACE = Pattern.compile("-?\\d{2,}[\\s,/;]+([xyzXYZ][:=\\s]*)?-?\\d{2,}|(?<![a-zA-Z])[xyzXYZ]\\s*[:=]?\\s*-?\\d{2,}");
 
-    static final java.util.Set<String> TO_ONE = java.util.Set.of("msg", "tell", "w"), TO_SOME = java.util.Set.of("teammsg", "tm");
+    private static final java.util.Set<String> WHISPERS = java.util.Set.of("msg", "tell", "w", "teammsg", "tm"), ALOUD = java.util.Set.of("me", "say");
 
-    /** What was whispered, without the command it was typed after, or null if this is some other command. */
-    static String whisper(String typed) {
-        String[] parts = typed.replaceFirst("^/", "").split(" ", 3);
-        if (TO_SOME.contains(parts[0]) && parts.length > 1) return typed.replaceFirst("^/", "").substring(parts[0].length() + 1);
-        return TO_ONE.contains(parts[0]) && parts.length > 2 ? parts[2] : null;
+    /** The command a word stands for: "minecraft:msg" is msg. */
+    private static String plain(String command) {
+        return command.substring(command.indexOf(':') + 1);
+    }
+
+    static boolean whispers(String command) {
+        return WHISPERS.contains(plain(command));
+    }
+
+    /** Whether a command says something to somebody. */
+    static boolean speaks(String command) {
+        return whispers(command) || ALOUD.contains(plain(command));
     }
 
     /** Whether a line is worth keeping. */
