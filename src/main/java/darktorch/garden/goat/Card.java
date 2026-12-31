@@ -24,7 +24,11 @@ final class Card {
 
     private static void shows(ServerPlayer p, Kid kid) {
         GoatRecord g = kid.goat();
-        GoatNet.send(p, new GoatNet.OpenCard(kid.getId(), g.name, g.carried.stream().map(Mark::ordinal).toList(), g.packed(), g.lead));
+        GoatNet.send(p, new GoatNet.OpenCard(kid.getId(), g.name, g.carried.stream().map(Mark::ordinal).toList(), g.packed(), g.lead, laden(g)));
+    }
+
+    private static int laden(GoatRecord g) {
+        return !g.laden() ? 0 : 1 | (g.ladenHorns ? 2 : 0) | (g.ladenEyes ? 4 : 0);
     }
 
     /** A click on the card. Whatever came of it, the card is told how the goat is now. */
@@ -34,11 +38,14 @@ final class Card {
         shows(p, kid);
     }
 
-    /** It wears one of the marks it carries, at the place that mark belongs, or nothing there (-1). */
+    /** It wears one of the marks it carries, at the place that mark belongs, or nothing there (-1). The seven of one that has carried every floor go over whatever's worn, and come off first. */
     static boolean wears(ServerPlayer p, Kid kid, int place, int mark) {
-        if (!may(p, kid) || place < 0 || place >= Mark.Place.values().length || mark < -1 || mark >= Mark.values().length) return false;
+        if (!may(p, kid) || place < 0 || place >= Mark.Place.values().length || mark < -1 || mark >= Mark.values().length && mark != GoatNet.LADEN) return false;
         GoatRecord g = kid.goat();
         Mark.Place at = Mark.Place.values()[place];
+        boolean seven = GoatNet.laden(laden(g), at);
+        if (mark == GoatNet.LADEN) return !seven && g.laden() && seven(g, at, true) && changed(p, kid);
+        if (mark == -1 && seven) return seven(g, at, false) && changed(p, kid);
         if (mark == -1) {
             if (g.worn.remove(at) == null) return false;
             // Something else leads, if there's anything else.
@@ -47,9 +54,18 @@ final class Card {
             Mark m = Mark.values()[mark];
             if (m.place != at || !g.carried.contains(m)) return false;
             g.worn.put(at, m);
+            seven(g, at, false);
             if (g.lead < 0) g.lead = place;
         }
         return changed(p, kid);
+    }
+
+    /** False where there's no such thing. */
+    private static boolean seven(GoatRecord g, Mark.Place at, boolean on) {
+        if (at == Mark.Place.HORNS) g.ladenHorns = on;
+        else if (at == Mark.Place.EYES) g.ladenEyes = on;
+        else return false;
+        return true;
     }
 
     /** The mark worn at a place sets its habit, and how it plays. */

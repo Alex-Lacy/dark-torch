@@ -19,11 +19,14 @@ public final class GoatNet {
         return new CustomPacketPayload.Type<>(DarkTorchMod.id("garden_goat_" + id));
     }
 
-    /** Opens a goat's card, or brings an open one up to date: everything it carries and what it wears, by number, as {@link GoatRecord#packed} has it. */
-    public record OpenCard(int kid, String name, List<Integer> carried, int worn, int lead) implements CustomPacketPayload {
+    /**
+     * Opens a goat's card, or brings an open one up to date: everything it carries and what it wears, by number, as {@link GoatRecord#packed} has it.
+     * The laden bits are 1 if it has carried every floor, and then 2 and 4 if it wears that on its horns and in its eyes.
+     */
+    public record OpenCard(int kid, String name, List<Integer> carried, int worn, int lead, int laden) implements CustomPacketPayload {
         public static final Type<OpenCard> TYPE = GoatNet.type("open_card");
         static final StreamCodec<RegistryFriendlyByteBuf, OpenCard> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenCard::kid, ByteBufCodecs.STRING_UTF8, OpenCard::name,
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, OpenCard::new);
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, ByteBufCodecs.VAR_INT, OpenCard::laden, OpenCard::new);
 
         @Override
         public Type<OpenCard> type() {
@@ -58,7 +61,15 @@ public final class GoatNet {
         }
     }
 
-    /** Asks for a mark to be worn at a place, or for nothing to be (-1). */
+    /** In place of a mark's number: the seven horns, or the seven eyes, of a goat that has carried every floor. It's no mark, and is counted nowhere. */
+    public static final int LADEN = 64;
+
+    /** Whether those are what's seen at a place. */
+    public static boolean laden(int bits, Mark.Place place) {
+        return (bits & 1) != 0 && (place == Mark.Place.HORNS && (bits & 2) != 0 || place == Mark.Place.EYES && (bits & 4) != 0);
+    }
+
+    /** Asks for a mark to be worn at a place, or {@link #LADEN}, or for what's there to be taken off (-1). */
     public record Wear(int kid, int place, int mark) implements CustomPacketPayload {
         public static final Type<Wear> TYPE = GoatNet.type("wear");
         static final StreamCodec<RegistryFriendlyByteBuf, Wear> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Wear::kid, ByteBufCodecs.VAR_INT, Wear::place, ByteBufCodecs.VAR_INT, Wear::mark, Wear::new);

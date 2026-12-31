@@ -85,6 +85,7 @@ final class GoatGamesTests {
             add(e, "an_old_goat_comes_and_is_beaten", 500, GoatGamesTests::old);
             add(e, "each_floor_has_an_old_goat", 400, GoatGamesTests::elder);
             add(e, "tricks_land_where_hops_do", 900, GoatGamesTests::tricks);
+            add(e, "the_card_wears_the_laden_look", 20, GoatGamesTests::seven);
             add(e, "a_laden_goat_has_carried_every_floor", 20, GoatGamesTests::laden);
             add(e, "a_goat_leaves_a_stranger_for_its_owner", 500, GoatGamesTests::bounds);
             add(e, "a_game_of_follow", 1800, GoatGamesTests::follow);
@@ -932,6 +933,28 @@ final class GoatGamesTests {
             if (kid.next() == f) break;
         }
         return kid.next() == f && kid.hop(to, 0) && kid.trick() == f;
+    }
+
+    /** The seven horns and the seven eyes are only for one that has carried all ten, and they're no marks. */
+    private static void seven(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.carried.add(Mark.STRUCK);
+        g.carried.addAll(java.util.EnumSet.range(Mark.CHOKMAH, Mark.YESOD));
+        Kid kid = s.kid(g);
+        kid.putAt(s.p.position());
+        int horns = Mark.Place.HORNS.ordinal(), eyes = Mark.Place.EYES.ordinal(), fleece = Mark.Place.FLEECE.ordinal();
+        s.check(!Card.wears(s.p, kid, horns, GoatNet.LADEN) && !Card.wears(s.p, kid, eyes, GoatNet.LADEN) && !g.ladenHorns && !g.ladenEyes, "nine floors aren't enough");
+        g.carried.add(Mark.MALKUTH);
+        s.check(!Card.wears(s.p, kid, fleece, GoatNet.LADEN) && !Card.wears(s.p, kid, Mark.Place.LEGS.ordinal(), GoatNet.LADEN), "there's no such fleece or legs");
+        s.check(Card.wears(s.p, kid, horns, Mark.STRUCK.ordinal()) && Card.wears(s.p, kid, horns, GoatNet.LADEN) && kid.ladenHorns() && !kid.ladenEyes() && kid.worn(Mark.Place.HORNS) == Mark.STRUCK && kid.lead() == horns, "it wears them over its mark, which leads as it did");
+        s.check(Card.wears(s.p, kid, horns, -1) && !kid.ladenHorns() && kid.worn(Mark.Place.HORNS) == Mark.STRUCK && Card.wears(s.p, kid, horns, -1) && g.worn.isEmpty(), "they come off first, and then the mark");
+        s.check(Card.wears(s.p, kid, eyes, GoatNet.LADEN) && kid.ladenEyes() && g.worn.isEmpty() && Card.wears(s.p, kid, eyes, Mark.YESOD.ordinal()) && !kid.ladenEyes() && kid.worn(Mark.Place.EYES) == Mark.YESOD, "choosing a mark puts the seven eyes away");
+        ServerPlayer other = s.player();
+        other.snapTo(kid.position());
+        s.check(!Card.wears(other, kid, horns, GoatNet.LADEN), "nobody else can");
+        s.check(g.carried.size() == 11 && Mark.values().length == 26, "nothing's counted for it");
+        s.done();
     }
 
     private static void laden(GameTestHelper helper) {

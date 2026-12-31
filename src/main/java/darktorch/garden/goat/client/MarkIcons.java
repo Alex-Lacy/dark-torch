@@ -22,12 +22,16 @@ final class MarkIcons {
         return drawn.computeIfAbsent(picture, i -> Minecraft.getInstance().getResourceManager().getResource(i).isPresent());
     }
 
+    /** False if it hasn't been drawn yet. */
+    boolean picture(GuiGraphicsExtractor g, String name, int x, int y) {
+        Identifier picture = at(name);
+        if (!has(picture)) return false;
+        g.blit(RenderPipelines.GUI_TEXTURED, picture, x, y, 0, 0, SIZE, SIZE, SIZE, SIZE);
+        return true;
+    }
+
     void mark(GuiGraphicsExtractor g, Mark m, int x, int y) {
-        Identifier picture = at("mark_" + m.getSerializedName());
-        if (has(picture)) {
-            g.blit(RenderPipelines.GUI_TEXTURED, picture, x, y, 0, 0, SIZE, SIZE, SIZE, SIZE);
-            return;
-        }
+        if (picture(g, "mark_" + m.getSerializedName(), x, y)) return;
         int colour = 0xFF000000 | java.awt.Color.HSBtoRGB(m.ordinal() * 0.618f, 0.55f, 0.6f);
         g.fill(x, y, x + SIZE, y + SIZE, colour);
         g.centeredText(Minecraft.getInstance().font, m.name().substring(0, 1), x + SIZE / 2, y + 4, 0xFFFFFFFF);

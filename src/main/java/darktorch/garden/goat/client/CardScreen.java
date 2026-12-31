@@ -17,7 +17,9 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 final class CardScreen extends Screen {
     private static final int WIDE = 176, HIGH = 166, SHEET = 256;
     /** Where the sheet has its rows: the picture of the place, which is also the star's, and the strip the marks lie on. */
-    private static final int TOP = 22, ROW = 34, TALL = 28, FIRST = 36, ACROSS = 128, STEP = 18;
+    private static final int TOP = 22, ROW = 34, TALL = 28, FIRST = 36, STEP = 18;
+    /** Pictures to a line, and how far down the second line is. */
+    private static final int LINE = 8, DOWN = 14;
     private final MarkIcons icons = new MarkIcons();
     private GoatNet.OpenCard card;
 
@@ -53,15 +55,27 @@ final class CardScreen extends Screen {
         return (height - HIGH) / 2;
     }
 
-    private List<Mark> row(Mark.Place place) {
-        List<Mark> out = new ArrayList<>();
-        for (int k : card.carried()) if (k >= 0 && k < Mark.values().length && Mark.values()[k].place == place) out.add(Mark.values()[k]);
+    /** What there is to wear at a place: marks by their numbers, and last the seven of a goat that has carried every floor. */
+    private List<Integer> row(Mark.Place place) {
+        List<Integer> out = new ArrayList<>();
+        for (int k : card.carried()) if (k >= 0 && k < Mark.values().length && Mark.values()[k].place == place) out.add(k);
+        if ((card.laden() & 1) != 0 && (place == Mark.Place.HORNS || place == Mark.Place.EYES)) out.add(GoatNet.LADEN);
         return out;
     }
 
-    /** A long row is laid closer. */
-    private static int step(int n) {
-        return n < 2 ? STEP : Math.min(STEP, (ACROSS - MarkIcons.SIZE) / (n - 1));
+    /** Which of those is seen on it now, or -1. */
+    private int worn(Mark.Place place) {
+        Mark worn = Mark.worn(card.worn(), place);
+        return GoatNet.laden(card.laden(), place) ? GoatNet.LADEN : worn == null ? -1 : worn.ordinal();
+    }
+
+    /** Where one of so many in a row is drawn. There are eight to a line, and two lines at most. */
+    private int across(int k, int n) {
+        return left() + FIRST + k % LINE * (n < LINE ? STEP : MarkIcons.SIZE);
+    }
+
+    private int down(int k, int n) {
+        return n > LINE ? k / LINE * DOWN - 1 : 6;
     }
 
     @Override
@@ -77,15 +91,16 @@ final class CardScreen extends Screen {
         g.text(font, title, x + (WIDE - font.width(title)) / 2, y + 9, MarkIcons.INK, false);
         for (Mark.Place place : Mark.Place.values()) {
             int r = place.ordinal(), ry = y + TOP + r * ROW;
-            Mark worn = Mark.worn(card.worn(), place);
-            if (worn != null) icons.star(g, x + 1, ry - 5, card.lead() == r);
-            List<Mark> row = row(place);
-            int step = step(row.size());
+            if (Mark.worn(card.worn(), place) != null) icons.star(g, x + 1, ry - 5, card.lead() == r);
+            List<Integer> row = row(place);
             for (int k = 0; k < row.size(); k++) {
-                int ix = x + FIRST + k * step;
-                if (row.get(k) == worn) g.outline(ix - 2, ry + 4, MarkIcons.SIZE + 4, MarkIcons.SIZE + 4, 0xFFB03A2E);
-                icons.mark(g, row.get(k), ix, ry + 6);
+                int ix = across(k, row.size()), iy = ry + down(k, row.size()), what = row.get(k);
+                if (what == GoatNet.LADEN) icons.picture(g, place == Mark.Place.HORNS ? "mark_laden_horns" : "mark_laden_eyes", ix, iy);
+                else icons.mark(g, Mark.values()[what], ix, iy);
             }
+            // Over the rest, for they're close together.
+            int on = row.indexOf(worn(place));
+            if (on >= 0) g.outline(across(on, row.size()) - 1, ry + down(on, row.size()) - 1, MarkIcons.SIZE + 2, MarkIcons.SIZE + 2, 0xFFB03A2E);
         }
     }
 
@@ -94,18 +109,17 @@ final class CardScreen extends Screen {
         int x = left();
         for (Mark.Place place : Mark.Place.values()) {
             int r = place.ordinal(), ry = top() + TOP + r * ROW;
-            if (e.y() < ry || e.y() >= ry + TALL) continue;
-            Mark worn = Mark.worn(card.worn(), place);
-            if (worn != null && e.x() >= x && e.x() < x + FIRST - 6) {
+            if (e.y() < ry - 1 || e.y() >= ry + TALL + 1) continue;
+            if (Mark.worn(card.worn(), place) != null && e.x() >= x && e.x() < x + FIRST - 6) {
                 ClientPacketDistributor.sendToServer(new GoatNet.Lead(card.kid(), r));
                 return true;
             }
-            List<Mark> row = row(place);
+            List<Integer> row = row(place);
             // The last drawn is on top.
             for (int k = row.size() - 1; k >= 0; k--) {
-                int ix = x + FIRST + k * step(row.size());
-                if (e.x() < ix || e.x() >= ix + MarkIcons.SIZE) continue;
-                ClientPacketDistributor.sendToServer(new GoatNet.Wear(card.kid(), r, row.get(k) == worn ? -1 : row.get(k).ordinal()));
+                int ix = across(k, row.size()), iy = ry + down(k, row.size());
+                if (e.x() < ix || e.x() >= ix + MarkIcons.SIZE || e.y() < iy || e.y() >= iy + MarkIcons.SIZE) continue;
+                ClientPacketDistributor.sendToServer(new GoatNet.Wear(card.kid(), r, row.get(k) == worn(place) ? -1 : row.get(k)));
                 return true;
             }
         }
