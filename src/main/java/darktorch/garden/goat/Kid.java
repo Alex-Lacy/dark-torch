@@ -227,6 +227,11 @@ public final class Kid extends Quiet {
         return plan(stand, 0, Hop.PLAIN) != null;
     }
 
+    /** Whether another goat stands there, or is on its way down to it. */
+    boolean taken(BlockPos p) {
+        return !level().getEntitiesOfClass(Kid.class, new AABB(p).inflate(HOP_FAR + 1), k -> k != this && k.standing().equals(p)).isEmpty();
+    }
+
     /** Any one of its last forty hops, so that they mix as it practised them. Those it has yet to make are plain. */
     int style() {
         GoatRecord g = goat();
@@ -308,6 +313,12 @@ public final class Kid extends Quiet {
 
     public int flub() {
         return hop == null ? 0 : hop.flub();
+    }
+
+    /** How far to draw it below where it is, so that its feet are on the fence and not over it. */
+    public double sunk(float partial) {
+        double to = Hop.over(level(), standing());
+        return hop == null || left == null ? to : Mth.lerp(aloft(partial), Hop.over(level(), left), to);
     }
 
     /** The block it stands on, or is about to. */
@@ -410,6 +421,8 @@ public final class Kid extends Quiet {
                 if (kind(p) && Hop.top(level(), p) instanceof Vec3 top && fits(top)) all.add(p);
             }
         }
+        List<BlockPos> others = level().getEntitiesOfClass(Kid.class, getBoundingBox().inflate(HOP_FAR * 2 + 1), k -> k != this).stream().map(Kid::standing).toList();
+        all.removeAll(others);
         all.sort(Comparator.comparingDouble(mark));
         return all;
     }

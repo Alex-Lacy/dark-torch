@@ -129,8 +129,10 @@ final class GoatPlayTests {
         q.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT, 3));
         helper.runAfterDelay(20, () -> {
             kid.putAt(q.position().add(1, 0, 0));
+            kid.hold(s);
             kid.play(Kid.Act.IDLE);
             helper.runAfterDelay(2, () -> {
+                kid.release(s);
                 clicks(q, kid);
                 s.check(kid.playing() == Kid.Act.MUNCH, "it should taste it, but it's at " + kid.playing());
                 s.check(q.getMainHandItem().getCount() == 3, "nothing's used up");
@@ -508,7 +510,7 @@ final class GoatPlayTests {
     }
 
     /** Moves somebody as their own game does, by telling the server where they are now, from one block to another in an arc. */
-    private static final class Mover {
+    static final class Mover {
         final ServerPlayer p;
         final Vec3 from, to;
         int at;
@@ -519,9 +521,14 @@ final class GoatPlayTests {
             this.to = Vec3.atBottomCenterOf(to.above());
         }
 
-        /** What a client answers when it's first put somewhere. Until then nothing it says of where it is counts. */
+        /** What a client answers when it's first put somewhere, which for these is nowhere at all: from anywhere else it would have come all that way. Until then nothing it says of where it is counts. */
         static void arrives(ServerPlayer p) {
-            for (int id = 1; id < 5; id++) p.connection.handleAcceptTeleportPacket(new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(id, p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()));
+            p.snapTo(Vec3.ZERO);
+            p.connection.resetPosition();
+            // That's in the ground.
+            p.noPhysics = true;
+            for (int id = 1; id < 5; id++) p.connection.handleAcceptTeleportPacket(new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(id, 0, 0, 0, 0, 0));
+            p.noPhysics = false;
         }
 
         /** False once they're down. */
@@ -550,7 +557,7 @@ final class GoatPlayTests {
         helper.onEachTick(() -> {
             s.check(!s.p.hasDisconnected(), "they shouldn't be thrown out for how they move");
             s.p.connection.tick();
-            s.check(!game.over, "the game shouldn't end, in " + game.phase);
+            s.check(!game.over, "the game shouldn't end, in " + game.phase + " with them at " + s.p.position().subtract(Vec3.atBottomCenterOf(s.post)) + (s.p.isAlive() ? "" : ", dead"));
             if (game.phase == Follow.Phase.COPIES) {
                 short_[0] |= kid.flub() == 1;
                 seen.add(kid.playing());

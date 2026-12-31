@@ -32,6 +32,8 @@ final class FlockLife {
     private static final int STILL = 600, NAPS = 1200, GAME = 700;
     /** Ticks into a butt that it lands. */
     private static final int BUTTS = 7;
+    /** The same for one that hops up at whoever it is. */
+    private static final int BARGES = 6;
     /** Ticks after somebody has come back that the goats set off, and by when they've given up if there's nowhere to stand yet. */
     private static final int SETS_OFF = 10, GIVES_UP = 100;
 
@@ -157,8 +159,10 @@ final class FlockLife {
             king.face(other);
             other.face(king);
         }).rests(8).then(() -> {
+            // From a step below its head would only meet the block, so it barges in on top, and butts after whoever was there.
+            boolean below = by.getY() < top.getY() && Habits.lead(king.goat()) != Mark.GEVURAH && other.hop(top, 0, Hop.UP);
             other.play(Kid.Act.BUTT);
-            r.in(BUTTS, () -> {
+            r.in(below ? BARGES : BUTTS, () -> {
                 // Nobody butts that one off anything. It's the other that goes down again.
                 if (Habits.lead(king.goat()) == Mark.GEVURAH) return;
                 Vec3 off = king.position().subtract(other.position()).multiply(1, 0, 1).normalize();
@@ -192,7 +196,8 @@ final class FlockLife {
             BlockPos p = top.relative(d).below(down);
             if (Perches.stands(level, p)) out.add(p);
         }
-        out.sort(Comparator.comparingDouble(p -> p.distSqr(other.standing())));
+        // On a level with it if there is such a place.
+        out.sort(Comparator.comparingDouble(p -> p.distSqr(other.standing()) + (p.getY() < top.getY() ? 1000 : 0)));
         return out;
     }
 

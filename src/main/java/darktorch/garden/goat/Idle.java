@@ -55,6 +55,11 @@ final class Idle {
         tries = 0;
     }
 
+    /** On its way to or from its owner, or running its route because it's home again. Nothing else begins until that's over. */
+    boolean going() {
+        return arriving >= 0 || leaving >= 0 || !runs.isEmpty();
+    }
+
     /** Out of sight, or as good as. */
     boolean left() {
         return left;

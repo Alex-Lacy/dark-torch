@@ -276,7 +276,7 @@ final class GoatHabitsTests {
                 if (mark == Mark.CHESED) s.check(kid.standing().closerThan(s.post.offset(-5, -1, -3), 1.1), "it should stand by the bush, not on " + kid.standing());
                 if (mark == Mark.MALKUTH) s.check(s.level.getBlockState(kid.standing()).is(Blocks.DIRT), "it should stand on the earth, not on " + kid.standing());
                 if (mark == Mark.TIFERET) s.check(kid.standing().equals(s.top) || kid.standing().getY() > s.top.getY(), "it should stand on the highest, not on " + kid.standing());
-                if (mark == Mark.NETZACH) s.check(hops[0] >= 3 && Perches.raised(s.level, kid.standing()), "it should fall short, go back and then get there, but it hopped " + hops[0] + " times to " + kid.standing());
+                if (mark == Mark.NETZACH) s.check(hops[0] >= 2 && Perches.raised(s.level, kid.standing()), "it should try, and then try again, but it hopped " + hops[0] + " times to " + kid.standing());
                 if (mark == Mark.SHOT) s.check(hops[0] == 1 && !kid.standing().equals(from[0]), "it should take one long hop");
                 s.check(kid.playing().ticks > 0 || kid.playing() == Kid.Act.IDLE, "it shouldn't be left at " + kid.playing());
                 s.done();
@@ -336,11 +336,13 @@ final class GoatHabitsTests {
     private static void statue(GameTestHelper helper) {
         Scene s = new Scene(helper);
         s.stands(s.post.offset(-6, 0, 6));
+        // Nothing higher than the steps.
+        for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
         s.when(200, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
             float turn = kid.getYRot();
             helper.runAfterDelay(60, () -> {
-                s.check(kid.standing().equals(s.top) && kid.playing() == Kid.Act.IDLE && kid.getYRot() == turn, "it should stand quite still");
+                s.check(kid.standing().equals(s.top) && kid.playing() == Kid.Act.IDLE && kid.getYRot() == turn, "it should stand quite still, and it's at " + kid.playing() + " on " + kid.standing().subtract(s.top) + ", held by " + kid.heldBy() + ", turned " + (kid.getYRot() - turn));
                 s.stands(s.top.offset(-2, 0, 0));
                 s.when(40, "it sees them", () -> kid.playing() == Kid.Act.GREET, s::done);
             });

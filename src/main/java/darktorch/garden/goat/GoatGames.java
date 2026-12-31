@@ -54,6 +54,7 @@ public final class GoatGames {
         if (FMLEnvironment.getDist().isDedicatedServer()) {
             GoatGamesTests.register(modBus);
             GoatPlayTests.register(modBus);
+            GoatTroubleTests.register(modBus);
         }
         IEventBus bus = NeoForge.EVENT_BUS;
         Troubles.register(bus);

@@ -1,6 +1,5 @@
 package darktorch.garden.goat;
 
-import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssRules;
 import darktorch.darkness.DarknessField;
@@ -11,7 +10,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -29,7 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -44,7 +42,6 @@ final class Troubles {
     private static final float LOW = 6;
     /** How long after leaving a floor its curse may still land, in ticks. */
     private static final int SETTLES = 5;
-    private static final Identifier BEATEN = DarkTorchMod.id("wheels_within_wheels");
 
     /** What each cause has taken from somebody since they were last at full health. */
     private static final Map<UUID, Map<Mark, Float>> SCRAPES = new HashMap<>();
@@ -63,9 +60,11 @@ final class Troubles {
             Float before = BEFORE.remove(p.getUUID());
             if (before != null) hurt(p, e.getSource(), before, p.getHealth(), p.isDeadOrDying());
         });
-        // Beating Abaddon leaves the wheel as surely as losing to him.
-        bus.addListener((AdvancementEvent.AdvancementEarnEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && e.getAdvancement().id().equals(BEATEN)) Kept.waits(p, new Kept.Trouble(Mark.WHEEL, false, p.getHealth(), p.level().getGameTime()));
+        // Beating Abaddon leaves the wheel as surely as losing to him, on everybody who hurt him, and not only the first time.
+        bus.addListener((LivingDeathEvent e) -> {
+            if (!(e.getEntity() instanceof Abaddon boss) || !(boss.level() instanceof ServerLevel level)) return;
+            for (ServerPlayer p : level.getServer().getPlayerList().getPlayers())
+                if (boss.woundedBy(p.getUUID())) Kept.waits(p, new Kept.Trouble(Mark.WHEEL, false, p.getHealth(), p.level().getGameTime()));
         });
     }
 

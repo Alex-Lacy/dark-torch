@@ -187,7 +187,9 @@ final class Habits {
             case FELL -> {
                 int from = kid.standing().getY();
                 // Up as high as it can, or else only over, and down again.
-                takes(kid, mark).then(() -> GoatHabits.hops(kid, Hop.DROP, p -> p.getY() >= from, p -> Math.abs(across(kid, p) - 2) - p.getY() * 3))
+                takes(kid, mark).then(() -> {
+                    if (!GoatHabits.hops(kid, Hop.DROP, p -> p.getY() >= from, p -> Math.abs(across(kid, p) - 2) - p.getY() * 3)) spot(kid, Hop.DROP);
+                })
                         .rests(10).then(() -> GoatHabits.hops(kid, Hop.DROP, p -> true, p -> Math.abs(across(kid, p) - 2) + p.getY() * 3));
                 yield true;
             }
@@ -287,9 +289,12 @@ final class Habits {
                 yield true;
             }
             case NETZACH -> {
-                BlockPos to = GoatHabits.reach(kid, p -> Perches.raised(level, p) && !p.equals(kid.standing()));
+                BlockPos to = GoatHabits.reach(kid, p -> Perches.raised(level, p) && kid.could(p));
                 if (to == null) yield false;
-                takes(kid, mark).then(() -> kid.hop(to, 1, Hop.PLAIN)).then(() -> kid.hop(to, 0, Hop.UP)).then(() -> {
+                takes(kid, mark).then(() -> {
+                    // With no room to fall short in, it teeters.
+                    if (!kid.hop(to, 1, Hop.PLAIN)) kid.hop(to, 2, Hop.PLAIN);
+                }).then(() -> kid.hop(to, 0, Hop.UP)).then(() -> {
                     if (kid.standing().equals(to)) kid.play(Kid.Act.PROUD);
                 });
                 yield true;

@@ -66,7 +66,7 @@ final class Styles {
             case TIFERET -> level.canSeeSky(to.above()) ? RIGHT : 0;
             // Its owner's own hops again, from wherever it is now.
             case HOD -> look.led.contains(to.subtract(from)) ? -WRONG : 0;
-            case YESOD -> moon(level, to) * 3 * rise;
+            case YESOD -> moon(level, to) * 5 * rise;
             case MALKUTH -> -3 * Math.abs(high(level, to) - 1);
             // What the others do is in how they go, not where.
             default -> 0;
