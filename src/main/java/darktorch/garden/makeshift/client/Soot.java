@@ -4,10 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import darktorch.DarkTorchMod;
 import darktorch.garden.makeshift.Mark;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 
 /** The parts of a makeshift that are itself: its dots, its mitts, its feet and its mark. Sizes are in pixels. */
 final class Soot {
@@ -24,6 +27,8 @@ final class Soot {
     private static final float[] RUNS = {1.3f, 0.9f};
     /** The star some have in one dot: how thick, how far its points reach, and how long it takes to twinkle. */
     private static final float GLINT = 0.28f, POINTS = 0.6f, TWINKLE = 50;
+    /** How thick the edge of its feet and mitts is in the dark, and the light at which it starts and at which it is all there. */
+    private static final float EDGE = 0.3f, LIT = 10, GLOOM = 5;
     /** A mark: how wide and tall, and how high up the face it starts. */
     private static final float MARK_WIDE = 5, MARK_TALL = 3.5f, MARK_LOW = 4.45f;
 
@@ -90,13 +95,24 @@ final class Soot {
         });
     }
 
-    /** A block of soot from corner to corner. */
+    /** A block of soot from corner to corner. Where there is little light it has a thin cream edge, or it would be black on black. */
     static void nub(PoseStack pose, SubmitNodeCollector to, int light, float x0, float y0, float z0, float x1, float y1, float z1) {
         to.submitCustomGeometry(pose, RenderTypes.entityCutout(SOOT), (p, out) -> box(p, out, light, DARK, x0, y0, z0, x1, y1, z1));
+        float e = EDGE * gloom(light);
+        // A little bigger and inside out, so that whichever way it is seen only its outline shows.
+        if (e > 0) to.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(SOOT), (p, out) -> box(p, out, light, CREAM, x1 + e, y1 + e, z1 + e, x0 - e, y0 - e, z0 - e));
     }
 
+    /** 0 where it is light enough to see soot by, 1 where it isn't, by the light of the place and the time of day. */
+    private static float gloom(int light) {
+        ClientLevel level = Minecraft.getInstance().level;
+        int by = Math.max(LightCoordsUtil.block(light), LightCoordsUtil.sky(light) - (level == null ? 0 : level.getSkyDarken()));
+        return Math.clamp((LIT - by) / (LIT - GLOOM), 0, 1);
+    }
+
+    /** From corner to corner. With the first corner the greater one, it is inside out. */
     private static void box(PoseStack.Pose p, VertexConsumer out, int light, int stuff, float x0, float y0, float z0, float x1, float y1, float z1) {
-        float w = x1 - x0, h = y1 - y0, d = z1 - z0;
+        float w = Math.abs(x1 - x0), h = Math.abs(y1 - y0), d = Math.abs(z1 - z0);
         side(p, out, light, stuff, w, h, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
         side(p, out, light, stuff, w, h, 0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
         side(p, out, light, stuff, d, h, 1, 0, 0, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
