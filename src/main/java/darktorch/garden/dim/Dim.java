@@ -105,6 +105,7 @@ public class Dim extends Entity {
     public void blackout(boolean on) {
         if (black == on) return;
         black = on;
+        set(BLACKOUT, on);
         set(EYES_ONLY, back || black);
     }
 

@@ -36,8 +36,6 @@ import org.jspecify.annotations.Nullable;
 public final class Nook {
     /** Only the first this many cells of a longer run count, from its west or north end. */
     public static final int LONGEST = 16;
-    /** How far a run is followed before it is given up as no nook at all. */
-    private static final int FOLLOWED = 64;
 
     /** A run of cells with the same front (the side the glass is on), from its west or north end. */
     public record Shape(Direction front, List<BlockPos> cells) {
@@ -230,27 +228,28 @@ public final class Nook {
 
     /** The run this cell is part of, or null if it is no cell, its run isn't shut at both ends, or it lies past the first sixteen. */
     public static @Nullable Shape find(Level level, BlockPos cell) {
+        Shape s = run(level, cell);
+        return s != null && s.cells().contains(cell) ? s : null;
+    }
+
+    /** As {@link #find}, from any cell of a run however long: its first sixteen cells, from its west or north end, are the nook. */
+    static @Nullable Shape run(Level level, BlockPos cell) {
         Direction front = front(level, cell);
         if (front == null) return null;
         Direction back = front.getAxis() == Direction.Axis.Z ? Direction.WEST : Direction.NORTH;
-        BlockPos first = follow(level, cell, back, front), last = follow(level, cell, back.getOpposite(), front);
-        if (first == null || last == null) return null;
-        List<BlockPos> cells = new ArrayList<>();
-        for (BlockPos p = first; cells.size() < LONGEST; p = p.relative(back.getOpposite())) {
-            cells.add(p);
-            if (p.equals(last)) break;
+        BlockPos first = cell.immutable(), next;
+        while (front(level, next = first.relative(back)) == front) first = next;
+        if (!level.isLoaded(next) || !wall(level.getBlockState(next))) return null;
+        List<BlockPos> cells = new ArrayList<>(List.of(first));
+        BlockPos last = first;
+        while (front(level, next = last.relative(back.getOpposite())) == front) {
+            last = next;
+            if (cells.size() < LONGEST) cells.add(last);
         }
-        return cells.contains(cell) ? new Shape(front, List.copyOf(cells)) : null;
-    }
-
-    private static @Nullable BlockPos follow(Level level, BlockPos cell, Direction way, Direction front) {
-        BlockPos p = cell.immutable();
-        for (int i = 0; i < FOLLOWED; i++) {
-            BlockPos next = p.relative(way);
-            if (front(level, next) != front) return level.isLoaded(next) && wall(level.getBlockState(next)) ? p : null;
-            p = next;
-        }
-        return null;
+        // The far end of a very long run may lie where nobody is; what can be seen of it is shut.
+        boolean seen = level.isLoaded(next) && level.isLoaded(next.relative(front)) && level.isLoaded(next.relative(front.getOpposite())) && level.isLoaded(next.relative(back.getOpposite()));
+        if (!seen ? cells.size() < LONGEST : !wall(level.getBlockState(next))) return null;
+        return new Shape(front, List.copyOf(cells));
     }
 
     /** The cell behind a pane, looking from the side it was clicked on first; null if it fronts none. */

@@ -97,7 +97,7 @@ public final class Resident {
         d.pattern(pattern);
         d.sparks(sparks);
         d.stage(stage());
-        d.set(Dim.YOURS, kind == Kind.STUB);
+        d.set(Dim.YOURS, bentWick);
     }
 
     CompoundTag save() {
