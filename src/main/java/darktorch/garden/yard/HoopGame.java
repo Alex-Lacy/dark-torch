@@ -342,10 +342,7 @@ public final class HoopGame {
     /** Gives whoever's go it is something to do, as soon as she's on the ground. After it she waits and watches. */
     private void order(YardChild who, List<Step> steps) {
         turn++;
-        if (active != who) {
-            // She leaves off when whoever's go it was before does.
-            active = who;
-        }
+        active = who;
         pending = new ArrayList<>(steps);
         pending.add(new Watches(turn));
     }
@@ -375,7 +372,7 @@ public final class HoopGame {
 
     /** One movement, with something happening partway into it. */
     private final class Partway implements Step {
-        private final int act, ticks, at, of = turn + 1;
+        private final int act, ticks, at;
         private final Vec3 facing;
         private final Runnable what;
         private int t;
@@ -392,7 +389,7 @@ public final class HoopGame {
         public How tick(YardChild child, ServerLevel level) {
             if (t == 0) child.does(act);
             child.faces(facing, 20);
-            if (t == at && of == turn) what.run();
+            if (t == at) what.run();
             return ++t < ticks ? How.GOING : How.DONE;
         }
     }
@@ -454,7 +451,12 @@ public final class HoopGame {
         Vec3 home = who.home() == null ? who.position() : who.home();
         ServerPlayer p = you();
         return Hops.nearest(level, at, 2, v -> Math.abs(v.x - home.x) <= Hops.REACH && Math.abs(v.z - home.z) <= Hops.REACH && v.distanceTo(at) < 2.2
-                && (p == null || v.distanceTo(p.position()) > 0.7) && Hops.route(level, who.position(), v, home, List.of()) != null);
+                && (p == null || v.distanceTo(p.position()) > 0.7) && !taken(v, who) && Hops.route(level, who.position(), v, home, List.of()) != null);
+    }
+
+    /** Whether another child's standing there. */
+    private boolean taken(Vec3 at, YardChild but) {
+        return !level.getEntitiesOfClass(YardChild.class, AABB.ofSize(at, 1.5, 2, 1.5), c -> c != but && c.position().distanceToSqr(at) < 0.6).isEmpty();
     }
 
     /** Her go, from about there. */
@@ -482,7 +484,7 @@ public final class HoopGame {
         for (int i = 0; i < 25 && good == null; i++) {
             // Out from there in a square, the nearest first.
             int[] d = NEAR[i];
-            Vec3 at = Hops.nearest(level, from.add(d[0], 0, d[1]), 1, v -> p == null || v.distanceTo(p.position()) > 0.8);
+            Vec3 at = Hops.nearest(level, from.add(d[0], 0, d[1]), 1, v -> (p == null || v.distanceTo(p.position()) > 0.8) && !taken(v, who));
             if (at == null || at.distanceTo(gate.middle()) < 1.5) continue;
             if (best == null) best = at;
             if (wall != null && looked++ < 4) good = Aim.bank(level, gate, at, wall);
@@ -508,7 +510,8 @@ public final class HoopGame {
         }));
         // And after it.
         steps.add((child, l) -> {
-            Vec3 to = t == turn ? beside(ends, child) : null;
+            // The other one's waiting for it, if there is one.
+            Vec3 to = t == turn && (friend == null || player != null) ? beside(ends, child) : null;
             if (to != null) child.goes(l, to);
             return Step.How.DONE;
         });
@@ -532,8 +535,7 @@ public final class HoopGame {
     }
 
     private Step rolls(Aim.Shot shot, Runnable leaves) {
-        Partway p = new Partway(Acts.ROLL, ROLLS, LEAVES, shot.from().add(shot.speed().scale(20)), leaves);
-        return p;
+        return new Partway(Acts.ROLL, ROLLS, LEAVES, shot.from().add(shot.speed().scale(20)), leaves);
     }
 
     private void leaves(YardChild who, Aim.Shot shot, Phase to) {
@@ -553,6 +555,13 @@ public final class HoopGame {
     }
 
     private void back(List<Step> before) {
+        if (friend != null) {
+            // You're playing now, so the other one can go and do as she likes.
+            Hands had = hands.remove(friend);
+            friend.wear(Part.Place.HANDS, had.part, had.size);
+            friend.stops();
+            friend = null;
+        }
         phase(Phase.BACK);
         again = -1;
         if (hoop == null && !lead.wears(Part.HOOP)) holds(lead, true);

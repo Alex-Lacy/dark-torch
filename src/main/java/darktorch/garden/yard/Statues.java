@@ -166,7 +166,7 @@ public final class Statues {
         if (ALL.stream().anyMatch(s -> s.level == level && s.began.distanceTo(home) < 24)) return null;
         List<YardChild> others = level.getEntitiesOfClass(YardChild.class, child.getBoundingBox().inflate(YARD, 6, YARD), c -> c != child && c.free());
         if (others.size() < 2) return null;
-        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(home).offset(-8, 0, -8), BlockPos.containing(home).offset(8, 0, 8))) {
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(home).offset(-10, 0, -10), BlockPos.containing(home).offset(10, 0, 10))) {
             if (!Gate.post(level, p)) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 Vec3 by = Vec3.atBottomCenterOf(p.relative(d));

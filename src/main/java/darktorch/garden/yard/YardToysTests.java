@@ -65,6 +65,9 @@ final class YardToysTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
         event.registerTest(DarkTorchMod.id(id), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, h -> {
             ground(h.getLevel(), at);
+            List<Runnable> all = new ArrayList<>();
+            EACH.put(h, all);
+            h.onEachTick(() -> List.copyOf(all).forEach(Runnable::run));
             body.accept(h, at);
         }));
     }
@@ -124,9 +127,21 @@ final class YardToysTests {
         return new Vec3(at.getX() + 0.5 + x, at.getY() + 1 + y, at.getZ() + 0.5 + z);
     }
 
+    /** What each test does every tick. The game's own list can't be added to while it's being gone through. */
+    private static final Map<GameTestHelper, List<Runnable>> EACH = new HashMap<>();
+
+    private static void each(GameTestHelper helper, Runnable what) {
+        EACH.get(helper).add(what);
+    }
+
+    private static void after(GameTestHelper helper, int ticks, Runnable what) {
+        int[] t = {0};
+        then(helper, () -> ++t[0] >= ticks, what);
+    }
+
     private static void then(GameTestHelper helper, BooleanSupplier when, Runnable what) {
         boolean[] done = {false};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             if (done[0] || !when.getAsBoolean()) return;
             done[0] = true;
             what.run();
@@ -178,7 +193,7 @@ final class YardToysTests {
         hoop.rolls(s.speed());
         boolean[] east = {false};
         double[] most = {0};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             east[0] |= !hoop.flat() && hoop.roll().speed().x < 0;
             most[0] = Math.max(most[0], hoop.getX());
         });
@@ -240,7 +255,7 @@ final class YardToysTests {
         c.wear(Part.Place.HANDS, Part.HOOP, 1);
         ServerPlayer p = player(helper, on(at, 0.5, 0, 7));
         // Tapping a post is what brings her over.
-        helper.runAfterDelay(5, () -> {
+        after(helper, 5, () -> {
             check(helper, HoopGame.asked(level, at.offset(2, 1, 0), p), "she should come");
             HoopGame g = HoopGame.of(c);
             g.sure = false;
@@ -294,7 +309,7 @@ final class YardToysTests {
         Roll.Bounce wall = new Roll.Bounce(on(at, 4.29, 0, 5), Direction.Axis.X, at.offset(5, 1, 5));
         List<Boolean> hers = new ArrayList<>();
         HoopGame.Phase[] was = {null};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             HoopGame.Phase now = g.phase();
             if (now == was[0]) return;
             if (was[0] == HoopGame.Phase.HERS && now == HoopGame.Phase.HERS_ROLLS && g.rings() > 0) {
@@ -356,7 +371,7 @@ final class YardToysTests {
         List<Vec3> from = new ArrayList<>();
         int[] most = {0};
         HoopGame.Phase[] was = {null};
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             if (g.phase() == HoopGame.Phase.HERS_ROLLS && was[0] != g.phase()) from.add(g.shot().from());
             was[0] = g.phase();
             most[0] = Math.max(most[0], g.rings());
@@ -387,7 +402,7 @@ final class YardToysTests {
         HoopGame g = HoopGame.start(level, a, null, null);
         g.sure = true;
         boolean[] fell = {false};
-        helper.onEachTick(() -> fell[0] |= c.act() == Acts.TUMBLE);
+        each(helper, () -> fell[0] |= c.act() == Acts.TUMBLE);
         then(helper, () -> t.knows(c.getUUID(), Tricks.HOOP), () -> {
             check(helper, fell[0], "she should have fallen over trying it");
             g.finish();
@@ -403,7 +418,7 @@ final class YardToysTests {
     private static void watch(GameTestHelper helper, Statues s, ServerPlayer p) {
         Map<YardChild, Vec3> were = new HashMap<>();
         Map<YardChild, Boolean> seen = new HashMap<>();
-        helper.onEachTick(() -> {
+        each(helper, () -> {
             for (Statues.Kid k : s.kids) {
                 YardChild c = k.child;
                 if (s.end() == null && s.on() && !k.caught && seen.getOrDefault(c, false)) check(helper, c.position().equals(were.get(c)), "she moved while she was seen, to " + c.position());
@@ -426,13 +441,13 @@ final class YardToysTests {
         List<YardChild> all = four(level, at);
         ServerPlayer p = player(helper, on(at, 0, 0, -6));
         looks(p, on(at, 0, 0, -9));
-        helper.runAfterDelay(5, () -> {
+        after(helper, 5, () -> {
             Statues s = Statues.start(p);
             check(helper, s != null && s.kids.size() == 4, "all four should play");
             for (Statues.Kid k : s.kids) check(helper, k.mark.z > on(at, 0, 0, 3).z, "and line up well back, not at " + k.mark);
             watch(helper, s, p);
             int[] t = {0};
-            helper.onEachTick(() -> {
+            each(helper, () -> {
                 // Only when nobody's in the air, so that nobody's out.
                 boolean up = s.kids.stream().anyMatch(k -> k.child.airborne());
                 if (s.on() && ++t[0] % 60 >= 40 && (!up || t[0] % 60 > 40 && p.getYRot() == 0)) looks(p, on(at, 0, 0, 9));
@@ -440,7 +455,7 @@ final class YardToysTests {
             });
             then(helper, () -> s.end() != null, () -> {
                 check(helper, s.end() == Statues.End.THEY_WON, "they should have got there, not " + s.end());
-                helper.runAfterDelay(8, () -> {
+                after(helper, 8, () -> {
                     check(helper, all.stream().anyMatch(c -> c.act() == Acts.CLAP), "and clap");
                     all.forEach(net.minecraft.world.entity.Entity::discard);
                     gone(p);
@@ -456,13 +471,13 @@ final class YardToysTests {
         List<YardChild> all = four(level, at);
         ServerPlayer p = player(helper, on(at, 0, 0, -6));
         looks(p, on(at, 0, 0, -9));
-        helper.runAfterDelay(5, () -> {
+        after(helper, 5, () -> {
             Statues s = Statues.start(p);
             watch(helper, s, p);
             boolean[] wobbled = {false};
             int[] until = {0}, t = {0};
             Map<YardChild, Vec3> out = new HashMap<>();
-            helper.onEachTick(() -> {
+            each(helper, () -> {
                 t[0]++;
                 for (Statues.Kid k : s.kids) {
                     wobbled[0] |= k.child.act() == Acts.WOBBLE;
@@ -474,7 +489,7 @@ final class YardToysTests {
             });
             then(helper, () -> s.end() != null, () -> {
                 check(helper, wobbled[0], "whoever was caught should have wobbled");
-                check(helper, s.end() == Statues.End.YOU_WON && out.size() == 4, "all four should be out, not " + out.size() + " and " + s.end());
+                check(helper, s.end() == Statues.End.YOU_WON && s.kids.size() == 4 && s.kids.stream().allMatch(k -> k.out), "all four should be out, and you should have won, not " + s.end());
                 all.forEach(net.minecraft.world.entity.Entity::discard);
                 gone(p);
                 helper.succeed();
@@ -486,7 +501,7 @@ final class YardToysTests {
         ServerLevel level = helper.getLevel();
         set(level, at, 0, 1, -7, Blocks.OAK_FENCE);
         List<YardChild> all = four(level, at);
-        helper.runAfterDelay(5, () -> {
+        after(helper, 5, () -> {
             List<Step> game = Statues.choose(all.getFirst(), level);
             check(helper, game != null, "she should want to");
             all.getFirst().starts(game, null);
@@ -510,7 +525,7 @@ final class YardToysTests {
         looks(p, on(at, 0, 0, 9));
         p.setShiftKeyDown(true);
         p.setPose(net.minecraft.world.entity.Pose.CROUCHING);
-        helper.runAfterDelay(3, () -> {
+        after(helper, 3, () -> {
             for (int i = 0; i < 60; i++) Statues.crouches(p);
             check(helper, Statues.of(p) == null, "not with your back to it");
             looks(p, on(at, 0, 0, -9));
