@@ -191,6 +191,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         lean(e, o, right, ahead, eye);
         others(e, s, right, partial);
         o.flash = DimPage.flash();
+        dark(e, o, right, partial);
         s.p = DimPose.of(o);
         // To somebody it doesn't know, each of them is only its own eyes, in the long sleeper too.
         s.sleeper = s.eyesOnly ? List.of() : DimSleeper.lengths(e, partial);
@@ -208,7 +209,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.socket = 0;
         s.flare = -1;
         // The rest of the row goes down while somebody grows up in it.
-        s.bright *= 1 - 0.8f * dark(e, partial);
+        s.bright *= 1 - 0.8f * o.hush;
         // What it has drunk, once it has learned to hold it: a line in its belly, higher the brighter it is.
         int thirst = e.knack(Dim.THIRST);
         s.level = thirst < 3 || s.pattern > 0 || s.outline ? -1 : Mth.clamp(0.34f + 0.42f * (s.bright - 0.5f) + 0.012f * thirst, 0.2f, 0.92f);
@@ -236,9 +237,10 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.throwsAt = s.thrown = 0;
         if (s.shadow != 0 && s.flare >= 0 && s.caller < 0) {
             s.thrown = DimPose.during(s.flare, 0, 1, 0.16f);
-            s.throwsAt = side(e, right) * 0.86f;
+            s.throwsAt = side(e, right) * (0.86f + 0.06f * Math.max(0, s.stage));
         } else if (s.p.cast > 0) {
-            s.thrown = s.p.cast;
+            // Only one of the two throws it.
+            s.thrown = o.spot > -0.1f ? s.p.cast : 0;
             s.throwsAt = Math.abs(o.spot) < 0.1f ? 0.5f : o.spot / 2;
         }
         if (s.pattern == DimBelly.LAMP) s.halo *= 1.55f;
@@ -262,13 +264,19 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
     }
 
     /** How dark the row is for somebody in it who is growing up, for everyone else there. */
-    private static float dark(Dim e, float partial) {
+    private static void dark(Dim e, DimPose.Of o, Vec3 right, float partial) {
+        o.hush = 0;
+        o.watching = false;
         for (Dim d : SEEN) {
-            if (d == e || d.act() != Dim.GROW_UP || d.isRemoved() || d.level() != e.level() || d.front() != e.front() || Math.abs(d.getY() - e.getY()) > 0.6) continue;
+            if (d == e || d.act() != Dim.GROW_UP && d.act() != Dim.ACT_OUT && d.act() != Dim.TEACH || d.isRemoved() || d.level() != e.level() || d.front() != e.front() || Math.abs(d.getY() - e.getY()) > 0.6) continue;
             float t = d.now() - d.actTick() + partial;
-            if (d.distanceToSqr(e) < 400) return DimPose.keys(t, 0, 0, 14, 1, DimRaised.CATCHES, 1, DimRaised.CATCHES + 14, 0);
+            if (d.distanceToSqr(e) >= 400) continue;
+            o.watching = true;
+            if (d.act() != Dim.GROW_UP) continue;
+            o.hush = DimPose.keys(t, 0, 0, 14, 1, DimRaised.CATCHES, 1, DimRaised.CATCHES + 14, 0);
+            o.lookX = (float) Math.clamp(Vec3.atLowerCornerOf(cell(d).subtract(cell(e))).dot(right), -1.15, 1.15);
+            return;
         }
-        return 0;
     }
 
     /** Whoever looks at a light in the room and has nothing else to do leans over to it (section 9). */
@@ -440,9 +448,10 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         uz = -ny * nz / flat;
         float cx = mx + nx * BEHIND, cy = my + ny * BEHIND, cz = mz + nz * BEHIND;
         float wide = broad * (0.42f + 0.055f * Math.abs(s.stage) * (s.stage > 0 ? 1 : 0.2f)), tall = 0.5f * broad, grow = 0.75f + 0.25f * Math.min(2.4f, much);
+        boolean loose = s.loose;
         float[] at = {0, 0.55f, 0.8f, 1.12f};
         int[] glow = {alpha(150 * much), alpha(118 * much), alpha(48 * much), 0}, pool = {alpha(96 * much), alpha(60 * much), alpha(24 * much), 0};
-        float fux = ux, fuz = uz;
+        float fux = ux, fuz = uz, ox = (float) -Math.sin(turn), oz = (float) Math.cos(turn);
         Shaders.light(collector, pose, (p, vc) -> {
             for (int i = 0; i < SLICES; i++) {
                 float a = i * Mth.TWO_PI / SLICES, c = (i + 1) * Mth.TWO_PI / SLICES, ca = Mth.cos(a), sa = Mth.sin(a), cc = Mth.cos(c), sc = Mth.sin(c);
@@ -453,7 +462,10 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
                     for (int v = 0; v < 8; v++) {
                         int j = v < 4 ? v : 7 - v;
                         float x = q[j][0] * wide, y = q[j][1] * tall;
-                        vc.addVertex(p, cx + ax * x + fux * y, cy + uy * y, cz + az * x + fuz * y).setColor(r, g, b, glow[j < 2 ? k : k + 1]);
+                        float qx = cx + ax * x + fux * y, qz = cz + az * x + fuz * y;
+                        // It bends to lie along the back wall where it would go through that.
+                        float in = Math.max(0, -(qx * ox + qz * oz) - (loose ? 9 : 0.47f));
+                        vc.addVertex(p, qx + ox * in, cy + uy * y, qz + oz * in).setColor(r, g, b, glow[j < 2 ? k : k + 1]);
                     }
                     for (int v = 0; v < 8; v++) {
                         int j = v < 4 ? v : 7 - v;

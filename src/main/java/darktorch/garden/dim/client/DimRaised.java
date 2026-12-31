@@ -20,8 +20,8 @@ final class DimRaised {
     /** When in the change the old shape is all there is to see, when it gives way to the new one, and when the new flame catches. */
     static final float DARK = 14, TURNS = 60, CATCHES = 72, GROWN = 100;
     /** How long one round of an ask is, and how much of that the chalk is up. */
-    static final float ASK = 104;
-    private static final float DRAWS = 40, SHOWS = 78;
+    static final float ASK = 120;
+    private static final float DRAWS = 56, SHOWS = 94;
 
     private static void paws(DimPose p, float k, float raised, float forward, float longer) {
         for (int i = 0; i < 2; i++) {
@@ -44,7 +44,7 @@ final class DimRaised {
             p.touch = Math.max(p.touch, 0.62f * k);
             p.bow += 9 * k + 2 * k * come;
             p.roll *= 1 - 0.6f * k;
-            paws(p, k, 0.44f + 0.05f * wave(t, 41), 0.35f, 1.35f);
+            paws(p, k, 0.66f + 0.05f * wave(t, 41), 0.45f, 1.4f);
             p.eyeX = Mth.lerp(k, p.eyeX, o.lookX);
             p.eyeY = Mth.lerp(k, p.eyeY, o.lookY);
             p.headRoll += 5 * k * wave(t, 130);
@@ -77,7 +77,7 @@ final class DimRaised {
         float t = all % ASK;
         p.icon = o.arg;
         p.iconDrawn = Mth.clamp((t - 6) / 18, 0, 1);
-        p.iconLit = during(t, 6, o.arg == 3 ? ASK - 4 : DRAWS + 6, 5);
+        p.iconLit = during(t, 6, o.arg == 3 ? ASK - 4 : DRAWS - 1, 4);
         // To pass its flame on, everything is about the empty cell beside it.
         if (o.arg == 3) {
             int way = o.spot < 0 ? -1 : 1;
@@ -99,7 +99,7 @@ final class DimRaised {
             return;
         }
         // It ducks under the drawing and looks up at it, then does what that is for, and then asks with its eyes.
-        float duck = during(t, 0, DRAWS + 2, 6), m = t - DRAWS, on = during(t, DRAWS, SHOWS, 4), ask = during(t, SHOWS, ASK, 5);
+        float duck = during(t, 0, DRAWS + 4, 6), m = t - DRAWS, on = during(t, DRAWS, SHOWS, 4), ask = during(t, SHOWS, ASK, 5);
         p.iconY = 24.5f;
         p.high = Mth.lerp(duck, p.high, 0.56f + 0.02f * wave(t, 12));
         p.size = Mth.lerp(duck, p.size, 0.86f);
@@ -192,9 +192,10 @@ final class DimRaised {
         // Its eyes are on the hand, and then on whose it is.
         p.eyeX = Mth.lerp(sees, p.eyeX, Mth.lerp(during(t, 20, 42, 5), 0.75f, o.lookX));
         p.eyeY = Mth.lerp(sees, p.eyeY, Mth.lerp(during(t, 20, 42, 5), -0.1f, o.lookY));
-        p.raise[R] = Mth.lerp(up, p.raise[R], 0.72f);
-        p.reach[R] = Mth.lerp(up, p.reach[R], 0.62f);
-        p.longer[R] = Mth.lerp(up, p.longer[R], 1.5f);
+        p.side -= 0.07f * up;
+        p.raise[R] = Mth.lerp(up, p.raise[R], 0.93f);
+        p.reach[R] = Mth.lerp(up, p.reach[R], 0.25f);
+        p.longer[R] = Mth.lerp(up, p.longer[R], 1.75f);
         p.raise[L] = Mth.lerp(up, p.raise[L], -0.06f);
         p.bow += 12 * brow;
         p.headRoll += 8 * brow;
@@ -259,7 +260,8 @@ final class DimRaised {
         p.longer[way > 0 ? L : R] += 0.3f * lean;
         p.eyeX = Mth.lerp(during(t, 1, 70, 5), p.eyeX, way * 1.1f);
         p.eyeY = Mth.lerp(during(t, 8, 60, 5), p.eyeY, 0.7f);
-        p.lights = t > 17 ? Mth.clamp((t - 17) / 6, 0, 1) : 0;
+        // The candle is somebody itself from tick 30.
+        p.lights = t > 17 && t < 31 ? Mth.clamp((t - 17) / 6, 0, 1) : 0;
         p.eyeWide += 0.3f * during(t, 20, 60, 4);
         p.gutter = 1 + 0.2f * p.flash * touch;
     }
@@ -340,7 +342,7 @@ final class DimRaised {
         p.up += 0.13f * Mth.sin(Mth.PI * Mth.clamp((t - 1) / 7, 0, 1));
         p.turn += way * 20 * k;
         p.roll += way * (13 + 5 * jab) * k;
-        p.raise[paw] = Mth.lerp(Math.min(1, k), p.raise[paw], way == 0 ? 0.62f : 0.68f - 0.06f * jab);
+        p.raise[paw] = Mth.lerp(Math.min(1, k), p.raise[paw], way == 0 ? 0.66f : 0.83f - 0.07f * jab);
         p.reach[paw] = (way == 0 ? 0.8f : 0.25f) * k;
         p.longer[paw] = 1 + (1.1f + 0.35f * jab) * k;
         p.raise[1 - paw] = Mth.lerp(k, p.raise[1 - paw], -0.24f);

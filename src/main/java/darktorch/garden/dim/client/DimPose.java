@@ -88,6 +88,10 @@ final class DimPose {
         /** Its knacks, its bond and its bearing, whether it is an elder, and which caller it is, or -1 (section 17). */
         int spring, slip, bond, bearing, caller = -1;
         boolean elder;
+        /** How dark the row has gone for somebody who grows up in it: then nobody does anything but look. */
+        float hush;
+        /** Whether somebody in the row is teaching, acting something out or growing up, so that it had better sit still. */
+        boolean watching;
         /** For one who watches: how near the runners are, 0 to 1. */
         float passes;
     }
@@ -144,8 +148,18 @@ final class DimPose {
         if (o.act == Dim.RUN_CELL) p.crosses(o);
         else if (o.hop >= 0) p.hop(o);
         if (o.elder) DimRaised.sits(p, o);
+        // Whatever burned in the Unlit is out, and has been smoking ever since.
+        if (o.caller == Dim.UNLIT) {
+            p.smoke = o.now % 46 / 46;
+            p.smokeHigh = true;
+        }
         if (rests(o) && !o.outline && (o.bond != 0 || o.bearing != 0)) DimRaised.bonds(p, o, o.now + o.id * 17 % 97);
         p.act(o, o.into);
+        if (o.hush > 0) {
+            p.eyeWide += 0.18f * o.hush;
+            p.eyeX = Mth.lerp(o.hush, p.eyeX, o.lookX);
+            p.roll *= 1 - 0.7f * o.hush;
+        }
         p.ducks(o);
         p.blink(o);
         p.watches(o);
@@ -190,7 +204,7 @@ final class DimPose {
             default -> { }
         }
         // One that has found which way it faces fidgets less.
-        if (rests(o) && !o.elder && Math.abs(o.bond) < 5 && o.bearing == 0) fidget(o);
+        if (rests(o) && !o.watching && !o.elder && Math.abs(o.bond) < 5 && o.bearing == 0) fidget(o);
     }
 
     /** Nothing in particular is asked of it. */

@@ -109,6 +109,7 @@ final class DimChalk {
             to.add(new Line(mid.add(right.scale(-0.42)).add(0, high + 0.065, 0), mid.add(right.scale(0.42)).add(0, high + 0.065, 0), rgb, 0.1f, 0.05));
             return;
         }
+        if (drawn(front, p, s, mid, right, to)) return;
         // The Abyss's things have a light of their own to be seen by.
         if (s.getBlock() instanceof FloorThingBlock || DimDrunk.dark(s) != null) return;
         var shape = s.getShape(level, p);
@@ -118,6 +119,26 @@ final class DimChalk {
         double top = shape.max(Direction.Axis.Y), foot = top < 0.7 ? top + 0.04 : 0.36;
         for (int i = 0; i + 3 < FLAME.length; i += 2)
             to.add(new Line(mid.add(right.scale(FLAME[i])).add(0, foot + FLAME[i + 1], 0), mid.add(right.scale(FLAME[i + 2])).add(0, foot + FLAME[i + 3], 0), CHALK, 0.62f, 0.009));
+    }
+
+    /** A note for the front of a note block, an open book on its stand, and a candle with a wick: pairs of points, a turn of the pen to each row. In pixels from the middle of the floor. */
+    private static final double[][] NOTE = {{-7.6, 0.6, 7.6, 0.6, 7.6, 15.4, -7.6, 15.4, -7.6, 0.6}, {-1.6, 4.6, -1.6, 11.6, 3, 10.2, 3, 8.6}, {-1.6, 4.6, -2.6, 5.6, -4.4, 5, -4.6, 3.8, -3, 3.4, -1.6, 4.6}},
+            LECTERN = {{-6, 0.5, 6, 0.5, 6, 2, -6, 2, -6, 0.5}, {-2, 2, -2, 10}, {2, 2, 2, 10}, {-7, 10, 7, 10, 7, 11.4, -7, 11.4, -7, 10}},
+            BOOK = {{0, 11.8, -6, 12.6, -6, 15.2, 0, 14.4, 6, 15.2, 6, 12.6, 0, 11.8, 0, 14.4}, {-4.6, 14, -1.4, 13.5}, {1.4, 13.5, 4.6, 14}},
+            CANDLE = {{-1.2, 0.3, 1.2, 0.3, 1.2, 6, -1.2, 6, -1.2, 0.3}, {0, 6, 0.3, 7.6}, {-1.2, 4.6, -0.4, 4.2, -0.4, 6}};
+
+    /** The things of section 17, whose own edges say nothing from the front: true if this is one. */
+    private static boolean drawn(Direction front, BlockPos p, BlockState s, Vec3 mid, Vec3 right, List<Line> to) {
+        boolean note = s.is(Blocks.NOTE_BLOCK), lectern = s.is(Blocks.LECTERN), candle = s.is(Blocks.CANDLE) && !s.getValueOrElse(BlockStateProperties.LIT, false);
+        if (!note && !lectern && !candle) return false;
+        for (double[] line : note ? NOTE : lectern ? LECTERN : CANDLE) pen(line, mid, right, CHALK, candle ? 0.75f : 0.5f, to);
+        if (lectern) for (double[] line : BOOK) pen(line, mid, right, 0xF4ECFF, 0.62f, to);
+        return true;
+    }
+
+    private static void pen(double[] line, Vec3 mid, Vec3 right, int rgb, float alpha, List<Line> to) {
+        for (int i = 0; i + 3 < line.length; i += 2)
+            to.add(new Line(mid.add(right.scale(line[i] / 16)).add(0, line[i + 1] / 16, 0), mid.add(right.scale(line[i + 2] / 16)).add(0, line[i + 3] / 16, 0), rgb, alpha, 0.011));
     }
 
     private static Vec3 put(BlockPos p, Vec3 out, double x, double y, double z) {

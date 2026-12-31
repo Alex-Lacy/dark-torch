@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import darktorch.DarkTorchMod;
 import darktorch.client.Shaders;
 import darktorch.client.abyss.AbyssSky;
+import darktorch.garden.dim.Dim;
 import darktorch.garden.dim.DimGarden;
 import darktorch.garden.dim.DimNet.Fx;
 import java.util.ArrayList;
@@ -88,6 +89,16 @@ public final class DimFx {
             DimDrunk.level(f);
             return;
         }
+        if (f.kind() == Fx.PENNANTS) {
+            // What hangs there already goes on hanging; only what is new drops in.
+            int had = 0;
+            for (Mark m : MARKS) if (m.fx.kind() == Fx.PENNANTS && m.fx.pane().equals(f.pane()) && m.fx.face() == f.face()) had = m.fx.arg();
+            MARKS.removeIf(m -> m.fx.kind() == Fx.PENNANTS && m.fx.pane().equals(f.pane()) && m.fx.face() == f.face());
+            Mark m = new Mark(f);
+            m.times = had;
+            MARKS.add(m);
+            return;
+        }
         if (f.kind() == Fx.TORCH_STREAM) DimDrunk.SIPS.put(f.arg(), f.pane());
         for (Mark m : MARKS) {
             if (!m.fx.pane().equals(f.pane()) || m.fx.face() != f.face() || m.wiped >= 0) continue;
@@ -111,6 +122,8 @@ public final class DimFx {
             m.age++;
             // The invitation is taken: your Dim is off, and its faint print goes.
             if (m.fx.kind() == Fx.FAINT_PRINT && m.wiped < 0 && played(mc.level, m)) m.wiped = m.age;
+            // Pennants come down with the note block they hang before.
+            if (m.fx.kind() == Fx.PENNANTS && mc.level.isLoaded(m.fx.pane()) && !mc.level.getBlockState(m.fx.pane().relative(m.face.getOpposite())).is(net.minecraft.world.level.block.Blocks.NOTE_BLOCK)) return true;
             boolean onGlass = m.fx.kind() != Fx.TORCH_STREAM;
             return m.over() || onGlass && mc.level.isLoaded(m.fx.pane()) && !glass(mc.level, m.fx.pane());
         });
@@ -193,6 +206,7 @@ public final class DimFx {
             case Fx.SMEAR -> stamp(ink, m, SMUDGE, 1, 0x9A98A4, 0.45f * going * Math.min(1, age / 2));
             case Fx.RING -> ring(ink, level, m, age);
             case Fx.CHEER -> cheer(ink, m, age);
+            case Fx.PENNANTS -> pennants(ink, m, age);
             case Fx.STREAM, Fx.TORCH_STREAM -> stream(ink, level, m, age);
             default -> { }
         }
@@ -257,6 +271,34 @@ public final class DimFx {
                 double d = Math.hypot((i + 0.5) * px - cu, (j + 0.5) * px - cv);
                 if (Math.abs(d - r) > thick || !glass(level, m.fx.pane().relative(m.face.getCounterClockWise(), pane))) continue;
                 ink.square(from.add(across.scale(i * px)).add(0, j * px, 0), across.scale(px), up.scale(px), pale(f.colour(), d > r ? 0.02f : 0.12f), a * 0.92f);
+            }
+        }
+    }
+
+    /** The colours of the six callers' pennants, and what is on each: a spring, a sun, a pot, a drop, two halves, a burnt wick. */
+    static final int[] PENNANT = {0xF05040, 0xFFE878, 0x7894C8, 0x40D0C0, 0xF08CC8, 0x6C6080};
+    private static final String[][] SIGNS = {{"###", "#..", "###", "..#", "###"}, {"#.#", ".#.", "###", ".#.", "#.#"}, {"###", ".#.", "...", "#.#", "..."}, {".#.", ".#.", "###", "###", ".#."}, {"#.#", "#.#", "#.#", "###", ".#."}, {".#.", "..#", ".#.", ".#.", "###"}};
+
+    /** The pennants a household has won, on a cord along the top of the note block's pane. */
+    private static void pennants(Ink ink, Mark m, float age) {
+        Vec3 across = across(m), up = new Vec3(0, 1, 0), from = corner(m), out = Vec3.atLowerCornerOf(m.face.getUnitVec3i());
+        double px = 1.0 / PIXELS;
+        // The corner is the viewer's left, since that is where across starts.
+        for (int i = 0; i < PIXELS; i++) ink.square(from.add(across.scale(i * px)).add(0, (30 - Math.round(1.6 * Math.sin(Math.PI * i / 31))) * px, 0), across.scale(px), up.scale(px), 0xC8A878, 0.9f);
+        for (int k = 0; k < 6; k++) {
+            if ((m.fx.arg() >> k & 1) == 0) continue;
+            boolean fresh = (m.times >> k & 1) == 0;
+            // A new one drops onto the cord and swings there.
+            double fall = fresh ? 9 * Math.max(0, 1 - age / 5.0) : 0, swing = (fresh && age > 4 ? 2.4 * DimPose.ring(age - 4, 15, 60) : 0) + 0.45 * DimPose.wave(age + k * 9, 70);
+            double x0 = 1 + k * 5, y0 = 29 - Math.round(1.6 * Math.sin(Math.PI * (x0 + 2) / 31)) + fall;
+            for (int j = 0; j < 12; j++) {
+                int half = j < 7 ? 0 : (j - 6) / 2, dx = (int) Math.round(swing * j / 11);
+                for (int i = half; i < 5 - half; i++) {
+                    boolean sign = j > 0 && j < 6 && i > 0 && i < 4 && SIGNS[k][j - 1].charAt(i - 1) == '#';
+                    int rgb = sign ? 0xFFF8E8 : i == 4 - half || j == 11 ? DimLook.lit(PENNANT[k], 0.7f) & 0xFFFFFF : PENNANT[k];
+                    if (k == Dim.UNLIT && sign) rgb = 0x201828;
+                    ink.square(from.add(across.scale((x0 + i + dx) * px)).add(0, (y0 - j) * px, 0).add(out.scale(0.002)), across.scale(px), up.scale(px), rgb, 0.97f);
+                }
             }
         }
     }

@@ -696,7 +696,7 @@ final class DimLook {
         if (lit) {
             int colour = kind == Kind.STUB && s.of.kind != Kind.STUB ? Kind.STUB.tuft : colour(kind, i, s.tuft);
             float much = (s.eyesOnly ? 0.5f : 1) * p.bitLight[at] * p.gutter * (s.asleep ? 0.55f : 0.72f + 0.28f * Math.min(1, s.bright));
-            if (much > 0.02f) w.add(w.glow, glow, roll, wide, high, lit(colour, much));
+            if (much > 0.02f || p.shade > 0.3f) w.add(w.glow, glow, roll, wide, high, lit(colour, much));
         } else w.add(w.waiting, glow, roll, wide, high, -1);
         w.pose.popPose();
     }

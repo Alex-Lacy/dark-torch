@@ -57,19 +57,19 @@ final class DimIcons {
                     "......ccc......"},
             // Its flame passed on: a candle, not lit yet. It stands on the floor of the next cell.
             {
-                    "......y......",
-                    ".....y.y.....",
-                    ".....y.y.....",
-                    "......d......",
-                    "......c......",
-                    ".....ccc.....",
-                    "....c...c....",
-                    "....c.d.c....",
-                    "....c.d.c....",
-                    "....c...c....",
-                    "....c...c....",
-                    "....c...c....",
-                    "...ccccccc..."},
+                    "...y...",
+                    "..y.y..",
+                    "..y.y..",
+                    "...y...",
+                    "...d...",
+                    ".ccccc.",
+                    ".c...c.",
+                    ".cc..c.",
+                    ".cc..c.",
+                    ".c...c.",
+                    ".c...c.",
+                    ".c...c.",
+                    ".ccccc."},
             // A note block.
             {
                     ".............ww..",
@@ -84,16 +84,15 @@ final class DimIcons {
                     "ccccccccccc......"},
             // A lectern, with a book open on it.
             {
-                    ".ww.......ww.",
-                    ".wwwww.wwwww.",
-                    ".w.dd.w.dd.w.",
-                    ".wdddwwwdddw.",
-                    "ccccccccccccc",
-                    ".....c.c.....",
-                    ".....c.c.....",
-                    ".....c.c.....",
-                    "...ccccccc...",
-                    "..ccccccccc.."}};
+                    ".wwwwww.wwwwww.",
+                    "wwddddwwwddddww",
+                    "wwwwwwwwwwwwwww",
+                    "wwddddwwwddddww",
+                    "wwwwwww.wwwwwww",
+                    "..ccccccccccc..",
+                    "......ccc......",
+                    "......ccc......",
+                    "....ccccccc...."}};
     /** A paw on glass. */
     private static final String[] PAW = {
             "...##..##...",
@@ -148,15 +147,16 @@ final class DimIcons {
         if (much < 0.03f) return;
         int rgb = s.belly;
         Shaders.light(collector.order(DimFx.LAST), pose, (at, vc) -> {
-            float x = 0.3f, y = 0.6f, z = -front, px = 1.25f / 32;
+            // It is only seen whole once the paw has gone from it.
+            float x = 0.37f, y = 0.5f, z = -front, px = 1.15f / 32, bare = s.of.into > 44 ? 1 : 0.55f;
             for (int j = 0; j < PAW.length; j++) for (int i = 0; i < PAW[j].length(); i++) if (PAW[j].charAt(i) == '#') {
                 float cx = x + (i - 5.5f) * px, cy = y + (3.5f - j) * px, h = px / 2;
-                quad(at, vc, cx - h, cy - h, cx + h, cy + h, z, DimGrown.mix(rgb, 0xFFFFFF, 0.45f), (int) (215 * much));
+                quad(at, vc, cx - h, cy - h, cx + h, cy + h, z, DimGrown.mix(rgb, 0xFFFFFF, 0.45f), (int) (225 * much * bare));
             }
             for (int i = 0; i < 16; i++) for (int v = 0; v < 8; v++) {
                 int j = v < 4 ? v : 7 - v;
-                float c = (i + (j == 1 || j == 2 ? 1 : 0)) * Mth.TWO_PI / 16, r = j < 2 ? 0 : 0.34f;
-                vc.addVertex(at, -(x + Mth.cos(c) * r), y + Mth.sin(c) * r, z + 0.002f).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, j < 2 ? (int) (150 * much) : 0);
+                float c = (i + (j == 1 || j == 2 ? 1 : 0)) * Mth.TWO_PI / 16, r = j < 2 ? 0 : 0.3f;
+                vc.addVertex(at, -(x + Mth.cos(c) * r), y + Mth.sin(c) * r, z + 0.002f).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, j < 2 ? (int) (100 * much) : 0);
             }
         });
     }

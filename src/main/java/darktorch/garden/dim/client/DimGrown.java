@@ -131,8 +131,9 @@ final class DimGrown {
     static void flame(DimLook.Work w, DimRenderer.State s, int flame, float pop, float taller, int colour) {
         DimPose p = s.p;
         float t = s.of.now + s.of.id * 7 % 61, light = p.bitLight[0] * gutter(s) * (s.asleep ? 0.6f : 0.8f + 0.3f * Math.min(1.4f, s.bright)), roll = 0.45f * p.wick, high = p.bitHigh[0] * p.wickHigh * pop * taller;
+        // Not lit yet, it still has its shape.
         w.add(w.skin, "horn_wick_0", roll, 1, 1, -1);
-        if (light < 0.03f || pop < 0.03f) return;
+        if (light < 0.03f && p.shade < 0.3f || pop < 0.03f) return;
         w.pose.pushPose();
         w.pose.rotate(Axis.ZP.rotationDegrees(roll));
         w.move(1.4f, -4.6f, 0);
@@ -304,9 +305,9 @@ final class DimGrown {
         if (s.caller == Dim.HOPPER) for (int side = -1; side <= 1; side += 2) {
             // Its knees go up past its shoulders as it gathers, and straight out behind it as it goes.
             w.pose.pushPose();
-            w.move(side * (wide / 2 - 1), 0, 1);
+            w.move(side * (wide / 2 + 0.5f), 0, -1);
             w.pose.scale(side, 1, 1);
-            w.add(w.skin, "hind", 8 - 10 * (p.high - 1) * 3 + 2 * DimPose.wave(s.of.now, 23), 1, Mth.clamp(1.25f - 1.1f * (p.high - 0.8f) + 0.4f * p.up, 0.7f, 1.3f), -1);
+            w.add(w.skin, "hind", 8 - 10 * (p.high - 1) * 3 + 2 * DimPose.wave(s.of.now, 23), 1, Mth.clamp(1.25f - 1.1f * (p.high - 0.8f) + 0.4f * p.up, 0.7f, 1.3f), 0xFFFFF0C0);
             w.pose.popPose();
         }
         if (s.caller == Dim.SPONGE) for (int i = 0; i < 4; i++) {
