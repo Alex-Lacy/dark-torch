@@ -123,6 +123,7 @@ public final class YardToys {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             Statues.crouches(p);
             Calls.falls(p);
+            if (p.tickCount % 10 == 0) Dressing.tick(p);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> HoopGame.stop());
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
@@ -140,10 +141,12 @@ public final class YardToys {
             Caps.clear();
             Jobs.clear();
             Deeds.clear();
+            Dressing.clear();
         });
         NeoForge.EVENT_BUS.addListener(YardToys::taps);
         // After slides and perches have been asked for.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Calls::used);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Dressing::taps);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, YardToys::dresses);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, YardToys::gives);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FieldDay::setsDown);

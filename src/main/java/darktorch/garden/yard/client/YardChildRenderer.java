@@ -9,6 +9,7 @@ import darktorch.garden.yard.Hops;
 import darktorch.garden.yard.Acts;
 import darktorch.garden.yard.FieldDay;
 import darktorch.garden.yard.Part;
+import darktorch.garden.yard.Raising;
 import darktorch.garden.yard.Poses;
 import darktorch.garden.yard.Yard;
 import darktorch.garden.yard.YardChild;
@@ -17,6 +18,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
@@ -60,6 +62,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         float build, bends;
         /** What she's cut from: the end of the name of her skin, or nothing for field stone. */
         String stone = "";
+        /** What she's dressed as, and what her carver handed down to her, which shows only on a plain smock. */
+        Raising.@Nullable Tally calling, trim;
         /** Ticks into each, and how long her hop is. */
         float into, wasInto, lean;
         int crouch, air;
@@ -120,6 +124,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.slate.clear();
         if (c.slate()) items.updateForNonLiving(s.slate, SLATE.get(), ItemDisplayContext.FIXED, c);
         s.face = c.face();
+        s.calling = c.calling();
+        s.trim = c.trim();
         s.build = c.bent(partial);
         s.bends = c.bends(partial);
         s.stone = c.stone().isEmpty() ? FieldDay.stone(c) : c.stone();
@@ -214,6 +220,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** How far it's all of it down there: what's put in her hands by somebody else is at once. */
         private float held;
         private final Map<Part, ModelPart> parts = new EnumMap<>(Part.class);
+        private final Map<Raising.Tally, Dressed> smocks, trims;
         private final boolean onlyBand;
 
         /** onlyBand: nothing of her is drawn but the band, for {@link Smock}. */
@@ -245,6 +252,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             theirBoat = named.apply("boat_home");
             wingLeft = named.apply("bee_wing_left");
             wingRight = named.apply("bee_wing_right");
+            smocks = Dressed.of(named, true);
+            trims = Dressed.of(named, false);
             for (Part p : Part.values()) {
                 ModelPart m = named.apply(p == Part.HOOP ? "hoop_held" : p.id());
                 if (m != null) parts.put(p, m);
@@ -263,6 +272,10 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             hair.visible = s.face > 1;
             band.visible = onlyBand;
             parts.forEach((part, p) -> p.visible = s.worn[part.place.ordinal()] == part);
+            smocks.forEach((t, d) -> d.shows(!onlyBand && s.freed && s.calling == t));
+            trims.forEach((t, d) -> d.shows(!onlyBand && s.freed && s.calling == null && s.trim == t));
+            // A tunic leaves her legs bare: her own hem's away.
+            if (!onlyBand) hips.skipDraw = s.freed && s.calling == Raising.Tally.GAMES && smocks.containsKey(Raising.Tally.GAMES);
             boolean throwing = s.act == Poses.THROW || s.act == Poses.SKIM || s.act == Poses.SNATCH;
             Part in = s.worn[Part.Place.HANDS.ordinal()];
             // Whatever's in her hands is out of the way, or is what she's throwing until she lets it go.
@@ -400,6 +413,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             }
             legLeft.x += 1.5f * (leg - 1);
             legRight.x -= 1.5f * (leg - 1);
+            for (Map<Raising.Tally, Dressed> all : List.of(smocks, trims)) all.values().forEach(d -> d.follows(across, below, deep, leg));
             head.y -= up;
             neck.y -= up;
             grow(body, at(TALL, leans));
