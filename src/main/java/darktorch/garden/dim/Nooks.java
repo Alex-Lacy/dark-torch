@@ -281,6 +281,7 @@ public final class Nooks {
             // It stays in the window it was last carried to, whatever dark torches stand elsewhere.
             Seat s = yours.nook != null && mine.contains(yours.nook) ? lureSeat(List.of(yours.nook), yours, taken) : null;
             if (s == null && yours.nook != null && mine.contains(yours.nook) && yours.nook.open.contains(yours.home) && !taken.contains(new Seat(yours.nook, yours.home))) s = new Seat(yours.nook, yours.home);
+            if (s == null && yours.nook != null && mine.contains(yours.nook)) s = nearSeat(yours, taken);
             if (s == null) s = lureSeat(mine, yours, taken);
             if (s == null) s = anySeat(mine, taken);
             if (s != null) {
@@ -304,7 +305,7 @@ public final class Nooks {
         for (Resident r : all) {
             if (seats.containsKey(r)) continue;
             // Somewhere else in its own window before any other.
-            Seat s = r.nook == null || !mine.contains(r.nook) ? null : anySeat(List.of(r.nook), taken);
+            Seat s = r.nook == null || !mine.contains(r.nook) ? null : nearSeat(r, taken);
             if (s == null) s = anySeat(mine, taken);
             if (s == null) break;
             taken.add(s);
@@ -338,6 +339,17 @@ public final class Nooks {
             if (best != null) return best;
         }
         return null;
+    }
+
+    /** The free cell of a resident's own nook that is nearest to where it lived, or null. */
+    private static @Nullable Seat nearSeat(Resident r, Set<Seat> taken) {
+        if (!r.nook.live || r.home == null) return null;
+        Seat best = null;
+        for (BlockPos c : r.nook.open) {
+            Seat s = new Seat(r.nook, c);
+            if (!taken.contains(s) && (best == null || c.distManhattan(r.home) < best.cell.distManhattan(r.home))) best = s;
+        }
+        return best;
     }
 
     /** The first free cell of a live nook, or null. */

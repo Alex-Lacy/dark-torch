@@ -114,6 +114,7 @@ final class DimTests {
         add(event, "a_long_dim_slips_one_cell", 1500, DimTests::slips);
         add(event, "the_first_win_teaches_the_wave", 1500, DimTests::learns);
         add(event, "a_damaged_record_loses_nobody", 60, DimTests::damaged);
+        add(event, "your_dim_stays_where_it_was_carried", 700, DimTests::carried);
         add(event, "homes_last_through_a_save", 60, DimTests::homesKept);
         pairTest(event, Kind.GLINT, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), ModBlocks.DARK_SEA_LANTERN.get().defaultBlockState());
         pairTest(event, Kind.SOOT, ModBlocks.DARK_CAMPFIRE.get().defaultBlockState(), lit(ModBlocks.DARK_CANDLE.get()));
@@ -1655,6 +1656,30 @@ final class DimTests {
                     r.click(2);
                     r.check(r.cell(2).equals(stub.at()), "straight on, it should come to the pane that was touched");
                     r.done();
+                });
+            });
+        });
+    }
+
+    /** Section 10: carried to another window, your Dim lives there: a lamp put in its very cell moves it one along, not back to its first dark torch. */
+    private static void carried(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.level.setBlock(r.cell(3), Blocks.STONE.defaultBlockState(), 3);
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            r.set(4, ModBlocks.DARK_GLOWSTONE.get());
+            r.after(60, () -> {
+                Nook other = r.roost().nooksOf(r.p.getUUID()).stream().filter(n -> n.cells().contains(r.cell(5))).findFirst().orElse(null);
+                r.check(other != null && other != stub.nook(), "a wall in the middle should make two nooks");
+                Nooks.moveIn(stub, other, r.cell(6));
+                r.after(60, () -> {
+                    r.check(stub.nook() == other, "it should live where it was carried");
+                    r.set(((stub.at().equals(r.cell(6))) ? 6 : 5), ModBlocks.DARK_JACK_O_LANTERN.get());
+                    r.after(60, () -> {
+                        r.check(stub.nook() == other && stub.at().equals(stub.home) && stub.body() != null, "with a lamp in its cell it should be beside it, in the same window");
+                        r.done();
+                    });
                 });
             });
         });
