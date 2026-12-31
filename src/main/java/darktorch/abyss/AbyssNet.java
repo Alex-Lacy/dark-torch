@@ -41,6 +41,7 @@ public final class AbyssNet {
                 .playToClient(YourBook.Pages.TYPE, YourBook.Pages.CODEC, (payload, context) -> YourBook.show.accept(payload.pages()))
                 .playToClient(Ripple.TYPE, Ripple.CODEC, (payload, context) -> ripple.accept(payload))
                 .playToClient(Dark.TYPE, Dark.CODEC, (payload, context) -> Tiferet.darkens(true, payload))
+                .playToClient(Hearsay.Heard.TYPE, Hearsay.Heard.CODEC, (payload, context) -> Hearsay.heard.accept(payload))
                 .playToClient(Rests.TYPE, Rests.CODEC, (payload, context) -> Graves.known(payload.yards(), context.player().level().getGameTime(), payload.joined()))
                 .playToClient(Echoes.Shown.TYPE, Echoes.Shown.CODEC, (payload, context) -> Echoes.shown.accept(payload))
                 .playToClient(Eden.Hunters.TYPE, Eden.Hunters.CODEC, (payload, context) -> Eden.hunters = java.util.Set.copyOf(payload.ids()))

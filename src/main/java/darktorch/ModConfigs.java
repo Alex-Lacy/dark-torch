@@ -115,6 +115,14 @@ public final class ModConfigs {
             .comment("How many bodies, lying or up, there can be within 48 blocks of each other. One more, and the oldest crumbles. It was 14 before 26 December 2026.")
             .defineInRange("netzachBodiesNearMost", 20, 1, 200);
 
+    public static final ModConfigSpec.BooleanValue HEARSAY = BUILDER
+            .comment("In Da'at, now and then, a player sees something they once typed on this server. At most eight lines are kept for each player, with that player's own data.",
+                    "They are never logged and never shown to anyone else. Off keeps none and shows none.")
+            .define("hearsay", true);
+    public static final ModConfigSpec.BooleanValue HEARSAY_WHISPERS = BUILDER
+            .comment("Whether lines a player whispered can be among them.")
+            .define("hearsayWhispers", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Read on every light lookup, so cached here rather than asked of the config each time. */
