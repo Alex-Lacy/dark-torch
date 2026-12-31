@@ -72,6 +72,12 @@ final class DimPose {
         Kind copies = Kind.STUB;
         int copiesArg, sparksWay, sparks;
         float flash = 1;
+        /** In a Run: how far across a cell it is, 0 to 1, or -1 between cells; which way it runs, 1 the viewer's right; and whether it has the side of the lane next to the glass. */
+        float crossing = -1;
+        int way;
+        boolean front;
+        /** For one who watches: how near the runners are, 0 to 1. */
+        float passes;
     }
 
     // ---- Time ----
@@ -123,10 +129,12 @@ final class DimPose {
             return p;
         }
         p.look(o);
-        if (o.hop >= 0) p.hop(o);
+        if (o.act == Dim.RUN_CELL) p.crosses(o);
+        else if (o.hop >= 0) p.hop(o);
         p.act(o, o.into);
         p.ducks(o);
         p.blink(o);
+        p.watches(o);
         return p;
     }
 
@@ -382,6 +390,123 @@ final class DimPose {
     static float along(float hop, float length) {
         float f = Mth.clamp((hop / length - 0.2f) / 0.65f, 0, 1);
         return f * f * (3 - 2 * f) * 0.5f + f * 0.5f;
+    }
+
+    // ---- A Run ----
+
+    /** How far across a cell it has come, by what stands there: each thing has its own pace, so that one held up is seen to be. */
+    static float crosses(int arg, float f) {
+        return switch (arg) {
+            case 1 -> keys(f, 0, 0, 0.16f, 0.06f, 0.86f, 0.96f, 1, 1);
+            case 2 -> keys(f, 0, 0, 0.16f, 0.3f, 0.3f, 0.24f, 0.44f, 0.4f, 0.68f, 0.56f, 0.86f, 0.9f, 1, 1);
+            case 4 -> keys(f, 0, 0, 0.26f, 0.42f, 0.72f, 0.46f, 1, 1);
+            case 5 -> (Mth.floor(f * 4) + Mth.smoothstep(Math.min(1, (f * 4 - Mth.floor(f * 4)) * 1.6f))) / 4;
+            default -> f;
+        };
+    }
+
+    private void crosses(Of o) {
+        float f = o.crossing, w = o.way;
+        still = true;
+        if (f < 0) {
+            // Gathering itself for the next.
+            high *= 0.9f;
+            eyeX += w;
+            turn += 24 * w;
+            return;
+        }
+        turn += 32 * w;
+        eyeX += w;
+        switch (o.arg & 15) {
+            case 1 -> {
+                // Clean over.
+                high *= keys(f, 0, 1, 0.12f, 0.68f, 0.3f, 1.16f, 0.6f, 0.92f, 0.86f, 0.98f, 0.94f, 0.7f, 1, 0.9f);
+                up += 0.4f * Mth.sin(Mth.PI * Mth.clamp((f - 0.12f) / 0.78f, 0, 1));
+                roll += w * keys(f, 0, 0, 0.12f, -8, 0.36f, 18, 0.7f, -4, 0.92f, -12, 1, 0);
+                paws(0.2f + 0.8f * during(f, 0.2f, 0.85f, 0.12f), 0);
+            }
+            case 2 -> {
+                // Runs into it, hangs over it kicking, and falls off the other side.
+                float bump = during(f, 0.12f, 0.3f, 0.06f), on = during(f, 0.36f, 0.76f, 0.1f);
+                high *= 1 - 0.3f * bump + 0.08f * on;
+                wide *= 1 + 0.12f * bump;
+                up += 0.36f * on;
+                roll += w * (14 * bump + 32 * on - 26 * during(f, 0.74f, 0.95f, 0.07f)) + 9 * on * wave(o.now, 5);
+                paws(0.3f + 0.7f * on, 0);
+                raise[L] += 0.25f * on * wave(o.now, 5);
+                raise[R] -= 0.25f * on * wave(o.now, 5);
+                lid = Math.min(lid, 1 - 0.6f * bump);
+            }
+            case 3 -> {
+                up += 0.24f * during(f, 0.08f, 0.94f, 0.14f) + 0.05f * wave(o.now, 9);
+                roll += w * 12 + 15 * wave(o.now, 9);
+                raise[L] += 0.5f + 0.5f * wave(o.now, 9);
+                raise[R] += 0.5f - 0.5f * wave(o.now, 9);
+                high *= 0.82f;
+            }
+            case 4 -> {
+                float k = during(f, 0.24f, 0.76f, 0.07f), gulp = k * Math.max(0, wave(o.now, 5));
+                bow += 8 * k;
+                high *= 1 - 0.08f * gulp;
+                belly += 0.2f * k + 0.14f * gulp;
+                light += flash * 0.5f * k;
+                mouth = 0.55f * k;
+                bounds(f < 0.26f ? f / 0.26f : f > 0.72f ? (f - 0.72f) / 0.28f : 0, w, 0.7f);
+            }
+            case 5 -> {
+                high *= 0.86f + 0.05f * wave(f, 0.25f);
+                roll -= w * 6;
+                paws(0.5f, 0.2f);
+                raise[w > 0 ? R : L] += 0.35f + 0.2f * wave(f, 0.25f);
+                longer[w > 0 ? R : L] += 0.6f;
+                eyeWide += 0.3f;
+            }
+            case 6 -> {
+                high *= 0.6f;
+                wide *= 1.1f;
+                roll += w * 14;
+                lid = Math.min(lid, 0.6f);
+            }
+            default -> {
+                bounds((f * 2) % 1, w, 1);
+                if ((o.arg & 15) == 7) light += 0.8f * flash * during(f, 0, 1, 0.15f);
+            }
+        }
+        if (o.over > 0) {
+            // Over the other's back.
+            high = Mth.lerp(o.over, high, 0.56f);
+            up = Mth.lerp(o.over, up, 0.42f);
+            for (int i = 0; i < PIECES; i++) bitHigh[i] *= 1 - 0.45f * o.over;
+        }
+        wick -= w * 34;
+        if ((o.arg & 16) != 0) {
+            // A clean stride.
+            light += 0.7f * flash;
+            wickHigh += 0.4f;
+            up += 0.05f * Mth.sin(Mth.PI * f);
+        }
+    }
+
+    /** Those who watch a Run sit small against the back wall, behind what the course is made of. */
+    private void watches(Of o) {
+        if (o.act == Dim.WATCH_RUN) {
+            float k = keys(o.into, 0, 0, 8, 1);
+            out -= 0.33f * k;
+            size = Mth.lerp(k, 1, 0.52f);
+            light *= 1 - 0.45f * k;
+            // Up on its toes as they go by.
+            up += 0.16f * k * o.passes * Math.abs(wave(o.now + o.id * 3, 9));
+            paws(raise[L] + 0.8f * k * o.passes, 0);
+        }
+    }
+
+    /** One low bound of a run, f from 0 to 1. */
+    private void bounds(float f, float w, float much) {
+        high *= 1 + much * keys(f, 0, -0.16f, 0.3f, 0.1f, 0.7f, 0, 1, -0.16f);
+        up += much * 0.13f * Mth.sin(Mth.PI * f);
+        roll += w * much * keys(f, 0, -4, 0.3f, 15, 0.8f, 2, 1, -4);
+        raise[L] += 0.35f * much * Mth.sin(Mth.PI * f);
+        raise[R] += 0.35f * much * Mth.sin(Mth.PI * f);
     }
 
     // ---- What it does ----

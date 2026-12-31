@@ -156,7 +156,16 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.pattern = s.outline ? 0 : e.pattern();
         if (s.pattern == DimBelly.MOON) s.moon = e.level().environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, eye).index();
         s.yours = e.is(Dim.YOURS);
-        leap(e, o, partial);
+        o.crossing = -1;
+        if (DimRun.runs(e)) {
+            float x = DimRun.place(e, o, right, partial), out = DimRun.lane(e, o);
+            BlockPos c = cell(e);
+            s.atX = c.getX() + 0.5 + right.x * x + ahead.x * out;
+            s.atY = c.getY();
+            s.atZ = c.getZ() + 0.5 + right.z * x + ahead.z * out;
+        } else leap(e, o, partial);
+        o.passes = 0;
+        if (e.act() == Dim.WATCH_RUN) DimRun.watch(e, o, right);
         lean(e, o, right, ahead, eye);
         others(e, s, right, partial);
         o.flash = DimPage.flash();

@@ -72,6 +72,7 @@ public final class DimFx {
 
         boolean over() {
             return wiped >= 0 && age - wiped > WIPED || switch (fx.kind()) {
+                case Fx.CHEER -> age > RING;
                 case Fx.RING -> age > RING + 3 * Math.abs(fx.arg());
                 case Fx.FAINT_PRINT -> age > FAINT;
                 case Fx.STREAM, Fx.TORCH_STREAM -> age > STREAM + 2;
@@ -191,6 +192,7 @@ public final class DimFx {
             }
             case Fx.SMEAR -> stamp(ink, m, SMUDGE, 1, 0x9A98A4, 0.45f * going * Math.min(1, age / 2));
             case Fx.RING -> ring(ink, level, m, age);
+            case Fx.CHEER -> cheer(ink, m, age);
             case Fx.STREAM, Fx.TORCH_STREAM -> stream(ink, level, m, age);
             default -> { }
         }
@@ -202,7 +204,9 @@ public final class DimFx {
             float going = m.wiped < 0 ? 1 : Math.clamp(1 - (age - m.wiped) / WIPED, 0, 1);
             float flash = m.flashed >= 0 ? DimPage.flash() * DimPose.during(age - m.flashed, 0, FLASH, 4) : 0, much = (0.2f + 0.07f * Math.min(4, m.times) + 0.5f * DimPage.flash() * Math.max(0, 1 - age / 7) + 0.5f * flash) * going;
             disc(ink, corner(m).add(across(m).scale(f.u())).add(0, NOSE_HIGH, 0).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(-0.002)), across(m), new Vec3(0, 1, 0), 0.24f + 0.2f * flash, f.colour(), much);
-        } else if (f.kind() == Fx.STREAM || f.kind() == Fx.TORCH_STREAM) stream(ink, level, m, age);
+        } else if (f.kind() == Fx.CHEER && f.arg() == 1)
+            disc(ink, corner(m).add(across(m).scale(0.5)).add(0, 0.5, 0), across(m), new Vec3(0, 1, 0), 0.3f + 0.05f * age, f.colour(), 0.7f * (0.3f + 0.7f * DimPage.flash()) * Math.max(0, 1 - age / 9));
+        else if (f.kind() == Fx.STREAM || f.kind() == Fx.TORCH_STREAM) stream(ink, level, m, age);
         else if (f.kind() == Fx.RING && age < 6)
             disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0), across(m), new Vec3(0, 1, 0), 0.16f + 0.03f * age, f.colour(), 0.6f * (0.3f + 0.7f * DimPage.flash()) * (1 - age / 6));
     }
@@ -254,6 +258,23 @@ public final class DimFx {
                 if (Math.abs(d - r) > thick || !glass(level, m.fx.pane().relative(m.face.getCounterClockWise(), pane))) continue;
                 ink.square(from.add(across.scale(i * px)).add(0, j * px, 0), across.scale(px), up.scale(px), pale(f.colour(), d > r ? 0.02f : 0.12f), a * 0.92f);
             }
+        }
+    }
+
+    /** A cheer: in time, eight strokes burst out of the pane's middle as from a clap; out of time, only a dull little ring. */
+    private static void cheer(Ink ink, Mark m, float age) {
+        boolean good = m.fx.arg() == 1;
+        Vec3 across = across(m), up = new Vec3(0, 1, 0), from = corner(m).add(across.scale(0.5)).add(0, 0.5, 0);
+        double px = 1.0 / PIXELS, k = age / RING;
+        if (!good) {
+            double r = 3 + 3 * k;
+            for (int i = -7; i <= 7; i++) for (int j = -7; j <= 7; j++) if (Math.abs(Math.hypot(i, j) - r) < 0.7) ink.square(from.add(across.scale(i * px)).add(0, j * px, 0), across.scale(px), up.scale(px), 0x8A8794, (float) (0.6 * (1 - k)));
+            return;
+        }
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 8 + i * Math.PI / 4, near = 5 + 11 * Math.sqrt(k), far = Math.min(16, near + 5 * (1 - k) + 1);
+            for (double r = near; r < far; r += 0.7)
+                ink.square(from.add(across.scale(Math.round(Math.cos(a) * r) * px)).add(0, Math.round(Math.sin(a) * r) * px, 0), across.scale(2 * px), up.scale(2 * px), pale(m.fx.colour(), 0.25f), (float) (1 - k * k));
         }
     }
 
