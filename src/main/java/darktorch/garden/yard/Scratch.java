@@ -23,7 +23,9 @@ public final class Scratch extends Entity {
         /** Each school's own event. */
         SCHOOL_HILL, SCHOOL_POND, SCHOOL_NIGHT, SCHOOL_RAIN, SCHOOL_FORGE, SCHOOL_PAPER, SCHOOL_OLD,
         /** What a child who's done enough of everything would be dressed in. */
-        SMOCK_AIR, SMOCK_WATER, SMOCK_GAMES, SMOCK_COMPANY, SMOCK_AWAY;
+        SMOCK_AIR, SMOCK_WATER, SMOCK_GAMES, SMOCK_COMPANY, SMOCK_AWAY,
+        /** A dark torch, for whoever knows her way in the dark. */
+        TORCH;
 
         /** There's a picture of it. A mark and a footprint are only shapes. */
         final boolean drawn;

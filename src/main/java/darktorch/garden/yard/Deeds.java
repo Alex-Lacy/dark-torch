@@ -33,11 +33,15 @@ final class Deeds {
     }
 
     static {
-        all(Tally.AIR, "slide", "wet_slide", "perch", "climb", "fence_walk", "tries_fence_walk", "long_glide", "trick_glide", "trick_night_flight", "trick_soars", "trick_throws", "trick_up", "trick_keeps", "school_hill", "school_paper", CampGames.SWOOP);
-        all(Tally.WATER, "pond", "cannonball", "tries_cannonball", "trick_tip", "trick_sail", "trick_skims", "trick_leap", "trick_slick", "school_pond", "school_rain", CampGames.HIGH_JUMP);
+        all(Tally.AIR, "slide", "wet_slide", "perch", "climb", "fence_walk", "tries_fence_walk", "long_glide", "trick_glide", "trick_night_flight", "trick_soars", "trick_throws", "trick_up", "trick_keeps", "school_hill", "move_glide", "school_paper", CampGames.SWOOP);
+        all(Tally.WATER, "pond", "cannonball", "tries_cannonball", "trick_tip", "trick_sail", "trick_skims", "trick_leap", "trick_slick", "school_pond", "move_skip", "school_rain", CampGames.HIGH_JUMP);
         all(Tally.GAMES, "statues", "gate", "hide", "seek", "sand", "butt", "trick_butt", "trick_catch", "trick_finds", "trick_lamp", "trick_chase", "trick_race", "trick_bowls", "trick_turns", "trick_poses", "trick_prints", "trick_shuts",
                 "trick_glints", "trick_dark", "trick_mud_pie", "trick_tickle", "school_night", "school_forge", "school_old");
         all(Tally.COMPANY, "flowers", "bell", "piggyback", "tries_piggyback", "trick_ring", "trick_carries_flower", "trick_lends", "trick_mends", "trick_bloom", "learns", "teaches", "tidies", "mark", "castle", "plate", "tune", Watering.NAME, "waters_by_hand");
+    }
+
+    static {
+        all(Tally.AWAY, "move_lead");
     }
 
     /** Null for what's of no kind, as who she's played with. */

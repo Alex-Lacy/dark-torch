@@ -32,6 +32,7 @@ final class Foundlings {
         if (p.tickCount % EVERY == 0) {
             finds(p, slab);
             meets(p);
+            if (p.tickCount % 40 == 0) Callings.lamps(p);
         }
     }
 

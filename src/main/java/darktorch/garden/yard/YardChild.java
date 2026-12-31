@@ -1195,7 +1195,7 @@ public final class YardChild extends Quiet {
 
     /** Too dark for her there now. */
     boolean dark(ServerLevel level, Vec3 at) {
-        return (nights && !Arrival.day(level) || entityTags().contains(NIGHTS)) && level.dimension().equals(Level.OVERWORLD) && !wears(Part.SCARF) && !Tricks.passing(this) && !Evening.tidying(this)
+        return (nights && !Arrival.day(level) || entityTags().contains(NIGHTS)) && level.dimension().equals(Level.OVERWORLD) && !wears(Part.SCARF) && !Tricks.passing(this) && !Evening.tidying(this) && !Callings.led(this)
                 && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(at.x, at.y + 0.1, at.z)) < LIT;
     }
 
