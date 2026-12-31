@@ -63,12 +63,13 @@ public final class Hands {
     static final int RING_COLOUR = 0xFFF0D8;
 
     /** What an item in the hand is to a nook. */
-    enum Sort { EMPTY, THING, BUCKET, PLANT, FOOD, BOOK, OTHER }
+    enum Sort { EMPTY, THING, BUCKET, PLANT, FOOD, BOOK, NAME, OTHER }
 
     static Sort sort(ItemStack s) {
         if (s.isEmpty()) return Sort.EMPTY;
         if (food(s) >= 0) return Sort.FOOD;
         if (s.is(Items.BOOK)) return Sort.BOOK;
+        if (s.is(Items.NAME_TAG) && s.has(DataComponents.CUSTOM_NAME)) return Sort.NAME;
         if (s.is(Items.WATER_BUCKET) || s.is(Items.LAVA_BUCKET) || s.is(Items.POWDER_SNOW_BUCKET) || s.is(Items.BUCKET)) return Sort.BUCKET;
         if (s.getItem() instanceof BlockItem b) {
             if (Nook.isCellThing(b.getBlock().defaultBlockState())) return Sort.THING;
@@ -99,12 +100,12 @@ public final class Hands {
         food(0x70E8E0, Items.PRISMARINE_CRYSTALS);
     }
 
-    /** The colour a food turns a belly, or -1 for anything that isn't one. */
+    /** The colour a food turns a belly (a floor's light-thing among them), or -1 for anything that isn't one. */
     public static int food(ItemStack s) {
         Integer c = FOODS.get(s.getItem());
         if (c != null) return c;
         var dye = s.get(DataComponents.DYE);
-        return dye == null ? -1 : dye.getTextureDiffuseColor() & 0xFFFFFF;
+        return dye == null ? Sparks.food(s) : dye.getTextureDiffuseColor() & 0xFFFFFF;
     }
 
     // ---- Presses ----
@@ -218,6 +219,21 @@ public final class Hands {
         BlockState in = level.getBlockState(cell);
         switch (sort) {
             case BOOK -> PageNet.open(p);
+            case NAME -> {
+                Resident r = n == null ? null : Nooks.isAt(Roost.of(level.getServer()).household(n.owner), n, cell);
+                if (!mine || r == null || r.body() == null) {
+                    ring(level, shape, cell, hit, 0);
+                    break;
+                }
+                String name = stack.getHoverName().getString();
+                if (name.equals(r.name)) break;
+                r.name = name;
+                Roost.of(level.getServer()).setDirty();
+                stack.consume(1, p);
+                r.body.lookAtPlayer();
+                r.body.act(Dim.PUFF, 0);
+                n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
+            }
             case EMPTY -> {
                 if (p.isShiftKeyDown() && !in.isAir()) {
                     if (mine && Claims.mayTake(level, cell, p.getUUID())) takeOut(p, level, cell, in);
@@ -290,6 +306,13 @@ public final class Hands {
         if (Tag.tapped(p, level, n, cell, hit)) return;
         if (p.isShiftKeyDown() && greet(p, n, cell, -1)) return;
         follow(level, n, h, cell);
+        if (h.met(p.getUUID())) {
+            // Once the nearest has come to the glass, everyone waves to somebody they now know.
+            Nooks.later(level, 24, () -> {
+                for (Resident r : h.each()) if (r.nook == n && r.body() != null && !r.body.is(Dim.OUTLINE) && !n.held) r.body.act(Dim.WAVE, 0);
+            });
+        }
+        if (!p.getUUID().equals(n.owner)) Roost.of(level.getServer()).setDirty();
     }
 
     /** The nearest awake Dim that can get there hops to the cell and presses its face to the glass. */
@@ -486,6 +509,7 @@ public final class Hands {
         Resident r = nearest(roost.household(n.owner), n, cell);
         int colour = food(stack);
         if (r == null || colour < 0) return false;
+        Sparks.fed(r, stack);
         stack.consume(1, p);
         r.fedAt = level.getGameTime();
         r.belly(colour);

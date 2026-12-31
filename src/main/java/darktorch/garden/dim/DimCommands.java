@@ -65,6 +65,11 @@ final class DimCommands {
                     }
                     return k.name() + "'s belly is " + StringArgumentType.getString(c, "rgb");
                 })))))
+                .then(staging("spark").then(Commands.argument("floor", IntegerArgumentType.integer(0, Sparks.COUNT - 1)).executes(c -> run(c, (p, l, r, h) -> {
+                    if (h.yours() == null) return "You have no Dim of your own yet.";
+                    Sparks.keep(h.yours(), h.yours().sparks ^ 1 << IntegerArgumentType.getInteger(c, "floor"));
+                    return "Your Dim has " + Integer.bitCount(h.yours().sparks) + " sparks.";
+                }))))
                 .then(staging("clear").executes(c -> run(c, (p, l, r, h) -> {
                     Nooks.empty(l, r, p.getUUID());
                     return "Your household is empty. Lures still standing will draw their kinds again.";

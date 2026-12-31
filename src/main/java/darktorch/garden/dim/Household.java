@@ -48,6 +48,19 @@ public final class Household {
 
     Collection<Resident> each() { return residents.values(); }
 
+    /** Taps by which a visitor becomes somebody the Dims know (section 12). */
+    static final int TAPS_TO_KNOW = 3;
+
+    /** Whether the Dims here know a player: their owner, somebody trusted, or a visitor who has tapped three times. */
+    public boolean knows(UUID player) {
+        return player.equals(owner) || trusted.contains(player) || visitors.getOrDefault(player, 0) >= TAPS_TO_KNOW;
+    }
+
+    /** Counts a visitor's tap. True for the one by which they come to be known. */
+    boolean met(UUID player) {
+        return !knows(player) && visitors.merge(player, 1, Integer::sum) >= TAPS_TO_KNOW;
+    }
+
     /** The build your Dim has now, which everyone who fills in takes for good. */
     public Build mark() {
         return yours() == null ? Build.PLAIN : yours().build();

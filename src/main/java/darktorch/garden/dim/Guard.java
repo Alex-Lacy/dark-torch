@@ -7,8 +7,10 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.monster.Enderman;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
@@ -22,6 +24,9 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 @EventBusSubscriber(modid = DarkTorchMod.MODID)
 final class Guard {
     private Guard() {}
+
+    /** Further than an Enderman can take a block from, in blocks from the glass. */
+    private static final double ENDERMAN_REACH = 7;
 
     /** The live nooks a block is part of: a pane, a wall, or a thing in a cell. */
     private static List<Nook> holding(ServerLevel level, BlockPos pos) {
@@ -57,6 +62,14 @@ final class Guard {
         if (moves == null || !moves.resolve()) return;
         for (BlockPos p : moves.getToPush()) if (kept(level, p)) event.setCanceled(true);
         for (BlockPos p : moves.getToDestroy()) if (kept(level, p)) event.setCanceled(true);
+    }
+
+    /** An Enderman takes a block without a word about which, so near a live nook it takes none. */
+    @SubscribeEvent
+    static void onEnderman(EntityMobGriefingEvent event) {
+        if (!(event.getEntity() instanceof Enderman e) || !(e.level() instanceof ServerLevel level)) return;
+        for (Nook n : Roost.of(level.getServer()).nooks)
+            if (n.level == level.dimension() && n.live() && n.distance(e.position()) <= ENDERMAN_REACH) event.setCanGrief(false);
     }
 
     @SubscribeEvent

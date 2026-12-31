@@ -77,12 +77,11 @@ public final class Tag {
 
     // ---- Starting ----
 
-    /** The cells your Dim can play over: the nearest it can reach that nobody else is in. */
-    private static List<BlockPos> field(Household h, Nook n, Resident dim) {
+    /** The cells your Dim can play over: the nearest it can reach, but for those an outline keeps. Whoever lives in them steps back for the round. */
+    private static List<BlockPos> field(Nook n, Resident dim) {
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos c : n.reach(dim.at)) {
-            Resident there = Nooks.isAt(h, n, c);
-            if (n.outlineAt(c) == null && (there == null || there == dim)) out.add(c);
+            if (n.outlineAt(c) == null) out.add(c);
         }
         out.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
         return List.copyOf(out.subList(0, Math.min(out.size(), MOST_FIELD)));
@@ -93,7 +92,7 @@ public final class Tag {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Resident dim = h.yours();
         if (n.held || !n.live() || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
-        List<BlockPos> field = field(h, n, dim);
+        List<BlockPos> field = field(n, dim);
         if (field.size() < LEAST_FIELD) return false;
         if (!Nooks.mayFlare(level, p.getUUID())) {
             Nooks.asksForPage(level, n);
@@ -105,6 +104,12 @@ public final class Tag {
         n.round = new Tag(n, dim, p.getUUID(), field, flare);
         for (Resident r : h.each()) {
             if (r.nook != n || r == dim || r.body() == null) continue;
+            // Those in its run step back until they are only eyes, and leave their cells to the game. The rest sit still.
+            if (n.reach(dim.at).contains(r.at)) {
+                r.body.set(Dim.EYES_ONLY, true);
+                r.body.lookAtPlayer();
+                continue;
+            }
             r.body.bright(Nooks.HOLDING);
             r.body.act(Dim.PAWS_UP, 0);
         }
@@ -162,13 +167,13 @@ public final class Tag {
             if (dim != null && dim.nook == n && dim.body() != null) dim.body.act(Dim.SHRUG, 0);
             return;
         }
-        boolean known = near != null && (near.getUUID().equals(n.owner) || h.visitors.containsKey(near.getUUID()));
+        boolean known = near != null && h.knows(near.getUUID());
         if (!known || n.distance(near.position()) > INVITE_REACH) {
             n.touched = now;
             return;
         }
         if (n.invited != 0 || now - n.touched < IDLE_TICKS || now < n.askAgain || now < n.quietUntil) return;
-        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(h, n, dim).size() < LEAST_FIELD) return;
+        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(n, dim).size() < LEAST_FIELD) return;
         n.askAgain = now + ASK_AGAIN;
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
@@ -300,6 +305,13 @@ public final class Tag {
         nook.quietUntil = level.getGameTime() + 60;
     }
 
+    /** Back from being only eyes, once your Dim is out of its cell. */
+    private void comesForward(ServerLevel level, Resident r) {
+        if (r.body() == null || !r.body.is(Dim.EYES_ONLY) || nook.round != null) return;
+        if (dim.nook == nook && r.at.equals(dim.at)) Nooks.later(level, 5, () -> comesForward(level, r));
+        else r.body.set(Dim.EYES_ONLY, false);
+    }
+
     /** Lets everyone go. The prints and smears are wiped a little later. */
     private void end(ServerLevel level) {
         nook.round = null;
@@ -312,6 +324,7 @@ public final class Tag {
             if (r.nook != nook || r == dim || r.body() == null) continue;
             r.body.bright(Nooks.brightness(level, r));
             r.body.act(Dim.IDLE, 0);
+            comesForward(level, r);
         }
         Set<BlockPos> marked = new LinkedHashSet<>(prints);
         marked.addAll(smears);
