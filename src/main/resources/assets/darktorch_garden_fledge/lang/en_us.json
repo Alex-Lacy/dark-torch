@@ -1,0 +1,21 @@
+{
+  "entity.darktorch.garden_fledge_bird": "Loft Bird",
+  "garden_fledge.darktorch.stage.egg": "egg",
+  "garden_fledge.darktorch.stage.chick": "chick",
+  "garden_fledge.darktorch.stage.flier": "flier",
+  "garden_fledge.darktorch.where.nest": "at home",
+  "garden_fledge.darktorch.where.carried": "carried",
+  "garden_fledge.darktorch.where.flying": "flying home",
+  "garden_fledge.darktorch.where.wheel": "on the wheel",
+  "commands.darktorch.garden_fledge.home": "Your loft is at %s",
+  "commands.darktorch.garden_fledge.give": "You carry a loft bird: %s",
+  "commands.darktorch.garden_fledge.give.already": "You already carry one: %s",
+  "commands.darktorch.garden_fledge.release": "Let go. It is home in %s ticks",
+  "commands.darktorch.garden_fledge.release.none": "You carry no flier",
+  "commands.darktorch.garden_fledge.arrive": "Flights ended: %s",
+  "commands.darktorch.garden_fledge.status.homeless": "Your loft has no home yet",
+  "commands.darktorch.garden_fledge.status.bird": "Bird %s: %s, %s, flightLeft %s",
+  "commands.darktorch.garden_fledge.status.bird.unseen": "Bird %s: %s, %s, flightLeft %s, got home before you",
+  "commands.darktorch.garden_fledge.status.bodies": "Records: %s. Live bodies: %s",
+  "commands.darktorch.garden_fledge.clear": "Birds taken away: %s"
+}
