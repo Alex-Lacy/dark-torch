@@ -195,6 +195,25 @@ public final class YardToys {
         var does = Commands.literal("does");
         Plays.ALL.keySet().forEach(name -> does.then(Commands.literal(name).executes(c -> does(c.getSource(), name))));
         var day = Commands.literal("field_day").executes(c -> day(c.getSource(), null, false)).then(Commands.literal("mirror").executes(c -> day(c.getSource(), null, true)));
+        // Their own day, as if they'd beaten every school and the first child here had signed: she's signed if she hasn't.
+        day.then(Commands.literal("founders").executes(c -> {
+            ServerPlayer p = c.getSource().getPlayerOrException();
+            FieldDays all = FieldDays.of(c.getSource().getServer());
+            FieldDays.Sheet s = all.sheet(p.getUUID());
+            Life l = Founders.first(c.getSource().getServer(), p.getUUID());
+            if (l == null) return fails(c.getSource(), Component.translatable("command.darktorch.garden_yard.nobody"));
+            if (!s.founding().fixed()) {
+                if (!l.raised.signed()) {
+                    if (l.raised.calling == null) l.raised.calling = l.raised.most();
+                    l.raised.stage = Raising.Stage.SIGNED;
+                    Lives.of(c.getSource().getServer()).look(l);
+                }
+            }
+            all.set(p.getUUID(), new FieldDays.Sheet(School.values().length, true, s.best(), s.rally(), s.mirror(), s.founding()));
+            // The first time they've to be chalked before anybody can come.
+            Founders.tick(p);
+            return Founders.chalked(p.getUUID()).isEmpty() ? off(c.getSource()) : day(c.getSource(), null, false);
+        }));
         for (School s : School.values()) day.then(Commands.literal(s.id()).executes(c -> day(c.getSource(), s, false)));
         day.then(Commands.literal("team").executes(c -> dayOn(c.getSource(), FieldDay::picks))).then(Commands.literal("rings").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> dayOn(c.getSource(), d -> {
             d.rallied(IntegerArgumentType.getInteger(c, "n"));
