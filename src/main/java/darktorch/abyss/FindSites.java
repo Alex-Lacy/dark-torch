@@ -22,7 +22,7 @@ final class FindSites {
             "tiferet: rest waymark staff_and_shell bell_tower quarry level_scales no_face", "netzach: rest vineyard triumphal_arch waymark", "yesod: rest waymark",
             "hod: tea_for_two night_cot stopped_broom fallen_shelf last_reader key_on_nail"),
             SELDOM = names("keter: gouged thorn_ladder sky_well", "chokmah: mended_wheel framing_stone rope_ladder star_bucket", "binah: open_grave shroud_loom landing_bell shoes coin_net bottle",
-                    "chesed: tithe_cairn poor_box picnic sled open_tent fishing_hole filled_boots", "gevurah: great_bellows smiths_apron armoury great_forge", "tiferet: covered_well fish_trap buried_gods",
+                    "chesed: tithe_cairn poor_box picnic sled open_tent fishing_hole", "gevurah: great_bellows smiths_apron armoury great_forge", "tiferet: covered_well fish_trap buried_gods",
                     "netzach: boot_row grown_barrow treaders_boots laid_tools broken_cart split_cask tent_pegs", "yesod: drying_net ballast inn_sign open_bed lone_anchor single_boot burned_library",
                     "malkuth: packs cell bone_cart sweet_well lamp_post eel_traps set_table beacon"),
             /** In Da'at every one of its own has a chest by it. By these it's half the time a real one, and not one time in twelve. */

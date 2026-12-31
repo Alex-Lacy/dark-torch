@@ -62,6 +62,9 @@ final class KinGameTests {
         add(event, env, "unicorn_leaves_at_a_drawn_sword", KinGameTests::flees);
         add(event, env, "unicorn_is_won_with_lotus", 600, KinGameTests::fed);
         add(event, env, "unicorn_struck_gores", KinGameTests::gored);
+        add(event, env, "frozen_blow_chills", KinGameTests::chills);
+        add(event, env, "dew_bees_take_nectar_home", 4800, KinGameTests::honey);
+        add(event, env, "dew_bees_breed_with_bees", 800, KinGameTests::bees);
         add(event, env, "frozen_is_let_out_by_lightning", KinGameTests::frozen);
         add(event, env, "reader_wants_its_book_back", KinGameTests::reader);
         add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
@@ -1034,6 +1037,57 @@ final class KinGameTests {
             check(helper, sat[0], "it never got up there");
             check(helper, !up && !cat.isInSittingPose() && !cat.isNoGravity(), "it should have jumped down");
             m.discard();
+        });
+    }
+
+    /** Its blow slows you while it's in ice, and not once it's out. */
+    private static void chills(GameTestHelper helper) {
+        floor(helper, 4);
+        ServerPlayer p = player(helper, 2, 0);
+        var it = helper.spawn(UpperMobs.FROZEN.get(), new BlockPos(0, 1, 0));
+        it.setNoAi(true);
+        check(helper, it.doHurtTarget(helper.getLevel(), p) && p.hasEffect(MobEffects.SLOWNESS), "its blow should slow you");
+        it.charge();
+        ServerPlayer next = player(helper, -2, 0);
+        check(helper, it.doHurtTarget(helper.getLevel(), next) && !next.hasEffect(MobEffects.SLOWNESS), "it has no ice left to chill you with");
+        helper.getLevel().getServer().getPlayerList().remove(p);
+        helper.getLevel().getServer().getPlayerList().remove(next);
+        helper.succeed();
+    }
+
+    /** It drinks from a flower of Chesed's own, and takes that home to a nest. */
+    private static void honey(GameTestHelper helper) {
+        floor(helper, 4);
+        BlockPos nest = new BlockPos(-2, 2, 0), flower = new BlockPos(2, 1, 0);
+        helper.setBlock(nest, Blocks.BEE_NEST);
+        helper.setBlock(flower.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(flower, AbyssBlocks.MERCY_BLOSSOM.get());
+        check(helper, net.minecraft.world.entity.animal.bee.Bee.attractsBees(helper.getBlockState(flower)) && net.minecraft.world.entity.animal.bee.Bee.attractsBees(AbyssBlocks.BLUE_LOTUS.get().defaultBlockState()), "bees should come to Chesed's flowers");
+        var it = helper.spawn(UpperMobs.BEE.get(), new BlockPos(0, 2, 0));
+        boolean[] full = new boolean[1];
+        helper.onEachTick(() -> {
+            if (it.isAlive() && it.hasNectar()) full[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            check(helper, full[0], "it never drank from the flower");
+// The nest makes the honey, two minutes after a bee goes in with nectar.
+            var home = (net.minecraft.world.level.block.entity.BeehiveBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(nest));
+            check(helper, !home.isEmpty() || helper.getBlockState(nest).getValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL) > 0, "it never took it home");
+        });
+    }
+
+    private static void bees(GameTestHelper helper) {
+        floor(helper, 4);
+        ServerPlayer p = player(helper, 0, 3);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.MERCY_BLOSSOM.get(), 2));
+        var dew = helper.spawn(UpperMobs.BEE.get(), new BlockPos(-1, 2, 0));
+        var plain = helper.spawn(net.minecraft.world.entity.EntityTypes.BEE, new BlockPos(1, 2, 0));
+        dew.mobInteract(p, InteractionHand.MAIN_HAND);
+        plain.mobInteract(p, InteractionHand.MAIN_HAND);
+        check(helper, dew.isInLove() && plain.isInLove(), "both should eat Chesed's flowers");
+        helper.succeedWhen(() -> {
+            check(helper, helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.bee.Bee.class, dew.getBoundingBox().inflate(8), b -> b.isBaby()).size() == 1, "there should be a young bee");
+            helper.getLevel().getServer().getPlayerList().remove(p);
         });
     }
 

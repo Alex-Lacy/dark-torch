@@ -162,6 +162,8 @@ public final class UpperMobs {
     public static class Frozen extends ChesedMobs.RainZombie {
         private static final EntityDataAccessor<Boolean> ICED = SynchedEntityData.defineId(Frozen.class, EntityDataSerializers.BOOLEAN);
         private static final net.minecraft.resources.Identifier CASED = DarkTorchMod.id("cased_in_ice");
+        /** How long its blow slows you while the ice is on it, in ticks. */
+        private static final int CHILLS = 60;
 
         public Frozen(EntityType<? extends Zombie> type, Level level) {
             super(type, level);
@@ -197,6 +199,18 @@ public final class UpperMobs {
             super.charge();
         }
 
+        /** Slow as it is, whoever it reaches is soon no quicker. */
+        @Override
+        public boolean doHurtTarget(ServerLevel level, Entity target) {
+            boolean hit = super.doHurtTarget(level, target);
+            if (hit && iced() && target instanceof LivingEntity e && e.canFreeze()) {
+                e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, CHILLS, 1), this);
+                e.setTicksFrozen(Math.max(e.getTicksFrozen(), e.getTicksRequiredToFreeze() - 1));
+                playSound(SoundEvents.PLAYER_HURT_FREEZE, 1, 0.7f);
+            }
+            return hit;
+        }
+
         @Override
         public boolean isBaby() {
             return false;
@@ -220,7 +234,7 @@ public final class UpperMobs {
         }
     }
 
-    /** The only bees in the Abyss. Nothing you do will make one sting. */
+    /** The only bees in the Abyss. They keep hives and make honey as any bees do, and breed with the ones from above, but nothing you do will make one sting. */
     public static class DewBee extends Bee {
         public DewBee(EntityType<? extends Bee> type, Level level) {
             super(type, level);
@@ -230,6 +244,13 @@ public final class UpperMobs {
         protected void registerGoals() {
             super.registerGoals();
             targetSelector.removeAllGoals(g -> true);
+            // A bee looks only for its own kind, and any bee will do.
+            goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1, Bee.class));
+        }
+
+        @Override
+        public boolean canMate(net.minecraft.world.entity.animal.Animal partner) {
+            return partner != this && partner instanceof Bee && isInLove() && partner.isInLove();
         }
 
         @Override
