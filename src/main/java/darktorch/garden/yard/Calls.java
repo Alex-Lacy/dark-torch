@@ -74,7 +74,7 @@ final class Calls {
                 wanted = null;
             }
             if (steps == null) continue;
-            List<Step> comes = new ArrayList<>(Joins.first(c, level, at));
+            List<Step> comes = new ArrayList<>(Joins.asked(c, level, at));
             comes.addAll(steps);
             c.startsSoon(comes);
             return true;

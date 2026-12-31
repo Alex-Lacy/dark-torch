@@ -13,7 +13,7 @@ final class Joins {
     private Joins() {}
 
     /** Ticks: a shy one watches for, a careful one lines herself up for, and before a kind one goes to the same friend again. */
-    static final int WATCHES = 80, LINES_UP = 40, AGAIN = 200;
+    static final int WATCHES = 80, LINES_UP = 40, AGAIN = 200, YOU_FIRST = 120;
     private static final double KIND = 10;
 
     private static final Map<YardChild, Integer> PATTED = new WeakHashMap<>();
@@ -40,6 +40,50 @@ final class Joins {
             case SILLY -> List.of(Moves.falls(at), Steps.doing(Acts.LAUGH, 16, at));
             default -> List.of();
         };
+    }
+
+    /**
+     * How she comes to something she has chosen for herself.
+     * @param by where she'd begin
+     * @param at the top of it
+     * @param game all of it, which begins with going there
+     * @param theirs the same for whoever a kind one lets go first
+     */
+    static List<Step> comes(YardChild c, ServerLevel level, Vec3 by, Vec3 at, List<Step> game, java.util.function.Supplier<@org.jspecify.annotations.Nullable List<Step>> theirs) {
+        List<Step> steps = new ArrayList<>();
+        switch (c.temperament()) {
+            case CAREFUL, SILLY -> {
+                // When she gets there.
+                steps.add(Steps.goTo(by));
+                steps.addAll(first(c, level, at));
+            }
+            case KIND -> {
+                YardChild o = level.getEntitiesOfClass(YardChild.class, c.getBoundingBox().inflate(12, 6, 12), x -> x != c && x.freed() && x.free()).stream().min(Comparator.comparingDouble(x -> x.distanceToSqr(c))).orElse(null);
+                List<Step> hers = o == null || !Costs.climbs(o) ? null : theirs.get();
+                if (hers != null) {
+                    steps.add(Steps.doing(Acts.WAVE, 24, o.position()));
+                    steps.add((x, l) -> {
+                        if (o.isRemoved() || !o.free() || !o.starts(hers, null)) return Step.How.DONE;
+                        x.met(o);
+                        o.met(x);
+                        x.next(List.of(Steps.doing(Acts.CLAP, YOU_FIRST, at)));
+                        return Step.How.DONE;
+                    });
+                }
+                steps.addAll(first(c, level, at));
+            }
+            default -> steps.addAll(first(c, level, at));
+        }
+        steps.addAll(game);
+        return steps;
+    }
+
+    /** How she comes when you've asked her to something: a silly one's there before she's over. */
+    static List<Step> asked(YardChild c, ServerLevel level, Vec3 at) {
+        List<Step> steps = new ArrayList<>();
+        if (c.temperament() == Temperament.SILLY) steps.add(Floors.ifCan(at, 0.6, 2.6));
+        steps.addAll(first(c, level, at));
+        return steps;
     }
 
     /** The far side of something two high, from there. */

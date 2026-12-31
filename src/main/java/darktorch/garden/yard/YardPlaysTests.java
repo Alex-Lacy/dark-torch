@@ -336,8 +336,13 @@ final class YardPlaysTests {
                 goes(helper, c, "wet_slide");
                 then(helper, () -> c.playing() == null, () -> {
                     check(helper, slid[1] > 0 && slid[1] < 18, "for the next as well, not " + slid[1] + " ticks");
-                    c.discard();
-                    helper.succeed();
+                    slid[1] = 0;
+                    check(helper, c.play(level, YardChild.Play.SLIDE), "and for anybody who just slides");
+                    then(helper, () -> c.playing() == null, () -> {
+                        check(helper, slid[1] > 0 && slid[1] < 18, "wet for that too, not " + slid[1] + " ticks");
+                        c.discard();
+                        helper.succeed();
+                    });
                 });
             });
         });

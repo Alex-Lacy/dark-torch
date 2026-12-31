@@ -53,7 +53,7 @@ public final class Slate extends Item {
         public static final Type<Totals> TYPE = new Type<>(DarkTorchMod.id("garden_yard_totals"));
         static final StreamCodec<RegistryFriendlyByteBuf, Totals> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Totals::yours, Totals::new);
         public static final List<String> NAMES = List.of("children", "temperaments", "playthings", "parts", "builds", "moves", "tricks", "schools");
-        public static final List<Integer> ALL = List.of(12, 5, 11, 32, 7, 3, 53, 7);
+        public static final List<Integer> ALL = List.of(12, 5, 11, 32, 7, 3, 53, 8);
 
         @Override
         public Type<Totals> type() {
@@ -79,7 +79,8 @@ public final class Slate extends Item {
         tricks.remove("camp_fire");
         // Nor is watering, which is only a knack.
         tricks.remove(Watering.NAME);
-        return new Totals(List.of(all.size(), kinds.size(), things.size(), parts.size(), builds.size(), moves.size(), Math.min(Totals.ALL.get(6), tricks.size()), Math.min(Totals.ALL.get(7), FieldDays.of(p.level().getServer()).sheet(p.getUUID()).won())));
+        FieldDays.Sheet days = FieldDays.of(p.level().getServer()).sheet(p.getUUID());
+        return new Totals(List.of(all.size(), kinds.size(), things.size(), parts.size(), builds.size(), moves.size(), Math.min(Totals.ALL.get(6), tricks.size()), Math.min(School.values().length, days.won()) + (days.mirror() ? 1 : 0)));
     }
 
     static void payloads(RegisterPayloadHandlersEvent event) {

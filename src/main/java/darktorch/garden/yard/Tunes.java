@@ -166,6 +166,11 @@ final class Tunes {
         return Holder.direct(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(SPACE, NOTE + path.substring(17))));
     }
 
+    /** Whether she's in one that's going on. */
+    static boolean plays(YardChild c) {
+        return LAST.values().stream().anyMatch(t -> !t.over && !t.stopped() && t.who.contains(c));
+    }
+
     /** By her block, still, till it's her note; then off to her next one if she has more than one. */
     private final class At implements Step {
         private final YardChild of;

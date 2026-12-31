@@ -117,9 +117,14 @@ public record Playthings(List<Slide> slides, List<Perch> perches) {
     public record Perch(Vec3 top, List<Vec3> beside) {
         /** Where whoever's butted from this side comes down, or null if there's nowhere. */
         Hops.@Nullable Arc off(Level level, Vec3 from) {
+            return off(level, from, 2);
+        }
+
+        /** most: how many blocks off, at best. */
+        Hops.@Nullable Arc off(Level level, Vec3 from, int most) {
             Vec3 way = top.subtract(from).multiply(1, 0, 1).normalize();
             Hops.Tops tops = new Hops.Tops(level, Mth.floor(top.y) - 5, Mth.floor(top.y));
-            for (int far = 2; far >= 1; far--) {
+            for (int far = most; far >= 1; far--) {
                 Vec3 to = top.add(way.scale(far));
                 for (Vec3 at : tops.in(Mth.floor(to.x), Mth.floor(to.z))) {
                     // Room to lie down in.

@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 /** The rest of what a yard's children play on, found in ordinary blocks round home (The Yard, section 7): the nearest three of each. */
 public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<Sand> sands, List<Hide> hides, List<Climb> climbs, List<Bell> bells, List<Flowers> flowers, List<Fence> fences, List<Vec3> torches) {
     static final int MOST = 3;
-    private static final int REACH = 16, BELOW = 4, ABOVE = 5, OLD = 40, POND = 96;
+    private static final int REACH = 16, BELOW = 4, ABOVE = 7, OLD = 40, POND = 96;
 
     /** Still water, one deep. bank: dry places beside it, one to a side; shallows: on its floor, by the first of those. */
     public record Pond(List<BlockPos> water, List<Vec3> bank, Vec3 shallows) {
@@ -105,7 +105,7 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
         }
         List<Gate> gates = Gate.round(level, home, REACH - 2);
         return new Things(Playthings.round(level, home), gates.subList(0, Math.min(MOST, gates.size())),
-                nearest(home, patches(water, true), w -> pond(level, w), Pond::shallows), nearest(home, patches(bare, false), b -> sand(level, b), Sand::middle),
+                nearest(home, patches(water.stream().sorted(Comparator.comparingDouble(w -> Vec3.atCenterOf(w).distanceToSqr(home))).toList(), true), w -> pond(level, w), Pond::shallows), nearest(home, patches(bare, false), b -> sand(level, b), Sand::middle),
                 nearest(home, solid, b -> hide(level, b), Hide::one), nearest(home, ladders, l -> climb(level, l), Climb::foot),
                 nearest(home, bells, b -> bell(level, b), b -> Vec3.atCenterOf(b.at)), nearest(home, flowers, f -> flowers(level, f), f -> Vec3.atCenterOf(f.one)),
                 nearest(home, posts, f -> fence(level, f), f -> f.tops.getFirst()), torches.stream().sorted(Comparator.comparingDouble(t -> t.distanceToSqr(home))).limit(MOST).toList());
@@ -141,6 +141,7 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
     private static List<List<BlockPos>> patches(List<BlockPos> of, boolean pond) {
         Set<BlockPos> left = new LinkedHashSet<>(of);
         List<List<BlockPos>> all = new ArrayList<>();
+        // Out from the block nearest home, so that of a big pond it's the near end that's played in.
         while (!left.isEmpty()) {
             BlockPos first = left.iterator().next();
             left.remove(first);
@@ -151,7 +152,7 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
                 patch.add(p);
                 for (Direction d : Direction.Plane.HORIZONTAL) if (left.remove(p.relative(d))) next.add(p.relative(d));
             }
-            if (patch.size() >= 4 && (!pond || patch.size() <= POND)) all.add(patch);
+            if (patch.size() >= 4) all.add(pond && patch.size() > POND ? List.copyOf(patch.subList(0, POND)) : patch);
         }
         return all;
     }

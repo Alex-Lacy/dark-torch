@@ -328,9 +328,9 @@ final class YardTests {
             check(helper, c.starts(List.of(Steps.doing(Acts.AIM, 10, on(at, 5, 0, 0)), Steps.goTo(on(at, 5, 0, 0)), Steps.then(() -> then[0]++)), () -> cut[0] = true) && !c.free(), "she should start");
             then(helper, () -> c.playing() == null, () -> {
                 check(helper, then[0] == 1 && !cut[0] && c.position().distanceTo(on(at, 5, 0, 0)) < 0.01, "she should have gone there and been told so, once");
-                c.starts(List.of(Steps.hopTo(on(at, 11, 0, 0)), Steps.then(() -> then[0]++)), () -> cut[0] = true);
+                c.starts(List.of(Steps.hopTo(on(at, 11, 5, 0)), Steps.then(() -> then[0]++)), () -> cut[0] = true);
                 then(helper, () -> c.playing() == null, () -> {
-                    check(helper, then[0] == 1 && cut[0], "too far for one hop, so it should be cut short");
+                    check(helper, then[0] == 1 && cut[0], "up in the air with no way there, so it should be cut short");
                     c.discard();
                     helper.succeed();
                 });

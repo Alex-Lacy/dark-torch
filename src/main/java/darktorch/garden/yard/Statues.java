@@ -37,10 +37,12 @@ public final class Statues {
     private static final double LINE = 12, REACHES = 1, YARD = 17;
     /** How far to each side of straight ahead you can see: to the corners of an ordinary screen and a little over. In degrees. */
     static final double SEES = 62;
+    /** How far off a kind one sees somebody who's out, and how near she pats her from. */
+    private static final double CONSOLES = 6, BESIDE = 1.8;
     /** The most playing, and in the air at once. */
     private static final int MOST = 5, AT_ONCE = 5, AMONG_THEM = 4;
     /** Ticks: to get lined up in, for all of it, and wobbling. */
-    private static final int LINES_UP = 400, ENOUGH = 2400, WOBBLES = 20, CLAPS = 20;
+    private static final int LINES_UP = 400, ENOUGH = 2400, WOBBLES = 20, CLAPS = 20, PATS = 24;
 
     /** Whether a player wants it: false for whoever has asked that nobody moves while they aren't looking. */
     public static Predicate<ServerPlayer> wanted = p -> true;
@@ -59,7 +61,7 @@ public final class Statues {
     static final class Kid {
         final YardChild child;
         final Vec3 mark;
-        boolean ready, out, caught;
+        boolean ready, out, caught, patted;
         private int rests;
         private List<Vec3> way = List.of();
         private Vec3 toward = Vec3.ZERO;
@@ -175,6 +177,8 @@ public final class Statues {
     static @Nullable List<Step> choose(YardChild child, ServerLevel level) {
         Vec3 home = child.home() == null ? child.position() : child.home();
         if (ALL.stream().anyMatch(s -> s.level == level && s.began.distanceTo(home) < 24)) return null;
+        // Off altogether for whoever wants nobody moving behind them.
+        if (child.owner() != null && level.getPlayerByUUID(child.owner()) instanceof ServerPlayer p && !wanted.test(p)) return null;
         List<YardChild> others = level.getEntitiesOfClass(YardChild.class, child.getBoundingBox().inflate(YARD, 6, YARD), c -> c != child && c.freed() && c.free());
         if (others.size() < 2) return null;
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(home).offset(-10, 0, -10), BlockPos.containing(home).offset(10, 0, 10))) {
@@ -339,7 +343,15 @@ public final class Statues {
             // Whoever else is about counts too: somebody may still be on her way down a slide.
             // So does whoever has said she'll go this very tick, and hasn't yet.
             if (level.getEntitiesOfClass(YardChild.class, AABB.ofSize(began, 48, 20, 48), o -> o.airborne() || GOING.contains(o)).size() >= AT_ONCE) return How.GOING;
-            Vec3 next = next(c, on ? seeker.position() : k.mark);
+            Kid down = on && c.temperament() == Temperament.KIND ? kids.stream().filter(o -> o.out && !o.patted && o.child.act() == Acts.SIT && o.child.distanceTo(c) < CONSOLES).min(Comparator.comparingDouble(o -> o.child.distanceToSqr(c))).orElse(null) : null;
+            if (down != null && down.child.distanceTo(c) < BESIDE) {
+                down.patted = true;
+                c.met(down.child);
+                c.next(List.of(new Pats(down.child), new Creeps(k)));
+                return How.DONE;
+            }
+            Vec3 next = down == null ? null : toward(c, down.child);
+            if (next == null) next = next(c, on ? seeker.position() : k.mark);
             if (next == null) {
                 k.rests = 20;
                 return How.GOING;
@@ -360,6 +372,15 @@ public final class Statues {
             return k.child.temperament() == Temperament.CAREFUL || k.child.temperament() == Temperament.SHY;
         }
 
+        /** One hop of the way to somebody who's out. */
+        private @Nullable Vec3 toward(YardChild c, YardChild to) {
+            Vec3 by = Moves.near(level, c, to.position(), 0.7, BESIDE - 0.1);
+            List<Vec3> way = by == null ? null : Hops.route(level, c.position(), by, c.home() == null ? c.position() : c.home(), kids.stream().filter(o -> o != k).map(o -> o.child.position()).toList());
+            if (way == null || way.isEmpty() || Hops.hop(level, c.position(), way.getFirst()) == null) return null;
+            k.way = List.of();
+            return way.getFirst();
+        }
+
         private @Nullable Vec3 next(YardChild c, Vec3 to) {
             List<Vec3> taken = kids.stream().filter(o -> o != k).map(o -> o.child.position()).toList();
             if (k.way.isEmpty() || k.toward.distanceTo(to) > 1) {
@@ -376,6 +397,29 @@ public final class Statues {
                 return null;
             }
             return v;
+        }
+    }
+
+    /** There, there. She leaves off as soon as they look. */
+    private final class Pats implements Step {
+        private final YardChild who;
+        private int t;
+
+        Pats(YardChild who) {
+            this.who = who;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+
+        @Override
+        public How tick(YardChild c, ServerLevel level) {
+            if (end != null || who.isRemoved() || sees(c)) return How.DONE;
+            if (t == 0) c.does(Acts.PAT);
+            c.faces(who.position(), 30);
+            return ++t < PATS ? How.GOING : How.DONE;
         }
     }
 
