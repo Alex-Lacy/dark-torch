@@ -1,62 +1,62 @@
 package darktorch.garden.fledge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import darktorch.garden.fledge.Act;
 import darktorch.garden.fledge.FledgeBird;
-import net.minecraft.client.model.animal.parrot.ParrotModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.ParrotRenderer;
-import net.minecraft.client.renderer.entity.state.ParrotRenderState;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.animal.parrot.Parrot;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.phys.AABB;
 
-/** Draws a {@link FledgeBird}, tipped the way it flies. */
-// stand-in renderer for the first-hour test; real model replaces it
-final class FledgeBirdRenderer extends MobRenderer<FledgeBird, FledgeBirdRenderer.State, ParrotModel> {
-    /** Wingbeats: how fast (radians a tick), and how wide (radians). */
-    private static final float BEAT = 1.1f, SPREAD = 0.9f;
-    /** The height it tips about (blocks). */
-    private static final float MIDDLE = 0.3f;
-
-    static final class State extends ParrotRenderState {
-        float tip;
-    }
+/** Draws the body of a loft's bird. What it looks like is in {@link BirdLook}, how it moves in {@link Motion}, and the drawing in {@link BirdArt}. */
+final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
+    /** Its wings and tail reach this far past its box (blocks). */
+    private static final double REACH = 1.2;
+    private final BirdArt birds;
+    private final EggArt eggs;
 
     FledgeBirdRenderer(EntityRendererProvider.Context context) {
-        super(context, new ParrotModel(context.bakeLayer(ModelLayers.PARROT)), 0.3f);
+        super(context);
+        birds = new BirdArt(context.getModelSet());
+        eggs = new EggArt(context.getModelSet());
+        shadowRadius = 0.3f;
     }
 
     @Override
-    public State createRenderState() {
-        return new State();
+    public BirdState createRenderState() {
+        return new BirdState();
     }
 
     @Override
-    public Identifier getTextureLocation(State state) {
-        return ParrotRenderer.getVariantTexture(Parrot.Variant.GRAY);
+    protected AABB getBoundingBoxForCulling(FledgeBird bird, float partial) {
+        return super.getBoundingBoxForCulling(bird, partial).inflate(REACH);
     }
 
     @Override
-    public void extractRenderState(FledgeBird bird, State state, float partial) {
-        super.extractRenderState(bird, state, partial);
-        boolean flies = bird.act() == Act.FLY_IN || bird.act() == Act.CLIMB;
-        state.pose = flies ? ParrotModel.Pose.FLYING : ParrotModel.Pose.STANDING;
-        state.flapAngle = flies ? (Mth.sin(state.ageInTicks * BEAT) + 1) * SPREAD : 0;
-        // All of it tips, not its head alone.
-        state.tip = state.xRot;
-        state.xRot = 0;
-        state.walkAnimationSpeed = 0;
+    public void extractRenderState(FledgeBird bird, BirdState s, float partial) {
+        super.extractRenderState(bird, s, partial);
+        FledgeShow.Shown shown = FledgeShow.of(bird);
+        if (shown != null && shown.egg != null) {
+            s.egg = shown.eggState(partial);
+            return;
+        }
+        BirdLook look = shown != null ? shown.look : BirdLook.of(bird);
+        Motion.of(bird).extract(bird, look, shown != null ? shown.doing() : BirdLook.doing(bird), s, partial);
     }
 
     @Override
-    protected void setupRotations(State state, PoseStack pose, float bodyRot, float scale) {
-        super.setupRotations(state, pose, bodyRot, scale);
-        pose.translate(0, MIDDLE, 0);
-        pose.rotateDegrees(Axis.XP, -state.tip);
-        pose.translate(0, -MIDDLE, 0);
+    public void submit(BirdState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (!s.isInvisible) {
+            pose.pushPose();
+            if (s.egg != null) {
+                NestBoxRenderer.stand(pose, s.egg.yaw);
+                eggs.submit(s.egg, pose, collector, s.lightCoords);
+            } else {
+                BirdArt.stand(s, pose);
+                birds.submit(s, pose, collector, s.lightCoords, s.outlineColor);
+            }
+            pose.popPose();
+        }
+        super.submit(s, pose, collector, camera);
     }
 }
