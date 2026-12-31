@@ -606,8 +606,8 @@ final class DimPose {
                 mouth = Math.min(1, all);
                 lid = Math.min(lid, 1 - Math.min(1, all));
                 // A paw to its mouth, inward across its belly.
-                raise[R] -= 0.5f * during(t, 0, 19, 3);
-                longer[R] += 0.3f * during(t, 0, 19, 3);
+                raise[R] -= 0.37f * during(t, 0, 19, 3);
+                longer[R] += 0.25f * during(t, 0, 19, 3);
                 belly -= 0.1f * all;
                 headRoll += 4 * all * wave(t, 3);
                 wick += 24 * (ring(t - 3, 5, 7) + ring(t - 12, 5, 7) + ring(t - 22, 6, 12));
@@ -1038,9 +1038,9 @@ final class DimPose {
             case HUSH -> {
                 // A paw to its mouth, a look to one side and the other, and its light goes low.
                 float k = during(t, 2, 70, 6);
-                raise[R] = Mth.lerp(k, raise[R], -0.52f);
-                reach[R] = 0.1f * k;
-                longer[R] += 0.35f * k;
+                raise[R] = Mth.lerp(k, raise[R], -0.37f);
+                reach[R] = 0;
+                longer[R] += 0.3f * k;
                 light *= 1 - 0.65f * k;
                 bitLight[0] = 1 - 0.6f * k;
                 eyeX = Mth.lerp(k, eyeX, keys(t, 8, 0, 12, -1, 28, -1, 32, 1, 48, 1, 52, 0));

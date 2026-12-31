@@ -48,7 +48,7 @@ final class DimHeld {
 
     // ---- Hands ----
 
-    private static final float SINKS = 0.24f, OUTWARD = 0.13f;
+    private static final float SINKS = 0.15f, OUTWARD = 0.02f;
     private static float sunk, was;
     private static final float UP = 0.2f, IN = 0.1f;
     private static boolean done, lifted;

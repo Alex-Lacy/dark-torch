@@ -235,7 +235,7 @@ final class DimLook {
             w.add(w.drawn, "head_" + name, -1);
             if (!s.outline) w.add(w.spill, "head_" + name, spill);
         }
-        float pop = s.filling && tuftLit ? DimPose.keys(s.fill, 30, 0.7f, 32, 1.4f, 34, 0.92f, 36, 1) : 1, taller = Math.min(1.35f, 1 / fit);
+        float pop = s.filling && tuftLit ? DimPose.keys(s.fill, 30, 0.7f, 32, 1.22f, 34, 0.95f, 36, 1) : 1, taller = Math.min(1.35f, 1 / fit);
         if (s.hiding) {
             // Gone dark. Only the tip of its wick still glows, and gives it away.
             w.move(0.12f * p.wick, 0, 0);
