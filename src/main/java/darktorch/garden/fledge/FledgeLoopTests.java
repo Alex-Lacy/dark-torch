@@ -449,10 +449,10 @@ final class FledgeLoopTests {
 
     // ---- The stray ----
 
-    /** Under the open sky, clear of the test's own walls and ceiling. */
+    /** Under the open sky: high above the test's own walls and ceiling, and above whatever the tests beside this one have built. */
     private static void stray(GameTestHelper helper) {
         Scene s = new Scene(helper);
-        BlockPos box = s.home.offset(14, 2, 0);
+        BlockPos box = s.home.offset(0, 24, 0);
         first(s, box);
         helper.runAfterDelay(Numbers.STRAY_ARRIVES + 40, () -> {
             Bird stray = s.loft().stray();
