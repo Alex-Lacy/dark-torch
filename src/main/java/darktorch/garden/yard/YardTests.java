@@ -210,10 +210,11 @@ final class YardTests {
         check(helper, found.perches().isEmpty(), "and no perch");
         double top = found.slides().getFirst().head().y;
         double[] high = {0};
-        boolean[] slid = {false};
+        boolean[] slid = {false}, looked = {false};
         each(helper, () -> {
             if (Hops.stands(level, c.position())) high[0] = Math.max(high[0], c.getY());
             slid[0] |= c.act() == Acts.SLIDE;
+            looked[0] |= c.freed() && c.act() == Acts.LOOK;
         });
         after(helper, 5, () -> check(helper, c.play(level, YardChild.Play.SLIDE), "she should find it"));
         then(helper, () -> helper.getTick() > 10 && c.playing() == null, () -> {
@@ -221,6 +222,8 @@ final class YardTests {
             check(helper, c.freed(), "she should be out of her block");
             check(helper, level.getBlockState(at.offset(-2, 1, 0)).is(Yard.PLINTH.get()), "which should be at the foot");
             check(helper, c.position().distanceTo(on(at, -2, 0, 0)) < 2.1 && c.getY() == at.getY() + 1, "with her beside it, not at " + c.position());
+            Vec3 block = on(at, -2, 0, 0).subtract(c.position()).normalize();
+            check(helper, looked[0] && Vec3.directionFromRotation(0, c.getYRot()).dot(block) > 0.95, "looking back at it, not to " + c.getYRot());
             slid[0] = false;
             check(helper, c.play(level, YardChild.Play.SLIDE), "her block shouldn't be in the way of the slide");
             then(helper, () -> c.playing() == null, () -> {
