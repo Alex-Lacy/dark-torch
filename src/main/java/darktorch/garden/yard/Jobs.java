@@ -52,7 +52,7 @@ final class Jobs extends SavedData {
 
     final Map<UUID, Integer> poured = new HashMap<>();
     final Map<GlobalPos, Integer> watered = new HashMap<>();
-    final List<GlobalPos> grown = new ArrayList<>(), drawn = new ArrayList<>();
+    final List<GlobalPos> grown = new ArrayList<>();
     final List<Plate> plates = new ArrayList<>();
     final List<Castles.Heap> castles = new ArrayList<>();
     final List<Marks.Best> marks = new ArrayList<>();
@@ -61,15 +61,13 @@ final class Jobs extends SavedData {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("poured", Map.of()).forGetter(j -> j.poured),
             Watered.CODEC.listOf().optionalFieldOf("watered", List.of()).forGetter(j -> j.watered.entrySet().stream().map(e -> new Watered(e.getKey(), e.getValue())).toList()),
             GlobalPos.CODEC.listOf().optionalFieldOf("grown", List.of()).forGetter(j -> j.grown),
-            GlobalPos.CODEC.listOf().optionalFieldOf("drawn", List.of()).forGetter(j -> j.drawn),
             Plate.CODEC.listOf().optionalFieldOf("plates", List.of()).forGetter(j -> j.plates),
             Castles.Heap.CODEC.listOf().optionalFieldOf("castles", List.of()).forGetter(j -> j.castles),
-            Marks.Best.CODEC.listOf().optionalFieldOf("marks", List.of()).forGetter(j -> j.marks)).apply(i, (poured, watered, grown, drawn, plates, castles, marks) -> {
+            Marks.Best.CODEC.listOf().optionalFieldOf("marks", List.of()).forGetter(j -> j.marks)).apply(i, (poured, watered, grown, plates, castles, marks) -> {
                 Jobs j = new Jobs();
                 j.poured.putAll(poured);
                 watered.forEach(w -> j.watered.put(w.at, w.times));
                 j.grown.addAll(grown);
-                j.drawn.addAll(drawn);
                 j.plates.addAll(plates);
                 j.castles.addAll(castles);
                 j.marks.addAll(marks);
@@ -83,16 +81,6 @@ final class Jobs extends SavedData {
 
     static GlobalPos at(Level level, BlockPos p) {
         return GlobalPos.of(level.dimension(), p.immutable());
-    }
-
-    /** They've drawn there, and like it bare. The last few are remembered. */
-    static void drew(ServerLevel level, Vec3 at) {
-        Jobs j = of(level);
-        GlobalPos p = at(level, BlockPos.containing(at.add(0, -0.1, 0)));
-        if (j.drawn.contains(p)) return;
-        j.drawn.add(p);
-        if (j.drawn.size() > 64) j.drawn.removeFirst();
-        j.setDirty();
     }
 
     // ---- What's there to do ----

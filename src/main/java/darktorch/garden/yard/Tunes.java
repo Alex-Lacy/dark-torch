@@ -16,13 +16,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Children play the yard's note blocks, by day, a few bars at a time. The tune goes from block to block as they stand, from the one nearest the
+ * Children play the yard's note blocks, by day, twice through and then something else. The tune goes from block to block as they stand, from the one nearest the
  * first plinth, whoever's at each. Nothing but the sound of it and the note that rises is made: no wire or sensor can tell.
  */
 final class Tunes {
     /** The folder their notes are named from, so that whoever has quiet sounds on can hear a tap instead: see {@code client/JobsClient}. */
     static final String SPACE = "darktorch_garden_yard_toys", NOTE = "garden_yard.note.";
-    private static final int PLAYERS = 4, BLOCKS = 12, NOTES = 16, STRIKES = 12, SOUNDS = 4, BEAT = 9, WAITS = 100;
+    private static final int PLAYERS = 4, BLOCKS = 12, TIMES = 2, STRIKES = 10, SOUNDS = 4, BEAT = 9, WAITS = 100;
 
     static void register() {
         Jobs.add("tune", 2, Tunes::choose);
@@ -43,7 +43,7 @@ final class Tunes {
         this.level = level;
         this.leads = leads;
         this.blocks = blocks;
-        notes = blocks.size() == 1 ? 4 : blocks.size() * Math.max(1, NOTES / blocks.size());
+        notes = blocks.size() * TIMES;
         who.add(leads);
     }
 
@@ -62,7 +62,7 @@ final class Tunes {
         return row;
     }
 
-    private static boolean sounds(ServerLevel level, BlockPos p) {
+    static boolean sounds(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         return s.is(Blocks.NOTE_BLOCK) && !s.getValue(NoteBlock.INSTRUMENT).worksAboveNoteBlock() && level.getBlockState(p.above()).isAir();
     }

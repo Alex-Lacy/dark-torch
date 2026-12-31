@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A stepping plate you've tapped with an empty hand is one they may jump on: up, down on it with both feet, and a look at whatever that did. One
+ * A stepping plate you've tapped with an empty hand is one they may jump on, till you sneak and tap it again: up, down on it with both feet, and a look at whatever that did. One
  * that did something is remembered, gone back to and shown to the others. Any other plate they never touch, so no door's opened that you didn't offer.
  */
 final class Plates {
@@ -55,18 +55,19 @@ final class Plates {
     }
 
     static void tapped(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getHand() != InteractionHand.MAIN_HAND || !e.getItemStack().isEmpty() || !(e.getEntity() instanceof ServerPlayer p) || p.isSecondaryUseActive() || p.isSpectator()) return;
-        if (!plate(p.level().getBlockState(e.getPos())) || !taps(p, e.getPos())) return;
+        if (e.getHand() != InteractionHand.MAIN_HAND || !e.getItemStack().isEmpty() || !(e.getEntity() instanceof ServerPlayer p) || p.isSpectator()) return;
+        if (!plate(p.level().getBlockState(e.getPos())) || !taps(p, e.getPos(), p.isSecondaryUseActive())) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
     }
 
-    /** Theirs to jump on from now, or not any more. False if it isn't in the yard. */
-    static boolean taps(ServerPlayer p, BlockPos at) {
+    /** Theirs to jump on from now, or sneaking, not any more. False if it isn't in the player's own yard, or is that already. */
+    static boolean taps(ServerPlayer p, BlockPos at, boolean back) {
         ServerLevel level = p.level();
         Life.Spot yard = Lives.of(level.getServer()).yard(p.getUUID());
         if (yard == null || !Lives.inYard(yard, level, at) || !darktorch.compat.Claims.mayTake(level, at, p.getUUID())) return false;
-        boolean on = offered(level, at) == null;
+        boolean on = !back;
+        if (on == (offered(level, at) != null)) return false;
         sets(level, at, on ? new Jobs.Plate(Jobs.at(level, at), 0, Optional.empty()) : null);
         Vec3 v = Vec3.atBottomCenterOf(at);
         level.playSound(null, v.x, v.y, v.z, SoundEvents.STONE_HIT, SoundSource.NEUTRAL, 0.5f, on ? 1.5f : 0.9f);

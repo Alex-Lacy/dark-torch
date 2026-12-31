@@ -158,7 +158,7 @@ public final class Arrival {
     }
 
     /** What there is to play on. */
-    enum Kind {SLIDE, GATE, PERCH, POND, SAND, HIDING, CLIMB, BELL, FLOWERS}
+    enum Kind {SLIDE, GATE, PERCH, POND, SAND, HIDING, CLIMB, BELL, FLOWERS, NOTE, PLATE}
 
     /** The same as the children go by when they look for something to do. Her own plinth isn't anything new. */
     static Set<Kind> kinds(ServerLevel level, Vec3 yard) {
@@ -173,6 +173,8 @@ public final class Arrival {
         if (!found.climbs().isEmpty()) all.add(Kind.CLIMB);
         if (!found.bells().isEmpty()) all.add(Kind.BELL);
         if (!found.flowers().isEmpty()) all.add(Kind.FLOWERS);
+        if (Jobs.round(level, yard).notes().stream().anyMatch(p -> Tunes.sounds(level, p))) all.add(Kind.NOTE);
+        if (Jobs.round(level, yard).plates().stream().anyMatch(p -> Plates.offered(level, p) != null)) all.add(Kind.PLATE);
         return all;
     }
 }

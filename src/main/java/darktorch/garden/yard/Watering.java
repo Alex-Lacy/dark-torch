@@ -25,8 +25,8 @@ final class Watering {
 
     static final String NAME = "waters";
     static final int THIRD = 3, MOST = 24;
-    /** Goes before she spills none on the way, before a bucket does two, and before it does three. */
-    private static final int STEADY = 3, TWO = 5, THREE = 10;
+    /** Goes before she spills only half of it on the way, and before she spills none. */
+    static final int HALF = 5, NONE = 12;
     private static final int FILLS = 16, POURS = 28, RUNS = 9, PEERS = 48;
 
     static void register() {
@@ -36,18 +36,18 @@ final class Watering {
         Jobs.add("waters_by_hand", 1, (c, level) -> !c.wears(Part.BUCKET) && Tricks.known(level, c, NAME) ? byHand(c, level) : null);
     }
 
-    /** How practised she is: whoever has watched somebody else has a start. */
+    /** How practised she is: whoever has learned it by watching begins halfway. */
     static int skill(ServerLevel level, YardChild c) {
-        return Jobs.of(level).poured.getOrDefault(Tricks.id(c), 0) + (Tricks.known(level, c, NAME) ? 1 : 0) + (c.temperament() == Temperament.CAREFUL ? 1 : 0);
+        return Math.max(Jobs.of(level).poured.getOrDefault(Tricks.id(c), 0), Tricks.known(level, c, NAME) ? HALF : 0);
     }
 
     static boolean slops(ServerLevel level, YardChild c) {
-        return skill(level, c) < STEADY;
+        return skill(level, c) < HALF;
     }
 
     static int loads(ServerLevel level, YardChild c) {
         int n = skill(level, c);
-        return n < TWO ? 1 : n < THREE ? 2 : 3;
+        return n < HALF ? 1 : n < NONE ? 2 : 3;
     }
 
     /** Where to stand for it, and where it is. */
@@ -68,7 +68,7 @@ final class Watering {
         return !Jobs.round(level, Moves.home(c)).cauldrons().isEmpty();
     }
 
-    /** Anything here that likes a drink, by where it is. What they draw on is left as it is. */
+    /** Anything here that likes a drink, by where it is. What there's a picture on now is left as it is. */
     static List<BlockPos> thirsty(YardChild c, ServerLevel level) {
         Jobs jobs = Jobs.of(level);
         Jobs.Round r = Jobs.round(level, Moves.home(c));
@@ -78,8 +78,7 @@ final class Watering {
         List<BlockPos> ground = new ArrayList<>(r.dirt());
         if (hers < MOST) ground.addAll(r.grass());
         for (BlockPos p : ground) {
-            if (!Jobs.mayTake(level, c, p) || jobs.drawn.stream().anyMatch(d -> d.dimension() == level.dimension() && d.pos().closerThan(p, 1.6))) continue;
-            if (level.getEntitiesOfClass(Scratch.class, new net.minecraft.world.phys.AABB(p.above()).inflate(0.5)).isEmpty()) all.add(p);
+            if (Jobs.mayTake(level, c, p) && level.getEntitiesOfClass(Scratch.class, new net.minecraft.world.phys.AABB(p.above())).isEmpty()) all.add(p);
         }
         return all;
     }
@@ -264,7 +263,7 @@ final class Watering {
         for (YardChild c : all) if (c.full()) {
             // Called away, she lets it go.
             if (c.playing() != YardChild.Play.GAME && !c.airborne()) c.full(false);
-            else if (c.tickCount % (slops(level, c) ? 2 : 6) == 0) {
+            else if (c.tickCount % (slops(level, c) ? 2 : skill(level, c) < NONE ? 4 : 9) == 0) {
                 Vec3 v = c.position().add(Vec3.directionFromRotation(0, c.getYRot()).scale(-0.3));
                 level.sendParticles(ParticleTypes.FALLING_WATER, v.x, v.y + 0.3, v.z, 1, 0.08, 0.03, 0.08, 0);
             }

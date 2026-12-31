@@ -62,7 +62,6 @@ public final class Scratch extends Entity {
         s.then = then;
         s.snapTo(at.x, at.y, at.z, yaw, 0);
         level.addFreshEntity(s);
-        if (of != Of.MARK && of != Of.PRINT) Jobs.drew(level, at);
         return s;
     }
 

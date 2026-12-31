@@ -77,7 +77,9 @@ final class Evening {
         for (UUID owner : lives.all().stream().map(l -> l.owner).distinct().toList()) {
             if (RUNG.getOrDefault(owner, -1L) == day) continue;
             List<YardChild> all = lives.ofOwner(owner).stream().filter(l -> l.freed && l.where() == Life.Where.HOME).map(lives::body).filter(c -> c != null && c.level() == level && c.awake()).toList();
-            if (rings(level, all)) RUNG.put(owner, day);
+            // Hoops and boats are seen to by whoever's careful, bell or no bell; and if she with the bell hasn't been free for it by now, without her.
+            boolean bell = all.stream().anyMatch(c -> c.wears(Part.BELL)) && time <= Arrival.DUSK + LATE - 60;
+            if (bell ? rings(level, all) : leaves(level, all)) RUNG.put(owner, day);
         }
     }
 
@@ -112,11 +114,22 @@ final class Evening {
 
     /** Home, all of them. What was in their hands is left where it is if there's somebody who'll see to it. */
     private static void calls(ServerLevel level, List<YardChild> all) {
-        YardChild careful = all.stream().filter(c -> c.temperament() == Temperament.CAREFUL && !c.wears(Part.HOOP) && !c.wears(Part.BOAT) && (c.free() || Jobs.on(c))).findFirst().orElse(null);
+        YardChild tidies = careful(all);
+        boolean left = leaves(level, all);
+        for (YardChild c : all) if (!left || c != tidies) c.comesHome();
+    }
+
+    private static @Nullable YardChild careful(List<YardChild> all) {
+        return all.stream().filter(c -> c.temperament() == Temperament.CAREFUL && !c.wears(Part.HOOP) && !c.wears(Part.BOAT) && (c.free() || Jobs.on(c)) && !played(c)).findFirst().orElse(null);
+    }
+
+    /** Whoever's away from her plinth with a hoop or a boat puts it down where she is, and a careful one starts seeing to them. False if there's nobody to, or nothing. */
+    static boolean leaves(ServerLevel level, List<YardChild> all) {
+        YardChild careful = careful(all);
         List<Out> left = new ArrayList<>();
         if (careful != null) for (YardChild c : all) {
             Part p = c.worn(Part.Place.HANDS);
-            if (c == careful || c.airborne() || p != Part.HOOP && p != Part.BOAT || c.position().distanceTo(Moves.home(c)) < LEFT || HoopGame.of(c) != null || left.size() >= 3) continue;
+            if (c == careful || c.airborne() || p != Part.HOOP && p != Part.BOAT || c.position().distanceTo(Moves.home(c)) < LEFT || HoopGame.of(c) != null || played(c) || left.size() >= 3) continue;
             Vec3 at = c.position().add(Vec3.directionFromRotation(0, c.getYRot()).scale(0.5));
             Out o = new Out(c, p, c.size(Part.Place.HANDS), null, level.getGameTime());
             o.toy = toy(level, c, p, Hops.stands(level, at) ? at : c.position());
@@ -124,8 +137,9 @@ final class Evening {
             left.add(o);
         }
         OUT.addAll(left);
-        for (YardChild c : all) if (left.isEmpty() || c != careful) c.comesHome();
-        if (!left.isEmpty()) tidies(careful, level, left);
+        if (left.isEmpty()) return false;
+        tidies(careful, level, left);
+        return true;
     }
 
     private static Toy toy(ServerLevel level, YardChild c, Part p, Vec3 at) {

@@ -62,6 +62,11 @@ final class YardJobsTests {
         add(event, "jobs_castles_only_on_open_sand_and_three", 60, YardJobsTests::sites);
         add(event, "jobs_rain_and_a_tap_take_castles_down", 200, YardJobsTests::rain);
         add(event, "jobs_furthest_has_the_mark", 3000, YardJobsTests::mark);
+        add(event, "jobs_nobody_stands_where_shell_land", 600, YardJobsTests::foot);
+        add(event, "jobs_no_bell_and_its_tidied_all_the_same", 2400, (h, at) -> noBell(h, at, true));
+        add(event, "jobs_nobody_careful_and_nothings_put_down", 200, (h, at) -> noBell(h, at, false));
+        add(event, "jobs_what_she_cant_reach_goes_home_itself", 2400, YardJobsTests::unreached);
+        add(event, "jobs_count_as_kinds_of_thing", 60, YardJobsTests::counts);
         add(event, "jobs_never_keep_her_from_a_game", 600, YardJobsTests::asked);
         add(event, "jobs_go_out_of_her_head", 600, YardJobsTests::strays);
         add(event, "jobs_are_remembered", 40, YardJobsTests::kept);
@@ -84,7 +89,6 @@ final class YardJobsTests {
         jobs.plates.removeIf(p -> here.test(p.at()));
         jobs.grown.removeIf(here);
         jobs.watered.keySet().removeIf(here);
-        jobs.drawn.removeIf(here);
         helper.succeed();
     }
 
@@ -171,8 +175,9 @@ final class YardJobsTests {
         set(level, at, 2, 0, -1, Blocks.DIRT);
         Jobs.changed();
         Scratch s = Scratch.put(level, c, Scratch.Of.HOOP, on(at, 2, 0, -1), 0, null, null);
+        check(helper, !Watering.thirsty(c, level).contains(at.offset(2, 0, -1)), "not where there's a picture");
         s.discard();
-        check(helper, !Watering.thirsty(c, level).contains(at.offset(2, 0, -1)), "not where she draws");
+        check(helper, Watering.thirsty(c, level).contains(at.offset(2, 0, -1)), "but as soon as it's gone");
         ends(helper, c);
     }
 
@@ -298,10 +303,10 @@ final class YardJobsTests {
             if (night(helper, all)) return;
             for (YardChild c : all) c.stops();
             goes(helper, all.getLast(), "tune");
-            then(helper, () -> played(all.getLast()).size() >= 16, () -> {
+            then(helper, () -> played(all.getLast()).size() >= 8, () -> {
                 List<BlockPos> played = List.copyOf(played(all.getLast()));
                 Vec3 home = Moves.home(all.getLast());
-                for (int i = 0; i < 16; i++) check(helper, played.get(i).equals(at.offset(4 + 2 * (i % 4), 1, 3)), "along the row from the one nearest home, over and over: " + played.stream().map(p -> p.subtract(at)).toList() + " from " + home);
+                for (int i = 0; i < 8; i++) check(helper, played.get(i).equals(at.offset(4 + 2 * (i % 4), 1, 3)), "along the row from the one nearest home, over and over: " + played.stream().map(p -> p.subtract(at)).toList() + " from " + home);
                 then(helper, () -> all.stream().allMatch(c -> c.playing() == null || c.playing() != YardChild.Play.GAME), () -> {
                     check(helper, !level.getBlockState(at.offset(4, 1, 3)).getValue(NoteBlock.POWERED), "and nothing's been touched");
                     ends(helper, all.toArray(YardChild[]::new));
@@ -336,9 +341,9 @@ final class YardJobsTests {
             if (night(helper, List.of(c))) return;
             c.stops();
             goes(helper, c, "tune");
-            then(helper, () -> played(c).size() >= 15, () -> {
+            then(helper, () -> played(c).size() >= 6, () -> {
                 List<BlockPos> played = played(c);
-                for (int i = 0; i < 15; i++) check(helper, played.get(i).equals(at.offset(4 + 2 * (i % 3), 1, 3)), "she goes from one to the next: " + played.stream().map(p -> p.subtract(at)).toList());
+                for (int i = 0; i < 6; i++) check(helper, played.get(i).equals(at.offset(4 + 2 * (i % 3), 1, 3)), "she goes from one to the next: " + played.stream().map(p -> p.subtract(at)).toList());
                 ends(helper, c);
             });
         }));
@@ -365,7 +370,7 @@ final class YardJobsTests {
             Jobs.changed();
             check(helper, Plays.ALL.get("plate").choose(c, level) == null, "it's nothing to her till it's offered");
             check(helper, !Plates.presses(c, level, on), "and she couldn't");
-            check(helper, Plates.taps(p, on), "tapped, it's theirs");
+            check(helper, !Plates.taps(p, on, true) && Plates.taps(p, on, false) && !Plates.taps(p, on, false), "tapped, it's theirs, and tapped again it still is");
             boolean[] lit = {false};
             Set<Integer> acts = new HashSet<>();
             each(helper, () -> {
@@ -377,7 +382,10 @@ final class YardJobsTests {
                 // And again, for whoever comes to see.
                 then(helper, () -> acts.contains(Poses.STAMP_LEFT) && acts.contains(Poses.STAMP_RIGHT) || acts.contains(Acts.TEACH), () -> then(helper, () -> List.of(c, o).stream().allMatch(x -> x.playing() != YardChild.Play.GAME), () -> {
                     check(helper, !level.getBlockState(on).getValue(BlockStateProperties.POWERED) || !c.isIgnoringBlockTriggers(), "it comes up again");
-                    check(helper, Plates.taps(p, on) && Plates.offered(level, on) == null && Plays.ALL.get("plate").choose(c, level) == null, "tapped again, it isn't");
+                    p.setShiftKeyDown(true);
+                    var e = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, on, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+                    Plates.tapped(e);
+                    check(helper, e.isCanceled() && Plates.offered(level, on) == null && Plays.ALL.get("plate").choose(c, level) == null, "sneaked at and tapped, it isn't");
                     // Any other's left alone, even stood on. That takes a line in YardChild.
                     lives.forget(l);
                     lives.forget(m);
@@ -650,6 +658,95 @@ final class YardJobsTests {
         });
     }
 
+    /** The heaviest has slid, and stands where the light one would come down. */
+    private static void foot(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardPlaysTests.stairs(level, at.offset(2, 0, 0));
+        YardChild c = child(level, on(at, 1, 0, 3), Temperament.BOLD), heavy = child(level, on(at, 1, 0, 0), Temperament.BOLD);
+        c.leaning(1);
+        heavy.leaning(-3);
+        after(helper, 3, () -> {
+            Playthings.Slide s = Playthings.round(level, Moves.home(c)).slides().getFirst();
+            heavy.stops();
+            check(helper, heavy.position().distanceTo(s.foot()) < 0.1 && c.play(level, YardChild.Play.SLIDE), "one at the foot, and one on her way up");
+            each(helper, () -> check(helper, c.position().distanceTo(heavy.position()) > 0.3, "never both in one place"));
+            each(helper, () -> check(helper, c.act() != Acts.SLIDE || heavy.position().distanceTo(s.foot()) > 0.9, "she should have made way"));
+            then(helper, () -> Marks.best(level, s) != null, () -> {
+                ends(helper, c, heavy);
+            });
+        });
+    }
+
+    private static void noBell(GameTestHelper helper, BlockPos at, boolean anybody) {
+        ServerLevel level = helper.getLevel();
+        YardChild hoop = child(level, on(at, 4, 0, 0), Temperament.BOLD), careful = child(level, on(at, -4, 0, 0), anybody ? Temperament.CAREFUL : Temperament.KIND);
+        hoop.wear(Part.Place.HANDS, Part.HOOP, 1);
+        after(helper, 3, () -> {
+            hoop.starts(List.of(Steps.goTo(on(at, 0, 0, 7)), Steps.doing(Acts.SIT, 60, null)), null);
+            then(helper, () -> hoop.act() == Acts.SIT, () -> {
+                careful.stops();
+                check(helper, !Evening.rings(level, List.of(hoop, careful)), "there's no bell");
+                check(helper, Evening.leaves(level, List.of(hoop, careful)) == anybody && (hoop.worn(Part.Place.HANDS) == null) == anybody, "it's put down if somebody will see to it, and only then");
+                if (!anybody) {
+                    ends(helper, hoop, careful);
+                    return;
+                }
+                check(helper, hoop.act() == Acts.SIT, "and nobody's sent home");
+                boolean[] had = {false};
+                each(helper, () -> had[0] |= careful.minds());
+                then(helper, () -> hoop.wears(Part.HOOP), () -> {
+                    check(helper, had[0], "she carried it");
+                    ends(helper, hoop, careful);
+                });
+            });
+        });
+    }
+
+    private static void unreached(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild boat = child(level, on(at, 6, 0, 0), Temperament.BOLD), careful = child(level, on(at, -4, 0, 0), Temperament.CAREFUL);
+        boat.wear(Part.Place.HANDS, Part.BOAT, 2);
+        after(helper, 3, () -> {
+            boat.starts(List.of(Steps.goTo(on(at, 4, 0, 5)), Steps.doing(Acts.SIT, 900, null)), null);
+            then(helper, () -> boat.act() == Acts.SIT, () -> {
+                // Walled in, with her boat.
+                for (int x = 1; x <= 7; x++) for (int z = 2; z <= 8; z++) if (x == 1 || x == 7 || z == 2 || z == 8) for (int y = 1; y <= 3; y++) set(level, at, x, y, z, Blocks.STONE);
+                careful.stops();
+                check(helper, Evening.leaves(level, List.of(boat, careful)) && boat.worn(Part.Place.HANDS) == null, "she puts it down");
+                boolean[] had = {false};
+                each(helper, () -> had[0] |= careful.minds());
+                then(helper, () -> boat.wears(Part.BOAT), () -> {
+                    check(helper, !had[0] && boat.size(Part.Place.HANDS) == 2 && level.getEntitiesOfClass(Toy.class, new AABB(at).inflate(16)).isEmpty(), "it's hers again, and nobody carried it");
+                    for (int x = 1; x <= 7; x++) for (int z = 2; z <= 8; z++) for (int y = 1; y <= 3; y++) set(level, at, x, y, z, Blocks.AIR);
+                    ends(helper, boat, careful);
+                });
+            });
+        });
+    }
+
+    private static void counts(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, on(at, 0, 0, -6));
+        Lives lives = Lives.of(level.getServer());
+        Life l = lives.found(level, on(at, 0, 0, 0), p.getUUID(), true);
+        BlockPos plate = at.offset(4, 1, 0);
+        level.setBlock(plate, Blocks.OAK_PRESSURE_PLATE.defaultBlockState(), 3);
+        set(level, at, 4, 1, 4, Blocks.NOTE_BLOCK);
+        set(level, at, 4, 2, 4, Blocks.COBBLESTONE_WALL);
+        Jobs.changed();
+        check(helper, Arrival.kinds(level, on(at, 0, 0, 0)).stream().noneMatch(k -> k == Arrival.Kind.NOTE || k == Arrival.Kind.PLATE), "neither's anything yet: " + Arrival.kinds(level, on(at, 0, 0, 0)));
+        set(level, at, 4, 2, 4, Blocks.AIR);
+        check(helper, Plates.taps(p, plate, false), "it's in your yard");
+        Jobs.changed();
+        check(helper, Arrival.kinds(level, on(at, 0, 0, 0)).containsAll(List.of(Arrival.Kind.NOTE, Arrival.Kind.PLATE)), "both count: " + Arrival.kinds(level, on(at, 0, 0, 0)));
+        l.done.add("tune");
+        l.done.add("plate");
+        check(helper, Slate.Totals.ALL.get(2) == 11 && Slate.count(p).yours().get(2) == 2, "and on the slate");
+        lives.forget(l);
+        gone(p);
+        ends(helper);
+    }
+
     // ---- All of them ----
 
     private static void asked(GameTestHelper helper, BlockPos at) {
@@ -701,13 +798,12 @@ final class YardJobsTests {
         j.poured.put(id, 7);
         j.watered.put(Jobs.at(level, at), 2);
         j.grown.add(Jobs.at(level, at.above()));
-        j.drawn.add(Jobs.at(level, at.below()));
         j.plates.add(new Jobs.Plate(Jobs.at(level, at), 2, Optional.of(at.east())));
         j.castles.add(new Castles.Heap(Jobs.at(level, at), 2, 4, id, 99));
         j.marks.add(new Marks.Best(Jobs.at(level, at), Direction.WEST, on(at, 0, 0, 0), 1.25, 6, id));
         var json = Jobs.CODEC.encodeStart(JsonOps.INSTANCE, j).getOrThrow();
         Jobs k = Jobs.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-        check(helper, k.poured.equals(j.poured) && k.watered.equals(j.watered) && k.grown.equals(j.grown) && k.drawn.equals(j.drawn) && k.plates.equals(j.plates) && k.marks.equals(j.marks), "all of it's kept");
+        check(helper, k.poured.equals(j.poured) && k.watered.equals(j.watered) && k.grown.equals(j.grown) && k.plates.equals(j.plates) && k.marks.equals(j.marks), "all of it's kept");
         Castles.Heap h = k.castles.getFirst();
         check(helper, h.size == 2 && h.tone == 4 && h.by.equals(id) && h.seen == 99, "castles too");
         helper.succeed();

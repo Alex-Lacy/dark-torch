@@ -53,7 +53,7 @@ public final class Slate extends Item {
         public static final Type<Totals> TYPE = new Type<>(DarkTorchMod.id("garden_yard_totals"));
         static final StreamCodec<RegistryFriendlyByteBuf, Totals> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Totals::yours, Totals::new);
         public static final List<String> NAMES = List.of("children", "temperaments", "playthings", "parts", "builds", "moves", "tricks", "schools");
-        public static final List<Integer> ALL = List.of(12, 5, 9, 32, 7, 3, 53, 7);
+        public static final List<Integer> ALL = List.of(12, 5, 11, 32, 7, 3, 53, 7);
 
         @Override
         public Type<Totals> type() {
@@ -69,7 +69,7 @@ public final class Slate extends Item {
             builds.add(l.lean);
             parts.addAll(l.gifts.keySet());
             tricks.addAll(l.tricks);
-            for (String s : List.of("slide", "perch", "gate", "pond", "sand", "hide", "climb", "bell", "flowers")) if (l.done.contains(s)) things.add(s);
+            for (String s : List.of("slide", "perch", "gate", "pond", "sand", "hide", "climb", "bell", "flowers", "tune", "plate")) if (l.done.contains(s)) things.add(s);
             if (l.done.contains("trick_" + Tricks.HOOP)) things.add("gate");
             if (l.done.contains("cannonball")) moves.add(-3);
             if (l.done.contains("fence_walk") || l.done.contains("long_glide")) moves.add(3);

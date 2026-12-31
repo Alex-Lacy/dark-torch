@@ -21,6 +21,8 @@ final class Marks {
 
     /** Blocks: the least that's flying, how much further beats it, how wide of straight on still counts, and how far past her toes the line is. */
     private static final double LEAST = 0.25, BEATS = 0.05, WIDE = 0.4, TOES = 0.3;
+    /** Within how far of the top of one she's at it, and how far out from the foot has to be clear. */
+    private static final double NEAR = 8, OUT = 4;
 
     /** slide: the block at the top of it, which with the way it goes says which it is. */
     record Best(GlobalPos slide, Direction down, Vec3 at, double far, int tone, UUID by) {
@@ -48,6 +50,7 @@ final class Marks {
 
     /** Whoever's going down one is watched till she's on the ground again. */
     static void flies(ServerLevel level, List<YardChild> all) {
+        if (level.getGameTime() % 10 == 0) for (YardChild c : all) if (c.playing() == YardChild.Play.SLIDE) clears(level, c, all);
         for (YardChild c : all) {
             Playthings.Slide s = DOWN.get(c);
             if (s == null) {
@@ -63,6 +66,25 @@ final class Marks {
                 c.next(List.of(Steps.doing(Acts.DRAW, 30, at.add(way)), Steps.then(() -> puts(level, c, s, at, far)), Steps.doing(Acts.CHEER, 20, at.add(way))));
             }
         }
+    }
+
+    /** Nobody stands about where somebody's going to come down: whoever has slid already and is still at the foot of it hops aside and watches. */
+    private static void clears(ServerLevel level, YardChild slides, List<YardChild> all) {
+        for (Playthings.Slide s : Playthings.round(level, Moves.home(slides)).slides()) {
+            if (slides.position().distanceTo(s.head()) > NEAR) continue;
+            for (YardChild c : all) {
+                if (c == slides || !c.free() || c.playing() != null || !lands(s, c.position())) continue;
+                Vec3 to = Hops.nearest(level, c.position(), 3, v -> !lands(s, v) && !Moves.taken(level, v, c) && Moves.inYard(c, v));
+                if (to != null) c.starts(List.of(Steps.goTo(to), Steps.doing(Acts.LOOK, YardChild.LOOKS, s.foot())), null);
+            }
+        }
+    }
+
+    /** Whether it's somewhere she might come down. */
+    private static boolean lands(Playthings.Slide s, Vec3 at) {
+        Vec3 way = new Vec3(s.down().getStepX(), 0, s.down().getStepZ()), off = at.subtract(s.foot()).multiply(1, 0, 1);
+        double far = off.dot(way);
+        return Math.abs(at.y - s.foot().y) < 2 && far > -0.6 && far < OUT && off.subtract(way.scale(far)).length() < 0.9;
     }
 
     private static void puts(ServerLevel level, YardChild c, Playthings.Slide s, Vec3 at, double far) {
