@@ -45,6 +45,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     private static final float SCALE = 0.9f;
     /** What it turns over about, in blocks off the ground. */
     private static final float MIDDLE = 0.45f;
+    /** Degrees a third eye turns to either side, and up and down. */
+    private static final float EYE_TURNS = 40;
     private static final String[] BANDS = {"_band_front", "_band_middle", "_band_back"};
 
     static final class State extends LivingEntityRenderState {
@@ -54,6 +56,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         /** What it was doing before, how far that had got, and which way whoever's looking is from its front, in radians. */
         Kid.Act before = Kid.Act.IDLE;
         float beforeInto, looker;
+        /** Where its owner is from its eyes, as a head would turn to them, in radians. */
+        float ownerYaw, ownerPitch;
+        boolean owned;
         final Map<Mark.Place, Mark> worn = new EnumMap<>(Mark.Place.class);
         final int[] bands = new int[3];
         boolean old;
@@ -143,6 +148,12 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.beforeInto = e.beforeFor() + partial;
         var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
         s.looker = (float) Mth.atan2(-(eye.x - e.getX()), eye.z - e.getZ()) - e.getYRot() * Mth.DEG_TO_RAD;
+        s.owned = e.seenOwner() != null;
+        if (e.seenOwner() instanceof net.minecraft.world.entity.Entity o) {
+            Vec3 to = o.getEyePosition(partial).subtract(e.getEyePosition(partial));
+            s.ownerYaw = (float) Mth.atan2(-to.x, to.z) - s.bodyRot * Mth.DEG_TO_RAD;
+            s.ownerPitch = (float) -Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z));
+        }
         s.worn.clear();
         for (Mark.Place p : Mark.Place.values()) if (e.worn(p) instanceof Mark m) s.worn.put(p, m);
         for (int k = 0; k < 3; k++) s.bands[k] = e.band(k);
@@ -269,6 +280,23 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
             if (!(state instanceof State s)) return;
+            moves(s);
+            watches(s);
+        }
+
+        /** The third eye stays on its owner, as far round as it goes, wherever the head has got to. */
+        private void watches(State s) {
+            if (!s.owned || !s.worn.containsValue(Mark.CHOKMAH) || !(named.get("head") instanceof ModelPart head)) return;
+            float yaw = Mth.clamp(Mth.wrapDegrees((s.ownerYaw - head.yRot) * Mth.RAD_TO_DEG), -EYE_TURNS, EYE_TURNS) * Mth.DEG_TO_RAD, pitch = Mth.clamp(Mth.wrapDegrees((s.ownerPitch - head.xRot) * Mth.RAD_TO_DEG), -EYE_TURNS, EYE_TURNS) * Mth.DEG_TO_RAD;
+            for (ModelPart p : marks.get(Mark.CHOKMAH)) {
+                p.yRot += yaw;
+                p.xRot += pitch;
+                // Out a little as it turns, or its edge would go into the brow.
+                p.z -= 1.6f * Math.max(Math.abs(Mth.sin(yaw)), Math.abs(Mth.sin(pitch)));
+            }
+        }
+
+        private void moves(State s) {
             wears(s);
             if (s.hop >= 0 && s.hop < 1) {
                 (s.trick == Flourish.BACKFLIP || s.trick == Flourish.DIVE ? tuck : s.trick == Flourish.POSE ? held : pronk).apply((long) (s.hop * 1000), 1);

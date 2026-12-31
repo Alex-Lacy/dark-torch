@@ -34,6 +34,8 @@ final class Views {
 
     /** Bodies to a world, at most. */
     static final int MOST = 24;
+    /** Blocks: how much nearer to a player one has to be than another to take its place, so that two don't take turns at it. */
+    private static final int NEARER = 4;
 
     /** GOING is the end of a sending: it lives in the Abyss already, and is on its way out of sight. */
     enum Why { HOME, OWNER, CAMP, MET, GOING }
@@ -279,7 +281,7 @@ final class Views {
     }
 
     private boolean comes(GoatRecord g, ServerLevel level, BlockPos anchor, Vec3 at, Why why) {
-        if (bodies.containsKey(g.id) || bodies.values().stream().filter(b -> b.level == level).count() >= MOST || !level.isPositionEntityTicking(anchor)) return false;
+        if (bodies.containsKey(g.id) || !level.isPositionEntityTicking(anchor) || !room(g, level, at)) return false;
         Kid kid = Scapegoats.KID.get().create(level, EntitySpawnReason.EVENT);
         if (kid == null) return false;
         kid.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
@@ -289,6 +291,33 @@ final class Views {
         if (level.addFreshEntity(kid)) return true;
         bodies.remove(g.id);
         return false;
+    }
+
+    /** True if there's room in this world for one more body, there. When it's full, whoever comes last by {@link #turn} gives up its own to one that comes well before it. */
+    private boolean room(GoatRecord g, ServerLevel level, Vec3 at) {
+        List<Body> here = bodies.values().stream().filter(b -> b.level == level).toList();
+        if (here.size() < MOST) return true;
+        UUID last = null;
+        double most = turn(g, level, at) + NEARER;
+        for (Body b : here) {
+            GoatRecord other = fold.get(b.kid.of());
+            // Nobody's game is broken off for this.
+            if (other == null || b.kid.heldBy() != null) continue;
+            double turn = turn(other, level, b.kid.position());
+            if (turn <= most) continue;
+            most = turn;
+            last = other.id;
+        }
+        if (last == null) return false;
+        gone(last);
+        return true;
+    }
+
+    /** Whose turn it is to have a body when there isn't one for everybody: the least comes first. For now that's only how far the nearest player is. */
+    private static double turn(GoatRecord g, ServerLevel level, Vec3 at) {
+        double least = Double.MAX_VALUE;
+        for (ServerPlayer p : level.players()) if (!p.isSpectator()) least = Math.min(least, p.position().distanceToSqr(at));
+        return Math.sqrt(least);
     }
 
     private static boolean near(ServerLevel level, BlockPos at, int within) {

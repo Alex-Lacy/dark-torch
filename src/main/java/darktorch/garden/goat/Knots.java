@@ -18,11 +18,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -201,6 +203,15 @@ final class Knots {
         if (!(server.getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p)) return;
         p.getInventory().clearOrCountMatchingItems(s -> g.id.equals(GoatThread.of(s)), false, -1, p.inventoryMenu.getCraftSlots());
         if (g.id.equals(GoatThread.of(p.containerMenu.getCarried()))) p.containerMenu.setCarried(ItemStack.EMPTY);
+        // Put away in something that's still open.
+        for (Slot s : p.containerMenu.slots) if (g.id.equals(GoatThread.of(s.getItem()))) s.set(ItemStack.EMPTY);
+    }
+
+    /** Something's opened: a goat's thread that was put away in there is gone, for its knot has been tied since. */
+    static void opens(PlayerContainerEvent.Open e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        Knots knots = Fold.of(p.level().getServer()).views.knots;
+        for (Slot s : e.getContainer().slots) if (GoatThread.of(s.getItem()) instanceof UUID id && !knots.isLooseFor(id, p)) s.set(ItemStack.EMPTY);
     }
 
     private static boolean has(ServerPlayer p, UUID goat) {

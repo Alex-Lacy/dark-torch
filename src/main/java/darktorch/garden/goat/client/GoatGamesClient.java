@@ -66,8 +66,7 @@ public final class GoatGamesClient {
         SoundInstance s = event.getSound();
         var level = Minecraft.getInstance().level;
         if (s == null || level == null || !GoatSettings.QUIET.get()) return;
-        Identifier id = s.getIdentifier();
-        if (!id.getPath().contains("goat") && !id.getNamespace().contains("garden_goat")) return;
+        if (!Kid.makes(s.getIdentifier(), s.getSource())) return;
         // Minecraft's own goats still have theirs.
         if (!level.getEntitiesOfClass(Kid.class, AABB.ofSize(new Vec3(s.getX(), s.getY(), s.getZ()), BESIDE * 2, BESIDE * 2, BESIDE * 2)).isEmpty()) event.setSound(null);
     }

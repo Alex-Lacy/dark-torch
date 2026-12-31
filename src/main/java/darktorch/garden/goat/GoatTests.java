@@ -66,6 +66,12 @@ final class GoatTests {
             add(e, "only_its_owner_breaks_a_post", 60, GoatTests::breaks);
             add(e, "only_its_own_thread_sends_it", 400, GoatTests::threads);
             add(e, "a_kid_with_no_post_follows", 100, GoatTests::follows);
+            add(e, "send_call_nine", 60, GoatTests::nine);
+            add(e, "flock_three", 60, GoatTests::flock);
+            add(e, "thread_reties", 100, GoatTests::reties);
+            add(e, "the_nearest_have_the_bodies", 60, GoatTests::nearest);
+            add(e, "nothing_carries_it_even_a_little_way", 40, GoatTests::carried);
+            add(e, "quiet_goats_scrape_quietly", 40, GoatTests::quiet);
         });
     }
 
@@ -475,6 +481,153 @@ final class GoatTests {
         s.check(level.getBlockState(s.post).is(Blocks.OAK_FENCE), "its owner should get the fence back");
         s.check(s.p.getInventory().countItem(Scapegoats.THREAD.get()) == 1, "and one thread");
         s.check(s.fold().of(s.p.getUUID()).size() == 1 && s.fold().of(s.p.getUUID()).getFirst().post == null, "the goat should be theirs still, and tied to nothing");
+        s.done();
+    }
+
+    /** Nine times away and back, and it's the same goat. */
+    private static void nine(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.p.getInventory().clearContent();
+        post(s);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst();
+        s.goats.add(g.id);
+        g.name = "Nine";
+        g.worn.put(Mark.Place.HORNS, Mark.STRUCK);
+        g.carried.addAll(List.of(Mark.STRUCK, Mark.BURNED));
+        g.beads.add(0x112233);
+        g.best = 5;
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.CHOKMAH);
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.BINAH);
+        s.pass();
+        Knots knots = s.fold().views.knots;
+        String look = null, record = null;
+        for (int k = 1; k <= 9; k++) {
+            s.check(knots.unties(s.p, g) && knots.sends(s.p, g) && !g.home(), "it should go, time " + k);
+            s.check(s.bodies() <= 1, "there should never be two, time " + k);
+            knots.calls(s.p, g);
+            s.pass();
+            s.expects(1, "called home, time " + k);
+            s.check(g.home() && s.fold().get(g.id) == g && s.fold().of(s.p.getUUID()).stream().filter(o -> o.name.equals("Nine")).count() == 1, "it should be home, the one goat, time " + k);
+            Kid kid = s.fold().views.kid(g.id);
+            String is = kid.record() + kid.worn(Mark.Place.HORNS) + kid.band(0) + "," + kid.band(1) + "," + kid.band(2) + java.util.Arrays.toString(kid.beads());
+            String kept = g.id + g.name + g.owner + g.post + g.carried + g.worn + g.beads + g.best + java.util.Arrays.toString(g.blanket);
+            s.check((look == null || look.equals(is)) && (record == null || record.equals(kept)), "it should be the same goat, time " + k + ": " + is + " " + kept);
+            look = is;
+            record = kept;
+            s.check(s.p.getInventory().countItem(Scapegoats.THREAD.get()) == 0, "it should leave no thread behind, time " + k);
+        }
+        s.done();
+    }
+
+    /** One comes when the last is grown, up to three, however long anybody waits. */
+    private static void flock(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        post(s);
+        for (int n = 1; n <= 5; n++) {
+            List<GoatRecord> own = s.fold().of(s.p.getUUID());
+            s.check(own.size() == Math.min(n, 3), "there should be " + Math.min(n, 3) + " and there are " + own.size());
+            for (int k = 0; k < 3; k++) s.pass();
+            s.check(s.fold().of(s.p.getUUID()).size() == own.size(), "no other should come before the last is grown");
+            for (Mark m : List.of(Mark.STRUCK, Mark.BURNED, Mark.FELL, Mark.DARK)) own.getLast().worn.put(m.place, m);
+            s.pass();
+            s.pass();
+        }
+        s.fold().of(s.p.getUUID()).forEach(g -> s.goats.add(g.id));
+        s.expects(3, "with all of them grown");
+        s.done();
+    }
+
+    /** Whatever becomes of its thread but the one thing, the goat has stayed and the thread is gone. */
+    private static void reties(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.p.getInventory().clearContent();
+        post(s);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst();
+        s.goats.add(g.id);
+        Knots knots = s.fold().views.knots;
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.CHOKMAH);
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.BINAH);
+        s.pass();
+        var level = helper.getLevel();
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        var opens = new net.minecraft.world.SimpleMenuProvider((id, inventory, who) -> net.minecraft.world.inventory.ChestMenu.threeRows(id, inventory, chest), Component.literal("chest"));
+        java.util.Map<String, Runnable> ways = new java.util.LinkedHashMap<>();
+        ways.put("used on the post", () -> knots.reties(s.server, g.id));
+        ways.put("lost", () -> s.p.getInventory().clearContent());
+        ways.put("dropped", () -> s.p.drop(s.p.getInventory().removeItem(s.p.getInventory().getSelectedSlot(), 1), false, net.minecraft.util.Prediction.SERVER_ONLY));
+        ways.put("stored", () -> {
+            s.p.openMenu(opens);
+            s.p.containerMenu.getSlot(0).set(s.p.getInventory().removeItem(s.p.getInventory().getSelectedSlot(), 1));
+        });
+        ways.put("dead", () -> s.p.setHealth(0));
+        ways.put("out of the fold", s::leaves);
+        ways.forEach((way, does) -> {
+            s.check(knots.unties(s.p, g) && knots.isLoose(g.id), way + ": the knot should come undone first");
+            does.run();
+            s.pass();
+            s.check(!knots.isLoose(g.id) && g.home() && !knots.sends(s.p, g), way + ": it should be tied again, and stay");
+            s.check(s.p.getInventory().countItem(Scapegoats.THREAD.get()) == 0 && chest.isEmpty(), way + ": no thread should be left");
+            s.p.closeContainer();
+            s.p.setHealth(20);
+            s.near();
+            s.pass();
+            s.expects(1, way);
+        });
+        // One shut away before anybody looked: gone as soon as somebody does.
+        ItemStack stale = new ItemStack(Scapegoats.THREAD.get());
+        stale.set(Scapegoats.OF.get(), g.id);
+        chest.setItem(3, stale);
+        chest.setItem(4, new ItemStack(Scapegoats.THREAD.get()));
+        s.p.openMenu(opens);
+        s.check(chest.getItem(3).isEmpty() && chest.getItem(4).getCount() == 1, "a thread shut away should be gone when that's opened, and plain thread not");
+        s.p.closeContainer();
+        helper.runAfterDelay(5, () -> {
+            s.check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(s.post).inflate(8), i -> GoatThread.of(i.getItem()) != null).isEmpty(), "none should be lying about");
+            s.check(knots.unties(s.p, g), "the knot should come undone once more");
+            ItemStack held = s.p.getMainHandItem();
+            s.server.getPlayerList().remove(s.p);
+            s.pass();
+            s.check(!knots.isLoose(g.id) && g.home(), "logged out: it should be tied again, and stay");
+            held.inventoryTick(level, s.p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            s.check(held.isEmpty(), "logged out: the thread should be gone when they're back");
+            s.done();
+        });
+    }
+
+    /** With more goats than a world has bodies for, it's the nearest that have them. */
+    private static void nearest(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        List<GoatRecord> far = new ArrayList<>();
+        for (int k = 0; k < Views.MOST; k++) {
+            GoatRecord g = s.goat(UUID.randomUUID());
+            g.post = GlobalPos.of(Level.OVERWORLD, s.post.above(k == 7 ? 40 : 20));
+            far.add(g);
+        }
+        s.pass();
+        s.expects(Views.MOST, "as many as may be");
+        GoatRecord near = s.goat(UUID.randomUUID()), farther = s.goat(UUID.randomUUID());
+        farther.post = GlobalPos.of(Level.OVERWORLD, s.post.above(44));
+        s.pass();
+        s.expects(Views.MOST, "with two more");
+        s.check(s.fold().views.kid(near.id) != null && s.fold().views.kid(far.get(7).id) == null && s.fold().views.kid(farther.id) == null, "the near one should be there in place of the farthest");
+        s.done();
+    }
+
+    private static void carried(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = seen(s, s.goat(s.p.getUUID()));
+        Vec3 at = kid.position();
+        s.check(!kid.teleportTo(helper.getLevel(), at.x, at.y + 5, at.z, java.util.Set.of(), 0, 0, true) && kid.position().equals(at), "nothing should carry it, even five blocks");
+        kid.putAt(at.add(0, 2, 0));
+        s.check(kid.position().equals(at.add(0, 2, 0)), "it should still be able to be put back where it belongs");
+        s.done();
+    }
+
+    private static void quiet(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        var stone = Blocks.STONE.defaultBlockState().getSoundType();
+        s.check(Kid.makes(stone.getHitSound().location(), net.minecraft.sounds.SoundSource.NEUTRAL) && Kid.makes(net.minecraft.sounds.SoundEvents.GOAT_STEP.location(), net.minecraft.sounds.SoundSource.NEUTRAL), "a scrape and a step are a goat's");
+        s.check(!Kid.makes(stone.getPlaceSound().location(), net.minecraft.sounds.SoundSource.BLOCKS) && !Kid.makes(net.minecraft.sounds.SoundEvents.SHEEP_AMBIENT.location(), net.minecraft.sounds.SoundSource.NEUTRAL), "a block put down beside one, or a sheep, isn't");
         s.done();
     }
 
