@@ -155,9 +155,9 @@ public final class LittleArk extends Entity {
         return at * at * (3 - 2 * at);
     }
 
-    /** The shared check: who may be taken. Refuses the Warden, bosses and anything as big, villagers, players, someone else's animals, mobs with chests, and mobs holding a relic or something they picked up. */
+    /** The shared check: who may be taken. Refuses the Warden, anything under the Pall (it would come back and go aboard too), bosses and anything as big, villagers, players, someone else's animals, mobs with chests, and mobs holding a relic or something they picked up. */
     public static boolean mayCapture(Mob m, @Nullable Player by) {
-        if (m instanceof Warden || ClarentItem.great(m) || ClarentItem.huge(m) || m instanceof AbstractVillager) return false;
+        if (m instanceof Warden || Pall.covered(m) || ClarentItem.great(m) || ClarentItem.huge(m) || m instanceof AbstractVillager) return false;
         if (m instanceof OwnableEntity o && o.getOwnerReference() != null && (by == null || !o.getOwnerReference().matches(by))) return false;
         if (m instanceof AbstractChestedHorse h && h.hasChest()) return false;
         if (m instanceof darktorch.abyss.mob.RisenPlayer || m instanceof Sleepwalker || m instanceof HermitCrab || m instanceof darktorch.king.KingOfTithes) return false;

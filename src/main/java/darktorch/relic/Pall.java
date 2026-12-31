@@ -78,9 +78,10 @@ public final class Pall {
         static final StreamCodec<RegistryFriendlyByteBuf, Over> STREAM = ByteBufCodecs.VAR_LONG.<RegistryFriendlyByteBuf>cast().map(s -> new Over(s - 1, ItemStack.EMPTY, Optional.empty()), o -> o.since + 1);
     }
 
-    /** Where a player was once it had come down on them; and when each creature was last uncovered. */
+    /** Where a player was once it had come down on them. */
     private static final Map<Player, Vec3> STOOD = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> OFF = new WeakHashMap<>();
+    /** When a creature was last uncovered, kept with the creature so it lasts through a reload. */
+    private static final String OFF = "darktorch:pall_off";
 
     public static Over over(Entity e) {
         return e.getExistingData(Relics.PALLED).orElse(Over.NOTHING);
@@ -94,8 +95,8 @@ public final class Pall {
 
     /** Lays it over someone. False if it won't stay on them: on a boss, or so soon after the last time. */
     public static boolean cover(ServerLevel level, LivingEntity e, ItemStack pall, @Nullable Entity by) {
-        Long off = OFF.get(e);
-        if (!HidingPlace.fooledBy(e) || covered(e) || !e.isAlive() || e instanceof Player p && (p.isSpectator() || p.isCreative() && p != by) || off != null && level.getGameTime() - off < AGAIN) return false;
+        long off = e.getPersistentData().getLongOr(OFF, Long.MIN_VALUE);
+        if (!HidingPlace.fooledBy(e) || covered(e) || !e.isAlive() || e instanceof Player p && (p.isSpectator() || p.isCreative() && p != by) || off != Long.MIN_VALUE && level.getGameTime() - off < AGAIN && level.getGameTime() >= off) return false;
         e.setData(Relics.PALLED, new Over(level.getGameTime(), pall, Optional.ofNullable(by).map(Entity::getUUID)));
         e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, LASTS, 0, false, false, false));
         if (e instanceof Mob m) forgets(m);
@@ -116,18 +117,26 @@ public final class Pall {
         if (o.since < 0 || !(e.level() instanceof ServerLevel level)) return;
         e.setData(Relics.PALLED, Over.NOTHING);
         STOOD.remove(e);
-        OFF.put(e, level.getGameTime());
+        e.getPersistentData().putLong(OFF, level.getGameTime());
         e.removeEffect(MobEffects.BLINDNESS);
         level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 1, 0.7f);
         goesBack(level, e.blockPosition(), o.thrower.orElse(null), o.pall);
     }
 
-    /** Into the pack of whoever threw it. If they're gone, or their hands are full, it lies there. */
+    /** Into the pack of whoever threw it, whichever world they're in. If they're gone, or their hands are full, it lies there. */
     public static void goesBack(ServerLevel level, BlockPos at, @Nullable UUID thrower, ItemStack pall) {
         if (pall.isEmpty()) return;
         ItemStack back = pall.copy();
-        if (thrower != null && level.getPlayerByUUID(thrower) instanceof ServerPlayer p && p.isAlive() && p.getInventory().getFreeSlot() >= 0 && p.getInventory().add(back)) return;
-        Block.popResource(level, at, back);
+        if (thrower != null && level.getServer().getPlayerList().getPlayer(thrower) instanceof ServerPlayer p && p.isAlive() && p.getInventory().getFreeSlot() >= 0 && p.getInventory().add(back)) return;
+        drop(level, at, back);
+    }
+
+    /** Lays a thing on the ground here. Unlike a block's drops, this happens with block drops turned off too: it was a thing before, not part of a block. */
+    public static void drop(ServerLevel level, BlockPos at, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        ItemEntity i = new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.25, at.getZ() + 0.5, stack);
+        i.setDefaultPickUpDelay();
+        level.addFreshEntity(i);
     }
 
     @SubscribeEvent
@@ -163,10 +172,14 @@ public final class Pall {
         uncover(event.getEntity());
     }
 
-    /** Whatever goes for good with it on leaves it behind. */
+    /** Whatever goes for good with it on leaves it behind: discarded, or unloaded when it isn't kept, as Sleepwalkers aren't. */
     @SubscribeEvent
     static void left(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity e && !(e instanceof Player) && e.getRemovalReason() == Entity.RemovalReason.DISCARDED) uncover(e);
+        if (event.getEntity() instanceof LivingEntity e && !(e instanceof Player) && gone(e)) uncover(e);
+    }
+
+    static boolean gone(Entity e) {
+        return e.getRemovalReason() == Entity.RemovalReason.DISCARDED || e.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK && !e.isPassenger() && !e.shouldBeSaved();
     }
 
     // ---- Things ----
@@ -193,11 +206,11 @@ public final class Pall {
     static boolean lay(ServerLevel level, BlockHitResult hit, ItemStack pall, @Nullable Entity by) {
         BlockPos at = lies(level, hit);
         ServerPlayer p = by instanceof ServerPlayer q ? q : null;
-        if (at == null || !level.isInWorldBounds(at) || p != null && (!p.mayBuild() || !level.mayInteract(p, at))) return false;
+        if (at == null || !level.isInWorldBounds(at) || p != null && (!p.mayBuild() || !level.mayInteract(p, at) || !darktorch.compat.Claims.mayTake(level, at, p.getUUID()))) return false;
         // Nobody is shut in under it: what stands there would be stood in.
         if (level.getBlockState(at).canBeReplaced() && !level.getEntitiesOfClass(LivingEntity.class, new AABB(at), LivingEntity::isAlive).isEmpty()) return false;
         List<ItemStack> lying = new ArrayList<>();
-        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(LOOSE, 0.5, LOOSE), i -> i.isAlive() && !i.getItem().isEmpty())) {
+        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(LOOSE, 0.5, LOOSE), Pall::loose)) {
             if (lying.size() >= 27) break;
             lying.add(i.getItem().copy());
             i.discard();
@@ -205,6 +218,11 @@ public final class Pall {
         CoveredBlock.cover(level, at, lying, p, pall);
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.2f, 0.6f);
         return true;
+    }
+
+    /** What lies loose and goes under it with the rest: not what's kept for someone, or kept from ever going, as a boss's reward is. */
+    public static boolean loose(ItemEntity i) {
+        return i.isAlive() && !i.getItem().isEmpty() && i.getTarget() == null && i.getAge() != -32768;
     }
 
     /** Folded, in the hand. */

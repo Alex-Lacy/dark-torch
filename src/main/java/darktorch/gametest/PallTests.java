@@ -169,4 +169,53 @@ final class PallTests {
             helper.succeed();
         });
     }
+
+    /** What was under a mound taken away some other way comes out, and what lay loose comes back with block drops turned off. */
+    static void removed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = chestAt(helper);
+        CoveredBlock.cover(level, at, List.of(new ItemStack(Items.APPLE)), null, null);
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        check(helper, loose(helper).stream().anyMatch(i -> i.getItem().is(Items.DIAMOND) && i.getItem().getCount() == 3), "the chest's diamonds should be left: " + loose(helper));
+        check(helper, loose(helper).stream().anyMatch(i -> i.getItem().is(Items.APPLE)), "and the apple");
+        loose(helper).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.setBlock(AT, Blocks.STONE);
+        CoveredBlock.cover(level, at, List.of(new ItemStack(Items.APPLE)), null, null);
+        var rules = level.getGameRules();
+        rules.set(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS, false, level.getServer());
+        try {
+            CoveredBlock.uncover(level, at, null);
+        } finally {
+            rules.set(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS, true, level.getServer());
+        }
+        check(helper, loose(helper).stream().anyMatch(i -> i.getItem().is(Items.APPLE)), "a loose thing comes back with block drops off");
+        helper.succeed();
+    }
+
+    /** Nothing kept for someone goes under it; a blast takes it off; the Ark won't take a covered beast; and the wait lasts through a reload. */
+    static void fair(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = chestAt(helper);
+        ItemEntity kept = new ItemEntity(level, at.getX(), at.getY() + 1, at.getZ(), new ItemStack(Items.GOLD_INGOT));
+        kept.setTarget(java.util.UUID.randomUUID());
+        ItemEntity forever = new ItemEntity(level, at.getX(), at.getY() + 1, at.getZ(), new ItemStack(Items.GOLD_INGOT));
+        forever.setUnlimitedLifetime();
+        ItemEntity plain = new ItemEntity(level, at.getX(), at.getY() + 1, at.getZ(), new ItemStack(Items.APPLE));
+        check(helper, !Pall.loose(kept) && !Pall.loose(forever) && Pall.loose(plain), "only what's nobody's goes under");
+        CoveredBlock.cover(level, at, List.of(), null, new ItemStack(Relics.PALL.get()));
+        level.explode(null, at.getX() + 0.5, at.getY() + 1.6, at.getZ() + 0.5, 2f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        check(helper, whole(level, at), "a blast should take the cloth off, and leave the chest: " + level.getBlockState(at));
+        Zombie z = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 1, 0));
+        z.setNoAi(true);
+        check(helper, Pall.cover(level, z, new ItemStack(Relics.PALL.get()), null), "it should go on a zombie");
+        check(helper, !darktorch.relic.LittleArk.mayCapture(z, null), "the Ark won't take it covered");
+        Pall.uncover(z);
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        z.saveWithoutId(out);
+        Zombie again = new Zombie(level);
+        again.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+        check(helper, !Pall.cover(level, again, new ItemStack(Relics.PALL.get()), null), "a reloaded zombie still can't be covered again so soon");
+        loose(helper).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
 }
