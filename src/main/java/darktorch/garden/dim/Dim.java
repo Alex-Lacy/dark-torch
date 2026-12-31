@@ -106,6 +106,7 @@ public class Dim extends Entity {
         if (black == on) return;
         black = on;
         set(EYES_ONLY, back || black);
+        set(BLACKOUT, black);
     }
 
     public boolean steppedBack() { return back; }

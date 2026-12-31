@@ -1834,11 +1834,11 @@ final class DimTests {
             r.check(abyssal != Blocks.AIR, "there should be an abyssal lantern");
             r.set(2, abyssal);
             r.after(60, () -> {
-                r.check(d.is(Dim.EYES_ONLY) && d.blackedOut() && r.home().size() == 1, "beside an abyssal lantern it should be only eyes");
+                r.check(d.is(Dim.EYES_ONLY) && d.is(Dim.BLACKOUT) && d.blackedOut() && r.home().size() == 1, "beside an abyssal lantern it should be only eyes");
                 r.check(!Tag.start(r.level, r.nook(), r.p), "and Tag can't be played there");
                 r.set(2, Blocks.AIR);
                 r.after(60, () -> {
-                    r.check(!d.is(Dim.EYES_ONLY), "without it, all of it should show");
+                    r.check(!d.is(Dim.EYES_ONLY) && !d.is(Dim.BLACKOUT), "without it, all of it should show");
                     r.done();
                 });
             });
