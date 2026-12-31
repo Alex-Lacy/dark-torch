@@ -162,6 +162,11 @@ public final class Drinking {
         if (shut == null) return;
         if (shut && !whole.contains(pos)) whole.addAll(Nook.find(level, pos).cells());
         if (shut == (was != null) || shut && level.getGameTime() < l.emptyAt) return;
+        // The mark is written down before the block can be: chunks are saved sooner than records, and a server cut off between them would leave a real dark light behind.
+        if (shut && l.emptyAt != 0) {
+            Roost.of(level.getServer()).setDirty();
+            level.getServer().getDataStorage().scheduleSave();
+        }
         settling = true;
         try {
             level.setBlock(pos, shut ? dark(s) : was, 3);
