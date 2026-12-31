@@ -14,6 +14,8 @@ public final class Acts {
     public static final int WAKE = 24, ASLEEP = 25, TICKLE = 26, LAUGH = 27, COUNT = 28, CHEER = 29;
     /** Nothing to be seen of her but her block. */
     public static final int HIDDEN = 30;
+    /** On her owner's back, peering past their shoulder and pointing; and mittens out to a fire. */
+    public static final int TRACK = 31, WARM = 32;
     /** The first number that's free for another class. */
     public static final int OTHERS = 64;
 }

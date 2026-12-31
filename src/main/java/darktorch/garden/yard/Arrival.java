@@ -83,9 +83,12 @@ public final class Arrival {
         ServerLevel level = p.level();
         Vec3 by = k.near().get().at();
         if (p.position().distanceTo(by) > ABOUT) return null;
-        Vec3 at = place(level, p, by, LEAST, NEAR, v -> clear(level, by.add(0, 1.2, 0), v.add(0, 0.5, 0)) && !seen(level, v));
-        if (at == null && time >= DUSK + WIDENS) at = place(level, p, by, LEAST, FURTHER, v -> !seen(level, v));
-        if (at == null && time >= DUSK + 2 * WIDENS) at = place(level, p, by, LEAST, FURTHEST, v -> level.canSeeSky(BlockPos.containing(v)) && !seen(level, v));
+        // Whoever has asked that nothing moves behind them sees it come.
+        boolean watched = k.still();
+        Predicate<Vec3> unseen = v -> watched ? sees(p, v) : !seen(level, v);
+        Vec3 at = place(level, p, by, LEAST, NEAR, v -> clear(level, by.add(0, 1.2, 0), v.add(0, 0.5, 0)) && unseen.test(v));
+        if (at == null && time >= DUSK + WIDENS) at = place(level, p, by, LEAST, FURTHER, unseen);
+        if (at == null && time >= DUSK + 2 * WIDENS) at = place(level, p, by, LEAST, FURTHEST, v -> level.canSeeSky(BlockPos.containing(v)) && unseen.test(v));
         if (at == null) return null;
         k.arrived().to(p);
         Life l = comes(level, p, at, by, 2);
@@ -140,9 +143,9 @@ public final class Arrival {
     static @Nullable Life later(ServerPlayer p) {
         ServerLevel level = p.level();
         Lives lives = Lives.of(level.getServer());
-        List<Life> has = lives.ofOwner(p.getUUID());
+        List<Life> all = lives.ofOwner(p.getUUID()), has = all.stream().filter(l -> l.stone.isEmpty()).toList();
         // One at a time: whoever came last has to be up and about first.
-        if (has.isEmpty() || has.size() > 2 || has.stream().anyMatch(l -> !l.freed) || !lives.inYard(p.getUUID(), level, p.blockPosition())) return null;
+        if (has.isEmpty() || has.size() > 2 || all.size() >= Foundlings.FULL || has.stream().anyMatch(l -> !l.freed) || !lives.inYard(p.getUUID(), level, p.blockPosition())) return null;
         Life.Spot yard = lives.yard(p.getUUID());
         if (kinds(level, yard.at()).size() < (has.size() == 1 ? SECOND : THIRD)) return null;
         boolean watched = Keeper.of(p).still();
@@ -157,27 +160,19 @@ public final class Arrival {
     /** What there is to play on. */
     enum Kind {SLIDE, GATE, PERCH, POND, SAND, HIDING, CLIMB, BELL, FLOWERS}
 
+    /** The same as the children go by when they look for something to do. Her own plinth isn't anything new. */
     static Set<Kind> kinds(ServerLevel level, Vec3 yard) {
         Set<Kind> all = EnumSet.noneOf(Kind.class);
-        Playthings found = Playthings.round(level, yard);
-        if (!found.slides().isEmpty()) all.add(Kind.SLIDE);
-        if (found.perches().stream().anyMatch(p -> !(level.getBlockState(BlockPos.containing(p.top().add(0, -0.1, 0))).getBlock() instanceof Plinth))) all.add(Kind.PERCH);
-        if (!Gate.round(level, yard, Playthings.REACH - 2).isEmpty()) all.add(Kind.GATE);
-        BlockPos mid = BlockPos.containing(yard);
-        int sand = 0, flowers = 0;
-        for (BlockPos p : BlockPos.betweenClosed(mid.offset(-Lives.YARD, -Lives.BELOW, -Lives.YARD), mid.offset(Lives.YARD, Lives.ABOVE, Lives.YARD))) {
-            BlockState s = level.getBlockState(p);
-            if (s.isAir()) continue;
-            if (s.getBlock() instanceof BellBlock) all.add(Kind.BELL);
-            else if ((s.getBlock() instanceof LadderBlock || s.getBlock() instanceof ScaffoldingBlock) && level.getBlockState(p.above()).is(s.getBlock())) all.add(Kind.CLIMB);
-            else if (s.is(BlockTags.SAND) && level.getBlockState(p.above()).isAir() && ++sand >= 4) all.add(Kind.SAND);
-            else if (s.is(BlockTags.FLOWERS) && ++flowers >= 3) all.add(Kind.FLOWERS);
-            else if (still(level, p) && still(level, p.east()) && still(level, p.south()) && still(level, p.east().south())) all.add(Kind.POND);
-        }
+        Things found = Things.look(level, yard);
+        if (!found.first().slides().isEmpty()) all.add(Kind.SLIDE);
+        if (found.first().perches().stream().anyMatch(p -> !(level.getBlockState(BlockPos.containing(p.top().add(0, -0.1, 0))).getBlock() instanceof Plinth))) all.add(Kind.PERCH);
+        if (!found.gates().isEmpty()) all.add(Kind.GATE);
+        if (!found.ponds().isEmpty()) all.add(Kind.POND);
+        if (!found.sands().isEmpty()) all.add(Kind.SAND);
+        if (!found.hides().isEmpty()) all.add(Kind.HIDING);
+        if (!found.climbs().isEmpty()) all.add(Kind.CLIMB);
+        if (!found.bells().isEmpty()) all.add(Kind.BELL);
+        if (!found.flowers().isEmpty()) all.add(Kind.FLOWERS);
         return all;
-    }
-
-    private static boolean still(Level level, BlockPos p) {
-        return level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) && level.getFluidState(p).isSource() && level.getBlockState(p.above()).isAir();
     }
 }

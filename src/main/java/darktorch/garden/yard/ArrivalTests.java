@@ -182,7 +182,7 @@ final class ArrivalTests {
         YardTests.set(level, at, 8, 1, 0, Blocks.BELL);
         check(helper, Carry.lift(lives, p, l, false) && Carry.down(p, on(at, 10, 0, 1)) && l.where() == Life.Where.GUEST, "she should be visiting");
         BlockPos bell = at.offset(8, 1, 0);
-        p.gameMode.useItemOn(p, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(bell), Direction.EAST, bell, false));
+        p.gameMode.useItemOn(p, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(bell), Direction.NORTH, bell, false));
         check(helper, l.where() == Life.Where.HOME, "and go home at the bell");
         ends(helper, l, p);
     }

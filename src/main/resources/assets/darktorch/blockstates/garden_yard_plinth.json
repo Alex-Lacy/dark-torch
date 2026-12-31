@@ -1,54 +1,1915 @@
-{"variants": {
- "facing=north,notches=0": {"model": "darktorch:block/garden_yard_plinth_0"},
- "facing=east,notches=0": {"model": "darktorch:block/garden_yard_plinth_0", "y": 90},
- "facing=south,notches=0": {"model": "darktorch:block/garden_yard_plinth_0", "y": 180},
- "facing=west,notches=0": {"model": "darktorch:block/garden_yard_plinth_0", "y": 270},
- "facing=north,notches=1": {"model": "darktorch:block/garden_yard_plinth_1"},
- "facing=east,notches=1": {"model": "darktorch:block/garden_yard_plinth_1", "y": 90},
- "facing=south,notches=1": {"model": "darktorch:block/garden_yard_plinth_1", "y": 180},
- "facing=west,notches=1": {"model": "darktorch:block/garden_yard_plinth_1", "y": 270},
- "facing=north,notches=2": {"model": "darktorch:block/garden_yard_plinth_2"},
- "facing=east,notches=2": {"model": "darktorch:block/garden_yard_plinth_2", "y": 90},
- "facing=south,notches=2": {"model": "darktorch:block/garden_yard_plinth_2", "y": 180},
- "facing=west,notches=2": {"model": "darktorch:block/garden_yard_plinth_2", "y": 270},
- "facing=north,notches=3": {"model": "darktorch:block/garden_yard_plinth_3"},
- "facing=east,notches=3": {"model": "darktorch:block/garden_yard_plinth_3", "y": 90},
- "facing=south,notches=3": {"model": "darktorch:block/garden_yard_plinth_3", "y": 180},
- "facing=west,notches=3": {"model": "darktorch:block/garden_yard_plinth_3", "y": 270},
- "facing=north,notches=4": {"model": "darktorch:block/garden_yard_plinth_4"},
- "facing=east,notches=4": {"model": "darktorch:block/garden_yard_plinth_4", "y": 90},
- "facing=south,notches=4": {"model": "darktorch:block/garden_yard_plinth_4", "y": 180},
- "facing=west,notches=4": {"model": "darktorch:block/garden_yard_plinth_4", "y": 270},
- "facing=north,notches=5": {"model": "darktorch:block/garden_yard_plinth_4"},
- "facing=east,notches=5": {"model": "darktorch:block/garden_yard_plinth_4", "y": 90},
- "facing=south,notches=5": {"model": "darktorch:block/garden_yard_plinth_4", "y": 180},
- "facing=west,notches=5": {"model": "darktorch:block/garden_yard_plinth_4", "y": 270},
- "facing=north,notches=6": {"model": "darktorch:block/garden_yard_plinth_6"},
- "facing=east,notches=6": {"model": "darktorch:block/garden_yard_plinth_6", "y": 90},
- "facing=south,notches=6": {"model": "darktorch:block/garden_yard_plinth_6", "y": 180},
- "facing=west,notches=6": {"model": "darktorch:block/garden_yard_plinth_6", "y": 270},
- "facing=north,notches=7": {"model": "darktorch:block/garden_yard_plinth_6"},
- "facing=east,notches=7": {"model": "darktorch:block/garden_yard_plinth_6", "y": 90},
- "facing=south,notches=7": {"model": "darktorch:block/garden_yard_plinth_6", "y": 180},
- "facing=west,notches=7": {"model": "darktorch:block/garden_yard_plinth_6", "y": 270},
- "facing=north,notches=8": {"model": "darktorch:block/garden_yard_plinth_8"},
- "facing=east,notches=8": {"model": "darktorch:block/garden_yard_plinth_8", "y": 90},
- "facing=south,notches=8": {"model": "darktorch:block/garden_yard_plinth_8", "y": 180},
- "facing=west,notches=8": {"model": "darktorch:block/garden_yard_plinth_8", "y": 270},
- "facing=north,notches=9": {"model": "darktorch:block/garden_yard_plinth_8"},
- "facing=east,notches=9": {"model": "darktorch:block/garden_yard_plinth_8", "y": 90},
- "facing=south,notches=9": {"model": "darktorch:block/garden_yard_plinth_8", "y": 180},
- "facing=west,notches=9": {"model": "darktorch:block/garden_yard_plinth_8", "y": 270},
- "facing=north,notches=10": {"model": "darktorch:block/garden_yard_plinth_8"},
- "facing=east,notches=10": {"model": "darktorch:block/garden_yard_plinth_8", "y": 90},
- "facing=south,notches=10": {"model": "darktorch:block/garden_yard_plinth_8", "y": 180},
- "facing=west,notches=10": {"model": "darktorch:block/garden_yard_plinth_8", "y": 270},
- "facing=north,notches=11": {"model": "darktorch:block/garden_yard_plinth_8"},
- "facing=east,notches=11": {"model": "darktorch:block/garden_yard_plinth_8", "y": 90},
- "facing=south,notches=11": {"model": "darktorch:block/garden_yard_plinth_8", "y": 180},
- "facing=west,notches=11": {"model": "darktorch:block/garden_yard_plinth_8", "y": 270},
- "facing=north,notches=12": {"model": "darktorch:block/garden_yard_plinth_12"},
- "facing=east,notches=12": {"model": "darktorch:block/garden_yard_plinth_12", "y": 90},
- "facing=south,notches=12": {"model": "darktorch:block/garden_yard_plinth_12", "y": 180},
- "facing=west,notches=12": {"model": "darktorch:block/garden_yard_plinth_12", "y": 270}
-}}
+{
+ "multipart": [
+  {
+   "when": {
+    "facing": "north",
+    "notches": "0"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_0"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "1"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_1"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "2"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_2"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "3"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_3"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "4"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_4"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "5"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_5"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "6"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_6"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "7"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_7"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "8"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_8"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "9"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_9"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "10"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_10"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "11"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_11"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_12"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "13"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "14"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "15"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "16"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "17"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "18"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "19"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "20"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "21"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "22"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "23"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12"
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "25"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "26"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "27"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "28"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "29"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "30"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "31"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "32"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "33"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "34"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "35"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "37"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "38"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "39"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "40"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "41"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "42"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "43"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "44"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "45"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "46"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "47"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "notches": "48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "0"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "1"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "2"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "3"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "4"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_4",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "5"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_5",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "6"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_6",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "7"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_7",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "8"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_8",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "9"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_9",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "10"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_10",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "11"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_11",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_12",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "13"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "14"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "15"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "16"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "17"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "18"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "19"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "20"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "21"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "22"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "23"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "25"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "26"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "27"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "28"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "29"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "30"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "31"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "32"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "33"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "34"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "35"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "37"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "38"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "39"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "40"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "41"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "42"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "43"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "44"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "45"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "46"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "47"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "notches": "48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "0"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "1"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "2"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "3"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "4"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_4",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "5"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_5",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "6"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_6",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "7"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_7",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "8"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_8",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "9"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_9",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "10"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_10",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "11"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_11",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_12",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "13"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "14"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "15"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "16"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "17"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "18"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "19"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "20"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "21"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "22"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "23"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "25"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "26"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "27"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "28"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "29"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "30"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "31"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "32"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "33"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "34"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "35"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "37"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "38"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "39"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "40"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "41"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "42"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "43"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "44"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "45"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "46"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "47"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11"
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "notches": "48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "0"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "1"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "2"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "3"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "4"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_4",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "5"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_5",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "6"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_6",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "7"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_7",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "8"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_8",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "9"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_9",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "10"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_10",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "11"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_11",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_12",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "13"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "14"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "15"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "16"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "17"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "18"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "19"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "20"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "21"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "22"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "23"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "25"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "26"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "27"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "28"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "29"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "30"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "31"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "32"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "33"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "34"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "35"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "36|37|38|39|40|41|42|43|44|45|46|47|48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12"
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "37"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "38"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "39"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "40"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_4",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "41"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_5",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "42"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_6",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "43"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_7",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "44"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_8",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "45"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_9",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "46"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_10",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "47"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_11",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "notches": "48"
+   },
+   "apply": {
+    "model": "darktorch:block/garden_yard_plinth_marks_12",
+    "y": 90
+   }
+  }
+ ]
+}

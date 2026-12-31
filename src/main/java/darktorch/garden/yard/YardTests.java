@@ -59,6 +59,7 @@ final class YardTests {
         add(event, "nothing_hurts_or_moves_her", 100, YardTests::safe);
         LivesTests.register(event);
         ArrivalTests.register(event);
+        YardSpecTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {

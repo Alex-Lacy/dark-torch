@@ -25,9 +25,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Everything there is to know of one child, kept in {@link Lives}. The {@link YardChild} that's seen is only a view of it, made and taken away as people come and go. */
 public final class Life {
-    /** At her plinth and about it, on her owner's back, or set down somewhere else for a while. */
+    /** At her plinth and about it, on her owner's back, set down somewhere else for a while, or by a lamp in the Abyss where she's waiting to be found. */
     public enum Where implements StringRepresentable {
-        HOME, CARRIED, GUEST;
+        HOME, CARRIED, GUEST, WAITS;
 
         static final Codec<Where> CODEC = StringRepresentable.fromEnum(Where::values);
 
@@ -49,15 +49,15 @@ public final class Life {
     private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
 
     /** What she's made of: whether she's out of her block, what's been given and how often, and what of it she has on. */
-    private record Looks(boolean freed, List<Part> on, Map<Part, Integer> gifts, int lean, int temperament, int face, int notches, Direction faces, String stone) {
+    private record Looks(boolean freed, List<Part> on, Map<Part, Integer> gifts, int lean, int temperament, int face, int notches, Direction faces, String stone, Optional<Spot> camp) {
         static final Codec<Looks> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.BOOL.fieldOf("freed").forGetter(Looks::freed), PART.listOf().fieldOf("on").forGetter(Looks::on),
                 Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Looks::gifts), Codec.INT.fieldOf("lean").forGetter(Looks::lean), Codec.INT.fieldOf("temperament").forGetter(Looks::temperament),
-                Codec.INT.fieldOf("face").forGetter(Looks::face), Codec.INT.fieldOf("notches").forGetter(Looks::notches), Direction.CODEC.optionalFieldOf("faces", Direction.NORTH).forGetter(Looks::faces), Codec.STRING.optionalFieldOf("stone", "").forGetter(Looks::stone)).apply(i, Looks::new));
+                Codec.INT.fieldOf("face").forGetter(Looks::face), Codec.INT.fieldOf("notches").forGetter(Looks::notches), Direction.CODEC.optionalFieldOf("faces", Direction.NORTH).forGetter(Looks::faces), Codec.STRING.optionalFieldOf("stone", "").forGetter(Looks::stone), Spot.CODEC.optionalFieldOf("camp").forGetter(Looks::camp)).apply(i, Looks::new));
     }
 
     static final Codec<Life> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(l -> l.id), UUIDUtil.CODEC.fieldOf("owner").forGetter(l -> l.owner), Where.CODEC.fieldOf("where").forGetter(l -> l.where),
             Spot.CODEC.optionalFieldOf("home").forGetter(l -> Optional.ofNullable(l.home)), Spot.CODEC.optionalFieldOf("visit").forGetter(l -> Optional.ofNullable(l.visit)), Spot.CODEC.optionalFieldOf("was").forGetter(l -> Optional.ofNullable(l.was)),
-            Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces, l.stone)),
+            Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces, l.stone, Optional.ofNullable(l.camp))),
             Codec.INT.optionalFieldOf("asleep", 0).forGetter(l -> l.asleep), Codec.BOOL.optionalFieldOf("slate", false).forGetter(l -> l.slate), Codec.STRING.listOf().fieldOf("tricks").forGetter(l -> List.copyOf(l.tricks)), Codec.STRING.listOf().fieldOf("done").forGetter(l -> List.copyOf(l.done)),
             ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name))).apply(i, (id, owner, where, home, visit, was, looks, asleep, slate, tricks, done, name) -> {
                 Life l = new Life(id, owner);
@@ -76,6 +76,7 @@ public final class Life {
                 l.notches = looks.notches;
                 l.faces = looks.faces.getAxis().isHorizontal() ? looks.faces : Direction.NORTH;
                 l.stone = looks.stone;
+                l.camp = looks.camp.orElse(null);
                 l.tricks.addAll(tricks);
                 l.done.addAll(done);
                 l.name = name.orElse(null);
@@ -93,6 +94,8 @@ public final class Life {
     @Nullable Spot visit;
     /** Where her plinth was picked up from, while it's being carried. */
     @Nullable Spot was;
+    /** Where she was found, till she has a home. */
+    @Nullable Spot camp;
     /** 2 while there's only a block to be seen, 1 while she's asleep in it, and 0 ever after. */
     int asleep;
     /** The slate's leaning on her block. */
@@ -153,12 +156,23 @@ public final class Life {
         return notches;
     }
 
+    public boolean knows(String trick) {
+        return tricks.contains(trick);
+    }
+
     public Set<String> tricks() {
         return Set.copyOf(tricks);
     }
 
     public Set<String> done() {
         return Set.copyOf(done);
+    }
+
+    /** She has done something, by any name, and her face comes in with how many. True if it's the first time. */
+    boolean did(String what) {
+        boolean first = done.add(what);
+        face = Math.max(face, done.size() >= HAIR ? 2 : freed && done.size() >= SMILES ? 1 : 0);
+        return first;
     }
 
     /** One more of a part: a notch, a step the way it leans her (or back toward the middle, if it leans neither way), and it's on her. She's no better with it after {@link Part#MOST}. */
