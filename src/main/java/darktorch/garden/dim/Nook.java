@@ -117,6 +117,18 @@ public final class Nook {
     @Nullable BlockPos nextTap;
     /** Tag (section 8.2): the round being played, when an invitation ends, when it may ask again, and what was last tapped. */
     @Nullable Tag round;
+    /** Seek (section 8.3), and whether the rap that is waiting for an answer asks for it. */
+    @Nullable Seek seek;
+    boolean asksSeek;
+    int raps;
+    /** The pane two taps are being counted on, and whether nobody was behind it at the first. */
+    @Nullable BlockPos tappedCell;
+    boolean tappedEmpty;
+    /** The heap they lie in (section 9), when somebody last stood near, and when somebody last touched the glass. */
+    @Nullable Heap heap;
+    long nobody, stirred;
+    /** Friends' Dims staying here (section 12). Their households are their owners'. */
+    final List<Resident> guests = new ArrayList<>();
     /** Until when your Dim holds up its page. */
     long asking;
     long invited, askAgain, touched, tappedAt = Long.MIN_VALUE / 2, giftUntil;
@@ -169,6 +181,16 @@ public final class Nook {
     @Nullable Outline outlineAt(BlockPos cell) {
         for (Outline o : outlines) if (cell.equals(o.cell)) return o;
         return null;
+    }
+
+    @Nullable Resident guestAt(BlockPos cell) {
+        for (Resident r : guests) if (cell.equals(r.at)) return r;
+        return null;
+    }
+
+    /** Whether an outline or a guest has a cell, so that nobody who lives here takes it. */
+    boolean kept(BlockPos cell) {
+        return outlineAt(cell) != null || guestAt(cell) != null;
     }
 
     // ---- The tests, on either side ----

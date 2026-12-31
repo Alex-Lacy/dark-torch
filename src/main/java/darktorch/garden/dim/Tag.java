@@ -83,13 +83,13 @@ public final class Tag {
     // ---- Starting ----
 
     /** The cells your Dim can play over: the nearest it can reach, but for those an outline keeps. Whoever lives in them steps back for the round. */
-    private static List<BlockPos> field(ServerLevel level, Nook n, Resident dim) {
+    static List<BlockPos> field(ServerLevel level, Nook n, Resident dim) {
         // A flare can't be seen in an abyssal light's blackout, so nothing is played there.
         DarknessField dark = DarknessField.of(level);
         if (dark.inAbyssalRange(dim.at)) return List.of();
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos c : n.reach(dim.at)) {
-            if (n.outlineAt(c) == null && !dark.inAbyssalRange(c)) out.add(c);
+            if (!n.kept(c) && !dark.inAbyssalRange(c)) out.add(c);
         }
         out.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
         return List.copyOf(out.subList(0, Math.min(out.size(), MOST_FIELD)));
@@ -107,6 +107,7 @@ public final class Tag {
             return false;
         }
         n.invited = 0;
+        Heap.wake(level, n);
         // A show gives way to the game, and whoever is mid-hop lands first.
         long now = level.getGameTime();
         int rest = (int) Math.max(n.show == null ? 10 : FLARE_APART, n.busyUntil - now);
@@ -114,19 +115,25 @@ public final class Tag {
         n.held = true;
         int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.clamp(h.bestFlare + QUICKER, GENTLEST, FIRST_FLARE);
         n.round = new Tag(n, dim, p.getUUID(), field, flare);
-        for (Resident r : h.each()) {
-            if (r.nook != n || r == dim || r.body() == null) continue;
-            // Those in its run step back until they are only eyes, and leave their cells to the game. The rest sit still.
-            if (n.reach(dim.at).contains(r.at)) {
-                r.body.eyesOnly(true);
-                r.body.lookAtPlayer();
-                continue;
-            }
-            r.body.bright(Nooks.HOLDING);
-            r.body.act(Dim.PAWS_UP, 0);
-        }
+        makeWay(n, h, dim, true);
         n.round.next(level, rest);
         return true;
+    }
+
+    /** Those in your Dim's run step back until they are only eyes, and leave their cells to the game. The rest, and guests, sit still. */
+    static void makeWay(Nook n, Household h, Resident dim, boolean pawsUp) {
+        List<Resident> all = new ArrayList<>(h.each());
+        all.addAll(n.guests);
+        for (Resident r : all) {
+            if (r.nook != n || r == dim || r.body() == null) continue;
+            if (r.guestOf == null && n.reach(dim.at).contains(r.at)) {
+                r.body.eyesOnly(true);
+                r.body.lookAtPlayer();
+            } else if (pawsUp) {
+                r.body.bright(Nooks.HOLDING);
+                r.body.act(Dim.PAWS_UP, 0);
+            }
+        }
     }
 
     /** Called for a tap on any pane of a live nook. True if the game used it, so nobody follows. */
@@ -136,20 +143,31 @@ public final class Tag {
             if (n.round.player.equals(p.getUUID())) n.round.tap(level, cell, hit);
             return true;
         }
-        if (n.invited > level.getGameTime() && start(level, n, p)) return true;
+        if (n.seek != null) {
+            if (n.seek.player.equals(p.getUUID())) n.seek.tap(level, cell, hit);
+            return true;
+        }
+        if (n.invited > level.getGameTime() && (n.asksSeek ? Seek.start(level, n, p) : start(level, n, p))) return true;
         doubleTap(p, level, n, cell);
         return gift(p, level, n, cell);
     }
 
-    /** Two taps on your Dim's own pane start a round. A held button taps on and on, so the second must be the last. */
+    /** Two taps on your Dim's own pane start a round, and two on a pane with nobody behind it a game of Seek. A held button taps on and on, so the second must be the last. */
     static void doubleTap(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell) {
         Resident dim = Roost.of(level.getServer()).household(n.owner).yours();
-        if (p.isShiftKeyDown() || n.round != null || dim == null || dim.nook != n || !cell.equals(dim.at)) return;
+        if (p.isShiftKeyDown() || n.held || dim == null || dim.nook != n) return;
         long now = level.getGameTime();
-        n.taps = now - n.tappedAt <= DOUBLE_TAP ? n.taps + 1 : 1;
+        boolean again = now - n.tappedAt <= DOUBLE_TAP && cell.equals(n.tappedCell);
+        n.taps = again ? n.taps + 1 : 1;
+        // Somebody comes to the first tap, so only that one can tell.
+        if (!again) n.tappedEmpty = n.open().contains(cell) && !n.kept(cell) && Nooks.isAt(Roost.of(level.getServer()).household(n.owner), n, cell) == null;
+        n.tappedCell = cell;
+        boolean seek = n.tappedEmpty;
         n.tappedAt = now;
         if (n.taps == 2) Nooks.later(level, 6, () -> {
-            if (n.taps == 2 && n.tappedAt == now) start(level, n, p);
+            if (n.taps != 2 || n.tappedAt != now) return;
+            if (seek) Seek.start(level, n, p);
+            else if (cell.equals(dim.at)) start(level, n, p);
         });
     }
 
@@ -196,7 +214,9 @@ public final class Tag {
             return;
         }
         n.invited = now + INVITE_TICKS;
-        dim.body.act(Dim.RAP, 0);
+        // Once it has been beaten at Tag it asks for Seek every other time.
+        n.asksSeek = h.wins > 0 && n.raps++ % 2 == 1;
+        dim.body.act(Dim.RAP, n.asksSeek ? 1 : 0);
         Hands.sound(level, n.pane(dim.at), DimSounds.RAP.get(), 1.3f);
         Hands.fx(level, DimNet.Fx.FAINT_PRINT, n.shape(), dim.at, null, dim.belly, 0);
     }
@@ -322,10 +342,22 @@ public final class Tag {
     }
 
     /** Back from being only eyes, once your Dim is out of its cell. */
-    private void comesForward(ServerLevel level, Resident r) {
-        if (r.body() == null || !r.body.steppedBack() || nook.round != null) return;
-        if (dim.nook == nook && r.at.equals(dim.at)) Nooks.later(level, 5, () -> comesForward(level, r));
+    private static void comesForward(ServerLevel level, Nook n, Resident dim, Resident r) {
+        if (r.body() == null || !r.body.steppedBack() || n.held) return;
+        if (dim.nook == n && r.at.equals(dim.at)) Nooks.later(level, 5, () -> comesForward(level, n, dim, r));
         else r.body.eyesOnly(false);
+    }
+
+    /** Everyone but your Dim is as they were before a game. */
+    static void comeBack(ServerLevel level, Nook n, Resident dim) {
+        List<Resident> all = new ArrayList<>(Roost.of(level.getServer()).household(n.owner).each());
+        all.addAll(n.guests);
+        for (Resident r : all) {
+            if (r.nook != n || r == dim || r.body() == null) continue;
+            r.body.bright(Nooks.brightness(level, r));
+            r.body.act(Dim.IDLE, 0);
+            comesForward(level, n, dim, r);
+        }
     }
 
     /** Lets everyone go. The prints and smears are wiped a little later. */
@@ -336,17 +368,12 @@ public final class Tag {
         nook.askAgain = level.getGameTime() + ASK_AGAIN;
         if (dim.body() != null) dim.body.flare(0);
         dim.awayUntil = level.getGameTime() + 60;
-        for (Resident r : Roost.of(level.getServer()).household(nook.owner).each()) {
-            if (r.nook != nook || r == dim || r.body() == null) continue;
-            r.body.bright(Nooks.brightness(level, r));
-            r.body.act(Dim.IDLE, 0);
-            comesForward(level, r);
-        }
+        comeBack(level, nook, dim);
         Set<BlockPos> marked = new LinkedHashSet<>(prints);
         marked.addAll(smears);
         Nook.Shape shape = nook.shape();
         Nooks.later(level, 60, () -> {
-            for (BlockPos c : marked) if (nook.round == null) Hands.fx(level, DimNet.Fx.CLEAR, shape, c, null, 0, 0);
+            for (BlockPos c : marked) if (!nook.held) Hands.fx(level, DimNet.Fx.CLEAR, shape, c, null, 0, 0);
         });
     }
 }

@@ -65,6 +65,7 @@ public final class Show {
     }
 
     public static boolean begin(ServerLevel level, Roost roost, Nook n, BlockPos torch) {
+        Heap.wake(level, n);
         List<Resident> all = new ArrayList<>();
         Household h = roost.household(n.owner);
         for (Resident r : h.all()) if (r.nook == n && r.body() != null && !r.body.is(Dim.OUTLINE) && !r.body.is(Dim.ASLEEP)) all.add(r);
@@ -74,7 +75,7 @@ public final class Show {
         for (Resident r : all) {
             r.awayUntil = 0;
             r.body.lookAt(torch);
-            BlockPos to = n.reach(r.at).stream().filter(c -> !taken.contains(c) && n.outlineAt(c) == null).min(Comparator.comparingDouble(c -> c.distSqr(torch))).orElse(r.at);
+            BlockPos to = n.reach(r.at).stream().filter(c -> !taken.contains(c) && !n.kept(c)).min(Comparator.comparingDouble(c -> c.distSqr(torch))).orElse(r.at);
             taken.add(to);
             if (!to.equals(r.at)) s.moves.add(new Move(r, to));
         }
@@ -106,7 +107,7 @@ public final class Show {
             // One moves at a time, and a player's tap goes first.
             if (now < nook.busyUntil || nook.nextTap != null) return;
             Household h = Roost.of(level.getServer()).household(nook.owner);
-            moves.removeIf(m -> !here(m.who) || called(level, m.who) || !nook.reach(m.who.at).contains(m.to) || nook.outlineAt(m.to) != null);
+            moves.removeIf(m -> !here(m.who) || called(level, m.who) || !nook.reach(m.who.at).contains(m.to) || nook.kept(m.to));
             Move next = null;
             for (Move m : moves) if (next == null && Nooks.isAt(h, nook, m.to) == null) next = m;
             if (next == null) {

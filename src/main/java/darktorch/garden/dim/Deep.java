@@ -1,6 +1,7 @@
 package darktorch.garden.dim;
 
 import java.util.List;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jspecify.annotations.Nullable;
@@ -63,6 +64,9 @@ final class Deep {
             if (beside == null) return;
             r.body.act(Dim.PAT_BESIDE, n.shape().across(r.at, beside.at) < 0 ? -1 : 1);
             beside.body.lookAt(r.at);
+        } else if (r.kind == Kind.STUB && r.guestOf == null && !h.learned.isEmpty() && level.getRandom().nextInt(3) == 0) {
+            // What it learned from a friend's, now and then.
+            r.body.act(List.copyOf(h.learned).get(level.getRandom().nextInt(h.learned.size())), 0);
         } else r.body.act(Dim.SIGNATURE, 0);
     }
 }

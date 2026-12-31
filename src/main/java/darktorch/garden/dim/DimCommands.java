@@ -78,6 +78,26 @@ final class DimCommands {
                     Resident d = h.yours();
                     return d != null && d.nook() != null && Tag.start(l, d.nook(), p) ? "Tag has begun." : "Tag needs the page to have been opened once (/darktorch garden_dim page), and your own Dim at home with three empty dark cells it can reach.";
                 }))))
+                .then(staging("seek").executes(c -> run(c, (p, l, r, h) -> {
+                    Resident d = h.yours();
+                    return d != null && d.nook() != null && Seek.start(l, d.nook(), p) ? "Seek has begun." : "Seek needs your own Dim at home with three empty dark cells it can reach.";
+                })))
+                .then(staging("heap").executes(c -> run(c, (p, l, r, h) -> {
+                    Nook n = nearest(l, r, p);
+                    return n != null && Heap.begin(l, n, h) ? "They are heaping up. Any touch wakes them." : "A heap needs eight residents in a live window with three empty dark cells side by side.";
+                })))
+                .then(staging("first_night").executes(c -> run(c, (p, l, r, h) -> {
+                    if (h.size() > 0 || !r.nooksOf(p.getUUID()).isEmpty()) return "Only for somebody with no Dim and no window yet.";
+                    FirstNight.ends(l, p.getUUID());
+                    h.gifted = false;
+                    FirstNight.tick(p, true);
+                    return r.meetings.containsKey(p.getUUID()) ? "Somebody is at the edge of the light." : "Stand near a torch, a lantern or a campfire, looking at floor where its light is fading.";
+                })))
+                .then(staging("lantern").executes(c -> run(c, (p, l, r, h) -> {
+                    Resident d = h.yours();
+                    if (d == null || d.nook() == null || !Lantern.enters(p, l, d.nook(), d.at(), p.getMainHandItem())) return "Hold a dark lantern, with your own Dim in its window.";
+                    return "Your Dim is in the lantern.";
+                })))
                 .then(staging("show").executes(c -> run(c, (p, l, r, h) -> {
                     Nook n = nearest(l, r, p);
                     if (!Nooks.mayFlare(l, p.getUUID())) return "Open the page once first: /darktorch garden_dim page";
@@ -143,6 +163,7 @@ final class DimCommands {
                 if (r.body() != null) r.body.stage(r.stage());
             }
         }
+        if (r.out != Resident.Out.HOME) return "Your Dim is out with you.";
         if (n != null && r.nook == null) {
             var cell = Arrivals.free(n, h, n.pane(n.cells().getFirst()));
             if (cell != null) Nooks.moveIn(r, n, cell);

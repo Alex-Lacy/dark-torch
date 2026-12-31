@@ -218,7 +218,7 @@ public final class Arrivals {
             case YOURS_LONG, YOURS_ROUND -> {
                 // The cell beside it, which is where your Dim should be.
                 BlockPos beside = null;
-                for (BlockPos c : n.open()) if (n.outlineAt(c) == null && Neighbours.nextDoor(n, c, o.cell) && (beside == null || c.distManhattan(o.cell) < beside.distManhattan(o.cell))) beside = c;
+                for (BlockPos c : n.open()) if (!n.kept(c) && Neighbours.nextDoor(n, c, o.cell) && (beside == null || c.distManhattan(o.cell) < beside.distManhattan(o.cell))) beside = c;
                 yield beside == null ? o.lure : beside;
             }
             case SOUL_FLOOR, DEEP -> o.lure.below();
@@ -229,7 +229,7 @@ public final class Arrivals {
                 BlockPos ready = holds(level, n, s -> s.is(w == Want.MUSHROOM || w == Want.FERN ? Blocks.FLOWER_POT : Blocks.CAULDRON));
                 if (ready != null) yield ready;
                 BlockPos best = null;
-                for (BlockPos c : n.open()) if (n.outlineAt(c) == null && (best == null || c.distManhattan(o.cell) < best.distManhattan(o.cell))) best = c;
+                for (BlockPos c : n.open()) if (!n.kept(c) && (best == null || c.distManhattan(o.cell) < best.distManhattan(o.cell))) best = c;
                 yield best == null ? o.lure : best;
             }
         };
@@ -365,7 +365,7 @@ public final class Arrivals {
         BlockPos best = null;
         int near = Integer.MAX_VALUE;
         for (BlockPos c : n.open()) {
-            if (n.outlineAt(c) != null || Nooks.livesAt(h, n, c) != null) continue;
+            if (n.kept(c) || Nooks.livesAt(h, n, c) != null) continue;
             // One that somebody is only visiting comes last.
             int d = c.distManhattan(lure) + (mate == null ? 0 : c.distManhattan(mate)) + (Nooks.isAt(h, n, c) == null ? 0 : 2 * Nook.LONGEST);
             if (d < near) {

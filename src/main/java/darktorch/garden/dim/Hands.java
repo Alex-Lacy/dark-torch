@@ -54,7 +54,7 @@ public final class Hands {
     /** Held this long on one pane, a food is fed: 0.8 seconds. */
     static final int HOLD_TICKS = 16;
     /** A held button repeats every four ticks; a gap longer than this is a new press. */
-    private static final int HOLD_GAP = 8;
+    static final int HOLD_GAP = 8;
     /** Clicks this far apart on one pane are a held button's repeats, not taps. */
     private static final int REPEAT_LEAST = 4, REPEAT_MOST = 5;
     /** A held left button starts again as often as every tick, and in creative every six. */
@@ -214,7 +214,7 @@ public final class Hands {
     }
 
     private static boolean someone(ServerPlayer p, @Nullable Nook n, BlockPos cell) {
-        return n != null && (n.outlineAt(cell) != null || Nooks.isAt(Roost.of(p.level().getServer()).household(n.owner), n, cell) != null);
+        return n != null && (n.kept(cell) || Nooks.isAt(Roost.of(p.level().getServer()).household(n.owner), n, cell) != null);
     }
 
     /** {@code touched} is the cell behind the pane that was clicked; things go in there, and anything else is done to what {@link #seen} says. */
@@ -239,6 +239,7 @@ public final class Hands {
             press.fed = false;
         }
         boolean mine = n == null || tends(p, n);
+        if (n != null) Heap.wake(level, n);
         if (sort == Sort.FOOD) {
             // One of the Abyss's things on a pane with nobody behind it is set down there. Held to a Dim it is food, as anything else is.
             int floor = held ? -1 : Sparks.floor(stack);
@@ -294,9 +295,13 @@ public final class Hands {
                 } else tap(p, level, n, shape, touched, cell, hit);
             }
             case THING -> {
-                boolean free = in.isAir() && (n == null || n.outlineAt(cell) == null);
+                if (n != null && Lantern.leaves(p, level, n, cell, stack)) break;
+                if (n != null && !p.isShiftKeyDown() && Lantern.enters(p, level, n, seen(p, n, shape, touched, hit, false), stack)) break;
+                boolean inside = Lantern.marked(stack, p.getUUID());
+                boolean free = in.isAir() && (n == null || !n.kept(cell));
                 if (free && mine && Claims.mayTake(level, cell, p.getUUID())) {
                     if (!putIn(p, level, n, shape, cell, hit, stack)) ring(level, shape, cell, hit, 0);
+                    else if (inside && n != null && !p.getUUID().equals(n.owner)) Lantern.hung(p, level, n, cell);
                 } else ring(level, shape, cell, hit, free ? 0 : toFree(level, n, shape, cell));
             }
             case BUCKET -> {
@@ -343,7 +348,7 @@ public final class Hands {
     private static int toFree(ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos cell) {
         int best = 0;
         for (BlockPos c : shape.cells()) {
-            if (!level.getBlockState(c).isAir() || n != null && n.outlineAt(c) != null) continue;
+            if (!level.getBlockState(c).isAir() || n != null && n.kept(c)) continue;
             int d = shape.across(cell, c);
             if (d != 0 && (best == 0 || Math.abs(d) < Math.abs(best))) best = d;
         }
@@ -357,10 +362,12 @@ public final class Hands {
         if (n == null || !n.live()) return;
         Household h = Roost.of(level.getServer()).household(n.owner);
         // In a game the pane that was touched counts as well as the one seen through it, so a catch is never lost to where you stand.
-        if (Tag.tapped(p, level, n, n.round != null && touched.equals(n.round.flaring()) ? touched : cell, hit)) return;
+        BlockPos sought = n.round != null ? n.round.flaring() : n.seek != null ? n.seek.hiding() : null;
+        if (Tag.tapped(p, level, n, touched.equals(sought) ? touched : cell, hit)) return;
         if (p.isShiftKeyDown() && greet(p, n, cell, -1)) return;
         follow(level, n, h, cell);
         if (h.met(p.getUUID())) {
+            Company.tell(level, n, h);
             // Once the nearest has come to the glass, everyone greets somebody they now know.
             Nooks.later(level, 24, () -> {
                 for (Resident r : h.each()) if (r.nook == n && r.body() != null && !r.body.is(Dim.OUTLINE) && !n.held) r.body.act(h.hello(), 0);
@@ -376,6 +383,14 @@ public final class Hands {
             if (o.body() != null) o.body.lookAtPlayer();
             return;
         }
+        Resident guest = n.guestAt(cell);
+        if (guest != null) {
+            if (guest.body() == null) return;
+            guest.body.lookAtPlayer();
+            guest.body.act(Dim.FACE_PRESS, 0);
+            n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 20);
+            return;
+        }
         long now = level.getGameTime();
         Resident there = Nooks.isAt(h, n, cell);
         if (now < n.busyUntil && (there == null || there.body() == null || there.body.hopping())) {
@@ -385,7 +400,7 @@ public final class Hands {
             if (!waits) Nooks.later(level, (int) (n.busyUntil - now), () -> {
                 BlockPos to = n.nextTap;
                 n.nextTap = null;
-                if (to != null && n.live() && n.round == null) follow(level, n, h, to);
+                if (to != null && n.live() && !n.held) follow(level, n, h, to);
             });
             return;
         }
@@ -410,7 +425,7 @@ public final class Hands {
         }
         n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + wait + 20);
         Nooks.later(level, wait, () -> {
-            if (r.body() == null || !cell.equals(r.at) || n.round != null) return;
+            if (r.body() == null || !cell.equals(r.at) || n.held) return;
             r.body.lookAtPlayer();
             r.body.act(Dim.FACE_PRESS, 0);
         });
@@ -454,7 +469,8 @@ public final class Hands {
         ServerLevel level = p.level();
         sound(level, n.pane(cell), DimSounds.KNOCK.get(), 0.8f);
         Household h = Roost.of(level.getServer()).household(n.owner);
-        if (Tag.playing(n)) return;
+        Heap.wake(level, n);
+        if (n.held) return;
         boolean greeted = greet(p, n, cell, 1);
         List<BlockPos> run = n.reach(cell);
         for (Resident r : h.each()) {
@@ -501,7 +517,7 @@ public final class Hands {
         if (r == null) return;
         BlockPos best = null;
         for (BlockPos c : n.reach(cell))
-            if (!c.equals(cell) && n.outlineAt(c) == null && Nooks.isAt(h, n, c) == null && (best == null || c.distManhattan(cell) < best.distManhattan(cell))) best = c;
+            if (!c.equals(cell) && !n.kept(c) && Nooks.isAt(h, n, c) == null && (best == null || c.distManhattan(cell) < best.distManhattan(cell))) best = c;
         if (best != null) Nooks.hop(n, r, best);
         else if (r.body() != null) r.body.discard();
     }
@@ -518,6 +534,7 @@ public final class Hands {
             if (in.getBlock() instanceof CandleBlock) out.setCount(in.getValue(CandleBlock.CANDLES));
         }
         sound(level, cell, in.getSoundType(level, cell, p).getBreakSound(), 1);
+        Lantern.takenDown(p, level, cell, out);
         level.setBlock(cell, left, 3);
         if (!out.isEmpty()) {
             if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, out);
@@ -584,17 +601,22 @@ public final class Hands {
         Resident r = nearest(roost.household(n.owner), n, cell);
         int colour = food(stack);
         if (r == null || colour < 0) return false;
-        r.fedAt = level.getGameTime();
-        r.belly(colour);
-        Sparks.fed(r, stack);
-        stack.consume(1, p);
-        roost.setDirty();
-        r.body.bright(Nooks.FED);
-        r.body.act(Dim.DRINK, 0);
+        eats(p, level, r, stack);
         n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
         fx(level, DimNet.Fx.STREAM, n.shape(), cell, hit, colour, r.body.getId());
         sound(level, n.pane(cell), DimSounds.FEED.get(), 1.2f);
         return true;
+    }
+
+    /** One of what a player holds goes into a Dim. */
+    static void eats(ServerPlayer p, ServerLevel level, Resident r, ItemStack stack) {
+        r.fedAt = level.getGameTime();
+        r.belly(food(stack));
+        Sparks.fed(r, stack);
+        stack.consume(1, p);
+        Roost.of(level.getServer()).setDirty();
+        r.body.bright(Nooks.FED);
+        r.body.act(Dim.DRINK, 0);
     }
 
     static void sound(ServerLevel level, BlockPos at, SoundEvent s, float pitch) {

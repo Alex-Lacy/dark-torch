@@ -31,6 +31,12 @@ public final class Household {
     final Set<UUID> trusted = new HashSet<>();
     final Map<UUID, Integer> visitors = new HashMap<>();
 
+    /** Whose Dims yours has met, and the acts it has learned from them (section 12). */
+    final Set<UUID> acquainted = new HashSet<>();
+    final Set<Integer> learned = new java.util.TreeSet<>();
+    /** Whether the first-night gift has been given (section 13). */
+    boolean gifted;
+
     /** Steering (section 7), not saved: whether the owner has been far enough away, and whether a greeting would count now. */
     boolean away = true, greeting;
 
@@ -118,6 +124,11 @@ public final class Household {
         CompoundTag pairs = new CompoundTag();
         tried.forEach(pairs::putString);
         t.put("tried", pairs);
+        ListTag others = new ListTag();
+        for (UUID id : acquainted) others.add(StringTag.valueOf(id.toString()));
+        t.put("acquainted", others);
+        t.putIntArray("learned", learned.stream().mapToInt(i -> i).toArray());
+        t.putBoolean("gifted", gifted);
         return t;
     }
 
@@ -154,6 +165,13 @@ public final class Household {
         }
         CompoundTag pairs = t.getCompoundOrEmpty("tried");
         for (String p : pairs.keySet()) h.tried.put(p, pairs.getStringOr(p, ""));
+        ListTag others = t.getListOrEmpty("acquainted");
+        for (int i = 0; i < others.size(); i++) {
+            UUID other = id(others.getStringOr(i, ""));
+            if (other != null) h.acquainted.add(other);
+        }
+        for (int act : t.getIntArray("learned").orElse(new int[0])) h.learned.add(act);
+        h.gifted = t.getBooleanOr("gifted", false);
         return h;
     }
 

@@ -124,8 +124,9 @@ public final class Nooks {
         }
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.round != null) n.round.tick(server.getLevel(n.level));
+            if (n.seek != null) n.seek.tick(server.getLevel(n.level));
             if (n.show != null) n.show.tick(server.getLevel(n.level));
-            if (n.live && !n.held && n.show == null) Deep.echo(server.getLevel(n.level), n, roost.household(n.owner));
+            if (n.live && !n.held && n.show == null && n.heap == null) Deep.echo(server.getLevel(n.level), n, roost.household(n.owner));
             if ((now + n.number) % THINK_EVERY != 0) continue;
             ServerLevel level = server.getLevel(n.level);
             if (level != null) think(level, roost, n);
@@ -264,13 +265,17 @@ public final class Nooks {
     static void seat(ServerLevel at, Roost roost, Household h) {
         List<Nook> mine = roost.nooksOf(h.owner);
         Set<Seat> taken = new HashSet<>();
-        for (Nook n : mine) for (Nook.Outline o : n.outlines) taken.add(new Seat(n, o.cell));
+        for (Nook n : mine) {
+            for (Nook.Outline o : n.outlines) taken.add(new Seat(n, o.cell));
+            for (Resident g : n.guests) taken.add(new Seat(n, g.at));
+        }
         Map<Resident, Seat> seats = new LinkedHashMap<>();
         List<Resident> all = h.all();
+        all.removeIf(r -> r.out != Resident.Out.HOME);
         if (all.size() > AWAKE) all = all.subList(0, AWAKE);
         // Your own Dim always has a cell before anyone else, whatever lamps stand.
         Resident yours = h.yours();
-        if (yours != null) {
+        if (yours != null && yours.out == Resident.Out.HOME) {
             Seat s = lureSeat(mine, yours, taken);
             if (s == null && yours.nook != null && mine.contains(yours.nook) && yours.nook.open.contains(yours.home) && !taken.contains(new Seat(yours.nook, yours.home))) s = new Seat(yours.nook, yours.home);
             if (s == null) s = anySeat(mine, taken);
@@ -302,7 +307,7 @@ public final class Nooks {
         for (Resident r : h.each()) {
             Seat s = seats.get(r);
             if (s != null) sit(at, r, s);
-            else if (r.nook != null) goesIn(at, r);
+            else if (r.nook != null && r.out == Resident.Out.HOME) goesIn(at, r);
         }
     }
 
@@ -405,6 +410,8 @@ public final class Nooks {
         if (d != null) return d;
         d = body(level, r.nook, r.at);
         r.dress(d);
+        d.owner(r.guestOf != null ? r.guestOf.owner : r.nook.owner);
+        d.set(Dim.GUEST, r.guestOf != null);
         r.body = d;
         d.bright(brightness(level, r));
         level.addFreshEntity(d);
@@ -419,6 +426,7 @@ public final class Nooks {
         d.kind(o.kind);
         d.tuft(o.tuft);
         d.belly(o.tuft);
+        d.owner(n.owner);
         d.flags(Dim.OUTLINE | (o.kind == Kind.STUB ? Dim.YOURS : 0));
         o.body = d;
         level.addFreshEntity(d);
@@ -493,13 +501,15 @@ public final class Nooks {
         if (level.getGameTime() < n.busyUntil - 1) return;
         for (Resident r : Roost.of(level.getServer()).household(n.owner).each())
             if (r.nook == n && r.body() != null) r.body.bright(brightness(level, r));
+        for (Resident r : n.guests) if (r.body() != null) r.body.bright(brightness(level, r));
     }
 
-    /** Every body in a nook, outlines too. */
+    /** Every body in a nook, outlines and guests too. */
     public static List<Dim> bodies(ServerLevel level, Nook n) {
         List<Dim> out = new ArrayList<>();
         for (Resident r : Roost.of(level.getServer()).household(n.owner).each()) if (r.nook == n && r.body() != null) out.add(r.body);
         for (Nook.Outline o : n.outlines) if (o.body() != null) out.add(o.body);
+        for (Resident r : n.guests) if (r.body() != null) out.add(r.body);
         return out;
     }
 
@@ -507,6 +517,7 @@ public final class Nooks {
 
     private static void think(ServerLevel level, Roost roost, Nook n) {
         Household h = roost.household(n.owner);
+        Company.tell(level, n, h);
         approach(level, n, h);
         if (!watched(level, n)) {
             for (Dim d : bodies(level, n)) d.discard();
@@ -519,12 +530,16 @@ public final class Nooks {
         }
         Player near = nearest(level, n);
         // Somebody at a pane may be about to do something, so nobody is told to look elsewhere while an answer runs.
-        boolean quiet = n.held || n.show != null || now < n.quietUntil || now < n.busyUntil;
+        boolean quiet = n.held || n.show != null || n.heap != null || now < n.quietUntil || now < n.busyUntil;
         boolean seen = near != null && n.distance(near.position()) <= 8;
+        if (seen || n.nobody == 0) n.nobody = now;
+        if (n.stirred == 0) n.stirred = now;
         BlockPos light = quiet ? null : light(level, n, now);
         DarknessField dark = DarknessField.of(level);
         List<Resident> here = new ArrayList<>();
-        for (Resident r : h.all()) {
+        List<Resident> all = h.all();
+        all.addAll(n.guests);
+        for (Resident r : all) {
             if (r.nook != n) continue;
             Dim d = show(level, r);
             here.add(r);
@@ -543,10 +558,16 @@ public final class Nooks {
         if (n.held) return;
         Arrivals.wait(level, roost, n, near);
         if (n.show != null) return;
+        if (n.heap != null) {
+            n.heap.think(level);
+            return;
+        }
         if (n.touched == 0) n.touched = now;
         Tag.invite(level, n, h, near);
         // It may just have begun something.
         if (quiet || now < n.quietUntil) return;
+        for (Resident g : n.guests) if (Company.meet(level, n, h, g.guestOf)) return;
+        if ((now - n.nobody >= Heap.ALONE || now - n.stirred >= Heap.UNTOUCHED) && Heap.begin(level, n, h)) return;
         for (Resident r : here) {
             if (r.at.equals(r.home) || now < r.awayUntil) continue;
             Resident there = isAt(h, n, r.home);
@@ -592,7 +613,7 @@ public final class Nooks {
         } else if (far <= NEAR && h.away) {
             h.away = false;
             h.greeting = true;
-            if (n.held || n.show != null) return;
+            if (n.held || n.show != null || n.heap != null) return;
             n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + (h.waves() ? 40 : 0));
             // What Tag has taught them: at first only your Dim waves, and after a third win they all lean in.
             if ((h.tricks & Tag.TRICK_LEAN_IN) == 0) {
@@ -645,11 +666,15 @@ public final class Nooks {
     /** Empties a household for the staging command, bodies and outlines too. The nooks stay, with every lure judged anew. */
     static void empty(ServerLevel level, Roost roost, UUID owner) {
         Household h = roost.household(owner);
-        for (Resident r : h.each()) if (r.body() != null) r.body.discard();
+        for (Resident r : h.each()) {
+            if (r.body() != null) r.body.discard();
+            if (r.nook != null) r.nook.guests.remove(r);
+        }
         for (Nook n : roost.nooksOf(owner)) {
             for (Nook.Outline o : n.outlines) if (o.body() != null) o.body.discard();
             n.outlines.clear();
             n.show = null;
+            n.heap = null;
         }
         h.empty();
         roost.setDirty();

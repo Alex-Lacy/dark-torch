@@ -126,6 +126,12 @@ final class DimTests {
         add(event, "a_floors_thing_draws_its_deep_kind", 700, DimTests::floorThings);
         add(event, "the_deep_kinds_keep_their_habits", 700, DimTests::habits);
         add(event, "an_abyssal_light_leaves_only_eyes", 500, DimTests::blackout);
+        add(event, "a_stranger_sees_only_eyes", 400, DimTests::stranger);
+        add(event, "a_friends_dim_is_a_guest", 900, DimTests::guest);
+        add(event, "your_dim_rides_in_a_lantern", 700, DimTests::lantern);
+        add(event, "seek_ends_when_it_is_found_five_times", 1200, DimTests::seek);
+        add(event, "eight_left_alone_make_a_heap", 900, DimTests::heap);
+        add(event, "the_first_night_gives_once", 900, DimTests::firstNight);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -1833,6 +1839,306 @@ final class DimTests {
                 r.after(60, () -> {
                     r.check(!d.is(Dim.EYES_ONLY), "without it, all of it should show");
                     r.done();
+                });
+            });
+        });
+    }
+
+    /** Test 11, section 12: a client is told whose Dims don't know its player, until the third tap. */
+    private static void stranger(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        q.snapTo(r.p.position());
+        r.after(SETTLED, () -> {
+            var mine = r.p.getUUID();
+            r.check(mine.equals(r.dim(Kind.STUB).body().owner()), "a body should say whose it is");
+            r.check(Company.told(q.getUUID()).contains(mine) && !Company.told(mine).contains(mine), "only the stranger should be told they are one");
+            taps(r, q, 3);
+            r.after(70, () -> {
+                r.check(!Company.told(q.getUUID()).contains(mine), "after three taps it should know them");
+                r.level.getServer().getPlayerList().remove(q);
+                r.done();
+            });
+        });
+    }
+
+    private static void taps(Room r, ServerPlayer q, int left) {
+        r.check(Company.told(q.getUUID()).contains(r.p.getUUID()), "three taps should be needed, not " + (3 - left));
+        Vec3 at = new Vec3(r.pane(2).getX() + 0.5, r.pane(2).getY() + 0.25, r.pane(2).getZ() + 1);
+        q.gameMode.useItemOn(q, r.level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.SOUTH, r.pane(2), false));
+        if (left > 1) r.after(20, () -> taps(r, q, left - 1));
+    }
+
+    private static void clickAs(Room r, ServerPlayer q, int i) {
+        q.snapTo(new Vec3(r.cell(i).getX() + 0.5, r.west.getY() - 1, r.west.getZ() + 4));
+        Vec3 at = new Vec3(r.pane(i).getX() + 0.5, r.pane(i).getY() + 0.25, r.pane(i).getZ() + 1);
+        q.gameMode.useItemOn(q, r.level, q.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.SOUTH, r.pane(i), false));
+    }
+
+    /** Section 12: a friend's lantern, hung with their Dim in it, brings a guest; the two teach each other a trick; and it goes when they do. */
+    private static void guest(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        q.setGameMode(GameType.SURVIVAL);
+        q.getAbilities().instabuild = false;
+        q.snapTo(r.p.position());
+        r.after(SETTLED, () -> {
+            Household theirs = r.roost().household(q.getUUID());
+            Resident d = theirs.join(Kind.STUB);
+            d.out = Resident.Out.CARRIED;
+            ItemStack lantern = new ItemStack(ModBlocks.DARK_LANTERN.get());
+            Lantern.mark(lantern, q.getUUID());
+            q.setItemInHand(InteractionHand.MAIN_HAND, lantern);
+            clickAs(r, q, 6);
+            r.check(r.level.getBlockState(r.cell(6)).isAir() && r.nook().guests.isEmpty(), "a stranger should hang nothing here");
+            r.home().trusted.add(q.getUUID());
+            // No rap and no page between them and what is being tried here.
+            Nooks.sawPage(r.level, q.getUUID());
+            r.nook().askAgain = Long.MAX_VALUE;
+            r.after(10, () -> {
+                clickAs(r, q, 6);
+                r.check(r.level.getBlockState(r.cell(6)).is(ModBlocks.DARK_LANTERN.get()), "a friend's lantern should hang");
+                r.after(320, () -> {
+                    r.check(d.out == Resident.Out.GUEST && r.nook().guests.contains(d) && d.body() != null && d.body().is(Dim.GUEST) && q.getUUID().equals(d.body().owner()), "their Dim should be a guest");
+                    r.check(r.home().size() >= 1 && r.home().yours() != d && theirs.size() == 1, "and still theirs");
+                    r.check(theirs.knows(r.p.getUUID()), "and know its host");
+                    r.check(r.home().learned.size() == 1 && theirs.learned.size() == 1 && !r.home().learned.equals(theirs.learned), "each should learn one trick: " + r.home().learned + theirs.learned);
+                    Household again = Household.load(r.home().save());
+                    r.check(again.learned.equals(r.home().learned) && again.acquainted.contains(q.getUUID()), "and keep it");
+                    clickAs(r, q, r.nook().cells().indexOf(d.at()));
+                    r.check(d.body().act() == Dim.FACE_PRESS, "a tapped guest should come to the glass");
+                    q.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    q.setShiftKeyDown(true);
+                    clickAs(r, q, 6);
+                    q.setShiftKeyDown(false);
+                    r.check(d.out == Resident.Out.CARRIED && r.nook().guests.isEmpty() && Lantern.marked(q.getMainHandItem(), q.getUUID()), "with the lantern taken out it should come along");
+                    r.after(30, () -> {
+                        clickAs(r, q, 6);
+                        r.check(d.out == Resident.Out.GUEST, "and be a guest again");
+                        q.snapTo(r.p.position().add(0, 0, 60));
+                        r.after(40, () -> {
+                            r.check(d.out == Resident.Out.HOME && r.nook().guests.isEmpty() && d.body() == null, "it should go home when they leave");
+                            r.check(theirs.yours() == d && r.home().yours() != null, "and nobody be lost");
+                            r.level.getServer().getPlayerList().remove(q);
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Lays a floor under where the player stands, or takes it up. */
+    private static void floor(Room r, Block b) {
+        for (BlockPos q : BlockPos.betweenClosed(r.west.offset(-3, -2, 1), r.west.offset(r.length + 3, -2, 16))) r.level.setBlock(q, b.defaultBlockState(), 2);
+    }
+
+    /** Section 10: into a dark lantern, out by a fire to be fed, in again without it, out at the glass, and home if the lantern is lost. */
+    private static void lantern(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        floor(r, Blocks.STONE);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident d = r.dim(Kind.STUB);
+            Dim body = d.body();
+            int at = r.nook().cells().indexOf(d.at());
+            r.face(at);
+            r.hold(new ItemStack(ModBlocks.DARK_LANTERN.get(), 2));
+            r.click(at);
+            r.check(d.out == Resident.Out.CARRIED && d.nook() == null && body.act() == Dim.LANTERN && body.actArg() == 0, "it should hop in");
+            r.check(Lantern.marked(r.p.getMainHandItem(), r.p.getUUID()) && r.p.getMainHandItem().getCount() == 1 && r.p.getInventory().countItem(r.p.getMainHandItem().getItem()) == 2, "one lantern should hold it, and the other be left");
+            r.check(Household.load(r.home().save()).yours().out == Resident.Out.CARRIED, "and be saved so");
+            r.after(30, () -> {
+                r.check(body.isRemoved() && d.body() == null && d.out == Resident.Out.CARRIED, "nothing should be left at the glass");
+                r.check(Lantern.sent(r.p.getUUID()) != null && Lantern.sent(r.p.getUUID())[0] == Kind.STUB.ordinal(), "its owner's client should know of it");
+                BlockPos fire = r.west.offset(2, -1, 9);
+                r.level.setBlock(fire, Blocks.CAMPFIRE.defaultBlockState(), 3);
+                r.p.snapTo(new Vec3(fire.getX() + 0.5, fire.getY(), fire.getZ() - 2.5));
+                r.after(45, () -> {
+                    r.check(d.body() != null && d.body().is(Dim.LOOSE) && d.body().look().equals(fire), "by a campfire it should sit out");
+                    ItemStack held = r.p.getMainHandItem();
+                    r.hold(new ItemStack(darktorch.abyss.AbyssBlocks.STAR_SPECK.get(), 3));
+                    r.p.getInventory().add(held);
+                    for (int i = 0; i < 6; i++) r.after(1 + i * 4, () -> {
+                        r.p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.body().getBoundingBox().getCenter());
+                        r.p.gameMode.useItem(r.p, r.level, r.p.getMainHandItem(), InteractionHand.MAIN_HAND);
+                    });
+                    r.after(30, () -> {
+                        r.check(d.sparks == 1 << 1 && r.p.getMainHandItem().getCount() == 2, "it should have eaten one: " + d.sparks + ", " + r.p.getMainHandItem().getCount());
+                        r.level.setBlock(fire, Blocks.AIR.defaultBlockState(), 3);
+                        r.after(45, () -> {
+                            r.check(d.body() == null && d.out == Resident.Out.CARRIED, "with no fire it should be in its lantern");
+                            ItemStack back = ItemStack.EMPTY;
+                            for (int i = 0; i < r.p.getInventory().getContainerSize(); i++) if (Lantern.marked(r.p.getInventory().getItem(i), r.p.getUUID())) back = r.p.getInventory().getItem(i).copy();
+                            r.p.getInventory().clearContent();
+                            r.hold(back);
+                            r.face(3);
+                            r.click(3);
+                            r.check(d.out == Resident.Out.HOME && r.cell(3).equals(d.at()) && d.body() != null && d.body().act() == Dim.LANTERN && d.body().actArg() == 1, "it should hop out at the pane");
+                            r.check(!Lantern.marked(r.p.getMainHandItem(), r.p.getUUID()) && r.level.getBlockState(r.cell(3)).isAir(), "leaving a plain lantern in the hand");
+                            r.after(40, () -> {
+                                int now = r.nook().cells().indexOf(d.at());
+                                r.face(now);
+                                r.click(now);
+                                r.check(d.out == Resident.Out.CARRIED, "it should go in again");
+                                r.p.getInventory().clearContent();
+                                r.after(40, () -> {
+                                    r.check(d.out == Resident.Out.HOME && d.nook() == r.nook() && d.body() != null, "with its lantern lost it should be home");
+                                    r.check(Lantern.sent(r.p.getUUID()) == null, "and its owner's client know");
+                                    floor(r, Blocks.AIR);
+                                    r.done();
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 8.3: two taps on an empty pane; it goes dark, everyone looks its way, a wrong tap costs nothing, and the fifth find ends it. */
+    private static void seek(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident crown = r.home().join(Kind.CROWN);
+            Nooks.moveIn(crown, r.nook(), r.cell(4));
+            r.after(12, () -> {
+                r.face(6);
+                r.click(6);
+                r.after(7, () -> r.click(6));
+                r.after(20, () -> {
+                    r.check(Seek.playing(r.nook()) && !Tag.playing(r.nook()), "two taps on an empty pane should begin Seek");
+                    r.after(50, () -> find(r, crown, false));
+                });
+            });
+        });
+    }
+
+    private static void find(Room r, Resident crown, boolean wrong) {
+        Seek s = r.nook().seek;
+        Resident d = r.dim(Kind.STUB);
+        r.check(s != null, "it should still be on");
+        BlockPos at = s.hiding();
+        if (at == null) {
+            r.after(3, () -> find(r, crown, wrong));
+            return;
+        }
+        r.check(d.body().is(Dim.HIDING) && d.body().to().equals(at), "it should be dark, in its cell");
+        r.check(crown.body().is(Dim.EYES_ONLY) && crown.body().look().equals(at), "the others should be eyes that look its way");
+        if (!wrong) {
+            int other = r.nook().cells().indexOf(s.field.stream().filter(c -> !c.equals(at)).findFirst().orElseThrow());
+            r.face(other);
+            r.click(other);
+            r.check(s.found == 0 && r.nook().seek == s && crown.body().act() == Dim.HEAD_TILT, "a wrong tap should cost nothing, and be answered");
+        }
+        int found = s.found;
+        r.after(7, () -> {
+            BlockPos now = s.hiding();
+            if (now == null) {
+                find(r, crown, true);
+                return;
+            }
+            int i = r.nook().cells().indexOf(now);
+            r.face(i);
+            r.click(i);
+            r.check(s.found == found + 1 && !d.body().is(Dim.HIDING), "it should be found");
+            if (s.found < Seek.TO_FIND) {
+                r.after(20, () -> find(r, crown, true));
+                return;
+            }
+            r.check(!Seek.playing(r.nook()) && !r.nook().held, "the fifth should end it");
+            r.after(110, () -> {
+                r.check(!crown.body().is(Dim.EYES_ONLY) && r.home().size() == 2, "and everybody be back");
+                r.done();
+            });
+        });
+    }
+
+    /** Section 9: seven are too few; eight left alone lie down like bricks, a tap wakes them, and they go home. */
+    private static void heap(GameTestHelper helper) {
+        Room r = new Room(helper, 12);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            r.stand(12);
+            n.askAgain = Long.MAX_VALUE;
+            for (Kind k : List.of(Kind.CROWN, Kind.GRIN, Kind.VEE, Kind.FAN, Kind.STAIR, Kind.PLUME)) Nooks.moveIn(r.home().join(k), n, Arrivals.free(n, r.home(), r.cell(0)));
+            r.after(20, () -> {
+                r.check(!Heap.begin(r.level, n, r.home()), "seven should be too few");
+                Nooks.moveIn(r.home().join(Kind.CROAK), n, Arrivals.free(n, r.home(), r.cell(0)));
+                n.nobody = r.level.getGameTime() - Heap.ALONE;
+                n.quietUntil = 0;
+                r.after(320, () -> {
+                    r.check(n.heap != null && n.heap.whole() && n.heap.size() == 8, "eight left alone should have heaped up");
+                    java.util.Set<String> places = new java.util.HashSet<>();
+                    java.util.Set<BlockPos> cells = new java.util.HashSet<>();
+                    for (Resident d : r.home().all()) {
+                        r.check(d.body().act() == Dim.HEAP, d.kind + " should be lying down");
+                        int layer = d.body().actArg() & 3;
+                        r.check(layer <= 2 && (layer == 1) == ((d.body().actArg() & Heap.HALF) != 0) && d.body().actArg() < Heap.ONE_SLEEPER, "a wrong place: " + d.body().actArg());
+                        places.add(d.at() + " " + d.body().actArg());
+                        cells.add(d.at());
+                    }
+                    r.check(places.size() == 8 && cells.size() == 3, "each should have a place of its own, over three cells: " + places);
+                    r.face(11);
+                    r.click(11);
+                    r.check(n.heap == null && r.home().all().stream().noneMatch(d -> d.body().act() == Dim.HEAP), "a tap should wake them");
+                    r.after(330, () -> {
+                        java.util.Set<BlockPos> homes = new java.util.HashSet<>();
+                        for (Resident d : r.home().all()) homes.add(d.at());
+                        r.check(homes.size() == 8, "and they should go home: " + homes.size());
+                        for (Kind k : Kind.values()) r.home().join(k);
+                        r.check(Heap.begin(r.level, n, r.home()), "with every kind home they should lie down too");
+                        r.after(40, () -> {
+                            r.check(r.home().all().stream().anyMatch(d -> d.body() != null && d.body().act() == Dim.HEAP && d.body().actArg() == Heap.ONE_SLEEPER + Heap.ITS_HEAD), "as one long sleeper with a head");
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 13: eyes, a wave, a cough and two Darkness Matter that are theirs; never twice; and then it shows them a hole. */
+    private static void firstNight(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        floor(r, Blocks.STONE);
+        BlockPos torch = r.west.offset(1, -1, 4);
+        r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
+        r.p.snapTo(new Vec3(torch.getX() + 0.5, torch.getY(), torch.getZ() + 1.5));
+        r.p.setYRot(0);
+        for (int i = 1; i <= 40; i++) r.after(20 * i, () -> {
+            if (!r.cleaned) FirstNight.tick(r.p, true);
+        });
+        r.after(25, () -> {
+            FirstNight m = r.roost().meetings.get(r.p.getUUID());
+            r.check(m != null && m.dim().is(Dim.LOOSE) && m.dim().is(Dim.EYES_ONLY), "eyes should open at the edge of the light");
+            Dim d = m.dim();
+            r.after(60, () -> {
+                r.check(!d.is(Dim.EYES_ONLY) && d.act() == Dim.WAVE, "it should step in and wave");
+                r.after(60, () -> {
+                    r.check(d.act() == Dim.COUGH && !r.home().gifted, "and cough");
+                    r.after(20, () -> {
+                        var gift = r.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, d.getBoundingBox().inflate(8), e -> e.getItem().is(ModBlocks.DARKNESS_MATTER.get()));
+                        r.check(r.home().gifted && gift.size() == 1 && gift.getFirst().getItem().getCount() == FirstNight.GIVES, "two Darkness Matter should lie there");
+                        gift.getFirst().discard();
+                        r.check(Household.load(r.home().save()).gifted, "and it be written down");
+                        r.hold(new ItemStack(ModBlocks.DARK_TORCH.get()));
+                        r.after(120, () -> {
+                            r.check(d.act() == Dim.PAT_FLOOR && r.level.getBlockState(d.to().above()).is(Blocks.STONE) && d.to().getZ() == r.west.getZ(), "it should pat the floor of a hole, not " + d.act() + " at " + d.to());
+                            FirstNight.ends(r.level, r.p.getUUID());
+                            r.hold(ItemStack.EMPTY);
+                            r.after(200, () -> {
+                                r.check(!r.roost().meetings.containsKey(r.p.getUUID()), "and with nothing in their hand not come again");
+                                r.level.setBlock(torch, Blocks.AIR.defaultBlockState(), 3);
+                                floor(r, Blocks.AIR);
+                                r.done();
+                            });
+                        });
+                    });
                 });
             });
         });

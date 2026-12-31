@@ -38,6 +38,8 @@ public final class Roost extends SavedData {
     /** Places to look at again soon, by level and position. */
     final Map<ResourceKey<Level>, Map<BlockPos, Nooks.Look>> looks = new LinkedHashMap<>();
     final List<Nooks.Later> later = new ArrayList<>();
+    /** First-night meetings going on, by player. */
+    final Map<UUID, FirstNight> meetings = new HashMap<>();
 
     static final Codec<Roost> CODEC = CompoundTag.CODEC.xmap(Roost::load, Roost::save);
     private static final SavedDataType<Roost> TYPE = new SavedDataType<>(DarkTorchMod.id("garden_dim_roost"), Roost::new, CODEC);
@@ -52,6 +54,11 @@ public final class Roost extends SavedData {
             setDirty();
             return new Household(id);
         });
+    }
+
+    /** A player's household, or null if they have none yet. */
+    @Nullable Household known(UUID owner) {
+        return households.get(owner);
     }
 
     /** Adds a nook that has just come to life. */

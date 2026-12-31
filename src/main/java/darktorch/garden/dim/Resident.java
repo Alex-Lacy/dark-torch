@@ -35,6 +35,15 @@ public final class Resident {
     /** The cell it lives in, and the cell it is in at the moment (a tap calls it away for a while). */
     @Nullable BlockPos home, at;
     @Nullable Dim body;
+    /** Whether it is at home, in its owner's dark lantern, or somebody's guest (section 12). Only "carried" is saved: a guest wakes at home. */
+    enum Out { HOME, CARRIED, GUEST }
+
+    Out out = Out.HOME;
+    /** A guest's own household, and the cell its lantern hangs in. */
+    @Nullable Household guestOf;
+    @Nullable BlockPos lantern;
+    /** The fire it sits by, out of its lantern. */
+    @Nullable BlockPos fire;
     /** When what the echo last copied was done. */
     int echoed;
     long awayUntil, fedAt = -FED_TICKS;
@@ -103,6 +112,7 @@ public final class Resident {
         t.putInt("sparks", sparks);
         t.putString("name", name);
         if (kind == Kind.STUB) t.putBoolean("bent_wick", bentWick);
+        if (out == Out.CARRIED) t.putBoolean("carried", true);
         return t;
     }
 
@@ -124,6 +134,7 @@ public final class Resident {
             r.lean = Math.clamp(t.getIntOr("lean", 0), -LEAN_LIMIT, LEAN_LIMIT);
             r.sparks = t.getIntOr("sparks", 0);
             r.name = t.getStringOr("name", "");
+            if (t.getBooleanOr("carried", false)) r.out = Out.CARRIED;
             r.bentWick = t.getBooleanOr("bent_wick", r.bentWick);
             return r;
         } catch (IllegalArgumentException e) {
