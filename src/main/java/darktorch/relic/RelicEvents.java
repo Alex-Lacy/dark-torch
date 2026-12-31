@@ -136,6 +136,7 @@ final class RelicEvents {
         bus.addListener(YesodNight::maskDied);
         bus.addListener(YesodNight::staysAsleep);
         bus.addListener(YesodRelics::moonKnock);
+        bus.addListener(YesodRelics::moonLands);
         bus.addListener(YesodRelics::swarmWakes);
         bus.addListener(YesodRelics::righteous);
         bus.addListener(YesodRelics::forgotten);

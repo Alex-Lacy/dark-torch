@@ -44,6 +44,7 @@ public final class SecondHand {
     public static void remember(ServerPlayer p, Vec3 at, float harm) {
         ECHOES.add(new Echo(p.level().dimension(), at, harm, p.getUUID(), p.level().getGameTime() + LATER));
         RelicShow.at((ServerLevel) p.level(), RelicShow.Kind.ECHO, at, p.getViewVector(1), LATER);
+        RelicShow.works(p, Relics.SECOND_HAND.get(), LATER);
     }
 
     /** Every tick: the outline shows where it will fall, and then it falls. */

@@ -91,6 +91,7 @@ public final class BrassChoir extends RelicItem implements RelicItem.Power {
             LivingEntity e = choose(p);
             if (e == null) return;
             SINGING.put(p.getUUID(), new Song(e.getUUID(), now));
+            RelicShow.works(p, Relics.BRASS_CHOIR.get(), TURNS + NOTES * BETWEEN);
             level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.PLAYERS, 2f, 0.5f);
             return;
         }
@@ -140,6 +141,7 @@ public final class BrassChoir extends RelicItem implements RelicItem.Power {
         if (hit == null) return false;
         SINGING.remove(p.getUUID());
         sing(p.level(), p, hit, NOTES, true);
+        RelicShow.works(p, Relics.BRASS_CHOIR.get(), 20);
         BREATHES.put(p.getUUID(), now + BREATH);
         return true;
     }

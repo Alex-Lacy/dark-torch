@@ -70,8 +70,7 @@ public final class Beak extends RelicItem implements RelicItem.Power {
             }
             n++;
         }
-        for (int i = 1; i <= 8; i++)
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.WHITE_SMOKE, eye.x + look.x * i, eye.y + look.y * i, eye.z + look.z * i, 3 + i, i * 0.2, i * 0.2, i * 0.2, 0);
+        RelicShow.at(level, RelicShow.Kind.BREATH, eye.add(0, -0.1, 0).add(look.scale(0.4)), look, 30, gas.getColor() & 0xFFFFFF);
         level.playSound(null, p.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.6f, 0.6f);
         return n;
     }

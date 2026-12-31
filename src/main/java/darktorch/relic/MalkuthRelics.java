@@ -157,6 +157,7 @@ public final class MalkuthRelics {
         stack.set(Relics.RIVER.get(), (river(stack).ordinal() + 1) % 4);
         p.level().playSound(null, p.blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 0.6f, 0.8f + 0.2f * river(stack).ordinal());
         rivers(p);
+        RelicShow.on(p, RelicShow.Kind.RIVER, 40, river(stack).ordinal());
         return true;
     }
 

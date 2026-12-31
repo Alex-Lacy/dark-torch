@@ -2,7 +2,6 @@ package darktorch.relic;
 
 import darktorch.DarkTorchMod;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -63,7 +62,7 @@ public final class Burner extends RelicItem implements RelicItem.Power {
         }
         set(p, Attributes.ATTACK_DAMAGE, HARDER);
         set(p, Attributes.MOVEMENT_SPEED, FASTER);
-        if (p.tickCount % 4 == 0) p.level().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 3, 0.3, 0.5, 0.3, 0.01);
+        if (p.tickCount % 10 == 0) RelicShow.on(p, RelicShow.Kind.BURN, 12);
         if (p.tickCount % EVERY != 0 || p.isCreative() || p.isSpectator()) return;
         if (p.getHealth() > HEART) p.setHealth(p.getHealth() - HEART);
         else p.hurtServer(p.level(), p.damageSources().genericKill(), Float.MAX_VALUE);

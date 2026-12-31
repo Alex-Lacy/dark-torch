@@ -46,6 +46,7 @@ public final class Ouroboros {
 
     private static void owe(ServerPlayer p, float amount) {
         OWED.computeIfAbsent(p.getUUID(), u -> new ArrayList<>()).add(new Due(p.level().getGameTime() + AFTER, amount));
+        RelicShow.works(p, Relics.OUROBOROS.get(), AFTER);
     }
 
     /** What is owed to (positive) or by (negative) this player, all told. */
