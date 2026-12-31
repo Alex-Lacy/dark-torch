@@ -59,6 +59,11 @@ final class Numbers {
     /** Missed too late, it comes again until it has gone by this often. */
     static final int PASSES = 2;
     static final int LAND_TICKS = 27, BOB_TICKS = 40, EARLY_MISS_TICKS = 34, NO_PERCH_TICKS = 34;
+    static final int FAIL_HOP_TICKS = 58, TOPPLE_TICKS = 52;
+    /** How long a chick hangs by its beak, and how long one that has landed on the fist stays there. */
+    static final int DANGLE_TICKS = 14, CHICK_ON_FIST_TICKS = 34;
+    /** One that has grown up while its owner was away shows them when they're this near. */
+    static final int GROWS_BLOCKS = 14;
     /** It holds in the air this long after a press that came too early. */
     static final int HANG_TICKS = 6;
     /** A fist held up for nothing goes down again after this. */

@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -62,9 +63,21 @@ public final class NestBoxBlock extends LoftBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        // Crouching will open the page and turn the egg.
-        if (!player.getMainHandItem().isEmpty() || player.isSecondaryUseActive() || !owns(level, pos, player)) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) Lofts.of(p.level().getServer()).useBox(p, pos);
+        if (!player.getMainHandItem().isEmpty() || !owns(level, pos, player)) return InteractionResult.PASS;
+        if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+        Lofts lofts = Lofts.of(p.level().getServer());
+        if (!player.isSecondaryUseActive()) lofts.useBox(p, pos);
+        else if (atEgg(state, pos, player, hit)) lofts.turn(p, pos);
         return InteractionResult.SUCCESS;
+    }
+
+    /** Half as wide as the egg, and as tall. */
+    private static final double EGG_WIDE = 5.5 / 16, EGG_TALL = 13 / 16.0;
+
+    /** Whether somebody looks at the place for the egg, and not at the wood. The box has no shape there, so it's by where they look. */
+    static boolean atEgg(BlockState state, BlockPos pos, Player player, BlockHitResult hit) {
+        Vec3 foot = egg(pos, state), eye = player.getEyePosition(), end = hit.getLocation();
+        AABB egg = new AABB(foot.x - EGG_WIDE, foot.y - 0.1, foot.z - EGG_WIDE, foot.x + EGG_WIDE, foot.y + EGG_TALL, foot.z + EGG_WIDE);
+        return egg.contains(end) || egg.clip(eye, end.add(end.subtract(eye).normalize().scale(0.05))).isPresent();
     }
 }

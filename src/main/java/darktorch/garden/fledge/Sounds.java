@@ -51,6 +51,16 @@ final class Sounds {
         play(on.level(), on.position(), SoundEvents.CHICKEN_AMBIENT_BABY.value(), 0.4f, 1.1f);
     }
 
+    /** Three rising notes, or one with quiet sounds. */
+    static void grown(Entity on) {
+        play(on.level(), on.position(), SoundEvents.PARROT_FLY, 0.8f, 1.1f);
+        chirp(on);
+    }
+
+    static void turned(Entity on) {
+        play(on.level(), on.position(), SoundEvents.TURTLE_EGG_CRACK, 0.3f, 0.7f);
+    }
+
     static void coo(Entity on) {
         play(on.level(), on.position(), SoundEvents.PARROT_AMBIENT, 0.5f, 0.6f);
     }

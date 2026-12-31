@@ -136,12 +136,21 @@ final class Motion {
     /** A chick just out finds its owner, and looks. */
     private void look(FledgeBird bird, BirdState s, float partial) {
         s.looks = 0;
+        if (does == Does.BOB || does == Does.SIT && before == Does.BOB) {
+            // It's asking its owner.
+            s.looks = (does == Does.BOB ? BirdArt.ramp(s.into, 0, 6) : 1 - BirdArt.ramp(s.into, 6, 16)) * 0.9f;
+            at(owner(bird), bird, s, partial);
+            return;
+        }
         if (does != Does.HATCH) return;
         // The shard's chick glares at the world, never at its owner.
         float until = s.look.crown() == BirdLook.Head.SHARD ? Does.CROWN_COMES : BirdArt.hatched(s.look);
         s.looks = BirdArt.ramp(s.into, Does.EYES_TURN, Does.EYES_MEET) * (1 - BirdArt.ramp(s.into, until - 4, until + 4));
         if (s.looks <= 0) return;
-        Player owner = owner(bird);
+        at(owner(bird), bird, s, partial);
+    }
+
+    private static void at(@Nullable Player owner, FledgeBird bird, BirdState s, float partial) {
         if (owner == null) {
             s.looks = 0;
             return;

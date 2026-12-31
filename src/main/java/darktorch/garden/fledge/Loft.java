@@ -53,6 +53,9 @@ final class Loft {
     @Nullable Vec3 last;
     @Nullable ResourceKey<Level> lastLevel;
     long duckUntil;
+    /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
+    @Nullable Vec3 stood;
+    int roundIn = 12, bobIn = 2, lessonIn;
     /** The next game time an egg being laid is there to be seen. */
     long due = Long.MAX_VALUE;
 

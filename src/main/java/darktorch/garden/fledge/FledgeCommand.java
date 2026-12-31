@@ -39,6 +39,9 @@ final class FledgeCommand {
                 .then(Commands.literal("release").executes(FledgeCommand::release))
                 .then(Commands.literal("play").executes(FledgeCommand::play))
                 .then(Commands.literal("round").executes(FledgeCommand::round))
+                .then(Commands.literal("hop").executes(FledgeCommand::hop))
+                .then(Commands.literal("teach").executes(FledgeCommand::teach))
+                .then(Commands.literal("spots").executes(FledgeCommand::spots))
                 .then(Commands.literal("learn").then(one("manoeuvre", Manoeuvre.values()).executes(FledgeCommand::learn)))
                 .then(Commands.literal("arrive").executes(FledgeCommand::arrive))
                 .then(Commands.literal("status").executes(FledgeCommand::status))
@@ -231,6 +234,39 @@ final class FledgeCommand {
         body.round(lofts(c).loft(p.getUUID()));
         say(c, "round");
         return 1;
+    }
+
+    /** The nearest chick tries for the fist. */
+    private static int hop(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        FledgeBird body = nearest(p, Stage.CHICK);
+        if (body == null || !Life.hop(p, body)) return fail(c, "nobody");
+        say(c, "hop");
+        return 1;
+    }
+
+    /** A flier that knows more than a chick does shows it. */
+    private static int teach(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        List<FledgeBird> fliers = Lofts.bodies(p.getUUID()).stream().filter(b -> b.stage() == Stage.FLIER && b.idle()).toList();
+        if (!Life.lesson(p.level(), p.getUUID(), lofts(c).loft(p.getUUID()), fliers)) return fail(c, "teach.none");
+        say(c, "teach");
+        return 1;
+    }
+
+    /** Every flier at rest goes to the spot it likes, if there is one. */
+    private static int spots(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        int n = 0;
+        for (FledgeBird b : Lofts.bodies(p.getUUID())) {
+            if (b.stage() != Stage.FLIER || !b.idle()) continue;
+            b.spotAt(Spots.of(p.level(), lofts(c).loft(p.getUUID()), b));
+            if (b.spot() == null) continue;
+            b.home();
+            n++;
+        }
+        say(c, "spots", n);
+        return n;
     }
 
     /** The nearest flier learns something, as its newest. */

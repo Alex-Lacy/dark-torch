@@ -27,6 +27,25 @@ public final class NestBox extends Owned {
         changed();
     }
 
+    /** The game time a plain egg was last asked to turn, which it can't, or -1. It isn't saved: it's over in a moment. */
+    private long rocked = -1;
+
+    void rock(long now) {
+        rocked = now;
+        changed();
+    }
+
+    public long rockedAt() {
+        return rocked;
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        net.minecraft.nbt.CompoundTag tag = super.getUpdateTag(registries);
+        tag.putLong("rocked", rocked);
+        return tag;
+    }
+
     public boolean hasEgg() {
         return shown.egg != null;
     }
@@ -91,6 +110,7 @@ public final class NestBox extends Owned {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+        rocked = in.getLongOr("rocked", -1);
         shown = new Shown(in.read("egg", EggLook.CODEC).orElse(null), in.getIntOr("turn", 0), in.getLongOr("hatch_start", Bird.NOT_HATCHING), in.read("egg_bird", UUIDUtil.CODEC).orElse(null));
     }
 }

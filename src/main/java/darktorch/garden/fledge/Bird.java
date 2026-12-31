@@ -37,6 +37,8 @@ public final class Bird {
     @Nullable GlobalPos releasedFrom;
     /** It got home before its owner did, who hasn't seen what became of it. */
     boolean changedUnseen;
+    /** How often it has tried to get up on a fist, as a chick. */
+    int hops;
     /** It has an egg to lay, and no nest is free for it. */
     boolean owes;
 
@@ -130,8 +132,9 @@ public final class Bird {
             GlobalPos.CODEC.optionalFieldOf("released_from").forGetter(b -> Optional.ofNullable(b.releasedFrom)),
             Codec.BOOL.optionalFieldOf("changed_unseen", false).forGetter(b -> b.changedUnseen),
             Codec.BOOL.optionalFieldOf("owes", false).forGetter(b -> b.owes),
+            Codec.INT.optionalFieldOf("hops", 0).forGetter(b -> b.hops),
             Egg.CODEC.forGetter(Bird::egg))
-            .apply(i, (id, stage, where, marks, learned, stray, parent, kept, order, left, from, unseen, owes, egg) -> {
+            .apply(i, (id, stage, where, marks, learned, stray, parent, kept, order, left, from, unseen, owes, hops, egg) -> {
                 Bird b = new Bird(id, stage, where, order);
                 b.marks = marks;
                 b.learned.addAll(learned);
@@ -142,6 +145,7 @@ public final class Bird {
                 b.releasedFrom = from.orElse(null);
                 b.changedUnseen = unseen;
                 b.owes = owes;
+                b.hops = hops;
                 b.nest = egg.nest.orElse(null);
                 b.also = face(egg.also);
                 b.from = egg.from.orElse(null);

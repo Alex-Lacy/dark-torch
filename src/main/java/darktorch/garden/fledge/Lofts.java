@@ -35,6 +35,8 @@ public final class Lofts extends SavedData {
     /** How far out and how high up a bird is first seen flying in, and the nearer places it's tried from where the world isn't running that far out. */
     private static final double[] SEEN_OUT = {Numbers.ARRIVE_FROM_BLOCKS, 20, 10};
     private static final double SEEN_UP = 12;
+    /** Shares of the way that it's tried from after that, where all of it would go through a wall. */
+    private static final double[] CLOSER = {0.6, 0.35, 0.18};
     /** Let go nearer home than this, a bird has no side of its own to come from. */
     private static final double NO_SIDE = 8;
     /** Where a bird leaves from: this far below the eyes, and this far in front of them. */
@@ -145,6 +147,7 @@ public final class Lofts extends SavedData {
         startHatching(level.getServer(), p.getUUID(), loft);
         reconcile(p);
         home(p, loft);
+        Life.second(p, loft);
         sling(p);
     }
 
@@ -188,6 +191,9 @@ public final class Lofts extends SavedData {
         for (Bird b : loft.birds) {
             if (b.stage != Stage.CHICK || b.hatching()) continue;
             b.stage = Stage.FLIER;
+            // They're seen to, one by one, when their owner is near.
+            FledgeBird body = body(p.getUUID(), b);
+            if (body != null) body.growsUp();
             n++;
         }
         if (n > 0) {
@@ -369,6 +375,33 @@ public final class Lofts extends SavedData {
         return true;
     }
 
+    /** Crouching, its owner has used the egg in a nest box: a flier's turns its next face up, and its parent shows which that is. A plain one only rocks. False if there's no egg to turn. */
+    boolean turn(ServerPlayer p, BlockPos pos) {
+        Loft loft = loft(p.getUUID());
+        GlobalPos box = GlobalPos.of(p.level().dimension(), pos.immutable());
+        Bird egg = top(loft, box, now(p.level().getServer()));
+        if (egg == null || egg.stage != Stage.EGG || egg.ready || !(p.level().getBlockEntity(pos) instanceof NestBox nest)) return false;
+        Sounds.turned(p);
+        if (egg.parent == null) {
+            nest.rock(p.level().getGameTime());
+            return true;
+        }
+        egg.kept = (egg.kept + 1) % Face.values().length;
+        setDirty();
+        refresh(p.level().getServer(), p.getUUID(), loft);
+        Bird parent = loft.bird(egg.parent);
+        FledgeBird body = parent == null ? null : body(p.getUUID(), parent);
+        BlockState s = p.level().getBlockState(pos);
+        if (body == null || body.level() != p.level() || !body.canLift()) return true;
+        Vec3 roof = NestBoxBlock.roof(pos, s);
+        // Somebody may be sitting there.
+        for (FledgeBird b : bodies(p.getUUID())) if (b != body && b.position().distanceTo(roof) < ROOM) roof = roof.add(Vec3.directionFromRotation(0, s.getValue(NestBoxBlock.FACING).toYRot() + 90).scale(ROOM));
+        body.lifts(new Loft.Seat(roof, s.getValue(NestBoxBlock.FACING).toYRot()), egg.kept, egg.second());
+        return true;
+    }
+
+    private static final double ROOM = 0.45;
+
     /** The end of the trip. What the bird will be is settled here, before anything is to be seen. */
     private boolean nest(ServerPlayer p, Loft loft, Bird egg, GlobalPos box) {
         if (busy(loft, box)) return false;
@@ -541,6 +574,7 @@ public final class Lofts extends SavedData {
         bird.where = Where.NEST;
         bird.flightLeft = 0;
         bird.changedUnseen = !beaten;
+        if (!bird.learned.isEmpty()) Life.brought(loft, bird.learned.getFirst());
         Bird egg = lay(level.getServer(), owner, loft, bird);
         setDirty();
         Vec3 start = beaten ? start(level, loft, bird) : null;
@@ -550,6 +584,14 @@ public final class Lofts extends SavedData {
         }
         FledgeBird body = FledgeBird.of(level, owner, bird);
         Loft.Seat nest = egg == null ? null : nestSeat(level, egg.nest);
+        Vec3 to = nest == null ? loft.seat(level, bird).at() : nest.at();
+        // From closer by, if there's something in the way from here.
+        for (double near : CLOSER) {
+            if (body.canComeFrom(level, start, to)) break;
+            Vec3 closer = to.add(start.subtract(to).scale(near));
+            if (body.canComeFrom(level, closer, to)) start = closer;
+        }
+        if (!bird.learned.isEmpty()) body.onLanding(() -> Life.tried(owner, bird.learned.getFirst()));
         int ticks = body.flyIn(start, loft.seat(level, bird), nest);
         if (nest != null) later(level.getServer(), owner, loft, egg, ticks);
         put(level, body);

@@ -627,8 +627,12 @@ final class FledgeLoopTests {
         s.check(chick.stage == Stage.CHICK, "not before they're back");
         s.goHome();
         s.second();
-        s.check(chick.stage == Stage.FLIER && s.all().getFirst().stage() == Stage.FLIER, "now it should be grown");
-        s.done();
+        s.check(chick.stage == Stage.FLIER && s.all().getFirst().stage() == Stage.CHICK, "now it should be grown, and about to show it");
+        helper.runAfterDelay(20, () -> s.check(s.all().getFirst().stage() == Stage.FLIER && s.all().getFirst().act() == Act.ROUND, "it should have shown it, and be flying"));
+        helper.runAfterDelay(260, () -> {
+            s.check(s.all().getFirst().act() == Act.SIT && s.all().getFirst().position().distanceTo(s.loft().seat(s.level, chick).at()) < 0.05, "and then be on its seat, not " + s.all().getFirst().act());
+            s.done();
+        });
     }
 
     private static void rides(GameTestHelper helper) {

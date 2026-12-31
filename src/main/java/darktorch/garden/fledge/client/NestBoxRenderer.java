@@ -50,8 +50,7 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
     }
 
     static void register(EntityRenderersEvent.RegisterRenderers event) {
-        // seam: a plain egg that's asked to turn should rock, and nobody says when yet
-        register(event, Fledge.NEST_BOX_ENTITY.get(), box -> new Nest(EggLook.of(box.egg()), box.turn(), box.hatchStart(), -1));
+        register(event, Fledge.NEST_BOX_ENTITY.get(), box -> new Nest(EggLook.of(box.egg()), box.turn(), box.hatchStart(), box.rockedAt()));
     }
 
     private static <T extends BlockEntity> void register(EntityRenderersEvent.RegisterRenderers event, BlockEntityType<T> type, Function<T, Nest> reads) {

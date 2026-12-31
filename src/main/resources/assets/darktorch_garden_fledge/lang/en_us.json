@@ -35,5 +35,9 @@
   "commands.darktorch.garden_fledge.nobody": "No loft bird here is free for that",
   "commands.darktorch.garden_fledge.play": "Here it comes",
   "commands.darktorch.garden_fledge.round": "Off it goes",
-  "commands.darktorch.garden_fledge.learn": "Bird %s knows this now: %s"
+  "commands.darktorch.garden_fledge.learn": "Bird %s knows this now: %s",
+  "commands.darktorch.garden_fledge.hop": "Up it hops",
+  "commands.darktorch.garden_fledge.teach": "Watch",
+  "commands.darktorch.garden_fledge.teach.none": "No flier here knows something that a chick here doesn't",
+  "commands.darktorch.garden_fledge.spots": "Birds with somewhere they like to sit: %s"
 }

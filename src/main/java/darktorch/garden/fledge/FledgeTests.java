@@ -59,6 +59,7 @@ final class FledgeTests {
         add(event, "a_name_nobody_knows_reads_as_plain", FledgeTests::unknown);
         FledgeLoopTests.register(event);
         FledgePlayTests.register(event);
+        FledgeLifeTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
@@ -124,6 +125,8 @@ final class FledgeTests {
 
         Scene(GameTestHelper helper) {
             this.helper = helper;
+            // What birds do of themselves is tested by itself.
+            Life.on = false;
             level = helper.getLevel();
             server = level.getServer();
             home = helper.absolutePos(new BlockPos(1, 1, 1));

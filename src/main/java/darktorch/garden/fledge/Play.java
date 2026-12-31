@@ -221,8 +221,8 @@ final class Play {
                 body.shown++;
                 boolean more = following() != null;
                 int lands = body.caught(who, more ? Numbers.STRING_TICKS : Numbers.ON_FIST_TICKS, this::leaves);
-                FISTS.put(who.getUUID(), new Raised(0, body));
-                who.setData(Fledge.FIST, new Fist(true, bird.marks, bird.stray, false, body.getId(), who.level().getGameTime() + lands));
+                hold(who, body, lands);
+                Life.copied(owner, lofts().get(owner), next.how());
             }
             default -> {}
         }
@@ -245,7 +245,7 @@ final class Play {
         if (loft == null) return null;
         return loft.birds.stream().filter(b -> b.stage == Stage.FLIER && b.where == Where.NEST && !string.contains(b.id))
                 .sorted(Comparator.comparingInt((Bird b) -> b.order - bird.order <= 0 ? b.order - bird.order + 100_000 : b.order - bird.order))
-                .map(b -> Lofts.body(owner, b)).filter(b -> b != null && b.idle() && b.level() == who.level()).findFirst().orElse(null);
+                .map(b -> Lofts.body(owner, b)).filter(b -> b != null && b.stage() == Stage.FLIER && b.idle() && b.level() == who.level()).findFirst().orElse(null);
     }
 
     /** It has been on the fist long enough. The next one follows, if there's one that hasn't had its turn. */
@@ -295,9 +295,20 @@ final class Play {
     // ---- Fists ----
 
     static void raise(ServerPlayer p) {
-        if (onFist(p) != null) return;
-        FISTS.put(p.getUUID(), new Raised(p.level().getGameTime() + Numbers.FIST_UP_TICKS, null));
+        raise(p, Numbers.FIST_UP_TICKS);
+    }
+
+    static void raise(ServerPlayer p, int ticks) {
+        Raised now = FISTS.get(p.getUUID());
+        if (now != null && now.bird != null) return;
+        FISTS.put(p.getUUID(), new Raised(p.level().getGameTime() + ticks, null));
         p.setData(Fledge.FIST, Fist.RAISED);
+    }
+
+    /** This one is on their fist, or will be in so many ticks. */
+    static void hold(ServerPlayer p, FledgeBird body, int lands) {
+        FISTS.put(p.getUUID(), new Raised(0, body));
+        p.setData(Fledge.FIST, new Fist(true, body.marks(), body.stray(), body.stage() == Stage.CHICK, body.getId(), p.level().getGameTime() + lands));
     }
 
     static void lower(ServerPlayer p) {

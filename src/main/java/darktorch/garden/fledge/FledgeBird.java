@@ -103,6 +103,8 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** How often it has been caught, which decides how it comes down next. */
     int shown;
+    /** It has grown up, and hasn't been seen to yet: it still looks like a chick. */
+    private boolean young;
     /** Where it last sat, which it goes back to until it has seen that the perch has been swung. */
     private Loft.@Nullable Seat knows;
 
@@ -149,7 +151,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** Takes its looks from the record again. */
     void show(Bird bird) {
-        entityData.set(STAGE, bird.stage.ordinal());
+        entityData.set(STAGE, (young ? Stage.CHICK : bird.stage).ordinal());
         entityData.set(MARKS, bird.marks.packed());
         entityData.set(STRAY, bird.stray);
     }
@@ -430,7 +432,22 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     }
 
     Vec3 seatAt() {
-        return seat.at();
+        return place().at();
+    }
+
+    /** The spot it likes, while it's there, or null. */
+    private Loft.@Nullable Seat spot;
+
+    Loft.@Nullable Seat spot() {
+        return spot;
+    }
+
+    void spotAt(Loft.@Nullable Seat at) {
+        spot = at;
+    }
+
+    private Loft.Seat place() {
+        return spot == null ? seat : spot;
     }
 
     /** Off it goes along a smooth curve through these points, and then something else. */
@@ -527,6 +544,167 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     }
 
     private static final int MOST_POINTS = 12;
+
+    /** Shows the chicks how it's done, at its own perch: off, up, and down onto the end of it. */
+    void show(Loft loft, Manoeuvre m, Runnable done) {
+        ServerLevel level = (ServerLevel) level();
+        Loft.Seat to = place();
+        Ways.Approach how = null;
+        for (double share : new double[] {0.8, 0.5}) for (int side : new int[] {0, 40, -40, 80, -80, 130, -130, 180}) {
+            Ways.Approach a = Ways.approach(m, to.at(), Vec3.directionFromRotation(0, to.yaw() + side), loft.middle().y, Numbers.DIVE_TICKS[0], Numbers.WINDOW_TICKS[1], share, 0);
+            if (how == null && clear(level, t -> a.path().at(t * a.closes() / a.ticks()))) how = a;
+        }
+        if (how == null) how = Ways.approach(m, to.at(), Vec3.directionFromRotation(0, to.yaw()), loft.middle().y, Numbers.DIVE_TICKS[0], Numbers.WINDOW_TICKS[1], 0.5, 0);
+        dives(loft, level, to, how, m, done);
+    }
+
+    private void dives(Loft loft, ServerLevel level, Loft.Seat to, Ways.Approach how, Manoeuvre m, Runnable done) {
+        int all = how.closes();
+        Vec3 near = how.path().at((double) all / how.ticks());
+        List<Vec3> way = new ArrayList<>(List.of(position()));
+        way.addAll(loft.round(level, this, position().add(0, 1.4, 0), 2));
+        way.add(how.start());
+        fly(way, 1.2, () -> {
+            // The last of it brings its feet onto the perch itself.
+            Path path = t -> {
+                double tick = t * all, last = Math.max(0, (tick - how.opens()) / (all - how.opens()));
+                return how.path().at(tick / how.ticks()).add(to.at().subtract(near).scale(last));
+            };
+            List<Beat> beats = new ArrayList<>();
+            if (m == Manoeuvre.DROP) beats.add(new Beat(0, Act.ROUND));
+            beats.add(new Beat(m == Manoeuvre.DROP ? Ways.HANGS : 0, Act.STOOP));
+            beats.add(new Beat(how.opens(), Act.FLARE));
+            legs.add(new Leg(Act.STOOP, all, path, to.yaw(), beats, null, () -> {
+                lands(to);
+                done.run();
+            }));
+        });
+    }
+
+    /** A chick has seen something done. It does it badly, onto its rump, and then well: up, over, and down on both feet. */
+    void copy(Manoeuvre m) {
+        stop();
+        Vec3 here = position(), side = Vec3.directionFromRotation(0, getYRot());
+        legs.add(new Leg(Act.COPY_TOPPLE, Numbers.TOPPLE_TICKS, null, getYRot()));
+        // Straight up and down for a drop, and low and long for a skim.
+        double up = m == Manoeuvre.SKIM ? 0.35 : m == Manoeuvre.DROP ? 1.5 : 1, out = m == Manoeuvre.DROP ? 0 : m == Manoeuvre.SKIM ? 1.4 : 0.8;
+        Vec3 there = open((ServerLevel) level(), here.add(0, 0.4, 0), here.add(side.scale(out + 0.4)).add(0, 0.4, 0)) ? side.scale(out) : Vec3.ZERO;
+        legs.add(new Leg(Act.HOP, COPIES, t -> here.add(there.scale(Math.sin(Math.PI * t))).add(0, up * Math.sin(Math.PI * t), 0), getYRot(), () -> Sounds.chirp(this)));
+        next();
+    }
+
+    private static final int COPIES = 16;
+
+    // ---- A chick and a fist ----
+
+    private static final int UP_TICKS = 8, DOWN_TICKS = 6;
+    /** How far in front of somebody a chick stands to try, how low the fist is held at most, and how far under it a beak holds on. */
+    private static final double STANDS_OFF = 1.5, LOW = 0.75, BEAK = 0.72;
+    /** The tick of FAIL_HOP at which it's on its rump. */
+    private static final int RUMP = 21;
+
+    /** Its owner's fist is out: the first try falls short, the second gets hold with its beak, and the rest land. {@code grows} if this one makes a flier of it. */
+    void hopTo(ServerPlayer p, int tries, boolean grows) {
+        stop();
+        young = grows;
+        ServerLevel level = (ServerLevel) level();
+        Vec3 side = position().subtract(p.position()).multiply(1, 0, 1);
+        side = side.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, p.getYRot()) : side.normalize();
+        Vec3 from = ground(level, p.position().add(side.scale(STANDS_OFF)));
+        float to = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
+        Vec3 fist = new Vec3(p.getX() + side.x * 0.9, Math.min(Fist.of(p).y, p.getY() + LOW), p.getZ() + side.z * 0.9);
+        double far = position().distanceTo(from);
+        if (far > 0.3) {
+            Vec3 here = position();
+            int hops = Math.max(1, (int) Math.ceil(far / HOP_LONG));
+            legs.add(new Leg(Act.HOP, hops * HOP_TICKS, t -> here.lerp(from, t).add(0, Math.abs(Math.sin(Math.PI * t * hops)) * HOP_HIGH, 0), to));
+        } else legs.add(new Leg(Act.HOP, HOP_TICKS, null, to));
+        int before = legs.peek().ticks;
+        if (tries == 0) {
+            legs.add(new Leg(Act.FAIL_HOP, Numbers.FAIL_HOP_TICKS, null, to));
+            Play.raise(p, before + Numbers.FAIL_HOP_TICKS);
+        } else if (tries < Life.FAILS) {
+            Vec3 hangs = fist.add(0, -BEAK, 0), rump = from;
+            legs.add(new Leg(Act.DANGLE, UP_TICKS, t -> from.lerp(hangs, t).add(0, Math.sin(Math.PI * t) * 0.15, 0), to));
+            legs.add(new Leg(Act.DANGLE, Numbers.DANGLE_TICKS, null, to));
+            legs.add(new Leg(Act.DANGLE, DOWN_TICKS, t -> hangs.lerp(rump, t * t), to));
+            legs.add(new Leg(Act.FAIL_HOP, Numbers.FAIL_HOP_TICKS - RUMP, null, to));
+            Play.raise(p, before + UP_TICKS + Numbers.DANGLE_TICKS + DOWN_TICKS);
+        } else {
+            legs.add(new Leg(Act.HOP, UP_TICKS, t -> from.lerp(Fist.of(p), t).add(0, Math.sin(Math.PI * t) * 0.35, 0), to, () -> {
+                Play.hold(p, this, 0);
+                Sounds.chirp(this);
+            }));
+            legs.add(new Leg(Act.ON_FIST, Numbers.CHICK_ON_FIST_TICKS, null, to, () -> {
+                if (grows) {
+                    grow(0);
+                    return;
+                }
+                Vec3 off = position();
+                legs.add(new Leg(Act.HOP, UP_TICKS, t -> off.lerp(from, t).add(0, Math.sin(Math.PI * t) * 0.3, 0), to));
+            }));
+            Play.raise(p, before + UP_TICKS + 2);
+        }
+        next();
+    }
+
+    /** It's a flier on record: it is to look like a chick until its owner is near enough to see it change. */
+    void growsUp() {
+        young = true;
+    }
+
+    /** Up it goes as a chick, and in a puff of its own down it's a flier, flies once round, and lands on its perch. */
+    void grow(int wait) {
+        stop();
+        Vec3 here = position();
+        if (wait > 0) legs.add(new Leg(Act.SIT, wait, null, getYRot()));
+        legs.add(new Leg(Act.HOP, UP_TICKS, t -> here.add(0, 1.1 * Math.sin(Math.PI / 2 * t), 0), getYRot(), () -> {
+            grown((ServerLevel) level());
+            List<Vec3> way = new ArrayList<>(List.of(position()));
+            Player p = level().getPlayerByUUID(owner);
+            Vec3 middle = p == null ? here : p.position().add(here).scale(0.5);
+            double first = Math.atan2(here.z - middle.z, here.x - middle.x);
+            for (int i = 1; i <= RINGED; i++) {
+                double angle = first + Mth.TWO_PI * i / RINGED;
+                Vec3 next = new Vec3(middle.x + Math.cos(angle) * GROWN_RING, here.y + 2.6, middle.z + Math.sin(angle) * GROWN_RING);
+                if (open((ServerLevel) level(), way.getLast(), next)) way.add(next);
+            }
+            if (way.size() > 1) fly(way, 0.9, this::home);
+        }));
+        next();
+        if (wait > 0) return;
+        Sounds.chirp(this);
+    }
+
+    private static final int RINGED = 5;
+    private static final double GROWN_RING = 3;
+
+    private void grown(ServerLevel level) {
+        young = false;
+        entityData.set(STAGE, Stage.FLIER.ordinal());
+        int colour = stray() ? Down.STRAY_COLOUR : down().body;
+        Vec3 at = position().add(0, 0.4, 0);
+        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(colour, 1.4f), at.x, at.y, at.z, 26, 0.28, 0.25, 0.28, 0.02);
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, net.minecraft.world.item.Items.FEATHER), at.x, at.y, at.z, 8, 0.2, 0.2, 0.2, 0.05);
+        Sounds.grown(this);
+    }
+
+    // ---- Showing what an egg will keep ----
+
+    /** Its egg has been turned: it comes over to the roof of the box and lifts the part that's up, and then the other that the egg keeps, if there is one. */
+    void lifts(Loft.Seat roof, int kept, int also) {
+        boolean there = position().distanceTo(roof.at()) < THERE;
+        stop();
+        if (!there) legs.add(to(roof));
+        for (int face : new int[] {kept, also}) if (face >= 0) legs.add(new Leg(SHOWS[face], SHOW_TICKS[face], null, roof.yaw()));
+        legs.add(new Leg(Act.SIT, LIFTED, null, roof.yaw()));
+        next();
+    }
+
+    private static final Act[] SHOWS = {Act.SHOW_CROWN, Act.SHOW_DOWN, Act.SHOW_WINGS, Act.SHOW_TAIL};
+    private static final int[] SHOW_TICKS = {24, 24, 30, 28};
+    /** It stays on the box a little, for the next turn. */
+    private static final int LIFTED = 60;
 
     void bob() {
         stop();
@@ -729,13 +907,18 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** Nothing to do: it goes to its seat if it isn't on it, and otherwise sits. One that got home first sleeps there until its owner comes close, and then shows them a wing. */
     private void rest(ServerLevel level) {
-        if (position().distanceTo(seat.at()) > THERE) {
+        Loft.Seat place = place();
+        if (young && level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.distanceTo(this) <= Numbers.GROWS_BLOCKS) {
+            grow(0);
+            return;
+        }
+        if (position().distanceTo(place.at()) > THERE) {
             knowsWay();
             return;
         }
-        setPos(seat.at());
-        turn(seat.yaw());
-        knows = seat;
+        setPos(place.at());
+        turn(place.yaw());
+        knows = place;
         if (act() == Act.SLEEP && level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.distanceToSqr(this) <= Numbers.WAKE_BLOCKS * Numbers.WAKE_BLOCKS) {
             legs.add(new Leg(Act.STRETCH, Numbers.STRETCH_TICKS, null, seat.yaw(), () -> seen(level)));
             next();
@@ -744,20 +927,38 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** Sets off for its seat. If the perch was swung while it was out it doesn't know, and makes for where the arm used to be. */
     private void knowsWay() {
-        Loft.Seat to = seat;
-        if (knows != null && knows.perch() != null && knows.perch().equals(seat.perch()) && position().distanceTo(knows.at()) > THERE) to = knows;
+        Loft.Seat to = place();
+        if (knows != null && knows.perch() != null && knows.perch().equals(to.perch()) && position().distanceTo(knows.at()) > THERE) to = knows;
         legs.add(to(to));
         next();
     }
 
+    /** What happens once it has first landed. */
+    private @Nullable Runnable landed;
+
+    void onLanding(Runnable then) {
+        landed = then;
+    }
+
+    /** It can leave what it's doing to show something. */
+    boolean canLift() {
+        return stage() == Stage.FLIER && (idle() || leg != null && leg.act == Act.SIT || leg != null && List.of(SHOWS).contains(leg.act));
+    }
+
     /** At the end of a flight home. */
     private void lands(Loft.Seat at) {
-        Loft.Seat now = seat;
+        if (landed != null) {
+            Runnable then = landed;
+            landed = null;
+            then.run();
+        }
+        Loft.Seat now = place();
         knows = now;
         boolean there = at.at().distanceTo(now.at()) <= THERE;
         if (!there && (at.perch() == null || !at.perch().equals(now.perch()))) return;
-        if (!there) legs.add(new Leg(Act.NO_PERCH, Numbers.NO_PERCH_TICKS, noPerch(at.at(), now.at()), now.yaw()));
-        legs.add(new Leg(Act.LAND, Numbers.LAND_TICKS, null, now.yaw()));
+        // Before whatever it came to do.
+        legs.addFirst(new Leg(Act.LAND, Numbers.LAND_TICKS, null, now.yaw()));
+        if (!there) legs.addFirst(new Leg(Act.NO_PERCH, Numbers.NO_PERCH_TICKS, noPerch(at.at(), now.at()), now.yaw()));
     }
 
     /** It stands in the air where the arm was, drops, catches itself, and flutters across. */
@@ -862,6 +1063,13 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isSpectator()) return InteractionResult.PASS;
         boolean mine = player.getUUID().equals(ownerId()), low = player.isSecondaryUseActive();
+        // One that's grown up unseen shows it now.
+        if (mine && !low && stage() == Stage.CHICK) {
+            if (!(player instanceof ServerPlayer p)) return act().resting() ? InteractionResult.CONSUME : InteractionResult.PASS;
+            if (young && idle()) grow(0);
+            else if (!Life.hop(p, this)) return InteractionResult.PASS;
+            return InteractionResult.CONSUME;
+        }
         if (stage() != Stage.FLIER || !act().resting() && act() != Act.LAND || low && !mine) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p)) return InteractionResult.CONSUME;
         return (low ? Lofts.of(p.level().getServer()).ride(p, bird) : Play.start(p, this)) ? InteractionResult.CONSUME : InteractionResult.PASS;
