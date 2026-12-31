@@ -84,7 +84,30 @@ public class Dim extends Entity {
             /** Holds up a small drawn page and points at it (section 11). */
             HOLD_PAGE = 33,
             /** Hops into, or out of, a dark lantern held at the glass (section 10): arg 0 in, 1 out. */
-            LANTERN = 34;
+            LANTERN = 34,
+            /** The sitter pats whoever is beside it, once and slowly: -1 the viewer's left, 1 the right (section 10). */
+            PAT_BESIDE = 40,
+            /** The sprout's leaf is knocked off by a knock on the glass, and grows again (section 10). */
+            LEAF = 41,
+            /** The last one holds a paw up against a light in the room, for 80 ticks: -1 the light is to the viewer's left, 1 the right (section 10). */
+            SHADE = 42;
+
+    /** On the server: whether it is only eyes for a while (arriving, or out of a game's way), and whether an abyssal light blacks it out. */
+    private boolean back, black;
+
+    public void eyesOnly(boolean on) {
+        back = on;
+        set(EYES_ONLY, back || black);
+    }
+
+    public void blackout(boolean on) {
+        if (black == on) return;
+        black = on;
+        set(EYES_ONLY, back || black);
+    }
+
+    public boolean steppedBack() { return back; }
+    public boolean blackedOut() { return black; }
 
     public Dim(EntityType<? extends Dim> type, Level level) {
         super(type, level);

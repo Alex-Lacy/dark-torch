@@ -1,0 +1,148 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:block/abyss/raindrop_light",
+  "stone": "darktorch:block/abyss/palace_column_stone",
+  "t": "darktorch:block/abyss/raindrop_light"
+ },
+ "elements": [
+  {
+   "from": [
+    6,
+    0,
+    6
+   ],
+   "to": [
+    10,
+    1,
+    10
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone",
+     "uv": [
+      4,
+      4,
+      8,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#stone",
+     "uv": [
+      4,
+      4,
+      8,
+      8
+     ]
+    },
+    "north": {
+     "texture": "#stone",
+     "uv": [
+      4,
+      4,
+      8,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#stone",
+     "uv": [
+      4,
+      4,
+      8,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#stone",
+     "uv": [
+      4,
+      4,
+      8,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#stone",
+     "uv": [
+      4,
+      4,
+      8,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    1,
+    6.5
+   ],
+   "to": [
+    9.5,
+    5,
+    9.5
+   ],
+   "faces": {
+    "down": {
+     "texture": "#t",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#t",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "north": {
+     "texture": "#t",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#t",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#t",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    }
+   },
+   "light_emission": 13
+  }
+ ]
+}

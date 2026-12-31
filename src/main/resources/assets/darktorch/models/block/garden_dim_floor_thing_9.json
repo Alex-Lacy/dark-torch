@@ -1,0 +1,96 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:item/abyss/moondew",
+  "t": "darktorch:item/abyss/moondew"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    8
+   ],
+   "to": [
+    12,
+    8,
+    8
+   ],
+   "rotation": {
+    "origin": [
+     8,
+     0,
+     8
+    ],
+    "axis": "y",
+    "angle": 45
+   },
+   "shade": false,
+   "faces": {
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "light_emission": 9
+  },
+  {
+   "from": [
+    8,
+    0,
+    4
+   ],
+   "to": [
+    8,
+    8,
+    12
+   ],
+   "rotation": {
+    "origin": [
+     8,
+     0,
+     8
+    ],
+    "axis": "y",
+    "angle": 45
+   },
+   "shade": false,
+   "faces": {
+    "west": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "light_emission": 9
+  }
+ ]
+}

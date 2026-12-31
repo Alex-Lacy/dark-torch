@@ -32,6 +32,10 @@ public final class DimGarden {
     public static final DeferredItem<BlockItem> DUSK_GLASS_ITEM = ITEMS.registerItem("garden_dim_dusk_glass",
             p -> new DuskGlassBlock.Pane(DUSK_GLASS.get(), p), p -> p.useBlockDescriptionPrefix());
 
+    /** What lies in a cell when one of the Abyss's light-things is set there. It has no item, and its models are the things' own. */
+    public static final DeferredBlock<FloorThingBlock> FLOOR_THING = BLOCKS.registerBlock("garden_dim_floor_thing", FloorThingBlock::new,
+            p -> p.mapColor(MapColor.NONE).strength(0.2f).sound(SoundType.WOOL).noOcclusion().noLootTable().noCollision());
+
     public DimGarden(IEventBus modBus) {
         TYPES.register(modBus);
         BLOCKS.register(modBus);

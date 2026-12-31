@@ -240,6 +240,18 @@ public final class Hands {
         }
         boolean mine = n == null || tends(p, n);
         if (sort == Sort.FOOD) {
+            // One of the Abyss's things on a pane with nobody behind it is set down there. Held to a Dim it is food, as anything else is.
+            int floor = held ? -1 : Sparks.floor(stack);
+            if (floor >= 0 && mine && level.getBlockState(touched).isAir() && !someone(p, n, touched) && !someone(p, n, cell) && Claims.mayTake(level, touched, p.getUUID())) {
+                press.fed = true;
+                level.setBlock(touched, DimGarden.FLOOR_THING.get().defaultBlockState().setValue(FloorThingBlock.FLOOR, floor), 3);
+                sound(level, touched, SoundEvents.ITEM_FRAME_ADD_ITEM, 0.8f);
+                stack.consume(1, p);
+                Nooks.changed(level, touched, p.getUUID());
+                // Nobody comes to Keter's or Da'at's, but whoever is here looks at it.
+                if (Sparks.draws(floor) == null && n != null && n.live()) Arrivals.heard(level, n, touched);
+                return;
+            }
             if (n == null) return;
             if (!held) offer(p, level, n, cell);
             else if (!press.fed && now - press.began >= HOLD_TICKS && mine) press.fed = feed(p, level, roost, n, cell, hit, stack);
@@ -377,8 +389,13 @@ public final class Hands {
             });
             return;
         }
-        Resident r = nearest(h, n, cell);
+        Resident r = Arrivals.wanted(level, n, cell);
+        if (r == null || r.body.hopping()) r = nearest(h, n, cell);
         if (r == null) return;
+        comes(level, n, r, cell);
+    }
+
+    private static void comes(ServerLevel level, Nook n, Resident r, BlockPos cell) {
         r.awayUntil = level.getGameTime() + Nooks.CALLED_TICKS;
         if (!n.open().contains(cell)) {
             // There's a thing in that cell: the nearest one only looks.
@@ -442,7 +459,7 @@ public final class Hands {
         List<BlockPos> run = n.reach(cell);
         for (Resident r : h.each()) {
             if (r.nook != n || r.body() == null || r.body.is(Dim.OUTLINE) || !run.contains(r.at) || greeted && r == h.yours()) continue;
-            r.body.act(Dim.JUMP, 0);
+            r.body.act(r.kind == Kind.SPROUT ? Dim.LEAF : Dim.JUMP, 0);
         }
     }
 
@@ -567,10 +584,10 @@ public final class Hands {
         Resident r = nearest(roost.household(n.owner), n, cell);
         int colour = food(stack);
         if (r == null || colour < 0) return false;
-        Sparks.fed(r, stack);
-        stack.consume(1, p);
         r.fedAt = level.getGameTime();
         r.belly(colour);
+        Sparks.fed(r, stack);
+        stack.consume(1, p);
         roost.setDirty();
         r.body.bright(Nooks.FED);
         r.body.act(Dim.DRINK, 0);

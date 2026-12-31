@@ -1,5 +1,6 @@
 package darktorch.garden.dim;
 
+import darktorch.darkness.DarknessField;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -82,10 +83,13 @@ public final class Tag {
     // ---- Starting ----
 
     /** The cells your Dim can play over: the nearest it can reach, but for those an outline keeps. Whoever lives in them steps back for the round. */
-    private static List<BlockPos> field(Nook n, Resident dim) {
+    private static List<BlockPos> field(ServerLevel level, Nook n, Resident dim) {
+        // A flare can't be seen in an abyssal light's blackout, so nothing is played there.
+        DarknessField dark = DarknessField.of(level);
+        if (dark.inAbyssalRange(dim.at)) return List.of();
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos c : n.reach(dim.at)) {
-            if (n.outlineAt(c) == null) out.add(c);
+            if (n.outlineAt(c) == null && !dark.inAbyssalRange(c)) out.add(c);
         }
         out.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
         return List.copyOf(out.subList(0, Math.min(out.size(), MOST_FIELD)));
@@ -96,7 +100,7 @@ public final class Tag {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Resident dim = h.yours();
         if (n.held || !n.live() || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
-        List<BlockPos> field = field(n, dim);
+        List<BlockPos> field = field(level, n, dim);
         if (field.size() < LEAST_FIELD) return false;
         if (!Nooks.mayFlare(level, p.getUUID())) {
             Nooks.asksForPage(level, n);
@@ -114,7 +118,7 @@ public final class Tag {
             if (r.nook != n || r == dim || r.body() == null) continue;
             // Those in its run step back until they are only eyes, and leave their cells to the game. The rest sit still.
             if (n.reach(dim.at).contains(r.at)) {
-                r.body.set(Dim.EYES_ONLY, true);
+                r.body.eyesOnly(true);
                 r.body.lookAtPlayer();
                 continue;
             }
@@ -181,7 +185,7 @@ public final class Tag {
             return;
         }
         if (n.invited != 0 || now - n.touched < IDLE_TICKS || now < n.askAgain || now < n.quietUntil) return;
-        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(n, dim).size() < LEAST_FIELD) return;
+        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(level, n, dim).size() < LEAST_FIELD) return;
         n.askAgain = now + ASK_AGAIN;
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
@@ -319,9 +323,9 @@ public final class Tag {
 
     /** Back from being only eyes, once your Dim is out of its cell. */
     private void comesForward(ServerLevel level, Resident r) {
-        if (r.body() == null || !r.body.is(Dim.EYES_ONLY) || nook.round != null) return;
+        if (r.body() == null || !r.body.steppedBack() || nook.round != null) return;
         if (dim.nook == nook && r.at.equals(dim.at)) Nooks.later(level, 5, () -> comesForward(level, r));
-        else r.body.set(Dim.EYES_ONLY, false);
+        else r.body.eyesOnly(false);
     }
 
     /** Lets everyone go. The prints and smears are wiped a little later. */

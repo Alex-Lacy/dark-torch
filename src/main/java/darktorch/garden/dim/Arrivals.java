@@ -43,7 +43,9 @@ public final class Arrivals {
 
     /** What a kind still wants once its lure stands. The number is {@link Dim#MIME}'s argument. */
     public enum Want {
-        NONE(0), SOUL_FLOOR(1), HANGING(2), HIGH(3), WATER(4), MUSHROOM(5), DEEP(6), LAVA(7), SNOW(8);
+        NONE(0), SOUL_FLOOR(1), HANGING(2), HIGH(3), WATER(4), MUSHROOM(5), DEEP(6), LAVA(7), SNOW(8),
+        /** Your own Dim next door, long or round. */
+        YOURS_LONG(9), YOURS_ROUND(10), FERN(11);
 
         final int mime;
 
@@ -79,8 +81,9 @@ public final class Arrivals {
         family(Kind.COAL, Blocks.MAGMA_BLOCK);
     }
 
-    /** The kind a block in a cell draws, or null: any dark light of its family that is drinking light now (a candle must be lit). The abyssal twins draw nobody. */
+    /** The kind a block in a cell draws, or null: any dark light of its family that is drinking light now (a candle must be lit). The abyssal twins draw nobody. One of the Abyss's light-things draws its deep kind. */
     public static @Nullable Kind lure(BlockState s) {
+        if (s.getBlock() instanceof FloorThingBlock) return Sparks.draws(s.getValue(FloorThingBlock.FLOOR));
         return s.getBlock() instanceof DarkSource d && Nook.drinks(s) && !darktorch.block.Absorption.isAbyssal(s) ? FAMILIES.get(d.twin()) : null;
     }
 
@@ -93,7 +96,21 @@ public final class Arrivals {
         return k.tuft;
     }
 
-    public static Want want(Kind k) {
+    /** What a kind wants, in the order it asks. The odd ones' answer is the world's. */
+    static List<Want> wants(ServerLevel level, Kind k) {
+        Oddities.Odd odd = Oddities.of(level.getServer(), k);
+        if (odd != null) return List.of(odd.want());
+        if (k == Kind.FROST) return List.of(Want.SNOW, Want.YOURS_LONG);
+        return want(k) == Want.NONE ? List.of() : List.of(want(k));
+    }
+
+    /** The first thing an outline still wants, or none. */
+    static Want next(ServerLevel level, Nook n, Nook.Outline o) {
+        for (Want w : wants(level, o.kind)) if (!met(level, n, o, w)) return w;
+        return Want.NONE;
+    }
+
+    private static Want want(Kind k) {
         return switch (k) {
             case FORK -> Want.SOUL_FLOOR;
             case HOOP -> Want.HANGING;
@@ -103,30 +120,57 @@ public final class Arrivals {
             case TEAR -> Want.DEEP;
             case COAL -> Want.LAVA;
             case DRIFT -> Want.SNOW;
+            case SOOT, LUMP -> Want.YOURS_ROUND;
+            case WEEP -> Want.YOURS_LONG;
+            case MOSS -> Want.FERN;
             default -> Want.NONE;
         };
     }
 
-    /** The between-kind two families draw together (section 5.2), or null. Only the first two are here. */
+    /** The between-kind two families draw together (section 5.2), or null. */
     static @Nullable Kind between(Kind a, Kind b) {
         if (is(a, b, Kind.STUB, Kind.FORK)) return Kind.TWIN;
         if (is(a, b, Kind.FIN, Kind.PLUME)) return Kind.DRIFT;
+        if (is(a, b, Kind.CROWN, Kind.FIN)) return Kind.GLINT;
+        if (is(a, b, Kind.PLUME, Kind.STAIR)) return Kind.SOOT;
+        if (is(a, b, Kind.HOOP, Kind.FAN)) return Kind.BELL;
+        if (is(a, b, Kind.CROAK, Kind.CAP)) return Kind.MOSS;
+        if (is(a, b, Kind.COAL, Kind.PLUME)) return Kind.SMOULDER;
+        if (is(a, b, Kind.SPIRE, Kind.FIN)) return Kind.FROST;
+        if (is(a, b, Kind.VEE, Kind.FAN)) return Kind.ECHO_EAR;
+        if (is(a, b, Kind.GRIN, Kind.CAP)) return Kind.LUMP;
+        if (is(a, b, Kind.SPIRE, Kind.STAIR)) return Kind.NEEDLE;
+        if (is(a, b, Kind.TEAR, Kind.FORK)) return Kind.WEEP;
         return null;
+    }
+
+    /** As {@link #between(Kind, Kind)}, with the odd ones of this world too. */
+    static @Nullable Kind between(ServerLevel level, Kind a, Kind b) {
+        Kind k = between(a, b);
+        if (k == null) for (Oddities.Odd o : Oddities.of(level.getServer())) if (o.drawnBy(a, b)) return o.kind();
+        return k;
+    }
+
+    /** Whether a kind comes from the Abyss; those make no pairs. */
+    static boolean deep(Kind k) {
+        return k.ordinal() >= Kind.STAR_COUNTER.ordinal();
     }
 
     private static boolean is(Kind a, Kind b, Kind x, Kind y) {
         return a == x && b == y || a == y && b == x;
     }
 
-    /** Whether what a kind wants is there. */
-    static boolean met(ServerLevel level, Nook n, Nook.Outline o) {
-        return switch (want(o.kind)) {
+    /** Whether a thing an outline wants is there. For a pair, either of its lures will do. */
+    private static boolean met(ServerLevel level, Nook n, Nook.Outline o, Want want) {
+        return switch (want) {
             case NONE -> true;
-            case SOUL_FLOOR -> {
-                BlockState floor = level.getBlockState(o.lure.below());
-                yield floor.is(Blocks.SOUL_SAND) || floor.is(Blocks.SOUL_SOIL);
+            case SOUL_FLOOR -> soul(level, o.lure) || o.mate != null && soul(level, o.mate);
+            case HANGING -> hangs(level, o.lure) || o.mate != null && hangs(level, o.mate);
+            case YOURS_LONG, YOURS_ROUND -> {
+                Resident yours = yours(level, n);
+                yield yours != null && !yours.body.hopping() && o.cell != null && Neighbours.nextDoor(n, yours.at, o.cell) && yours.build() == (want == Want.YOURS_LONG ? Build.LONG : Build.ROUND);
             }
-            case HANGING -> level.getBlockState(o.lure).getValueOrElse(BlockStateProperties.HANGING, false);
+            case FERN -> holds(level, n, s -> s.is(Blocks.POTTED_FERN)) != null;
             case HIGH -> o.lure.getY() >= HIGH;
             case DEEP -> o.lure.getY() <= DEEP;
             case WATER -> holds(level, n, s -> s.is(Blocks.WATER_CAULDRON)) != null;
@@ -136,21 +180,53 @@ public final class Arrivals {
         };
     }
 
+    private static boolean soul(ServerLevel level, BlockPos lure) {
+        BlockState floor = level.getBlockState(lure.below());
+        return floor.is(Blocks.SOUL_SAND) || floor.is(Blocks.SOUL_SOIL);
+    }
+
+    private static boolean hangs(ServerLevel level, BlockPos lure) {
+        return level.getBlockState(lure).getValueOrElse(BlockStateProperties.HANGING, false);
+    }
+
+    /** The owner's own Dim, if it is awake in this nook. */
+    private static @Nullable Resident yours(ServerLevel level, Nook n) {
+        Resident yours = Roost.of(level.getServer()).household(n.owner).yours();
+        return yours == null || yours.nook != n || yours.body() == null || yours.body.is(Dim.ASLEEP) ? null : yours;
+    }
+
+    /** Whether a tap on a cell should bring your own Dim, since an outline next door is waiting for it. */
+    static @Nullable Resident wanted(ServerLevel level, Nook n, BlockPos cell) {
+        Resident yours = yours(level, n);
+        if (yours == null || !n.reach(yours.at).contains(cell)) return null;
+        for (Nook.Outline o : n.outlines) {
+            if (o.cell == null || !Neighbours.nextDoor(n, cell, o.cell)) continue;
+            Want w = next(level, n, o);
+            if (w == Want.YOURS_LONG || w == Want.YOURS_ROUND) return yours;
+        }
+        return null;
+    }
+
     private static @Nullable BlockPos holds(ServerLevel level, Nook n, Predicate<BlockState> what) {
         for (BlockPos c : n.cells()) if (what.test(level.getBlockState(c))) return c;
         return null;
     }
 
     /** Where an outline looks and pats while it mimes. */
-    static BlockPos spot(ServerLevel level, Nook n, Nook.Outline o) {
-        Want w = want(o.kind);
+    static BlockPos spot(ServerLevel level, Nook n, Nook.Outline o, Want w) {
         return switch (w) {
+            case YOURS_LONG, YOURS_ROUND -> {
+                // The cell beside it, which is where your Dim should be.
+                BlockPos beside = null;
+                for (BlockPos c : n.open()) if (n.outlineAt(c) == null && Neighbours.nextDoor(n, c, o.cell) && (beside == null || c.distManhattan(o.cell) < beside.distManhattan(o.cell))) beside = c;
+                yield beside == null ? o.lure : beside;
+            }
             case SOUL_FLOOR, DEEP -> o.lure.below();
             case HANGING, HIGH -> o.lure.above();
             case NONE -> o.lure;
             default -> {
                 // The empty cauldron or pot, if one stands ready; otherwise the nearest cell one could go in.
-                BlockPos ready = holds(level, n, s -> s.is(w == Want.MUSHROOM ? Blocks.FLOWER_POT : Blocks.CAULDRON));
+                BlockPos ready = holds(level, n, s -> s.is(w == Want.MUSHROOM || w == Want.FERN ? Blocks.FLOWER_POT : Blocks.CAULDRON));
                 if (ready != null) yield ready;
                 BlockPos best = null;
                 for (BlockPos c : n.open()) if (n.outlineAt(c) == null && (best == null || c.distManhattan(o.cell) < best.distManhattan(o.cell))) best = c;
@@ -160,17 +236,21 @@ public final class Arrivals {
     }
 
     /** Whether the item in a player's hand is one that would help an outline. */
-    static boolean right(ServerLevel level, Nook n, Nook.Outline o, ItemStack held) {
-        return switch (want(o.kind)) {
-            case NONE, HIGH, DEEP -> false;
+    static boolean right(ServerLevel level, Nook n, Want want, ItemStack held) {
+        return switch (want) {
+            case NONE, HIGH, DEEP, YOURS_LONG, YOURS_ROUND -> false;
             case SOUL_FLOOR -> held.is(Items.SOUL_SAND) || held.is(Items.SOUL_SOIL);
             case HANGING -> held.getItem() instanceof BlockItem b && lure(b.getBlock().defaultBlockState()) == Kind.HOOP;
             case WATER -> held.is(Items.WATER_BUCKET) || cauldron(level, n, held);
             case LAVA -> held.is(Items.LAVA_BUCKET) || cauldron(level, n, held);
             case SNOW -> held.is(Items.POWDER_SNOW_BUCKET) || cauldron(level, n, held);
-            case MUSHROOM -> held.is(Items.RED_MUSHROOM) || held.is(Items.BROWN_MUSHROOM)
-                    || held.is(Items.FLOWER_POT) && holds(level, n, s -> s.getBlock() instanceof FlowerPotBlock) == null;
+            case MUSHROOM -> held.is(Items.RED_MUSHROOM) || held.is(Items.BROWN_MUSHROOM) || pot(level, n, held);
+            case FERN -> held.is(Items.FERN) || pot(level, n, held);
         };
+    }
+
+    private static boolean pot(ServerLevel level, Nook n, ItemStack held) {
+        return held.is(Items.FLOWER_POT) && holds(level, n, s -> s.getBlock() instanceof FlowerPotBlock) == null;
     }
 
     private static boolean cauldron(ServerLevel level, Nook n, ItemStack held) {
@@ -183,10 +263,10 @@ public final class Arrivals {
     static void judge(ServerLevel level, Roost roost, Nook n) {
         Household h = roost.household(n.owner);
         for (Nook.Outline o : List.copyOf(n.outlines)) {
-            if (n.lures.get(o.lure) != null && (o.mate == null || n.lures.get(o.mate) != null) && lureFor(n, o)) {
+            if (n.lures.get(o.lure) != null && (o.mate == null || n.lures.get(o.mate) != null) && lureFor(level, n, o)) {
                 // As long as its lure stands it stays: if something is in its cell now, it goes to the nearest free one.
                 if (o.cell != null && n.open.contains(o.cell)) continue;
-                BlockPos to = free(n, h, o.lure);
+                BlockPos to = free(n, h, o.lure, o.mate);
                 if (to == null && o.cell == null) continue;
                 Nooks.moves(level, n, o, to);
                 roost.setDirty();
@@ -229,9 +309,9 @@ public final class Arrivals {
     }
 
     /** Whether an outline's lure is still the family that drew it. */
-    private static boolean lureFor(Nook n, Nook.Outline o) {
+    private static boolean lureFor(ServerLevel level, Nook n, Nook.Outline o) {
         Kind k = n.lures.get(o.lure);
-        return o.mate == null ? k == o.kind : between(k, n.lures.get(o.mate)) == o.kind;
+        return o.mate == null ? k == o.kind : between(level, k, n.lures.get(o.mate)) == o.kind;
     }
 
     private static void pairs(ServerLevel level, Roost roost, Nook n, Household h, List<BlockPos> fresh, int wait) {
@@ -239,9 +319,12 @@ public final class Arrivals {
         boolean said = false;
         for (int i = 0; i < at.size(); i++) {
             for (int j = i + 1; j < at.size() && Math.abs(n.shape().across(at.get(i), at.get(j))) <= PAIR_REACH; j++) {
-                Kind a = n.lures.get(at.get(i)), b = n.lures.get(at.get(j)), both = between(a, b);
+                Kind a = n.lures.get(at.get(i)), b = n.lures.get(at.get(j));
+                if (a == b || deep(a) || deep(b)) continue;
+                Kind both = between(level, a, b);
+                String pair = a.ordinal() < b.ordinal() ? a + "+" + b : b + "+" + a;
+                if (!(both == null ? "" : both.name()).equals(h.tried.put(pair, both == null ? "" : both.name()))) roost.setDirty();
                 boolean isNew = fresh.contains(at.get(i)) || fresh.contains(at.get(j));
-                if (a == b) continue;
                 if (both != null) {
                     if (!h.has(both) && outline(roost, h, both) == null) arrive(level, roost, n, both, at.get(i), at.get(j), wait);
                 } else if (isNew && !said) {
@@ -274,12 +357,17 @@ public final class Arrivals {
 
     /** The nearest cell to a lure that is dark, empty and nobody's, or null. */
     static @Nullable BlockPos free(Nook n, Household h, BlockPos lure) {
+        return free(n, h, lure, null);
+    }
+
+    /** As {@link #free(Nook, Household, BlockPos)}, for one that comes to a pair: between its two lures, or beside them. */
+    static @Nullable BlockPos free(Nook n, Household h, BlockPos lure, @Nullable BlockPos mate) {
         BlockPos best = null;
         int near = Integer.MAX_VALUE;
         for (BlockPos c : n.open()) {
             if (n.outlineAt(c) != null || Nooks.livesAt(h, n, c) != null) continue;
             // One that somebody is only visiting comes last.
-            int d = c.distManhattan(lure) + (Nooks.isAt(h, n, c) == null ? 0 : Nook.LONGEST);
+            int d = c.distManhattan(lure) + (mate == null ? 0 : c.distManhattan(mate)) + (Nooks.isAt(h, n, c) == null ? 0 : 2 * Nook.LONGEST);
             if (d < near) {
                 near = d;
                 best = c;
@@ -291,11 +379,11 @@ public final class Arrivals {
     /** Somebody new comes to a lure, as itself or as an outline. False if there is no cell for it. */
     private static boolean arrive(ServerLevel level, Roost roost, Nook n, Kind k, BlockPos lure, @Nullable BlockPos mate, int wait) {
         Household h = roost.household(n.owner);
-        BlockPos cell = free(n, h, lure);
+        BlockPos cell = free(n, h, lure, mate);
         if (cell == null) return false;
         int tuft = tuft(k, level.getBlockState(lure));
         roost.setDirty();
-        if (want(k) == Want.NONE && h.size() > 0) {
+        if (wants(level, k).isEmpty() && h.size() > 0) {
             Resident r = h.join(k);
             r.belly = r.tuft = tuft;
             Nooks.moveIn(r, n, cell);
@@ -312,7 +400,7 @@ public final class Arrivals {
 
     /** Fills an outline in if what it wants is there and it has been seen as an outline for a moment. */
     static void tryFill(ServerLevel level, Roost roost, Nook n, Nook.Outline o) {
-        if (o.filling != 0 || o.cell == null || !n.live || !n.outlines.contains(o) || level.getGameTime() < o.since + EYES_TICKS + FIRST_OUTLINE_TICKS || !met(level, n, o)) return;
+        if (o.filling != 0 || o.cell == null || !n.live || !n.outlines.contains(o) || level.getGameTime() < o.since + EYES_TICKS + FIRST_OUTLINE_TICKS || next(level, n, o) != Want.NONE) return;
         o.filling = level.getGameTime();
         // It is a resident from its first colour on, so nothing can lose it now, and it takes your Dim's build as that is this moment.
         Household h = roost.household(n.owner);
@@ -370,7 +458,7 @@ public final class Arrivals {
     }
 
     /** The answer to a lamp that has nothing to do with anyone in this window: the nearest looks at it, or with nobody here its pane rings. */
-    private static void heard(ServerLevel level, Nook n, BlockPos lure) {
+    static void heard(ServerLevel level, Nook n, BlockPos lure) {
         if (!notices(level, n, lure, false)) Hands.ring(level, n.shape(), lure, net.minecraft.world.phys.Vec3.atCenterOf(n.pane(lure)), 0);
     }
 
@@ -378,7 +466,7 @@ public final class Arrivals {
     static boolean notices(ServerLevel level, Nook n, BlockPos cell, boolean atPlayer) {
         Dim best = null;
         for (Dim d : Nooks.bodies(level, n))
-            if (!d.hopping() && !d.is(Dim.EYES_ONLY) && (best == null || d.to().distManhattan(cell) < best.to().distManhattan(cell))) best = d;
+            if (!d.hopping() && !d.steppedBack() && (best == null || d.to().distManhattan(cell) < best.to().distManhattan(cell))) best = d;
         if (best == null) return false;
         if (atPlayer) best.lookAtPlayer();
         else best.lookAt(cell);
@@ -401,19 +489,25 @@ public final class Arrivals {
         for (Nook.Outline o : List.copyOf(n.outlines)) {
             tryFill(level, roost, n, o);
             Dim d = o.body();
-            if (d == null || o.filling != 0 || d.is(Dim.EYES_ONLY)) continue;
+            if (d == null || o.filling != 0 || d.steppedBack()) continue;
             ItemStack held = near == null || n.distance(near.position()) > HAND_REACH ? ItemStack.EMPTY : near.getMainHandItem();
             String item = held.isEmpty() ? "" : held.getItem().toString();
             boolean changed = !item.equals(o.held);
             o.held = item;
-            if (right(level, n, o, held)) {
+            Want want = next(level, n, o);
+            if (want != o.wants) {
+                // One want met, and another to act out.
+                o.wants = want;
+                o.mimed = 0;
+            }
+            if (right(level, n, want, held)) {
                 d.lookAtPlayer();
                 if (d.act() != Dim.PAWS_ON_GLASS) d.act(Dim.PAWS_ON_GLASS, 0);
                 o.mimed = 0;
                 continue;
             }
             if (d.act() == Dim.PAWS_ON_GLASS) d.act(Dim.IDLE, 0);
-            if (changed && !held.isEmpty() && want(o.kind) != Want.NONE) {
+            if (changed && !held.isEmpty() && want != Want.NONE) {
                 d.lookAhead();
                 d.act(Dim.LOOK_AWAY, 0);
                 o.reacted = now;
@@ -421,13 +515,13 @@ public final class Arrivals {
                 continue;
             }
             if (now - o.reacted < 30) continue;
-            d.lookAt(spot(level, n, o));
+            d.lookAt(spot(level, n, o, want));
             if (o != newest) {
                 if (d.act() == Dim.MIME) d.act(Dim.IDLE, 0);
                 o.mimed = 0;
-            } else if (want(o.kind) != Want.NONE && now - o.mimed >= MIME_TICKS) {
+            } else if (want != Want.NONE && now - o.mimed >= MIME_TICKS) {
                 o.mimed = now;
-                d.act(Dim.MIME, want(o.kind).mime);
+                d.act(Dim.MIME, want.mime);
             }
         }
     }

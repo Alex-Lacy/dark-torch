@@ -71,6 +71,7 @@ public final class Nook {
         long since, filling;
         long mimed, reacted;
         String held = "";
+        Arrivals.Want wants = Arrivals.Want.NONE;
 
         Outline(Kind kind, BlockPos lure, @Nullable BlockPos mate, @Nullable BlockPos cell, int tuft, int order) {
             this.kind = kind;
@@ -177,11 +178,11 @@ public final class Nook {
         return s.isSolidRender() && !(s.getBlock() instanceof DarkSource);
     }
 
-    /** What may stand in a cell: a dark light, a cauldron, a flower pot, a skull or head, or an amethyst cluster. */
+    /** What may stand in a cell: a dark light, a cauldron, a flower pot, a skull or head, an amethyst cluster, or one of the Abyss's light-things. */
     public static boolean isCellThing(BlockState s) {
         var b = s.getBlock();
         if (b instanceof LiquidBlock || b instanceof BaseFireBlock || b instanceof SingularityBlock) return false;
-        return b instanceof DarkSource || b instanceof AbstractCauldronBlock || b instanceof FlowerPotBlock || b instanceof AbstractSkullBlock || b instanceof AmethystClusterBlock;
+        return b instanceof DarkSource || b instanceof AbstractCauldronBlock || b instanceof FlowerPotBlock || b instanceof AbstractSkullBlock || b instanceof AmethystClusterBlock || b instanceof FloorThingBlock;
     }
 
     private static boolean isPane(BlockState s) {

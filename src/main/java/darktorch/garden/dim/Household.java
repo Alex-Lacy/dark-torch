@@ -26,6 +26,8 @@ public final class Household {
     /** Kept for Tag, visitors, trust and the page (sections 8, 11 and 12). */
     int tricks, wins, bestFlare;
     boolean pageSeen;
+    /** Every pair of dark lights tried, as "A+B" in the kinds' order, and the kind that came of it, or "" for none (section 11). */
+    final Map<String, String> tried = new java.util.LinkedHashMap<>();
     final Set<UUID> trusted = new HashSet<>();
     final Map<UUID, Integer> visitors = new HashMap<>();
 
@@ -113,6 +115,9 @@ public final class Household {
         CompoundTag known = new CompoundTag();
         visitors.forEach((id, taps) -> known.putInt(id.toString(), taps));
         t.put("visitors", known);
+        CompoundTag pairs = new CompoundTag();
+        tried.forEach(pairs::putString);
+        t.put("tried", pairs);
         return t;
     }
 
@@ -147,6 +152,8 @@ public final class Household {
             UUID visitor = id(id);
             if (visitor != null) h.visitors.put(visitor, known.getIntOr(id, 0));
         }
+        CompoundTag pairs = t.getCompoundOrEmpty("tried");
+        for (String p : pairs.keySet()) h.tried.put(p, pairs.getStringOr(p, ""));
         return h;
     }
 

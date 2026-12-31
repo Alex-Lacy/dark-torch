@@ -32,6 +32,8 @@ public final class Roost extends SavedData {
     private final List<CompoundTag> unread = new ArrayList<>();
 
     // Not saved.
+    /** What draws the four odd ones here, once somebody has asked ({@link Oddities}). */
+    @Nullable List<Oddities.Odd> odd;
     private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<List<Nook>>> watched = new HashMap<>();
     /** Places to look at again soon, by level and position. */
     final Map<ResourceKey<Level>, Map<BlockPos, Nooks.Look>> looks = new LinkedHashMap<>();

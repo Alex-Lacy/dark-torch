@@ -112,6 +112,20 @@ final class DimTests {
         add(event, "a_long_dim_slips_one_cell", 1500, DimTests::slips);
         add(event, "the_first_win_teaches_the_wave", 1500, DimTests::learns);
         add(event, "a_damaged_record_loses_nobody", 60, DimTests::damaged);
+        pairTest(event, Kind.GLINT, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), ModBlocks.DARK_SEA_LANTERN.get().defaultBlockState());
+        pairTest(event, Kind.SOOT, ModBlocks.DARK_CAMPFIRE.get().defaultBlockState(), lit(ModBlocks.DARK_CANDLE.get()));
+        pairTest(event, Kind.BELL, ModBlocks.DARK_LANTERN.get().defaultBlockState(), ModBlocks.DARK_COPPER_LANTERN.get().defaultBlockState());
+        pairTest(event, Kind.MOSS, ModBlocks.DARK_VERDANT_FROGLIGHT.get().defaultBlockState(), ModBlocks.DARK_SHROOMLIGHT.get().defaultBlockState());
+        pairTest(event, Kind.SMOULDER, ModBlocks.DARK_MAGMA_BLOCK.get().defaultBlockState(), ModBlocks.DARK_CAMPFIRE.get().defaultBlockState());
+        pairTest(event, Kind.FROST, ModBlocks.DARK_END_ROD.get().defaultBlockState(), ModBlocks.DARK_SEA_LANTERN.get().defaultBlockState());
+        pairTest(event, Kind.ECHO_EAR, ModBlocks.DARK_REDSTONE_TORCH.get().defaultBlockState(), ModBlocks.DARK_COPPER_TORCH.get().defaultBlockState());
+        pairTest(event, Kind.LUMP, ModBlocks.DARK_JACK_O_LANTERN.get().defaultBlockState(), ModBlocks.DARK_SHROOMLIGHT.get().defaultBlockState());
+        pairTest(event, Kind.NEEDLE, ModBlocks.DARK_END_ROD.get().defaultBlockState(), lit(ModBlocks.DARK_CANDLE.get()));
+        pairTest(event, Kind.WEEP, ModBlocks.DARK_CRYING_OBSIDIAN.get().defaultBlockState(), ModBlocks.DARK_SOUL_TORCH.get().defaultBlockState());
+        add(event, "the_odd_ones_are_the_worlds_own", 500, DimTests::odd);
+        add(event, "a_floors_thing_draws_its_deep_kind", 700, DimTests::floorThings);
+        add(event, "the_deep_kinds_keep_their_habits", 700, DimTests::habits);
+        add(event, "an_abyssal_light_leaves_only_eyes", 500, DimTests::blackout);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -153,6 +167,9 @@ final class DimTests {
 
     // ---- A nook to test in ----
 
+    private static final List<Oddities.Odd> ODD = List.of(new Oddities.Odd(Kind.KNOT, Kind.VEE, Kind.GRIN, Arrivals.Want.MUSHROOM), new Oddities.Odd(Kind.BLOT, Kind.SPIRE, Kind.TEAR, Arrivals.Want.WATER),
+            new Oddities.Odd(Kind.HUSH, Kind.CROAK, Kind.COAL, Arrivals.Want.LAVA), new Oddities.Odd(Kind.STRAY, Kind.FAN, Kind.CROWN, Arrivals.Want.SOUL_FLOOR));
+
     /** A run of cells from west to east with its glass to the south, in stone, and somebody standing before it. */
     private static final class Room {
         final GameTestHelper helper;
@@ -187,6 +204,8 @@ final class DimTests {
             p.setGameMode(GameType.SURVIVAL);
             p.getAbilities().instabuild = false;
             Nooks.sawPage(level, p.getUUID());
+            // The same in every test world, and no pair another test uses.
+            roost().odd = ODD;
             stand(3);
         }
 
@@ -205,6 +224,9 @@ final class DimTests {
         void set(int i, Block b) { level.setBlock(cell(i), b.defaultBlockState(), 3); }
 
         void hold(ItemStack s) { p.setItemInHand(InteractionHand.MAIN_HAND, s); }
+
+        /** Stands them straight in front of a pane. */
+        void face(int i) { p.snapTo(new Vec3(cell(i).getX() + 0.5, p.getY(), west.getZ() + 4)); }
 
         /** One right click on a pane, as the server hears it. */
         void click(int i, double high) {
@@ -1608,5 +1630,211 @@ final class DimTests {
                 : !all.contains("WHO_KNOWS") || !all.contains("SQUARE") || !all.contains("not an id") || all.split("kept").length != 3 ? "what can't be read should be saved back: " + all : null;
         if (wrong != null) throw helper.assertionException(Component.literal(wrong));
         helper.succeed();
+    }
+
+    private static BlockState lit(Block b) {
+        return b.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true);
+    }
+
+    /** Sections 5.2 and 14: a pair draws its between-kind, which acts out each thing it still wants, one after another, and comes when it has them. */
+    private static void pairTest(RegisterGameTestsEvent event, Kind k, BlockState a, BlockState b) {
+        add(event, "a_pair_draws_the_" + k.name().toLowerCase(java.util.Locale.ROOT), 700, h -> {
+            Room r = new Room(h, 12);
+            r.set(11, ModBlocks.DARK_TORCH.get());
+            r.after(SETTLED, () -> {
+                Resident stub = r.dim(Kind.STUB);
+                r.check(r.cell(10).equals(stub.at()), "the Stub should be by its lamp");
+                r.level.setBlock(r.cell(5), a, 3);
+                r.level.setBlock(r.cell(7), b, 3);
+                r.after(SETTLED + 20, () -> {
+                    List<Arrivals.Want> wants = Arrivals.wants(r.level, k);
+                    Nook.Outline o = Arrivals.outline(r.roost(), r.home(), k);
+                    if (wants.isEmpty()) {
+                        r.check(r.dim(k) != null, "it should come at once");
+                        r.done();
+                        return;
+                    }
+                    r.check(r.dim(k) == null && o != null && r.cell(8).equals(o.cell), "it should be waiting beside the pair");
+                    r.check(r.home().tried.containsValue(k.name()), "the pair should be written down");
+                    bring(r, k, o, stub, new ArrayList<>(wants));
+                });
+            });
+        });
+    }
+
+    private static void bring(Room r, Kind k, Nook.Outline o, Resident stub, List<Arrivals.Want> wants) {
+        if (wants.isEmpty()) {
+            r.check(r.dim(k) != null, "with all it wanted, it should have come");
+            r.done();
+            return;
+        }
+        Arrivals.Want w = wants.removeFirst();
+        // Older outlines are quiet, so the newest is made to be this one.
+        r.nook().outlines.remove(o);
+        r.nook().outlines.add(o);
+        r.after(15, () -> {
+            r.check(r.dim(k) == null && o.body().act() == Dim.MIME && o.body().actArg() == w.mime, "it should act out " + w + ", not " + o.body().actArg());
+            switch (w) {
+                case SNOW -> r.set(0, Blocks.POWDER_SNOW_CAULDRON);
+                case FERN -> r.set(0, Blocks.POTTED_FERN);
+                default -> {
+                    // Next door in the wrong build first.
+                    stub.lean(w == Arrivals.Want.YOURS_LONG ? 4 : -4);
+                    r.face(9);
+                    r.click(9);
+                    r.after(40, () -> {
+                        r.check(r.cell(9).equals(stub.at()) && r.dim(k) == null, "your Dim should come beside it, and the wrong build not do");
+                        stub.lean(w == Arrivals.Want.YOURS_LONG ? -4 : 4);
+                    });
+                }
+            }
+            r.after(100, () -> bring(r, k, o, stub, wants));
+        });
+    }
+
+    /** Section 5.3: the seed picks each odd one's pair and want, always the same for one seed, from pairs that draw nobody else; and it comes as any between-kind does. */
+    private static void odd(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        java.util.Set<List<Oddities.Odd>> worlds = new java.util.HashSet<>();
+        r.check(Oddities.pool().size() == 105 - 12, "ninety-three pairs should be left for them, not " + Oddities.pool().size());
+        for (long seed = 0; seed < 200; seed++) {
+            List<Oddities.Odd> odd = Oddities.pick(seed);
+            r.check(odd.equals(Oddities.pick(seed)), "one seed should always give the same");
+            worlds.add(odd);
+            java.util.Set<java.util.Set<Kind>> pairs = new java.util.HashSet<>();
+            for (Oddities.Odd o : odd) {
+                pairs.add(java.util.Set.of(o.a(), o.b()));
+                r.check(Arrivals.between(o.a(), o.b()) == null && o.want() != Arrivals.Want.NONE, "a pair that draws another: " + o);
+                r.check(o.want() != Arrivals.Want.HANGING || o.a() == Kind.HOOP || o.b() == Kind.HOOP, "nothing to hang: " + o);
+            }
+            r.check(pairs.size() == 4, "two of them share a pair");
+        }
+        r.check(worlds.size() > 190, "worlds should differ");
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.set(4, ModBlocks.DARK_REDSTONE_TORCH.get());
+        r.set(6, ModBlocks.DARK_JACK_O_LANTERN.get());
+        r.after(SETTLED + 60, () -> {
+            Nook.Outline o = Arrivals.outline(r.roost(), r.home(), Kind.KNOT);
+            r.check(o != null && r.dim(Kind.KNOT) == null, "the Knot should be waiting");
+            r.check(o.body().act() == Dim.MIME && o.body().actArg() == Arrivals.Want.MUSHROOM.mime, "and act out a mushroom");
+            r.check("KNOT".equals(r.home().tried.get("VEE+GRIN")), "the pair should be written down: " + r.home().tried);
+            r.check(Household.load(r.home().save()).tried.equals(r.home().tried), "and saved");
+            r.set(1, Blocks.POTTED_RED_MUSHROOM);
+            r.after(80, () -> {
+                r.check(r.dim(Kind.KNOT) != null, "a mushroom should bring it");
+                r.done();
+            });
+        });
+    }
+
+    /** Sections 4, 5.4 and 10: a floor's thing goes into an empty cell and draws its deep kind; fed, it leaves its pattern; Keter's draws nobody, but is looked at. */
+    private static void floorThings(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        java.util.Set<Kind> drawn = new java.util.HashSet<>();
+        for (int f = 0; f < Sparks.COUNT; f++) {
+            BlockState s = DimGarden.FLOOR_THING.get().defaultBlockState().setValue(FloorThingBlock.FLOOR, f);
+            r.check(Sparks.floor(Sparks.thing(f)) == f && Nook.isCellThing(s), "floor " + f + "'s thing should be one");
+            if (Arrivals.lure(s) != null) drawn.add(Arrivals.lure(s));
+        }
+        r.check(drawn.size() == 9 && drawn.stream().allMatch(Arrivals::deep), "nine deep kinds should be drawn: " + drawn);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            r.hold(new ItemStack(darktorch.abyss.AbyssBlocks.STAR_SPECK.get(), 3));
+            r.face(6);
+            holdOn(r, 6, 28);
+            r.check(r.level.getBlockState(r.cell(6)).is(DimGarden.FLOOR_THING.get()) && r.p.getMainHandItem().getCount() == 2, "it should be set down in the empty cell");
+            r.after(SETTLED, () -> {
+                r.check(r.p.getMainHandItem().getCount() == 2, "and holding on should use no more");
+                r.check(r.dim(Kind.STAR_COUNTER) != null && r.dim(Kind.STAR_COUNTER).body() != null, "a Star Speck should bring the star-counter");
+                Resident stub = r.dim(Kind.STUB);
+                r.face(1);
+                holdOn(r, 1, 28);
+                r.after(40, () -> {
+                    r.check(stub.sparks == 1 << 1 && stub.pattern == 2 && stub.body().pattern() == 2, "fed, it should leave a spark and a pattern: " + stub.sparks + ", " + stub.pattern);
+                    r.check(r.p.getMainHandItem().getCount() == 1, "one should be eaten");
+                    r.hold(ItemStack.EMPTY);
+                    r.p.setShiftKeyDown(true);
+                    r.face(6);
+                    r.click(6);
+                    r.p.setShiftKeyDown(false);
+                    r.check(r.level.getBlockState(r.cell(6)).isAir() && r.p.getMainHandItem().is(darktorch.abyss.AbyssBlocks.STAR_SPECK.get()), "it should come out as it went in");
+                    r.after(30, () -> {
+                        r.hold(new ItemStack(darktorch.abyss.AbyssBlocks.ASH.get()));
+                        r.face(7);
+                        BlockPos at = Nooks.isAt(r.home(), r.nook(), r.cell(7)) == null ? r.cell(7) : r.cell(4);
+                        r.face(r.nook().cells().indexOf(at));
+                        r.click(r.nook().cells().indexOf(at));
+                        r.check(r.level.getBlockState(at).is(DimGarden.FLOOR_THING.get()), "ash should go in too");
+                        r.check(Nooks.bodies(r.level, r.nook()).stream().anyMatch(d -> d.act() == Dim.HEAD_TILT), "somebody should look at it");
+                        r.after(60, () -> {
+                            r.check(r.home().size() == 2 && r.nook().outlines.isEmpty(), "nobody comes to Keter's");
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 10: the echo, the sitter, the sprout, the little sun, the moon-calf and the last one. */
+    private static void habits(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            for (Kind k : List.of(Kind.ECHO, Kind.SITTER, Kind.SPROUT, Kind.LITTLE_SUN, Kind.MOON_CALF, Kind.LAST_ONE)) {
+                Resident d = r.home().join(k);
+                Nooks.moveIn(d, r.nook(), Arrivals.free(r.nook(), r.home(), r.cell(0)));
+            }
+            r.nook().askAgain = r.level.getGameTime() + 1000;
+            r.after(15, () -> {
+                Nook n = r.nook();
+                Dim stub = r.dim(Kind.STUB).body(), echo = r.dim(Kind.ECHO).body(), sitter = r.dim(Kind.SITTER).body();
+                n.quietUntil = r.level.getGameTime() + 60;
+                stub.act(Dim.BOW, 0);
+                r.after(14, () -> {
+                    r.check(echo.act() == Dim.BOW && echo.actTick() - stub.actTick() >= 10, "the echo should copy its neighbour, a beat late");
+                    Deep.idle(r.level, n, r.home(), r.dim(Kind.SITTER));
+                    r.check(sitter.act() == Dim.PAT_BESIDE && sitter.actArg() == -1, "the sitter should pat its neighbour");
+                    r.face(1);
+                    r.punch(1);
+                    r.check(r.dim(Kind.SPROUT).body().act() == Dim.LEAF, "a knock should knock the sprout's leaf off");
+                    r.check(r.dim(Kind.MOON_CALF).body().is(Dim.ASLEEP) == r.level.getServer().overworld().isBrightOutside(), "the moon-calf should sleep by day");
+                    // Lit, and with nobody near.
+                    BlockPos lamp = r.pane(7).south(3);
+                    r.level.setBlock(lamp, Blocks.GLOWSTONE.defaultBlockState(), 3);
+                    r.stand(12);
+                    n.litAt = 0;
+                    r.after(80, () -> {
+                        BlockPos sun = r.dim(Kind.LITTLE_SUN).at();
+                        r.check(stub.is(Dim.LOOKS_AT_SPOT) && stub.look().equals(sun), "left alone, the others should face the little sun");
+                        r.check(r.dim(Kind.LAST_ONE).body().act() == Dim.SHADE, "the last one should shade them");
+                        r.level.setBlock(lamp, Blocks.AIR.defaultBlockState(), 3);
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 5, rule 7: in an abyssal light's blackout a resident is only eyes, and is itself again without it. */
+    private static void blackout(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Dim d = r.dim(Kind.STUB).body();
+            r.check(!d.is(Dim.EYES_ONLY), "it should be all there to begin with");
+            Block abyssal = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(DarkTorchMod.id("abyssal_lantern"));
+            r.check(abyssal != Blocks.AIR, "there should be an abyssal lantern");
+            r.set(2, abyssal);
+            r.after(60, () -> {
+                r.check(d.is(Dim.EYES_ONLY) && d.blackedOut() && r.home().size() == 1, "beside an abyssal lantern it should be only eyes");
+                r.check(!Tag.start(r.level, r.nook(), r.p), "and Tag can't be played there");
+                r.set(2, Blocks.AIR);
+                r.after(60, () -> {
+                    r.check(!d.is(Dim.EYES_ONLY), "without it, all of it should show");
+                    r.done();
+                });
+            });
+        });
     }
 }

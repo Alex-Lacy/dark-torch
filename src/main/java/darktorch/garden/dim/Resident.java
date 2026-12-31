@@ -35,6 +35,8 @@ public final class Resident {
     /** The cell it lives in, and the cell it is in at the moment (a tap calls it away for a while). */
     @Nullable BlockPos home, at;
     @Nullable Dim body;
+    /** When what the echo last copied was done. */
+    int echoed;
     long awayUntil, fedAt = -FED_TICKS;
 
     Resident(Kind kind) {
@@ -57,6 +59,11 @@ public final class Resident {
     public @Nullable Nook nook() { return nook; }
     /** The cell it is in now, or null while it is only in the record. */
     public @Nullable BlockPos at() { return at; }
+
+    void pattern(int p) {
+        pattern = p;
+        if (body() != null) body.pattern(p);
+    }
 
     /** Changes the record's belly and the body's with it. */
     void belly(int rgb) {

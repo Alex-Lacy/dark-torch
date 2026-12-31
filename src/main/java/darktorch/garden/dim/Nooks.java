@@ -1,6 +1,7 @@
 package darktorch.garden.dim;
 
 import darktorch.DarkTorchMod;
+import darktorch.darkness.DarknessField;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -124,6 +125,7 @@ public final class Nooks {
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.round != null) n.round.tick(server.getLevel(n.level));
             if (n.show != null) n.show.tick(server.getLevel(n.level));
+            if (n.live && !n.held && n.show == null) Deep.echo(server.getLevel(n.level), n, roost.household(n.owner));
             if ((now + n.number) % THINK_EVERY != 0) continue;
             ServerLevel level = server.getLevel(n.level);
             if (level != null) think(level, roost, n);
@@ -425,9 +427,9 @@ public final class Nooks {
 
     /** Only its eyes for some ticks, then the rest of it. */
     static void opensEyes(ServerLevel level, Dim d, int ticks) {
-        d.set(Dim.EYES_ONLY, true);
+        d.eyesOnly(true);
         later(level, ticks, () -> {
-            d.set(Dim.EYES_ONLY, false);
+            d.eyesOnly(false);
             d.lookAtPlayer();
         });
     }
@@ -519,21 +521,25 @@ public final class Nooks {
         // Somebody at a pane may be about to do something, so nobody is told to look elsewhere while an answer runs.
         boolean quiet = n.held || n.show != null || now < n.quietUntil || now < n.busyUntil;
         boolean seen = near != null && n.distance(near.position()) <= 8;
-        BlockPos light = quiet || seen ? null : light(level, n, now);
+        BlockPos light = quiet ? null : light(level, n, now);
+        DarknessField dark = DarknessField.of(level);
         List<Resident> here = new ArrayList<>();
         for (Resident r : h.all()) {
             if (r.nook != n) continue;
             Dim d = show(level, r);
             here.add(r);
-            d.set(Dim.ASLEEP, !n.live);
+            d.set(Dim.ASLEEP, !n.live || Deep.sleeps(level, r));
+            d.blackout(dark.inAbyssalRange(r.at));
             if (!quiet) d.bright(brightness(level, r));
             if (quiet || !n.live) continue;
+            BlockPos sun = Deep.sun(n, h, r);
             if (seen) d.lookAtPlayer();
+            else if (sun != null) d.lookAt(sun);
             else if (light != null) d.lookAt(light);
             else d.lookAhead();
         }
         if (!n.live) return;
-        for (Nook.Outline o : n.outlines) if (o.cell != null) show(level, n, o);
+        for (Nook.Outline o : n.outlines) if (o.cell != null) show(level, n, o).blackout(dark.inAbyssalRange(o.cell));
         if (n.held) return;
         Arrivals.wait(level, roost, n, near);
         if (n.show != null) return;
@@ -550,14 +556,15 @@ public final class Nooks {
             else appears(level, r);
             return;
         }
+        Deep.shades(level, n, h, light);
         if (Neighbours.think(level, n, here)) return;
         if (n.idleAt == 0) n.idleAt = now + 60;
         // Whoever was called to the glass stays pressed to it.
-        here.removeIf(r -> now < r.awayUntil);
+        here.removeIf(r -> now < r.awayUntil || r.body.is(Dim.ASLEEP));
         if (now >= n.idleAt && !here.isEmpty()) {
             // The more of them there are, the sooner the next one does its own thing.
             n.idleAt = now + (100 + level.getRandom().nextInt(100)) / Math.clamp((here.size() + 1) / 2, 1, 4);
-            here.get(level.getRandom().nextInt(here.size())).body.act(Dim.SIGNATURE, 0);
+            Deep.idle(level, n, h, here.get(level.getRandom().nextInt(here.size())));
         }
     }
 
