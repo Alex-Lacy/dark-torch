@@ -57,6 +57,7 @@ final class FledgeShow {
             EggState s = new EggState();
             s.look = egg;
             s.kept = egg.kept();
+            s.also = egg.also();
             s.yaw = yaw;
             float t = into() + partial;
             switch (act) {
