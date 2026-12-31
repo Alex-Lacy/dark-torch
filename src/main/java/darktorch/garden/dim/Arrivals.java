@@ -356,7 +356,10 @@ public final class Arrivals {
                 if (!(both == null ? "" : both.name()).equals(h.tried.put(pair, both == null ? "" : both.name()))) roost.setDirty();
                 boolean isNew = fresh.contains(at.get(i)) || fresh.contains(at.get(j));
                 if (both != null) {
-                    if (!h.has(both) && outline(roost, h, both) == null) arrive(level, roost, n, both, at.get(i), at.get(j), wait);
+                    if (!h.has(both) && outline(roost, h, both) == null && !arrive(level, roost, n, both, at.get(i), at.get(j), wait) && isNew && !said) {
+                        said = true;
+                        full(level, n);
+                    }
                 } else if (isNew && !said) {
                     said = true;
                     // Once both are in: the two look at each other, then turn away.
