@@ -59,6 +59,7 @@ public final class Yard {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(CHILD.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0).build()));
         NeoForge.EVENT_BUS.addListener(YardCommands::register);
         NeoForge.EVENT_BUS.addListener(Plinth::broken);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Carry::through);
         NeoForge.EVENT_BUS.addListener(Carry::used);
         NeoForge.EVENT_BUS.addListener(Asks::used);
         NeoForge.EVENT_BUS.addListener(Asks::rung);

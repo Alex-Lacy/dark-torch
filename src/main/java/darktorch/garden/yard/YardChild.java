@@ -65,7 +65,7 @@ public final class YardChild extends Quiet {
     private static final EntityDataAccessor<Integer> LEAN = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TEMPERAMENT = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     /** The slate's still leaning on her block. */
-    private static final EntityDataAccessor<Boolean> FULL = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> FULL = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN), MINDS = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SLATE = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
     /** What she's holding up to see how it would be, as its number from 1. */
     private static final int LIGHTER = 512, HEAVIER = 1024;
@@ -119,6 +119,7 @@ public final class YardChild extends Quiet {
         super.defineSynchedData(builder);
         builder.define(FREED, false);
         builder.define(FULL, false);
+        builder.define(MINDS, false);
         for (EntityDataAccessor<Integer> w : WORN) builder.define(w, 0);
         builder.define(FACE, 0);
         builder.define(LEAN, 0);
@@ -227,6 +228,15 @@ public final class YardChild extends Quiet {
 
     public boolean full() {
         return entityData.get(FULL) && wears(Part.BUCKET);
+    }
+
+    /** The hoop or the boat in her hands is somebody else's: she carries it before her in both mittens, and doesn't play with it. Never written down. */
+    public void minds(boolean is) {
+        entityData.set(MINDS, is);
+    }
+
+    public boolean minds() {
+        return entityData.get(MINDS) && (wears(Part.HOOP) || wears(Part.BOAT));
     }
 
     /** Nobody can shift her for so many ticks. */

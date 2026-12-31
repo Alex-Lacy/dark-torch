@@ -13,7 +13,7 @@ public final class ActMoves {
     /** Down a slide in her block. Not an act: she does {@link Acts#SLIDE} either way. */
     static final int IN_BLOCK = -1;
     /** Held over whatever else she does: her legs in her block, and her arms round a boat or up with a bell or a feather. */
-    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5, SPREAD = -6, LOW = -7;
+    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5, SPREAD = -6, LOW = -7, RAISE_WIDE = -8;
     /** Skipping, which has arms of its own. */
     static final int SKIP = darktorch.garden.yard.Poses.SKIP;
 
@@ -22,6 +22,15 @@ public final class ActMoves {
     /** Call it while the client is loading, before renderers are made. */
     public static void put(int act, AnimationDefinition how) {
         ALL.put(act, how);
+    }
+
+    /** One the model may not have yet. */
+    private static void named(int act, String name) {
+        try {
+            put(act, (AnimationDefinition) YardChildAnimations.class.getField(name).get(null));
+        } catch (ReflectiveOperationException e) {
+            // Drawn without it.
+        }
     }
 
     static {
@@ -63,5 +72,7 @@ public final class ActMoves {
         put(CARRY, YardChildAnimations.CARRY);
         put(RIDE, YardChildAnimations.RIDE);
         put(RAISE, YardChildAnimations.RAISE);
+        named(LOW, "LUG");
+        named(RAISE_WIDE, "RAISE_WIDE");
     }
 }

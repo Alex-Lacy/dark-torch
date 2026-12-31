@@ -15,7 +15,9 @@ import darktorch.garden.yard.YardChild;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -61,7 +63,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** Ticks into each, and how long her hop is. */
         float into, wasInto, lean;
         int crouch, air;
-        boolean freed, full;
+        boolean freed, full, minds;
         /** On her owner's back, where she has her empty block under her if that's being carried too. How far she's ducked, how far she's hidden her face, and how long she's been shaking her head (or -1). */
         boolean rides, seat;
         final ItemStackRenderState slate = new ItemStackRenderState();
@@ -107,6 +109,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.lean = c.lean(partial);
         s.freed = c.freed();
         s.full = c.full();
+        s.minds = c.minds();
         for (Part.Place p : Part.Place.values()) {
             s.worn[p.ordinal()] = c.shown(p);
             s.size[p.ordinal()] = c.shownSize(p);
@@ -194,8 +197,12 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
 
         private final Int2ObjectMap<KeyframeAnimation> does = new Int2ObjectOpenHashMap<>();
         private final ModelPart hips0, body, block, seat, eyes, hair, band, head, neck, chest, hips, armLeft, armRight, legLeft, legRight;
-        /** What stands up out of a pot or a bucket, the bucket she carries full, and a bee's wings; any the model hasn't got are null. */
-        private final @Nullable ModelPart flower, handle, water, wingLeft, wingRight;
+        /** With any of these on, what she holds up is held further out, or the two would meet. */
+        private static final Set<Part> WIDE = EnumSet.of(Part.BUCKET, Part.LEAF_HAT, Part.POT, Part.ASH_CAP, Part.STAR_WREATH, Part.RAIN_HAT, Part.GILT_CIRCLET, Part.PAPER_HAT, Part.SHELL_HAT, Part.MINERS_CANDLE, Part.HORNS);
+        /** What stands up out of a pot or a bucket, a bee's wings, and what she carries low in both mittens: the bucket and the water in it, and somebody's hoop or boat. Any the model hasn't got are null. */
+        private final @Nullable ModelPart flower, handle, wingLeft, wingRight, pail, water, theirHoop, theirBoat;
+        /** Whether her bucket's in her hands and not on her head, and whether both her arms are held low before her. */
+        private boolean down, low;
         private final Map<Part, ModelPart> parts = new EnumMap<>(Part.class);
         private final boolean onlyBand;
 
@@ -222,7 +229,10 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             legRight = named.apply("leg_right");
             flower = named.apply("pot_flower");
             handle = named.apply("bucket_handle");
-            water = named.apply("bucket_full");
+            pail = named.apply("bucket_full");
+            water = named.apply("bucket_water");
+            theirHoop = named.apply("hoop_home");
+            theirBoat = named.apply("boat_home");
             wingLeft = named.apply("bee_wing_left");
             wingRight = named.apply("bee_wing_right");
             for (Part p : Part.values()) {
@@ -250,11 +260,17 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             boolean under = s.worn[Part.Place.RIDER.ordinal()] != null || in == Part.BOAT || in == Part.MOON_BALL;
             if (flower != null) flower.visible = !under;
             if (handle != null) handle.visible = !under;
-            if (water != null) {
-                water.visible = s.full;
-                if (s.full && parts.containsKey(Part.BUCKET)) parts.get(Part.BUCKET).visible = false;
-                if (s.full && parts.containsKey(in)) parts.get(in).visible = false;
-            }
+            // Tipping it out and looking into it are done with it whether it's full or not, and hold it themselves.
+            boolean own = s.act == Poses.POUR || s.act == Poses.PEER;
+            down = pail != null && (s.full || own && s.worn[Part.Place.HEAD.ordinal()] == Part.BUCKET);
+            ModelPart theirs = !s.minds || down ? null : in == Part.BOAT ? theirBoat : theirHoop;
+            low = (down && !own || theirs != null) && does.containsKey(ActMoves.LOW);
+            if (pail != null) pail.visible = down;
+            if (water != null) water.visible = s.full;
+            if (theirHoop != null) theirHoop.visible = theirs != null && in != Part.BOAT;
+            if (theirBoat != null) theirBoat.visible = theirs != null && in == Part.BOAT;
+            if (down && parts.containsKey(Part.BUCKET)) parts.get(Part.BUCKET).visible = false;
+            if ((down || theirs != null) && parts.containsKey(in)) parts.get(in).visible = false;
             float now = Math.min(1, s.into / BLENDS);
             if (now < 1) does(s, s.was, s.wasInto, 1 - now);
             does(s, s.act, s.into, now);
@@ -280,14 +296,13 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** Some things have to be held up, whatever else she's doing. */
         private void holds(State s) {
             Part in = s.worn[Part.Place.HANDS.ordinal()];
-            if (s.act == Acts.TICKLE || s.act == Poses.THROW || s.act == Poses.SKIM || s.act == Poses.SNATCH) return;
-            KeyframeAnimation low = s.full && water != null ? does.get(ActMoves.LOW) : null;
-            if (low != null) {
+            if (low) {
                 armLeft.resetPose();
                 armRight.resetPose();
-                low.apply((long) (s.ageInTicks * 50), 1);
+                does.get(ActMoves.LOW).apply((long) (s.ageInTicks * 50), 1);
                 return;
             }
+            if (down || s.act == Acts.TICKLE || s.act == Poses.RING || s.act == Poses.THROW || s.act == Poses.SKIM || s.act == Poses.SNATCH) return;
             switch (in) {
                 case null -> {}
                 case BOAT, MOON_BALL -> {
@@ -297,7 +312,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
                 }
                 case BELL, FEATHER, BROKEN_TOY, SKIPPING_STONE, GREY_APPLE, TONGS, HAND_MIRROR, PAPER_BIRD, CLOD -> {
                     armRight.resetPose();
-                    does.get(ActMoves.RAISE).apply(0, 1);
+                    does.get(s.worn[Part.Place.HEAD.ordinal()] != null && WIDE.contains(s.worn[Part.Place.HEAD.ordinal()]) && does.containsKey(ActMoves.RAISE_WIDE) ? ActMoves.RAISE_WIDE : ActMoves.RAISE).apply(0, 1);
                 }
                 case SKIPPING_VINE -> {
                     KeyframeAnimation out = does.get(ActMoves.SPREAD);
@@ -341,12 +356,14 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
                 p.xScale *= leg;
                 p.zScale *= 1 + (deep - 1) * 0.5f;
             }
-            armLeft.x += (across - 1) * CHEST / 2;
-            armRight.x -= (across - 1) * CHEST / 2;
-            // Held out round a broad chest, and in by a narrow one, or they'd hide which it is.
-            float out = leans < 0 ? leans * 0.1f : leans * 0.05f;
-            armLeft.zRot += out;
-            armRight.zRot -= out;
+            // Held out round a broad chest, and in by a narrow one, or they'd hide which it is; but not off what's in both of them.
+            if (!low && !down) {
+                armLeft.x += (across - 1) * CHEST / 2;
+                armRight.x -= (across - 1) * CHEST / 2;
+                float out = leans < 0 ? leans * 0.1f : leans * 0.05f;
+                armLeft.zRot += out;
+                armRight.zRot -= out;
+            }
             legLeft.x += 1.5f * (leg - 1);
             legRight.x -= 1.5f * (leg - 1);
             head.y -= up;
@@ -380,19 +397,20 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             Part hat = s.worn[Part.Place.HEAD.ordinal()];
             float up = switch (hat) {
                 case null -> 0;
-                case BUCKET -> s.full ? 0 : 5;
+                case BUCKET -> down ? 0 : 5;
                 case POT, ASH_CAP, PAPER_HAT -> 5;
                 case RAIN_HAT -> 6;
                 case SHELL_HAT -> 7;
                 case MINERS_CANDLE -> 1.5f;
-                case GILT_CIRCLET -> 4;
+                case GILT_CIRCLET -> 6;
+                case HORNS -> 2.6f;
                 case LEAF_HAT -> 1.2f;
                 default -> 0;
             };
             up *= SIZES[Mth.clamp(s.size[Part.Place.HEAD.ordinal()], 0, 3)];
             // And onto the masthead, or the top of the ball.
             Part in = s.worn[Part.Place.HANDS.ordinal()];
-            float over = s.full ? 0 : (in == Part.BOAT ? 10 : in == Part.MOON_BALL ? 12 : 0) * SIZES[Mth.clamp(s.size[Part.Place.HANDS.ordinal()], 0, 3)];
+            float over = down || s.minds ? 0 : (in == Part.BOAT ? 10 : in == Part.MOON_BALL ? 12 : 0) * SIZES[Mth.clamp(s.size[Part.Place.HANDS.ordinal()], 0, 3)];
             for (Part p : Part.values()) if (parts.containsKey(p)) {
                 if (p.place == Part.Place.RIDER) parts.get(p).y -= up + over;
                 else if (p == Part.BOAT || p == Part.MOON_BALL) parts.get(p).y -= up;

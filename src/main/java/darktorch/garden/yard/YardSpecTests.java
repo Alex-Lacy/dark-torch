@@ -40,6 +40,7 @@ final class YardSpecTests {
         YardTests.add(event, "at_a_campfire_she_plays_with_whats_there", 900, YardSpecTests::campfire);
         YardTests.add(event, "nobody_plays_on_what_has_a_use", 40, YardSpecTests::used);
         YardTests.add(event, "a_sapling_makes_a_leaf_hat", 40, YardSpecTests::sapling);
+        YardTests.add(event, "grass_doesnt_hide_her", 40, YardSpecTests::grass);
         YardTests.add(event, "an_apple_makes_her_less_what_shes_built", 40, YardSpecTests::apple);
         YardTests.add(event, "nobody_climbs_where_a_ravens_waiting", 400, YardSpecTests::ravens);
         YardTests.add(event, "a_name_tag_does_nothing", 60, YardSpecTests::tag);
@@ -283,6 +284,29 @@ final class YardSpecTests {
         t = Things.look(level, on(at, 0, 0, 0));
         check(helper, t.first().perches().size() == 1 && t.sands().size() == 1, "but one of brick is a perch, and sand of either colour's sand");
         helper.succeed();
+    }
+
+    /** Standing in a tuft of it she can still be lifted, but not through a wall. */
+    private static void grass(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, on(at, 0, 0, 2));
+        Lives lives = lives(helper);
+        Life l = lives.found(level, on(at, 0, 0, 0), p.getUUID(), true);
+        YardChild c = lives.body(l);
+        YardTests.set(level, at, 0, 1, 0, Blocks.SHORT_GRASS);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.position().add(0, 0.4, 0));
+        BlockPos tuft = BlockPos.containing(c.position());
+        check(helper, level.getBlockState(tuft).is(Blocks.SHORT_GRASS) && Carry.behind(p, tuft) == c, "she's there in the grass");
+        YardTests.set(level, at, 0, 1, 1, Blocks.STONE);
+        YardTests.set(level, at, 0, 2, 1, Blocks.STONE);
+        check(helper, Carry.behind(p, tuft) == null, "but not behind a wall");
+        YardTests.set(level, at, 0, 1, 1, Blocks.AIR);
+        YardTests.set(level, at, 0, 2, 1, Blocks.AIR);
+        p.setShiftKeyDown(true);
+        var use = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, tuft, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(tuft), net.minecraft.core.Direction.UP, tuft, false));
+        Carry.through(use);
+        check(helper, use.isCanceled() && l.where() == Life.Where.CARRIED, "and she's lifted out of it");
+        ends(helper, l, p);
     }
 
     private static void sapling(GameTestHelper helper, BlockPos at) {
