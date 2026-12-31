@@ -1,0 +1,38 @@
+{
+  "tap": {
+    "subtitle": "subtitles.darktorch.garden_dim.tap",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "knock": {
+    "subtitle": "subtitles.darktorch.garden_dim.knock",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "rap": {
+    "subtitle": "subtitles.darktorch.garden_dim.rap",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "feed": {
+    "subtitle": "subtitles.darktorch.garden_dim.feed",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  }
+}

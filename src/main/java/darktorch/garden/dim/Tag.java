@@ -92,9 +92,13 @@ public final class Tag {
     public static boolean start(ServerLevel level, Nook n, ServerPlayer p) {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Resident dim = h.yours();
-        if (n.held || !n.live() || !Nooks.mayFlare(level, p.getUUID()) || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
+        if (n.held || !n.live() || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
         List<BlockPos> field = field(h, n, dim);
         if (field.size() < LEAST_FIELD) return false;
+        if (!Nooks.mayFlare(level, p.getUUID())) {
+            Nooks.asksForPage(level, n);
+            return false;
+        }
         n.invited = 0;
         n.held = true;
         int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.min(FIRST_FLARE, h.bestFlare + QUICKER);
@@ -169,11 +173,12 @@ public final class Tag {
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
         if (!Nooks.mayFlare(level, near.getUUID())) {
-            dim.body.act(Dim.SHOW_PAGE, 0);
+            Nooks.asksForPage(level, n);
             return;
         }
         n.invited = now + INVITE_TICKS;
         dim.body.act(Dim.RAP, 0);
+        Hands.sound(level, n.pane(dim.at), DimSounds.RAP.get(), 1.3f);
         Hands.fx(level, DimNet.Fx.FAINT_PRINT, n.shape(), dim.at, null, dim.belly, 0);
     }
 
