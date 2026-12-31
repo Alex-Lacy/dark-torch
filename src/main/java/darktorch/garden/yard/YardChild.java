@@ -263,6 +263,12 @@ public final class YardChild extends Quiet {
         return life;
     }
 
+    /** By a lamp on a floor of the Abyss, for somebody to take her home. */
+    boolean waiting() {
+        Life l = lived();
+        return l != null && l.where == Life.Where.WAITS;
+    }
+
     private @Nullable Life lived() {
         return life != null && level() instanceof ServerLevel level ? Lives.of(level.getServer()).get(life) : null;
     }

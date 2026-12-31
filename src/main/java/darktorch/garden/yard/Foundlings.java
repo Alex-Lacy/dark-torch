@@ -58,8 +58,8 @@ final class Foundlings {
         for (int dy = 3; dy >= -8; dy--) for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
             Vec3 v = light.add(dx, dy, dz);
             double d = Math.hypot(dx, dz);
-            if (d < 2 || d > 5.5 || !Hops.stands(level, v) || v.distanceTo(p.position()) < 1.5 || !seen && Arrival.seen(level, v)) continue;
-            // Three blocks off is best, with room round her.
+            if (d < 2 || d > 4.5 || !Hops.stands(level, v) || v.distanceTo(p.position()) < 1.5 || !seen && Arrival.seen(level, v)) continue;
+            // Two blocks off is best, where the light falls on her, with room round her.
             if (best == null || score(level, v, light) > score(level, best, light)) best = v;
         }
         return best;
@@ -68,7 +68,7 @@ final class Foundlings {
     private static double score(ServerLevel level, Vec3 v, Vec3 light) {
         int room = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) if (Hops.stands(level, v.add(d.getStepX(), 0, d.getStepZ()))) room++;
-        return 2 * room - Math.abs(v.subtract(light).horizontalDistance() - 3) - 1.5 * Math.abs(v.y - light.y);
+        return 2 * room - Math.abs(v.subtract(light).horizontalDistance() - 2) - 1.5 * Math.abs(v.y - light.y);
     }
 
     // ---- From their back, on the two floors that nobody has a camp on ----

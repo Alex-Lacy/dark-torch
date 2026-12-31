@@ -248,6 +248,9 @@ final class YardSpecTests {
         after(helper, SOON, () -> {
             check(helper, c.awake() && l.home == null, "she's busy while somebody's near");
             check(helper, !c.play(level, YardChild.Play.SLIDE), "and won't come out of her block here");
+            for (int i = 0; i < 2; i++) Camps.toy(level, c, new Camps.Camp(at.above(), "binah"));
+            var toys = level.getEntitiesOfClass(Prop.class, new net.minecraft.world.phys.AABB(at).inflate(4), Prop::stays);
+            check(helper, toys.size() == 1 && toys.getFirst().what().is(Camps.item("pale_fish").getItem()), "with one thing of the floor's to play with, not " + toys);
             p.snapTo(on(at, 0, 0, 60));
             after(helper, 2 * SOON, () -> {
                 check(helper, l.where() == Life.Where.WAITS && lives.get(l.id) == l, "she waits, however long");
@@ -255,7 +258,10 @@ final class YardSpecTests {
                 after(helper, SOON, () -> {
                     check(helper, lives.body(l) != null && Carry.lift(lives, p, l, false) && l.where() == Life.Where.CARRIED && Carry.looks(p).stone().equals("binah"), "and comes away on their back");
                     check(helper, Carry.down(p, on(at, 6, 0, 3)) && l.where() == Life.Where.HOME && l.camp == null && l.home != null && lives.body(l).stone().equals("binah"), "and home's wherever she's put down");
-                    ends(helper, l, p);
+                    after(helper, 3, () -> {
+                        check(helper, level.getEntitiesOfClass(Prop.class, new net.minecraft.world.phys.AABB(at).inflate(4), Prop::stays).isEmpty(), "and nothing's left lying there");
+                        ends(helper, l, p);
+                    });
                 });
             });
         });

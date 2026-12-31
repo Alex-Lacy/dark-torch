@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +39,8 @@ public final class Camps {
 
     /** Blocks from a campfire, and from a Vigil Lamp or a fire bowl. */
     static final int FIRE = 8, LAMP = 16;
+    /** How far from a light there's anything to be seen by it. */
+    private static final double SHINES = 3.7;
     /** @param light the fire or lamp @param trick what she learns by it, as it's called in her record */
     public record Camp(BlockPos light, String trick) {}
 
@@ -98,11 +101,30 @@ public final class Camps {
         boolean waits = l.where == Life.Where.WAITS;
         Camp camp = near(level, l.visit.pos());
         if (camp == null || !waits && child.knows(trick(camp))) return;
+        if (waits) toy(level, child, camp);
         List<Step> game = new ArrayList<>(game(child, level, camp));
         if (!waits) game.add(Steps.then(() -> learnt(level, child, camp)));
         game.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         // Whatever she was lent for it goes if she's stopped.
         child.starts(game, () -> child.dress(l));
+    }
+
+    /** Something of the floor's lies by the light all the while she's waiting there. */
+    static void toy(ServerLevel level, YardChild child, Camp camp) {
+        String what = switch (camp.trick) {
+            case "chokmah" -> "star_twig";
+            case "binah" -> "pale_fish";
+            case "chesed" -> "rain_reeds";
+            case "gevurah" -> "cinders";
+            case "tiferet" -> "gilt_marble";
+            case "netzach" -> "dead_rose";
+            case "hod" -> "shelfmark";
+            case "yesod" -> "moon_salt";
+            default -> "black_earth";
+        };
+        Vec3 light = Vec3.atBottomCenterOf(camp.light);
+        if (!level.getEntitiesOfClass(Prop.class, AABB.ofSize(light, 8, 6, 8), p -> p.stays() && p.by == child).isEmpty()) return;
+        about(child, level, light, 0.9, 2.3).stream().findFirst().ifPresent(v -> Prop.put(level, child, item(what), v.add(0, 0.03, 0), 0.6f, true, true).stays = true);
     }
 
     private static void learnt(ServerLevel level, YardChild child, Camp camp) {
@@ -168,7 +190,7 @@ public final class Camps {
 
     /** So many places one after another, each a hop or two from the last. */
     private static List<Vec3> places(YardChild c, ServerLevel level, Vec3 light, int many, double apart) {
-        List<Vec3> all = about(c, level, light, 1.5, 6), way = new ArrayList<>();
+        List<Vec3> all = about(c, level, light, 1.5, SHINES), way = new ArrayList<>();
         Vec3 last = c.position();
         for (int i = 0; i < many; i++) {
             Vec3 from = last;
@@ -199,7 +221,7 @@ public final class Camps {
     private static Vec3 start(YardChild c, ServerLevel level, Vec3 light) {
         Vec3 best = c.position();
         int far = Math.min(4, line(c, level, best, light, 4).size());
-        for (Vec3 v : about(c, level, light, 2, 6).stream().sorted(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()))).limit(24).toList()) {
+        for (Vec3 v : about(c, level, light, 1.5, SHINES).stream().sorted(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()))).limit(24).toList()) {
             if (far >= 4) break;
             int n = line(c, level, v, light, 4).size();
             if (n <= far || !reaches(c, level, c.position(), v)) continue;

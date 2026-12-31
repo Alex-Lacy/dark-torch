@@ -25,7 +25,9 @@ public final class Prop extends Entity {
     private static final EntityDataAccessor<Boolean> FLAT = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.BOOLEAN), LIT = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.FLOAT);
 
-    private @Nullable YardChild by;
+    @Nullable YardChild by;
+    /** Hers for as long as she's waiting to be found, whatever she's doing. */
+    boolean stays;
     private Vec3 @Nullable [] way;
     private int gone;
 
@@ -53,6 +55,10 @@ public final class Prop extends Entity {
         gone = 0;
     }
 
+    boolean stays() {
+        return stays;
+    }
+
     boolean there() {
         return way == null || gone >= way.length - 1;
     }
@@ -77,7 +83,7 @@ public final class Prop extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) return;
-        if (by == null || by.isRemoved() || by.playing() != YardChild.Play.GAME) {
+        if (by == null || by.isRemoved() || (stays ? !by.waiting() : by.playing() != YardChild.Play.GAME)) {
             discard();
             return;
         }

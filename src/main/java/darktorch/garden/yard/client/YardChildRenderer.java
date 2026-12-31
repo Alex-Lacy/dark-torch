@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
 /** A {@link YardChild}: in her block or out of it, with what she wears, going from each movement into the next. */
@@ -39,6 +40,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
     static final Identifier SKIN = DarkTorchMod.id("textures/entity/garden_yard/child.png");
     /** Ticks to go from one movement into another. */
     private static final float BLENDS = 3;
+    /** The least light on one who's waiting to be found. */
+    private static final int FOUND = 12;
 
     static final class State extends LivingEntityRenderState {
         int act, was;
@@ -108,6 +111,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.bends = c.bends(partial);
         s.stone = c.stone().isEmpty() ? FieldDay.stone(c) : c.stone();
         s.bodyRot = Mth.rotLerp(partial, c.yRotO, c.getYRot());
+        // Lamplight doesn't go far on the floors of the Abyss, and there she is to be found.
+        if (!s.freed && !s.stone.isEmpty()) s.lightCoords = LightCoordsUtil.pack(Math.max(FOUND, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
     }
 
     /** Down a slide she's tipped to lie along it. Her box is held up by its back edge there, so she's let down onto it. */
