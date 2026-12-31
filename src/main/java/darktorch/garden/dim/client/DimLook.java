@@ -3,6 +3,7 @@ package darktorch.garden.dim.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
 import darktorch.garden.dim.Kind;
 import java.util.ArrayList;
 import java.util.List;
@@ -139,10 +140,6 @@ final class DimLook {
         Kind kind = s.of.kind;
         int k = kind.ordinal();
         float wide = size(s.stage, WIDE), deep = size(s.stage, DEEP), torso = size(s.stage, TORSO), top = size(s.stage, TOP), bellyWide = size(s.stage, BELLY_WIDE), bellyHigh = size(s.stage, BELLY_HIGH);
-        if (s.of.act == darktorch.garden.dim.Dim.HEAP && s.of.arg >= DimPose.LONG_ONE) {
-            sleeper(s, pose, collector);
-            return;
-        }
         // Its tuft is the same size at every build. Where a tall body leaves too little room for it, the body gives way.
         float reach = REACH[k], fit = Math.min(1, (ROOM - reach) / top), high = p.high, up = p.up;
 
@@ -219,7 +216,7 @@ final class DimLook {
             }
             pose.popPose();
 
-            for (int i = 0; i < 2; i++) paw(w, p, i, wide, deep, torso, bellyWide, bellyHigh, drawn, s.half == (i == DimPose.R ? 1 : -1));
+            for (int i = 0; i < 2; i++) paw(w, p, i, wide, deep, torso, top, bellyWide, bellyHigh, drawn, s.half == (i == DimPose.R ? 1 : -1));
         }
 
         if (body && s.guest) ribbon(w, wide, deep, torso);
@@ -241,8 +238,9 @@ final class DimLook {
             w.move(0.12f * p.wick, 0, 0);
             w.add(w.glow, "glow_tip_0", 0.4f * p.wick, 1, taller, lit(s.tuft, 0.62f + 0.16f * DimPose.wave(s.of.now, 37)));
         } else {
-            for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop * (s.eyesOnly ? 0.6f : 1), taller, tuftLit);
-            if (s.yours && kind != Kind.STUB) bit(w, s, Kind.STUB, "stub", 0, pop, taller, tuftLit);
+            // Of one that has stepped back, only the eyes; in an abyssal light's blackout, the tips of its tuft too (section 5, rule 7).
+            if (!s.eyesOnly || s.blackout) for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, kind, name, i, pop * (s.eyesOnly ? 0.6f : 1), taller, tuftLit);
+            if (s.yours && !s.eyesOnly && kind != Kind.STUB) bit(w, s, Kind.STUB, "stub", 0, pop, taller, tuftLit);
             eyes(w, p, kind);
             mouth(w, p, deep);
         }
@@ -262,6 +260,11 @@ final class DimLook {
         }
         pose.popPose();
         loose(w, s, top);
+        if (p.drawn > 0 && p.drawnLit > 0.05f && s.outline) {
+            pose.pushPose();
+            drawing(p, pose, collector);
+            pose.popPose();
+        }
 
         int full = LightCoordsUtil.pack(15, 15);
         w.skin.draw(collector, 0, pose, RenderTypes.entityCutout(BODY), s.lightCoords);
@@ -296,56 +299,194 @@ final class DimLook {
         w.pose.popPose();
     }
 
-    /** One cell's length of the long sleeper that a whole household becomes (section 9): flank and belly light, its sleeping head at one end and a tail at the other. */
-    private void sleeper(DimRenderer.State s, PoseStack pose, SubmitNodeCollector collector) {
-        DimPose p = s.p;
-        int part = s.of.arg & 3, row = s.of.arg >> 2 & 3;
+    /**
+     * The one long sleeper that a whole household becomes (section 9), drawn at once by whoever is its head: a body lying along the window, its
+     * breath running from one end to the other, everyone's belly light in its flank and everyone's tuft along its back.
+     */
+    void sleeper(DimRenderer.State s, PoseStack pose, SubmitNodeCollector collector) {
         Work w = new Work(pose);
+        float t = s.of.now, all = 0;
+        for (DimSleeper.Length l : s.sleeper) if (l.layer() == 0) all += CELL * l.come();
+        float come = Mth.clamp(s.of.into / 9, 0, 1), grown = DimPose.keys(s.of.into, 0, 0.5f, 7, 1.08f, 11, 0.98f, 15, 1), body = Math.max(all, 46) * grown;
         pose.pushPose();
         pose.scale(-0.5f, -0.5f, 0.5f);
-        float high = (part == 2 ? 20 : 27) / SIZES[4][TORSO] * p.high;
-        if (row == 0) {
+        // From the viewer's left end of its cell.
+        w.move(-CELL / 2, 0, 0);
+        float from = 18, to = body - 15;
+        w.move(from, 0, 0);
+        lie(w, "sleeper_chest", 1, back(t, from, body) * grown);
+        w.move(-from, 0, 0);
+        int slices = Math.max(1, Math.round((to - from) / 8));
+        float each = (to - from) / slices;
+        for (int i = 0; i < slices; i++) {
             pose.pushPose();
-            // Each length is a little nearer the glass than the one behind it, so that they overlap as folds do.
-            pose.scale(34f / SIZES[4][WIDE], high, 1 - 0.03f * part);
-            w.add(w.skin, "torso_round2", -1);
+            w.move(from + i * each, 0, 0);
+            lie(w, "sleeper_flank_" + i % 4, each / 8 + 0.002f, back(t, from + (i + 0.5f) * each, body) * grown);
             pose.popPose();
         }
         pose.pushPose();
-        w.move((row & 1) * 9 - (part == 0 ? -7 : 4.5f), -2 - row * 8.2f * p.high, 0);
-        pose.scale(p.belly, p.belly, 1.02f);
-        w.add(w.glow, "belly_round2", lit(s.belly, s.bright));
+        w.move(to, 0, 0);
+        lie(w, "sleeper_rump", 1, back(t, to, body) * grown);
+        w.add(w.skin, "sleeper_tail", -1);
+        w.move(-4.5f, -2.6f, -13);
+        w.add(w.glow, "glow_tip_0", 8 * DimPose.wave(t, 70), 1.2f, 1.3f, lit(s.tuft, 1));
         pose.popPose();
-        if (row == 0 && part < 2) {
+
+        // Everyone's own light, where each lay down, and over it on its back everyone's own tuft.
+        int tuft = s.tuft;
+        List<float[]> glows = new ArrayList<>();
+        for (DimSleeper.Length l : s.sleeper) {
+            float in = Mth.clamp((l.into() - 5) / 8, 0, 1), at = l.along() * CELL + CELL / 2, x = 38 + (at - CELL / 2 + 4) / Math.max(1, all) * (body - 38 - 8), tall = back(t, x, body) * grown;
+            if (in <= 0 || x > body - 6) continue;
+            float pop = in * (2.1f - 1.1f * in);
             pose.pushPose();
-            if (part == 0) {
-                w.move(-6, -13 - 0.6f * p.high, -5);
-                w.add(w.skin, "head_stub", -1);
-                bit(w, s, s.of.kind, s.of.kind.name().toLowerCase(Locale.ROOT), 0, 1, 1, true);
-                eyes(w, p, Kind.STUB);
-            }
+            w.move(x, -(4.2f + l.layer() * 5.9f) * tall, -11.1f + (l.layer() == 2 ? 0.1f : 0));
+            float glow = l.bright() * (0.82f + 0.25f * DimPose.wave(t - x * 0.16f, 84));
+            // The rounder they are, the bigger their light.
+            float big = pop * (0.98f + 0.11f * Math.max(0, l.stage()));
+            pose.scale(big, big * (l.stage() < 0 ? 1.08f : 0.94f), 1);
+            w.add(w.glow, "sleeper_light", lit(l.belly(), 0.35f + 0.75f * glow));
+            glows.add(new float[] {x, (4.2f + l.layer() * 5.9f) * tall, 11.5f * big, l.belly(), glow * in});
+            pose.popPose();
+            pose.pushPose();
+            w.move(x + (l.layer() == 2 ? 5.5f : l.layer() == 0 ? -5 : 0), -22.9f * tall, l.layer() == 1 ? 1 : -4);
+            pose.scale(0.72f * pop, 0.72f * pop, 0.72f);
+            s.tuft = l.tuft();
+            for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, l.kind(), l.kind().name().toLowerCase(Locale.ROOT), i, 1, 1, true);
             pose.popPose();
         }
+        s.tuft = tuft;
+
+        // Its head, on its paws, with a bubble at its nose.
+        float rise = DimPose.wave(t, 84);
+        pose.pushPose();
+        w.move(16, 0, -8.6f);
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            w.move(side * 8.5f, 0, -2.9f);
+            w.add(w.skin, "sleeper_paw", -1);
+            pose.popPose();
+        }
+        w.move(0, -2.6f - 0.7f * rise, 0);
+        pose.rotate(Axis.ZP.rotationDegrees(3 + rise));
+        pose.scale(come, come * (1 + 0.02f * rise), 1);
+        w.add(w.skin, "sleeper_head", -1);
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            w.move(side * 7.5f, -8, -6.9f);
+            w.add(w.glow, "happy", 180, 1.35f, 1.35f, 0xFF000000 | SHUT);
+            pose.popPose();
+        }
+        pose.pushPose();
+        w.move(0, -3.4f, -7.8f);
+        float puff = 0.45f + 0.75f * (0.5f + 0.5f * rise);
+        w.move(1.2f * puff, -0.6f * puff, 0);
+        w.add(w.glow, "bubble", 0, puff, puff, -1);
         pose.popPose();
+        w.move(0, -17.4f, -1);
+        pose.scale(1.2f, 1.2f, 1.2f);
+        for (int i = 0; i < DimPose.PIECES; i++) bit(w, s, s.of.kind, s.of.kind.name().toLowerCase(Locale.ROOT), i, 1, 1, true);
+        pose.popPose();
+        pose.popPose();
+
         int full = LightCoordsUtil.pack(15, 15);
         w.skin.draw(collector, 0, pose, RenderTypes.entityCutout(BODY), s.lightCoords);
         w.skin.draw(collector, 1, pose, RenderTypes.eyes(BODY), full, OWN << 24 | 0xFFFFFF);
         w.glow.draw(collector, 0, pose, RenderTypes.entityCutout(BODY), full);
         w.glow.draw(collector, 4, pose, RenderTypes.eyes(BODY), full);
+        // Each light on the fur round it.
+        collector.order(3).submitCustomGeometry(pose, RenderTypes.eyes(Shaders.WHITE), (at, vc) -> {
+            for (float[] g : glows) for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 12; i++) {
+                float a = i * Mth.TWO_PI / 12, b = (i + 1) * Mth.TWO_PI / 12, near = g[2] * RINGS[ring], far = g[2] * RINGS[ring + 1];
+                int in = Math.clamp((int) (SHINE[ring] * g[4]), 0, 255) << 24 | (int) g[3], out = Math.clamp((int) (SHINE[ring + 1] * g[4]), 0, 255) << 24 | (int) g[3];
+                shine(at, vc, g, a, near, in);
+                shine(at, vc, g, a, far, out);
+                shine(at, vc, g, b, far, out);
+                shine(at, vc, g, b, near, in);
+            }
+        });
     }
 
-    private void paw(Work w, DimPose p, int i, float wide, float deep, float torso, float bellyWide, float bellyHigh, boolean drawn, boolean lit) {
+    private static final float CELL = 32;
+    /** How far out the light of one belly on the long sleeper's flank reaches, and how strong it is there. */
+    private static final float[] RINGS = {0, 0.45f, 0.72f, 1.05f}, SHINE = {150, 130, 55, 0};
+
+    private static void shine(PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer vc, float[] g, float a, float far, int argb) {
+        vc.addVertex(at, -(g[0] - CELL / 2 + Mth.cos(a) * far) / 32, Math.max(0.01f, (g[1] + 0.8f * Mth.sin(a) * far) / 32), -11.06f / 32).setColor(argb).setUv(0.5f, 0.5f)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.pack(15, 15)).setNormal(at, 0, 0, -1);
+    }
+
+    /** How high the long sleeper's back stands so far along, as its breath goes by. */
+    private static float back(float t, float x, float body) {
+        return 0.84f + 0.3f * (float) Math.pow(Mth.sin(Mth.PI * Mth.clamp((x - 6) / (body - 6), 0, 1)), 0.75) + 0.05f * DimPose.wave(t - x * 0.16f, 84);
+    }
+
+    private static void lie(Work w, String part, float wide, float high) {
+        w.pose.pushPose();
+        w.pose.scale(wide, high, 1);
+        w.add(w.skin, part, -1);
+        w.pose.popPose();
+    }
+
+    /** The build it wants beside it, in one line of chalk in the air: body, head and tuft, and the belly in its own colour. */
+    private static void drawing(DimPose p, PoseStack pose, SubmitNodeCollector collector) {
+        float[] size = SIZES[p.drawnAs + 2];
+        List<int[]> line = new ArrayList<>(), left = new ArrayList<>();
+        int last = 0;
+        for (int y = 0; y <= size[TOP]; y++) {
+            int in = y == 0 || y >= size[TORSO] - 1 && y < size[TORSO] ? 1 : 0, half = y < size[TORSO] ? (int) size[WIDE] / 2 - in : y >= size[TOP] - 1 ? 7 : 9;
+            if (y == size[TOP]) half = 1;
+            for (int x = last; ; x += Integer.signum(half - last)) {
+                line.add(new int[] {x, y});
+                left.addFirst(new int[] {-x, y});
+                if (x == half) break;
+            }
+            last = half;
+        }
+        // The tuft goes on at the top, and then down the other side.
+        int top = (int) size[TOP];
+        for (int[] q : new int[][] {{2, top + 1}, {2, top + 2}, {3, top + 3}, {3, top + 4}, {2, top + 5}, {1, top + 5}, {0, top + 4}, {-1, top + 3}, {-2, top + 2}, {-2, top + 1}}) line.add(q);
+        line.addAll(left);
+        int many = Math.round(line.size() * p.drawn);
+        float wide = size[BELLY_WIDE] / 2, high = size[BELLY_HIGH];
+        for (int pass = 0; pass < 2; pass++) {
+            RenderType type = pass == 0 ? RenderTypes.entityCutout(Shaders.WHITE) : RenderTypes.eyes(Shaders.WHITE);
+            collector.order(pass * 5).submitCustomGeometry(pose, type, (at, vc) -> {
+                for (int i = 0; i < many; i++) {
+                    int[] q = line.get(i);
+                    boolean tuft = q[1] > top;
+                    // The end it's drawing now is a little brighter.
+                    ink(at, vc, p.drawnX + q[0], q[1], 1.5f, lit(tuft ? Kind.STUB.tuft : 0xFFE2B2, p.drawnLit * (many - i < 5 && p.drawn < 1 ? 1.4f : 1)));
+                }
+                if (p.drawn >= 1) for (float x = -wide; x < wide; x++) for (float y = 1; y < high; y++) if ((x > -wide + 1 && x < wide - 2 || y < high - 2)) ink(at, vc, p.drawnX + x + 0.5f, y, 1, lit(0xFFA028, p.drawnLit * 0.85f));
+            });
+        }
+    }
+
+    /** One square of a drawing in the air, in pixels to the viewer's right of the middle of the cell and up from its floor. */
+    private static void ink(PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer vc, float x, float y, float big, int argb) {
+        float h = big / 2;
+        for (int i = 0; i < 4; i++) {
+            float cx = x + (i == 0 || i == 1 ? -h : h), cy = y + (i == 1 || i == 2 ? h : -h);
+            vc.addVertex(at, -cx / 32, cy / 32, -0.43f).setColor(argb).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.pack(15, 15)).setNormal(at, 0, 0, -1);
+        }
+    }
+
+    private void paw(Work w, DimPose p, int i, float wide, float deep, float torso, float top, float bellyWide, float bellyHigh, boolean drawn, boolean lit) {
         int side = i == DimPose.R ? 1 : -1;
         float raise = p.raise[i], out = Mth.clamp((raise - 0.2f) / 0.35f, 0, 1);
         w.pose.pushPose();
         // Folded over the belly's edge at rest, and from the shoulder when raised.
-        float narrow = bellyWide < 9 ? 4 : 2.5f;
+        float narrow = bellyWide < 9 ? 4 : 2.5f, hide = p.hide[i];
+        if (hide > 0) raise = Mth.lerp(hide, raise, 1.2f);
+        if (hide > 0.02f) w.move(side * Mth.lerp(hide, 0, 4.8f - Mth.lerp(out, bellyWide / 2 + narrow, wide / 2 - 3.5f)), Mth.lerp(hide, 0, Mth.lerp(out, bellyHigh + 2.5f, torso * 0.62f) - top + 11.5f), Mth.lerp(hide, 0, deep / 2 - 10));
         w.move(side * Mth.lerp(out, bellyWide / 2 + narrow, wide / 2 - 3.5f), -Mth.lerp(out, bellyHigh + 2.5f, torso * 0.62f), -deep / 2 - Mth.lerp(out, 0.6f, 0.2f));
         w.pose.rotate(Axis.ZP.rotationDegrees(side * (38 - 190 * raise)));
         w.pose.rotate(Axis.XP.rotationDegrees(-80 * p.reach[i]));
         // A raised paw may not go through the ceiling.
         float room = (31 - torso * 0.62f) / 7, high = p.longer[i];
-        if (raise > 0.6f) high = Math.min(high, room);
+        if (hide > 0) high = Mth.lerp(hide, high, 1.45f);
+        else if (raise > 0.6f) high = Math.min(high, room);
         w.add(w.skin, "paw", 0, 1, high, -1);
         if (lit) w.add(w.warm, "paw", 0, 1, high, -1);
         if (drawn) w.add(w.drawn, "paw", 0, 1, high, -1);

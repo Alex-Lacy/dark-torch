@@ -30,6 +30,8 @@ final class DimPose {
     float wick, wickHigh = 1;
     /** For each paw: how far it is raised from resting on the belly (1 is straight up), how far it reaches forward (1 is level), and how much longer it is. */
     final float[] raise = new float[2], reach = new float[2], longer = {1, 1};
+    /** For each paw: how far it is held over its own eye, whatever the build. */
+    final float[] hide = new float[2];
     float belly = 1, light = 1, tongue, mouth, bubbles, snow, smoke, balance;
     /** For each piece of its tuft: its turn in degrees, how far it has moved to the right and up in pixels, and its height, width and light. */
     final float[] bit = new float[PIECES], bitX = new float[PIECES], bitY = new float[PIECES], bitHigh = ones(), bitWide = ones(), bitLight = ones();
@@ -41,6 +43,9 @@ final class DimPose {
     /** Hangs from the ceiling: 0 to 1. */
     float hung;
     boolean still, smokeHigh;
+    /** The build it draws in the air beside it, as a stage: how much of the line there is, how lit it is, and how far off its middle is in pixels. */
+    float drawn, drawnLit, drawnX;
+    int drawnAs;
 
     private static float[] ones() {
         float[] f = new float[PIECES];
@@ -57,6 +62,8 @@ final class DimPose {
         float lookX, lookY, spot;
         /** Someone is hopping over it: how near, 0 to 1, how far past, and which side they are on. And how much it is over someone itself. */
         float under, sprung, underSide, over;
+        /** How far it leans to the right, and toward the glass, for a light in the room: each from 0 to 1, and to -1 for the left. */
+        float leanX, leanOut;
     }
 
     // ---- Time ----
@@ -148,10 +155,11 @@ final class DimPose {
     }
 
     /** Nothing in particular is asked of it. */
-    private static boolean rests(Of o) {
+    static boolean rests(Of o) {
         return o.hop < 0 && !o.asleep && (o.act == Dim.IDLE || o.into > 120 && switch (o.act) {
             case Dim.SIGNATURE, Dim.PUFF, Dim.WAVE, Dim.LOOK_AWAY, Dim.TUMBLE, Dim.RASPBERRY, Dim.BOW, Dim.JUMP, Dim.GROW_ROUND, Dim.GROW_LONG, Dim.DRINK, Dim.SHRUG,
-                 Dim.SHUFFLE, Dim.PAT_WALL, Dim.HEAD_TILT, Dim.FLOP, Dim.COUGH, Dim.PAT_FLOOR -> true;
+                 Dim.SHUFFLE, Dim.PAT_WALL, Dim.HEAD_TILT, Dim.FLOP, Dim.COUGH, Dim.PAT_FLOOR,
+                 Dim.PAT_BESIDE, Dim.LEAF, Dim.SHADE -> true;
             default -> false;
         });
     }
@@ -273,6 +281,12 @@ final class DimPose {
     }
 
     private void look(Of o) {
+        // A light in the room draws its whole body over, as a plant's.
+        roll += 17 * o.leanX;
+        side += 0.07f * o.leanX;
+        headRoll += 5 * o.leanX;
+        bow += 11 * o.leanOut;
+        wick += 12 * o.leanX;
         if (o.looksAtPlayer || o.looksAtSpot) {
             eyeX += o.lookX;
             eyeY += o.lookY;
@@ -304,7 +318,7 @@ final class DimPose {
         else if (o.act == Dim.LANTERN) act(o, o.into);
     }
 
-    /** Laid flat and wide, as one brick of the heap (section 9), or one length of the long sleeper it becomes when everyone is home. */
+    /** Laid flat and wide, as one brick of the heap (section 9). In the long sleeper it is the same, until {@link DimSleeper} takes it in. */
     private void heap(Of o) {
         float t = o.now;
         lid = 0;
@@ -312,19 +326,8 @@ final class DimPose {
         paws(-0.1f, 0);
         turn = roll = headRoll = headSide = eyeX = 0;
         wick = 0;
-        if (o.arg >= LONG_ONE) {
-            // Each length breathes a little after the one before it, so a breath runs from its head to its tail.
-            int part = o.arg & 3, row = o.arg >> 2 & 3;
-            float breath = wave(t - part * 9, 84);
-            heap = 1;
-            high = 1 + 0.035f * breath;
-            belly = 0.62f + 0.05f * breath;
-            light = 0.75f + 0.2f * breath;
-            up = row * 0.27f;
-            return;
-        }
         int layer = o.arg & 3;
-        boolean over = (o.arg & 4) != 0;
+        boolean over = (o.arg & HALF) != 0;
         float breath = wave(t - layer * 21 - (over ? 11 : 0) - o.id % 3 * 7, 84), k = keys(o.into, 0, 0, 7, 1.12f, 10, 0.96f, 13, 1);
         heap = k;
         high = 1 + 0.05f * breath;
@@ -336,8 +339,8 @@ final class DimPose {
         for (int i = 0; i < PIECES; i++) bitHigh[i] = 0.45f;
     }
 
-    /** A heap's arg from here up is the one long sleeper: plus 0 for its head, 1 for its middle and 2 for its tail, and 4 for each row of bellies above the first. */
-    static final int LONG_ONE = 16;
+    /** What the server adds to a heap's layer: for lying half a cell to the viewer's right, for being part of the one long sleeper, and for being its head. */
+    static final int HALF = 4, LONG_ONE = 8, ITS_HEAD = 16;
 
     // ---- The hop ----
 
@@ -439,6 +442,25 @@ final class DimPose {
             }
             case Dim.GROW_ROUND, Dim.GROW_LONG -> grow(t, o.act == Dim.GROW_ROUND);
             case Dim.RAP -> {
+                if (o.arg == 1) {
+                    // Hide and seek: one knock, both paws over its eyes, and now and then a look out from under one of them.
+                    float k = during(t, 0, 20, 4), knock = during(t, 5, 10, 2), hiding = during(t, 18, 104, 5), peek = during(t, 44, 58, 3) + during(t, 80, 94, 3);
+                    touch = 0.7f * k * (1 - hiding) + 0.25f * hiding;
+                    raise[R] += k * 0.78f * (1 - hiding);
+                    reach[R] = k * (0.15f + 0.85f * knock) * (1 - hiding);
+                    longer[R] = 1 + 0.4f * k * (1 - hiding);
+                    hide[L] = hiding;
+                    hide[R] = hiding * (1 - 0.75f * peek);
+                    bow += 7 * knock;
+                    side += 0.012f * hiding * wave(t, 3) * (1 - peek);
+                    headRoll += 9 * peek;
+                    roll += 6 * hiding * wave(t, 34);
+                    eyeX = Mth.lerp(hiding, eyeX, peek * 0.4f);
+                    high *= 1 - 0.07f * hiding + 0.08f * peek;
+                    wick += 16 * hiding * wave(t, 17);
+                    still = true;
+                    return;
+                }
                 float k = during(t, 0, 24, 4), knock = Math.max(during(t, 5, 9, 1.8f), during(t, 11, 15, 1.8f));
                 touch = 0.7f * k + 0.3f * knock;
                 raise[R] += k * 0.78f;
@@ -598,6 +620,40 @@ final class DimPose {
                 bow += 8 * k;
             }
             case Dim.HEAP -> heap(o);
+            case Dim.PAT_BESIDE -> {
+                // The sitter's long, slow paw goes out to whoever is beside it.
+                int paw = way > 0 ? R : L;
+                float quiet = during(t, 0, 62, 4), k = during(t, 6, 58, 9);
+                roll = Mth.lerp(quiet, roll, 4 * way * k);
+                headRoll *= 1 - quiet;
+                eyeX = Mth.lerp(quiet, eyeX, way);
+                lid = Math.min(lid, 1 - 0.42f * quiet);
+                raise[paw] += k * (0.56f - 0.07f * Math.max(0, wave(t - 16, 13)) * during(t, 16, 50, 3));
+                longer[paw] += 1.3f * k;
+            }
+            case Dim.LEAF -> {
+                // A knock starts it, and off comes the leaf.
+                high *= keys(t, 0, 1, 1.5f, 0.66f, 4, 1.12f, 7, 0.84f, 10, 1);
+                up += 0.13f * Mth.sin(Mth.PI * Mth.clamp((t - 1.5f) / 5, 0, 1));
+                eyeWide += 0.4f * during(t, 0, 12, 3);
+                signature(Kind.SPROUT, t + 6);
+            }
+            case Dim.SHADE -> {
+                // Up goes a paw between the others and the light.
+                int paw = way > 0 ? R : L;
+                float k = during(t, 0, 80, 7);
+                bit[0] -= way * 22 * k;
+                bitX[0] += way * 3 * k;
+                roll += way * 10 * k;
+                side += way * 0.06f * k;
+                headRoll += way * 9 * k;
+                raise[paw] += k * (0.76f + 0.025f * wave(t, 20));
+                longer[paw] += 0.95f * k;
+                reach[paw] = 0.12f * k;
+                eyeX = Mth.lerp(k, eyeX, way);
+                lid = Math.min(lid, 1 - 0.45f * k);
+                high *= 1 + 0.05f * k;
+            }
             case Dim.COUGH -> {
                 // Two that bring up nothing, and the third.
                 float a = during(t, 1, 9, 2), b = during(t, 10, 18, 2), c = during(t, 20, 29, 2), all = a + b + 1.4f * c;
@@ -1262,6 +1318,13 @@ final class DimPose {
         high *= 1 + 0.05f * ask;
         float m = t - OWN, on = during(t, OWN, OWN_ENDS, 4);
         if (on > 0) want(o.arg, m, on, way);
+        if (o.arg == 9 || o.arg == 10) {
+            // The drawing stays up while it asks.
+            drawn = Mth.clamp((m - 2) / 23, 0, 1);
+            drawnLit = during(t, OWN, MIME - 3, 5) * (1.15f + 0.1f * wave(t, 18));
+            drawnX = 32 * way * Mth.clamp(Math.abs(o.spot), 0.9f, 1.05f);
+            drawnAs = o.arg == 9 ? -2 : 2;
+        }
     }
 
     /** The middle of a want's acting: m runs from 0 to 44. */
@@ -1385,19 +1448,18 @@ final class DimPose {
                 lid = Math.min(lid, 1 - shake);
                 paws(0.18f * during(m, 8, 40, 4), 0.2f * on);
             }
-            case 9 -> {
-                // Your Dim, long: pats the place beside it, and stretches.
-                pat(way, during(m, 0, 16, 3), m);
-                float k = keys(m, 16, 0, 22, 2.2f, 38, 2, 44, 0);
-                grown -= k;
-                paws(raise[L] + 0.42f * k, 0);
-            }
-            case 10 -> {
-                pat(way, during(m, 0, 16, 3), m);
-                float k = keys(m, 16, 0, 22, 2.2f, 38, 2, 44, 0);
-                grown += k;
-                raise[L] += 0.25f * k;
-                raise[R] += 0.25f * k;
+            // Your Dim, long or round, beside it: it draws that in the air there, and becomes it itself for a moment.
+            case 9, 10 -> {
+                int paw = way > 0 ? R : L;
+                float line = during(m, 0, 27, 3), k = keys(m, 26, 0, 31, 2.2f, 40, 2, 45, 0);
+                raise[paw] += line * (0.52f + 0.3f * wave(m - 7, 26));
+                longer[paw] += line * 0.95f;
+                eyeX = Mth.lerp(line, eyeX, way * 1.1f);
+                eyeY = Mth.lerp(line, eyeY, 0.6f * wave(m + 6, 26));
+                roll += way * 6 * line;
+                grown += want == 9 ? -k : k;
+                raise[L] += 0.3f * k;
+                raise[R] += 0.3f * k;
             }
             case 11 -> {
                 // Cups a pot in its paws, and then is the fern growing out of it: up from low down, and hanging over to both sides.

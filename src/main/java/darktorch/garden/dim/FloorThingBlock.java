@@ -20,16 +20,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class FloorThingBlock extends Block {
     /** Which floor's thing it is, Keter 0 to Malkuth 10. */
     public static final IntegerProperty FLOOR = IntegerProperty.create("floor", 0, 10);
+    /** The way it lies: to the glass. */
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction> FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 6, 12);
 
     public FloorThingBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FLOOR, 0));
+        registerDefaultState(defaultBlockState().setValue(FLOOR, 0).setValue(FACING, net.minecraft.core.Direction.NORTH));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FLOOR);
+        builder.add(FLOOR, FACING);
     }
 
     @Override

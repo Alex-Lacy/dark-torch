@@ -332,6 +332,63 @@ sorts['paw'] = 'paw'
 # From the shoulder down, so a paw at rest hangs and a raised one is turned up.
 put('paw', 'paw', box(0, -6, -1, 4, 6, 3), box(0, -7, -1, 2, 1, 3))
 
+# The one long sleeper (section 9), lying along the window with its head at the viewer's left: a chest, as many slices of flank as it
+# needs (its breath runs along them), a rump with a tail brought round in front, a big sleeping head, and the lights in its flank.
+TALL = 23
+
+
+def flank(cut):
+    """cut: how far each slice of it is moved along, so that no two beside each other have the same flecks."""
+    def at(s):
+        x, up, z = math.floor(s.X) + cut, -s.Y, s.Z
+        if s.face == 'bottom':
+            return pick(SKIN, 0.4)
+        fleck = (x * 7 + (math.floor(up) // 2) * 13 + math.floor(up) // 6) % 19 == 0
+        if s.face == 'top':
+            return pick(SKIN, 5.4 + (0.7 if fleck else 0) + (0.9 if up < TALL else 0))
+        t = 2.5 + 1.6 * up / TALL + (0.8 if fleck else 0) + (1.7 if s.y == 0 and up > 17 else 0) - (0.7 if up < 2 else 0)
+        # Folds, where it lies on itself.
+        if (x - math.floor(up) // 5) % 32 == 0 and up < 15:
+            t -= 0.9
+        return pick(SKIN, t if s.face in ('front', 'back') else t + 0.4)
+    return at
+
+
+def lying(name, mat, *boxes, at=(0, 0, 0)):
+    owns[name] = mat
+    put(name, 'own', *boxes, at=at)
+
+
+def tube(x, w, less=0):
+    """A length of body, rounded over its back."""
+    return [box(x, 0, 0, w, 1, 20 - less), box(x, 1, 0, w, 18 - less, 22 - less), box(x, 19 - less, 0, w, 2, 18 - less), box(x, 21 - less, 0, w, 2, 12 - less)]
+
+
+for i in range(4):
+    lying(f'sleeper_flank_{i}', flank(i * 8), *tube(4, 8))
+lying('sleeper_chest', flank(3), *tube(-3, 6, 1), *tube(-8, 4, 5))
+lying('sleeper_rump', flank(5), *tube(4, 8, 1), *tube(10, 4, 4), box(13.5, 2, 0, 3, 11, 13))
+lying('sleeper_tail', lambda s: pick(SKIN, 6.4 if s.y == 0 and s.face != 'bottom' or s.face == 'top' else 4.2 if s.face == 'front' else 3), box(15, 0, -6, 5, 6, 12), box(9, 0, -13, 13, 5, 4), box(0, 0, -13, 6, 4, 3), box(-4.5, 0, -13, 3, 3, 3))
+
+
+def sleepy(s):
+    up, x = -s.Y, abs(s.X + 0.5)
+    if s.face == 'top':
+        return pick(SKIN, 6)
+    if s.face == 'bottom':
+        return pick(SKIN, 0.6)
+    t = 6.6 if s.y == 0 and up > 12 else 4.6 - 0.09 * up
+    if (math.floor(s.X) * 7 + (math.floor(up) // 2) * 13) % 19 == 0:
+        t += 0.8
+    if up < 2:
+        t -= 1
+    return pick(SKIN, t)
+
+
+lying('sleeper_head', sleepy, round_(0, 2, 26, 12), round_(2, 11, 30, 14, 2), round_(13, 3, 26, 13, 2), round_(16, 2, 20, 11, 2))
+lying('sleeper_paw', lambda s: pick(SKIN, 7 if s.face == 'top' or s.y == 0 else 5.4 if s.face == 'front' and s.x not in (2, 5) else 3.6), box(0, 0, 0, 8, 4, 7))
+lying('sleeper_light', lambda s: None if s.face != 'front' or min(s.x, s.w - 1 - s.x) + min(s.y, s.h - 1 - s.y) < 2 else (190,) * 3 if min(s.x, s.w - 1 - s.x) + min(s.y, s.h - 1 - s.y) < 3 or s.x in (0, s.w - 1) or s.y in (0, s.h - 1) else (250,) * 3, box(0, -3.5, 0, 9, 7, 1))
+
 
 # ---- The other skins, on the same boxes. ----
 

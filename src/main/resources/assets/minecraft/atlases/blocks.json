@@ -1,6 +1,11 @@
 {
   "sources": [
     {"type": "minecraft:single", "resource": "minecraft:item/bread", "sprite": "darktorch:block/keepsake/bread"},
-    {"type": "minecraft:single", "resource": "minecraft:item/feather", "sprite": "darktorch:block/keepsake/feather"}
+    {"type": "minecraft:single", "resource": "minecraft:item/feather", "sprite": "darktorch:block/keepsake/feather"},
+    {"type": "minecraft:single", "resource": "darktorch:item/abyss/ash", "sprite": "darktorch:block/garden_dim_floor/ash"},
+    {"type": "minecraft:single", "resource": "darktorch:item/abyss/star_speck", "sprite": "darktorch:block/garden_dim_floor/star_speck"},
+    {"type": "minecraft:single", "resource": "darktorch:item/pale_fish", "sprite": "darktorch:block/garden_dim_floor/pale_fish"},
+    {"type": "minecraft:single", "resource": "darktorch:item/abyss/obol", "sprite": "darktorch:block/garden_dim_floor/obol"},
+    {"type": "minecraft:single", "resource": "darktorch:item/abyss/moondew", "sprite": "darktorch:block/garden_dim_floor/moondew"}
   ]
 }

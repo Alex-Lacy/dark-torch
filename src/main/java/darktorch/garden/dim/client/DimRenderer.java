@@ -7,6 +7,7 @@ import darktorch.client.Shaders;
 import darktorch.garden.dim.Dim;
 import darktorch.garden.dim.DimNet;
 import darktorch.garden.dim.Kind;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
@@ -43,6 +44,9 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
     /** For each Dim: the stage it is changing from, the one it is changing to, and when that began, so that no change is a jump. */
     private final Map<Dim, float[]> stages = new WeakHashMap<>();
 
+    /** For each Dim: how far it leans for a light, to the right and toward the glass, and when that was. */
+    private final Map<Dim, float[]> leans = new WeakHashMap<>();
+
     /** Every Dim drawn lately, by which each can tell when another is hopping over it. */
     private static final java.util.Set<Dim> SEEN = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -51,7 +55,10 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         DimPose p = new DimPose();
         float stage, yaw, bright, iris, socket, halo, fill;
         int belly, tuft, sparks;
-        boolean outline, eyesOnly, asleep, yours, filling, hiding, loose, guest;
+        boolean outline, eyesOnly, blackout, asleep, yours, filling, hiding, loose, guest;
+        /** If it is the head of the one long sleeper, everyone in that; and whether it is itself taken into one already, with nothing of its own to draw. */
+        List<DimSleeper.Length> sleeper = List.of();
+        boolean taken;
         /** Its belly's pattern, the moon's phase for the one that follows it, and which side of a Dim at the edge of a light is lit: 1 the viewer's right, -1 the left. */
         int pattern, moon, half;
         double atX, atY, atZ;
@@ -70,6 +77,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
     @Override
     protected AABB getBoundingBoxForCulling(Dim e, float partial) {
         BlockPos a = e.from(), b = e.to();
+        // The head of the long sleeper draws all of it.
+        if (DimSleeper.head(e)) return super.getBoundingBoxForCulling(e, partial).inflate(16, 1, 16);
         AABB box = super.getBoundingBoxForCulling(e, partial).inflate(1);
         return a.equals(BlockPos.ZERO) || a.distSqr(b) > 400 ? box : box.minmax(new AABB(a)).minmax(new AABB(b));
     }
@@ -132,6 +141,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.fill = s.filling ? filled : FILLS;
         s.outline = o.outline = e.is(Dim.OUTLINE) && filled < FILLS && !s.filling;
         s.eyesOnly = e.is(Dim.EYES_ONLY) || e.owner() != null && DimNet.strangers.contains(e.owner());
+        s.blackout = e.is(Dim.BLACKOUT);
         s.hiding = e.is(Dim.HIDING);
         s.loose = e.is(Dim.LOOSE);
         s.guest = e.is(Dim.GUEST);
@@ -140,7 +150,10 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         if (s.pattern == DimBelly.MOON) s.moon = e.level().environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, eye).index();
         s.yours = e.is(Dim.YOURS);
         leap(e, o, partial);
+        lean(e, o, right, ahead, eye);
         s.p = DimPose.of(o);
+        s.sleeper = DimSleeper.lengths(e, partial);
+        s.taken = s.sleeper.isEmpty() && DimSleeper.taken(e, partial);
         s.stage = stage(e, o.now) + s.p.grown;
         s.belly = e.belly();
         s.tuft = e.tuft();
@@ -175,8 +188,28 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         else s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), 0);
     }
 
+    /** Whoever looks at a light in the room and has nothing else to do leans over to it (section 9). */
+    private void lean(Dim e, DimPose.Of o, Vec3 right, Vec3 ahead, Vec3 eye) {
+        float[] m = leans.computeIfAbsent(e, d -> new float[] {0, 0, o.now});
+        float x = 0, out = 0;
+        if (o.looksAtSpot && DimPose.rests(o) && !o.asleep && !o.outline && !e.is(Dim.LOOSE)) {
+            Vec3 to = Vec3.atCenterOf(e.look()).subtract(eye);
+            // Only for something on the room's side of the glass.
+            if (to.dot(ahead) > 0.9 && e.level().getLightEmission(e.look()) > 7) {
+                x = (float) Math.clamp(to.dot(right) / 2, -1, 1);
+                out = 1 - 0.6f * Math.abs(x);
+            }
+        }
+        float gone = o.now - m[2], k = gone < 0 || gone > 40 ? 1 : 1 - (float) Math.exp(-gone / 9);
+        m[0] += (x - m[0]) * k;
+        m[1] += (out - m[1]) * k;
+        m[2] = o.now;
+        o.leanX = m[0];
+        o.leanOut = m[1];
+    }
+
     /** The cell it sits in. One summoned by hand hasn't been told. */
-    private static BlockPos cell(Dim e) {
+    static BlockPos cell(Dim e) {
         return e.to().equals(BlockPos.ZERO) ? e.blockPosition() : e.to();
     }
 
@@ -234,11 +267,13 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (s.taken) return;
         pose.pushPose();
         pose.translate((float) (s.atX - s.x), (float) (s.atY - s.y), (float) (s.atZ - s.z));
         if (!s.outline && !s.eyesOnly && !s.hiding) light(s, pose, collector, camera);
         pose.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
-        look.submit(s, pose, collector);
+        if (s.sleeper.isEmpty()) look.submit(s, pose, collector);
+        else look.sleeper(s, pose, collector);
         pose.popPose();
         super.submit(s, pose, collector, camera);
     }

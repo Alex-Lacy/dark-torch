@@ -245,7 +245,7 @@ public final class Hands {
             int floor = held ? -1 : Sparks.floor(stack);
             if (floor >= 0 && mine && level.getBlockState(touched).isAir() && !someone(p, n, touched) && !someone(p, n, cell) && Claims.mayTake(level, touched, p.getUUID())) {
                 press.fed = true;
-                level.setBlock(touched, DimGarden.FLOOR_THING.get().defaultBlockState().setValue(FloorThingBlock.FLOOR, floor), 3);
+                level.setBlock(touched, DimGarden.FLOOR_THING.get().defaultBlockState().setValue(FloorThingBlock.FLOOR, floor).setValue(FloorThingBlock.FACING, shape.front()), 3);
                 sound(level, touched, SoundEvents.ITEM_FRAME_ADD_ITEM, 0.8f);
                 stack.consume(1, p);
                 Nooks.changed(level, touched, p.getUUID());
