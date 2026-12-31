@@ -54,13 +54,24 @@ final class Guard {
     /** With a wall gone a cell can be reached from outside; still nobody else puts a thing in it. */
     @SubscribeEvent
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && event.getLevel() == p.level() && theirs(p, event.getPos())) event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer p && event.getLevel() == p.level() && (theirs(p, event.getPos()) || joins(p, event.getPos(), event.getPlacedBlock()))) event.setCanceled(true);
     }
 
     /** Whether a place is the glass or a cell of a nook this player may do nothing to. That holds with its wall open or its lamp out, too. */
     private static boolean theirs(ServerPlayer p, BlockPos pos) {
         for (Nook n : Roost.of(p.level().getServer()).touching(p.level().dimension(), pos))
             if ((n.cells().contains(pos) || n.cells().contains(pos.relative(n.front().getOpposite()))) && !mayBreak(p, n, pos)) return true;
+        return false;
+    }
+
+    /** Whether a pane would go on from the glass of a nook this player may do nothing to: a joined run is the older nook's, so anybody could take a window over that way. */
+    private static boolean joins(ServerPlayer p, BlockPos pos, BlockState s) {
+        if (!s.is(DimGarden.DUSK_GLASS.get())) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos beside = pos.relative(d);
+            for (Nook n : Roost.of(p.level().getServer()).touching(p.level().dimension(), beside))
+                if (n.front().getAxis() != d.getAxis() && n.cells().contains(beside.relative(n.front().getOpposite())) && !mayBreak(p, n, beside)) return true;
+        }
         return false;
     }
 

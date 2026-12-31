@@ -108,6 +108,7 @@ final class DimTests {
         add(event, "a_sticky_piston_pulls_no_wall_out", 300, DimTests::pulled);
         add(event, "a_win_gives_the_next_one_tapped_a_build", 1500, DimTests::gift);
         add(event, "joined_nooks_are_the_older_owners", 600, DimTests::joined);
+        add(event, "only_the_trusted_join_a_window_on", 600, DimTests::joinsOn);
         add(event, "a_show_keeps_nobody_waiting", 900, DimTests::busyShow);
         add(event, "a_tap_from_the_side_reaches_who_you_see", 300, DimTests::fromTheSide);
         add(event, "tag_ends_a_show", 500, DimTests::showGivesWay);
@@ -1553,6 +1554,34 @@ final class DimTests {
                     r.done();
                 });
             });
+        });
+    }
+
+    /** Section 12: a pane that would make somebody's window go on into another's is set down only by someone who may tend it. */
+    private static void joinsOn(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.level.setBlock(r.cell(3), Blocks.STONE.defaultBlockState(), 3);
+        r.level.setBlock(r.pane(3), Blocks.AIR.defaultBlockState(), 3);
+        r.level.setBlock(r.pane(4), Blocks.STONE.defaultBlockState(), 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            ServerPlayer other = helper.makeMockServerPlayerInLevel();
+            other.connection.markClientLoaded();
+            other.setGameMode(GameType.SURVIVAL);
+            other.snapTo(r.p.position());
+            Runnable puts = () -> {
+                other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(DimGarden.DUSK_GLASS_ITEM.get()));
+                other.gameMode.useItemOn(other, r.level, other.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(r.cell(3)).add(0, 0, 0.5), Direction.SOUTH, r.cell(3), false));
+            };
+            puts.run();
+            boolean stranger = r.level.getBlockState(r.pane(3)).isAir() && !other.getMainHandItem().isEmpty();
+            r.roost().household(r.p.getUUID()).trusted.add(other.getUUID());
+            puts.run();
+            boolean trusted = r.level.getBlockState(r.pane(3)).is(DimGarden.DUSK_GLASS.get());
+            r.level.getServer().getPlayerList().remove(other);
+            r.check(stranger, "a stranger's glass should not go on from this window's");
+            r.check(trusted, "somebody trusted should be able to make it longer");
+            r.done();
         });
     }
 
