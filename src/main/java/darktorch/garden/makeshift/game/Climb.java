@@ -294,10 +294,18 @@ public final class Climb implements Doing {
             if (y > m.getY() + 0.9 && y < m.getY() + 12) tops.add(new BlockPos(at.getX() + x, y, at.getZ() + z));
         }
         tops.sort(Comparator.<BlockPos>comparingInt(p -> -p.getY()).thenComparingDouble(p -> p.distToCenterSqr(m.position())));
-        for (int i = 0, tried = 0; i < tops.size() && tried < PLACES; i += Math.max(1, tops.size() / 12), tried++) {
-            Path p = m.getNavigation().createPath(tops.get(i), 0);
-            if (p != null && p.canReach()) return Vec3.atBottomCenterOf(tops.get(i));
+        // The nearest of each height. If it can't get all the way to one, as far up as it does get may be higher than it would have found.
+        Vec3 best = null;
+        int height = Integer.MAX_VALUE, tried = 0;
+        for (BlockPos top : tops) {
+            if (top.getY() == height) continue;
+            height = top.getY();
+            if (best != null && best.y >= height || ++tried > PLACES) break;
+            Path p = m.getNavigation().createPath(top, 0);
+            if (p == null || p.getEndNode() == null) continue;
+            BlockPos end = p.getEndNode().asBlockPos();
+            if (end.getY() > m.getY() + 0.9 && (best == null || end.getY() > best.y)) best = Vec3.atBottomCenterOf(end);
         }
-        return null;
+        return best;
     }
 }

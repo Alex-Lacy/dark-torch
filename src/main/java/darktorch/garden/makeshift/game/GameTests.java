@@ -51,6 +51,7 @@ public final class GameTests {
         add(event, "stack_dark_lets_through_and_ice_sheds", 700, GameTests::through);
         add(event, "crew_first_is_beaten", 2400, GameTests::first);
         add(event, "crew_third_is_not", 3000, GameTests::third);
+        add(event, "crew_third_falls_to_a_good_six", 3000, GameTests::goodSix);
     }
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
@@ -451,5 +452,23 @@ public final class GameTests {
                 h.succeed();
             }
         }));
+    }
+
+    /** As heavy as a clean six can be. */
+    private static void goodSix(GameTestHelper h) {
+        floor(h);
+        Block w = Blocks.WOOL.white();
+        Crew c = Crew.call(h.getLevel(), 3, h.absoluteVec(new Vec3(6, 3, 4.5)), -90);
+        List<Makeshift> ours = List.of(put(h, 11, 4.5, COPPER, COPPER, COPPER), put(h, 10, 7.5, Blocks.OAK_PLANKS, COPPER, w), put(h, 11, 7.5, w, COPPER, w),
+                put(h, 12, 7.5, w, COPPER, w), put(h, 13, 7.5, w, Blocks.STONE, w), put(h, 14, 7.5, w, w, w));
+        check(h, StackRules.clean(ours.stream().map(StackRules.Built::of).toList()), "ours should be a clean six");
+        boolean[] begun = {false};
+        h.onEachTick(() -> {
+            if (begun[0] || !c.stands()) return;
+            begun[0] = true;
+            Stack s = new Stack(ours.getFirst());
+            for (int i = 1; i < ours.size(); i++) s.add(ours.get(i), i);
+        });
+        h.succeedWhen(() -> check(h, c.beaten, "a good six should beat the third crew"));
     }
 }
