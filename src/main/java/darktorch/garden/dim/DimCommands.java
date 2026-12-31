@@ -76,7 +76,7 @@ final class DimCommands {
                 })))
                 .then(staging("tag").then(Commands.literal("start").executes(c -> run(c, (p, l, r, h) -> {
                     Resident d = h.yours();
-                    return d != null && d.nook() != null && Tag.start(l, d.nook(), p) ? "Tag has begun." : "Tag needs the page to have been opened once (/darktorch garden_dim page), and your own Dim at home with three empty dark cells it can reach.";
+                    return d != null && d.nook() != null && Tag.start(l, d.nook(), p) ? "Tag has begun." : "Tag needs your own Dim at home with three empty dark cells it can reach.";
                 }))))
                 .then(staging("seek").executes(c -> run(c, (p, l, r, h) -> {
                     Resident d = h.yours();
@@ -100,7 +100,6 @@ final class DimCommands {
                 })))
                 .then(staging("show").executes(c -> run(c, (p, l, r, h) -> {
                     Nook n = nearest(l, r, p);
-                    if (!Nooks.mayFlare(l, p.getUUID())) return "Open the page once first: /darktorch garden_dim page";
                     return n != null && Show.begin(l, r, n, p.blockPosition()) ? "The show has begun." : "No live window of yours with anyone in it here.";
                 })))));
     }

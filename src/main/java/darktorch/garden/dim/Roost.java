@@ -31,10 +31,15 @@ public final class Roost extends SavedData {
     /** Households that couldn't be read, written back as they were. */
     private final List<CompoundTag> unread = new ArrayList<>();
 
+    /** The lights in windows that have been drunk from, or drunk dark ({@link Drinking}). */
+    final Map<ResourceKey<Level>, Map<BlockPos, Drinking.Light>> lights = new HashMap<>();
+
     // Not saved.
     /** What draws the four odd ones here, once somebody has asked ({@link Oddities}). */
     @Nullable List<Oddities.Odd> odd;
     private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<List<Nook>>> watched = new HashMap<>();
+    /** Who set down the last piece of a window that isn't registered yet, by the first of its cells. */
+    final Map<ResourceKey<Level>, Map<BlockPos, UUID>> finished = new HashMap<>();
     /** Places to look at again soon, by level and position. */
     final Map<ResourceKey<Level>, Map<BlockPos, Nooks.Look>> looks = new LinkedHashMap<>();
     final List<Nooks.Later> later = new ArrayList<>();
@@ -122,6 +127,7 @@ public final class Roost extends SavedData {
         for (Nook n : nooks) places.add(n.save());
         t.put("nooks", places);
         t.putLong("made", made);
+        t.put("lights", Drinking.save(this));
         return t;
     }
 
@@ -157,6 +163,7 @@ public final class Roost extends SavedData {
             BlockPos home = BlockPos.of(who.wasAt);
             if (who.wasIn == n.number && who.out == Resident.Out.HOME && n.owner.equals(h.owner) && n.cells().contains(home)) Nooks.moveIn(who, n, home);
         }
+        Drinking.load(r, t.getCompoundOrEmpty("lights"));
         r.made = t.getLongOr("made", r.nooks.size());
         r.reindex();
         r.setDirty(false);

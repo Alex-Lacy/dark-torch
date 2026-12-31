@@ -34,5 +34,41 @@
         "type": "event"
       }
     ]
+  },
+  "chime": {
+    "subtitle": "subtitles.darktorch.garden_dim.chime",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "sip": {
+    "subtitle": "subtitles.darktorch.garden_dim.sip",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.drink",
+        "type": "event"
+      }
+    ]
+  },
+  "pop": {
+    "subtitle": "subtitles.darktorch.garden_dim.pop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.egg",
+        "type": "event"
+      }
+    ]
+  },
+  "put": {
+    "subtitle": "subtitles.darktorch.garden_dim.put",
+    "sounds": [
+      {
+        "name": "minecraft:entity.item_frame.add_item",
+        "type": "event"
+      }
+    ]
   }
 }

@@ -88,7 +88,31 @@ public final class Nooks {
         // The last wall of a nook can come after its glass and its lamp, so any block set down beside a pane is worth a look.
         BlockPos at = event.getPos();
         for (BlockPos q : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1)))
-            if (level.isLoaded(q) && level.getBlockState(q).getBlock() instanceof DuskGlassBlock) changed(level, q, p.getUUID());
+            if (level.isLoaded(q) && level.getBlockState(q).getBlock() instanceof DuskGlassBlock) changed(level, q, null);
+        finishes(level, at, p.getUUID());
+    }
+
+    /** Remembers who set down the last piece of a window, be it a pane, a dark light or a wall: once it is found to be live it is theirs (section 16.1). Until its last piece is in, nobody is remembered. */
+    static void finishes(ServerLevel level, BlockPos at, UUID by) {
+        if (!allowed(level.dimension())) return;
+        Roost roost = Roost.of(level.getServer());
+        List<BlockPos> near = new ArrayList<>(List.of(at));
+        for (Direction d : Direction.values()) near.add(at.relative(d));
+        for (BlockPos c : near) {
+            if (roost.withCell(level.dimension(), c) != null) continue;
+            Nook.Shape s = Nook.run(level, c);
+            if (s != null && whole(level, s)) roost.finished.computeIfAbsent(level.dimension(), k -> new java.util.HashMap<>()).put(s.cells().getFirst(), by);
+        }
+    }
+
+    /** Whether a run has a lure and an empty cell, and so only wants its darkness to be a window. */
+    private static boolean whole(ServerLevel level, Nook.Shape s) {
+        boolean lure = false, empty = false;
+        for (BlockPos c : s.cells()) {
+            lure |= Arrivals.lure(level.getBlockState(c)) != null;
+            empty |= level.getBlockState(c).isAir();
+        }
+        return lure && empty;
     }
 
     @SubscribeEvent
@@ -122,6 +146,7 @@ public final class Nooks {
             ServerLevel level = server.getLevel(in.getKey());
             if (level != null) due.forEach((pos, l) -> lookAt(level, roost, pos, l));
         }
+        for (ServerLevel level : server.getAllLevels()) Drinking.tick(level, roost);
         for (Nook n : List.copyOf(roost.nooks)) {
             if (n.round != null) n.round.tick(server.getLevel(n.level));
             if (n.seek != null) n.seek.tick(server.getLevel(n.level));
@@ -155,15 +180,17 @@ public final class Nooks {
             return;
         }
         if (!Nook.live(level, s)) {
-            boolean lure = false, empty = false;
-            for (BlockPos c : s.cells()) {
-                lure |= Arrivals.lure(level.getBlockState(c)) != null;
-                empty |= level.getBlockState(c).isAir();
-            }
-            if (lure && empty && l.tries < TRIES) look(level, pos, l.by, LOOK_AFTER, l.tries + 1);
+            if (l.tries < TRIES && whole(level, s)) look(level, pos, l.by, LOOK_AFTER, l.tries + 1);
             return;
         }
-        UUID owner = l.by;
+        // Whoever finished it; or whoever it is known to belong to; or, with nobody to thank, the nearest player.
+        UUID owner = null;
+        var finished = roost.finished.get(level.dimension());
+        if (finished != null) for (BlockPos c : s.cells()) {
+            UUID by = finished.remove(c);
+            if (owner == null) owner = by;
+        }
+        if (owner == null) owner = l.by;
         if (owner == null) {
             Vec3 at = Vec3.atCenterOf(pos);
             Player p = level.getNearestPlayer(at.x, at.y, at.z, CLAIMED_FROM, false);
@@ -239,6 +266,7 @@ public final class Nooks {
         n.lures = lures;
         n.open = open;
         n.live = !lures.isEmpty() && !open.isEmpty();
+        Drinking.found(level, n);
         Arrivals.judge(level, roost, n);
         seat(level, roost, h);
         // A wall put up in the middle leaves two nooks, both the same player's.
@@ -397,7 +425,8 @@ public final class Nooks {
 
     /** Back to the record: no cell for it anywhere just now. */
     private static void goesIn(ServerLevel level, Resident r) {
-        leaves(level, r.body(), Roost.of(level.getServer()).household(r.nook.owner).waves() ? Dim.WAVE : Dim.HEAD_TILT);
+        if (full(r.nook)) leavesFull(level, r.nook, r.body());
+        else leaves(level, r.body(), Roost.of(level.getServer()).household(r.nook.owner).waves() ? Dim.WAVE : Dim.HEAD_TILT);
         r.body = null;
         r.nook = null;
         r.home = r.at = null;
@@ -480,6 +509,21 @@ public final class Nooks {
         later(level, 24, d::discard);
     }
 
+    /** Whether a window's last empty cell has just been filled, with a light standing in it. */
+    private static boolean full(Nook n) {
+        return !n.live && n.open.isEmpty() && !n.lures.isEmpty();
+    }
+
+    /** Out of a window with no empty cell left: it shuffles, pats the wall as anyone does when there is no room, and only then is gone. */
+    private static void leavesFull(ServerLevel level, Nook n, @Nullable Dim d) {
+        if (d == null) return;
+        d.act(Dim.SHUFFLE, 0);
+        later(level, 16, () -> {
+            if (!d.isRemoved()) Arrivals.patsEnd(n, d);
+        });
+        later(level, 60, d::discard);
+    }
+
     static float brightness(ServerLevel level, Resident r) {
         return level.getGameTime() - r.fedAt < Resident.FED_TICKS ? FED : 1;
     }
@@ -497,7 +541,8 @@ public final class Nooks {
             n.busyUntil = level.getGameTime() + ticks + 2;
             return;
         }
-        d.discard();
+        if (to == null && full(n)) leavesFull(level, n, d);
+        else d.discard();
         o.body = null;
         if (to != null && watched(level, n)) opensEyes(level, show(level, n, o), Arrivals.EYES_TICKS);
     }
@@ -541,10 +586,14 @@ public final class Nooks {
 
     // ---- Thinking ----
 
+    /** With a player near, everyone who is looking at a light in the room looks at them for one in four of these, by turns. */
+    static final int GLANCE = 40;
+
     private static void think(ServerLevel level, Roost roost, Nook n) {
         Household h = roost.household(n.owner);
         Company.tell(level, n, h);
         approach(level, n, h);
+        Drinking.think(level, n);
         if (!watched(level, n)) {
             for (Dim d : bodies(level, n)) d.discard();
             return;
@@ -574,9 +623,11 @@ public final class Nooks {
             if (!quiet) d.bright(brightness(level, r));
             if (quiet || !n.live) continue;
             BlockPos sun = Deep.sun(n, h, r);
-            if (seen) d.lookAtPlayer();
+            // Whoever was called looks at the player. The rest have eyes for the little sun, or for a light in the room, and glance at the player between.
+            if (seen && now < r.awayUntil) d.lookAtPlayer();
             else if (sun != null) d.lookAt(sun);
-            else if (light != null) d.lookAt(light);
+            else if (light != null && !(seen && (now / GLANCE + r.arrival) % 4 == 0)) d.lookAt(light);
+            else if (seen) d.lookAtPlayer();
             else d.lookAhead();
         }
         if (!n.live) return;
@@ -653,21 +704,15 @@ public final class Nooks {
         h.greeting = true;
     }
 
-    /**
-     * Section 11: no rap, no game and no show's flares for a player until they have seen the page's sound and flash
-     * sliders.
-     */
-    static final boolean PAGE_FIRST = true;
-
     /** How long your Dim holds its page up, in ticks. */
     static final int ASKING = 200;
 
-    /** Whether flares may play for a player. */
-    static boolean mayFlare(ServerLevel level, UUID player) {
-        return !PAGE_FIRST || Roost.of(level.getServer()).household(player).pageSeen;
+    /** Whether a player has had the page's sliders before them (section 16.2). Nothing waits for it; until then your Dim holds its page up now and then. */
+    static boolean pageSeen(ServerLevel level, UUID player) {
+        return Roost.of(level.getServer()).household(player).pageSeen;
     }
 
-    /** Instead of any flare, for a player who hasn't seen the page: your Dim holds a small page up to the glass, and until it puts it down a tap on any pane opens the real one. */
+    /** For a player who hasn't seen the page: your Dim holds a small one up to the glass, and until it puts it down a tap on any pane opens the real one. */
     static void asksForPage(ServerLevel level, Nook n) {
         Resident r = Roost.of(level.getServer()).household(n.owner).yours();
         if (n.held || r == null || r.nook != n || r.body() == null || r.body.is(Dim.OUTLINE)) return;

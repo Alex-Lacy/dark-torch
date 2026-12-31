@@ -129,6 +129,11 @@ public final class Nook {
     final List<Resident> guests = new ArrayList<>();
     /** Until when your Dim holds up its page. */
     long asking;
+    /** How often somebody who hasn't opened the page has been asked anything: the page and a rap take turns. */
+    int pages;
+    /** When one of them next takes a sip unasked, and who has been told how much is left in the lights here ({@link Drinking}). */
+    long sipAt;
+    final java.util.Set<UUID> told = new java.util.HashSet<>();
     long invited, askAgain, touched, tappedAt = Long.MIN_VALUE / 2, giftUntil;
     int taps;
     /** Who won the build gift that is open until {@code giftUntil}. */
@@ -198,11 +203,11 @@ public final class Nook {
         return s.isSolidRender() && !(s.getBlock() instanceof DarkSource);
     }
 
-    /** What may stand in a cell: a dark light, a cauldron, a flower pot, a skull or head, an amethyst cluster, or one of the Abyss's light-things. */
+    /** What may stand in a cell: a dark light, a cauldron, a flower pot, a skull or head, an amethyst cluster, one of the Abyss's light-things, or an ordinary light to be drunk. */
     public static boolean isCellThing(BlockState s) {
         var b = s.getBlock();
         if (b instanceof LiquidBlock || b instanceof BaseFireBlock || b instanceof SingularityBlock) return false;
-        return b instanceof DarkSource || b instanceof AbstractCauldronBlock || b instanceof FlowerPotBlock || b instanceof AbstractSkullBlock || b instanceof AmethystClusterBlock || b instanceof FloorThingBlock;
+        return b instanceof DarkSource || b instanceof AbstractCauldronBlock || b instanceof FlowerPotBlock || b instanceof AbstractSkullBlock || b instanceof AmethystClusterBlock || b instanceof FloorThingBlock || Drinking.ordinary(b);
     }
 
     private static boolean isPane(BlockState s) {

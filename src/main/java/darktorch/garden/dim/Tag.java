@@ -139,11 +139,7 @@ public final class Tag {
         if (n.held || !n.live() || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
         List<BlockPos> field = field(level, n, dim);
         if (field.size() < LEAST_FIELD) return false;
-        if (!Nooks.mayFlare(level, p.getUUID())) {
-            Nooks.asksForPage(level, n);
-            return false;
-        }
-        n.invited = 0;
+        n.invited = n.asking = 0;
         Heap.wake(level, n);
         // A show gives way to the game, and whoever is mid-hop lands first.
         long now = level.getGameTime();
@@ -204,12 +200,14 @@ public final class Tag {
         n.tappedAt = now;
         if (n.taps == 2) Nooks.later(level, 6, () -> {
             if (n.taps != 2 || n.tappedAt != now) return;
-            if (seek) Seek.start(level, n, p);
-            else if (cell.equals(dim.at) && !start(level, n, p)) noRoom(level, n, dim);
+            if ((seek || cell.equals(dim.at)) && !(seek ? Seek.start(level, n, p) : start(level, n, p))) noRoom(level, n, dim);
         });
     }
 
-    /** Asked to play in fewer than three cells side by side, your Dim pats what shuts it in, as anyone does when a window is full. */
+    /** How long your Dim pats the wall, before it acts out the room it would need. */
+    static final int PATS_TICKS = 40;
+
+    /** Asked to play in fewer than three cells side by side, your Dim says why not: it pats what shuts it in, as anyone does when a window is full, and then acts out the open cells it needs. */
     private static void noRoom(ServerLevel level, Nook n, Resident dim) {
         if (n.held || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(level, n, dim).size() >= LEAST_FIELD) return;
         List<BlockPos> run = n.reach(dim.at);
@@ -219,7 +217,17 @@ public final class Tag {
         BlockPos end = low ? run.getFirst() : run.getLast(), wall = end.relative(low ? along.getOpposite() : along);
         dim.body.lookAt(wall);
         dim.body.act(Dim.PAT_WALL, n.shape().across(end, wall));
-        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 40);
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + PATS_TICKS + Arrivals.MIME_TICKS);
+        int began = dim.body.actTick();
+        Nooks.later(level, PATS_TICKS, () -> {
+            // Unless something else has been asked of it since.
+            if (n.held || dim.nook != n || dim.body() == null || dim.body.act() != Dim.PAT_WALL || dim.body.actTick() != began) return;
+            dim.body.lookAtPlayer();
+            dim.body.act(Dim.MIME, Arrivals.Want.NONE.mime);
+        });
+        Nooks.later(level, PATS_TICKS + Arrivals.MIME_TICKS, () -> {
+            if (dim.body() != null && dim.body.act() == Dim.MIME && !dim.body.is(Dim.OUTLINE)) dim.body.act(Dim.IDLE, 0);
+        });
     }
 
     /** The build gift of a win, for whoever won it: the resident they tap takes your Dim's present build. */
@@ -255,12 +263,13 @@ public final class Tag {
         }
         if (n.invited != 0 || now - n.touched < IDLE_TICKS || now < n.askAgain || now < n.quietUntil) return;
         if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return;
-        // The page is held up to somebody new even where there is no room to play.
-        if (Nooks.mayFlare(level, near.getUUID()) && field(level, n, dim).size() < LEAST_FIELD) return;
+        // Somebody new is shown the page the first time, and every other time until they have opened it; where there is no room to play, that is all there is to ask.
+        boolean room = field(level, n, dim).size() >= LEAST_FIELD, page = !Nooks.pageSeen(level, near.getUUID()) && (!room || n.pages++ % 2 == 0);
+        if (!room && !page) return;
         n.askAgain = now + ASK_AGAIN;
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
-        if (!Nooks.mayFlare(level, near.getUUID())) {
+        if (page) {
             // Somebody new may not know what it wants the first time.
             n.askAgain = now + ASK_FOR_PAGE;
             Nooks.asksForPage(level, n);
@@ -302,6 +311,9 @@ public final class Tag {
             case LONG -> others.stream().filter(c -> c.distManhattan(dim.at) == others.getFirst().distManhattan(dim.at)).toList();
             case PLAIN -> others;
         };
+        // A pane with no print yet comes first, so that a win prints as many as it can.
+        List<BlockPos> clean = from.stream().filter(c -> !prints.contains(c)).toList();
+        if (!clean.isEmpty()) from = clean;
         return from.get(level.getRandom().nextInt(from.size()));
     }
 
@@ -376,6 +388,7 @@ public final class Tag {
         dim.body.flare(0);
         dim.body.act(Dim.TUMBLE, 0);
         Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
+        Drinking.answered(level, nook);
         if (catches >= TO_WIN) win(level);
         else next(level, 12);
     }

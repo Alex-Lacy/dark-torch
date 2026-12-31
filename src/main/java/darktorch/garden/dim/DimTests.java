@@ -27,6 +27,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -86,7 +87,7 @@ final class DimTests {
         add(event, "no_lure_is_met_with_silence", 500, DimTests::answers);
         add(event, "dusk_glass_is_made_and_drops_itself", 40, DimTests::made);
         add(event, "the_staging_commands_work", 500, DimTests::commands);
-        add(event, "nothing_flares_before_the_page", 400, DimTests::page);
+        add(event, "nothing_waits_for_the_page", 600, DimTests::page);
         add(event, "your_dim_is_seated_first", 600, DimTests::seating);
         add(event, "a_nook_is_kept_shut", 400, DimTests::kept);
         add(event, "a_trusted_player_may_tend", 400, DimTests::trusted);
@@ -139,6 +140,19 @@ final class DimTests {
         add(event, "it_asks_for_seek_after_a_win", 400, DimTests::asksSeek);
         add(event, "a_long_run_is_a_nook_of_sixteen", 500, DimTests::longRun);
         add(event, "tag_grows_harder_with_each_win", 2000, DimTests::harder);
+        add(event, "whoever_finishes_a_window_owns_it", 400, DimTests::finished);
+        add(event, "a_knock_moves_the_whole_window", 400, DimTests::allJump);
+        add(event, "a_short_run_says_why_there_is_no_tag", 500, DimTests::noTag);
+        add(event, "tag_goes_to_fresh_panes", 1500, DimTests::fresh);
+        add(event, "the_page_tells_what_drew_an_odd_one", 300, DimTests::oddPage);
+        if (Drinking.ON) {
+            add(event, "one_dim_drinks_a_light_in_twelve_taps", 1200, h -> drinks(h, 1, 12));
+            add(event, "six_dims_drink_a_light_in_two_taps", 700, h -> drinks(h, 6, 2));
+            add(event, "every_ordinary_light_can_be_drunk", 60, DimTests::ordinary);
+            add(event, "a_drunk_light_comes_out_ordinary", 1200, DimTests::comesOut);
+            add(event, "nothing_is_drunk_while_the_owner_is_away", 900, DimTests::away);
+            add(event, "only_a_window_with_somebody_in_it_takes_a_light", 500, DimTests::taken);
+        }
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -397,18 +411,42 @@ final class DimTests {
         });
     }
 
-    /** Test 3: no zombie's spawn check passes in any cell of the longest nook. The check never asks the time of day, so one look stands for midday and midnight. */
+    /** Test 3: no zombie can spawn in any cell of the longest nook, at midday or at midnight. */
     private static void spawning(GameTestHelper helper) {
         Room r = new Room(helper, Nook.LONGEST);
         r.set(7, ModBlocks.DARK_GLOWSTONE.get());
         r.after(20, () -> {
-            for (int i = 0; i < r.length; i++)
-                r.check(!SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, r.cell(i)), "a zombie could spawn in cell " + i);
-            r.check(!SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, r.pane(3).above()), "a zombie could spawn on top of the glass");
+            var clocks = r.level.getServer().clockManager();
+            var clock = r.level.dimensionType().defaultClock().orElseThrow();
+            long was = clocks.getInstance(clock).totalTicks();
+            List<String> wrong = new ArrayList<>();
+            // Within one tick, so that no other test sees the time change.
+            for (int time : new int[]{6000, 18000}) {
+                clocks.setTotalTicks(clock, time);
+                r.level.environmentAttributes().invalidateTickCache();
+                r.level.updateSkyBrightness();
+                if (r.level.isBrightOutside() != (time == 6000)) wrong.add("the time should have changed to " + time);
+                for (int i = 0; i < r.length; i++) if (spawns(r, r.cell(i))) wrong.add("a zombie could spawn in cell " + i + " at " + time);
+                if (spawns(r, r.pane(3).above())) wrong.add("a zombie could spawn on top of the glass at " + time);
+            }
+            BlockState ceiling = r.level.getBlockState(r.cell(2).above());
             r.level.setBlock(r.cell(2).above(), Blocks.AIR.defaultBlockState(), 2);
-            r.check(SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, r.cell(2)), "without its ceiling a cell should be open to spawning, or this test proves nothing");
+            if (!spawns(r, r.cell(2))) wrong.add("without its ceiling a dark cell should be open to spawning at midnight, or this test proves nothing");
+            r.level.setBlock(r.cell(2).above(), ceiling, 2);
+            clocks.setTotalTicks(clock, was);
+            r.level.environmentAttributes().invalidateTickCache();
+                r.level.updateSkyBrightness();
+            r.check(wrong.isEmpty(), String.join("; ", wrong));
             r.done();
         });
+    }
+
+    /** Whether a zombie's whole natural check passes somewhere, on any of many tries: it has a chance in it. */
+    private static boolean spawns(Room r, BlockPos at) {
+        if (!SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, at)) return false;
+        for (int i = 0; i < 200; i++)
+            if (SpawnPlacements.checkSpawnRules(EntityTypes.ZOMBIE, r.level, net.minecraft.world.entity.EntitySpawnReason.NATURAL, at, r.level.getRandom())) return true;
+        return false;
     }
 
     /** Test 4: a lure brings its kind once, taking it out removes nobody, and the saved record keeps everyone. */
@@ -870,7 +908,7 @@ final class DimTests {
                         r.after(20, () -> {
                             r.check(r.dim(Kind.STUB).body().act() == Dim.PAT_WALL, "and the last one pat the end wall");
                             r.check(r.home().size() == 2, "nobody should be lost, and the Grin has no cell");
-                            r.done();
+                            quietNo(r);
                         });
                     });
                 });
@@ -921,30 +959,53 @@ final class DimTests {
     /** The slow recheck, and an arrival after it. */
     private static final int LONG_ENOUGH = Nooks.LOOK_EVERY + SETTLED;
 
-    /** Section 11: before the page has been opened there is no round and no show; your Dim holds up a page instead. */
+    /** Section 16.2: your Dim holds up a page now and then until it has been opened, and nothing waits for that. */
     private static void page(GameTestHelper helper) {
         Room r = new Room(helper, 5);
         r.home().pageSeen = false;
         r.set(0, ModBlocks.DARK_TORCH.get());
         r.after(SETTLED, () -> {
-            Dim d = r.dim(Kind.STUB).body();
-            r.check(!Tag.start(r.level, r.nook(), r.p) && !Tag.playing(r.nook()), "Tag should not start before the page");
-            r.check(d.act() == Dim.HOLD_PAGE, "your Dim should hold up the page");
-            d.act(Dim.IDLE, 0);
-            BlockPos torch = r.pane(2).south();
-            r.level.setBlock(torch.below(), Blocks.STONE.defaultBlockState(), 3);
-            r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
-            r.check(r.nook().show == null && d.act() == Dim.HOLD_PAGE && d.flareTick() == 0, "nor should the show");
-            r.check(r.nook().asking > r.level.getGameTime(), "it should be asking");
-            r.click(3);
-            r.check(r.nook().asking == 0 && d.act() == Dim.IDLE && r.dim(Kind.STUB).at().equals(r.cell(1)), "an empty-handed tap on any pane should open the page and call nobody");
-            r.hold(new ItemStack(Items.BOOK));
-            r.click(1);
-            r.check(r.p.getMainHandItem().getCount() == 1, "the book should not be used up");
-            Nooks.sawPage(r.level, r.p.getUUID());
-            r.check(Tag.start(r.level, r.nook(), r.p), "once it has been seen, Tag should start");
-            r.done();
+            Nook n = r.nook();
+            Resident stub = r.dim(Kind.STUB);
+            Dim d = stub.body();
+            waits(r);
+            r.after(12, () -> {
+                r.check(d.act() == Dim.HOLD_PAGE && n.asking > r.level.getGameTime(), "to somebody new it should first hold up the page, not " + d.act());
+                r.click(3);
+                r.check(n.asking == 0 && d.act() == Dim.IDLE && stub.at().equals(r.cell(1)), "an empty-handed tap on any pane should open the page and call nobody");
+                waits(r);
+                r.after(12, () -> {
+                    r.check(d.act() == Dim.RAP && n.invited > r.level.getGameTime(), "and then rap, page or no page, not " + d.act());
+                    r.click(3);
+                    r.check(Tag.playing(n), "and a tap should start Tag");
+                    r.stand(30);
+                    r.after(5, () -> {
+                        r.stand(3);
+                        waits(r);
+                        r.after(12, () -> {
+                            r.check(d.act() == Dim.HOLD_PAGE, "until it has been opened it should come up now and then");
+                            BlockPos torch = r.pane(2).south();
+                            r.level.setBlock(torch.below(), Blocks.STONE.defaultBlockState(), 3);
+                            r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
+                            r.check(n.show != null && n.asking == 0, "a torch should start the show, page or no page");
+                            r.level.setBlock(torch, Blocks.AIR.defaultBlockState(), 3);
+                            n.show.stop(r.level);
+                            r.check(Seek.start(r.level, n, r.p), "and Seek should start too");
+                            r.hold(new ItemStack(Items.BOOK));
+                            r.click(1);
+                            r.check(r.p.getMainHandItem().getCount() == 1, "the book should not be used up");
+                            r.done();
+                        });
+                    });
+                });
+            });
         });
+    }
+
+    /** As if they had stood there with nothing done long enough for your Dim to ask for something. */
+    private static void waits(Room r) {
+        r.nook().touched = r.level.getGameTime() - Tag.IDLE_TICKS;
+        r.nook().askAgain = r.nook().quietUntil = 0;
     }
 
     /** With its own lamp gone and every cell wanted, your Dim still has one, and the last to come waits in the record. */
@@ -1034,6 +1095,14 @@ final class DimTests {
                 for (BlockPos p : BlockPos.betweenClosed(free.below(), piston.above(2))) if (!parts.contains(p)) r.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 r.check(pushed, "the other piston should push, or this proves nothing");
                 r.check(stayed, "a piston moved part of the nook");
+                // With its light out it is still a window.
+                r.set(0, Blocks.AIR);
+                Nooks.check(r.level, r.roost(), r.nook());
+                r.check(!r.nook().live(), "without its lamp it should not be live");
+                List<BlockState> dark = parts.stream().map(r.level::getBlockState).toList();
+                r.level.explode(null, outside.getX() + 0.5, outside.getY() + 0.5, outside.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
+                r.check(parts.stream().map(r.level::getBlockState).toList().equals(dark), "an explosion opened a window with its light out");
+                r.check(!net.neoforged.neoforge.event.EventHooks.onEntityDestroyBlock(zombie, r.pane(1), were.getFirst()), "nor should a mob");
                 r.p.gameMode.destroyBlock(r.cell(1).above());
                 r.check(r.level.getBlockState(r.cell(1).above()).isAir(), "its owner should be able to break a wall");
                 r.done();
@@ -1084,12 +1153,14 @@ final class DimTests {
             r.check(pairs.size() == 1 && pairs.getFirst().left() == crown && pairs.getFirst().right() == grin, "the two with a lamp between them should be the only neighbours");
             Neighbours.Pair p = pairs.getFirst();
             record Want(Build left, Build right, int a, int b) {}
+            for (Dim d : List.of(crown.body(), grin.body())) d.act(Dim.PUFF, 0);
             for (Want w : List.of(new Want(Build.ROUND, Build.ROUND, Dim.BUMP, Dim.BUMP), new Want(Build.LONG, Build.LONG, Dim.SWAY, Dim.SWAY),
                     new Want(Build.LONG, Build.ROUND, Dim.LEAN_ON, Dim.SAG), new Want(Build.ROUND, Build.LONG, Dim.SAG, Dim.LEAN_ON),
-                    new Want(Build.PLAIN, Build.ROUND, Dim.COPY, Dim.SIGNATURE), new Want(Build.LONG, Build.PLAIN, Dim.SIGNATURE, Dim.COPY))) {
+                    new Want(Build.PLAIN, Build.ROUND, Dim.COPY, Dim.SWAY), new Want(Build.LONG, Build.PLAIN, Dim.SWAY, Dim.COPY))) {
                 crown.build = w.left;
                 grin.build = w.right;
                 Neighbours.together(r.level, n, p);
+                for (Dim d : List.of(crown.body(), grin.body())) r.check(d.act() != Dim.COPY || d.actArg() == Dim.SWAY, "a copier should say what it copies, not " + d.actArg());
                 r.check(crown.body().act() == w.a && grin.body().act() == w.b, w + " did " + crown.body().act() + " and " + grin.body().act());
             }
             crown.build = grin.build = Build.ROUND;
@@ -1223,6 +1294,8 @@ final class DimTests {
         wrong.after(SETTLED, () -> {
             boolean waits = wrong.nook().outlines.size() == 1 && wrong.home().size() == 0;
             wrong.check(waits, k + " should only wait at " + wrong.west.getY());
+            Dim body = wrong.nook().outlines.getFirst().body();
+            wrong.check(body.act() == Dim.MIME && body.actArg() == (high ? Arrivals.Want.HIGH : Arrivals.Want.DEEP).mime, k + " should act out what it wants, not " + body.act() + ", " + body.actArg());
             wrong.clean();
             Room right = new Room(helper, 3, high ? edge : edge - 1);
             right.set(0, lamp);
@@ -1860,9 +1933,13 @@ final class DimTests {
             r.hold(new ItemStack(darktorch.abyss.AbyssBlocks.STAR_SPECK.get(), 3));
             r.face(6);
             holdOn(r, 6, 28);
-            r.check(r.level.getBlockState(r.cell(6)).is(DimGarden.FLOOR_THING.get()) && r.p.getMainHandItem().getCount() == 2, "it should be set down in the empty cell");
+            r.after(40, () -> {
+            r.check(r.level.getBlockState(r.cell(6)).isAir() && r.p.getMainHandItem().getCount() == 2 && r.dim(Kind.STUB).sparks == 1 << 1, "held at an empty cell it should be fed to the nearest, and not set down");
+            r.home().yours().sparks = 0;
+            r.hold(new ItemStack(darktorch.abyss.AbyssBlocks.STAR_SPECK.get(), 3));
+            r.click(6);
             r.after(SETTLED, () -> {
-                r.check(r.p.getMainHandItem().getCount() == 2, "and holding on should use no more");
+                r.check(r.level.getBlockState(r.cell(6)).is(DimGarden.FLOOR_THING.get()) && r.p.getMainHandItem().getCount() == 2, "clicked, it should be set down in the empty cell");
                 r.check(r.dim(Kind.STAR_COUNTER) != null && r.dim(Kind.STAR_COUNTER).body() != null, "a Star Speck should bring the star-counter");
                 Resident stub = r.dim(Kind.STUB);
                 r.face(1);
@@ -1882,14 +1959,17 @@ final class DimTests {
                         BlockPos at = Nooks.isAt(r.home(), r.nook(), r.cell(7)) == null ? r.cell(7) : r.cell(4);
                         r.face(r.nook().cells().indexOf(at));
                         r.click(r.nook().cells().indexOf(at));
+                        r.after(Hands.HOLD_GAP + 2, () -> {
                         r.check(r.level.getBlockState(at).is(DimGarden.FLOOR_THING.get()), "ash should go in too");
                         r.check(Nooks.bodies(r.level, r.nook()).stream().anyMatch(d -> d.act() == Dim.HEAD_TILT), "somebody should look at it");
                         r.after(60, () -> {
                             r.check(r.home().size() == 2 && r.nook().outlines.isEmpty(), "nobody comes to Keter's");
                             r.done();
                         });
+                        });
                     });
                 });
+            });
             });
         });
     }
@@ -1917,14 +1997,14 @@ final class DimTests {
                     r.punch(1);
                     r.check(r.dim(Kind.SPROUT).body().act() == Dim.LEAF, "a knock should knock the sprout's leaf off");
                     r.check(r.dim(Kind.MOON_CALF).body().is(Dim.ASLEEP) == r.level.getServer().overworld().isBrightOutside(), "the moon-calf should sleep by day");
-                    // Lit, and with nobody near.
+                    // Lit, and with somebody near.
                     BlockPos lamp = r.pane(7).south(3);
                     r.level.setBlock(lamp, Blocks.GLOWSTONE.defaultBlockState(), 3);
-                    r.stand(12);
+                    r.stand(3);
                     n.litAt = 0;
                     r.after(80, () -> {
                         BlockPos sun = r.dim(Kind.LITTLE_SUN).at();
-                        r.check(stub.is(Dim.LOOKS_AT_SPOT) && stub.look().equals(sun), "left alone, the others should face the little sun");
+                        r.check(stub.is(Dim.LOOKS_AT_SPOT) && stub.look().equals(sun), "the others should face the little sun, whoever is near");
                         r.check(r.dim(Kind.LAST_ONE).body().act() == Dim.SHADE, "the last one should shade them");
                         r.level.setBlock(lamp, Blocks.AIR.defaultBlockState(), 3);
                         r.done();
@@ -2348,6 +2428,352 @@ final class DimTests {
                 r.check(dodged[0] > 0 && dodged[1] == 1 && lit.size() == 1, "one flare, and only one, should have hopped on without going out: " + lit.size());
                 r.check(r.home().wins == 5 && r.home().bestFlare == Tag.LAST_FLARE, "the shortest flare should stay as it was");
                 r.done();
+            });
+        });
+    }
+
+    /** Section 5 rule 6: a pair that draws nobody, when one of the two is only an outline, and when neither is here; and a light in the very last cell. */
+    private static void quietNo(Room old) {
+        old.clean();
+        Room r = new Room(old.helper, 8);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            // The Stub is a resident and the Fin waits as an outline.
+            r.set(3, ModBlocks.DARK_SEA_LANTERN.get());
+            r.after(62, () -> {
+                Dim stub = r.dim(Kind.STUB).body(), fin = r.nook().outlines.getFirst().body();
+                r.when(() -> stub.act() == Dim.LOOK_AWAY && fin.act() == Dim.LOOK_AWAY, () -> {
+                    r.check(stub.act() == Dim.LOOK_AWAY && fin.act() == Dim.LOOK_AWAY, "the two of a pair that draws nobody should turn away, outline or not: " + stub.act() + ", " + fin.act());
+                    Room one = new Room(old.helper, 2, r.west.getY() + 6);
+                    one.home().join(Kind.STUB);
+                    one.set(0, ModBlocks.DARK_TORCH.get());
+                    r.clean();
+                    one.after(SETTLED, () -> {
+                        Dim last = one.dim(Kind.STUB).body();
+                        one.hold(new ItemStack(ModBlocks.DARK_GLOWSTONE.get()));
+                        one.click(1);
+                        one.check(one.level.getBlockState(one.cell(1)).is(ModBlocks.DARK_GLOWSTONE.get()), "the last cell should take a light");
+                        one.after(14, () -> {
+                            one.check(!last.isRemoved() && last.act() == Dim.SHUFFLE, "whoever was in it should shuffle, not " + last.act());
+                            one.after(18, () -> {
+                                one.check(!last.isRemoved() && last.act() == Dim.PAT_WALL, "and pat the wall, not " + last.act());
+                                one.after(50, () -> {
+                                    one.check(last.isRemoved() && one.home().size() == 1, "and be gone, but not lost");
+                                    one.done();
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 16.1: the window belongs to whoever set down its last piece, not to whoever set the light down or stands nearest. */
+    private static void finished(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        other.connection.markClientLoaded();
+        other.setGameMode(GameType.SURVIVAL);
+        other.snapTo(r.p.position().add(0, 0, 3));
+        r.level.setBlock(r.cell(2).above(), Blocks.AIR.defaultBlockState(), 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        Nooks.changed(r.level, r.cell(0), r.p.getUUID());
+        r.after(4, () -> {
+            other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 2));
+            BlockPos beside = r.cell(1).above();
+            other.gameMode.useItemOn(other, r.level, other.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(beside).add(0.5, 0, 0), Direction.EAST, beside, false));
+            boolean built = r.level.getBlockState(r.cell(2).above()).is(Blocks.COBBLESTONE);
+            // And somebody else's block beside the glass a moment later changes nothing.
+            r.hold(new ItemStack(Items.COBBLESTONE));
+            r.p.gameMode.useItemOn(r.p, r.level, r.p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(r.pane(0).above().north()).add(0, 0, 0.5), Direction.SOUTH, r.pane(0).above().north(), false));
+            r.after(SETTLED, () -> {
+                Nook n = r.nook();
+                boolean theirs = n != null && n.owner().equals(other.getUUID());
+                Nooks.empty(r.level, r.roost(), other.getUUID());
+                for (Nook at : r.roost().nooksOf(other.getUUID())) r.roost().drop(at);
+                r.level.getServer().getPlayerList().remove(other);
+                r.check(built, "the last wall should be up");
+                r.check(theirs, "whoever set the last wall should own the window");
+                r.done();
+            });
+        });
+    }
+
+    /** Section 16.1: a knock is heard past a light, too. */
+    private static void allJump(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.set(3, ModBlocks.DARK_GLOWSTONE.get());
+        r.after(SETTLED + 30, () -> {
+            Resident crown = r.dim(Kind.CROWN);
+            if (r.nook().reach(r.dim(Kind.STUB).at()).contains(crown.at())) Nooks.slips(r.level, crown, r.cell(5));
+            r.after(20, () -> {
+                r.face(1);
+                r.punch(1);
+                r.check(crown.body().act() == Dim.JUMP, "the one past the light should jump too, not " + crown.body().act());
+                r.done();
+            });
+        });
+    }
+
+    /** Two taps where there is no room to play: it pats the wall, and then acts out the room it needs. */
+    private static void noTag(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            holdOn(r, r.nook().cells().indexOf(stub.at()), 4);
+            r.after(14, () -> {
+                r.check(!Tag.playing(r.nook()) && stub.body().act() == Dim.PAT_WALL, "it should pat the wall, not " + stub.body().act());
+                r.after(Tag.PATS_TICKS, () -> {
+                    r.check(stub.body().act() == Dim.MIME && stub.body().actArg() == 0, "and act out the room it wants, not " + stub.body().act());
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Section 16.1: no pane is gone back to while there is another without a print. */
+    private static void fresh(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> play(r, (g, t) -> {
+            BlockPos at = g.flaring();
+            if (at == null) return;
+            // Where it was when it chose doesn't count: it always moves on.
+            boolean other = g.field.stream().anyMatch(c -> !g.prints.contains(c) && !c.equals(at));
+            r.check(!g.prints.contains(at) || !other || g.prints.size() >= g.field.size() - 1, "it went back to a printed pane with others still clean");
+            r.click(r.nook().cells().indexOf(at));
+        }, g -> {
+            r.check(g.catches == Tag.TO_WIN && g.prints.size() == g.field.size(), "every pane should have a print by the end: " + g.prints.size() + " of " + g.field.size());
+            r.done();
+        }));
+    }
+
+    /** Section 16.2: the page names an odd one's pair and want once it has been met, and not before. */
+    private static void oddPage(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        r.home().join(Kind.KNOT);
+        PageNet.Open page = PageNet.write(r.level.getServer(), r.home());
+        r.check(page.odd().equals(List.of(new PageNet.Odd(Kind.KNOT.ordinal(), Kind.VEE.ordinal(), Kind.GRIN.ordinal(), Arrivals.Want.MUSHROOM.ordinal()))), "it should tell of the Knot only: " + page.odd());
+        r.done();
+    }
+
+    // ---- Drinking (section 16.3) ----
+
+    /** Clicks an ordinary light into a pane's cell, and waits until it is there. */
+    private static void offers(Room r, int i, Item light, Runnable then) {
+        r.hold(new ItemStack(light, 2));
+        r.face(i);
+        r.click(i);
+        r.after(Hands.HOLD_GAP + 3, () -> {
+            r.check(r.p.getMainHandItem().getCount() == 1 && !r.level.getBlockState(r.cell(i)).isAir(), light + " should go into the empty cell");
+            r.hold(ItemStack.EMPTY);
+            r.stand(3);
+            then.run();
+        });
+    }
+
+    /** So many residents drink a light dark in so many taps, and it draws its kind. */
+    private static void drinks(GameTestHelper helper, int many, int taps) {
+        Room r = new Room(helper, 12);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            for (Kind k : List.of(Kind.CROWN, Kind.STAIR, Kind.GRIN, Kind.CROAK, Kind.PLUME)) if (r.home().size() < many) r.home().join(k);
+            Nooks.seat(r.level, r.roost(), r.home());
+            r.after(30, () -> {
+                r.check(r.home().all().stream().filter(d -> d.body() != null).count() == many, many + " should live here");
+                offers(r, 11, Items.COPPER_TORCH, () -> {
+                    r.check(Drinking.at(r.level, r.cell(11)).left == Drinking.SIPS && r.nook().live(), "a light should go in full, and the window stay live");
+                    r.nook().sipAt = r.nook().askAgain = Long.MAX_VALUE;
+                    r.nook().invited = 0;
+                    r.after(12, () -> {
+                        r.check(r.nook().told.contains(r.p.getUUID()), "whoever is near should have been told how much is in it");
+                        taps(r, many, taps, taps);
+                    });
+                });
+            });
+        });
+    }
+
+    private static void taps(Room r, int many, int taps, int left) {
+        if (left == 0) {
+            r.after(Drinking.EMPTIES + 4, () -> {
+                r.check(r.level.getBlockState(r.cell(11)).is(ModBlocks.DARK_COPPER_TORCH.get()) && Drinking.drunk(r.level, r.cell(11)), "after " + taps + " taps it should have gone dark, not " + r.level.getBlockState(r.cell(11)));
+                r.when(() -> r.dim(Kind.FAN) != null, () -> {
+                    r.check(r.dim(Kind.FAN) != null, "and it should draw the Fan");
+                    r.done();
+                });
+            });
+            return;
+        }
+        r.click(5);
+        r.after(Drinking.AFTER + 8, () -> {
+            int sips = Drinking.at(r.level, r.cell(11)).left;
+            r.check(sips == Drinking.SIPS - many * (taps - left + 1), "each of them should take one sip a tap: " + sips + " left after " + (taps - left + 1));
+            r.check(r.level.getBlockState(r.cell(11)).is(Blocks.COPPER_TORCH), "it should be lit until the last");
+            r.when(() -> r.home().all().stream().anyMatch(d -> d.body() != null && d.body().act() == Dim.DRINK), () -> {
+                r.check(r.home().all().stream().anyMatch(d -> d.body() != null && d.body().act() == Dim.DRINK), "somebody should be seen to drink");
+                taps(r, many, taps, left - 1);
+            });
+        });
+    }
+
+    /** Each of the fifteen families has an ordinary light, which goes dark as its own dark light, facing and hanging as it did. */
+    private static void ordinary(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        java.util.Set<Kind> drawn = new java.util.HashSet<>();
+        for (Block b : List.of(Blocks.TORCH, Blocks.SOUL_TORCH, Blocks.COPPER_TORCH, Blocks.REDSTONE_TORCH, Blocks.LANTERN, Blocks.CANDLE, Blocks.CAMPFIRE, Blocks.END_ROD, Blocks.GLOWSTONE, Blocks.SEA_LANTERN,
+                Blocks.SHROOMLIGHT, Blocks.JACK_O_LANTERN, Blocks.OCHRE_FROGLIGHT, Blocks.CRYING_OBSIDIAN, Blocks.MAGMA_BLOCK)) {
+            BlockState s = b == Blocks.CANDLE ? lit(b) : b.defaultBlockState();
+            r.check(Drinking.ordinary(b) && Nook.isCellThing(s), b + " should be a light to drink");
+            BlockState dark = Drinking.dark(s);
+            r.check(Arrivals.lure(dark) == Arrivals.family(b), b + " should go dark as a lure of its own family, not " + dark);
+            r.check(Drinking.back(dark).is(b.asItem()), dark + " should come back as " + b);
+            drawn.add(Arrivals.lure(dark));
+        }
+        r.check(drawn.size() == 15, "that should be all fifteen: " + drawn);
+        BlockState hangs = Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true);
+        r.check(Arrivals.lure(Drinking.dark(hangs)) == Kind.HOOP && Drinking.dark(hangs).getValue(net.minecraft.world.level.block.LanternBlock.HANGING), "a hanging lantern should go on hanging");
+        r.check(!Drinking.ordinary(Blocks.REDSTONE_LAMP) && !Drinking.ordinary(ModBlocks.DARK_TORCH.get()) && !Drinking.ordinary(Blocks.STONE), "nothing else should be one");
+        r.done();
+    }
+
+    /** Puts a light in a cell and has it drunk dark at once. */
+    private static void drunk(Room r, int i, Block b) {
+        BlockState s = b instanceof net.minecraft.world.level.block.CandleBlock ? lit(b).setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 3) : b.defaultBlockState();
+        r.level.setBlock(r.cell(i), s, 3);
+        Drinking.found(r.level, r.nook());
+        Drinking.at(r.level, r.cell(i)).left = 0;
+    }
+
+    /** What lies about here, as items; and it is cleared away. */
+    private static List<ItemStack> lying(Room r) {
+        List<ItemStack> out = new ArrayList<>();
+        for (var e : r.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(r.west).inflate(20))) {
+            out.add(e.getItem());
+            e.discard();
+        }
+        return out;
+    }
+
+    /** Whatever way a drunk light leaves, it is the ordinary one again: out through the glass, mined, with the floor gone, blown up, and left when the window is broken. And it lasts through a save. */
+    private static void comesOut(GameTestHelper helper) {
+        Room r = new Room(helper, 8);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            lying(r);
+            drunk(r, 3, Blocks.CANDLE);
+            drunk(r, 4, Blocks.GLOWSTONE);
+            drunk(r, 5, Blocks.TORCH);
+            drunk(r, 6, Blocks.SEA_LANTERN);
+            drunk(r, 7, Blocks.CAMPFIRE);
+            r.after(30, () -> {
+                for (int i = 3; i < 8; i++) r.check(Drinking.drunk(r.level, r.cell(i)), "cell " + i + " should be drunk dark: " + r.level.getBlockState(r.cell(i)));
+                Roost again = Roost.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, Roost.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, r.roost()).getOrThrow()).getOrThrow();
+                r.check(again.lights.get(r.level.dimension()).get(r.cell(4)).left == 0, "it should last through a save");
+                // Out through the glass.
+                r.hold(ItemStack.EMPTY);
+                r.p.setShiftKeyDown(true);
+                r.face(3);
+                r.click(3);
+                r.p.setShiftKeyDown(false);
+                r.check(r.p.getMainHandItem().is(Items.CANDLE) && r.p.getMainHandItem().getCount() == 3 && r.level.getBlockState(r.cell(3)).isAir(), "three candles should come out as three candles, not " + r.p.getMainHandItem());
+                // Pushed and blown at, it stays where it is.
+                BlockPos piston = r.cell(4).above(2);
+                r.level.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.DOWN), 3);
+                r.level.setBlock(piston.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                BlockPos out = r.pane(5).south(2);
+                r.level.explode(null, out.getX() + 0.5, out.getY() + 0.5, out.getZ() + 0.5, 5, Level.ExplosionInteraction.TNT);
+                r.after(8, () -> {
+                    r.level.setBlock(piston.above(), Blocks.AIR.defaultBlockState(), 2);
+                    r.level.setBlock(piston, Blocks.AIR.defaultBlockState(), 2);
+                    r.check(r.level.getBlockState(r.cell(4)).is(ModBlocks.DARK_GLOWSTONE.get()), "no piston or explosion should reach it");
+                    lying(r);
+                    // Mined, through a wall that has been opened.
+                    r.p.gameMode.destroyBlock(r.cell(4));
+                    List<ItemStack> mined = lying(r);
+                    r.check(mined.size() == 1 && mined.getFirst().is(Items.GLOWSTONE) && mined.getFirst().getCount() == 1, "mined, it should be glowstone, not " + mined);
+                    // The floor goes from under the torch.
+                    r.level.setBlock(r.cell(5).below(), Blocks.AIR.defaultBlockState(), 3);
+                    List<ItemStack> fell = lying(r);
+                    r.check(fell.size() == 1 && fell.getFirst().is(Items.TORCH), "with no floor it should drop as a torch, not " + fell);
+                    r.level.setBlock(r.cell(5).below(), Blocks.STONE.defaultBlockState(), 3);
+                    // The window broken: what is left there is ordinary again, and so blows up as that.
+                    for (int i = 0; i < 8; i++) r.level.setBlock(r.pane(i), Blocks.AIR.defaultBlockState(), 3);
+                    r.when(() -> r.level.getBlockState(r.cell(6)).is(Blocks.SEA_LANTERN) && r.level.getBlockState(r.cell(7)).is(Blocks.CAMPFIRE), () -> {
+                        r.check(r.level.getBlockState(r.cell(6)).is(Blocks.SEA_LANTERN) && r.level.getBlockState(r.cell(7)).is(Blocks.CAMPFIRE), "left in a broken window they should be ordinary again");
+                        r.check(r.level.getBlockState(r.cell(0)).is(ModBlocks.DARK_TORCH.get()), "and a dark light that was put in stay dark");
+                        r.check(Drinking.at(r.level, r.cell(6)) == null, "and be forgotten");
+                        lying(r);
+                        r.level.explode(null, r.cell(6).getX() + 0.5, r.cell(6).getY() + 0.5, r.cell(6).getZ() + 1.5, 4, Level.ExplosionInteraction.TNT);
+                        r.check(r.level.getBlockState(r.cell(6)).isAir(), "with no window it should blow up");
+                        r.check(lying(r).stream().noneMatch(s -> s.is(ModBlocks.DARK_SEA_LANTERN.get().asItem()) || s.is(ModBlocks.DARK_CAMPFIRE.get().asItem())), "and nothing dark come of it");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** One of them sips by itself while the owner is within 32 blocks, and nobody does while they are further off, whoever taps. */
+    private static void away(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> offers(r, 4, Items.TORCH, () -> {
+            ServerPlayer other = helper.makeMockServerPlayerInLevel();
+            other.connection.markClientLoaded();
+            other.setGameMode(GameType.SURVIVAL);
+            r.after(20, () -> {
+                r.stand(Drinking.HOME + 4);
+                clickAs(r, other, 2);
+                r.after(Drinking.EVERY + 30, () -> {
+                    int left = Drinking.at(r.level, r.cell(4)).left;
+                    r.level.getServer().getPlayerList().remove(other);
+                    r.check(left == Drinking.SIPS, "nothing should be drunk with its owner away, not " + (Drinking.SIPS - left) + " sips");
+                    r.stand(20);
+                    r.nook().askAgain = Long.MAX_VALUE;
+                    r.after(Drinking.EVERY + 25, () -> {
+                        int now = Drinking.at(r.level, r.cell(4)).left;
+                        r.check(now == Drinking.SIPS - 1, "with them back, one sip in ten seconds, not " + (Drinking.SIPS - now));
+                        r.done();
+                    });
+                });
+            });
+        }));
+    }
+
+    /** With nobody in the window a light stays in the hand; one that has a Dim at the pane is only shown it; held, it is food. */
+    private static void taken(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_SEA_LANTERN.get());
+        r.after(SETTLED, () -> {
+            r.check(r.nook().live() && r.home().size() == 0, "only an outline should be here");
+            r.face(4);
+            for (Item i : List.of(Items.GLOWSTONE, Items.TORCH)) {
+                r.hold(new ItemStack(i, 2));
+                r.click(4);
+            }
+            r.after(Hands.HOLD_GAP + 3, () -> {
+                r.check(r.level.getBlockState(r.cell(4)).isAir() && r.level.getBlockState(r.pane(4).south()).isAir() && r.p.getMainHandItem().getCount() == 2, "with nobody to drink it, it should not go in, nor onto the glass");
+                r.set(4, ModBlocks.DARK_TORCH.get());
+                r.after(SETTLED, () -> {
+                    Resident stub = r.dim(Kind.STUB);
+                    int at = r.nook().cells().indexOf(stub.at()), free = at == 2 ? 1 : 2;
+                    r.hold(new ItemStack(Items.TORCH, 3));
+                    r.face(at);
+                    r.click(at);
+                    r.after(12, () -> {
+                        r.check(r.p.getMainHandItem().getCount() == 3 && r.level.getBlockState(stub.at()).isAir(), "at a Dim's own pane a click should only show it");
+                        r.face(free);
+                        holdOn(r, free, 24);
+                        r.after(40, () -> {
+                            r.check(r.p.getMainHandItem().getCount() == 2 && r.level.getBlockState(r.cell(free)).isAir() && stub.belly() == Hands.food(new ItemStack(Items.TORCH)), "held at an empty cell it should be fed, not set down");
+                            r.done();
+                        });
+                    });
+                });
             });
         });
     }
