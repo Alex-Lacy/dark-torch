@@ -105,6 +105,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (chest.is(Relics.COAT_OF_MANY_COLOURS.get())) names.addFirst(WornShapes.name(chest, p));
                     state.setRenderData(WornShapes.NAMES, names);
                     BatteryClient.state(p, state);
+                    state.setRenderData(WornShapes.WORK, RelicShows.works(p.getId()));
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }

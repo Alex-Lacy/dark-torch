@@ -181,6 +181,7 @@ public final class HodArms {
         POISONING.add(new Object[] {p.getUUID(), now + POISONS});
         p.level().playSound(null, p.blockPosition(), SoundEvents.WITCH_DRINK, SoundSource.PLAYERS, 1f, 0.6f);
         RelicShow.on(p, RelicShow.Kind.POISON, POISONS);
+        RelicShow.works(p, Relics.POISONER.get(), POISONS);
         return true;
     }
 

@@ -41,6 +41,7 @@ public final class RelicShows {
         final RelicShow.Show show;
         final RelicShow.Kind kind;
         final double from;
+        double ends;
         /** Where what it stays with was last seen. */
         Vec3 at;
         float yaw, high = 1.8f, wide = 0.6f;
@@ -48,6 +49,7 @@ public final class RelicShows {
         Playing(RelicShow.Show show, double from) {
             this.show = show;
             this.from = from;
+            ends = from + show.ticks();
             kind = RelicShow.Kind.values()[show.kind()];
             at = show.from();
         }
@@ -61,6 +63,16 @@ public final class RelicShows {
     public static void setup(FMLClientSetupEvent event) {
         RelicShow.show = s -> {
             if (s.kind() < 0 || s.kind() >= RelicShow.Kind.values().length) return;
+            if (s.kind() == RelicShow.Kind.WORKS.ordinal()) {
+                // Told again while it works, it only goes on for longer.
+                for (Playing p : PLAYING) if (p.kind == RelicShow.Kind.WORKS && p.show.entity() == s.entity() && p.show.with() == s.with() && now() < p.ends) {
+                    p.ends = now() + s.ticks();
+                    return;
+                }
+                PLAYING.removeIf(p -> p.kind == RelicShow.Kind.WORKS && p.show.entity() == s.entity() && p.show.with() == s.with());
+                PLAYING.add(new Playing(s, now()));
+                return;
+            }
             // A second one on the same thing takes the first one's place.
             if (s.entity() >= 0) PLAYING.removeIf(p -> p.show.entity() == s.entity() && p.show.kind() == s.kind());
             PLAYING.add(new Playing(s, now()));
@@ -78,7 +90,7 @@ public final class RelicShows {
         if (mc.level == null || PLAYING.isEmpty()) return;
         double time = now();
         float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        PLAYING.removeIf(p -> time < p.from - 1 || time > p.from + p.show.ticks() + LINGERS);
+        PLAYING.removeIf(p -> time < p.from - 1 || time > p.ends + LINGERS);
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack pose = event.getPoseStack();
         SubmitNodeCollector out = event.getSubmitNodeCollector();
@@ -132,8 +144,36 @@ public final class RelicShows {
                 case LADDER -> glow(pose, out, (l, v) -> ladder(l, v, at, to.y, age));
                 case OFFENDED -> glow(pose, out, (l, v) -> offended(l, v, at.add(0, p.high * 0.6, 0), p.high, age));
                 case STEP -> glow(pose, out, (l, v) -> step(l, v, at, age));
+                case BURN -> {
+                    if (!own) soft(pose, out, (l, v) -> {
+                        smoke(l, v, at, p.high, time, left);
+                        burn(l, v, at, p.high, p.wide, time, left);
+                    });
+                }
+                case SWARM -> soft(pose, out, (l, v) -> swarm(l, v, at, p.yaw, p.high, time, left));
+                case RIVER -> soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
+                case WORKS -> {}
+                case LANDING -> soft(pose, out, (l, v) -> landing(l, v, at, to, age));
             }
         }
+    }
+
+    /** What of a wearer's is at work, by its name, for how it's worn (WornShapes). */
+    static java.util.Map<String, WornShapes.AtWork> works(int entity) {
+        if (PLAYING.isEmpty()) return java.util.Map.of();
+        double time = now();
+        java.util.Map<String, WornShapes.AtWork> all = new java.util.HashMap<>();
+        for (Playing p : PLAYING) {
+            if (p.kind != RelicShow.Kind.WORKS || p.show.entity() != entity) continue;
+            double age = time - p.from, over = time - p.ends;
+            if (age < 0 || over > LINGERS) continue;
+            // It draws back a little before it strikes, strikes as the work ends, and only then folds away.
+            float strike = over < -10 || over > 8 ? 0 : over < -2 ? (float) (-0.25 * (over + 10) / 8) : over < 1 ? (float) (-0.25 + 1.25 * (over + 2) / 3) : (float) (1 - (over - 1) / 7);
+            float rests = (float) Math.clamp((over - 6) / (LINGERS - 6), 0, 1);
+            all.put(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(Item.byId(p.show.with())).getPath(),
+                    new WornShapes.AtWork((float) Math.min(1, age / 9) * (1 - rests), strike, (float) (Math.min(time, p.ends + 6) - p.from), rests * rests * (3 - 2 * rests)));
+        }
+        return all;
     }
 
     private interface Shape {
@@ -616,6 +656,83 @@ public final class RelicShows {
             double t = i * Math.PI / 3 + 0.4;
             Vec3 d = new Vec3(Math.cos(t), 0, Math.sin(t)), q = at.add(d.scale(0.3 + 0.6 * k)).add(0, 0.1 - 0.5 * k * k, 0);
             line(l, out, q, q.add(d.scale(0.16)).add(0, 0.08, 0), 0.06, argb(0xFFFFFF, (float) (1 - k)), argb(0xBFD4F2, (float) (1 - k)));
+        }
+    }
+
+    // ---- The Burner, the Silver Swarm, the Four Rivers, Moon Boots ----
+
+    /** Ragged red flame, low about the legs and thin at the shoulders. {@code time} is the world's, so it burns on evenly however often it's told. */
+    private static void burn(PoseStack.Pose l, VertexConsumer out, Vec3 at, float high, float wide, double time, double left) {
+        float going = (float) Math.clamp((left + 10) / 10, 0, 1);
+        for (int i = 0; i < 64; i++) {
+            double k = (time * (0.045 + 0.03 * noise(i, 1)) + noise(i, 2)) % 1, t = i * 2.39996 + 0.5 * Math.sin(time * 0.1 + i);
+            double r = wide * (0.72 - 0.3 * k), y = high * (0.02 + 0.3 * noise(i, 3) * noise(i, 3) + 0.5 * k), big = (0.02 + 0.06 * (1 - k)) * (0.7 + 0.6 * noise(i, 4));
+            int c = k < 0.18 ? 0xFFD98A : k < 0.5 ? 0xFF7A24 : 0xD2281A;
+            box(l, out, at.add(Math.cos(t) * r, y, Math.sin(t) * r), big, big * 1.9, big, t, c, going * (float) Math.min(1, (1 - k) * 2.2) * 0.92f);
+        }
+        ringAt(l, out, at.add(0, 0.05, 0), wide * (1.35 + 0.1 * Math.sin(time * 0.7)), wide * 0.6, 0x8E2412, going * 0.4f);
+    }
+
+    private static void smoke(PoseStack.Pose l, VertexConsumer out, Vec3 at, float high, double time, double left) {
+        float going = (float) Math.clamp((left + 16) / 16, 0, 1);
+        for (int i = 0; i < 16; i++) {
+            double k = (time * 0.018 + noise(i, 5)) % 1, t = noise(i, 6) * Math.PI * 2 + k * 2, r = 0.12 + 0.4 * k, big = 0.07 + 0.17 * k;
+            box(l, out, at.add(Math.cos(t) * r, high * 0.9 + 1.5 * k, Math.sin(t) * r), big, big, big, i + k, i % 3 == 0 ? 0x3B3230 : 0x1D1817, going * (float) (Math.min(1, k * 5) * (1 - k)) * 0.55f);
+        }
+    }
+
+    /** Bright specks pour out of the vial at the hip and run over the whole body, a few always going back. */
+    private static void swarm(PoseStack.Pose l, VertexConsumer out, Vec3 at, float yaw, float high, double time, double left) {
+        float going = (float) Math.clamp((left + 12) / 12, 0, 1);
+        double y0 = Math.toRadians(yaw);
+        Vec3 r = new Vec3(-Math.cos(y0), 0, -Math.sin(y0)), f = new Vec3(-Math.sin(y0), 0, Math.cos(y0));
+        for (int i = 0; i < 90; i++) {
+            double k = (time * (0.008 + 0.007 * noise(i, 1)) + noise(i, 2)) % 1, t = noise(i, 3) * Math.PI * 2 + (i % 2 == 0 ? 9 : -9) * k;
+            // Up from the hip, over the shoulders, and down to the feet: a body's own width at each height.
+            double h = 0.5 + 0.47 * Math.sin(k * Math.PI * 2 + noise(i, 4) * 2), broad = h > 0.77 ? 0.29 : h > 0.4 ? 0.52 : 0.3, deep = h > 0.77 ? 0.29 : 0.19;
+            double x = Math.cos(t), z = Math.sin(t), over = 1.04 / Math.max(Math.abs(x), Math.abs(z));
+            Vec3 q = at.add(r.scale(x * over * broad)).add(f.scale(z * over * deep)).add(0, h * high, 0);
+            boolean lit = noise(i, (int) (time / 4)) > 0.8;
+            double big = lit ? 0.03 : 0.022;
+            box(l, out, q, big, big, big, t, lit ? 0xFFFFFF : i % 3 == 0 ? 0x9FB0C2 : 0xD5DEE8, going);
+        }
+    }
+
+    private static final int[][] WATERS = {{0x6B4A2C, 0x4E7A33}, {0xFFB24A, 0xE0341A}, {0x7CC8FF, 0x2A6BE0}, {0xF4FBFF, 0xA9D4E6}};
+
+    /** The river that was turned to goes once round its wearer from the feet up: clods, fire, water or wind. */
+    private static void river(PoseStack.Pose l, VertexConsumer out, Vec3 at, int which, double age) {
+        int[] c = WATERS[Math.floorMod(which, 4)];
+        double run = age / 44;
+        for (int i = 0; i < 70; i++) {
+            double f = run * 1.7 - i * 0.01;
+            if (f <= 0 || f >= 1) continue;
+            double t = f * 11, r = 0.72 + 0.12 * Math.sin(i * 1.7) - (which == 3 ? -0.35 * f : 0), y = 0.1 + 1.9 * f;
+            float a = (float) ((1 - i / 70.0) * Math.min(1, (1 - f) * 5));
+            double big = which == 0 ? 0.06 + 0.07 * noise(i, 1) : which == 3 ? 0.035 : 0.09 - i * 0.0008;
+            // Earth is heavy, and drops as it goes.
+            if (which == 0) y = Math.max(0.06, y * (1 - 0.7 * i / 70.0));
+            double jump = which == 1 ? 0.13 * noise(i, (int) (age / 2)) : 0;
+            box(l, out, at.add(Math.cos(t) * r, y + jump, Math.sin(t) * r), big, which == 3 ? 0.02 : big, big, t, noise(i, 2) < 0.55 ? c[0] : c[1], which == 0 ? Math.min(1, a * 2) : a);
+        }
+        // Where it goes under again.
+        double k = age / 26;
+        if (k < 1) wave(l, out, at, 0.5 + 1.8 * k, 0.4, which == 0 ? 0 : 0.35 * (1 - k), c[1], (float) (1 - k) * 0.7f);
+    }
+
+    /** Grey dust goes out in a ring and is slow to settle, as it is up there; two ridged prints stay a while. */
+    private static void landing(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age) {
+        for (int i = 0; i < 48; i++) {
+            double k = Math.clamp(age / (34 + 26 * noise(i, 1)), 0, 1);
+            if (k >= 1) continue;
+            double t = i * Math.PI * 2 / 48 + noise(i, 2) * 0.2, far = 0.25 + (1 + 0.9 * noise(i, 3)) * (1 - (1 - k) * (1 - k)), y = 0.05 + 2.4 * (0.25 + 0.5 * noise(i, 4)) * k * (1 - k), big = 0.045 + 0.05 * noise(i, 5);
+            box(l, out, at.add(Math.cos(t) * far, y, Math.sin(t) * far), big, big, big, i, i % 3 == 0 ? 0xE4E6EA : 0xB4B8C0, (float) Math.min(1, (1 - k) * 2.5) * 0.9f);
+        }
+        float a = (float) Math.clamp((100 - age) / 40, 0, 1) * 0.6f;
+        Vec3 f = new Vec3(way.x, 0, way.z).normalize(), r = new Vec3(-f.z, 0, f.x);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) {
+            Vec3 c = at.add(r.scale(0.15 * s)).add(f.scale(-0.2 + 0.08 * i)).add(0, 0.045, 0), u = r.scale(i == 2 ? 0.08 : 0.11), w = f.scale(0.026);
+            quad(l, out, c.subtract(u).subtract(w), c.add(u).subtract(w), c.add(u).add(w), c.subtract(u).add(w), argb(0x6B707C, a), argb(0x6B707C, a));
         }
     }
 

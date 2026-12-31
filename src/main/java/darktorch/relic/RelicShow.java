@@ -16,7 +16,7 @@ public final class RelicShow {
     private RelicShow() {}
 
     /** BELL and the rest: a place, or something it stays with, and how long it lasts. */
-    public enum Kind { BELL, GAS, HOLE, TAPE, SHOT, POISON, SLING, ECHO, SHIELD, BLAST, DECREE, GLORY, ASH, COIN, HORN, LADDER, OFFENDED, STEP }
+    public enum Kind { BELL, GAS, HOLE, TAPE, SHOT, POISON, SLING, ECHO, SHIELD, BLAST, DECREE, GLORY, ASH, COIN, HORN, LADDER, OFFENDED, STEP, BURN, SWARM, RIVER, LANDING, WORKS }
 
     /** entity: what it stays with, or -1. from, to: where, and which way or how far. with: a number of the kind's own. */
     public record Show(int kind, int entity, Vec3 from, Vec3 to, int ticks, int with) implements CustomPacketPayload {
@@ -51,6 +51,11 @@ public final class RelicShow {
 
     static void on(Entity e, Kind kind, int ticks) {
         on(e, kind, ticks, 0);
+    }
+
+    /** A worn relic is at work for so long, and whoever is near sees it on its wearer (client/relic/WornShapes). */
+    static void works(ServerPlayer p, net.minecraft.world.item.Item relic, int ticks) {
+        on(p, Kind.WORKS, ticks, net.minecraft.world.item.Item.getId(relic));
     }
 
     private static void tell(ServerLevel level, Show s) {
