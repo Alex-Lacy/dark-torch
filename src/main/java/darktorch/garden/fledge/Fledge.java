@@ -5,9 +5,13 @@ import darktorch.DarkTorchMod;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +33,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -67,6 +72,20 @@ public final class Fledge {
     /** A fist held up, and the bird on it. It isn't saved: a bird on a fist goes home when its owner does. */
     public static final Supplier<AttachmentType<Fist>> FIST = ATTACHMENTS.register("garden_fledge_fist", () -> AttachmentType.builder(() -> Fist.DOWN).sync(Fist.STREAM.cast()).build());
 
+    /** A bit of down, let fall by an egg as its trip begins. */
+    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, DarkTorchMod.MODID);
+    public static final DeferredHolder<ParticleType<?>, ParticleType<ColorParticleOption>> DOWN = PARTICLES.register("garden_fledge_down", () -> new ParticleType<ColorParticleOption>(false) {
+        @Override
+        public MapCodec<ColorParticleOption> codec() {
+            return ColorParticleOption.codec(this);
+        }
+
+        @Override
+        public StreamCodec<? super RegistryFriendlyByteBuf, ColorParticleOption> streamCodec() {
+            return ColorParticleOption.streamCodec(this);
+        }
+    });
+
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
@@ -94,6 +113,7 @@ public final class Fledge {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ATTACHMENTS.register(modBus);
+        PARTICLES.register(modBus);
         SENT.register(modBus);
         TESTS.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BIRD.get(), Mob.createMobAttributes().build()));
@@ -107,6 +127,8 @@ public final class Fledge {
         IEventBus gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener(FledgeCommand::register);
         gameBus.addListener(LoftBlock::breaks);
+        gameBus.addListener((PlayerInteractEvent.RightClickBlock e) -> LoftBlock.full(e));
+        gameBus.addListener((PlayerInteractEvent.EntityInteract e) -> LoftBlock.full(e));
         Deeds.listen(gameBus);
         gameBus.addListener((ServerTickEvent.Post e) -> {
             Lofts.tick(e.getServer());

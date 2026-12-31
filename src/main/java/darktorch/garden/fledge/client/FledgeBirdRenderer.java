@@ -85,7 +85,7 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
                 eggs.submit(s.egg, pose, collector, s.lightCoords);
             } else {
                 BirdArt.stand(s, pose);
-                birds.submit(s, pose, collector, s.lightCoords, s.outlineColor);
+                birds.submit(s, pose, collector, s.does == Does.LEAVE || s.does == Does.CLIMB || s.does == Does.BOARD ? BirdArt.dusk(s.lightCoords) : s.lightCoords, s.outlineColor);
             }
             pose.popPose();
         }

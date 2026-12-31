@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.ImageWidget;
@@ -40,6 +41,12 @@ final class PageScreen extends Screen {
     private HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     private @Nullable ScrollableLayout scroll;
     private boolean quiet, gentle, flock, totals;
+    /** How far down it was when it was last made. */
+    private double at;
+
+    private double at() {
+        return scroll == null ? at : scroll.getScrollAmount();
+    }
 
     PageScreen(FledgePage.Page page, @Nullable PageScreen before) {
         super(text(page.first() ? "ask" : "title"));
@@ -48,6 +55,7 @@ final class PageScreen extends Screen {
         gentle = page.settings().gentle();
         flock = page.settings().flock();
         totals = before != null && before.totals;
+        at = before == null ? 0 : before.at();
     }
 
     private static MutableComponent text(String key, Object... with) {
@@ -56,7 +64,8 @@ final class PageScreen extends Screen {
 
     @Override
     protected void init() {
-        // It is made again when the totals are asked for.
+        // It is made again when the totals are asked for, or a bird is sent up. Whoever is reading stays where they were.
+        at = at();
         layout = new HeaderAndFooterLayout(this);
         LinearLayout head = LinearLayout.horizontal().spacing(6);
         head.defaultCellSetting().alignVerticallyMiddle();
@@ -78,6 +87,9 @@ final class PageScreen extends Screen {
         layout.addToFooter(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(200).build());
         layout.visitWidgets(this::addRenderableWidget);
         repositionElements();
+        scroll.visitChildren(c -> {
+            if (c instanceof AbstractScrollArea area) area.setScrollAmount(at);
+        });
     }
 
     @Override

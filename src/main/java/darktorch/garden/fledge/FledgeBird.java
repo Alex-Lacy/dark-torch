@@ -578,7 +578,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     }
 
     private Loft.Seat place() {
-        return spot == null ? seat : spot;
+        return aside != null && level().getGameTime() < asideUntil ? aside : spot == null ? seat : spot;
     }
 
     /** Off it goes along a smooth curve through these points, and then something else. */
@@ -764,7 +764,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     /** The chicks that saw it come home try that first, and those that are to grow up do. */
     private boolean othersFirst() {
         Player p = level().getPlayerByUUID(owner);
-        return p != null && Lofts.bodies(owner).stream().anyMatch(b -> b != this && (b.act() == Act.COPY_TOPPLE || b.young && p.distanceTo(b) <= Numbers.GROWS_BLOCKS));
+        return p != null && Lofts.bodies(owner).stream().anyMatch(b -> b != this && (b.act() == Act.COPY_TOPPLE || b.young && b.inSight(p)));
     }
 
     private @Nullable Runnable layBegins;
@@ -995,6 +995,12 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         next();
     }
 
+    /** It has been seen as a flier, however that came about. */
+    void isGrown(Bird bird) {
+        young = false;
+        show(bird);
+    }
+
     /** It's a flier on record: it is to look like a chick until its owner is near enough to see it change. */
     void growsUp() {
         young = true;
@@ -1033,6 +1039,14 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private void grown(ServerLevel level) {
         young = false;
         entityData.set(STAGE, Stage.FLIER.ordinal());
+        // From here on it has a flier's place.
+        Lofts lofts = Lofts.of(level.getServer());
+        Loft loft = lofts.get(owner);
+        Bird record = loft == null ? null : loft.bird(bird);
+        if (record != null) {
+            lofts.seenGrown(loft, record, this);
+            if (loft.home != null && loft.home.dimension() == level.dimension()) seat = loft.seat(level, record);
+        }
         int colour = stray() ? Down.STRAY_COLOUR : down().body;
         Vec3 at = position().add(0, 0.4, 0);
         level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(colour, 1.4f), at.x, at.y, at.z, 26, 0.28, 0.25, 0.28, 0.02);
@@ -1152,7 +1166,11 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         switch (act()) {
             case HATCH -> {
                 if (into == TAP_1 || into == TAP_2 || into == TAP_3) Sounds.tap(this);
-                else if (into == CROWN) glint();
+                else if (into == CROWN) {
+                    glint();
+                    if (marks().order() != null && !stray()) stared();
+                }
+                if (into < CROWN && into % CLEARS == 1) clears();
                 int note = (into - CROWN) / Sounds.NOTE_APART;
                 if (into >= CROWN && note < Sounds.NOTES && (into - CROWN) % Sounds.NOTE_APART == 0) Sounds.hatched(this, note);
             }
@@ -1280,7 +1298,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private void rest(ServerLevel level) {
         Loft.Seat place = place();
         // One that's coming home is seen first, and what it brings. Then they grow up one by one.
-        if (young && level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.distanceTo(this) <= Numbers.GROWS_BLOCKS && Lofts.bodies(owner).stream().noneMatch(b -> b.arriving() || b != this && b.act().flies())) {
+        if (young && level.getPlayerByUUID(owner) instanceof ServerPlayer p && inSight(p) && Lofts.bodies(owner).stream().noneMatch(b -> b.arriving() || b != this && b.act().flies())) {
             grow(0);
             return;
         }
@@ -1308,8 +1326,10 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     /** Sets off for its seat. If the perch was swung while it was out it doesn't know, and makes for where the arm used to be. */
     private void knowsWay() {
         Loft.Seat to = place();
-        if (knows != null && knows.perch() != null && knows.perch().equals(to.perch()) && position().distanceTo(knows.at()) > THERE) to = knows;
-        legs.addAll(to(to));
+        boolean wrong = knows != null && knows.perch() != null && knows.perch().equals(to.perch()) && position().distanceTo(knows.at()) > THERE;
+        if (wrong) to = knows;
+        // Onto an arm that isn't there any more it always flies, however near it is, or it would hop up into thin air.
+        legs.addAll(to(to, wrong && knows.at().distanceTo(place().at()) > THERE));
         next();
     }
 
@@ -1404,9 +1424,13 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** The way to somewhere near: over the ground if there is one and it isn't far, and for a chick always. A flier flies the rest, and so does one that leaves a fist. */
     private List<Leg> to(Loft.Seat to) {
+        return to(to, false);
+    }
+
+    private List<Leg> to(Loft.Seat to, boolean flies) {
         Vec3 start = position();
         double far = start.distanceTo(to.at());
-        boolean flier = stage() == Stage.FLIER, up = act() == Act.ON_FIST || act().flies();
+        boolean flier = stage() == Stage.FLIER, up = flies || act() == Act.ON_FIST || act().flies();
         if (!up && (!flier || far <= HOPS_FAR)) {
             List<Leg> way = hops(to);
             if (!way.isEmpty()) return way;
@@ -1520,6 +1544,100 @@ public final class FledgeBird extends Mob implements OwnableEntity {
                 yBodyRot = yHeadRot = getYRot();
             }
         };
+    }
+
+    // ---- What a hatching does to the others ----
+
+    /** Out of the way of a hatching: there until then, and not where it belongs. */
+    private Loft.@Nullable Seat aside;
+    private long asideUntil;
+    /** How often it's looked at who is in the way (ticks), how near the line that is, and how far off they go (blocks). */
+    private static final int CLEARS = 10;
+    private static final double IN_LINE = 0.75, LEVEL_WITH = 0.95;
+    private static final double[] ASIDES = {1.3, -1.3, 1.9, -1.9, 2.6, -2.6};
+
+    /** Whoever sits on the ground between this egg and its owner hops aside. */
+    private void clears() {
+        if (!(level().getPlayerByUUID(owner) instanceof ServerPlayer p) || p.level() != level()) return;
+        Vec3 egg = position(), eyes = p.position();
+        Loft loft = Lofts.of(((ServerLevel) level()).getServer()).get(owner);
+        if (loft == null || eyes.distanceTo(egg) > Numbers.HOME_BLOCKS) return;
+        for (FledgeBird b : Lofts.bodies(owner)) if (b != this && b.level() == level() && b.act() != Act.HATCH) b.standsAside(loft, egg, eyes, ((long) level().getGameTime()) - into + Numbers.HATCH_TICKS);
+    }
+
+    /** How far a place is from the line between two others, seen from above; or much, if it isn't about level with them. */
+    static double off(Vec3 at, Vec3 egg, Vec3 owner) {
+        if (Math.abs(at.y - egg.y) > LEVEL_WITH) return Double.MAX_VALUE;
+        return at.subtract(nearest(at, egg, owner)).horizontalDistance();
+    }
+
+    private static Vec3 nearest(Vec3 at, Vec3 egg, Vec3 owner) {
+        Vec3 line = owner.subtract(egg).multiply(1, 0, 1);
+        double long_ = line.lengthSqr(), t = long_ < 1.0E-4 ? 0 : Mth.clamp(at.subtract(egg).multiply(1, 0, 1).dot(line) / long_, 0, 1);
+        return egg.add(line.scale(t));
+    }
+
+    private void standsAside(Loft loft, Vec3 egg, Vec3 eyes, long until) {
+        Vec3 at = place().at();
+        if (off(at, egg, eyes) > IN_LINE) {
+            // It belongs somewhere else, and goes there.
+            if (pastime && !act().flies() && off(position(), egg, eyes) <= IN_LINE) home();
+            return;
+        }
+        Vec3 from = nearest(at, egg, eyes), line = eyes.subtract(egg).multiply(1, 0, 1);
+        if (line.lengthSqr() < 1.0E-4 || place().perch() != null) return;
+        Vec3 left = new Vec3(line.z, 0, -line.x).normalize();
+        double side = at.subtract(from).dot(left) < 0 ? -1 : 1;
+        for (double far : ASIDES) {
+            Vec3 to = from.add(left.scale(far * side));
+            Vec3 on = Hops.stand((ServerLevel) level(), to.x, egg.y, to.z);
+            if (on == null || off(on, egg, eyes) <= IN_LINE || loft.nests.stream().anyMatch(n -> n.pos().equals(BlockPos.containing(on)))) continue;
+            if (Lofts.bodies(owner).stream().anyMatch(b -> b != this && (b.place().at().distanceTo(on) < Hops.APART || b.position().distanceTo(on) < Hops.APART))) continue;
+            aside = new Loft.Seat(on, getYRot());
+            asideUntil = until;
+            if (pastime) {
+                stop();
+                if (position().distanceTo(on) > THERE) knowsWay();
+                pastime = true;
+            }
+            return;
+        }
+    }
+
+    /** So long everybody looks at an order bird as its crown comes, from this near. */
+    static final int STARES = 40;
+    private static final double STARES_NEAR = 48;
+
+    private void stared() {
+        for (FledgeBird b : Lofts.bodies(owner)) if (b != this && b.level() == level() && b.distanceTo(this) <= STARES_NEAR) b.stares(this);
+    }
+
+    /** It turns to face something, and holds still. One that's in the air, on a fist or in the middle of a hop only looks. */
+    private void stares(FledgeBird at) {
+        look(at);
+        if (act().flies() || wantsFist() || boards || leaves || act() == Act.HATCH || leg != null && leg.path != null) return;
+        boolean slept = act() == Act.SLEEP;
+        stop();
+        Vec3 way = at.position().subtract(position());
+        float yaw = way.horizontalDistanceSqr() < 0.01 ? getYRot() : (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        legs.add(new Leg(Act.SIT, STARES, null, yaw, slept ? () -> seen((ServerLevel) level()) : null));
+        next();
+        look(at);
+    }
+
+    /** What its owner sees: it's near, and before their eyes with nothing between; or so near that they can't miss it. */
+    private boolean inSight(Player p) {
+        double far = p.distanceTo(this);
+        if (far > Numbers.GROWS_BLOCKS || p.level() != level()) return false;
+        Vec3 to = getEyePosition().subtract(p.getEyePosition());
+        return far <= CANT_MISS || p.getLookAngle().dot(to.normalize()) > IN_FRONT && open((ServerLevel) level(), p.getEyePosition(), getEyePosition());
+    }
+
+    private static final double CANT_MISS = 3;
+
+    /** Whether a press at it, by somebody who looks at it, asks anything of it: a chick or a flier that isn't at anything that matters. The rest is for the server to say. */
+    public boolean answers() {
+        return stage() == Stage.CHICK ? act() != Act.HATCH && act() != Act.ON_FIST : seemsFree();
     }
 
     // ---- What can't be done to it ----

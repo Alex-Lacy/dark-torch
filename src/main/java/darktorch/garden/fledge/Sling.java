@@ -75,6 +75,11 @@ public record Sling(@Nullable EggLook egg, @Nullable Marks flier, boolean flierS
         return egg == null ? 0 : egg.also();
     }
 
+    /** Whether the egg's trip has begun between these two: the first colour is on its shell. */
+    public static boolean begins(@Nullable Sling was, Sling now) {
+        return was != null && was.egg != null && was.egg.fill() == null && now.egg != null && now.egg.fill() != null;
+    }
+
     static Sling of(Loft loft, boolean duck, boolean lean, boolean coming) {
         Bird egg = loft.carried(Stage.EGG), flier = loft.onFist ? null : loft.carried(Stage.FLIER);
         return new Sling(egg == null ? null : loft.trip.look(egg), flier == null ? null : flier.marks, flier != null && flier.stray, flier != null && duck, flier != null && lean, flier != null && coming, flier == null ? -1 : loft.shrugAt);

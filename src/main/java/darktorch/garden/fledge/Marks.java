@@ -19,7 +19,9 @@ public record Marks(Down down, Crown crown, Wings wings, Tail tail, Down crownFr
         this(down, crown, wings, tail, down, down, down, false, false, false, false, wingOuter);
     }
 
+    /** Let go somewhere: its outer wings take the colour of the place, unless they have one from somewhere deeper. */
     Marks released(Down at) {
+        if (wingOuter != null && at.depth < wingOuter.depth) return this;
         return new Marks(down, crown, wings, tail, crownFrom, wingsFrom, tailFrom, crownKept, wingsKept, tailKept, downKept, at);
     }
 

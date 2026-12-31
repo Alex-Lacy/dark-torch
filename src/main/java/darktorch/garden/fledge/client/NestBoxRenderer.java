@@ -3,6 +3,7 @@ package darktorch.garden.fledge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.garden.fledge.Fledge;
+import darktorch.garden.fledge.Owned;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
@@ -37,7 +38,9 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
     /** What was seen of one box before: its turn, and when that changed. */
     private static final class Seen {
         int turn, turns, kept, keptBefore, also, alsoBefore;
-        double turned = -1000;
+        double turned = -1000, last = -1;
+        /** How far it's tipped, 0 to 1. */
+        float tip;
     }
 
     private final EggArt eggs;
@@ -72,7 +75,7 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
             return;
         }
         double now = box.getLevel().getGameTime() + (double) partial;
-        s.facing = box.getBlockState().getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH).toYRot();
+        s.facing = facingOf(box);
         Seen was = seen.computeIfAbsent(box, b -> {
             Seen first = new Seen();
             first.turn = nest.turn();
@@ -101,7 +104,31 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
         e.yaw = e.hatch >= 0 || e.look.crack() > 0 ? 0 : 90 * ((turning ? was.turns - 1 : was.turns) % 4);
         e.peep = e.look.peepAt() < 0 ? -1 : (float) (now - e.look.peepAt());
         e.rock = nest.rockAt() < 0 ? -1 : (float) (now - nest.rockAt());
+        tips(box, e, was, now, partial);
         s.egg = e;
+    }
+
+    /** Its owner crouches this near (blocks); how long it takes to tip over (ticks), and how far (radians). */
+    private static final double BESIDE = 3.2;
+    private static final float TIPS = 6, TIPPED = 0.62f;
+
+    /** While its owner crouches beside it, it leans over to them, so that they can read which face is up. */
+    private void tips(T box, EggState e, Seen was, double now, float partial) {
+        Vec3 middle = Vec3.atBottomCenterOf(box.getBlockPos());
+        var owner = box instanceof Owned o && o.owner() != null ? box.getLevel().getPlayerByUUID(o.owner()) : null;
+        boolean beside = e.hatch < 0 && owner != null && owner.isCrouching() && owner.position().distanceTo(middle) < BESIDE;
+        float passed = was.last < 0 ? 0 : (float) Math.clamp(now - was.last, 0, TIPS);
+        was.last = now;
+        was.tip = Math.clamp(was.tip + (beside ? passed : -passed) / TIPS, 0, 1);
+        if (was.tip <= 0 || owner == null) return;
+        Vec3 to = owner.getPosition(partial).subtract(middle).multiply(1, 0, 1).normalize().yRot((float) Math.toRadians(facingOf(box) - 180));
+        e.tip = net.minecraft.util.Mth.smoothstep(was.tip);
+        e.tipX = (float) to.x;
+        e.tipZ = (float) to.z;
+    }
+
+    private static float facingOf(BlockEntity box) {
+        return box.getBlockState().getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH).toYRot();
     }
 
     @Override
@@ -112,6 +139,7 @@ final class NestBoxRenderer<T extends BlockEntity> implements BlockEntityRendere
         // Its yaw is 180 when it faces north.
         pose.rotateDegrees(Axis.YP, 180 - s.facing);
         pose.translate(0, FOOT_UP, FOOT_IN - 0.5f);
+        if (s.egg.tip > 0) pose.rotate(new org.joml.Quaternionf().rotateAxis(TIPPED * s.egg.tip, s.egg.tipZ, 0, -s.egg.tipX));
         stand(pose, s.egg.yaw);
         eggs.submit(s.egg, pose, collector, s.lightCoords);
         pose.popPose();

@@ -545,25 +545,17 @@ final class FledgeLoopTests {
         BlockPos box = s.box();
         Bird egg = s.egg(ONE);
         s.use(box);
+        long[] began = {egg.hatchStart};
         helper.runAfterDelay(60, s::goAway);
         // The world lets go of a place and takes it up again in its own time when somebody comes or leaves, so neither is on the dot.
-        boolean[] back = {false};
-        int[] waited = {0};
-        helper.onEachTick(() -> {
-            if (helper.getTick() < Numbers.HATCH_TICKS + 10) return;
-            waited[0]++;
-            if (!back[0]) {
-                boolean over = !egg.hatching() && s.all().isEmpty() && !s.nestBox(box).hasEgg();
-                s.check(over || waited[0] < SOON, "it should be over, with nobody there, not " + egg.hatching() + ", " + s.all() + ", " + s.nestBox(box).hasEgg());
-                if (!over) return;
-                back[0] = true;
-                waited[0] = 0;
-                s.goHome();
-                return;
-            }
-            s.check(s.loft().birds.equals(List.of(egg)) && s.all().size() < 2, "there should be one record and one body");
-            s.check(s.all().size() == 1 || waited[0] < SOON, "it should be there again");
-            if (waited[0] >= SOON) s.done();
+        helper.runAfterDelay(Numbers.HATCH_TICKS + 20, () -> {
+            s.check(egg.stage == Stage.EGG && egg.ready && !egg.hatching() && s.all().isEmpty() && s.nestBox(box).hasEgg(), "with nobody there it should wait as an egg, not " + egg.stage + ", " + s.all());
+            s.goHome();
+        });
+        helper.runAfterDelay(Numbers.HATCH_TICKS + 20 + SOON, () -> s.check(egg.hatching() && egg.hatchStart > began[0] + Numbers.HATCH_TICKS && s.all().size() == 1, "with its owner back it should hatch from its start"));
+        helper.runAfterDelay(2 * Numbers.HATCH_TICKS + 20 + 2 * SOON, () -> {
+            s.check(s.loft().birds.equals(List.of(egg)) && egg.stage == Stage.CHICK && !egg.hatching() && egg.marks.equals(ONE) && s.all().size() == 1 && !s.nestBox(box).hasEgg(), "there should be one chick, and nothing left over");
+            s.done();
         });
     }
 

@@ -101,6 +101,13 @@ final class BirdArt {
         to.order(order).submitModel(model, s, pose, RenderTypes.entityCutout(skin("garden_fledge_" + kind + "_" + layer)), light, OverlayTexture.NO_OVERLAY, tint, null, outline);
     }
 
+    /** On somebody's hand or back, or on the way between, it's to be made out wherever they are: no darker than dusk. */
+    private static final int DUSK = 8;
+
+    static int dusk(int light) {
+        return LightCoordsUtil.smoothPack(Math.max(LightCoordsUtil.smoothBlock(light), DUSK * 16), LightCoordsUtil.smoothSky(light));
+    }
+
     private static final Map<String, Identifier> SKINS = new HashMap<>();
 
     static Identifier skin(String name) {

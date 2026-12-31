@@ -40,10 +40,24 @@ public final class FledgeNet {
         }
     }
 
+    /** With an empty hand, they pressed use at the bird under their crosshair, crouching or not. The server looks for itself whether they can. */
+    public record At(int id) implements CustomPacketPayload {
+        static final Type<At> TYPE = new Type<>(DarkTorchMod.id("garden_fledge_at"));
+        static final StreamCodec<ByteBuf, At> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, At::id, At::new);
+
+        @Override
+        public Type<At> type() {
+            return TYPE;
+        }
+    }
+
     static void payloads(RegisterPayloadHandlersEvent event) {
         FledgePage.payloads(event.registrar("1"));
         event.registrar("1").playToServer(Lift.TYPE, Lift.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Play.lift(p, m.approach, m.seen);
+        });
+        event.registrar("1").playToServer(At.TYPE, At.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Lofts.of(p.level().getServer()).at(p, m.id);
         });
         event.registrar("1").playToServer(LetGo.TYPE, LetGo.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Lofts.of(p.level().getServer()).letGo(p);

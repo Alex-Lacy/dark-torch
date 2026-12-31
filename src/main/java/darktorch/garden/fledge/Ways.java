@@ -114,7 +114,7 @@ final class Ways {
     }
 
     /** The ways down are laid out from the fist: so far toward the side it comes from, so far to the left of whoever faces that way, and so far up. */
-    private record Frame(Vec3 fist, Vec3 side, Vec3 left) {
+    private record Bearings(Vec3 fist, Vec3 side, Vec3 left) {
         Vec3 at(double out, double aside, double up) {
             return fist.add(side.scale(out)).add(left.scale(aside)).add(0, up, 0);
         }
@@ -175,7 +175,7 @@ final class Ways {
      * @param share how much of the usual distance there's room for
      */
     static Approach approach(Manoeuvre how, Vec3 to, Vec3 side, double ground, int dive, double share) {
-        Frame f = new Frame(to, side, new Vec3(side.z, 0, -side.x));
+        Bearings f = new Bearings(to, side, new Vec3(side.z, 0, -side.x));
         Sketch w = new Sketch();
         double k = share, slow = dive / (double) Numbers.DIVE_TICKS[0];
         Vec3 open = f.at(FLARE_FAR, 0.3, 0.7), near = f.at(FLARE_NEAR, 0, 0.1), past = side;

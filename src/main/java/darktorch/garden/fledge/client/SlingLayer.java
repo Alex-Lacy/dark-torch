@@ -96,7 +96,7 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             pose.rotateDegrees(Axis.ZP, LEANS_OVER * lean);
             pose.scale(size, size, size);
             pose.translate(0, -GROUND, 0);
-            birds.submit(sling.flier(), pose, collector, light, s.outlineColor);
+            birds.submit(sling.flier(), pose, collector, BirdArt.dusk(light), s.outlineColor);
         }
         pose.popPose();
     }
@@ -112,7 +112,7 @@ final class SlingLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         pose.translate(wrist.x, wrist.y + fist.dip(), wrist.z);
         pose.rotateDegrees(Axis.YP, right ? FACES : -FACES);
         pose.translate(0, -GROUND, 0);
-        birds.submit(fist.bird(), pose, collector, light, s.outlineColor);
+        birds.submit(fist.bird(), pose, collector, BirdArt.dusk(light), s.outlineColor);
         pose.popPose();
     }
 }

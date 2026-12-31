@@ -24,6 +24,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class NestBoxBlock extends LoftBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(1, 6, 10, 15, 21, 16)));
+    /** Half as wide as the egg, and as tall, a little small, so that there's wood to look at all round it. */
+    private static final double EGG_WIDE = 4 / 16.0, EGG_TALL = 10.5 / 16;
+    /** The same with an egg in the straw. */
+    private static final Map<Direction, VoxelShape> WITH_EGG = Shapes.rotateHorizontal(Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(1, 6, 10, 15, 21, 16), Block.box(4, 4.5, 1, 12, 15, 9)));
     /** The middle of the egg's foot and of the ridge board, for a box that faces north: how high, and how far toward the front from the block's middle. */
     private static final double EGG_UP = 4.5 / 16, EGG_OUT = 3 / 16.0, ROOF_UP = 22 / 16.0, ROOF_OUT = -4.4 / 16;
 
@@ -53,6 +57,14 @@ public final class NestBoxBlock extends LoftBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        VoxelShape wood = SHAPES.get(state.getValue(FACING));
+        // An egg that's there can be looked at by itself, and everything round it is the box.
+        return level.getBlockEntity(pos) instanceof NestBox box && box.hasEgg() && box.hatchStart() < 0 ? WITH_EGG.get(state.getValue(FACING)) : wood;
+    }
+
+    /** Nobody bumps into the egg. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
     }
 
@@ -72,17 +84,18 @@ public final class NestBoxBlock extends LoftBlock {
             if (lofts.loft(p.getUUID()).carried(Stage.EGG) != null || atEgg(state, pos, player, hit)) lofts.useBox(p, pos);
         }
         // Anywhere but at an egg, it's the page, and anybody may read it.
-        else if (!mine || !atEgg(state, pos, player, hit) || !lofts.turn(p, pos)) FledgePage.open(p, level.getBlockEntity(pos) instanceof Owned o ? o.owner() : null);
+        // A plain egg only rocks, so the page opens over that too.
+        else if (!mine || !atEgg(state, pos, player, hit) || !lofts.turn(p, pos) || level.getBlockEntity(pos) instanceof NestBox box && box.rockedAt() == level.getGameTime())
+            FledgePage.open(p, level.getBlockEntity(pos) instanceof Owned o ? o.owner() : null);
         return InteractionResult.SUCCESS;
     }
 
-    /** Half as wide as the egg, and as tall. */
-    private static final double EGG_WIDE = 5.5 / 16, EGG_TALL = 13 / 16.0;
-
-    /** Whether somebody looks at the place for the egg, and not at the wood. The box has no shape there, so it's by where they look. */
+    /** Whether somebody looks at the egg, or the place for one, and not at the wood. With no egg there the box has no shape there, so it's by where they look. */
     static boolean atEgg(BlockState state, BlockPos pos, Player player, BlockHitResult hit) {
         Vec3 foot = egg(pos, state), eye = player.getEyePosition(), end = hit.getLocation();
-        AABB egg = new AABB(foot.x - EGG_WIDE, foot.y - 0.1, foot.z - EGG_WIDE, foot.x + EGG_WIDE, foot.y + EGG_TALL, foot.z + EGG_WIDE);
+        AABB egg = new AABB(foot.x - EGG_WIDE, foot.y, foot.z - EGG_WIDE, foot.x + EGG_WIDE, foot.y + EGG_TALL, foot.z + EGG_WIDE);
+        // On its skin counts.
+        egg = egg.inflate(0.01);
         return egg.contains(end) || egg.clip(eye, end.add(end.subtract(eye).normalize().scale(0.05))).isPresent();
     }
 }

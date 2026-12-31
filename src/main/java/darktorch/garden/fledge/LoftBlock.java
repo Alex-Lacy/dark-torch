@@ -76,6 +76,26 @@ abstract class LoftBlock extends BaseEntityBlock {
         if (e.getState().getBlock() instanceof LoftBlock && !e.getPlayer().hasInfiniteMaterials() && others(e.getLevel(), e.getPos(), e.getPlayer())) e.setCanceled(true);
     }
 
+    /** With anything in the hand, a use on the loft's blocks and birds places nothing and uses nothing. A bird can be given its name tag. */
+    static void full(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (e.getItemStack().isEmpty() || e.getEntity().isSpectator() || !(e.getLevel().getBlockState(e.getPos()).getBlock() instanceof LoftBlock)) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        full(e.getEntity(), e.getHand());
+    }
+
+    static void full(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (e.getItemStack().isEmpty() || e.getItemStack().is(net.minecraft.world.item.Items.NAME_TAG) || e.getEntity().isSpectator() || !(e.getTarget() instanceof FledgeBird)) return;
+        e.setCanceled(true);
+        // Anything else, and the item would be used on the air.
+        e.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
+        full(e.getEntity(), e.getHand());
+    }
+
+    private static void full(Player by, net.minecraft.world.InteractionHand hand) {
+        if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && by instanceof net.minecraft.server.level.ServerPlayer p) Lofts.tell(p, "full_hand");
+    }
+
     /** Somebody else gets nowhere with it. One that was never set down by anybody is anyone's. */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {

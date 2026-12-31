@@ -63,6 +63,7 @@ final class FledgeTests {
         FledgePageTests.register(event);
         FledgeHomeTests.register(event);
         FledgeDeepTests.register(event);
+        FledgeHandsTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
@@ -132,6 +133,8 @@ final class FledgeTests {
             Life.on = false;
             level = helper.getLevel();
             server = level.getServer();
+            // However long the tests before this took, it's day: birds go to their perches at dusk.
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set noon");
             // Whoever a test before this left standing about would be somebody for the birds to be seen by.
             for (ServerPlayer left : List.copyOf(server.getPlayerList().getPlayers())) server.getPlayerList().remove(left);
             home = helper.absolutePos(new BlockPos(1, 1, 1));

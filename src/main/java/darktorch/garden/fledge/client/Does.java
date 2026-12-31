@@ -11,7 +11,7 @@ enum Does {
     SAIL, HOVER, TUMBLE, BOARD, LEAVE;
 
     /** Ticks from the start of hatching: the cap lifts and the chick is there; its head snaps round to its owner; the shell falls; the crown comes. */
-    static final int CAP_LIFTS = 84, HOLD_BEGINS = 87, HOLD_ENDS = 107, EYES_TURN = 122, EYES_MEET = 126, SHELL_FALLS = 150, SHELL_FALLEN = 158, CROWN_COMES = 174;
+    static final int CAP_LIFTS = 84, HOLD_BEGINS = 87, HOLD_ENDS = 107, EYES_TURN = 122, EYES_MEET = 126, SHELL_FALLS = 150, SHELL_FALLEN = 158, CROWN_COMES = 174, STARED_AT = 40;
 
     static Does named(@Nullable String name) {
         for (Does d : values()) if (d.name().equalsIgnoreCase(name)) return d;

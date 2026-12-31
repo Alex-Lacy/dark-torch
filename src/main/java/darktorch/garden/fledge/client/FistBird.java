@@ -86,7 +86,7 @@ final class FistBird {
             pose.scale(-1, -1, 1);
             pose.rotateDegrees(Axis.YP, side * SlingLayer.FACES);
             pose.translate(0, -BirdArt.GROUND, 0);
-            FledgeClient.birds().submit(fist.bird, pose, collector, event.getPackedLight(), 0);
+            FledgeClient.birds().submit(fist.bird, pose, collector, BirdArt.dusk(event.getPackedLight()), 0);
         }
         pose.popPose();
     }

@@ -1,6 +1,7 @@
 package darktorch.garden.fledge;
 
 import com.mojang.serialization.Codec;
+import org.jspecify.annotations.Nullable;
 
 /** A bird's tail, which is the last notable thing done while it was carried. A stub is plain. New ones go at the end, because they are sent by number. */
 public enum Tail {
@@ -18,6 +19,17 @@ public enum Tail {
 
     Tail(boolean boss) {
         this.boss = boss;
+    }
+
+    /** The floor of the Abyss it's for, or null. */
+    public @Nullable Down floor() {
+        return ordinal() < KETER_PLUME.ordinal() ? null : Down.valueOf(name().substring(0, name().indexOf('_')));
+    }
+
+    /** The same, by its name. */
+    public static @Nullable Down floor(String name) {
+        for (Tail t : values()) if (t.name().equals(name)) return t.floor();
+        return null;
     }
 
     public static final Codec<Tail> CODEC = Named.codec(values());

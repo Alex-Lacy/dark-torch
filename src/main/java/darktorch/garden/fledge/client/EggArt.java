@@ -43,12 +43,29 @@ final class EggArt {
             layer(s, pose, to, 2, "_fill" + look.filled(), light, Palette.of(look.fill()).body());
         }
         String kept = EggLook.keptSkin(s.kept);
-        if (kept != null) layer(s, pose, to, 3, "_kept_" + kept, light, -1);
+        if (kept != null) layer(s.tip > 0 ? larger(s) : s, pose, to, 3, "_kept_" + kept, light, -1);
         // The second mark is smaller, on its side. A build without a picture for it shows only the first.
         String also = EggLook.keptSkin(s.also);
         if (also != null && drawn("garden_fledge_egg_also_" + also)) layer(s, pose, to, 3, "_also_" + also, light, -1);
         int crack = crack(s);
         if (crack > 0) layer(s, pose, to, 4, "_crack" + crack, light, -1);
+    }
+
+    /** How much larger the mark that's up is on an egg that's tipped over all the way. */
+    private static final float LARGER = 0.35f;
+
+    private static EggState larger(EggState s) {
+        EggState b = new EggState();
+        b.look = s.look;
+        b.basket = s.basket;
+        b.straps = s.straps;
+        b.clock = s.clock;
+        b.peep = s.peep;
+        b.turn = s.turn;
+        b.rock = s.rock;
+        b.hatch = s.hatch;
+        b.big = 1 + LARGER * s.tip;
+        return b;
     }
 
     private static final Map<String, Boolean> DRAWN = new HashMap<>();
@@ -99,6 +116,13 @@ final class EggArt {
             basket.visible = s.basket;
             straps.visible = s.basket && s.straps;
             plate.visible = crack(s) >= 2;
+            if (s.big > 1) {
+                ModelPart cap = egg.getChild("egg_cap");
+                cap.xScale *= s.big;
+                cap.zScale *= s.big;
+                // Clear of the cap it's a mark on.
+                cap.yScale *= 1.04f;
+            }
             if (s.basket) ride.at(s.clock, 1);
             if (s.hatch >= 0) {
                 hatch.at(Math.min(s.hatch, hatch.ticks()), 1);

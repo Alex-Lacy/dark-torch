@@ -1,8 +1,10 @@
 package darktorch.garden.fledge.client;
 
+import darktorch.garden.fledge.Down;
 import darktorch.garden.fledge.FledgeBird;
 import darktorch.garden.fledge.Marks;
 import darktorch.garden.fledge.Stage;
+import darktorch.garden.fledge.Tail;
 import org.jspecify.annotations.Nullable;
 
 /** What a bird looks like, apart from what it's doing. Places are kept by the name of their {@code Down}; a mark that wasn't inherited comes from the bird's own. */
@@ -48,7 +50,10 @@ record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean c
     }
 
     int tailRoot() {
-        return tailKept ? Palette.of(tailFrom).body() : body();
+        if (tailKept) return Palette.of(tailFrom).body();
+        // The Abyss's tails are all of their own floor.
+        Down floor = Tail.floor(tail);
+        return floor == null ? body() : Palette.of(floor.name()).body();
     }
 
     /** The part of the model that is its tail. Those of the Abyss go by their own names. */

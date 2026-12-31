@@ -46,7 +46,9 @@ final class Deeds {
         });
         // Both false: the night was slept through.
         bus.addListener((PlayerWakeUpEvent e) -> {
-            if (!e.wakeImmediately() && !e.updateLevel()) did(e.getEntity(), Tail.CRESCENT);
+            if (e.wakeImmediately() || e.updateLevel()) return;
+            did(e.getEntity(), Tail.CRESCENT);
+            if (e.getEntity() instanceof ServerPlayer p) Lofts.of(p.level().getServer()).slept(p);
         });
         bus.addListener(EventPriority.LOWEST, (ItemFishedEvent e) -> {
             if (e.getEntity() != null && e.getDrops().stream().anyMatch(s -> s.is(ItemTags.FISHES))) did(e.getEntity(), Tail.FISH);
@@ -124,6 +126,8 @@ final class Deeds {
         if (source.is(DamageTypeTags.IS_FREEZING)) return "freezing";
         if (source.is(DamageTypes.STARVE)) return "hunger";
         if (source.is(DamageTypes.WITHER)) return "wither";
+        // Stuck in a block.
+        if (source.is(DamageTypes.IN_WALL)) return "wall";
         return source.is(NeoForgeMod.POISON_DAMAGE) ? "poison" : null;
     }
 
@@ -136,7 +140,7 @@ final class Deeds {
 
     // ---- Going ----
 
-    private static void moved(ServerPlayer p) {
+    static void moved(ServerPlayer p) {
         Loft loft = Lofts.of(p.level().getServer()).get(p.getUUID());
         if (loft == null) return;
         boolean riding = p.isPassenger(), wet = p.isInWater();

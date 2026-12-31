@@ -50,6 +50,8 @@ final class Loft {
     final java.util.Set<String> seen = new java.util.TreeSet<>();
     /** The owner has been well away since they were last home. */
     boolean beenAway;
+    /** Those that are fliers by now, but whose owner hasn't seen it: they look like chicks, and stay where chicks do, until they have. */
+    final java.util.Set<UUID> growing = new java.util.HashSet<>();
 
     // ---- Not saved: how its owner is getting along ----
 
@@ -65,9 +67,8 @@ final class Loft {
     /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
     @Nullable Vec3 stood;
     int roundIn = 12, bobIn = 2, lessonIn, whimIn = 2, lastWhim = -1;
-    /** The game time the rider was last asked for by a full hand, and whether its owner has been told what was wrong. */
+    /** The game time the rider was last asked for by a full hand, or -1. */
     long shrugAt = -1;
-    boolean toldFull;
     /** The next game time an egg being laid is there to be seen. */
     long due = Long.MAX_VALUE;
 
@@ -83,8 +84,9 @@ final class Loft {
             Codec.BOOL.optionalFieldOf("been_away", false).forGetter(l -> l.beenAway),
             Settings.CODEC.optionalFieldOf("settings", Settings.FIRST).forGetter(l -> l.settings),
             Codec.BOOL.optionalFieldOf("answered", false).forGetter(l -> l.answered),
-            Codec.STRING.listOf().optionalFieldOf("seen", List.of()).forGetter(l -> List.copyOf(l.seen)))
-            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen) -> {
+            Codec.STRING.listOf().optionalFieldOf("seen", List.of()).forGetter(l -> List.copyOf(l.seen)),
+            net.minecraft.core.UUIDUtil.CODEC.listOf().optionalFieldOf("growing", List.of()).forGetter(l -> List.copyOf(l.growing)))
+            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen, growing) -> {
                 Loft l = new Loft();
                 l.home = home.orElse(null);
                 l.nests.addAll(nests);
@@ -98,6 +100,7 @@ final class Loft {
                 l.settings = settings;
                 l.answered = answered;
                 l.seen.addAll(seen);
+                l.growing.addAll(growing);
                 return l;
             }));
 
@@ -199,11 +202,11 @@ final class Loft {
         java.util.Map<UUID, Seat> out = new java.util.HashMap<>();
         List<Bird> in = birds.stream().filter(b -> b.stage != Stage.EGG && b.where != Where.WHEEL).sorted(java.util.Comparator.comparingInt(b -> b.order)).toList();
         List<Seat> high = high(level), low = low(level), taken = new ArrayList<>();
-        for (Bird b : in) if (b.stage == Stage.FLIER) {
+        for (Bird b : in) if (b.stage == Stage.FLIER && !growing.contains(b.id)) {
             Seat at = first(high, taken, HIGH_APART);
             out.put(b.id, at == null ? stands(low, taken, out.size()) : at);
         }
-        for (Bird b : in) if (b.stage == Stage.CHICK) out.put(b.id, stands(low, taken, out.size()));
+        for (Bird b : in) if (!out.containsKey(b.id)) out.put(b.id, stands(low, taken, out.size()));
         return out;
     }
 
@@ -257,9 +260,26 @@ final class Loft {
             Vec3 at = Hops.stand(level, middle.x + Math.cos(angle) * far, middle.y, middle.z + Math.sin(angle) * far);
             if (at != null && Math.abs(at.y - middle.y) <= LEVEL) out.add(new Seat(at, (float) Math.toDegrees(angle) - 90));
         }
-        // What stands up from the ground may be somebody's favourite spot, and is only taken when there's nothing else.
-        out.sort(java.util.Comparator.comparing(s -> Math.abs(s.at.y - middle.y) > 0.3));
+        // What stands up from the ground may be somebody's favourite spot, and in front of a box they'd be in the way: those are only taken when there's nothing else.
+        out.sort(java.util.Comparator.comparingInt(s -> inFront(level, s.at) ? 2 : Math.abs(s.at.y - middle.y) > 0.3 ? 1 : 0));
         return out;
+    }
+
+    /** How far out in front of a box, and to either side of the middle, its owner stands and looks in (blocks). */
+    private static final double FRONT_OUT = 4, FRONT_ASIDE = 1.1;
+
+    /** Whether a spot on the ground is in front of one of the nest boxes. */
+    boolean inFront(net.minecraft.world.level.Level level, Vec3 at) {
+        for (GlobalPos n : nests) {
+            if (n.dimension() != level.dimension() || !level.isLoaded(n.pos())) continue;
+            BlockState s = level.getBlockState(n.pos());
+            if (!(s.getBlock() instanceof NestBoxBlock) || Math.abs(at.y - n.pos().getY()) > LEVEL) continue;
+            Vec3 off = at.subtract(Vec3.atBottomCenterOf(n.pos()));
+            var front = s.getValue(NestBoxBlock.FACING);
+            double out = off.x * front.getStepX() + off.z * front.getStepZ(), aside = Math.abs(off.x * front.getStepZ() - off.z * front.getStepX());
+            if (out > 0 && out < FRONT_OUT && aside < FRONT_ASIDE) return true;
+        }
+        return false;
     }
 
     /** They stand near enough level with home (blocks). */

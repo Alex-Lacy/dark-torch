@@ -201,7 +201,7 @@ final class Life {
     private static boolean clear(Loft loft, FledgeBird bird, Vec3 at, @Nullable FledgeBird but) {
         for (FledgeBird b : Lofts.bodies(bird.owner)) if (b != bird && b != but && (b.position().distanceTo(at) < Hops.APART || b.seatAt().distanceTo(at) < Hops.APART)) return false;
         for (GlobalPos n : loft.nests) if (n.pos().equals(BlockPos.containing(at))) return false;
-        return true;
+        return !loft.inFront(bird.level(), at);
     }
 
     /** Somewhere to stand on the ground, so far from a place, or null. */
@@ -302,7 +302,8 @@ final class Life {
         Lofts lofts = Lofts.of(p.level().getServer());
         Loft loft = lofts.get(p.getUUID());
         Bird bird = loft == null || body.bird == null ? null : loft.bird(body.bird);
-        if (bird == null || bird.stage != Stage.CHICK || bird.hatching() || !body.free() || !p.isAlive() || !p.getMainHandItem().isEmpty() || Play.onFist(p) != null) return false;
+        if (bird == null || bird.stage != Stage.CHICK || bird.hatching() || !body.free() || !p.isAlive() || !p.getMainHandItem().isEmpty()) return false;
+        Play.makeWay(p);
         int tries = bird.hops++;
         boolean grows = bird.hops >= FAILS + LANDS;
         if (grows) bird.stage = Stage.FLIER;

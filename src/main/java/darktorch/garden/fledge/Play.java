@@ -93,8 +93,8 @@ final class Play {
         if (bird == null || bird.stage != Stage.FLIER || bird.where != Where.NEST) return false;
         Play now = GAMES.get(body.owner);
         if (now != null) {
-            // The one on the fist makes way for the one they've called.
-            if (!now.onFist || now.body == body) return false;
+            // The one on the fist makes way for the one they've called, and so does one that's still on its way round.
+            if (now.body == body || !now.onFist && (now.who != who || now.coming != 0)) return false;
             now.end();
         }
         Play g = new Play(body.owner, who, body, bird);
@@ -120,6 +120,14 @@ final class Play {
         near.sort(Comparator.comparingDouble(b -> b.distanceToSqr(p)));
         for (FledgeBird b : near) if (start(p, b)) return Pressed.CALLED;
         return Pressed.NOTHING;
+    }
+
+    /** The one on somebody's fist goes home, to leave it free for another. */
+    static void makeWay(ServerPlayer p) {
+        Play g = GAMES.get(p.getUUID());
+        if (g == null || !g.onFist) return;
+        lower(p);
+        g.end();
     }
 
     /** What became of a press. */

@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
@@ -53,6 +54,11 @@ final class FledgeClient {
     }
 
     @SubscribeEvent
+    static void particles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(Fledge.DOWN.get(), Puff.Provider::new);
+    }
+
+    @SubscribeEvent
     static void layers(EntityRenderersEvent.AddLayers event) {
         birds = new BirdArt(event.getContext().getModelSet());
         for (var skin : event.getSkins()) {
@@ -78,6 +84,7 @@ final class FledgeClient {
         EggArt.forget();
         FistBird.forget();
         Fists.forget();
+        Puff.forget();
         FledgeShow.forget();
     }
 
@@ -85,6 +92,7 @@ final class FledgeClient {
     static void tick(ClientTickEvent.Post event) {
         FledgeShow.tick();
         Fists.tick();
+        Puff.watch();
     }
 
     @SubscribeEvent

@@ -113,8 +113,11 @@ public final class Lofts extends SavedData {
     /** Somebody has left the game, and their birds go in. */
     static void left(ServerPlayer p) {
         discard(p.getUUID());
-        Loft loft = of(p.level().getServer()).get(p.getUUID());
-        if (loft != null) loft.asking = loft.onFist = false;
+        Lofts lofts = of(p.level().getServer());
+        Loft loft = lofts.get(p.getUUID());
+        if (loft == null) return;
+        loft.asking = loft.onFist = false;
+        lofts.waits(p.level().getServer(), p.getUUID(), loft, null);
     }
 
     // ---- The switches, and the birds overhead ----
@@ -144,6 +147,7 @@ public final class Lofts extends SavedData {
         Bird bird = loft == null ? null : loft.bird(id);
         if (bird == null || loft.home == null || bird.stage != Stage.FLIER || bird.where != Where.NEST && bird.where != Where.CARRIED || !loft.near(p.level(), p.position())) return false;
         FledgeBird body = body(p.getUUID(), bird);
+        seenGrown(loft, bird, body);
         boolean carried = bird.where == Where.CARRIED;
         bird.where = Where.WHEEL;
         bird.upSince = now(p.level().getServer());
@@ -229,8 +233,8 @@ public final class Lofts extends SavedData {
         }
         for (Map.Entry<UUID, Loft> e : lofts.lofts.entrySet()) {
             Loft loft = e.getValue();
-            // A hatching ends when it ends, whether or not anybody stayed for it.
-            boolean changed = lofts.hatched(loft, now);
+            // It's for its owner to see: without them it waits, and hatches from its start when they're back.
+            boolean changed = lofts.waits(server, e.getKey(), loft, server.getPlayerList().getPlayer(e.getKey())) | lofts.hatched(loft, now);
             if (now >= loft.due) {
                 loft.due = loft.birds.stream().filter(b -> b.stage == Stage.EGG && b.laidAt > now).mapToLong(b -> b.laidAt).min().orElse(Long.MAX_VALUE);
                 changed = true;
@@ -325,6 +329,7 @@ public final class Lofts extends SavedData {
             if (b.stage != Stage.CHICK || b.hatching()) continue;
             b.stage = Stage.FLIER;
             // They're seen to, one by one, when their owner is near.
+            loft.growing.add(b.id);
             FledgeBird body = body(p.getUUID(), b);
             if (body != null) body.growsUp();
             n++;
@@ -380,8 +385,14 @@ public final class Lofts extends SavedData {
                 if (b.hatching()) out(b);
             }
             settle(level.getServer(), owner, loft);
+            if (level.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer p) tell(p, loft.nests.isEmpty() ? "no_box" : "other_box");
         }
         setDirty();
+    }
+
+    /** One short line over the hotbar, by its name in the language file. */
+    static void tell(ServerPlayer p, String line) {
+        p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.garden_fledge." + line));
     }
 
     /** Boxes and perches that went without a word, by a command or another mod. */
@@ -486,12 +497,23 @@ public final class Lofts extends SavedData {
         // One that was there before its owner's records were: a copied world, or a cloned block.
         if (!loft.nests.contains(box)) placed(p.level(), pos, p.getUUID(), true);
         Bird egg = loft.carried(Stage.EGG);
-        if (!(egg == null ? take(p, loft, box) : loft.trip.committed ? nest(p, loft, egg, box) : putBack(loft, egg, box))) return false;
+        if (!(egg == null ? take(p, loft, box) : loft.trip.committed ? nest(p, loft, egg, box) : putBack(loft, egg, box))) {
+            full(p, loft, box);
+            return false;
+        }
         settle(p.level().getServer(), p.getUUID(), loft);
         startHatching(p.level().getServer(), p.getUUID(), loft);
         reconcile(p);
         sling(p);
         Sounds.straw(p);
+        return true;
+    }
+
+    /** Whether the egg in a box waits only for a place at the loft. If so, its owner is told. */
+    private boolean full(ServerPlayer p, Loft loft, GlobalPos box) {
+        Bird egg = top(loft, box, now(p.level().getServer()));
+        if (egg == null || !egg.ready || loft.places() < Numbers.MAX_BODIES) return false;
+        tell(p, "loft_full");
         return true;
     }
 
@@ -518,6 +540,7 @@ public final class Lofts extends SavedData {
         Loft loft = loft(p.getUUID());
         GlobalPos box = GlobalPos.of(p.level().dimension(), pos.immutable());
         Bird egg = top(loft, box, now(p.level().getServer()));
+        if (full(p, loft, box)) return true;
         if (egg == null || egg.stage != Stage.EGG || egg.ready || !(p.level().getBlockEntity(pos) instanceof NestBox nest)) return false;
         Sounds.turned(p);
         if (egg.parent == null) {
@@ -553,11 +576,12 @@ public final class Lofts extends SavedData {
         return true;
     }
 
-    /** Eggs whose trip is over hatch, if there's a place for them at the loft. From here on there's a chick, whoever stays to see it. */
+    /** Eggs whose trip is over hatch, if there's a place for them at the loft and their owner is there to see it. */
     private void startHatching(MinecraftServer server, UUID owner, Loft loft) {
         boolean any = false;
+        ServerPlayer p = server.getPlayerList().getPlayer(owner);
         for (Bird b : loft.birds) {
-            if (b.stage != Stage.EGG || !b.ready || b.nest == null || loft.places() >= Numbers.MAX_BODIES) continue;
+            if (b.stage != Stage.EGG || !b.ready || b.nest == null || loft.places() >= Numbers.MAX_BODIES || !there(p, b.nest, Numbers.HOME_BLOCKS)) continue;
             b.stage = Stage.CHICK;
             loft.saw(b.marks);
             b.ready = false;
@@ -571,6 +595,39 @@ public final class Lofts extends SavedData {
         if (!any) return;
         setDirty();
         refresh(server, owner, loft);
+    }
+
+    /** Whether somebody is there to see what happens in a nest. */
+    private static boolean there(@Nullable ServerPlayer p, GlobalPos nest, double near) {
+        return p != null && p.isAlive() && !p.isRemoved() && p.level().dimension() == nest.dimension() && Vec3.atBottomCenterOf(nest.pos()).distanceTo(p.position()) <= near;
+    }
+
+    /** Further than this from the nest its owner has gone, and not only stepped back over the line where it began. */
+    private static final double GONE = Numbers.HOME_BLOCKS + 8;
+
+    /** An egg whose owner has gone while it hatched is an egg again, as it was before. True if there was one. */
+    private boolean waits(MinecraftServer server, UUID owner, Loft loft, @Nullable ServerPlayer p) {
+        boolean any = false;
+        for (Bird b : loft.birds) {
+            if (!b.hatching() || b.nest == null || there(p, b.nest, GONE)) continue;
+            FledgeBird body = body(owner, b);
+            if (body != null) body.discard();
+            b.stage = Stage.EGG;
+            b.ready = true;
+            b.hatchStart = Bird.NOT_HATCHING;
+            any = true;
+        }
+        if (!any) return false;
+        setDirty();
+        refresh(server, owner, loft);
+        return true;
+    }
+
+    /** Its owner has seen it as a flier. */
+    void seenGrown(Loft loft, Bird bird, @Nullable FledgeBird body) {
+        if (!loft.growing.remove(bird.id)) return;
+        setDirty();
+        if (body != null) body.isGrown(bird);
     }
 
     /** Those that have been hatching long enough are out. */
@@ -698,6 +755,10 @@ public final class Lofts extends SavedData {
 
     private static void sit(ServerLevel level, UUID owner, Loft loft, Bird bird) {
         FledgeBird body = FledgeBird.of(level, owner, bird);
+        if (loft.growing.contains(bird.id)) {
+            body.growsUp();
+            body.show(bird);
+        }
         body.sit(loft.seat(level, bird), bird.changedUnseen);
         put(level, body);
     }
@@ -785,6 +846,7 @@ public final class Lofts extends SavedData {
         bird.changedUnseen = false;
         setDirty();
         FledgeBird body = body(p.getUUID(), bird);
+        seenGrown(loft, bird, body);
         if (body != null) {
             Play.takes(body);
             body.board(p, () -> sling(p));
@@ -826,13 +888,13 @@ public final class Lofts extends SavedData {
         return p.isInWater() || p.getRootVehicle().isInWater();
     }
 
-    /** What a player's press asks for ({@link FledgeNet.LetGo}). Well away the bird goes; at home it goes to its perch; between the two, nothing happens. */
+    /** What a player's press asks for ({@link FledgeNet.LetGo}). Well away the bird goes; at home it goes to its perch; between the two it stays, and they're told why. */
     boolean letGo(ServerPlayer p) {
         Loft loft = get(p.getUUID());
         Bird bird = loft == null ? null : loft.carried(Stage.FLIER);
         if (!p.isAlive() || p.isSpectator() || !p.isSecondaryUseActive()) return false;
         if (!p.getMainHandItem().isEmpty()) {
-            if (bird != null && (loft.away(p.level(), p.position()) || loft.near(p.level(), p.position()))) shrug(p, loft);
+            if (bird != null) shrug(p, loft);
             return false;
         }
         FledgeBird onFist = Play.onFist(p);
@@ -840,7 +902,10 @@ public final class Lofts extends SavedData {
         if (bird == null) return false;
         if (loft.onFist) return offFist(p);
         if (loft.away(p.level(), p.position())) return release(p, bird);
-        if (!loft.near(p.level(), p.position())) return false;
+        if (!loft.near(p.level(), p.position())) {
+            tell(p, loft.home == null ? "no_home" : "too_near");
+            return false;
+        }
         if (p.getXRot() <= -LOOKS_UP) return sendUp(p, bird.id);
         bird.where = Where.NEST;
         setDirty();
@@ -849,14 +914,13 @@ public final class Lofts extends SavedData {
         return true;
     }
 
-    /** There's something in the hand that it would have to land on: it shakes its head at it. The first time, they're told in words too. */
+    /** There's something in the hand that it would have to land on: it shakes its head at it, and they're told in words too. */
     private void shrug(ServerPlayer p, Loft loft) {
         long now = now(p.level().getServer());
         if (loft.shrugAt >= 0 && now - loft.shrugAt < Numbers.SHRUG_TICKS) return;
         loft.shrugAt = now;
         Sounds.shrug(p);
-        if (!loft.toldFull) p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.garden_fledge.full_hand"));
-        loft.toldFull = true;
+        tell(p, "full_hand");
         sling(p);
     }
 
@@ -920,5 +984,29 @@ public final class Lofts extends SavedData {
         if (bird == null || !loft.away(p.level(), p.position())) return false;
         Manoeuvre taught = Places.teaches(p.level(), p.position(), wet(p));
         return taught != null && !bird.knows(taught);
+    }
+
+    // ---- A bird somebody looks at, and a night slept through ----
+
+    /** They have pressed at the bird they look at ({@link FledgeNet.At}), further off than a hand reaches. False if it isn't there for them, or is busy. */
+    boolean at(ServerPlayer p, int id) {
+        if (!p.isAlive() || p.isSpectator() || !(p.level().getEntity(id) instanceof FledgeBird b) || b.isRemoved() || !Press.sees(p, b, Press.SLACK)) return false;
+        return b.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, b.position()).consumesAction();
+    }
+
+    /** They have slept the night through: every bird that was on its way got home meanwhile, and sits on its perch. */
+    void slept(ServerPlayer p) {
+        Loft loft = get(p.getUUID());
+        if (loft == null) return;
+        boolean any = false;
+        for (Bird b : loft.birds) {
+            if (b.where != Where.FLYING) continue;
+            b.flightLeft = 0;
+            b.homeAt = now(p.level().getServer());
+            any = true;
+        }
+        if (!any) return;
+        setDirty();
+        reconcile(p);
     }
 }

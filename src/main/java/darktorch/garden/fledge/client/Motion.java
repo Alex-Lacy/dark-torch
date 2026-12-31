@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 final class Motion {
     private static final Map<FledgeBird, Motion> ALL = new WeakHashMap<>();
     /** The newest hatching's second of stillness, which other birds this near keep too (game time, blocks). */
-    private static double holdBegins = -1000;
+    private static double holdBegins = -1000, holdEnds = -1000;
     private static Vec3 holdAt = Vec3.ZERO;
     private static final double HOLD_NEAR = 24;
 
@@ -47,7 +47,7 @@ final class Motion {
 
     static void forget() {
         ALL.clear();
-        holdBegins = -1000;
+        holdBegins = holdEnds = -1000;
     }
 
     /** Works out what a bird is doing this frame, and how much of it is still what it did before. */
@@ -76,9 +76,8 @@ final class Motion {
         }
         float passed = (float) Mth.clamp(now - last, 0, 20);
         last = now;
-        watchHatching(bird, now, passed);
-        double held = now - holdBegins;
-        if (does == Does.HATCH || held < 0 || held > Does.HOLD_ENDS - Does.HOLD_BEGINS || bird.position().distanceToSqr(holdAt) > HOLD_NEAR * HOLD_NEAR) clock += passed;
+        watchHatching(bird, now, passed, look.order());
+        if (does == Does.HATCH || now < holdBegins || now > holdEnds || bird.position().distanceToSqr(holdAt) > HOLD_NEAR * HOLD_NEAR) clock += passed;
         fly(bird, partial);
 
         s.look = look;
@@ -186,11 +185,18 @@ final class Motion {
     }
 
     /** The other birds hold still with it, and a few flecks of shell drop when the shell does. */
-    private void watchHatching(FledgeBird bird, double now, float passed) {
+    private void watchHatching(FledgeBird bird, double now, float passed, boolean order) {
         if (does != Does.HATCH) return;
         double into = now - since;
         if (into >= Does.HOLD_BEGINS - 1 && into <= Does.HOLD_ENDS) {
             holdBegins = since + Does.HOLD_BEGINS;
+            holdEnds = since + Does.HOLD_ENDS;
+            holdAt = bird.position();
+        }
+        // For an order bird they do it again as its crown lands, and longer.
+        if (order && into >= Does.CROWN_COMES && into <= Does.CROWN_COMES + Does.STARED_AT) {
+            holdBegins = since + Does.CROWN_COMES;
+            holdEnds = holdBegins + Does.STARED_AT;
             holdAt = bird.position();
         }
         if (into < Does.SHELL_FALLS || into - passed >= Does.SHELL_FALLS) return;
