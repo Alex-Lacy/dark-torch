@@ -1,0 +1,130 @@
+package darktorch.garden.dim;
+
+import com.mojang.serialization.Codec;
+import darktorch.DarkTorchMod;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The record of every household and every nook (the Dark Room spec, section 12), saved with the world. Bodies come and
+ * go; this is what a Dim is. What isn't saved (checks waiting, bodies, timers) hangs here too, so it goes with the server.
+ */
+public final class Roost extends SavedData {
+    private final Map<UUID, Household> households = new HashMap<>();
+    final List<Nook> nooks = new ArrayList<>();
+    private long made;
+
+    // Not saved.
+    private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<List<Nook>>> watched = new HashMap<>();
+    /** Places to look at again soon, by level and position. */
+    final Map<ResourceKey<Level>, Map<BlockPos, Nooks.Look>> looks = new LinkedHashMap<>();
+    final List<Nooks.Later> later = new ArrayList<>();
+
+    static final Codec<Roost> CODEC = CompoundTag.CODEC.xmap(Roost::load, Roost::save);
+    private static final SavedDataType<Roost> TYPE = new SavedDataType<>(DarkTorchMod.id("garden_dim_roost"), Roost::new, CODEC);
+
+    public static Roost of(MinecraftServer server) {
+        return server.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    /** A player's household, new and empty if they have none yet. */
+    public Household household(UUID owner) {
+        return households.computeIfAbsent(owner, id -> {
+            setDirty();
+            return new Household(id);
+        });
+    }
+
+    /** Adds a nook that has just come to life. */
+    Nook add(ResourceKey<Level> level, Nook.Shape shape, UUID owner) {
+        Nook n = new Nook(level, owner, ++made);
+        n.shape(shape);
+        nooks.add(n);
+        reindex();
+        return n;
+    }
+
+    void drop(Nook n) {
+        nooks.remove(n);
+        reindex();
+    }
+
+    /** Works out again which nooks each block belongs to: their cells, and everything touching one. */
+    void reindex() {
+        watched.clear();
+        for (Nook n : nooks) {
+            var map = watched.computeIfAbsent(n.level, k -> new Long2ObjectOpenHashMap<>());
+            for (BlockPos c : n.cells()) {
+                watch(map, c, n);
+                for (Direction d : Direction.values()) watch(map, c.relative(d), n);
+            }
+        }
+        setDirty();
+    }
+
+    private static void watch(Long2ObjectOpenHashMap<List<Nook>> map, BlockPos pos, Nook n) {
+        List<Nook> at = map.computeIfAbsent(pos.asLong(), k -> new ArrayList<>(1));
+        if (!at.contains(n)) at.add(n);
+    }
+
+    /** The nooks this block is part of or touches. */
+    List<Nook> touching(ResourceKey<Level> level, BlockPos pos) {
+        var map = watched.get(level);
+        List<Nook> at = map == null ? null : map.get(pos.asLong());
+        return at == null ? List.of() : at;
+    }
+
+    /** The nook with this cell, or null. */
+    @Nullable Nook withCell(ResourceKey<Level> level, BlockPos cell) {
+        for (Nook n : touching(level, cell)) if (n.cells().contains(cell)) return n;
+        return null;
+    }
+
+    public List<Nook> nooksOf(UUID owner) {
+        List<Nook> out = new ArrayList<>();
+        for (Nook n : nooks) if (n.owner.equals(owner)) out.add(n);
+        return out;
+    }
+
+    CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        ListTag homes = new ListTag();
+        for (Household h : households.values()) homes.add(h.save());
+        t.put("households", homes);
+        ListTag places = new ListTag();
+        for (Nook n : nooks) places.add(n.save());
+        t.put("nooks", places);
+        t.putLong("made", made);
+        return t;
+    }
+
+    static Roost load(CompoundTag t) {
+        Roost r = new Roost();
+        ListTag homes = t.getListOrEmpty("households");
+        for (int i = 0; i < homes.size(); i++) {
+            Household h = Household.load(homes.getCompoundOrEmpty(i));
+            r.households.put(h.owner, h);
+        }
+        ListTag places = t.getListOrEmpty("nooks");
+        for (int i = 0; i < places.size(); i++) r.nooks.add(Nook.load(places.getCompoundOrEmpty(i)));
+        r.made = t.getLongOr("made", r.nooks.size());
+        r.reindex();
+        r.setDirty(false);
+        return r;
+    }
+}

@@ -1,0 +1,314 @@
+package darktorch.garden.dim;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Tag (the Dark Room spec, section 8.2): your Dim hops to a pane and flares; tap that pane before the light closes.
+ * Seven catches win, three misses lose. One round at a time in a nook, played by one player.
+ */
+public final class Tag {
+    /** The panes it plays over: with fewer it only follows, and more than the most are left out. */
+    static final int LEAST_FIELD = 3, MOST_FIELD = 7;
+    static final int TO_WIN = 7, TO_LOSE = 3;
+    /** The first flare, how much each catch takes off it, and the shortest it gets: 1.2, 0.1 and 0.6 seconds. */
+    static final int FIRST_FLARE = 24, QUICKER = 2, LAST_FLARE = 12;
+    /** A tap this many ticks after the light closes still counts, for lag. */
+    static final int GRACE = 4;
+    /** No more than one flare a second anywhere in the nook. */
+    static final int FLARE_APART = 20;
+    /** Catches from which it feints once, and twice in a row; and how long each takes. */
+    static final int FEINT_FROM = 3, DOUBLE_FROM = 5, FEINT_TICKS = 8, DOUBLE_TICKS = 14;
+    /** Taps on its pane within this many ticks of each other are a double tap. */
+    private static final int DOUBLE_TAP = 10;
+    /** It invites after this long with somebody near and nothing done, waits this long for a tap, and doesn't ask again for this long. */
+    static final int IDLE_TICKS = 120, INVITE_TICKS = 100, ASK_AGAIN = 1200;
+    private static final double INVITE_REACH = 4;
+    /** The player has gone when they are this far from the nook. */
+    private static final double GONE = 16;
+    /** After a win, the next resident tapped within this long takes your Dim's build. */
+    static final int GIFT_TICKS = 200;
+    /** Tricks a household learns (bits of its {@code tricks}). */
+    static final int TRICK_WAVE = 1, TRICK_LEAN_IN = 2;
+    private static final int SMEAR_COLOUR = 0x909090;
+
+    private final Nook nook;
+    private final Resident dim;
+    final UUID player;
+    final List<BlockPos> field;
+    final Set<BlockPos> prints = new LinkedHashSet<>(), smears = new LinkedHashSet<>();
+    int catches, misses, flareTicks;
+    /** The shortest flare caught this round. */
+    private int beaten = Integer.MAX_VALUE;
+    /** Where it is flaring, or going to. */
+    private BlockPos target;
+    /** When the next flare begins, and when the one that is burning began (0: none is). */
+    private long flareAt, began;
+    private long feintUntil;
+    private boolean hopped;
+
+    private Tag(Nook nook, Resident dim, UUID player, List<BlockPos> field, int flareTicks) {
+        this.nook = nook;
+        this.dim = dim;
+        this.player = player;
+        this.field = field;
+        this.flareTicks = flareTicks;
+        target = dim.at;
+    }
+
+    public static boolean playing(Nook n) {
+        return n.round != null;
+    }
+
+    /** The cell whose pane would be a catch right now, or null between flares. */
+    @Nullable BlockPos flaring() {
+        return began == 0 ? null : target;
+    }
+
+    // ---- Starting ----
+
+    /** The cells your Dim can play over: the nearest it can reach that nobody else is in. */
+    private static List<BlockPos> field(Household h, Nook n, Resident dim) {
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos c : n.reach(dim.at)) {
+            Resident there = Nooks.isAt(h, n, c);
+            if (n.outlineAt(c) == null && (there == null || there == dim)) out.add(c);
+        }
+        out.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
+        return List.copyOf(out.subList(0, Math.min(out.size(), MOST_FIELD)));
+    }
+
+    /** Begins a round. False if it can't be played here now. */
+    public static boolean start(ServerLevel level, Nook n, ServerPlayer p) {
+        Household h = Roost.of(level.getServer()).household(n.owner);
+        Resident dim = h.yours();
+        if (n.held || !n.live() || dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return false;
+        List<BlockPos> field = field(h, n, dim);
+        if (field.size() < LEAST_FIELD) return false;
+        n.invited = 0;
+        n.held = true;
+        int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.min(FIRST_FLARE, h.bestFlare + QUICKER);
+        n.round = new Tag(n, dim, p.getUUID(), field, flare);
+        for (Resident r : h.each()) {
+            if (r.nook != n || r == dim || r.body() == null) continue;
+            r.body.bright(Nooks.HOLDING);
+            r.body.act(Dim.PAWS_UP, 0);
+        }
+        n.round.next(level, 10);
+        return true;
+    }
+
+    /** Called for a tap on any pane of a live nook. True if the game used it, so nobody follows. */
+    static boolean tapped(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell, Vec3 hit) {
+        n.touched = level.getGameTime();
+        if (n.round != null) {
+            if (n.round.player.equals(p.getUUID())) n.round.tap(level, cell, hit);
+            return true;
+        }
+        if (n.held) return true;
+        if (n.invited > level.getGameTime() && start(level, n, p)) return true;
+        doubleTap(p, level, n, cell);
+        return gift(level, n, cell);
+    }
+
+    /** Two taps on your Dim's own pane start a round. A held button taps on and on, so the second must be the last. */
+    static void doubleTap(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell) {
+        Resident dim = Roost.of(level.getServer()).household(n.owner).yours();
+        if (p.isShiftKeyDown() || n.round != null || dim == null || dim.nook != n || !cell.equals(dim.at)) return;
+        long now = level.getGameTime();
+        n.taps = now - n.tappedAt <= DOUBLE_TAP ? n.taps + 1 : 1;
+        n.tappedAt = now;
+        if (n.taps == 2) Nooks.later(level, 6, () -> {
+            if (n.taps == 2 && n.tappedAt == now) start(level, n, p);
+        });
+    }
+
+    /** The build gift of a win: the resident tapped takes your Dim's present build. */
+    private static boolean gift(ServerLevel level, Nook n, BlockPos cell) {
+        if (level.getGameTime() >= n.giftUntil) return false;
+        Roost roost = Roost.of(level.getServer());
+        Household h = roost.household(n.owner);
+        Resident r = Nooks.isAt(h, n, cell);
+        if (r == null || r == h.yours() || r.body() == null || r.body.is(Dim.OUTLINE)) return false;
+        n.giftUntil = 0;
+        int was = r.stage();
+        r.build = h.mark();
+        r.body.stage(r.stage());
+        r.body.act(r.stage() >= was ? Dim.GROW_ROUND : Dim.GROW_LONG, r.stage());
+        roost.setDirty();
+        return true;
+    }
+
+    /** Called every ten ticks while nothing is held: after a while with somebody near, it raps on the glass. */
+    static void invite(ServerLevel level, Nook n, Household h, @Nullable Player near) {
+        long now = level.getGameTime();
+        Resident dim = h.yours();
+        if (n.invited != 0 && now >= n.invited) {
+            n.invited = 0;
+            if (dim != null && dim.nook == n && dim.body() != null) dim.body.act(Dim.SHRUG, 0);
+            return;
+        }
+        boolean known = near != null && (near.getUUID().equals(n.owner) || h.visitors.containsKey(near.getUUID()));
+        if (!known || n.distance(near.position()) > INVITE_REACH) {
+            n.touched = now;
+            return;
+        }
+        if (n.invited != 0 || now - n.touched < IDLE_TICKS || now < n.askAgain || now < n.quietUntil) return;
+        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(h, n, dim).size() < LEAST_FIELD) return;
+        n.invited = now + INVITE_TICKS;
+        n.askAgain = now + ASK_AGAIN;
+        n.quietUntil = now + 30;
+        dim.body.lookAtPlayer();
+        dim.body.act(Dim.RAP, 0);
+        Hands.fx(level, DimNet.Fx.FAINT_PRINT, n.shape(), dim.at, null, dim.belly, 0);
+    }
+
+    // ---- A turn ----
+
+    /** Chooses the next pane; the flare begins no sooner than {@code rest} ticks and a hop from now. */
+    private void next(ServerLevel level, int rest) {
+        long now = level.getGameTime();
+        List<BlockPos> others = new ArrayList<>(field);
+        others.remove(dim.at);
+        others.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
+        // Round ones leap far, long ones slip to the next cell.
+        int size = others.size();
+        List<BlockPos> from = switch (dim.build()) {
+            case ROUND -> others.subList(size / 2, size);
+            case LONG -> others.subList(0, Math.min(2, size));
+            case PLAIN -> others;
+        };
+        target = from.get(level.getRandom().nextInt(from.size()));
+        int feint = catches >= DOUBLE_FROM ? DOUBLE_TICKS : catches >= FEINT_FROM ? FEINT_TICKS : 0;
+        long last = began;
+        began = 0;
+        hopped = false;
+        flareAt = Math.max(now + rest + feint + hopTicks(), last + FLARE_APART);
+        feintUntil = feint == 0 ? 0 : flareAt - hopTicks() - feint;
+    }
+
+    private int hopTicks() {
+        return Math.min(12, 6 + 2 * Math.abs(nook.shape().across(dim.at, target)));
+    }
+
+    /** Called every tick for a nook with a round on. */
+    void tick(ServerLevel level) {
+        Dim d = dim.body();
+        Player p = level.getPlayerByUUID(player);
+        if (d == null || dim.nook != nook || !nook.live() || p == null || nook.distance(p.position()) > GONE || !nook.open().contains(target)) {
+            end(level);
+            return;
+        }
+        long now = level.getGameTime();
+        if (began != 0) {
+            if (now > began + flareTicks + GRACE) miss(level, target, null);
+            return;
+        }
+        if (feintUntil != 0 && now >= feintUntil) {
+            // The body leans one way and the wick the other; it goes where the wick points.
+            int way = -Integer.signum(nook.shape().across(dim.at, target));
+            d.act(Dim.FEINT, catches >= DOUBLE_FROM ? 2 * way : way);
+            feintUntil = 0;
+        }
+        int hop = hopTicks();
+        if (!hopped && now >= flareAt - hop) {
+            hopped = true;
+            flareAt = now + hop;
+            d.act(Dim.IDLE, 0);
+            dim.at = target;
+            d.hop(target, hop);
+        } else if (hopped && now >= flareAt) {
+            began = now;
+            d.lookAtPlayer();
+            d.flare(flareTicks);
+        }
+    }
+
+    private void tap(ServerLevel level, BlockPos cell, Vec3 hit) {
+        if (began == 0) return;
+        if (!cell.equals(target)) {
+            miss(level, cell, hit);
+            return;
+        }
+        beaten = Math.min(beaten, flareTicks);
+        catches++;
+        flareTicks = Math.max(LAST_FLARE, flareTicks - QUICKER);
+        dim.body.flare(0);
+        dim.body.act(Dim.TUMBLE, 0);
+        Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
+        if (catches >= TO_WIN) win(level);
+        else next(level, 12);
+    }
+
+    private void miss(ServerLevel level, BlockPos cell, @Nullable Vec3 hit) {
+        misses++;
+        smears.add(cell);
+        Hands.fx(level, DimNet.Fx.SMEAR, nook.shape(), cell, hit, SMEAR_COLOUR, 0);
+        dim.body.flare(0);
+        if (misses >= TO_LOSE) {
+            dim.body.lookAtPlayer();
+            dim.body.act(Dim.BOW, 0);
+            finish(level, false);
+            return;
+        }
+        dim.body.lookAt(nook.pane(cell));
+        dim.body.act(Dim.RASPBERRY, 0);
+        next(level, 16);
+    }
+
+    private void win(ServerLevel level) {
+        for (BlockPos c : prints) Hands.fx(level, DimNet.Fx.FLASH, nook.shape(), c, null, dim.belly, 0);
+        nook.giftUntil = level.getGameTime() + GIFT_TICKS;
+        finish(level, true);
+        Household h = Roost.of(level.getServer()).household(nook.owner);
+        Nooks.later(level, 12, () -> {
+            for (Resident r : h.each()) if (r.nook == nook && r.body() != null && !r.body.is(Dim.OUTLINE)) r.body.act(Dim.WAVE, 0);
+        });
+    }
+
+    /** A round played to its end, won or lost: it is remembered, and one more greeting counts. */
+    private void finish(ServerLevel level, boolean won) {
+        Roost roost = Roost.of(level.getServer());
+        Household h = roost.household(nook.owner);
+        if (beaten != Integer.MAX_VALUE) h.bestFlare = h.bestFlare == 0 ? beaten : Math.min(h.bestFlare, beaten);
+        if (won) {
+            h.wins++;
+            h.tricks |= TRICK_WAVE | (h.wins >= 3 ? TRICK_LEAN_IN : 0);
+        }
+        Nooks.allowGreeting(h);
+        roost.setDirty();
+        end(level);
+        nook.quietUntil = level.getGameTime() + 60;
+    }
+
+    /** Lets everyone go. The prints and smears are wiped a little later. */
+    private void end(ServerLevel level) {
+        nook.round = null;
+        nook.held = false;
+        nook.touched = level.getGameTime();
+        nook.askAgain = level.getGameTime() + ASK_AGAIN;
+        if (dim.body() != null) dim.body.flare(0);
+        dim.awayUntil = level.getGameTime() + 60;
+        for (Resident r : Roost.of(level.getServer()).household(nook.owner).each()) {
+            if (r.nook != nook || r == dim || r.body() == null) continue;
+            r.body.bright(Nooks.brightness(level, r));
+            r.body.act(Dim.IDLE, 0);
+        }
+        Set<BlockPos> marked = new LinkedHashSet<>(prints);
+        marked.addAll(smears);
+        Nook.Shape shape = nook.shape();
+        Nooks.later(level, 60, () -> {
+            for (BlockPos c : marked) if (nook.round == null) Hands.fx(level, DimNet.Fx.CLEAR, shape, c, null, 0, 0);
+        });
+    }
+}

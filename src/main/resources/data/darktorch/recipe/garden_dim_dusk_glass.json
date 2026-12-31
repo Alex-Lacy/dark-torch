@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "#D#",
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:glass",
+    "D": "darktorch:darkness_matter"
+  },
+  "result": {
+    "id": "darktorch:garden_dim_dusk_glass",
+    "count": 8
+  }
+}

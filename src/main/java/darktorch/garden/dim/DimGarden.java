@@ -7,7 +7,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.TintedGlassBlock;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -27,15 +26,17 @@ public final class DimGarden {
             key -> EntityType.Builder.<Dim>of(Dim::new, MobCategory.MISC).sized(0.6f, 0.8f).clientTrackingRange(8)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** Dusk Glass: clear to look through, but light and darkness both stop at it, as at tinted glass (spec section 3). */
-    public static final DeferredBlock<TintedGlassBlock> DUSK_GLASS = BLOCKS.registerBlock("garden_dim_dusk_glass", TintedGlassBlock::new,
-            p -> p.mapColor(MapColor.NONE).strength(0.3f).sound(SoundType.GLASS).noOcclusion()
-                    .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
-    public static final DeferredItem<BlockItem> DUSK_GLASS_ITEM = ITEMS.registerSimpleBlockItem(DUSK_GLASS);
+    public static final DeferredBlock<DuskGlassBlock> DUSK_GLASS = BLOCKS.registerBlock("garden_dim_dusk_glass", DuskGlassBlock::new,
+            p -> p.mapColor(MapColor.NONE).strength(0.3f).sound(SoundType.GLASS).noOcclusion().isValidSpawn((s, l, q, type) -> false)
+                    .isRedstoneConductor((s, l, q) -> false).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredItem<BlockItem> DUSK_GLASS_ITEM = ITEMS.registerItem("garden_dim_dusk_glass",
+            p -> new DuskGlassBlock.Pane(DUSK_GLASS.get(), p), p -> p.useBlockDescriptionPrefix());
 
     public DimGarden(IEventBus modBus) {
         TYPES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(DimNet::payloads);
+        DimTests.register(modBus);
     }
 }

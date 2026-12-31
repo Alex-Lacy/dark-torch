@@ -1,0 +1,110 @@
+package darktorch.garden.dim;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import org.jspecify.annotations.Nullable;
+
+/** Everything one player's Dims are and know (the Dark Room spec, section 12): one resident of each kind at most, for good. */
+public final class Household {
+    public final UUID owner;
+    private final Map<Kind, Resident> residents = new EnumMap<>(Kind.class);
+    private int arrivals;
+
+    /** Kept for Tag, visitors, trust and the page (sections 8, 11 and 12). */
+    int tricks, wins, bestFlare;
+    boolean pageSeen;
+    final Set<UUID> trusted = new HashSet<>();
+    final Map<UUID, Integer> visitors = new HashMap<>();
+
+    /** Steering (section 7), not saved: whether the owner has been far enough away, and whether a greeting would count now. */
+    boolean away = true, greeting;
+
+    Household(UUID owner) {
+        this.owner = owner;
+    }
+
+    public boolean has(Kind k) { return residents.containsKey(k); }
+    public @Nullable Resident get(Kind k) { return residents.get(k); }
+    /** Your Dim: the Stub, the one you steer. */
+    public @Nullable Resident yours() { return residents.get(Kind.STUB); }
+    public int size() { return residents.size(); }
+
+    /** Everyone, in the order they arrived. */
+    public List<Resident> all() {
+        List<Resident> out = new ArrayList<>(residents.values());
+        out.sort(java.util.Comparator.comparingInt(r -> r.arrival));
+        return out;
+    }
+
+    Collection<Resident> each() { return residents.values(); }
+
+    /** The build your Dim has now, which everyone who fills in takes for good. */
+    public Build mark() {
+        return yours() == null ? Build.PLAIN : yours().build();
+    }
+
+    /** A new resident, or the one who is here already. */
+    Resident join(Kind k) {
+        return residents.computeIfAbsent(k, kind -> {
+            Resident r = new Resident(kind);
+            r.build = mark();
+            r.arrival = ++arrivals;
+            return r;
+        });
+    }
+
+    /** Only for the staging command: no play ever empties a household. */
+    void empty() {
+        residents.clear();
+        arrivals = 0;
+    }
+
+    CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putString("owner", owner.toString());
+        t.putInt("arrivals", arrivals);
+        t.putInt("tricks", tricks);
+        t.putInt("wins", wins);
+        t.putInt("best_flare", bestFlare);
+        t.putBoolean("page_seen", pageSeen);
+        ListTag list = new ListTag();
+        for (Resident r : all()) list.add(r.save());
+        t.put("residents", list);
+        ListTag friends = new ListTag();
+        for (UUID id : trusted) friends.add(StringTag.valueOf(id.toString()));
+        t.put("trusted", friends);
+        CompoundTag known = new CompoundTag();
+        visitors.forEach((id, taps) -> known.putInt(id.toString(), taps));
+        t.put("visitors", known);
+        return t;
+    }
+
+    static Household load(CompoundTag t) {
+        Household h = new Household(UUID.fromString(t.getStringOr("owner", new UUID(0, 0).toString())));
+        h.arrivals = t.getIntOr("arrivals", 0);
+        h.tricks = t.getIntOr("tricks", 0);
+        h.wins = t.getIntOr("wins", 0);
+        h.bestFlare = t.getIntOr("best_flare", 0);
+        h.pageSeen = t.getBooleanOr("page_seen", false);
+        ListTag list = t.getListOrEmpty("residents");
+        for (int i = 0; i < list.size(); i++) {
+            Resident r = Resident.load(list.getCompoundOrEmpty(i));
+            if (r != null) h.residents.put(r.kind, r);
+        }
+        ListTag friends = t.getListOrEmpty("trusted");
+        for (int i = 0; i < friends.size(); i++) h.trusted.add(UUID.fromString(friends.getStringOr(i, "")));
+        CompoundTag known = t.getCompoundOrEmpty("visitors");
+        for (String id : known.keySet()) h.visitors.put(UUID.fromString(id), known.getIntOr(id, 0));
+        return h;
+    }
+}

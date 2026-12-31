@@ -1,0 +1,502 @@
+package darktorch.garden.dim;
+
+import darktorch.DarkTorchMod;
+import darktorch.compat.Claims;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.RotationSegment;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Hands through the glass (the Dark Room spec, sections 6 and 7): everything a player does at a pane, with the nook
+ * closed. Both click events are heard on both sides, because sneaking with an item skips a block's own use, and a left
+ * click in creative breaks at once. The client only decides whether the click is ours; the server does the rest.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+public final class Hands {
+    private Hands() {}
+
+    /** Held this long on one pane, a food is fed: 0.8 seconds. */
+    static final int HOLD_TICKS = 16;
+    /** A held button repeats every four ticks; a gap longer than this is a new press. */
+    private static final int HOLD_GAP = 8;
+    /** Clicks this far apart on one pane are a held button's repeats, not taps. */
+    private static final int REPEAT_LEAST = 4, REPEAT_MOST = 5;
+    /** A held left button starts again as often as every tick, and in creative every six. */
+    private static final int KNOCK_GAP = 8;
+    /** The colour of a tap's ring. */
+    static final int RING_COLOUR = 0xFFF0D8;
+
+    /** What an item in the hand is to a nook. */
+    enum Sort { EMPTY, THING, BUCKET, PLANT, FOOD, OTHER }
+
+    static Sort sort(ItemStack s) {
+        if (s.isEmpty()) return Sort.EMPTY;
+        if (food(s) >= 0) return Sort.FOOD;
+        if (s.is(Items.WATER_BUCKET) || s.is(Items.LAVA_BUCKET) || s.is(Items.POWDER_SNOW_BUCKET) || s.is(Items.BUCKET)) return Sort.BUCKET;
+        if (s.getItem() instanceof BlockItem b) {
+            if (Nook.isCellThing(b.getBlock().defaultBlockState())) return Sort.THING;
+            if (((FlowerPotBlock) Blocks.FLOWER_POT).getFullPot(b.getBlock()) != Blocks.AIR) return Sort.PLANT;
+        }
+        return Sort.OTHER;
+    }
+
+    // ---- Food (section 6.1) ----
+
+    private static final Map<Item, Integer> FOODS = new HashMap<>();
+
+    private static void food(int colour, Item... items) {
+        for (Item i : items) FOODS.put(i, colour);
+    }
+
+    static {
+        food(0xFFA028, Items.TORCH, Items.LANTERN, Items.CANDLE);
+        food(0x38D8E8, Items.SOUL_TORCH, Items.SOUL_LANTERN);
+        food(0xF03828, Items.REDSTONE, Items.REDSTONE_TORCH);
+        food(0xFFE040, Items.GLOWSTONE_DUST);
+        food(0xFFB820, Items.GLOW_BERRIES);
+        food(0x20C8B0, Items.GLOW_INK_SAC, Items.GLOW_LICHEN);
+        food(0x60D890, Items.SEA_PICKLE);
+        food(0xA868F0, Items.AMETHYST_SHARD);
+        food(0x2848D8, Items.LAPIS_LAZULI);
+        food(0xFF7818, Items.BLAZE_POWDER);
+        food(0x70E8E0, Items.PRISMARINE_CRYSTALS);
+    }
+
+    /** The colour a food turns a belly, or -1 for anything that isn't one. */
+    public static int food(ItemStack s) {
+        Integer c = FOODS.get(s.getItem());
+        if (c != null) return c;
+        var dye = s.get(DataComponents.DYE);
+        return dye == null ? -1 : dye.getTextureDiffuseColor() & 0xFFFFFF;
+    }
+
+    // ---- Presses ----
+
+    /** One player's button on one pane. */
+    private static final class Press {
+        BlockPos pane = BlockPos.ZERO;
+        Item with = Items.AIR;
+        long began, last = Long.MIN_VALUE / 2;
+        boolean fed;
+    }
+
+    /** The last right and left presses, by player. */
+    private static final Map<UUID, Press> RIGHT = new HashMap<>(), LEFT = new HashMap<>();
+
+    @SubscribeEvent
+    static void onStopped(ServerStoppedEvent event) {
+        RIGHT.clear();
+        LEFT.clear();
+    }
+
+    @SubscribeEvent
+    static void onRight(PlayerInteractEvent.RightClickBlock event) {
+        Level level = event.getLevel();
+        BlockPos pane = event.getPos();
+        if (!Nooks.allowed(level.dimension()) || event.getEntity().isSpectator()) return;
+        BlockPos cell = Nook.behind(level, pane, event.getFace());
+        if (cell == null) return;
+        Sort sort = sort(event.getItemStack());
+        if (sort == Sort.OTHER) return;
+        if (event.getHand() == InteractionHand.OFF_HAND) {
+            // The other hand does nothing here, but it mustn't set a lamp down on the room's side of the glass either.
+            if (sort != Sort.THING && sort != Sort.BUCKET) return;
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            return;
+        }
+        Nook.Shape shape = Nook.find(level, cell);
+        if (shape == null) return;
+        event.setCanceled(true);
+        event.setCancellationResult(sort == Sort.FOOD ? InteractionResult.CONSUME : InteractionResult.SUCCESS);
+        if (event.getEntity() instanceof ServerPlayer p) click(p, p.level(), shape, cell, event.getHitVec().getLocation(), sort);
+    }
+
+    @SubscribeEvent
+    static void onLeft(PlayerInteractEvent.LeftClickBlock event) {
+        Level level = event.getLevel();
+        BlockPos pane = event.getPos();
+        if (!Nooks.allowed(level.dimension())) return;
+        BlockPos cell = Nook.behind(level, pane, event.getFace());
+        if (cell == null) return;
+        if (level.isClientSide()) {
+            // Whose nook it is only the server knows, so a sneaking break is started here and put right if it says no.
+            if (event.getEntity().isShiftKeyDown()) return;
+            Nook.Shape shape = Nook.find(level, cell);
+            if (shape != null && Nook.live(level, shape)) event.setCanceled(true);
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        Nook n = Roost.of(p.level().getServer()).withCell(level.dimension(), cell);
+        if (n == null || !n.live()) return;
+        if (p.isShiftKeyDown() && tends(p, n)) return;
+        event.setCanceled(true);
+        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
+        Press press = LEFT.computeIfAbsent(p.getUUID(), k -> new Press());
+        long now = p.level().getGameTime();
+        boolean held = press.pane.equals(pane) && now - press.last <= KNOCK_GAP;
+        press.pane = pane;
+        press.last = now;
+        if (!held) knock(p, n, cell);
+    }
+
+    /** Whether a player may feed, put in, take out and break here: the owner, and those they trust. */
+    public static boolean tends(ServerPlayer p, Nook n) {
+        return p.getUUID().equals(n.owner) || Roost.of(p.level().getServer()).household(n.owner).trusted.contains(p.getUUID());
+    }
+
+    // ---- Right clicks ----
+
+    private static void click(ServerPlayer p, ServerLevel level, Nook.Shape shape, BlockPos cell, Vec3 hit, Sort sort) {
+        Roost roost = Roost.of(level.getServer());
+        Nook n = roost.withCell(level.dimension(), cell);
+        BlockPos pane = shape.pane(cell);
+        // A nook that came to life with nobody by is found the first time somebody touches it.
+        if (n == null) Nooks.changed(level, pane, p.getUUID());
+        ItemStack stack = p.getMainHandItem();
+        long now = level.getGameTime();
+        Press press = RIGHT.computeIfAbsent(p.getUUID(), k -> new Press());
+        long gap = now - press.last;
+        boolean same = press.pane.equals(pane) && press.with == stack.getItem();
+        boolean held = same && gap <= HOLD_GAP;
+        press.last = now;
+        if (!held) {
+            press.pane = pane;
+            press.with = stack.getItem();
+            press.began = now;
+            press.fed = false;
+        }
+        boolean mine = n == null || tends(p, n);
+        if (sort == Sort.FOOD) {
+            if (n == null) return;
+            if (!held) offer(p, level, n, cell);
+            else if (!press.fed && now - press.began >= HOLD_TICKS && mine) press.fed = feed(p, level, roost, n, cell, hit, stack);
+            return;
+        }
+        // A held button's repeats do nothing more; two quick taps are still two.
+        if (same && gap >= REPEAT_LEAST && gap <= REPEAT_MOST) {
+            if (sort == Sort.EMPTY && n != null && n.live()) Tag.doubleTap(p, level, n, cell);
+            return;
+        }
+        BlockState in = level.getBlockState(cell);
+        switch (sort) {
+            case EMPTY -> {
+                if (p.isShiftKeyDown() && !in.isAir()) {
+                    if (mine && Claims.mayTake(level, cell, p.getUUID())) takeOut(p, level, cell, in);
+                    else ring(level, shape, cell, hit, 0);
+                } else tap(p, level, n, shape, cell, hit);
+            }
+            case THING -> {
+                boolean free = in.isAir() && (n == null || n.outlineAt(cell) == null);
+                if (free && mine && Claims.mayTake(level, cell, p.getUUID())) {
+                    if (!putIn(p, level, n, shape, cell, hit, stack)) ring(level, shape, cell, hit, 0);
+                } else ring(level, shape, cell, hit, free ? 0 : toFree(level, n, shape, cell));
+            }
+            case BUCKET -> {
+                if (!mine || !(in.getBlock() instanceof AbstractCauldronBlock) || !Claims.mayTake(level, cell, p.getUUID()) || !pour(p, level, cell, in, stack)) ring(level, shape, cell, hit, 0);
+            }
+            case PLANT -> {
+                if (!mine || !in.is(Blocks.FLOWER_POT) || !Claims.mayTake(level, cell, p.getUUID())) {
+                    ring(level, shape, cell, hit, 0);
+                    break;
+                }
+                level.setBlockAndUpdate(cell, ((FlowerPotBlock) in.getBlock()).getFullPot(((BlockItem) stack.getItem()).getBlock()).defaultBlockState());
+                stack.consume(1, p);
+                sound(level, cell, SoundEvents.CROP_PLANTED, 1);
+                Nooks.changed(level, cell, p.getUUID());
+            }
+            default -> {}
+        }
+    }
+
+    /** Shows a ring on a pane, spreading from the point touched and running {@code across} panes to the viewer's right. */
+    static void ring(ServerLevel level, Nook.Shape shape, BlockPos cell, Vec3 hit, int across) {
+        fx(level, DimNet.Fx.RING, shape, cell, hit, RING_COLOUR, across);
+        sound(level, shape.pane(cell), SoundEvents.GLASS_HIT, 1.7f);
+    }
+
+    /** Something to draw on a cell's pane, at the point of it that was touched (its middle, if null). */
+    static void fx(ServerLevel level, int kind, Nook.Shape shape, BlockPos cell, @Nullable Vec3 hit, int colour, int arg) {
+        BlockPos pane = shape.pane(cell);
+        float u = 0.5f, v = 0.5f;
+        if (hit != null) {
+            double x = hit.x - pane.getX(), z = hit.z - pane.getZ();
+            u = (float) Math.clamp(switch (shape.front()) {
+                case NORTH -> 1 - x;
+                case EAST -> 1 - z;
+                case WEST -> z;
+                default -> x;
+            }, 0, 1);
+            v = (float) Math.clamp(hit.y - pane.getY(), 0, 1);
+        }
+        DimNet.show(level, new DimNet.Fx(kind, pane, shape.front().get2DDataValue(), u, v, colour, arg));
+    }
+
+    /** How many panes along, to the viewer's right, the nearest cell with room for a thing is; 0 if there is none. */
+    private static int toFree(ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos cell) {
+        int best = 0;
+        for (BlockPos c : shape.cells()) {
+            if (!level.getBlockState(c).isAir() || n != null && n.outlineAt(c) != null) continue;
+            int d = shape.across(cell, c);
+            if (d != 0 && (best == 0 || Math.abs(d) < Math.abs(best))) best = d;
+        }
+        return best;
+    }
+
+    // ---- Tap, Follow and greetings ----
+
+    private static void tap(ServerPlayer p, ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos cell, Vec3 hit) {
+        ring(level, shape, cell, hit, 0);
+        if (n == null || !n.live()) return;
+        Household h = Roost.of(level.getServer()).household(n.owner);
+        if (Tag.tapped(p, level, n, cell, hit)) return;
+        if (p.isShiftKeyDown() && greet(p, n, cell, -1)) return;
+        follow(level, n, h, cell);
+    }
+
+    /** The nearest awake Dim that can get there hops to the cell and presses its face to the glass. */
+    static void follow(ServerLevel level, Nook n, Household h, BlockPos cell) {
+        Nook.Outline o = n.outlineAt(cell);
+        if (o != null) {
+            if (o.body() != null) o.body.lookAtPlayer();
+            return;
+        }
+        Resident r = nearest(h, n, cell);
+        if (r == null) return;
+        r.awayUntil = level.getGameTime() + Nooks.CALLED_TICKS;
+        if (!n.open().contains(cell)) {
+            // There's a thing in that cell: the nearest one only looks.
+            r.body.lookAt(n.pane(cell));
+            r.body.act(Dim.HEAD_TILT, 0);
+            return;
+        }
+        int wait = 0;
+        if (!cell.equals(r.at)) {
+            Nooks.hop(n, r, cell);
+            wait = r.body.hopLength();
+        }
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + wait + 20);
+        Nooks.later(level, wait, () -> {
+            if (r.body() == null || !cell.equals(r.at)) return;
+            r.body.lookAtPlayer();
+            r.body.act(Dim.FACE_PRESS, 0);
+        });
+    }
+
+    /** The nearest resident that is awake, still, and in the same run of open cells; for a cell with a thing in it, the nearest in the nook. */
+    static @Nullable Resident nearest(Household h, Nook n, BlockPos cell) {
+        List<BlockPos> run = n.open().contains(cell) ? n.reach(cell) : n.cells();
+        Resident best = null;
+        for (Resident r : h.all()) {
+            if (r.nook != n || r.body() == null || !run.contains(r.at) || r.body.hopping() || r.body.is(Dim.ASLEEP) || r.body.is(Dim.OUTLINE)) continue;
+            if (best == null || r.at.distManhattan(cell) < best.at.distManhattan(cell)) best = r;
+        }
+        return best;
+    }
+
+    /**
+     * A greeting on your Dim's own pane (section 7): a knock leans it one toward round, a crouched tap one toward long,
+     * once each time its owner comes back to it. False if this isn't that pane or not its owner.
+     */
+    static boolean greet(ServerPlayer p, Nook n, BlockPos cell, int way) {
+        ServerLevel level = p.level();
+        Roost roost = Roost.of(level.getServer());
+        Household h = roost.household(n.owner);
+        Resident r = h.yours();
+        if (r == null || r.nook != n || !cell.equals(r.at) || r.body() == null || r.body.is(Dim.OUTLINE) || !p.getUUID().equals(n.owner)) return false;
+        r.awayUntil = Math.max(r.awayUntil, level.getGameTime() + 40);
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
+        r.body.lookAtPlayer();
+        if (h.greeting) {
+            h.greeting = false;
+            r.lean(r.lean + way);
+            roost.setDirty();
+            r.body.act(way > 0 ? Dim.GROW_ROUND : Dim.GROW_LONG, r.stage());
+        } else r.body.act(way > 0 ? Dim.BUMP : Dim.HEAD_TILT, 0);
+        return true;
+    }
+
+    /** A knock: everyone who can hear it jumps, and your Dim puffs up if it was its pane. */
+    private static void knock(ServerPlayer p, Nook n, BlockPos cell) {
+        ServerLevel level = p.level();
+        sound(level, n.pane(cell), SoundEvents.GLASS_HIT, 0.8f);
+        Household h = Roost.of(level.getServer()).household(n.owner);
+        if (Tag.playing(n)) return;
+        boolean greeted = greet(p, n, cell, 1);
+        List<BlockPos> run = n.reach(cell);
+        for (Resident r : h.each()) {
+            if (r.nook != n || r.body() == null || r.body.is(Dim.OUTLINE) || !run.contains(r.at) || greeted && r == h.yours()) continue;
+            r.body.act(Dim.JUMP, 0);
+        }
+    }
+
+    // ---- In and out through the glass ----
+
+    private static boolean putIn(ServerPlayer p, ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos cell, Vec3 hit, ItemStack stack) {
+        BlockState s = facing(level, ((BlockItem) stack.getItem()).getBlock().defaultBlockState(), shape, cell, hit);
+        if (!s.canSurvive(level, cell)) return false;
+        if (n != null) makeRoom(level, n, cell);
+        level.setBlock(cell, s, 3);
+        BlockItem.updateCustomBlockEntityTag(level, p, cell, stack);
+        BlockEntity holder = level.getBlockEntity(cell);
+        if (holder != null) {
+            holder.applyComponentsFromItemStack(stack);
+            holder.setChanged();
+        }
+        s.getBlock().setPlacedBy(level, cell, s, p, stack);
+        sound(level, cell, s.getSoundType(level, cell, p).getPlaceSound(), 1);
+        stack.consume(1, p);
+        Nooks.changed(level, cell, p.getUUID());
+        return true;
+    }
+
+    /** A cell thing as it goes in: turned to the glass, lit, and a lantern hanging if the upper half of the pane was touched. */
+    private static BlockState facing(ServerLevel level, BlockState s, Nook.Shape shape, BlockPos cell, Vec3 hit) {
+        Direction front = shape.front();
+        if (s.hasProperty(BlockStateProperties.HANGING)) s = s.setValue(BlockStateProperties.HANGING, hit.y - cell.getY() >= 0.5);
+        if (s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) s = s.setValue(BlockStateProperties.HORIZONTAL_FACING, front);
+        if (s.hasProperty(BlockStateProperties.ROTATION_16)) s = s.setValue(BlockStateProperties.ROTATION_16, RotationSegment.convertToSegment(front.getOpposite().toYRot()));
+        if (s.getBlock() instanceof CandleBlock || s.getBlock() instanceof CampfireBlock) s = s.setValue(BlockStateProperties.LIT, true);
+        if (s.getBlock() instanceof RedstoneLampBlock) s = s.setValue(BlockStateProperties.LIT, level.hasNeighborSignal(cell));
+        return s;
+    }
+
+    /** Whoever is in a cell that is about to get a thing hops to the nearest cell nobody is in, or goes in for now. */
+    private static void makeRoom(ServerLevel level, Nook n, BlockPos cell) {
+        Household h = Roost.of(level.getServer()).household(n.owner);
+        Resident r = Nooks.isAt(h, n, cell);
+        if (r == null) return;
+        BlockPos best = null;
+        for (BlockPos c : n.reach(cell))
+            if (!c.equals(cell) && n.outlineAt(c) == null && Nooks.isAt(h, n, c) == null && (best == null || c.distManhattan(cell) < best.distManhattan(cell))) best = c;
+        if (best != null) Nooks.hop(n, r, best);
+        else if (r.body() != null) r.body.discard();
+    }
+
+    private static void takeOut(ServerPlayer p, ServerLevel level, BlockPos cell, BlockState in) {
+        ItemStack out;
+        BlockState left = Blocks.AIR.defaultBlockState();
+        if (in.getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR) {
+            out = new ItemStack(pot.getPotted());
+            left = pot.getEmptyPot().defaultBlockState();
+        } else {
+            out = in.getBlock() instanceof AbstractCauldronBlock ? new ItemStack(Items.CAULDRON)
+                    : in.getCloneItemStack(level, cell, in.getBlock() instanceof AbstractSkullBlock);
+            if (in.getBlock() instanceof CandleBlock) out.setCount(in.getValue(CandleBlock.CANDLES));
+        }
+        sound(level, cell, in.getSoundType(level, cell, p).getBreakSound(), 1);
+        level.setBlock(cell, left, 3);
+        if (!out.isEmpty()) {
+            if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, out);
+            else if (!p.getInventory().add(out)) p.drop(out, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
+        Nooks.changed(level, cell, p.getUUID());
+    }
+
+    /** Fills or empties the cauldron in a cell. False if this bucket changes nothing. */
+    private static boolean pour(ServerPlayer p, ServerLevel level, BlockPos cell, BlockState in, ItemStack bucket) {
+        BlockState to;
+        ItemStack back;
+        SoundEvent sound;
+        if (bucket.is(Items.BUCKET)) {
+            to = Blocks.CAULDRON.defaultBlockState();
+            boolean full = in.is(Blocks.LAVA_CAULDRON) || in.getValueOrElse(LayeredCauldronBlock.LEVEL, 0) == LayeredCauldronBlock.MAX_FILL_LEVEL;
+            if (!full) return false;
+            if (in.is(Blocks.WATER_CAULDRON)) {
+                back = new ItemStack(Items.WATER_BUCKET);
+                sound = SoundEvents.BUCKET_FILL;
+            } else if (in.is(Blocks.LAVA_CAULDRON)) {
+                back = new ItemStack(Items.LAVA_BUCKET);
+                sound = SoundEvents.BUCKET_FILL_LAVA;
+            } else if (in.is(Blocks.POWDER_SNOW_CAULDRON)) {
+                back = new ItemStack(Items.POWDER_SNOW_BUCKET);
+                sound = SoundEvents.BUCKET_FILL_POWDER_SNOW;
+            } else return false;
+        } else {
+            back = new ItemStack(Items.BUCKET);
+            if (bucket.is(Items.WATER_BUCKET)) {
+                to = Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MAX_FILL_LEVEL);
+                sound = SoundEvents.BUCKET_EMPTY;
+            } else if (bucket.is(Items.LAVA_BUCKET)) {
+                to = Blocks.LAVA_CAULDRON.defaultBlockState();
+                sound = SoundEvents.BUCKET_EMPTY_LAVA;
+            } else {
+                to = Blocks.POWDER_SNOW_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MAX_FILL_LEVEL);
+                sound = SoundEvents.BUCKET_EMPTY_POWDER_SNOW;
+            }
+            if (in.equals(to)) return false;
+        }
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemUtils.createFilledResult(bucket, p, back));
+        level.setBlockAndUpdate(cell, to);
+        sound(level, cell, sound, 1);
+        Nooks.changed(level, cell, p.getUUID());
+        return true;
+    }
+
+    // ---- Show and feed ----
+
+    /** A food held up to the glass: the nearest Dim looks at it. Nothing is used up. */
+    private static void offer(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell) {
+        Resident r = nearest(Roost.of(level.getServer()).household(n.owner), n, cell);
+        if (r == null) return;
+        r.body.lookAtPlayer();
+        r.body.act(Dim.HEAD_TILT, 0);
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + HOLD_TICKS + 4);
+    }
+
+    private static boolean feed(ServerPlayer p, ServerLevel level, Roost roost, Nook n, BlockPos cell, Vec3 hit, ItemStack stack) {
+        Resident r = nearest(roost.household(n.owner), n, cell);
+        int colour = food(stack);
+        if (r == null || colour < 0) return false;
+        stack.consume(1, p);
+        r.fedAt = level.getGameTime();
+        r.belly(colour);
+        roost.setDirty();
+        r.body.bright(Nooks.FED);
+        r.body.act(Dim.DRINK, 0);
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
+        fx(level, DimNet.Fx.STREAM, n.shape(), cell, hit, colour, r.body.getId());
+        sound(level, n.pane(cell), SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f);
+        return true;
+    }
+
+    private static void sound(ServerLevel level, BlockPos at, SoundEvent s, float pitch) {
+        level.playSound(null, at, s, SoundSource.BLOCKS, 0.6f, pitch);
+    }
+}

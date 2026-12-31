@@ -1,0 +1,654 @@
+package darktorch.garden.dim;
+
+import com.mojang.serialization.MapCodec;
+import darktorch.DarkTorchMod;
+import darktorch.ModBlocks;
+import darktorch.darkness.DarknessField;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The Dark Room's game tests (the Dark Room spec, section 15). Registered on a dedicated server that asks for them, and nowhere else. */
+final class DimTests {
+    private DimTests() {}
+
+    private static final DeferredRegister<MapCodec<? extends GameTestInstance>> TYPES = DeferredRegister.create(Registries.TEST_INSTANCE_TYPE, DarkTorchMod.MODID);
+
+    /** Ticks by which a lamp just placed has been looked at, and its Dim is here and coloured. */
+    private static final int SETTLED = 110;
+
+    static void register(IEventBus modBus) {
+        // A development client that is sent tests can't open its own world.
+        if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        TYPES.register("garden_dim_function", () -> Instance.CODEC);
+        TYPES.register(modBus);
+        modBus.addListener(DimTests::onRegister);
+    }
+
+    private static void onRegister(RegisterGameTestsEvent event) {
+        add(event, "a_nook_needs_every_wall", 40, DimTests::shape);
+        add(event, "a_nook_keeps_its_dark_in", 60, DimTests::light);
+        add(event, "nothing_spawns_in_a_nook", 60, DimTests::spawning);
+        add(event, "each_lure_brings_its_kind_once", 500, DimTests::arrival);
+        add(event, "a_sea_lantern_wants_water", 500, DimTests::water);
+        add(event, "feeding_changes_the_belly", 300, DimTests::feeding);
+        add(event, "a_knock_leans_your_dim", 700, DimTests::knock);
+        add(event, "tag_is_won_in_three_panes", 1500, h -> tagWon(h, 4));
+        add(event, "tag_is_won_in_seven_panes", 1500, h -> tagWon(h, 8));
+        add(event, "tag_is_lost_on_the_third_miss", 900, DimTests::tagLost);
+        add(event, "a_knock_never_breaks_the_glass", 300, DimTests::glass);
+        add(event, "a_dim_is_no_living_thing", 40, DimTests::names);
+        add(event, "a_full_cell_takes_nothing", 100, DimTests::full);
+        add(event, "outlines_wait_side_by_side", 600, DimTests::outlines);
+        add(event, "things_go_in_and_out_through_the_glass", 500, DimTests::hands);
+        add(event, "a_torch_starts_the_show", 700, DimTests::show);
+        add(event, "a_broken_nook_loses_nobody", 700, DimTests::broken);
+    }
+
+    private static int n;
+
+    private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_dim_" + n++));
+        event.registerTest(DarkTorchMod.id("garden_dim_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+    }
+
+    static final class Instance extends GameTestInstance {
+        static final MapCodec<Instance> CODEC = MapCodec.unit(() -> {
+            throw new UnsupportedOperationException("The Dark Room's game tests are registered in code");
+        });
+        private final String name;
+        private final Consumer<GameTestHelper> body;
+
+        Instance(TestData<Holder<TestEnvironmentDefinition<?>>> data, String name, Consumer<GameTestHelper> body) {
+            super(data);
+            this.name = name;
+            this.body = body;
+        }
+
+        @Override
+        public void run(GameTestHelper helper) {
+            body.accept(helper);
+        }
+
+        @Override
+        public MapCodec<? extends GameTestInstance> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected MutableComponent typeDescription() {
+            return Component.literal("The Dark Room: " + name);
+        }
+    }
+
+    // ---- A nook to test in ----
+
+    /** A run of cells from west to east with its glass to the south, in stone, and somebody standing before it. */
+    private static final class Room {
+        final GameTestHelper helper;
+        final ServerLevel level;
+        final BlockPos west;
+        final int length;
+        final ServerPlayer p;
+
+        Room(GameTestHelper helper, int length) {
+            this.helper = helper;
+            this.length = length;
+            level = helper.getLevel();
+            west = helper.absolutePos(new BlockPos(1, 4, 0));
+            for (int x = (west.getX() - 8) >> 4; x <= (west.getX() + length + 8) >> 4; x++)
+                for (int z = (west.getZ() - 16) >> 4; z <= (west.getZ() + 24) >> 4; z++) {
+                    level.setChunkForced(x, z, true);
+                    level.getChunk(x, z);
+                }
+            box(Blocks.STONE.defaultBlockState());
+            for (int i = 0; i < length; i++) {
+                level.setBlock(cell(i), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pane(i), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
+            }
+            p = helper.makeMockServerPlayerInLevel();
+            p.connection.markClientLoaded();
+            p.setGameMode(GameType.SURVIVAL);
+            p.getAbilities().instabuild = false;
+            stand(3);
+        }
+
+        private void box(BlockState s) {
+            for (BlockPos q : BlockPos.betweenClosed(west.offset(-1, -1, -1), west.offset(length, 1, 0))) level.setBlock(q, s, 3);
+        }
+
+        BlockPos cell(int i) { return west.east(i); }
+        BlockPos pane(int i) { return cell(i).south(); }
+
+        /** Stands them this far out from the middle of the glass. */
+        void stand(double out) {
+            p.snapTo(new Vec3(west.getX() + length / 2.0, west.getY() - 1, west.getZ() + 2 + out));
+        }
+
+        void set(int i, Block b) { level.setBlock(cell(i), b.defaultBlockState(), 3); }
+
+        void hold(ItemStack s) { p.setItemInHand(InteractionHand.MAIN_HAND, s); }
+
+        /** One right click on a pane, as the server hears it. */
+        void click(int i, double high) {
+            Vec3 at = new Vec3(pane(i).getX() + 0.5, pane(i).getY() + high, pane(i).getZ() + 1);
+            p.gameMode.useItemOn(p, level, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.SOUTH, pane(i), false));
+        }
+
+        void click(int i) { click(i, 0.25); }
+
+        void punch(int i, Action action) { p.gameMode.handleBlockBreakAction(pane(i), action, Direction.SOUTH, level.getMaxY(), 0); }
+
+        void punch(int i) { punch(i, Action.START_DESTROY_BLOCK); }
+
+        Roost roost() { return Roost.of(level.getServer()); }
+        Household home() { return roost().household(p.getUUID()); }
+        Nook nook() { return roost().withCell(level.dimension(), cell(0)); }
+        Resident dim(Kind k) { return home().get(k); }
+
+        void check(boolean right, String wrong) {
+            if (!right) {
+                clean();
+                throw helper.assertionException(Component.literal(wrong));
+            }
+        }
+
+        void after(int ticks, Runnable what) { helper.runAfterDelay(ticks, what); }
+
+        void clean() {
+            Nooks.empty(level, roost(), p.getUUID());
+            for (Nook at : roost().nooksOf(p.getUUID())) roost().drop(at);
+            for (int i = 0; i < length; i++) level.setBlock(pane(i), Blocks.AIR.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(west.offset(-2, -1, -2), west.offset(length + 1, 2, 5))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            level.getServer().getPlayerList().remove(p);
+        }
+
+        void done() {
+            clean();
+            helper.succeed();
+        }
+    }
+
+    /** Test 1: each wall is needed; and a cell with a thing in it is still a cell. */
+    private static void shape(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        r.check(Nook.find(r.level, r.cell(1)) != null && Nook.find(r.level, r.cell(1)).cells().size() == 3, "three cells should be a nook");
+        r.check(Nook.find(r.level, r.cell(1)).cells().getFirst().equals(r.cell(0)), "a run should be counted from its west end");
+        record Without(String what, BlockPos at) {}
+        for (Without w : List.of(new Without("ceiling", r.cell(1).above()), new Without("floor", r.cell(1).below()), new Without("back", r.cell(1).north()),
+                new Without("pane", r.pane(1)), new Without("west end", r.cell(0).west()), new Without("east end", r.cell(2).east()))) {
+            BlockState was = r.level.getBlockState(w.at);
+            for (Block instead : List.of(Blocks.AIR, Blocks.GLASS, ModBlocks.DARK_GLOWSTONE.get())) {
+                r.level.setBlock(w.at, instead.defaultBlockState(), 2);
+                r.check(Nook.find(r.level, r.cell(1)) == null, "still a nook with " + instead + " for its " + w.what);
+            }
+            r.level.setBlock(w.at, was, 2);
+            r.check(Nook.find(r.level, r.cell(1)) != null, "no longer a nook with its " + w.what + " put back");
+        }
+        r.set(1, ModBlocks.DARK_GLOWSTONE.get());
+        r.check(Nook.find(r.level, r.cell(0)).cells().size() == 3, "a cell with a lamp in it is still a cell");
+        r.set(1, Blocks.OAK_FENCE);
+        r.check(Nook.find(r.level, r.cell(0)) == null, "a fence is no cell thing");
+        r.done();
+    }
+
+    /** Test 2: dark inside, and not a level of light lost in front or behind; plain glass lets it out. */
+    private static void light(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        BlockPos front = r.pane(1).south(), behind = r.cell(1).north(2);
+        DarknessField field = DarknessField.of(r.level);
+        r.level.setBlock(front.south(2), Blocks.GLOWSTONE.defaultBlockState(), 3);
+        r.level.setBlock(behind.north(2), Blocks.GLOWSTONE.defaultBlockState(), 3);
+        r.after(10, () -> {
+            int inFront = r.level.getBrightness(LightLayer.BLOCK, front), atBack = r.level.getBrightness(LightLayer.BLOCK, behind);
+            r.check(inFront > 0 && atBack > 0, "the room should be lit to begin with");
+            r.set(1, ModBlocks.DARK_LANTERN.get());
+            r.after(10, () -> {
+                r.check(Nook.dark(r.level, r.cell(0)) && Nook.dark(r.level, r.cell(2)), "the cells either side of a dark lantern should be dark");
+                r.check(field.at(front) == 0 && field.at(behind) == 0, "darkness got out of a Dusk Glass nook");
+                r.check(r.level.getBrightness(LightLayer.BLOCK, front) == inFront && r.level.getBrightness(LightLayer.BLOCK, behind) == atBack, "the room lost light to a closed nook");
+                r.level.setBlock(r.pane(1), Blocks.GLASS.defaultBlockState(), 3);
+                r.after(10, () -> {
+                    r.check(field.at(front) > 0, "plain glass should let the darkness out, or this test proves nothing");
+                    r.level.setBlock(front.south(2), Blocks.AIR.defaultBlockState(), 3);
+                    r.level.setBlock(behind.north(2), Blocks.AIR.defaultBlockState(), 3);
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Test 3: no zombie's spawn check passes in any cell of the longest nook. The check never asks the time of day, so one look stands for midday and midnight. */
+    private static void spawning(GameTestHelper helper) {
+        Room r = new Room(helper, Nook.LONGEST);
+        r.set(7, ModBlocks.DARK_GLOWSTONE.get());
+        r.after(20, () -> {
+            for (int i = 0; i < r.length; i++)
+                r.check(!SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, r.cell(i)), "a zombie could spawn in cell " + i);
+            r.check(!SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, r.pane(3).above()), "a zombie could spawn on top of the glass");
+            r.level.setBlock(r.cell(2).above(), Blocks.AIR.defaultBlockState(), 2);
+            r.check(SpawnPlacements.isSpawnPositionOk(EntityTypes.ZOMBIE, r.level, r.cell(2)), "without its ceiling a cell should be open to spawning, or this test proves nothing");
+            r.done();
+        });
+    }
+
+    /** Test 4: a lure brings its kind once, taking it out removes nobody, and the saved record keeps everyone. */
+    private static void arrival(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            r.check(stub != null && r.home().size() == 1, "a dark torch should bring the Stub");
+            r.check(r.nook() != null && r.nook().live() && r.nook().owner().equals(r.p.getUUID()), "the nook should be live, and the player's");
+            r.check(stub.body() != null && !stub.body().is(Dim.OUTLINE) && !stub.body().is(Dim.EYES_ONLY), "the Stub should be there and coloured in");
+            r.check(r.cell(1).equals(stub.at()), "the Stub should sit beside its lamp");
+            r.set(3, ModBlocks.DARK_TORCH.get());
+            r.after(SETTLED, () -> {
+                r.check(r.home().size() == 1, "a second dark torch should bring nobody");
+                r.set(3, ModBlocks.DARK_GLOWSTONE.get());
+                r.after(60, () -> {
+                    r.check(r.home().size() == 2 && r.dim(Kind.CROWN) != null, "dark glowstone should bring the Crown");
+                    r.set(0, Blocks.AIR);
+                    r.after(40, () -> {
+                        r.check(r.dim(Kind.STUB) != null && r.dim(Kind.STUB).body() != null, "taking its lamp out should remove nobody");
+                        r.dim(Kind.STUB).belly(0x123456);
+                        r.dim(Kind.STUB).lean(4);
+                        Roost again = Roost.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, Roost.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, r.roost()).getOrThrow()).getOrThrow();
+                        Household h = again.household(r.p.getUUID());
+                        r.check(h.size() == 2 && h.yours().belly() == 0x123456 && h.yours().lean() == 4 && h.yours().stage() == 1, "the record should come back as it was saved");
+                        r.check(again.nooksOf(r.p.getUUID()).size() == 1 && again.nooksOf(r.p.getUUID()).getFirst().cells().equals(r.nook().cells()), "the nook should come back too");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Test 5: a sea lantern brings an outline; lava doesn't fill it in, water does. */
+    private static void water(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_SEA_LANTERN.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            r.check(n != null && n.outlines.size() == 1 && n.outlines.getFirst().kind == Kind.FIN && r.home().size() == 0, "a dark sea lantern should bring an outline, not a resident");
+            Dim d = n.outlines.getFirst().body();
+            r.check(d != null && d.is(Dim.OUTLINE) && d.act() == Dim.MIME && d.actArg() == Arrivals.Want.WATER.mime, "the outline should mime for water");
+            r.set(3, Blocks.LAVA_CAULDRON);
+            r.after(60, () -> {
+                r.check(r.nook().outlines.size() == 1 && r.home().size() == 0, "lava should not fill it in");
+                r.set(3, Blocks.WATER_CAULDRON);
+                r.after(80, () -> {
+                    r.check(r.dim(Kind.FIN) != null && r.nook().outlines.isEmpty(), "water should fill it in");
+                    r.check(r.dim(Kind.FIN).body() == d && !d.is(Dim.OUTLINE), "the outline itself should become the Fin");
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Holds the right button on a pane for some ticks, as a client does: a click every four. */
+    private static void holdOn(Room r, int pane, int ticks) {
+        for (int t = 0; t <= ticks; t += 4) {
+            if (t == 0) r.click(pane);
+            else r.after(t, () -> r.click(pane));
+        }
+    }
+
+    /** Test 6: held for 0.8 seconds a food is fed, and one is used; a click only shows it. */
+    private static void feeding(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            int before = r.dim(Kind.STUB).belly();
+            r.hold(new ItemStack(Items.LAPIS_LAZULI, 5));
+            r.click(1);
+            r.after(20, () -> {
+                r.check(r.p.getMainHandItem().getCount() == 5 && r.dim(Kind.STUB).belly() == before, "a short click should use nothing");
+                holdOn(r, 1, 32);
+                r.after(40, () -> {
+                    r.check(r.p.getMainHandItem().getCount() == 4, "one hold should use one, not " + (5 - r.p.getMainHandItem().getCount()));
+                    int blue = Hands.food(new ItemStack(Items.LAPIS_LAZULI));
+                    r.check(r.dim(Kind.STUB).belly() == blue && r.dim(Kind.STUB).body().belly() == blue, "the belly should be lapis blue");
+                    r.check(Hands.food(new ItemStack(net.minecraft.world.item.Items.STONE)) == -1, "stone is no food");
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Test 7: one lean for each approach, on your Dim's own pane only; whoever comes later takes the build. */
+    private static void knock(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            r.check(r.cell(1).equals(stub.at()), "the Stub should be behind the second pane");
+            r.punch(3);
+            r.check(stub.lean() == 0, "a knock on another pane should not lean it");
+            r.after(20, () -> {
+                r.punch(1);
+                r.check(stub.lean() == 1, "a knock on its pane should lean it one toward round");
+                r.after(20, () -> {
+                    r.punch(1);
+                    r.check(stub.lean() == 1, "a second knock in one approach should not count");
+                    r.stand(14);
+                    r.after(25, () -> {
+                        r.stand(2);
+                        r.after(25, () -> {
+                            r.punch(1);
+                            r.check(stub.lean() == 2 && stub.build() == Build.ROUND && stub.body().stage() == 1, "coming back should let one more count, and make it round");
+                            r.set(4, ModBlocks.DARK_GLOWSTONE.get());
+                            r.after(60, () -> {
+                                r.check(r.dim(Kind.CROWN) != null && r.dim(Kind.CROWN).build() == Build.ROUND, "a later arrival should take its build");
+                                r.stand(14);
+                                r.after(25, () -> {
+                                    r.stand(2);
+                                    r.after(25, () -> {
+                                        r.p.setShiftKeyDown(true);
+                                        r.click(r.nook().cells().indexOf(stub.at()));
+                                        r.check(stub.lean() == 1, "a crouched tap should lean it one toward long");
+                                        r.check(r.dim(Kind.CROWN).build() == Build.ROUND, "the others keep the build they came with");
+                                        r.done();
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Runs something every tick once a game is on, until it says it is over. */
+    private static void play(Room r, BiConsumer<Tag, Integer> tick, Consumer<Tag> over) {
+        r.check(Tag.start(r.level, r.nook(), r.p), "Tag should start");
+        Tag round = r.nook().round;
+        boolean[] ended = {false};
+        int[] t = {0};
+        r.helper.onEachTick(() -> {
+            if (ended[0]) return;
+            if (r.nook().round != round) {
+                ended[0] = true;
+                over.accept(round);
+            } else tick.accept(round, t[0]++);
+        });
+    }
+
+    /** Test 8, won: the first flare is missed, one tap comes four ticks late, and the seventh catch still wins. */
+    private static void tagWon(GameTestHelper helper, int length) {
+        Room r = new Room(helper, length);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            List<Integer> flares = new ArrayList<>();
+            long[] seen = {0, 0};
+            play(r, (g, t) -> {
+                BlockPos at = g.flaring();
+                if (at == null) {
+                    seen[0] = 0;
+                    return;
+                }
+                if (seen[0]++ == 0) {
+                    flares.add(g.flareTicks);
+                    r.check(r.level.getGameTime() - seen[1] >= Tag.FLARE_APART, "two flares inside a second");
+                    seen[1] = r.level.getGameTime();
+                }
+                // Leave the first one, take the second as late as counts, and the rest at once.
+                if (flares.size() == 1) return;
+                if (flares.size() == 2 && r.level.getGameTime() - seen[1] < g.flareTicks + Tag.GRACE) return;
+                int before = g.catches;
+                r.click(r.nook().cells().indexOf(at));
+                r.check(g.catches == before + 1, "a tap on the flaring pane should be a catch");
+                r.check(g.prints.contains(at), "a catch should leave a print");
+            }, g -> {
+                r.check(g.field.size() == length - 1, "the field should be " + (length - 1) + " panes, not " + g.field.size());
+                r.check(g.catches == Tag.TO_WIN && g.misses == 1, "it should end on the seventh catch, with one miss: " + g.catches + ", " + g.misses);
+                r.check(r.home().wins == 1 && r.home().bestFlare > 0, "the win should be remembered");
+                for (int i = 1; i < flares.size(); i++) r.check(flares.get(i) <= flares.get(i - 1), "the flare grew longer: " + flares);
+                r.check(flares.getFirst() == Tag.FIRST_FLARE && flares.getLast() < Tag.FIRST_FLARE, "the flare should shorten: " + flares);
+                r.check(r.home().size() == 1, "a game removes nobody");
+                r.done();
+            });
+        });
+    }
+
+    /** Test 8, lost: a wrong pane and two flares let go. */
+    private static void tagLost(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            int[] missed = {0};
+            play(r, (g, t) -> {
+                BlockPos at = g.flaring();
+                if (at == null || missed[0] != 0) return;
+                missed[0] = 1;
+                int wrong = r.nook().cells().indexOf(at) == 2 ? 3 : 2;
+                r.click(wrong);
+                r.check(g.misses == 1 && g.smears.contains(r.cell(wrong)), "a tap on another pane should be a miss, and leave a smear there");
+            }, g -> {
+                r.check(g.misses == Tag.TO_LOSE && g.catches == 0, "it should end on the third miss");
+                r.check(r.home().size() == 1 && r.home().wins == 0, "losing should cost nothing");
+                r.done();
+            });
+        });
+    }
+
+    /** Test 9: only its owner, sneaking, breaks a live nook's pane. */
+    private static void glass(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            ServerPlayer other = helper.makeMockServerPlayerInLevel();
+            other.connection.markClientLoaded();
+            other.snapTo(r.p.position());
+            Block glass = DimGarden.DUSK_GLASS.get();
+            boolean[] stood = {true};
+            for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+                for (ServerPlayer p : List.of(r.p, other)) {
+                    p.setGameMode(mode);
+                    for (boolean sneaks : new boolean[]{false, true}) {
+                        if (sneaks && p == r.p) continue;
+                        p.setShiftKeyDown(sneaks);
+                        for (Action a : List.of(Action.START_DESTROY_BLOCK, Action.STOP_DESTROY_BLOCK)) p.gameMode.handleBlockBreakAction(r.pane(2), a, Direction.SOUTH, r.level.getMaxY(), 0);
+                        stood[0] &= r.level.getBlockState(r.pane(2)).is(glass);
+                    }
+                }
+            }
+            level(helper).getServer().getPlayerList().remove(other);
+            r.check(stood[0], "a left click broke the glass");
+            r.p.setGameMode(GameType.CREATIVE);
+            r.p.setShiftKeyDown(true);
+            r.punch(2);
+            r.check(r.level.getBlockState(r.pane(2)).isAir(), "its owner's sneaking click should break it");
+            r.done();
+        });
+    }
+
+    private static ServerLevel level(GameTestHelper helper) {
+        return helper.getLevel();
+    }
+
+    /** Test 10: a Dim can be no captive or offering, and no name of ours would pass for one. */
+    private static void names(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        if (LivingEntity.class.isAssignableFrom(Dim.class)) wrong.add("Dim is a LivingEntity");
+        for (var registry : List.of(BuiltInRegistries.BLOCK, BuiltInRegistries.ITEM, BuiltInRegistries.ENTITY_TYPE))
+            for (var id : registry.keySet()) if (id.getPath().startsWith("garden_dim_") && id.getPath().contains("ram")) wrong.add(id.toString());
+        int seen = 0;
+        for (var scan : ModList.get().getAllScanData())
+            for (var c : scan.getClasses()) {
+                String name = c.clazz().getClassName();
+                if (!name.startsWith("darktorch.garden.dim.")) continue;
+                seen++;
+                if (name.toLowerCase(java.util.Locale.ROOT).contains("ram")) wrong.add(name);
+            }
+        if (seen == 0) wrong.add("found no class of ours to look at");
+        if (!wrong.isEmpty()) throw helper.assertionException(Component.literal(String.join(", ", wrong)));
+        helper.succeed();
+    }
+
+    /** Test 12: a dark light clicked on a pane whose cell is full goes nowhere. */
+    private static void full(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        r.set(1, ModBlocks.DARK_TORCH.get());
+        r.after(20, () -> {
+            for (boolean sneaks : new boolean[]{false, true}) {
+                r.p.setShiftKeyDown(sneaks);
+                r.hold(new ItemStack(ModBlocks.DARK_LANTERN.get(), 3));
+                r.click(1);
+                r.check(r.p.getMainHandItem().getCount() == 3, "a lantern was used up");
+                r.check(r.level.getBlockState(r.pane(1).south()).isAir(), "a lantern was placed in the room");
+                r.check(r.level.getBlockState(r.cell(1)).is(ModBlocks.DARK_TORCH.get()), "what was in the cell should stay");
+            }
+            r.done();
+        });
+    }
+
+    /** Test 13: a second wanting lure leaves the first outline be, and filling the first leaves the second. */
+    private static void outlines(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_SEA_LANTERN.get());
+        r.after(SETTLED, () -> {
+            BlockPos was = r.nook().outlines.getFirst().cell;
+            r.set(5, ModBlocks.DARK_SHROOMLIGHT.get());
+            r.after(SETTLED, () -> {
+                r.check(r.nook().outlines.size() == 2 && r.nook().outlines.getFirst().kind == Kind.FIN && r.nook().outlines.getFirst().cell.equals(was), "the first outline should keep its cell");
+                r.check(r.nook().outlines.getLast().body().act() == Dim.MIME && r.nook().outlines.getFirst().body().act() != Dim.MIME, "only the newest should mime");
+                r.set(3, Blocks.WATER_CAULDRON);
+                r.after(80, () -> {
+                    r.check(r.dim(Kind.FIN) != null && r.nook().outlines.size() == 1 && r.nook().outlines.getFirst().kind == Kind.CAP, "filling the first should leave the second");
+                    r.set(5, Blocks.AIR);
+                    r.after(60, () -> {
+                        r.check(r.nook().outlines.isEmpty() && r.home().size() == 1, "an outline should go with its lure, and a resident stay");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 6's other hands: a lantern hung through the glass, a cauldron filled, a mushroom potted, and all of it taken out again. */
+    private static void hands(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.hold(new ItemStack(ModBlocks.DARK_LANTERN.get(), 2));
+        r.click(0, 0.2);
+        r.check(r.level.getBlockState(r.cell(0)).is(ModBlocks.DARK_LANTERN.get()) && !r.level.getBlockState(r.cell(0)).getValue(LanternBlock.HANGING), "the lower half should stand it");
+        r.check(r.p.getMainHandItem().getCount() == 1, "one lantern should be used");
+        r.hold(ItemStack.EMPTY);
+        r.after(SETTLED, () -> {
+            r.check(r.nook() != null && r.nook().outlines.size() == 1 && r.nook().outlines.getFirst().kind == Kind.HOOP, "a standing lantern should bring the Hoop's outline");
+            r.p.setShiftKeyDown(true);
+            r.click(0);
+            r.check(r.level.getBlockState(r.cell(0)).isAir() && r.p.getMainHandItem().is(ModBlocks.DARK_LANTERN.get().asItem()), "the lantern should come out into the hand");
+            r.p.setShiftKeyDown(false);
+            r.after(10, () -> {
+                r.click(0, 0.8);
+                r.check(r.level.getBlockState(r.cell(0)).getValue(LanternBlock.HANGING), "the upper half should hang it");
+                r.hold(new ItemStack(Items.CAULDRON));
+                r.click(3);
+                r.hold(new ItemStack(Items.WATER_BUCKET));
+                r.click(3);
+                r.check(r.level.getBlockState(r.cell(3)).is(Blocks.WATER_CAULDRON) && r.p.getMainHandItem().is(Items.BUCKET), "a bucket should fill the cauldron");
+                r.hold(new ItemStack(Items.FLOWER_POT));
+                r.click(4);
+                r.hold(new ItemStack(Items.RED_MUSHROOM));
+                r.click(4);
+                r.check(r.level.getBlockState(r.cell(4)).is(Blocks.POTTED_RED_MUSHROOM), "a mushroom should go in the pot");
+                r.after(SETTLED, () -> {
+                    r.check(r.dim(Kind.HOOP) != null, "hung, the lantern should bring the Hoop");
+                    r.hold(ItemStack.EMPTY);
+                    r.click(2);
+                    r.after(40, () -> {
+                        r.check(r.cell(2).equals(r.dim(Kind.HOOP).at()) && r.dim(Kind.HOOP).body().act() == Dim.FACE_PRESS, "a tap should call it to the pane");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 9: a torch set down in the room makes everyone flare in turn, and is still there after. */
+    private static void show(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.set(5, ModBlocks.DARK_GLOWSTONE.get());
+        r.after(SETTLED + 40, () -> {
+            r.check(r.home().size() == 2, "two should live here");
+            BlockPos torch = r.pane(3).south();
+            r.level.setBlock(torch.below(), Blocks.STONE.defaultBlockState(), 3);
+            r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
+            r.check(r.nook().held, "a torch should start the show");
+            r.after(200, () -> {
+                int a = r.dim(Kind.STUB).body().flareTick(), b = r.dim(Kind.CROWN).body().flareTick();
+                r.check(a != 0 && b - a == Show.FLARE_TICKS, "they should flare one after another: " + a + ", " + b);
+                r.check(!r.nook().held && r.level.getBlockState(torch).is(Blocks.TORCH), "the show should end, and leave the torch");
+                r.level.setBlock(torch, Blocks.AIR.defaultBlockState(), 3);
+                r.done();
+            });
+        });
+    }
+
+    /** Section 12: a nook opened up sends everyone back to the record, and mended, they are home again. Joined to an older one, it is the older one's. */
+    private static void broken(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            r.level.setBlock(r.pane(2), Blocks.AIR.defaultBlockState(), 3);
+            r.after(50, () -> {
+                r.check(r.dim(Kind.STUB) == stub && stub.body() == null && stub.at() == null, "with the nook open, the Stub should be in the record only");
+                r.level.setBlock(r.pane(2), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
+                r.after(50, () -> {
+                    r.check(stub.body() != null && r.cell(1).equals(stub.at()), "with the glass back, the Stub should be home");
+                    r.level.setBlock(r.cell(2), Blocks.STONE.defaultBlockState(), 3);
+                    r.level.setBlock(r.cell(3), ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
+                    r.after(60, () -> {
+                        r.check(r.roost().nooksOf(r.p.getUUID()).size() == 2, "a wall in the middle should make two nooks");
+                        r.check(r.dim(Kind.CROWN) != null, "the other half should bring its own");
+                        r.level.setBlock(r.cell(2), Blocks.AIR.defaultBlockState(), 3);
+                        r.after(60, () -> {
+                            r.check(r.roost().nooksOf(r.p.getUUID()).size() == 1 && r.nook().cells().size() == 5, "without it they should be one again");
+                            r.check(r.home().size() == 2, "and nobody lost");
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+}
