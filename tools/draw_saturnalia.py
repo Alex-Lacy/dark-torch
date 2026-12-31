@@ -148,9 +148,19 @@ for i in range(8): add(f'wag{i}',mouth(6 if i%4 else 7,10,i))
 add('bite',mouth(2,clench=True,up=1)); add('left',mouth(0,left=3,slide=-1)); add('grind',mouth(2,clench=True,left=1,right=1)); add('right',mouth(0,right=3,slide=1))
 add('full',mouth(0,left=3,right=3)); add('gulp1',swallow(1)); add('gulp2',swallow(2))
 add('openL',mouth(5,left=2,slide=-1)); add('openR',mouth(5,right=2,slide=1))
+def pleased(much):
+    """Shut and well fed: a thin line that curls up at one corner (AL: "slightly more smug as it finishes")."""
+    f=mouth(0)
+    f.piece(['OwlmdswwlmdswlmO','OlmdswwlmdswllmO'],0,8)
+    f.piece(LO,0,10)
+    low=[(x,9,'r') for x in range(3,11)]+[(x,10,'a' if x in (6,7) else 'R') for x in range(5,9)]
+    if much==1: line=low+[(2,8,'r'),(11,8,'r'),(12,8,'r')]
+    else: line=low+[(2,8,'r'),(11,8,'r'),(12,7,'r'),(13,6,'r'),(13,5,'s'),(14,6,'s'),(12,8,'w'),(13,7,'w'),(13,8,'l')]
+    for x,y,c in line: f.p(x,y,c)
+    return f
 def sink(d,dark):
     """d pixels down into the slot, through a dark place in its floor."""
-    f=F(); g=mouth(0,drop=0)
+    f=F(); g=pleased(2)
     for y in range(-8,16-d):
         for x in range(16):
             c=g.f.getpixel((x+8,y+8)); 
@@ -161,6 +171,7 @@ def sink(d,dark):
 for d,k in ((1,7),(3,8),(5,8),(7,8),(9,8),(11,7),(13,6)): add(f'sink{d}',sink(d,k))
 for k in (5,3,1): add(f'hole{k}',only([(x,15,'k') for x in range(8-k,8+k)]+[(x,14,'k') for x in range(9-k,7+k)]))
 add('gone',F())
+add('smile',pleased(1)); add('smirk',pleased(2))
 def sheet():
     s=Image.new('RGBA',(W*len(B),W*2))
     for i,f in B.values(): s.paste(f.b,(i*W,0)); s.paste(f.f,(i*W,W))
