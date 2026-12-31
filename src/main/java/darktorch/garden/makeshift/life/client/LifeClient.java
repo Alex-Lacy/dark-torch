@@ -1,8 +1,10 @@
 package darktorch.garden.makeshift.life.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.MakeshiftParticles;
+import darktorch.garden.makeshift.life.Life;
 import darktorch.garden.makeshift.life.LifeActs;
 import darktorch.garden.makeshift.life.PageMessage;
 import java.util.List;
@@ -10,6 +12,8 @@ import java.util.WeakHashMap;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.client.sounds.SoundManager;
@@ -18,6 +22,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -30,8 +37,12 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
-/** The client's side of living with makeshifts: the page, its two settings, and the sounds that go with each thing they are seen doing. */
+/** The client's side of living with makeshifts: the page, its two settings and where they can be set, the dots shaking in the hand, and the sounds that go with each thing they are seen doing. */
 @Mod(value = DarkTorchMod.MODID, dist = Dist.CLIENT)
 public final class LifeClient {
     /** How much is left of a sound with the quiet setting on. */
@@ -39,6 +50,8 @@ public final class LifeClient {
 
     public LifeClient(ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, LifeConfig.SPEC, "darktorch-makeshifts-client.toml");
+        // The mod's own list of settings, off its button in the list of mods, so that these two can be set before any world is opened.
+        if (container.getCustomExtension(IConfigScreenFactory.class).isEmpty()) container.registerExtensionPoint(IConfigScreenFactory.class, (mod, before) -> new ConfigurationScreen(mod, before));
         PageMessage.opens = found -> Minecraft.getInstance().gui.setScreen(new PageScreen(found));
     }
 
@@ -96,6 +109,23 @@ public final class LifeClient {
                 double a = i * Math.PI / 5;
                 level.addParticle(MakeshiftParticles.SOOT_PUFF, m.getX() + Math.cos(a) * 0.6, m.getY() + 0.2 + i % 3 * 0.7, m.getZ() + Math.sin(a) * 0.6, Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05);
             }
+        }
+
+        /** How far the dots go from side to side in the hand, and how many times, when they won't go on to what they were used on. */
+        private static final float SHAKE = 0.13f, TIMES = 3;
+
+        @SubscribeEvent
+        static void held(RegisterClientExtensionsEvent e) {
+            e.registerItem(new IClientItemExtensions() {
+                @Override
+                public boolean applyForgeHandTransform(PoseStack pose, PlayerRenderState player, HumanoidArm arm, ItemStack held, float partial, float equip, float swing) {
+                    LocalPlayer p = Minecraft.getInstance().player;
+                    float left = p == null ? 0 : p.getCooldowns().getCooldownPercent(held, partial);
+                    if (left > 0) pose.translate(SHAKE * left * Mth.sin((1 - left) * TIMES * Mth.TWO_PI), 0, 0);
+                    // And then it is held as anything is.
+                    return false;
+                }
+            }, Life.ITEM.get());
         }
 
         /** Whatever sounds where a makeshift is, is taken to be its own. */
