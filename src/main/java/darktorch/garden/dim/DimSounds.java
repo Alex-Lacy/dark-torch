@@ -18,7 +18,7 @@ public final class DimSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, NAMESPACE);
 
     public static final DeferredHolder<SoundEvent, SoundEvent> TAP = sound("tap"), KNOCK = sound("knock"), RAP = sound("rap"), FEED = sound("feed"),
-            CHIME = sound("chime"), SIP = sound("sip"), POP = sound("pop"), PUT = sound("put");
+            CHIME = sound("chime"), SIP = sound("sip"), POP = sound("pop"), PUT = sound("put"), RING = sound("ring"), WARN = sound("warn");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(NAMESPACE, name)));

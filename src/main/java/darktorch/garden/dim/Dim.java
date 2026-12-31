@@ -80,7 +80,9 @@ public class Dim extends Entity {
             /** A grown Dim that has passed its flame on (17.4): it sits more than it hops. */
             ELDER = 1024,
             /** A wild Dim come to race (17.2). {@link #actArg()} of {@link #RUN_READY} says which caller. */
-            CALLER = 2048;
+            CALLER = 2048,
+            /** What the three bits above that are counted in: which caller, {@link #HOPPER} to {@link #UNLIT}, for as long as it is here ({@link #caller()}). */
+            CALLER_IS = 4096;
 
     /** Knacks, as indexes into {@link #knack(int)}. */
     public static final int SPRING = 0, GLOW = 1, SLIP = 2, THIRST = 3;
@@ -142,6 +144,11 @@ public class Dim extends Entity {
             ACT_OUT = 54,
             /** Watching a race from its pane: turns to follow the runners, bounces when one passes. */
             WATCH_RUN = 55;
+
+    /** Added to {@link #RUN_CELL}'s number for a clean stride after a good cheer. */
+    public static final int RUN_CLEAN = 16;
+    /** {@link #RAP}'s number when it isn't asking for a game but telling of a monster somebody here has seen (17.2's Watch); 0 asks for Tag, 1 for Seek. */
+    public static final int RAP_WARNS = 2;
 
     /** On the server: the last thing it did that a plain neighbour can copy; its own idle until it has done anything. */
     private int habit = SIGNATURE;
@@ -206,6 +213,8 @@ public class Dim extends Entity {
     public void grown(int look) { entityData.set(GROWN, look); }
     public int body() { return grown() & 15; }
     public int flame() { return grown() >> 4 & 3; }
+    /** Which caller this is, or -1 for any other Dim. */
+    public int caller() { return is(CALLER) ? flags() / CALLER_IS & 7 : -1; }
     public int bearing() { return grown() >> 6 & 3; }
     public int shadow() { return entityData.get(SHADOW); }
     public void shadow(int look) { entityData.set(SHADOW, look); }

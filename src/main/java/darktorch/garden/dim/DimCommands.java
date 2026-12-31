@@ -100,7 +100,7 @@ final class DimCommands {
                 })))
                 .then(staging("show").executes(c -> run(c, (p, l, r, h) -> {
                     Nook n = nearest(l, r, p);
-                    return n != null && Show.begin(l, r, n, p.blockPosition()) ? "The show has begun." : "No live window of yours with anyone in it here.";
+                    return n != null && Show.begin(l, r, n, p.blockPosition(), p.getUUID()) ? "The show has begun." : "No live window of yours with anyone in it here.";
                 })))));
     }
 

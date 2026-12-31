@@ -3,7 +3,6 @@ package darktorch.garden.dim;
 import darktorch.DarkTorchMod;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,11 +14,20 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import org.jspecify.annotations.Nullable;
 
-/** Everything one player's Dims are and know (the Dark Room spec, section 12): one resident of each kind at most, for good. */
+/**
+ * Everything one player's Dims are and know (the Dark Room spec, sections 12 and 17.4), for good: one resident of each kind, and of Stubs
+ * a whole line, each lit by the one before it. Each has a number of its own.
+ */
 public final class Household {
     public final UUID owner;
-    private final Map<Kind, Resident> residents = new EnumMap<>(Kind.class);
-    private int arrivals;
+    private final List<Resident> residents = new ArrayList<>();
+    private int arrivals, ids;
+    /** The number of the one of the line that the player plays with. */
+    private int yours;
+    /** Callers anybody of the line has beaten, one bit each: the pennants on its courses (section 17.2). */
+    int pennants;
+    /** Monsters the player has been told of, not saved ({@link Watch}). */
+    final Set<UUID> warned = new java.util.LinkedHashSet<>();
     /** Dims of kinds this version doesn't know, as they were saved: they are written back untouched, and return when it does. */
     final List<CompoundTag> unknown = new ArrayList<>();
 
@@ -39,25 +47,66 @@ public final class Household {
 
     /** Steering (section 7), not saved: whether the owner has been far enough away, and whether a greeting would count now. */
     boolean away = true, greeting;
+    /** What your Dim is asking for, not saved ({@link Bond}). */
+    Bond.@Nullable Ask ask;
 
     Household(UUID owner) {
         this.owner = owner;
     }
 
-    public boolean has(Kind k) { return residents.containsKey(k); }
-    public @Nullable Resident get(Kind k) { return residents.get(k); }
-    /** Your Dim: the Stub, the one you steer. */
-    public @Nullable Resident yours() { return residents.get(Kind.STUB); }
+    public boolean has(Kind k) { return get(k) != null; }
+
+    /** The resident of a kind; of the line, the one that is yours. */
+    public @Nullable Resident get(Kind k) {
+        if (k == Kind.STUB) return yours();
+        for (Resident r : residents) if (r.kind == k) return r;
+        return null;
+    }
+
+    /** One by its number, or null. */
+    public @Nullable Resident numbered(int id) {
+        for (Resident r : residents) if (r.id == id) return r;
+        return null;
+    }
+
+    /** Your Dim: the one of the line you play with and steer. */
+    public @Nullable Resident yours() {
+        for (Resident r : residents) if (r.id == yours && r.ofLine()) return r;
+        return null;
+    }
+
+    /** Makes another of the line the one the player plays with (section 17.4). */
+    void yours(Resident r) {
+        if (r.ofLine() && residents.contains(r)) yours = r.id;
+    }
+
+    /** The line, first life first. */
+    public List<Resident> line() {
+        List<Resident> out = all();
+        out.removeIf(r -> !r.ofLine());
+        out.sort(java.util.Comparator.comparingInt(r -> r.lives));
+        return out;
+    }
+
+    /** The one that is out in its owner's lantern or somebody's guest; if they are all at home, the one that would go. */
+    @Nullable Resident travels() {
+        for (Resident r : residents) if (r.out != Resident.Out.HOME) return r;
+        return yours();
+    }
+
     public int size() { return residents.size(); }
+
+    /** How many kinds live here. */
+    int kinds() { return (int) residents.stream().map(r -> r.kind).distinct().count(); }
 
     /** Everyone, in the order they arrived. */
     public List<Resident> all() {
-        List<Resident> out = new ArrayList<>(residents.values());
+        List<Resident> out = new ArrayList<>(residents);
         out.sort(java.util.Comparator.comparingInt(r -> r.arrival));
         return out;
     }
 
-    Collection<Resident> each() { return residents.values(); }
+    Collection<Resident> each() { return residents; }
 
     /** Taps by which a visitor becomes somebody the Dims know (section 12). */
     static final int TAPS_TO_KNOW = 3;
@@ -89,18 +138,27 @@ public final class Household {
 
     /** A new resident, or the one who is here already. */
     Resident join(Kind k) {
-        return residents.computeIfAbsent(k, kind -> {
-            Resident r = new Resident(kind);
-            r.build = mark();
-            r.arrival = ++arrivals;
-            return r;
-        });
+        Resident r = get(k);
+        if (r != null) return r;
+        r = new Resident(k);
+        r.build = mark();
+        add(r);
+        if (r.ofLine()) yours = r.id;
+        return r;
+    }
+
+    /** One more, whoever lives here already: only the line grows this way ({@link Line}). */
+    void add(Resident r) {
+        r.id = ++ids;
+        r.arrival = ++arrivals;
+        residents.add(r);
     }
 
     /** Only for the staging command: no play ever empties a household. */
     void empty() {
         residents.clear();
-        arrivals = 0;
+        arrivals = yours = pennants = 0;
+        warned.clear();
     }
 
     CompoundTag save() {
@@ -111,6 +169,9 @@ public final class Household {
         t.putInt("wins", wins);
         t.putInt("best_flare", bestFlare);
         t.putBoolean("page_seen", pageSeen);
+        t.putInt("yours", yours);
+        t.putInt("ids", ids);
+        t.putInt("pennants", pennants);
         ListTag list = new ListTag();
         for (Resident r : all()) list.add(r.save());
         for (CompoundTag u : unknown) list.add(u.copy());
@@ -142,17 +203,21 @@ public final class Household {
         h.wins = t.getIntOr("wins", 0);
         h.bestFlare = t.getIntOr("best_flare", 0);
         h.pageSeen = t.getBooleanOr("page_seen", false);
+        h.yours = t.getIntOr("yours", 0);
+        h.ids = t.getIntOr("ids", 0);
+        h.pennants = t.getIntOr("pennants", 0);
         ListTag list = t.getListOrEmpty("residents");
         for (int i = 0; i < list.size(); i++) {
             CompoundTag saved = list.getCompoundOrEmpty(i);
             if (saved.isEmpty()) continue;
             Resident r = Resident.load(saved);
-            if (r != null) h.residents.putIfAbsent(r.kind, r);
+            if (r != null) h.residents.add(r);
             else {
                 DarkTorchMod.LOGGER.warn("A Dim of {}'s is of a kind this version doesn't know, {}; its data is kept", owner, saved.getStringOr("kind", "?"));
                 h.unknown.add(saved);
             }
         }
+        h.numbers();
         ListTag friends = t.getListOrEmpty("trusted");
         for (int i = 0; i < friends.size(); i++) {
             UUID friend = id(friends.getStringOr(i, ""));
@@ -173,6 +238,18 @@ public final class Household {
         for (int act : t.getIntArray("learned").orElse(new int[0])) h.learned.add(act);
         h.gifted = t.getBooleanOr("gifted", false);
         return h;
+    }
+
+    /** Gives a number to everyone who has none (a record from before section 17) or one that somebody else has too, and finds which is yours if it doesn't say. */
+    private void numbers() {
+        Set<Integer> used = new HashSet<>();
+        for (Resident r : residents) ids = Math.max(ids, r.id);
+        for (Resident r : residents) if (r.id <= 0 || !used.add(r.id)) used.add(r.id = ++ids);
+        if (yours() != null) return;
+        List<Resident> line = line();
+        if (!line.isEmpty()) yours = line.getLast().id;
+        // What this record already knew counts towards the first.
+        if (yours() != null && yours().rounds == 0 && yours().firsts == 0) yours().rounds = Math.min(wins, Firsts.ROUNDS - 1);
     }
 
     /** A player's id as it was saved, or null (and a line in the log) if it isn't one. */

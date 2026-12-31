@@ -35,6 +35,8 @@ public final class Tag {
     static final int HARDER_FROM = 2, DODGE_FROM = 4;
     /** A double hop's flare is in its first pane this long before it leaves. */
     static final int DODGE_TICKS = 6;
+    /** So many points of Slip are worth one more feint in a round, as a win is. */
+    static final int FEINTS_BY = 5;
     /** A long Dim waits this much longer before it feints. */
     private static final int LATE_TICKS = 8;
     /** The shortest a round's first flare is, however quick your best was. */
@@ -71,6 +73,9 @@ public final class Tag {
     /** The catches at which it hops on with its belly already lit (-1: never), once a round; when it leaves, and where from. */
     private int dodgeAt = -1;
     private long leaveAt;
+    /** How many panes it flees over with one flare, and the second of them once it is chosen. */
+    private int flees = 1;
+    private @Nullable BlockPos onward;
     private @Nullable BlockPos left;
 
     private Tag(Nook nook, Resident dim, UUID player, List<BlockPos> field, int flareTicks, int wins) {
@@ -146,9 +151,12 @@ public final class Tag {
         int rest = (int) Math.max(n.show == null ? 10 : FLARE_APART, n.busyUntil - now);
         if (n.show != null) n.show.stop(level);
         n.held = true;
+        Bond.answered(level, h, p.getUUID(), Bond.GAME);
         int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.clamp(h.bestFlare + QUICKER, GENTLEST, FIRST_FLARE);
-        n.round = new Tag(n, dim, p.getUUID(), field, flare, h.wins);
-        if (h.wins >= DODGE_FROM) n.round.dodgeAt = 1 + level.getRandom().nextInt(TO_WIN - 1);
+        n.round = new Tag(n, dim, p.getUUID(), field, flare, h.wins + dim.knacks[Dim.SLIP] / FEINTS_BY);
+        // One with a good Spring flees two panes at once, however few times it has been beaten.
+        n.round.flees = dim.knacks[Dim.SPRING] >= Knacks.GOOD ? 2 : 1;
+        if (h.wins >= DODGE_FROM || n.round.flees > 1) n.round.dodgeAt = 1 + level.getRandom().nextInt(TO_WIN - 1);
         makeWay(n, h, dim, true);
         n.round.next(level, rest);
         return true;
@@ -181,7 +189,26 @@ public final class Tag {
             if (n.seek.player.equals(p.getUUID())) n.seek.tap(level, cell, hit);
             return true;
         }
-        if (n.invited > level.getGameTime() && (n.asksSeek ? Seek.start(level, n, p) : start(level, n, p))) return true;
+        if (n.run != null) {
+            n.run.tap(p, level, cell, hit);
+            return true;
+        }
+        if (n.invited > level.getGameTime()) {
+            boolean seek = n.asksSeek;
+            Household h = Roost.of(level.getServer()).household(n.owner);
+            if (p.getUUID().equals(n.owner) && h.yours() != null && cell.equals(h.yours().at)) {
+                // On its own pane this may be a palm laid on the glass, which is no yes; a tap is known by being let go.
+                n.invited = Math.max(n.invited, level.getGameTime() + Hands.HOLD_TICKS + Hands.HOLD_GAP);
+                n.quietUntil = Math.max(n.quietUntil, n.invited);
+                Hands.whenLetGo(level, p, () -> {
+                    if (n.invited == 0 || n.held) return;
+                    if (seek) Seek.start(level, n, p);
+                    else start(level, n, p);
+                });
+                return true;
+            }
+            if (seek ? Seek.start(level, n, p) : start(level, n, p)) return true;
+        }
         doubleTap(p, level, n, cell);
         return gift(p, level, n, cell);
     }
@@ -266,8 +293,9 @@ public final class Tag {
         if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return;
         // Somebody new is shown the page the first time, and every other time until they have opened it; where there is no room to play, that is all there is to ask.
         boolean room = field(level, n, dim).size() >= LEAST_FIELD, page = !Nooks.pageSeen(level, near.getUUID()) && (!room || n.pages++ % 2 == 0);
-        if (!room && !page) return;
-        n.askAgain = now + ASK_AGAIN;
+        List<Integer> others = page || !near.getUUID().equals(h.owner) || Bond.now(level, h) != null ? List.of() : Bond.wants(level, n, h, dim);
+        if (!room && !page && others.isEmpty()) return;
+        n.askAgain = now + Bond.apartFrom(dim, ASK_AGAIN);
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();
         if (page) {
@@ -276,7 +304,14 @@ public final class Tag {
             Nooks.asksForPage(level, n);
             return;
         }
+        // A game comes first, and by turns with whatever else it has to ask for.
+        if (!others.isEmpty() && (!room || n.others % 2 == 1)) {
+            Bond.asks(level, n, h, dim, others.get(n.others++ / 2 % others.size()));
+            return;
+        }
+        n.others++;
         n.invited = now + INVITE_TICKS;
+        if (near.getUUID().equals(h.owner)) Bond.asked(level, h, n, dim, Bond.GAME, INVITE_TICKS + Hands.HOLD_TICKS + Hands.HOLD_GAP);
         // Once it has been beaten at Tag it asks for Seek every other time.
         n.asksSeek = h.wins > 0 && n.raps++ % 2 == 1;
         dim.body.act(Dim.RAP, n.asksSeek ? 1 : 0);
@@ -289,7 +324,7 @@ public final class Tag {
     /** Chooses the next pane; the flare begins no sooner than {@code rest} ticks and a hop from now. */
     private void next(ServerLevel level, int rest) {
         long now = level.getGameTime();
-        target = pick(level);
+        target = pick(level, dim.at);
         int times = feints[Math.min(catches, TO_WIN - 1)], feint = times == 2 ? DOUBLE_TICKS : times == 1 ? FEINT_TICKS : 0;
         if (feint != 0 && dim.build() == Build.LONG) rest += LATE_TICKS;
         long last = began;
@@ -301,15 +336,17 @@ public final class Tag {
     }
 
     /** The pane it goes to from where it is. */
-    private BlockPos pick(ServerLevel level) {
+    private BlockPos pick(ServerLevel level, BlockPos at) {
         List<BlockPos> others = new ArrayList<>(field);
-        others.remove(dim.at);
-        others.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
+        others.remove(at);
+        others.sort(Comparator.comparingInt(c -> c.distManhattan(at)));
+        // One with a good Spring clears two cells, long as it may be.
+        int slips = Math.max(others.getFirst().distManhattan(at), dim.knacks[Dim.SPRING] >= Knacks.GOOD ? 2 : 0);
         // Round ones leap far, long ones slip to the next cell (or the nearest, if an outline has that).
         int size = others.size();
         List<BlockPos> from = switch (dim.build()) {
             case ROUND -> others.subList(size / 2, size);
-            case LONG -> others.stream().filter(c -> c.distManhattan(dim.at) == others.getFirst().distManhattan(dim.at)).toList();
+            case LONG -> others.stream().filter(c -> c.distManhattan(at) <= slips).toList();
             case PLAIN -> others;
         };
         // A pane with no print yet comes first, so that a win prints as many as it can.
@@ -318,8 +355,10 @@ public final class Tag {
         return from.get(level.getRandom().nextInt(from.size()));
     }
 
-    private int hopTicks() {
-        return Math.min(12, 6 + 2 * Math.abs(nook.shape().across(dim.at, target)));
+    private int hopTicks() { return hopTicks(dim.at, target); }
+
+    private int hopTicks(BlockPos from, BlockPos to) {
+        return Math.min(12, 6 + 2 * Math.abs(nook.shape().across(from, to)));
     }
 
     /** Called every tick for a nook with a round on. */
@@ -362,10 +401,22 @@ public final class Tag {
             if (catches == dodgeAt) {
                 dodgeAt = -1;
                 left = target;
-                target = pick(level);
+                target = pick(level, dim.at);
                 leaveAt = now + DODGE_TICKS;
+                int all = DODGE_TICKS + hopTicks();
+                if (flees > 1) {
+                    onward = pick(level, target);
+                    all += DODGE_TICKS + hopTicks(target, onward);
+                }
                 d.lookAtPlayer();
-                d.flare(DODGE_TICKS + hopTicks() + flareTicks);
+                d.flare(all + flareTicks);
+                return;
+            }
+            if (onward != null) {
+                left = target;
+                target = onward;
+                onward = null;
+                leaveAt = now + DODGE_TICKS;
                 return;
             }
             began = now;
@@ -389,7 +440,7 @@ public final class Tag {
         dim.body.flare(0);
         dim.body.act(Dim.TUMBLE, 0);
         Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
-        Drinking.answered(level, nook, dim.at, Drinking.MOST);
+        Drinking.answered(level, nook, dim.at, Drinking.MOST, player);
         if (catches >= TO_WIN) win(level);
         else next(level, 12);
     }
@@ -431,6 +482,8 @@ public final class Tag {
             h.tricks |= TRICK_WAVE | (h.wins >= 3 ? TRICK_LEAN_IN : 0);
         }
         Nooks.allowGreeting(h);
+        if (player.equals(nook.owner)) Firsts.round(h, dim);
+        Knacks.finished(level, nook, dim, player, Dim.SPRING, Nooks.awake(level, nook));
         roost.setDirty();
         end(level);
         nook.quietUntil = level.getGameTime() + 60;

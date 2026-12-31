@@ -90,6 +90,7 @@ public final class Nooks {
         for (BlockPos q : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1)))
             if (level.isLoaded(q) && level.getBlockState(q).getBlock() instanceof DuskGlassBlock) changed(level, q, null);
         finishes(level, at, p.getUUID());
+        if (Show.light(event.getPlacedBlock())) Show.set(level, at, p.getUUID());
     }
 
     /** Remembers who set down the last piece of a window, be it a pane, a dark light or a wall: once it is found to be live it is theirs (section 16.1). Until its last piece is in, nobody is remembered. */
@@ -153,6 +154,7 @@ public final class Nooks {
             if (n.round != null) n.round.tick(server.getLevel(n.level));
             if (n.seek != null) n.seek.tick(server.getLevel(n.level));
             if (n.show != null) n.show.tick(server.getLevel(n.level));
+            if (n.run != null) n.run.tick(server.getLevel(n.level));
             if (n.live && !n.held && n.show == null && n.heap == null) Deep.echo(server.getLevel(n.level), n, roost.household(n.owner));
             if ((now + n.number) % THINK_EVERY != 0) continue;
             ServerLevel level = server.getLevel(n.level);
@@ -213,6 +215,8 @@ public final class Nooks {
         Household h = roost.household(n.owner);
         if (s == null) {
             n.live = false;
+            n.course = null;
+            n.lectern = null;
             n.lures = Map.of();
             n.open = List.of();
             boolean glass = false;
@@ -268,6 +272,9 @@ public final class Nooks {
         n.lures = lures;
         n.open = open;
         n.live = !lures.isEmpty() && !open.isEmpty();
+        n.course = Course.read(level, s.cells());
+        n.lectern = null;
+        for (BlockPos c : s.cells()) if (n.lectern == null && level.getBlockState(c).is(net.minecraft.world.level.block.Blocks.LECTERN)) n.lectern = c;
         Drinking.found(level, n);
         Arrivals.judge(level, roost, n);
         seat(level, roost, h);
@@ -301,15 +308,19 @@ public final class Nooks {
         }
         Map<Resident, Seat> seats = new LinkedHashMap<>();
         List<Resident> all = h.all();
-        all.removeIf(r -> r.out != Resident.Out.HOME);
-        if (all.size() > AWAKE) all = all.subList(0, AWAKE);
+        all.removeIf(r -> r.out != Resident.Out.HOME || r.kindling);
+        // Yours is awake however many came before it. The rest beyond the limit sleep in the record, elders too, and wake when there is room.
+        if (h.yours() != null && all.remove(h.yours())) all.addFirst(h.yours());
+        if (all.size() > AWAKE) all = new ArrayList<>(all.subList(0, AWAKE));
         // A window that hasn't been looked at since the world was loaded is too far away to judge: whoever lives there still does.
         for (Resident r : all) if (r.nook != null && mine.contains(r.nook) && r.nook.checked < 0 && r.home != null && taken.add(new Seat(r.nook, r.home))) seats.put(r, new Seat(r.nook, r.home));
         // Your own Dim always has a cell before anyone else, whatever lamps stand.
-        Resident yours = h.yours();
-        if (yours != null && yours.out == Resident.Out.HOME && !seats.containsKey(yours)) {
-            // It stays in the window it was last carried to, whatever dark torches stand elsewhere.
-            Seat s = yours.nook != null && mine.contains(yours.nook) ? lureSeat(List.of(yours.nook), yours, taken) : null;
+        boolean many = all.stream().filter(Resident::ofLine).count() > 1;
+        for (Resident yours : all) {
+            if (!yours.ofLine() || seats.containsKey(yours)) continue;
+            // It stays in the window it was last carried to, whatever dark torches stand elsewhere; and so do its elders, after it. Where there
+            // are several, nobody changes places over which of them is yours.
+            Seat s = !many && yours.nook != null && mine.contains(yours.nook) ? lureSeat(List.of(yours.nook), yours, taken) : null;
             if (s == null && yours.nook != null && mine.contains(yours.nook) && yours.nook.open.contains(yours.home) && !taken.contains(new Seat(yours.nook, yours.home))) s = new Seat(yours.nook, yours.home);
             if (s == null && yours.nook != null && mine.contains(yours.nook)) s = nearSeat(yours, taken);
             if (s == null) s = lureSeat(mine, yours, taken);
@@ -472,6 +483,7 @@ public final class Nooks {
         r.body = d;
         d.bright(brightness(level, r));
         level.addFreshEntity(d);
+        if (r.ofLine()) Growing.refresh(r.guestOf != null ? r.guestOf : Roost.of(level.getServer()).household(r.nook.owner));
         return d;
     }
 
@@ -586,6 +598,13 @@ public final class Nooks {
         return out;
     }
 
+    /** The residents of a nook who are awake in it. */
+    static List<Resident> awake(ServerLevel level, Nook n) {
+        List<Resident> out = new ArrayList<>();
+        for (Resident r : Roost.of(level.getServer()).household(n.owner).all()) if (r.nook == n && r.body() != null && !r.body.is(Dim.ASLEEP) && !r.body.is(Dim.OUTLINE)) out.add(r);
+        return out;
+    }
+
     // ---- Thinking ----
 
     /** With a player near, everyone who is looking at a light in the room looks at them for one in four of these, by turns. */
@@ -596,6 +615,7 @@ public final class Nooks {
         Company.tell(level, n, h);
         approach(level, n, h);
         Drinking.think(level, n);
+        Run.tell(level, n, h);
         if (!watched(level, n)) {
             for (Dim d : bodies(level, n)) d.discard();
             return;
@@ -611,6 +631,9 @@ public final class Nooks {
         boolean seen = near != null && n.distance(near.position()) <= 8;
         if (seen || n.nobody == 0) n.nobody = now;
         if (n.stirred == 0) n.stirred = now;
+        Firsts.housemates(h);
+        BlockPos lectern = quiet ? null : School.waitsFor(n, h);
+        Bond.Ask ask = Bond.now(level, h);
         BlockPos light = quiet ? null : light(level, n, now);
         DarknessField dark = DarknessField.of(level);
         List<Resident> here = new ArrayList<>();
@@ -621,12 +644,14 @@ public final class Nooks {
             Dim d = show(level, r);
             here.add(r);
             d.set(Dim.ASLEEP, !n.live || Deep.sleeps(level, r));
-            d.blackout(dark.inAbyssalRange(r.at));
+            // In a race its body is out along the course.
+            d.blackout(dark.inAbyssalRange(d.to()));
             if (!quiet) d.bright(brightness(level, r));
-            if (quiet || !n.live) continue;
+            if (quiet || !n.live || ask != null && ask.who() == r && d.act() == Dim.ASK) continue;
             BlockPos sun = Deep.sun(n, h, r);
             // Whoever was called looks at the player. The rest have eyes for the little sun, or for a light in the room, and glance at the player between.
             if (seen && now < r.awayUntil) d.lookAtPlayer();
+            else if (lectern != null) d.lookAt(lectern);
             else if (sun != null) d.lookAt(sun);
             else if (light != null && !(seen && (now / GLANCE + r.arrival) % 4 == 0)) d.lookAt(light);
             else if (seen) d.lookAtPlayer();
@@ -642,7 +667,9 @@ public final class Nooks {
             return;
         }
         if (n.touched == 0) n.touched = now;
-        if (!quiet && Drinking.asks(level, n)) return;
+        Watch.think(level, n, h);
+        if (!quiet && now >= n.quietUntil) Bond.think(level, n, h);
+        if (!quiet && now >= n.quietUntil && (ask == null || ask.what() == Bond.DRINK) && Drinking.asks(level, n)) return;
         Tag.invite(level, n, h, near);
         // It may just have begun something.
         if (quiet || now < n.quietUntil) return;
@@ -657,11 +684,12 @@ public final class Nooks {
             else appears(level, r);
             return;
         }
+        if (seen && School.think(level, n, h) || Bond.romps(level, n, h)) return;
         Deep.shades(level, n, h, light);
         if (Neighbours.think(level, n, here)) return;
         if (n.idleAt == 0) n.idleAt = now + 60;
         // Whoever was called to the glass stays pressed to it.
-        here.removeIf(r -> now < r.awayUntil || r.body.is(Dim.ASLEEP));
+        here.removeIf(r -> now < r.awayUntil || r.body.is(Dim.ASLEEP) || r.body.act() == Dim.ASK);
         if (now >= n.idleAt && !here.isEmpty()) {
             // The more of them there are, the sooner the next one does its own thing.
             n.idleAt = now + (100 + level.getRandom().nextInt(100)) / Math.clamp((here.size() + 1) / 2, 1, 4);
@@ -699,6 +727,7 @@ public final class Nooks {
             if ((h.tricks & Tag.TRICK_LEAN_IN) == 0) {
                 if (h.waves() && yours.body() != null) yours.body.act(Dim.WAVE, 0);
             } else for (Dim d : bodies(level, n)) if (!d.is(Dim.OUTLINE)) d.act(Dim.LEAN_IN, 0);
+            if (p instanceof net.minecraft.server.level.ServerPlayer owner) Bond.welcomes(level, n, h, owner);
         }
     }
 
@@ -749,6 +778,7 @@ public final class Nooks {
             n.outlines.clear();
             n.show = null;
             n.heap = null;
+            if (n.run != null) n.run.end(level);
         }
         h.empty();
         roost.setDirty();
