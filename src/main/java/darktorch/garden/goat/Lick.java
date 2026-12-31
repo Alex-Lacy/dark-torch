@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +45,8 @@ final class Lick {
         Step step = Step.LICK;
         int at;
         boolean popped, started;
+        /** What it wore there before, given back at the end: its owner chose it. */
+        @Nullable Mark wore;
 
         Ceremony(Kid kid, ServerPlayer owner, Mark mark) {
             this.kid = kid;
@@ -80,7 +81,12 @@ final class Lick {
             at++;
             if (step == Step.SHIVER && at == POPS) {
                 popped = true;
+                wore = g.worn.get(mark.place);
                 takes(owner, kid, g, mark);
+                if (wore != null) {
+                    g.worn.put(mark.place, mark);
+                    kid.refresh();
+                }
             }
             if (at < step.act.ticks) return true;
             switch (step) {
@@ -101,12 +107,23 @@ final class Lick {
             return true;
         }
 
+        /** However it ended, it wears what it did. If the card has been used meanwhile, that stands. */
+        void restores() {
+            GoatRecord g = wore == null ? null : Fold.of(owner.level().getServer()).get(kid.of());
+            if (g == null || g.worn.get(mark.place) != mark) return;
+            g.worn.put(mark.place, wore);
+            if (!kid.isRemoved()) kid.refresh();
+        }
+
         private void ends(GoatRecord g) {
             // The first time, the red thread to tie it with.
             if (g.waits != null) {
                 g.waits = null;
-                Fold.of(owner.level().getServer()).setDirty();
-                BuiltInRegistries.ITEM.getOptional(Uses.THREAD).ifPresent(i -> owner.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(owner.level(), owner.getX(), owner.getY() + 0.2, owner.getZ(), new ItemStack(i))));
+                Fold fold = Fold.of(owner.level().getServer());
+                fold.setDirty();
+                // From now on it goes about with them.
+                if (g.post == null) fold.views.untied(g);
+                owner.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(owner.level(), owner.getX(), owner.getY() + 0.2, owner.getZ(), new ItemStack(Scapegoats.THREAD.get())));
             }
         }
     }
@@ -114,6 +131,11 @@ final class Lick {
     private static final Map<Kid, Ceremony> NOW = new HashMap<>();
     /** The bodies met away from home that have licked. Another meeting is another body. */
     private static final Set<Kid> MET = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** The server's stopping, and about to save. */
+    static void stopping() {
+        NOW.values().forEach(Ceremony::restores);
+    }
 
     static void clear() {
         NOW.clear();
@@ -127,7 +149,7 @@ final class Lick {
     /** Whether it could take something off its owner now: they carry something, and it hasn't licked since they came home. */
     static boolean could(ServerPlayer p, Kid kid) {
         GoatRecord g = kid.goat();
-        if (g == null || g.old || !g.owner.equals(p.getUUID()) || NOW.containsKey(kid) || pick(p, g) == null) return false;
+        if (g == null || g.old || !g.owner.equals(p.getUUID()) || NOW.containsKey(kid) || body(Fold.of(p.level().getServer()), g.id) != kid || pick(p, g) == null) return false;
         return g.home() ? !Kept.of(p).licked().containsKey(g.id) : !MET.contains(kid);
     }
 
@@ -171,6 +193,7 @@ final class Lick {
         for (Iterator<Ceremony> i = NOW.values().iterator(); i.hasNext(); ) {
             Ceremony c = i.next();
             if (c.tick()) continue;
+            c.restores();
             c.kid.release(c);
             i.remove();
         }
@@ -197,7 +220,8 @@ final class Lick {
 
     static @Nullable Kid body(Fold fold, UUID goat) {
         Views.Body b = fold.views.body(goat);
-        return b == null || !b.stands() ? null : b.kid();
+        // One that has been sent is on its way out.
+        return b == null || !b.stands() || b.why() == Views.Why.GOING ? null : b.kid();
     }
 
     /** The nearest of somebody's own goats that can be seen, or null. */

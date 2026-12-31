@@ -31,10 +31,15 @@ public final class GoatNet {
         }
     }
 
-    /** Opens the page, with the troubles that are waiting. */
-    public record OpenPage(List<Integer> waiting) implements CustomPacketPayload {
+    /** One goat on the page: its record, and how many of its last forty hops went up, far, down and round. */
+    public record Hops(String name, int best, List<Integer> kinds) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Hops> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Hops::name, ByteBufCodecs.VAR_INT, Hops::best, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(8)), Hops::kinds, Hops::new);
+    }
+
+    /** Opens the page, with the troubles that are waiting and whoever opens it's own goats. */
+    public record OpenPage(List<Integer> waiting, List<Hops> goats) implements CustomPacketPayload {
         public static final Type<OpenPage> TYPE = GoatNet.type("open_page");
-        static final StreamCodec<RegistryFriendlyByteBuf, OpenPage> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenPage::waiting, OpenPage::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenPage> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenPage::waiting, Hops.CODEC.apply(ByteBufCodecs.list(8)), OpenPage::goats, OpenPage::new);
 
         @Override
         public Type<OpenPage> type() {

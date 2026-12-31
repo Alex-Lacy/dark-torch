@@ -54,8 +54,9 @@ enum HopKind {
         return flub == 0 || flub == 3;
     }
 
-    /** One more try of this kind: its flub. The record remembers the last forty. */
+    /** One more try of this kind: its flub. The record remembers the last forty. A plain one teaches it nothing. */
     int tries(GoatRecord g) {
+        if (this == PLAIN) return 0;
         int flub = flub(++g.tries[ordinal()]);
         g.practised.add(ordinal());
         while (g.practised.size() > GoatRecord.REMEMBERS) g.practised.removeFirst();

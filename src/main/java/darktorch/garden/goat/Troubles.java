@@ -1,5 +1,6 @@
 package darktorch.garden.goat;
 
+import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssRules;
 import darktorch.darkness.DarknessField;
@@ -10,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -23,14 +25,17 @@ import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.monster.hoglin.HoglinBase;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
  * What counts as something bad happening to somebody, and which mark it leaves (goat concept, section 4). It counts if it kills them, or takes
- * them down to three hearts, or if one cause takes half their hearts before they're whole again. Lightning and hunger always count.
+ * leaves them at three hearts or fewer, or if one cause takes half their hearts before they're whole again. Lightning, the Warden and hunger always
+ * count. Creative players are never hurt, so they never carry any.
  */
 final class Troubles {
     private Troubles() {}
@@ -39,13 +44,14 @@ final class Troubles {
     private static final float LOW = 6;
     /** How long after leaving a floor its curse may still land, in ticks. */
     private static final int SETTLES = 5;
+    private static final Identifier BEATEN = DarkTorchMod.id("wheels_within_wheels");
 
     /** What each cause has taken from somebody since they were last at full health. */
     private static final Map<UUID, Map<Mark, Float>> SCRAPES = new HashMap<>();
     private static final Map<UUID, Float> BEFORE = new HashMap<>();
     /** The floor somebody was on last tick, and one they've just climbed out of. */
     private static final Map<UUID, Integer> ON = new HashMap<>();
-    private record Climbed(int from, long until) {}
+    private record Climbed(int from, int to, long until) {}
     private static final Map<UUID, Climbed> CLIMBED = new HashMap<>();
 
     static void register(IEventBus bus) {
@@ -56,6 +62,10 @@ final class Troubles {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             Float before = BEFORE.remove(p.getUUID());
             if (before != null) hurt(p, e.getSource(), before, p.getHealth(), p.isDeadOrDying());
+        });
+        // Beating Abaddon leaves the wheel as surely as losing to him.
+        bus.addListener((AdvancementEvent.AdvancementEarnEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getAdvancement().id().equals(BEATEN)) Kept.waits(p, new Kept.Trouble(Mark.WHEEL, false, p.getHealth(), p.level().getGameTime()));
         });
     }
 
@@ -81,21 +91,29 @@ final class Troubles {
         Map<Mark, Float> scrape = SCRAPES.computeIfAbsent(p.getUUID(), k -> new EnumMap<>(Mark.class));
         float all = scrape.merge(mark, Math.max(0, before - after), Float::sum);
         boolean half = all >= p.getMaxHealth() / 2;
-        if (!died && !(before > LOW && after <= LOW) && !half && mark != Mark.STRUCK && mark != Mark.HUNGRY) return null;
+        boolean always = mark == Mark.STRUCK || mark == Mark.SCULKED || mark == Mark.HUNGRY;
+        // Abaddon only counts when he's done with them, one way or the other.
+        if (mark == Mark.WHEEL ? !died : !died && after > LOW && !half && !always) return null;
         // Counted, so the next scrape starts from nothing.
         scrape.remove(mark);
         Kept.waits(p, new Kept.Trouble(mark, died, after, p.level().getGameTime()));
         return mark;
     }
 
-    /** Which mark a kind of harm leaves, or null for none. */
+    /** Which mark a kind of harm leaves, the first that fits, or null for none (goat spec, R35). */
     static @Nullable Mark of(ServerPlayer p, DamageSource source) {
         Entity by = source.getEntity(), with = source.getDirectEntity();
         if (by instanceof Abaddon || by instanceof WatchingEye || with instanceof Abaddon || with instanceof WatchingEye) return Mark.WHEEL;
+        // What people do to each other is their own affair.
+        if (by instanceof Player) return null;
         if (by instanceof Warden) return Mark.SCULKED;
+        if (by instanceof Mob && darkened(p)) return Mark.DARK;
+        // One of Minecraft's own goats: ours never hurts anybody.
+        if (by instanceof Ravager || by instanceof IronGolem || by instanceof HoglinBase || by instanceof net.minecraft.world.entity.animal.goat.Goat) return Mark.THROWN;
         if (source.is(Tags.DamageTypes.IS_POISON) || source.is(Tags.DamageTypes.IS_WITHER)) return Mark.DIZZY;
-        if (source.is(DamageTypeTags.IS_LIGHTNING)) return Mark.STRUCK;
         if (source.is(DamageTypeTags.IS_EXPLOSION)) return Mark.BLASTED;
+        if (source.is(DamageTypeTags.IS_LIGHTNING)) return Mark.STRUCK;
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) return Mark.SHOT;
         if (source.is(DamageTypeTags.IS_FIRE)) return Mark.BURNED;
         if (source.is(DamageTypeTags.IS_DROWNING)) return Mark.DROWNED;
         if (source.is(DamageTypeTags.IS_FREEZING)) return Mark.FROZEN;
@@ -103,14 +121,7 @@ final class Troubles {
         if (source.is(DamageTypes.FALL) || source.is(DamageTypes.STALAGMITE)) return Mark.FELL;
         if (source.is(DamageTypes.STARVE)) return Mark.HUNGRY;
         if (source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STING)) return Mark.PRICKED;
-        Mark mark = null;
-        if (source.is(DamageTypeTags.IS_PROJECTILE)) mark = Mark.SHOT;
-        else if (by instanceof Mob && by == with) {
-            // One of Minecraft's own goats: ours never hurts anybody.
-            if (by instanceof Ravager || by instanceof IronGolem || by instanceof HoglinBase || by instanceof net.minecraft.world.entity.animal.goat.Goat) return Mark.THROWN;
-            mark = by instanceof Spider ? Mark.WEBBED : Mark.MAULED;
-        }
-        return mark != null && by instanceof Mob && darkened(p) ? Mark.DARK : mark;
+        return by instanceof Spider ? Mark.WEBBED : by instanceof Mob ? Mark.MAULED : null;
     }
 
     /** In the dark of a dark torch, not counting any they carry themselves. */
@@ -132,15 +143,20 @@ final class Troubles {
             CLIMBED.remove(id);
             return;
         }
-        // Everything from the fall down is Malkuth.
-        if (was != null && now < was && !(now >= AbyssMap.FALL)) CLIMBED.put(id, new Climbed(was, level.getGameTime() + SETTLES));
+        if (was != null && now < was) CLIMBED.put(id, new Climbed(was, now, level.getGameTime() + SETTLES));
         Climbed c = CLIMBED.get(id);
         if (c == null) return;
-        if (c.from == AbyssMap.DAAT ? AbyssRules.blankUntil(p) > 0 : AbyssRules.cursed(p, MobEffects.NAUSEA)) {
-            CLIMBED.remove(id);
-            Mark mark = floor(c.from);
-            if (mark != null) Kept.waits(p, new Kept.Trouble(mark, false, p.getHealth(), level.getGameTime()));
-        } else if (level.getGameTime() > c.until) CLIMBED.remove(id);
+        // The Golden Chain can haul them up through several at once.
+        boolean marked = false;
+        for (int k = c.from; k > c.to; k--) {
+            // Everything from the fall down is Malkuth, and climbing about in it isn't leaving it.
+            if (k >= AbyssMap.FALL && c.to >= AbyssMap.FALL) continue;
+            Mark mark = floor(k);
+            if (mark == null || !(k == AbyssMap.DAAT ? AbyssRules.blankUntil(p) > 0 : AbyssRules.cursed(p, MobEffects.NAUSEA))) continue;
+            Kept.waits(p, new Kept.Trouble(mark, false, p.getHealth(), level.getGameTime()));
+            marked = true;
+        }
+        if (marked || level.getGameTime() > c.until) CLIMBED.remove(id);
     }
 
     /** The mark of climbing out of a floor, as {@link AbyssMap} numbers them. Never Keter: there's no climbing out of it. */

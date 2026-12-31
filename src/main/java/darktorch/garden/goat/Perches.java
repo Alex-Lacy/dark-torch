@@ -27,15 +27,30 @@ final class Perches {
     /** What somebody can jump: as far as {@link #reach} says, and never more than this up or down. A longer fall would hurt. */
     private static final double RISE = 1.2, FALL = 3;
     /** The shortest and longest gaps a goat asks of anybody. */
-    private static final int LEAST = 2, MOST = 4;
+    static final int LEAST = 2, MOST = 4;
     /** The places it looks at, at most, when it works out how to get somewhere. */
     private static final int LOOKS = 300;
+    /** How far up and down a game goes. */
+    private static final int HIGH = 8;
 
-    /** Somebody and a goat can both stand on top of it, and nothing there hurts. */
+    /** One she'd ask somebody to stand on. Only a goat that's led by its thorns asks for the top of a fence. */
+    static boolean perch(ServerLevel level, BlockPos p, @Nullable Mark lead) {
+        if (!stands(level, p)) return false;
+        BlockState s = level.getBlockState(p);
+        return (lead == Mark.PRICKED || !s.is(BlockTags.FENCES) && !s.is(BlockTags.WALLS));
+    }
+
+    /** In reach of the middle of the game. */
+    static boolean within(BlockPos p, BlockPos middle, int within) {
+        int x = p.getX() - middle.getX(), z = p.getZ() - middle.getZ();
+        return x * x + z * z <= within * within && Math.abs(p.getY() - middle.getY()) <= HIGH;
+    }
+
+    /** Somebody and a goat can both stand on top of it, and nothing there hurts or opens. */
     static boolean stands(ServerLevel level, BlockPos p) {
         if (!level.isPositionEntityTicking(p)) return false;
         BlockState s = level.getBlockState(p);
-        if (s.isAir() || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || Hop.top(level, p) == null) return false;
+        if (s.isAir() || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || s.is(BlockTags.TRAPDOORS) || s.is(BlockTags.FENCE_GATES) || Hop.top(level, p) == null) return false;
         if (!s.isFaceSturdy(level, p, Direction.UP) && !s.is(BlockTags.FENCES) && !s.is(BlockTags.WALLS) && !s.is(BlockTags.SLABS) && !s.is(BlockTags.STAIRS)) return false;
         for (int k = 1; k <= 2; k++) {
             BlockPos at = p.above(k);
@@ -45,9 +60,11 @@ final class Perches {
         return true;
     }
 
-    /** The widest gap a goat asks for: two blocks to begin with, and one more for each notch, up to four. */
-    static int reach(int best) {
-        return best <= 0 ? LEAST : Math.min(MOST, LEAST + Math.max(1, best - 2));
+    /** The widest gap a goat asks for: two blocks to begin with, and then one more than the widest in a route that was followed cleanly, up to four. */
+    static int reach(List<BlockPos> clean) {
+        double most = 0;
+        for (int k = 1; k < clean.size(); k++) most = Math.max(most, HopKind.gap(clean.get(k - 1), clean.get(k)));
+        return Math.clamp((int) Math.floor(most) + 1, LEAST, MOST);
     }
 
     /** Whether a player could jump from one to the other. */
@@ -88,7 +105,7 @@ final class Perches {
         Map<BlockPos, Double> all = new HashMap<>();
         for (int x = -reach - 1; x <= reach + 1; x++) for (int z = -reach - 1; z <= reach + 1; z++) for (int y = 1; y >= -FALL; y--) {
             BlockPos p = from.offset(x, y, z);
-            if (x == 0 && z == 0 || not.contains(p) || p.distSqr(middle) > within * within || !stands(level, p) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
+            if (x == 0 && z == 0 || not.contains(p) || !within(p, middle, within) || HopKind.gap(from, p) < 1 && p.getY() == from.getY() || !perch(level, p, lead) || !jumps(level, from, p, reach) || !hops(level, from, p)) continue;
             all.put(p, likes(level, from, p, before, lead) + (liked.contains(p) ? 5 : 0) + (raised(level, p) ? 3 : 0) + (HopKind.gap(from, p) < 1 ? -2 : 0) + random.nextDouble() * 2);
         }
         List<BlockPos> out = new ArrayList<>(all.keySet());

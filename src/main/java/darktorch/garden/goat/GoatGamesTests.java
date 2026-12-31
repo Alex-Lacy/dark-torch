@@ -74,6 +74,8 @@ final class GoatGamesTests {
             add(e, "the_last_forty_hops", 40, GoatGamesTests::forty);
             add(e, "a_miss_changes_nothing", 40, GoatGamesTests::miss);
             add(e, "a_notch_needs_a_clean_run", 40, GoatGamesTests::notch);
+            add(e, "a_first_lick_keeps_the_kid", LICKED + 80, GoatGamesTests::keeps);
+            add(e, "a_mistake_and_a_broken_perch", 900, GoatGamesTests::mistakes);
             add(e, "a_game_of_follow", 1200, GoatGamesTests::follow);
         });
     }
@@ -116,7 +118,7 @@ final class GoatGamesTests {
 
     /** A stone floor with a player and their goats on it, all taken away again when it's done. */
     private static final class Scene {
-        private static final int WIDE = 9;
+        private static final int WIDE = 7;
         final GameTestHelper helper;
         final MinecraftServer server;
         final ServerLevel level;
@@ -129,8 +131,14 @@ final class GoatGamesTests {
             this.helper = helper;
             level = helper.getLevel();
             server = level.getServer();
-            post = helper.absolutePos(new BlockPos(1, 1, 1));
-            for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) block(post.offset(x, -1, z));
+            // In the middle of its chunk, which is the only one that's sure to be running.
+            BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+            post = new BlockPos((at.getX() & ~15) + 8, at.getY(), (at.getZ() & ~15) + 8);
+            for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) {
+                block(post.offset(x, -1, z));
+                // The test's own walls would be in the way.
+                for (int y = 0; y < 6; y++) level.setBlockAndUpdate(post.offset(x, y, z), Blocks.AIR.defaultBlockState());
+            }
             p = player();
         }
 
@@ -202,8 +210,9 @@ final class GoatGamesTests {
         var fall = s.level.damageSources().fall();
         s.check(Troubles.hurt(s.p, fall, 20, 13, false) == null, "seven hearts left isn't a trouble");
         s.check(Troubles.hurt(s.p, s.level.damageSources().cactus(), 7, 6, false) == Mark.PRICKED, "the blow that leaves three hearts counts");
-        s.check(Troubles.hurt(s.p, s.level.damageSources().drown(), 6, 5, false) == null, "one below three hearts already doesn't");
-        s.check(Troubles.hurt(s.p, s.level.damageSources().drown(), 1, 0, true) == Mark.DROWNED, "unless it kills");
+        s.check(Troubles.hurt(s.p, fall, 20, 6.5f, false) == Mark.FELL && Kept.waits(s.p, Mark.FELL), "more than half in one fall counts");
+        Kept.taken(s.p, Mark.FELL);
+        s.check(Troubles.hurt(s.p, s.level.damageSources().drown(), 1, 0, true) == Mark.DROWNED, "what kills always counts");
         s.check(Kept.marks(s.p).equals(List.of(Mark.DROWNED, Mark.PRICKED)), "what killed them is the worst, but it's " + Kept.marks(s.p));
         s.waits(Mark.PRICKED, true, 0);
         s.waits(Mark.PRICKED, false, 6);
@@ -228,6 +237,9 @@ final class GoatGamesTests {
     private static void always(GameTestHelper helper) {
         Scene s = new Scene(helper);
         s.check(Troubles.hurt(s.p, s.level.damageSources().lightningBolt(), 20, 19, false) == Mark.STRUCK, "lightning always counts");
+        s.check(Troubles.hurt(s.p, s.level.damageSources().mobAttack(mob(s, EntityTypes.WARDEN)), 20, 19, false) == Mark.SCULKED, "the Warden always counts");
+        var wheel = s.level.damageSources().mobAttack(mob(s, darktorch.endgame.Endgame.ABADDON.get()));
+        s.check(Troubles.hurt(s.p, wheel, 20, 3, false) == null && Troubles.hurt(s.p, wheel, 3, 0, true) == Mark.WHEEL, "Abaddon only when he kills");
         s.check(Troubles.hurt(s.p, s.level.damageSources().starve(), 12, 11, false) == Mark.HUNGRY, "hunger always counts");
         s.done();
     }
@@ -264,6 +276,9 @@ final class GoatGamesTests {
         is.put(d.mobAttack(mob(s, EntityTypes.GOAT)), Mark.THROWN);
         is.put(d.mobProjectile(mob(s, EntityTypes.LLAMA), mob(s, EntityTypes.SKELETON)), Mark.SHOT);
         is.put(d.mobAttack(mob(s, darktorch.endgame.Endgame.ABADDON.get())), Mark.WHEEL);
+        is.put(d.explosion(null, mob(s, EntityTypes.CREEPER)), Mark.BLASTED);
+        is.put(d.fireball(EntityTypes.SMALL_FIREBALL.create(s.level, EntitySpawnReason.COMMAND), mob(s, EntityTypes.BLAZE)), Mark.SHOT);
+        is.put(d.arrow(EntityTypes.ARROW.create(s.level, EntitySpawnReason.COMMAND), s.player()), null);
         is.forEach((source, mark) -> s.check(Troubles.of(s.p, source) == mark, source + " should leave " + mark + " and leaves " + Troubles.of(s.p, source)));
         s.done();
     }
@@ -278,8 +293,9 @@ final class GoatGamesTests {
             s.check(Troubles.darkened(s.p), "it should be dark by a dark torch");
             s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.ZOMBIE))) == Mark.DARK, "the dark wins over a zombie");
             s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.SPIDER))) == Mark.DARK, "and over a spider");
-            s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.RAVAGER))) == Mark.THROWN, "but not over a ravager");
-            s.check(Troubles.of(s.p, d.fall()) == Mark.FELL, "nor over a fall");
+            s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.RAVAGER))) == Mark.DARK, "and over a ravager");
+            s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.WARDEN))) == Mark.SCULKED, "but not over the Warden");
+            s.check(Troubles.of(s.p, d.fall()) == Mark.FELL, "and a fall is only a fall");
             s.done();
         });
     }
@@ -317,6 +333,11 @@ final class GoatGamesTests {
         on.accept(AbyssMap.BINAH);
         s.check(Kept.waits(s.p, Mark.DAAT), "and that's what marks it");
         s.check(Troubles.floor(AbyssMap.KETER) == null, "never Keter");
+        for (Mark m : Mark.values()) Kept.taken(s.p, m);
+        AbyssRules.charge(s.p, AbyssMap.HOD);
+        on.accept(AbyssMap.HOD);
+        on.accept(AbyssMap.GEVURAH);
+        s.check(Set.copyOf(Kept.marks(s.p)).equals(Set.of(Mark.HOD, Mark.NETZACH, Mark.TIFERET)), "hauled up through three, three marks, but there's " + Kept.marks(s.p));
         s.done();
     }
 
@@ -351,14 +372,35 @@ final class GoatGamesTests {
         s.done();
     }
 
+    /** The body that was waiting is the one that goes about with them after. */
+    private static void keeps(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.waits(Mark.BURNED, true, 0);
+        Homecoming.respawned(s.p);
+        Homecoming.pass(s.p);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst();
+        Kid kid = s.kid(g);
+        s.check(Lick.licks(s.p, kid), "the waiting kid should lick");
+        helper.runAfterDelay(LICKED + 50, () -> {
+            s.check(g.waits == null && g.carried.equals(Set.of(Mark.BURNED)), "it should be done waiting, and wear its first mark");
+            s.fold().views.pass(s.server);
+            s.check(Lick.body(s.fold(), g.id) == kid && !kid.isRemoved(), "it shouldn't have vanished and come again");
+            var thread = s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(s.post).inflate(8), i -> i.getItem().is(Scapegoats.THREAD.get()));
+            s.check(!thread.isEmpty() || s.p.getInventory().contains(i -> i.is(Scapegoats.THREAD.get())), "there should be a red thread for its owner");
+            thread.forEach(net.minecraft.world.entity.Entity::discard);
+            s.done();
+        });
+    }
+
     private static void lick(GameTestHelper helper) {
         Scene s = new Scene(helper);
         GoatRecord g = s.goat(s.p);
         Kid kid = s.kid(g);
         s.waits(Mark.FELL, false, 5);
         s.waits(Mark.STRUCK, true, 0);
-        s.check(Uses.uses(s.p, kid), "it should lick");
-        s.check(!Uses.uses(s.p, kid), "and not twice at once");
+        Uses.uses(s.p, kid, true);
+        s.check(Lick.licking(kid), "it should lick, whatever's in hand");
+        s.check(!Lick.licks(s.p, kid), "and not twice at once");
         int pops = Kid.Act.LICK.ticks + Lick.POPS;
         helper.runAfterDelay(pops - 6, () -> {
             s.check(g.carried.isEmpty() && Kept.waits(s.p, Mark.STRUCK), "nothing before it pops");
@@ -382,7 +424,11 @@ final class GoatGamesTests {
         g.lead = Mark.Place.HORNS.ordinal();
         Kid kid = s.kid(g);
         s.waits(Mark.STRUCK, false, 2);
-        Lick.takes(s.p, kid, g, Mark.STRUCK);
+        s.check(Lick.licks(s.p, kid), "it should lick");
+        helper.runAfterDelay(LICKED + 40, () -> onceMore(s, g, kid));
+    }
+
+    private static void onceMore(Scene s, GoatRecord g, Kid kid) {
         s.check(g.worn.get(Mark.Place.HORNS) == Mark.SHOT && g.carried.contains(Mark.STRUCK), "what it wears is kept, and the new one carried");
         s.waits(Mark.FELL, false, 2);
         s.check(!Lick.licks(s.p, kid), "one lick a homecoming");
@@ -455,8 +501,8 @@ final class GoatGamesTests {
         s.check(!Card.wears(s.p, kid, 9, 0) && !Card.wears(s.p, kid, horns, 99) && !Card.wears(s.p, kid, -1, -1) && !Card.wears(s.p, kid, horns, -7), "nor anything that doesn't exist");
         s.check(Card.wears(s.p, kid, legs, Mark.FELL.ordinal()) && kid.lead() == horns && Card.leads(s.p, kid, legs) && kid.lead() == legs, "another place can lead");
         s.check(Card.wears(s.p, kid, legs, -1) && kid.lead() == horns && g.carried.size() == 3, "taken off, something else leads and nothing's lost");
-        s.p.snapTo(s.p.position().add(7, 0, 0));
-        s.check(!Card.wears(s.p, kid, horns, Mark.SHOT.ordinal()), "not from seven blocks off");
+        s.p.snapTo(s.p.position().add(9, 0, 0));
+        s.check(!Card.wears(s.p, kid, horns, Mark.SHOT.ordinal()), "not from nine blocks off");
         s.p.snapTo(kid.position());
         g.old = true;
         s.check(!Card.opens(s.p, kid), "an old goat has no card");
@@ -477,7 +523,8 @@ final class GoatGamesTests {
         kid.putAt(other.position());
         Kept.waits(other, new Kept.Trouble(Mark.FELL, true, 0, 0));
         s.check(!Card.opens(other, kid) && !Card.wears(other, kid, Mark.Place.HORNS.ordinal(), Mark.SHOT.ordinal()) && !Card.wears(other, kid, Mark.Place.HORNS.ordinal(), -1) && !Card.leads(other, kid, Mark.Place.HORNS.ordinal()), "a stranger has no card");
-        s.check(!Uses.uses(other, kid) && !Lick.begins(other, kid), "it licks nothing off a stranger");
+        Uses.uses(other, kid, false);
+        s.check(!Lick.licking(kid) && !Lick.begins(other, kid), "it licks nothing off a stranger");
         s.check(Follow.starts(other, kid, false) == null, "and a stranger can't play for its record");
         Colours.set(other, 7, 8, 9);
         s.check(g.carried.size() == 2 && g.worn.get(Mark.Place.HORNS) == Mark.STRUCK && g.lead == Mark.Place.HORNS.ordinal() && g.route.equals(List.of(s.post)) && g.best == 3 && g.blanket[0] == 1, "nothing about it should have changed");
@@ -524,7 +571,8 @@ final class GoatGamesTests {
             int flub = HopKind.LONG.tries(g);
             s.check(flub == is[k], "try " + (k + 1) + " should be " + is[k] + " and is " + flub);
         }
-        s.check(HopKind.PLAIN.tries(g) == 0 && HopKind.UP.tries(g) == 1, "anybody can do a plain one, and each kind is learnt by itself");
+        s.check(HopKind.PLAIN.tries(g) == 0 && g.practised.size() == is.length && g.tries[0] == 0, "a plain one is never flubbed, and teaches it nothing");
+        s.check(HopKind.UP.tries(g) == 1, "each kind is learnt by itself");
         s.check(HopKind.lands(0) && HopKind.lands(3) && !HopKind.lands(1) && !HopKind.lands(2), "a stumble still counts");
         s.done();
     }
@@ -585,6 +633,43 @@ final class GoatGamesTests {
         });
     }
 
+    /** A wrong perch has the same route led again, and one that's been broken is nobody's mistake. */
+    private static void mistakes(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        BlockPos a = s.post.offset(2, 0, 0), b = s.post.offset(4, 0, 0), c = s.post.offset(6, 0, 0), spare = s.post.offset(4, 0, 2);
+        for (BlockPos at : List.of(a, b, c, spare)) s.block(at);
+        GoatRecord g = s.goat(s.p);
+        g.route.addAll(List.of(a, b, c));
+        g.best = 3;
+        Kid kid = s.kid(g);
+        Follow.Game game = Follow.starts(s.p, kid, false);
+        int[] did = {0};
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || !s.p.onGround() || helper.getTick() % 8 != 0) return;
+            s.check(!game.over, "the game shouldn't end");
+            if (game.phase != Follow.Phase.FOLLOWS || !game.next.isEmpty()) return;
+            switch (did[0]++) {
+                case 0 -> {
+                    s.check(game.route.equals(List.of(a, b, c)), "it should lead what they've proved, and it leads " + game.route);
+                    jumps(s, a);
+                }
+                case 1 -> {
+                    s.check(game.run.next == 1, "they should be on the first");
+                    jumps(s, c);
+                }
+                case 2 -> {
+                    s.check(game.run.next == 0 && game.route.equals(List.of(a, b, c)) && g.best == 3 && g.route.equals(List.of(a, b, c)), "after a miss it's the same again, and the record's as it was");
+                    s.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+                }
+                default -> {
+                    if (game.route.contains(b)) return;
+                    s.check(game.route.size() >= 2 && !game.route.contains(b) && g.best == 3, "a broken one is changed for another or left out: " + game.route);
+                    s.done();
+                }
+            }
+        });
+    }
+
     /** A whole round, by somebody who follows perfectly and then leads one hop. */
     private static void follow(GameTestHelper helper) {
         Scene s = new Scene(helper);
@@ -600,16 +685,19 @@ final class GoatGamesTests {
         helper.onEachTick(() -> {
             if (s.p.hasDisconnected() || !s.p.onGround()) return;
             s.check(!game.over, "the game shouldn't end by itself, in " + game.phase + " with " + game.route);
-            if (helper.getTick() % 8 != 0) return;
+            if (helper.getTick() < 5 || helper.getTick() % 8 != 0) return;
             if (!led[0] && game.phase == Follow.Phase.FOLLOWS && game.run.next < game.run.route.size()) {
                 if (step[0] == 0) s.check(game.route.size() == 2, "two perches the first time");
                 step[0]++;
                 jumps(s, game.run.route.get(game.run.next));
-            } else if (game.phase == Follow.Phase.WATCHES && !led[0]) {
+            } else if (game.phase == Follow.Phase.WATCHES && !led[0] && game.next.isEmpty()) {
                 s.check(g.best == 2 && g.route.size() == 2, "a clean run of two should be a notch, and best is " + g.best);
                 led[0] = true;
-                BlockPos on = Follow.support(s.p), to = on.offset(on.getX() > s.post.getX() ? -2 : 2, 0, 0);
-                if (to.getX() == s.post.getX() && to.getZ() == s.post.getZ()) to = on.offset(0, 0, on.getZ() >= s.post.getZ() ? 2 : -2);
+                // A long one: a plain hop teaches it nothing.
+                BlockPos on = Follow.support(s.p), to = null;
+                for (BlockPos q : BlockPos.betweenClosed(on.offset(-4, 0, -4), on.offset(4, 0, 4)))
+                    if (HopKind.gap(on, q) >= 3 && Perches.stands(s.level, q) && Perches.hops(s.level, on, q) && Perches.within(q, s.post, Follow.FOLD)) to = q.immutable();
+                s.check(to != null, "there should be a long hop from " + on);
                 jumps(s, to);
             }
             if (led[0] && !g.practised.isEmpty() && game.phase == Follow.Phase.FOLLOWS) {

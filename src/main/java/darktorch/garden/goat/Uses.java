@@ -1,8 +1,7 @@
 package darktorch.garden.goat;
 
-import darktorch.DarkTorchMod;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -12,11 +11,9 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-/** What using a goat does: a brush opens its card, sneaking opens the page, and otherwise it licks, or it's petted. */
+/** What using a goat does: a brush opens its card, sneaking opens the page, and otherwise it licks, or it's petted. Nothing that's held is ever used up. */
 final class Uses {
     private Uses() {}
-
-    static final Identifier THREAD = DarkTorchMod.id("garden_goat_thread"), POST = DarkTorchMod.id("garden_goat_post");
 
     static void register(IEventBus bus) {
         bus.addListener(Uses::goat);
@@ -24,47 +21,55 @@ final class Uses {
         bus.addListener(EventPriority.LOWEST, Uses::post);
     }
 
-    private static boolean thread(ItemStack held) {
-        return !held.isEmpty() && BuiltInRegistries.ITEM.getKey(held.getItem()).equals(THREAD);
-    }
-
     private static void goat(PlayerInteractEvent.EntityInteract e) {
-        if (!(e.getTarget() instanceof Kid kid) || thread(e.getEntity().getMainHandItem()) || thread(e.getEntity().getOffhandItem())) return;
         ItemStack held = e.getItemStack();
-        boolean brush = held.is(Items.BRUSH), sneaks = e.getEntity().isSecondaryUseActive();
-        if (!(e.getEntity() instanceof ServerPlayer p)) {
-            // The server answers. Here it's only whether the arm swings, and that the brush doesn't start brushing.
-            if (sneaks || brush || held.isEmpty()) done(e);
-            return;
-        }
-        if (sneaks) {
-            if (e.getHand() == InteractionHand.MAIN_HAND) Page.opens(p);
-            done(e);
-        } else if (brush) {
-            if (Card.opens(p, kid)) done(e);
-        } else if (e.getHand() == InteractionHand.MAIN_HAND) {
-            if (uses(p, kid)) done(e);
-        }
-    }
-
-    private static void done(PlayerInteractEvent.EntityInteract e) {
+        // Naming it is Minecraft's own business, and its thread is the post's.
+        if (!(e.getTarget() instanceof Kid kid) || held.is(Items.NAME_TAG) || GoatThread.of(held) != null) return;
+        // On both sides, so that nothing that's held is used up or put down.
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
+        if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
+        if (p.isSecondaryUseActive()) Page.opens(p);
+        else if (held.is(Items.BRUSH) && Card.opens(p, kid)) return;
+        else uses(p, kid, !held.isEmpty());
     }
 
-    /** True if it licks, and false if it was only petted. */
-    static boolean uses(ServerPlayer p, Kid kid) {
-        if (Lick.licks(p, kid)) return true;
-        if (!kid.busy() && kid.heldBy() == null) {
-            kid.face(p);
-            kid.play(kid.getRandom().nextInt(3) == 0 ? Kid.Act.PROUD : Kid.Act.GREET);
+    /** Goats that are chewing, and the ticks they have left of it. */
+    private static final Map<Kid, Integer> CHEWING = new HashMap<>();
+    private static final int CHEWS = 40;
+
+    /** A plain use: it licks if it may, and if not it's petted, or tastes whatever that is. */
+    static void uses(ServerPlayer p, Kid kid, boolean food) {
+        if (Lick.body(Fold.of(p.level().getServer()), kid.of()) != kid || Follow.accepted(p, kid) || Lick.licks(p, kid) || kid.busy() || kid.heldBy() != null) return;
+        kid.face(p);
+        if (food) {
+            kid.play(Kid.Act.MUNCH);
+            CHEWING.put(kid, CHEWS);
+            return;
         }
-        return false;
+        kid.play(kid.getRandom().nextInt(3) == 0 ? Kid.Act.PROUD : Kid.Act.GREET);
+        if (kid.goat().owner.equals(p.getUUID())) Follow.petted(kid);
+    }
+
+    static void tick() {
+        CHEWING.entrySet().removeIf(e -> {
+            e.setValue(e.getValue() - 1);
+            Kid kid = e.getKey();
+            if (!kid.isRemoved() && kid.playing() == Kid.Act.MUNCH && e.getValue() > 0) return false;
+            if (!kid.isRemoved() && kid.playing() == Kid.Act.MUNCH && kid.heldBy() == null) kid.play(Kid.Act.IDLE);
+            return true;
+        });
+    }
+
+    static void clear() {
+        CHEWING.clear();
     }
 
     private static void post(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p) || !p.isSecondaryUseActive() || thread(e.getItemStack())) return;
-        if (BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(e.getPos()).getBlock()).equals(POST)) Page.opens(p);
+        if (!e.getEntity().isSecondaryUseActive() || !(e.getLevel().getBlockState(e.getPos()).getBlock() instanceof GoatPost)) return;
+        // Nothing that's held is put down against it.
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        if (e.getHand() == InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer p) Page.opens(p);
     }
 }
-

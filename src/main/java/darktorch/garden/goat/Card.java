@@ -8,7 +8,7 @@ final class Card {
     private Card() {}
 
     /** Blocks. */
-    private static final double NEAR = 6;
+    private static final double NEAR = 8;
 
     /** Only its owner may, alive and beside it. An old goat has no card. */
     static boolean may(ServerPlayer p, Kid kid) {

@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -79,12 +80,14 @@ public final class GoatGames {
             TOLD.remove(who);
         });
         bus.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        bus.addListener((ServerStoppingEvent e) -> Lick.stopping());
         bus.addListener((ServerStoppedEvent e) -> {
             Troubles.clear();
             Homecoming.clear();
             Lick.clear();
             Follow.clear();
             Colours.clear();
+            Uses.clear();
             TOLD.clear();
         });
     }
@@ -92,6 +95,7 @@ public final class GoatGames {
     private static void tick(MinecraftServer server) {
         Lick.tick(server);
         Follow.tick(server);
+        Uses.tick();
         if (server.getTickCount() % EVERY != 0) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Homecoming.pass(p);
