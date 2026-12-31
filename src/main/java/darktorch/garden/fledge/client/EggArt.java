@@ -52,7 +52,7 @@ final class EggArt {
     }
 
     /** How much larger the mark that's up is on an egg that's tipped over all the way. */
-    private static final float LARGER = 0.35f;
+    private static final float LARGER = 0.22f;
 
     private static EggState larger(EggState s) {
         EggState b = new EggState();

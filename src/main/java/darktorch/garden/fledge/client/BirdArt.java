@@ -102,7 +102,7 @@ final class BirdArt {
     }
 
     /** On somebody's hand or back, or on the way between, it's to be made out wherever they are: no darker than dusk. */
-    private static final int DUSK = 8;
+    private static final int DUSK = 10;
 
     static int dusk(int light) {
         return LightCoordsUtil.smoothPack(Math.max(LightCoordsUtil.smoothBlock(light), DUSK * 16), LightCoordsUtil.smoothSky(light));
