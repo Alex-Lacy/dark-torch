@@ -24,7 +24,12 @@ final class Elders {
     /** Camps with nowhere to lead anybody, and when it may look again. */
     private static final Map<BlockPos, Long> BARE = new HashMap<>();
 
+    /** How often it has looked at a camp that wasn't all there yet, and how often it does before it makes do. */
+    private static final Map<BlockPos, Integer> WAITED = new HashMap<>();
+    static final int WAITS = 20;
+
     static void clear() {
+        WAITED.clear();
         BARE.clear();
     }
 
@@ -58,6 +63,9 @@ final class Elders {
     static boolean lays(Fold fold, GoatRecord g, ServerLevel level, BlockPos lamp) {
         long now = level.getGameTime();
         if (BARE.getOrDefault(lamp, 0L) > now) return false;
+        // It can't tell yet what there is while the land round it is still coming, but nor does it wait for ever.
+        for (int x = -Follow.FOLD; x <= Follow.FOLD; x += Follow.FOLD) for (int z = -Follow.FOLD; z <= Follow.FOLD; z += Follow.FOLD) if (!level.isPositionEntityTicking(lamp.offset(x, 0, z)) && WAITED.merge(lamp.immutable(), 1, Integer::sum) <= WAITS) return false;
+        WAITED.remove(lamp);
         // Thought of in the same order every time, so that it's the same one.
         List<BlockPos> route = OldGoat.route(level, lamp, length(Flourish.of(g.floor)), RandomSource.create(lamp.asLong() * 31 + g.floor));
         if (route == null) {

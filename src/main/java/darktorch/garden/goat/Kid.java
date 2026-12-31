@@ -75,6 +75,8 @@ public final class Kid extends Quiet {
     /** What it did before this, for a client to fade out of. */
     private Act was = Act.IDLE, seen = Act.IDLE;
     private int wasFrom, seenFrom;
+    /** Which way it stood when it began to take its leave. */
+    private float bowed;
     private Act then = Act.IDLE;
     final Idle idle = new Idle(this);
 
@@ -467,10 +469,11 @@ public final class Kid extends Quiet {
                 wasFrom = seenFrom;
                 // It's already the other way about in the last of that, and mustn't be seen to turn again.
                 if (was == Act.LEAVE && old() && beforeFor() >= Act.LEAVE.ticks - 2) {
-                    setYRot(getYRot() + 180);
+                    setYRot(bowed + 180);
                     yRotO = yBodyRotO = yHeadRotO = yBodyRot = yHeadRot = getYRot();
                 }
                 seen = playing();
+                if (seen == Act.LEAVE) bowed = getYRot();
                 seenFrom = tickCount;
             }
         }
