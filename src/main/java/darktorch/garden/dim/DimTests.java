@@ -132,6 +132,7 @@ final class DimTests {
         add(event, "seek_ends_when_it_is_found_five_times", 1200, DimTests::seek);
         add(event, "eight_left_alone_make_a_heap", 900, DimTests::heap);
         add(event, "the_first_night_gives_once", 900, DimTests::firstNight);
+        add(event, "it_asks_for_seek_after_a_win", 400, DimTests::asksSeek);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -2117,9 +2118,10 @@ final class DimTests {
             FirstNight m = r.roost().meetings.get(r.p.getUUID());
             r.check(m != null && m.dim().is(Dim.LOOSE) && m.dim().is(Dim.EYES_ONLY), "eyes should open at the edge of the light");
             Dim d = m.dim();
-            r.after(60, () -> {
-                r.check(!d.is(Dim.EYES_ONLY) && d.act() == Dim.WAVE, "it should step in and wave");
-                r.after(60, () -> {
+            BlockPos was = d.to();
+            r.after(75, () -> {
+                r.check(!d.is(Dim.EYES_ONLY) && d.act() == Dim.WAVE && r.level.getBrightness(LightLayer.BLOCK, d.to()) > r.level.getBrightness(LightLayer.BLOCK, was), "it should step into the light and wave");
+                r.after(45, () -> {
                     r.check(d.act() == Dim.COUGH && !r.home().gifted, "and cough");
                     r.after(20, () -> {
                         var gift = r.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, d.getBoundingBox().inflate(8), e -> e.getItem().is(ModBlocks.DARKNESS_MATTER.get()));
@@ -2139,6 +2141,30 @@ final class DimTests {
                             });
                         });
                     });
+                });
+            });
+        });
+    }
+
+    /** Section 8.3: once it has been beaten at Tag, every other rap asks for Seek. */
+    private static void asksSeek(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            r.home().wins = 1;
+            n.raps = 1;
+            n.touched = r.level.getGameTime() - Tag.IDLE_TICKS;
+            n.askAgain = n.quietUntil = 0;
+            r.after(12, () -> {
+                Dim d = r.dim(Kind.STUB).body();
+                r.check(d.act() == Dim.RAP && d.actArg() == 1, "it should rap for Seek");
+                r.click(3);
+                r.check(Seek.playing(n) && !Tag.playing(n), "and a tap begin it");
+                r.stand(30);
+                r.after(5, () -> {
+                    r.check(!Seek.playing(n) && !n.held && !d.is(Dim.HIDING), "walking off should end it");
+                    r.done();
                 });
             });
         });

@@ -213,7 +213,10 @@ final class Lantern {
         Roost roost = Roost.of(level.getServer());
         Household h = roost.known(p.getUUID());
         Resident r = h == null ? null : h.yours();
-        if (r == null) return;
+        if (r == null) {
+            send(p, null);
+            return;
+        }
         if (r.out == Resident.Out.HOME) {
             // A lantern it was lost with, found again: only a lantern now.
             ItemStack old = on(p);

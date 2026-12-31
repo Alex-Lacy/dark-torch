@@ -115,7 +115,14 @@ final class FirstNight {
             stepped = true;
             dim.eyesOnly(false);
             dim.lookAtPlayer();
-            dim.act(Dim.WAVE, 0);
+            // A step further into the light.
+            BlockPos to = dim.to();
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos q = dim.to().relative(d);
+                if (Lantern.stands(level, q) && q.distToCenterSqr(p.position()) > 4 && level.getBrightness(LightLayer.BLOCK, q) > level.getBrightness(LightLayer.BLOCK, to)) to = q;
+            }
+            if (!to.equals(dim.to())) dim.hop(to, 9);
+            Nooks.later(level, 12, () -> dim.act(Dim.WAVE, 0));
             return true;
         }
         if (!given) {
