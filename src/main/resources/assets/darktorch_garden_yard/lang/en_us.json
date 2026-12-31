@@ -1,0 +1,7 @@
+{
+ "entity.darktorch.garden_yard_child": "Yard Child",
+ "block.darktorch.garden_yard_plinth": "Yard Child's Block",
+ "command.darktorch.garden_yard.nobody": "There's no yard child near enough to do that.",
+ "command.darktorch.garden_yard.nothing": "She can't find a %s she can use.",
+ "command.darktorch.garden_yard.off": "Off she goes."
+}

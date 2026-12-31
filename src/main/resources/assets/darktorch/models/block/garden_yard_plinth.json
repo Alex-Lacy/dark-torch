@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {"all": "darktorch:block/garden_yard_plinth", "particle": "darktorch:block/garden_yard_plinth"},
+ "elements": [{"from": [3, 0, 3], "to": [13, 10, 13], "faces": {
+  "north": {"uv": [0, 0, 10, 10], "texture": "#all"}, "south": {"uv": [0, 0, 10, 10], "texture": "#all"},
+  "east": {"uv": [0, 0, 10, 10], "texture": "#all"}, "west": {"uv": [0, 0, 10, 10], "texture": "#all"},
+  "up": {"uv": [0, 0, 10, 10], "texture": "#all"}, "down": {"uv": [0, 0, 10, 10], "texture": "#all", "cullface": "down"}
+ }}]
+}
