@@ -20,8 +20,8 @@ record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
     static final int PLAIN = 0, UP = 1, LONG = 2, DROP = 3, TWIST = 4;
     /** When it leaves the ground and when it's back on it, as shares of the whole. */
     static final float LEAVES = 0.16f, LANDS = 0.84f;
-    /** How long a flub takes to get over, in ticks, and how far short the first kind falls: its front over the edge and the rest of it not. */
-    static final int RECOVERS = 26;
+    /** How long a flub takes to get over, in ticks; how much of that the first kind scrabbles for before it drops back; and how far short it falls: its front over the edge and the rest of it not. */
+    static final int RECOVERS = 26, SCRABBLES = 16;
     static final double SHORT = 0.62;
     /** What it's drawn down by, in blocks a tick a tick. A little less than a player, so that it hangs. */
     private static final double PULL = 0.065;
@@ -37,8 +37,8 @@ record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
     static float height(int style, double across) {
         float plain = (float) (0.45 + across * 0.13);
         return switch (style) {
-            case UP -> plain * 1.7f + 0.5f;
-            case LONG -> plain * 0.62f;
+            case UP -> Math.max(1.5f, plain * 1.7f);
+            case LONG -> Math.min(0.5f + (float) across * 0.05f, plain);
             case DROP -> plain * 1.25f;
             case TWIST -> plain * 1.2f + 0.2f;
             default -> plain;
@@ -63,11 +63,16 @@ record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
         double w = style == DROP ? Math.pow(u, 1.7) : u;
         double y = from.y + rise * w + 4 * high * w * (1 - w);
         if (flub != 1) return new Vec3(Mth.lerp(along, from.x, to.x), y, Mth.lerp(along, from.z, to.z));
-        // It falls short, with its front feet on the edge, and scrabbles up over it.
-        Vec3 back = back();
-        double up = Mth.clamp((t - ticks) / RECOVERS, 0, 1), over = Mth.clamp((up - 0.45) / 0.45, 0, 1);
-        over = over * over * (3 - 2 * over);
-        return new Vec3(Mth.lerp(along, from.x, to.x - back.x * (1 - over)), y, Mth.lerp(along, from.z, to.z - back.z * (1 - over)));
+        // It falls short, with its front feet on the edge, scrabbles there, and hops back to where it was.
+        Vec3 edge = to.subtract(back());
+        double home = Mth.clamp((t - ticks - SCRABBLES) / (RECOVERS - SCRABBLES), 0, 1);
+        if (home > 0) return edge.lerp(from, home).add(0, 4 * 0.45 * home * (1 - home), 0);
+        return new Vec3(Mth.lerp(along, from.x, edge.x), y, Mth.lerp(along, from.z, edge.z));
+    }
+
+    /** Where it stands when it's all over. */
+    Vec3 ends() {
+        return flub == 1 ? from : to;
     }
 
     private Vec3 back() {
@@ -77,7 +82,7 @@ record Hop(Vec3 from, Vec3 to, float high, int ticks, int style, int flub) {
 
     /** Its feet are where they'll stay. */
     boolean done(float t) {
-        return t >= ticks + (flub == 0 ? 0 : RECOVERS);
+        return t >= ticks + (flub == 0 || flub == 3 ? 0 : RECOVERS);
     }
 
     /** The middle of a block's top, or null if there's nothing there to stand on. */

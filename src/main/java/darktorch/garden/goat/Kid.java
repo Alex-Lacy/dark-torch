@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(Hop.RECOVERS), FLUB_SIT(Hop.RECOVERS), TUG(0), WATCH(0), LIP_LICK(24), FLARE(30);
+        FLUB_SCRABBLE(Hop.RECOVERS), FLUB_SIT(30), TUG(0), WATCH(0), LIP_LICK(24), FLARE(30);
 
         public final int ticks;
 
@@ -59,7 +59,7 @@ public final class Kid extends Quiet {
     private @Nullable Object holder;
     private @Nullable Hop hop;
     private int hopped, seenHop, count;
-    private @Nullable BlockPos stands;
+    private @Nullable BlockPos stands, left;
     private Act then = Act.IDLE;
     final Idle idle = new Idle(this);
 
@@ -236,11 +236,12 @@ public final class Kid extends Quiet {
     private void begins(Hop h, BlockPos stand) {
         hop = h;
         hopped = 0;
+        left = standing();
         stands = stand;
         faces(h.to().subtract(h.from()));
         setDeltaMovement(Vec3.ZERO);
         if (!level().isClientSide()) {
-            then = switch (h.flub()) { case 1 -> Act.FLUB_SCRABBLE; case 3 -> Act.FLUB_SIT; default -> Act.IDLE; };
+            then = h.flub() == 1 || h.flub() == 3 ? Act.FLUB_SIT : Act.IDLE;
             if (act() != Act.IDLE.ordinal()) act(Act.IDLE.ordinal());
         }
     }
@@ -289,15 +290,12 @@ public final class Kid extends Quiet {
         if (level() instanceof ServerLevel level) {
             if (hopped == Math.round(h.ticks() * Hop.LEAVES)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.5f, 1.4f);
             if (hopped == Math.round(h.ticks() * Hop.LANDS)) level.playSound(null, blockPosition(), SoundEvents.GOAT_STEP, getSoundSource(), 0.8f, 1.1f);
-            // It has come down, and the rest is getting over it.
-            if (hopped == h.ticks() && then != Act.IDLE && h.flub() != 0) {
-                act(then.ordinal());
-                then = Act.IDLE;
-            }
+            if (hopped == h.ticks() && h.flub() == 1) act(Act.FLUB_SCRABBLE.ordinal());
         }
         if (!h.done(hopped)) return;
-        setPos(h.to());
+        setPos(h.ends());
         hop = null;
+        if (h.flub() == 1) stands = left;
         setOnGround(true);
         if (!level().isClientSide() && then != Act.IDLE) {
             act(then.ordinal());
@@ -330,7 +328,7 @@ public final class Kid extends Quiet {
         seenHop = now;
         BlockPos stand = entityData.get(STAND);
         Vec3 to = new_ ? Hop.top(level(), stand) : null;
-        if (to != null) begins(new Hop(hop == null ? position() : hop.to(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3), stand);
+        if (to != null) begins(new Hop(hop == null ? position() : hop.ends(), to, (now & 0x7F) / 16f, now >> 7 & 0x3F, now >> 13 & 7, now >> 16 & 3), stand);
     }
 
     @Override
