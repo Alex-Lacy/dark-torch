@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.function.ObjIntConsumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,9 +62,8 @@ final class YardCommands {
             return Command.SINGLE_SUCCESS;
         }
         Lives lives = Lives.of(from.getServer());
-        Life l = lives.found(from.getLevel(), from.getPosition(), owner.getUUID(), freed);
+        Life l = lives.found(from.getLevel(), from.getPosition(), Direction.fromYRot(from.getRotation().y), owner.getUUID(), freed);
         YardChild c = lives.body(l);
-        if (c != null) c.faces(c.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, from.getRotation().y)), 360);
         if (c != null && head != null) c.wear(head.place, head, 1);
         return Command.SINGLE_SUCCESS;
     }

@@ -261,6 +261,11 @@ public final class YardChild extends Quiet {
         progress = tickCount;
         if (is) act(Acts.IDLE);
         else if (home != null && position().distanceToSqr(home) > 1.0E-4) placeHome(level);
+        Life l = lived();
+        if (is || l == null || !l.freed) return;
+        setYRot(l.faces.toYRot());
+        yBodyRot = getYRot();
+        setYHeadRot(getYRot());
     }
 
     // ---- What she's holding up to see ----

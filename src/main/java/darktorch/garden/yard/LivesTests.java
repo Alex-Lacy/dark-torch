@@ -157,7 +157,10 @@ final class LivesTests {
         Lives lives = lives(helper);
         Life l = lives.found(level, on(at, -10, 0, 0), p.getUUID(), true);
         check(helper, Carry.lift(lives, p, l, false) && !Carry.lift(lives, p, l, false), "she should come, once");
-        check(helper, Carry.down(p, on(at, 10, 0, 0)), "and get down");
+        p.setShiftKeyDown(true);
+        p.snapTo(on(at, 9, 0, 1));
+        BlockPos floor = at.offset(10, 0, 0);
+        p.gameMode.useItemOn(p, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(floor.getX() + 0.3, floor.getY() + 1, floor.getZ() + 0.6), Direction.UP, floor, false));
         YardChild c = lives.body(l);
         check(helper, l.where() == Life.Where.GUEST && Carry.looks(p) == null && c.position().distanceTo(on(at, 10, 0, 0)) < 0.01, "as a visitor, at " + c.position());
         after(helper, SOON, () -> {

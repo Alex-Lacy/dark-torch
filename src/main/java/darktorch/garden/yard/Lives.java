@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,11 +70,16 @@ public final class Lives extends SavedData {
         return null;
     }
 
-    /** Somebody new, whose home is where she's put. */
     public Life found(ServerLevel level, Vec3 at, UUID owner, boolean freed) {
+        return found(level, at, Direction.NORTH, owner, freed);
+    }
+
+    /** Somebody new, whose home is where she's put, facing that way. */
+    public Life found(ServerLevel level, Vec3 at, Direction faces, UUID owner, boolean freed) {
         Life l = new Life(UUID.randomUUID(), owner);
         l.temperament = Temperament.values()[level.getRandom().nextInt(Temperament.values().length)];
         l.freed = freed;
+        l.faces = faces;
         Vec3 to = Hops.nearest(level, at, 2, v -> true);
         l.home = new Life.Spot(level.dimension(), to == null ? at : to);
         lives.put(l.id, l);
@@ -119,7 +125,7 @@ public final class Lives extends SavedData {
         }
         if (!level.isLoaded(at.pos())) return;
         if (l.freed && l.where == Life.Where.HOME) plinth(level, l);
-        if (body == null || body.level() != level) body = appears(level, l, null, 0);
+        if (body == null || body.level() != level) body = appears(level, l, null, l.faces.toYRot());
         body.wakes(level, l.where == Life.Where.GUEST || plays(owner, l));
     }
 
@@ -156,7 +162,7 @@ public final class Lives extends SavedData {
     /** Where she stands when she's at home: on her plinth, or wherever she sits in her block. */
     private static Vec3 stand(ServerLevel level, Life l, Life.Spot at) {
         if (!l.freed || at != l.home) return at.at();
-        double top = level.getBlockState(at.pos()).getCollisionShape(level, at.pos()).max(net.minecraft.core.Direction.Axis.Y);
+        double top = level.getBlockState(at.pos()).getCollisionShape(level, at.pos()).max(Direction.Axis.Y);
         return at.at().add(0, Math.max(0, top), 0);
     }
 
