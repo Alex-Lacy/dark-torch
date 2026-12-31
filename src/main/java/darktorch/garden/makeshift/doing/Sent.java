@@ -1,6 +1,7 @@
 package darktorch.garden.makeshift.doing;
 
 import darktorch.garden.makeshift.Makeshift;
+import darktorch.garden.makeshift.walk.Held;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -27,7 +28,8 @@ final class Sent implements Doing {
     @Override
     public void tick(Makeshift m, int t) {
         if (m.sent != null && m.sent != to) start(m);
-        else if (t % 10 == 9 && !m.walk().going(m)) {
+        // Stopped to look at something, it hasn't failed to get there.
+        else if (t % 10 == 9 && !m.walk().going(m) && !Held.still(m)) {
             tries++;
             m.walk().go(m, to);
         }

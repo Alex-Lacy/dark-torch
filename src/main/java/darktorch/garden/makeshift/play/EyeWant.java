@@ -7,7 +7,6 @@ import darktorch.garden.makeshift.doing.Doing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -15,18 +14,25 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The eye: keeps the nearest moving thing in sight, and only in sight. It never looks through a block and never looks for blocks. Lose what it
- * watches behind a wall and it goes, by its own feet, to where it can see the place it last saw it. It finds what hides, and two of them stare at
+ * watches round a corner and it leans out to look, and if that's no good it goes, by its own feet, to where it can see the place it last saw it. It finds what hides, and two of them stare at
  * each other until one blinks.
  */
 final class EyeWant implements Doing {
     private static final double SEES = 16, STARES = 5, FINDS = 1.7;
     private static final int LONGEST = 600, REST = 60, KEEPS = 200, WANDERS = 5;
+    /** Ticks after losing sight of a thing that it leans, how long it looks and sees nothing, and how long it stays there if it does see it. */
+    private static final int LEANS = 6, NOTHING = 24, SOMETHING = 90;
+    /** How far to the side its dots go when it leans, in blocks, and how much lower. */
+    private static final double OUT = 0.6, LOWER = 0.12;
     private static final String AGAINST = "staring at";
 
     @Nullable Entity watched;
     @Nullable Vec3 last;
     private long next;
     private int lost, stares, blinks;
+    /** Which way it is leaning, 1 to its left and -1 to its right, how long it has been, and whether it has tried that since it last saw the thing. */
+    private int leaning, leant;
+    private boolean tried;
     private boolean over;
 
     @Override
@@ -40,9 +46,9 @@ final class EyeWant implements Doing {
     static @Nullable Entity nearest(Makeshift m) {
         Entity best = null;
         double least = Double.MAX_VALUE;
-        for (LivingEntity e : m.level().getEntitiesOfClass(LivingEntity.class, m.getBoundingBox().inflate(SEES), e -> e != m && !e.isSpectator() && !e.isInvisible())) {
+        for (Entity e : m.level().getEntities(m, m.getBoundingBox().inflate(SEES), Glances::minds)) {
             boolean rival = rival(m, e), hides = e instanceof Makeshift o && DarkWant.hiding(o);
-            if (!rival && !hides && !moves(e) || !m.hasLineOfSight(e)) continue;
+            if (!rival && !hides && !Glances.moves(e) || !m.hasLineOfSight(e)) continue;
             double far = e.distanceTo(m) - (hides ? 40 : rival ? 20 : 0);
             if (far < least) {
                 least = far;
@@ -52,18 +58,14 @@ final class EyeWant implements Doing {
         return best;
     }
 
-    private static boolean moves(Entity e) {
-        return e.position().distanceToSqr(e.xo, e.yo, e.zo) > 1.0e-4 || e.getDeltaMovement().horizontalDistance() > 0.01;
-    }
-
     private static boolean rival(Makeshift m, Entity e) {
         return e instanceof Makeshift o && o.mark() == Mark.EYE && e.distanceTo(m) < STARES && (PlayActs.idle(o) || o.notes.get(AGAINST) == m) && !m.notes.containsKey("stared");
     }
 
     @Override
     public void start(Makeshift m) {
-        lost = stares = 0;
-        over = false;
+        lost = stares = leaning = leant = 0;
+        over = tried = false;
         last = watched.getEyePosition();
         if (rival(m, watched)) {
             m.walk().halt(m);
@@ -83,9 +85,11 @@ final class EyeWant implements Doing {
             stare(m, o);
             return;
         }
-        boolean sees = m.hasLineOfSight(watched) && watched.distanceTo(m) < SEES;
+        boolean near = watched.distanceTo(m) < SEES, sees = near && m.hasLineOfSight(watched);
         if (sees) {
             lost = 0;
+            tried = false;
+            upright(m);
             last = watched.getEyePosition();
             boolean hides = watched instanceof Makeshift o && DarkWant.hiding(o);
             if (hides) {
@@ -100,17 +104,64 @@ final class EyeWant implements Doing {
             } else {
                 if (m.walk().going(m)) m.walk().halt(m);
                 Knocked.turn(m, last.subtract(m.position()));
-                m.setXRot((float) -Math.toDegrees(Math.atan2(last.y - m.getEyeY(), Math.max(0.1, last.subtract(m.position()).horizontalDistance()))));
+                Glances.look(m, last, 0);
                 if (m.act() == 0 && t > 10) PlayActs.play(m, PlayActs.STARE);
+                Performs.within(m);
             }
             return;
         }
+        if (Learning.performing(m)) return;
         if (m.act() == PlayActs.STARE) m.act(0);
-        if (lost++ % 25 == 8) {
+        if (leaning != 0) {
+            boolean found = near && leansTo(m, leaning, watched.getEyePosition());
+            if (found) last = watched.getEyePosition();
+            if (++leant < (found ? SOMETHING : NOTHING) && (m.act() == PlayActs.LEANS_LEFT || m.act() == PlayActs.LEANS_RIGHT)) return;
+            upright(m);
+        }
+        if (lost == LEANS && !tried) {
+            leans(m);
+            return;
+        }
+        if (lost++ % 25 == LEANS + 2) {
             Vec3 to = from(m, last);
             if (to != null) m.walk().go(m, to);
         }
         if (lost > KEEPS) over = true;
+    }
+
+    /** Stops, and leans out whichever way shows it where the thing went. */
+    private void leans(Makeshift m) {
+        tried = true;
+        leant = 0;
+        m.walk().halt(m);
+        Knocked.turn(m, last.subtract(m.position()));
+        if (leansTo(m, 1, last)) leaning = 1;
+        else if (leansTo(m, -1, last)) leaning = -1;
+        else {
+            // Neither does, so towards where it will have to go.
+            Vec3 to = from(m, last);
+            leaning = to != null && to.subtract(m.position()).dot(left(m)) < 0 ? -1 : 1;
+        }
+        PlayActs.play(m, leaning > 0 ? PlayActs.LEANS_LEFT : PlayActs.LEANS_RIGHT);
+    }
+
+    private void upright(Makeshift m) {
+        leaning = 0;
+        if (m.act() == PlayActs.LEANS_LEFT || m.act() == PlayActs.LEANS_RIGHT) m.act(0);
+    }
+
+    private static Vec3 left(Makeshift m) {
+        return Vec3.directionFromRotation(0, m.yBodyRot - 90);
+    }
+
+    /** Whether it could see that spot by leaning that way. Its dots go no further than its body can. */
+    static boolean leansTo(Makeshift m, int side, Vec3 spot) {
+        Vec3 from = m.getEyePosition(), out = from.add(left(m).scale(OUT * side)).subtract(0, LOWER, 0);
+        return clear(m, from, out) && clear(m, out, spot);
+    }
+
+    private static boolean clear(Makeshift m, Vec3 from, Vec3 to) {
+        return m.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, m)).getType() == HitResult.Type.MISS;
     }
 
     /** The nearest place it could stand and see that spot from. It knows where it last saw the thing, not where the thing is now. */
@@ -124,7 +175,7 @@ final class EyeWant implements Doing {
             Vec3 at = Vec3.atBottomCenterOf(p);
             double far = at.distanceTo(m.position()) + Math.abs(y);
             if (far < 0.8 || far >= least) continue;
-            if (m.level().clip(new ClipContext(at.add(0, m.getEyeHeight(), 0), spot, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, m)).getType() != HitResult.Type.MISS) continue;
+            if (!clear(m, at.add(0, m.getEyeHeight(), 0), spot)) continue;
             best = at;
             least = far;
         }
@@ -162,7 +213,7 @@ final class EyeWant implements Doing {
     @Override
     public void stop(Makeshift m) {
         m.notes.remove(AGAINST);
-        m.setXRot(0);
+        upright(m);
         if (m.act() == PlayActs.STARE) m.act(0);
         m.walk().halt(m);
         next = m.level().getGameTime() + REST;

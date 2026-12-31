@@ -71,7 +71,8 @@ final class FistWant implements Doing {
 
     @Override
     public void tick(Makeshift m, int t) {
-        if (Knocked.sliding(m) || !PlayActs.free(m) || target != null && target.isRemoved()) {
+        // On its way there it breaks off for a move of its own that has waited too long.
+        if (winding == 0 && Learning.late(m) || Knocked.sliding(m) || !PlayActs.free(m) || target != null && target.isRemoved()) {
             over = true;
             return;
         }

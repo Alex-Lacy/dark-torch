@@ -62,7 +62,7 @@ final class PlayTests {
         add(event, "bells_sing_together", 200, PlayTests::bells);
         add(event, "dark_finds_the_dark_and_eye_finds_it", 900, PlayTests::hideAndSeek);
         add(event, "two_eyes_stare_until_one_blinks", 500, PlayTests::stare);
-        add(event, "eye_never_looks_through_a_block", 300, PlayTests::eye);
+        add(event, "eye_never_looks_through_a_block", 500, PlayTests::eye);
         add(event, "echo_is_two_seconds_late", 200, PlayTests::echo);
         add(event, "drunk_light_grows_stilts", 200, PlayTests::stilts);
         add(event, "stilts_cross_a_gap_and_a_fence", 500, PlayTests::crosses);
@@ -73,9 +73,10 @@ final class PlayTests {
         add(event, "a_zombie_does_not_mind_it", 160, PlayTests::zombie);
         add(event, "a_crowd_does_not_cram", 100, PlayTests::crowd);
         add(event, "a_shining_block_worn_gives_no_light", 60, PlayTests::light);
+        PlayMoreTests.addAll(event);
     }
 
-    private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+    static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         String id = "garden_makeshift_play_" + name;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
         event.registerTest(DarkTorchMod.id(id), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("garden_makeshift_yard"), ticks, 0, true, Rotation.NONE, false, 1, 1, true, 8), id, body));
@@ -112,18 +113,18 @@ final class PlayTests {
 
     // ---- Setting out the yard, which is 18 long, 8 high and 9 wide, with its floor's top at 3 ----
 
-    private static final Block WOOL = Blocks.WOOL.white(), COPPER = Blocks.COPPER_BLOCK.weathering().unaffected(), STONE = Blocks.STONE, HAY = Blocks.HAY_BLOCK, WOOD = Blocks.OAK_PLANKS, ICE = Blocks.PACKED_ICE;
+    static final Block WOOL = Blocks.WOOL.white(), COPPER = Blocks.COPPER_BLOCK.weathering().unaffected(), STONE = Blocks.STONE, HAY = Blocks.HAY_BLOCK, WOOD = Blocks.OAK_PLANKS, ICE = Blocks.PACKED_ICE;
 
-    private static Block dark() {
+    static Block dark() {
         return ModBlocks.DARK_WOOL.get();
     }
 
-    private static void check(GameTestHelper h, boolean ok, String otherwise) {
+    static void check(GameTestHelper h, boolean ok, String otherwise) {
         if (!ok) throw h.assertionException(Component.literal(otherwise));
     }
 
     /** A floor with a wall round it, so that nothing slides out into another test. */
-    private static void yard(GameTestHelper h, Block floor) {
+    static void yard(GameTestHelper h, Block floor) {
         for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) {
             for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, z), y == 2 ? floor : Blocks.STONE);
             boolean edge = x == 0 || x == 17 || z == 0 || z == 8;
@@ -132,11 +133,11 @@ final class PlayTests {
     }
 
     /** Zombies burn by day. */
-    private static void roof(GameTestHelper h) {
+    static void roof(GameTestHelper h) {
         for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 7, z), Blocks.STONE);
     }
 
-    private static Makeshift put(GameTestHelper h, double x, double y, double z, Block feet, Block belly, Block head) {
+    static Makeshift put(GameTestHelper h, double x, double y, double z, Block feet, Block belly, Block head) {
         Makeshift m = MakeshiftGarden.MAKESHIFT.get().create(h.getLevel(), EntitySpawnReason.COMMAND);
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         m.snapTo(at.x, at.y, at.z, -90, 0);
@@ -151,20 +152,20 @@ final class PlayTests {
         return m;
     }
 
-    private static Makeshift put(GameTestHelper h, double x, double z, Block of) {
+    static Makeshift put(GameTestHelper h, double x, double z, Block of) {
         return put(h, x, 3, z, of, of, of);
     }
 
-    private static Vec3 at(GameTestHelper h, Makeshift m) {
+    static Vec3 at(GameTestHelper h, Makeshift m) {
         return h.relativeVec(m.position());
     }
 
     /** The way from low x to high, in the world. */
-    private static Vec3 along(GameTestHelper h) {
+    static Vec3 along(GameTestHelper h) {
         return h.absoluteVec(new Vec3(1, 0, 0)).subtract(h.absoluteVec(Vec3.ZERO));
     }
 
-    private static Player player(GameTestHelper h, double x, double z, GameType as) {
+    static Player player(GameTestHelper h, double x, double z, GameType as) {
         Player p = h.makeMockPlayer(as);
         Vec3 at = h.absoluteVec(new Vec3(x, 3, z));
         p.snapTo(at.x, at.y, at.z);
@@ -252,6 +253,8 @@ final class PlayTests {
         roof(h);
         Zombie z = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new Vec3(8.5, 3, 4.5));
         z.setSilent(true);
+        // The roof's shade can come a moment after it does.
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
         Makeshift m = put(h, 6.5, 4.5, ICE);
         Vec3[] stood = new Vec3[1];
         h.runAfterDelay(10, () -> {
@@ -259,7 +262,7 @@ final class PlayTests {
             Knocked.knock(m, along(h), 10, null);
         });
         h.runAfterDelay(80, () -> {
-            check(h, z.position().distanceTo(stood[0]) < 0.02 && z.getHealth() == z.getMaxHealth(), "a zombie shouldn't be moved or hurt");
+            check(h, z.position().distanceTo(stood[0]) < 0.02 && z.getHealth() == z.getMaxHealth(), "a zombie shouldn't be moved or hurt, and it went " + z.position().subtract(stood[0]) + " and has " + z.getHealth());
             check(h, at(h, m).x > 7 && at(h, m).x < 8.3, "the knock should end at the zombie, and it is at " + at(h, m));
             h.succeed();
         });
@@ -433,9 +436,9 @@ final class PlayTests {
         h.runAfterDelay(65, () -> {
             for (int z = 1; z < 8; z++) for (int y = 3; y < 8; y++) h.setBlock(new BlockPos(8, y, z), Blocks.AIR);
         });
-        h.runAfterDelay(130, () -> {
-            saw[0] = m.act() == PlayActs.STARE;
-            check(h, saw[0], "with the wall gone it should be watching, and is doing " + m.act());
+        h.onEachTick(() -> {
+            if (saw[0] || h.getTick() < 66 || m.act() != PlayActs.STARE) return;
+            saw[0] = true;
             for (int z = 3; z < 7; z++) for (int y = 3; y < 6; y++) h.setBlock(new BlockPos(6, y, z), Blocks.STONE);
         });
         h.succeedWhen(() -> check(h, saw[0] && m.hasLineOfSight(runs) && at(h, m).distanceTo(new Vec3(4.5, 3, 4.5)) > 0.8, "with a new wall it should go where it can see, and is at " + at(h, m)));

@@ -1,6 +1,7 @@
 package darktorch.garden.makeshift.play;
 
 import darktorch.garden.makeshift.Makeshift;
+import darktorch.garden.makeshift.Mark;
 import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
 import java.util.ArrayList;
@@ -19,11 +20,21 @@ public final class Learning {
 
     static final int PATS = 3, WATCHES = 10;
     private static final double WATCHES_FROM = 8;
-    private static final String NOW = "performing", LAST = "performed";
+    /**
+     * Ticks from the start of one performance to the start of the next, with one move to play and with many; and how long since it last played one
+     * that is its feet's or its mark's own before that comes ahead of all it has learned. Whoever watches sees each of its own inside half a minute.
+     */
+    private static final int GAP = 340, LEAST_GAP = 120, OVERDUE = 340, LATE = 60;
+    /** Before its first, at least and at most. */
+    private static final int FIRST = 60, FIRST_RANGE = 100;
+    private static final double WATCHED_FROM = 10;
+    private static final String NOW = "performing", PLAYED = "performed";
 
     private static final class Performance {
         final Move move;
-        final long began;
+        long began;
+        /** It has only said that it's going to. */
+        boolean telling;
         @Nullable Player patted;
 
         Performance(Move move, long began) {
@@ -41,25 +52,74 @@ public final class Learning {
         if (m.block(Makeshift.FEET) == null || !PlayActs.play(m, move.act)) return false;
         m.walk().halt(m);
         m.notes.put(NOW, new Performance(move, m.level().getGameTime()));
-        m.notes.put(LAST, move);
+        played(m)[move.ordinal()] = m.level().getGameTime();
         return true;
+    }
+
+    /** Says that it's about to, to whoever is by, and then does. */
+    static boolean tell(Makeshift m, Move move) {
+        if (m.block(Makeshift.FEET) == null || !PlayActs.play(m, PlayActs.TELL)) return false;
+        m.walk().halt(m);
+        Performance p = new Performance(move, m.level().getGameTime());
+        p.telling = true;
+        m.notes.put(NOW, p);
+        Player by = Habits.owner(m);
+        // One that is hiding, or watching something, stays as it is.
+        if (by != null && by.distanceTo(m) < WATCHED_FROM && m.mark() != Mark.EYE && !DarkWant.hiding(m)) Knocked.turn(m, by.position().subtract(m.position()));
+        Noise.of(m, Makeshift.FEET, SoundType::getStepSound, 0.45f, 1.5f);
+        return true;
+    }
+
+    /** When it last began each. A move that new feet or a new mark bring comes a little later, so that it first goes after whatever that wants. */
+    private static long[] played(Makeshift m) {
+        long[] played = (long[]) m.notes.computeIfAbsent(PLAYED, k -> new long[Move.values().length]);
+        for (Move move : Move.values()) if (played[move.ordinal()] == 0 && move.ownedBy(m)) played[move.ordinal()] = m.level().getGameTime() - gap(m) + FIRST + m.getRandom().nextInt(FIRST_RANGE);
+        return played;
+    }
+
+    private static int gap(Makeshift m) {
+        return Math.max(LEAST_GAP, GAP / all(m).size());
+    }
+
+    private static List<Move> all(Makeshift m) {
+        List<Move> all = new ArrayList<>();
+        for (Move move : Move.values()) if (move.ownedBy(m) || knows(m, move)) all.add(move);
+        return all;
+    }
+
+    /** Whether something its feet or its mark know has been left longer than it should be already. */
+    static boolean late(Makeshift m) {
+        long[] played = played(m);
+        for (Move move : Move.values()) if (move.ownedBy(m) && m.level().getGameTime() - played[move.ordinal()] > OVERDUE + LATE) return true;
+        return false;
+    }
+
+    /** Whether it is time for another. */
+    static boolean due(Makeshift m) {
+        long last = 0;
+        for (long each : played(m)) last = Math.max(last, each);
+        return m.level().getGameTime() - last >= (late(m) ? LATE : gap(m));
     }
 
     public static boolean performing(Makeshift m) {
         return m.notes.containsKey(NOW);
     }
 
-    /** All it can do: what its feet and its mark know, and what it has learned. The next in turn after the last. */
+    /** Of all it can do, whichever it has left longest; but nothing its feet or its mark know by themselves is left too long. */
     static Move next(Makeshift m) {
-        List<Move> all = new ArrayList<>();
-        for (Move move : Move.values()) if (move.ownedBy(m) || knows(m, move)) all.add(move);
-        int last = m.notes.get(LAST) instanceof Move move ? all.indexOf(move) : m.getRandom().nextInt(all.size());
-        return all.get((last + 1) % all.size());
+        long[] played = played(m);
+        long now = m.level().getGameTime();
+        Move next = null, own = null;
+        for (Move move : all(m)) {
+            if (next == null || played[move.ordinal()] < played[next.ordinal()]) next = move;
+            if (move.ownedBy(m) && (own == null || played[move.ordinal()] < played[own.ordinal()])) own = move;
+        }
+        return own != null && now - played[own.ordinal()] >= OVERDUE ? own : next;
     }
 
-    /** A pat in the act counts once for each performance, and is answered when the act is over. True if this was one. */
+    /** A pat in the act, or as it says it is about to, counts once for each performance, and is answered when the act is over. True if this was one. */
     static boolean pat(Makeshift m, Player by) {
-        if (!(m.notes.get(NOW) instanceof Performance p) || m.act() != p.move.act) return false;
+        if (!(m.notes.get(NOW) instanceof Performance p) || m.act() != (p.telling ? PlayActs.TELL : p.move.act)) return false;
         if (p.patted == null) {
             p.patted = by;
             Record r = Records.of(m);
@@ -73,6 +133,16 @@ public final class Learning {
     static void tick(Makeshift m) {
         if (!(m.notes.get(NOW) instanceof Performance p)) return;
         int t = (int) (m.level().getGameTime() - p.began);
+        if (p.telling) {
+            if (m.act() != PlayActs.TELL) m.notes.remove(NOW);
+            else if (t >= PlayActs.TELLS) {
+                p.telling = false;
+                p.began = m.level().getGameTime();
+                played(m)[p.move.ordinal()] = p.began;
+                m.act(p.move.act);
+            }
+            return;
+        }
         if (m.act() == p.move.act) {
             beat(m, p.move, t);
             return;

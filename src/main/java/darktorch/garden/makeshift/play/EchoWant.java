@@ -9,18 +9,18 @@ import org.jspecify.annotations.Nullable;
 final class EchoWant implements Doing {
     private static final double HEARS = 8;
     static final int LATE = 40;
-    private static final int LONGEST = 600;
+    private static final int LONGEST = 600, REST = 120;
 
     private record Heard(int act, float yaw, long at) {}
 
     private final ArrayDeque<Heard> heard = new ArrayDeque<>();
     private @Nullable Makeshift other;
-    private long began;
+    private long began, next;
 
     @Override
     public boolean wants(Makeshift m) {
         other = nearest(m);
-        return other != null && PlayActs.idle(m) && !Knocked.sliding(m);
+        return m.level().getGameTime() >= next && other != null && PlayActs.idle(m) && !Knocked.sliding(m);
     }
 
     private static @Nullable Makeshift nearest(Makeshift m) {
@@ -41,10 +41,13 @@ final class EchoWant implements Doing {
     public void tick(Makeshift m, int t) {
         long now = m.level().getGameTime(), since = now - (long) other.into(0);
         // Only what it does in play: it doesn't go to sleep because another did, and it doesn't echo an echo.
-        if (PlayActs.ours(other.act()) && since != began) {
+        if (PlayActs.echoes(other.act()) && since != began) {
             began = since;
             if (other.mark() != m.mark()) heard.add(new Heard(other.act(), other.yBodyRot, since));
         }
+        // It does as others do, but not so much that it never does anything of its own.
+        if (Learning.late(m)) heard.clear();
+        if (heard.isEmpty()) Performs.within(m);
         if (heard.isEmpty() || heard.peek().at + LATE > now) return;
         Heard h = heard.poll();
         if (!PlayActs.free(m) || Knocked.sliding(m)) return;
@@ -64,6 +67,8 @@ final class EchoWant implements Doing {
 
     @Override
     public void stop(Makeshift m) {
+        // Room for a nap, or a game of its own.
+        next = m.level().getGameTime() + REST;
         if (m.act() == PlayActs.PEEK || m.act() == PlayActs.STARE || m.act() == PlayActs.STATUE) m.act(0);
     }
 }

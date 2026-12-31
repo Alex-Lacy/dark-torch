@@ -1,13 +1,15 @@
 package darktorch.garden.makeshift.doing;
 
 import darktorch.garden.makeshift.Makeshift;
+import darktorch.garden.makeshift.play.Play;
 import java.util.List;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Decides what a makeshift does next. To add something, write a {@link Doing} and give it a line in {@link #ALL}: whatever comes first in the
- * list is asked first, and breaks into anything after it. What its mark wants comes after being sent somewhere and before the rest.
+ * list is asked first, and breaks into anything after it. So being sent somewhere, sleep, being picked up and a game that has been asked for all break
+ * into what its mark wants, and what its mark wants breaks into what it does idly.
  */
 public final class Chooser {
     private static final Supplier<Doing> MARK = MarkWant::new;
@@ -30,6 +32,8 @@ public final class Chooser {
 
     private final List<Doing> all = ALL.stream().map(Supplier::get).toList();
     private @Nullable Doing now;
+    /** What it has settled on, once it has done something else first. */
+    private @Nullable Doing after;
     private int t, think;
 
     public void tick(Makeshift m) {
@@ -38,10 +42,18 @@ public final class Chooser {
         if (--think > 0) return;
         think = 10 + m.getRandom().nextInt(11);
         if (now != null && now.holds()) return;
+        Doing waiting = after;
+        after = null;
         for (Doing d : all) {
             if (d == now) return;
-            if (!d.wants(m)) continue;
+            if (d != waiting && !d.wants(m)) continue;
             if (now != null) end(m);
+            int first = d == waiting ? 0 : Play.before(m, d.act());
+            if (first > 0) {
+                after = d;
+                think = first;
+                return;
+            }
             now = d;
             t = 0;
             if (d.act() != Acts.NONE) m.act(d.act());

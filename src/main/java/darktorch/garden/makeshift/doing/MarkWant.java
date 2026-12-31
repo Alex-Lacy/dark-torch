@@ -2,6 +2,7 @@ package darktorch.garden.makeshift.doing;
 
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Mark;
+import darktorch.garden.makeshift.play.Play;
 import org.jspecify.annotations.Nullable;
 
 /** Whatever the mark on its brow wants. */
@@ -16,7 +17,8 @@ final class MarkWant implements Doing {
             var w = mark.want();
             want = w == null ? null : w.get();
         }
-        return want != null && want.wants(m);
+        // A signature move that is due comes first, or a mark that always wants something would never leave room for one.
+        return want != null && !Play.performs(m) && want.wants(m);
     }
 
     @Override

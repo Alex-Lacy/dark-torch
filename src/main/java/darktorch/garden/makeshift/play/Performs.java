@@ -3,32 +3,31 @@ package darktorch.garden.makeshift.play;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.doing.Doing;
 
-/** Plays one of its signature moves, now and then. */
+/** Plays its signature moves and what it has learned, in turn, each after a moment's warning. {@link Learning} says when one is due. */
 final class Performs implements Doing {
-    private static final int REST = 160, RANGE = 200;
+    static boolean ready(Makeshift m) {
+        return PlayActs.idle(m) && m.onGround() && !Knocked.sliding(m) && Learning.due(m);
+    }
 
-    private long next;
+    /** What its mark wants can go on for minutes. Then it plays one in the middle of that, whatever it is standing there doing. */
+    static void within(Makeshift m) {
+        if (m.act() != 0 && m.act() != PlayActs.STARE && m.act() != PlayActs.PEEK) return;
+        if (m.onGround() && !Knocked.sliding(m) && !Learning.performing(m) && Learning.due(m)) Learning.tell(m, Learning.next(m));
+    }
 
     @Override
     public boolean wants(Makeshift m) {
-        long now = m.level().getGameTime();
-        if (next == 0) next = now + 60 + m.getRandom().nextInt(RANGE);
-        return now >= next && PlayActs.idle(m) && m.onGround() && !Knocked.sliding(m);
+        return ready(m);
     }
 
     @Override
     public void start(Makeshift m) {
-        Learning.perform(m, Learning.next(m));
+        Learning.tell(m, Learning.next(m));
     }
 
     @Override
     public boolean done(Makeshift m, int t) {
         return !Learning.performing(m);
-    }
-
-    @Override
-    public void stop(Makeshift m) {
-        next = m.level().getGameTime() + REST + m.getRandom().nextInt(RANGE);
     }
 
     @Override

@@ -41,7 +41,7 @@ final class IceGlide extends Walk {
 
     @Override
     public boolean go(Makeshift m, Vec3 to) {
-        goal = to;
+        goal = bound = to;
         return true;
     }
 

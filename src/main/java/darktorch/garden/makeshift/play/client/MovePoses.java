@@ -27,29 +27,41 @@ final class MovePoses {
                 b.turned[HEAD] += 10 * wave(t / 20) * held(t, 2, 6, 32, 38);
             }
             case SPIN -> {
-                b.squash(1 - 0.14f * held(t, 0, 3, 4, 7));
-                b.turn += 720 * smooth(part(t, 3, 28));
-                mitts(b, held(t, 4, 8, 22, 29), 7, 0.5f, 0);
-                b.lean -= 5 * held(t, 4, 8, 22, 29);
+                // Wool goes three times round and leaves the ground. Copper leans into it, and gets round once.
+                float on = held(t, 4, 8, 22, 29);
+                int times = light > 0.5f ? 3 : light > 0.11f ? 2 : 1;
+                b.squash(1 - (0.06f + 0.12f * light) * held(t, 0, 3, 4, 7));
+                b.turn += 360 * times * smooth(part(t, 3, 28));
+                b.up += 4 * light * bump(part(t, 5, 25));
+                b.gap[HEAD] += 2 * light * on;
+                mitts(b, on, 6 + light, 0.5f + 3 * light, 0);
+                b.lean -= 5 * on;
+                b.tip += 5 * (1 - light) * wave(part(t, 4, 28)) * on;
             }
             case SLINK -> slink(b, t, light);
             case PARADE -> {
-                TemperPoses.posed(b, held(t, 4, 8, 16, 20), 1);
-                if (t > 20) TemperPoses.posed(b, held(t, 22, 26, 38, 43), -1);
-                b.up += 1.2f * (bump(part(t, 0, 8)) + bump(part(t, 18, 26)));
+                // A heavy one gets to each pose late, and settles into it.
+                float late = 3 * (1 - light);
+                TemperPoses.posed(b, held(t, 4 + late, 8 + late, 16, 20), 1);
+                if (t > 20) TemperPoses.posed(b, held(t, 22 + late, 26 + late, 38, 43), -1);
+                b.up += (0.6f + 5 * light) * (bump(part(t, 0, 8)) + bump(part(t, 18, 26)));
+                b.squash(1 - 0.1f * (1 - light) * (bump(part(t, 8, 13)) + bump(part(t, 26, 31))));
             }
-            case SHADOWBOX -> shadowbox(b, t);
+            case SHADOWBOX -> shadowbox(b, t, light);
             case NOTE -> {
                 float on = held(t, 0, 4, 26, 32);
-                b.tip += 7 * wave(t / 16) * on;
+                b.tip += (4 + 8 * light) * wave(t / 16) * on;
+                b.up += 3 * light * Math.abs(wave(t / 16)) * on;
                 b.pitched[HEAD] -= 14 * on;
                 mitts(b, on, 5, 2, 2);
                 b.squash(HEAD, 1 + 0.08f * Math.abs(wave(t / 16)) * on);
             }
-            case CLIMB -> climbs(b, t);
+            case CLIMB -> climbs(b, t, light);
             case HIDE -> {
                 float on = held(t, 0, 5, 33, 40);
-                b.squash(1 - 0.28f * on);
+                // Wool folds up small. Copper can only duck its head.
+                b.squash(1 - (0.08f + 0.34f * light) * on);
+                b.pitched[HEAD] += 12 * (1 - light) * on;
                 covers(b, on);
                 // One mitt comes away for a look.
                 float peek = held(t, 14, 17, 25, 28);
@@ -59,7 +71,7 @@ final class MovePoses {
             }
             case STARE -> {
                 float left = held(t, 2, 6, 17, 21), right = held(t, 21, 25, 36, 42);
-                b.tip += 13 * (left - right);
+                b.tip += (8 + 9 * light) * (left - right);
                 b.edge = b.tip > 0 ? 3 : -3;
                 b.lean += 6 * (left + right);
                 b.shut = 0;
@@ -67,8 +79,8 @@ final class MovePoses {
             }
             case REPEAT -> {
                 // Something, and then the same thing again, smaller.
-                hop(b, t < 20 ? t * 1.2f : 0, 0.6f);
-                hop(b, t >= 20 ? (t - 20) * 1.2f : 0, 0.25f);
+                hop(b, t < 20 ? t * 1.2f : 0, 0.8f * light);
+                hop(b, t >= 20 ? (t - 20) * 1.2f : 0, 0.4f * light);
                 if (t < 20) mitt(b, 0, held(t, 2, 6, 13, 18), 6, 5, 1);
                 else mitt(b, 1, held(t, 22, 26, 33, 38), 6, 5, 1);
             }
@@ -135,25 +147,27 @@ final class MovePoses {
         b.turned[HEAD] += 20 * wave(t / 18 - 0.4f) * on;
     }
 
-    private static void shadowbox(Body b, float t) {
+    private static void shadowbox(Body b, float t, float light) {
         float up = held(t, 0, 4, 31, 36);
         float left = bump(part(t, 4, 8)) + bump(part(t, 16, 20)), right = bump(part(t, 10, 14)) + 1.4f * bump(part(t, 23, 29));
         mitt(b, 0, up, 3, 2.5f, 4.5f + 5 * left);
         mitt(b, 1, up, 3, 2.5f, 4.5f + 5 * right);
         b.turned[BELLY] += -12 * left + 12 * right;
-        b.lean += 4 * (left + right);
+        // Each punch takes a heavy one with it. A light one dances about.
+        b.lean += (3 + 6 * (1 - light)) * (left + right);
         b.x[HEAD] += 1.2f * wave(t / 12) * up;
-        b.up += 0.8f * Math.abs(wave(t / 12)) * up;
+        b.up += (0.3f + 3 * light) * Math.abs(wave(t / 12)) * up;
     }
 
-    private static void climbs(Body b, float t) {
+    private static void climbs(Body b, float t, float light) {
         float on = held(t, 0, 4, 33, 40), left = 0.5f + 0.5f * wave(t / 16), right = 1 - left;
         mitt(b, 0, on, 3, 1 + 9 * left, 5);
         mitt(b, 1, on, 3, 1 + 9 * right, 5);
         b.tip += 5 * (left - right) * on;
         b.stubUp[0] += 1.5f * right * on;
         b.stubUp[1] += 1.5f * left * on;
-        b.squash(1 + 0.07f * on);
+        b.squash(1 + 0.07f * on - 0.12f * (1 - light) * Math.abs(wave(t / 16)) * on);
+        b.up += 4 * light * Math.abs(wave(t / 16)) * on;
         b.lookY = Math.max(b.lookY, on);
         b.pitched[HEAD] -= 10 * on;
     }

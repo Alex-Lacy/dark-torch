@@ -3,6 +3,7 @@ package darktorch.garden.makeshift.play;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Mark;
 import darktorch.garden.makeshift.doing.Doing;
+import darktorch.garden.makeshift.life.LifeActs;
 import darktorch.garden.makeshift.parts.Touch;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,16 @@ public final class Play {
     public static final List<Supplier<Doing>> URGENT = List.of(Statue::new);
     public static final List<Supplier<Doing>> IDLE = List.of(Performs::new, TapsBrow::new, Friends::new);
     public static final Map<Mark, Supplier<Doing>> WANTS = Map.of(Mark.FIST, FistWant::new, Mark.BELL, BellWant::new, Mark.DARK, DarkWant::new, Mark.EYE, EyeWant::new, Mark.ECHO, EchoWant::new);
+    /** What it was born to do before it settles into something that looks like this: played now, and how many ticks it takes. 0 if there is nothing. */
+    public static int before(Makeshift m, int act) {
+        return act == LifeActs.SLEEP ? Habits.beforeSitting(m) : 0;
+    }
+
+    /** Whether it is about to play one of its signature moves, as soon as it's asked. */
+    public static boolean performs(Makeshift m) {
+        return Performs.ready(m);
+    }
+
     /** A nudge from a player's hand. */
     static final float NUDGE = 2;
 
@@ -64,7 +75,9 @@ public final class Play {
         Stilts.tick(m);
         Learning.tick(m);
         Habits.tick(m);
-        Habits.hum(m);
+        Habits.beats(m);
+        Dawdles.tick(m);
+        Glances.tick(m);
         BellWant.tick(m);
         EyeWant.tick(m);
         Stamps.teach(m);

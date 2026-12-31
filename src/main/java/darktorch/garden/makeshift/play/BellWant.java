@@ -97,7 +97,7 @@ final class BellWant implements Doing {
 
     @Override
     public boolean done(Makeshift m, int t) {
-        return beats > TURN * ROUNDS * Math.max(1, band(m).size()) || !PlayActs.idle(m) && !PlayActs.ours(m.act()) || Knocked.sliding(m);
+        return Learning.late(m) || beats > TURN * ROUNDS * Math.max(1, band(m).size()) || !PlayActs.idle(m) && !PlayActs.ours(m.act()) || Knocked.sliding(m);
     }
 
     @Override

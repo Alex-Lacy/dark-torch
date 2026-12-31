@@ -3,12 +3,14 @@ package darktorch.garden.makeshift.play;
 import darktorch.ModParticles;
 import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
+import darktorch.garden.makeshift.MakeshiftParticles;
 import darktorch.garden.makeshift.Records;
 import darktorch.garden.makeshift.walk.Held;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -47,6 +49,8 @@ public final class Knocked {
     private static final double THROUGH = 3;
     /** A fall shorter than this is only a step. */
     private static final double FALL = 2;
+    /** Ticks into its answer that hay sneezes, to a hand and to a knock, and how many stalks fly. */
+    private static final int PATTED = 8, STAGGERED = 18, STALKS = 10;
     private static final String SLIDE = "slide", SPLIT = "split", HIGHEST = "highest";
 
     /** A knock on its way: {@code strength} is what it set out with. */
@@ -162,6 +166,7 @@ public final class Knocked {
     static void tick(Makeshift m) {
         ServerLevel level = (ServerLevel) m.level();
         fall(m);
+        sneezes(m);
         if (m.notes.get(SPLIT) instanceof Split s && level.getGameTime() >= s.lands) {
             m.notes.remove(SPLIT);
             split(level, m, s);
@@ -259,6 +264,30 @@ public final class Knocked {
         sound(level, m, m.family(Makeshift.BELLY), 1);
     }
 
+    /** A hay belly's answer comes out a moment after the touch: sooner to a hand than to a knock, which it has to stagger from first. */
+    private static void sneezes(Makeshift m) {
+        Family belly = m.family(Makeshift.BELLY);
+        if (belly != Family.HAY && belly != Family.SLIME) return;
+        int out = m.act() == PlayActs.PAT ? PATTED : m.act() == PlayActs.KNOCKED || m.act() == PlayActs.KNOCKED_ON ? STAGGERED : -1;
+        if ((int) m.into(0) != out) return;
+        Noise.make(m, SoundEvents.PANDA_SNEEZE, 0.6f, 1.4f);
+        if (belly == Family.HAY) straw(m);
+        else puff(m, new BlockParticleOption(ParticleTypes.BLOCK, m.block(Makeshift.BELLY)));
+    }
+
+    /** Broken straw, out in front of its face. */
+    static void straw(Makeshift m) {
+        puff(m, MakeshiftParticles.STRAW);
+    }
+
+    private static void puff(Makeshift m, ParticleOptions of) {
+        Vec3 way = Vec3.directionFromRotation(0, m.yBodyRot), from = m.position().add(way.x * 0.35, 1.0, way.z * 0.35);
+        var random = m.getRandom();
+        // Each sent alone, so that they all go the way it sneezed.
+        for (int i = 0; i < STALKS; i++)
+            ((ServerLevel) m.level()).sendParticles(of, from.x, from.y, from.z, 0, way.x * 0.22 + random.nextGaussian() * 0.05, 0.05 + random.nextDouble() * 0.08, way.z * 0.22 + random.nextGaussian() * 0.05, 1);
+    }
+
     private static void sound(ServerLevel level, Makeshift m, Family belly, float strength) {
         float loud = Math.min(1, 0.35f + strength * 0.08f);
         Vec3 at = m.position();
@@ -268,9 +297,8 @@ public final class Knocked {
                 Noise.make(m, SoundEvents.SLIME_BLOCK_FALL, loud * 0.4f, 1.6f);
             }
             case HAY, SLIME -> {
-                Noise.make(m, SoundEvents.PANDA_SNEEZE, loud, 1.4f);
-                Vec3 out = Vec3.directionFromRotation(0, m.yBodyRot).scale(0.35);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, m.block(Makeshift.BELLY)), at.x + out.x, at.y + 0.8, at.z + out.z, 8, 0.12, 0.1, 0.12, 0.05);
+                // The breath. The sneeze comes when it's seen to.
+                Noise.of(m, Makeshift.BELLY, SoundType::getStepSound, loud, 1.4f);
             }
             case METAL -> {
                 Noise.of(m, Makeshift.BELLY, SoundType::getHitSound, loud, 1);

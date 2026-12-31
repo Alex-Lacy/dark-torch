@@ -37,9 +37,4 @@ final class Statue implements Doing {
     public int act() {
         return PlayActs.STATUE;
     }
-
-    @Override
-    public boolean holds() {
-        return true;
-    }
 }

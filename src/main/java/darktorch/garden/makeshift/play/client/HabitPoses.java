@@ -5,10 +5,38 @@ import static darktorch.garden.makeshift.play.client.Hold.*;
 
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.client.Body;
+import darktorch.garden.makeshift.play.PlayActs;
 
 /** The twelve born habits, by number. */
 final class HabitPoses {
     private HabitPoses() {}
+
+    /** How far off, in blocks, the nearest one is whose head is being straightened. */
+    private static float beside(Makeshift m) {
+        float least = 1.1f;
+        for (Makeshift o : m.level().getEntitiesOfClass(Makeshift.class, m.getBoundingBox().inflate(1.5), o -> o != m && o.act() == PlayActs.STRAIGHTENED)) least = Math.min(1.6f, o.distanceTo(m));
+        return least;
+    }
+
+    /** Its head is knocked straight in two nudges, stays so for a while, and eases back to how it was. */
+    static void straightened(Body b, float t) {
+        // Further out than it ever is by itself, so that there's something to see.
+        float crooked = smooth(part(t, 0, 6)) * (1 - 0.5f * out(part(t, 7, 10)) - 0.5f * out(part(t, 12, 15))), square = part(t, 7, 15) * (1 - smooth(part(t, 52, 82)));
+        b.turned[HEAD] += 16 * crooked;
+        b.rolled[HEAD] -= 7 * crooked;
+        b.askew *= 1 - square;
+        b.gap[HEAD] += 0.5f * (bump(part(t, 7, 11)) + bump(part(t, 12, 16)));
+        // It looks up at being seen to.
+        b.lookY = Math.max(b.lookY, held(t, 2, 6, 24, 34));
+        b.shut = Math.max(b.shut, held(t, 16, 18, 21, 24));
+    }
+
+    static void straightensItsOwn(Body b, float t) {
+        straightened(b, t);
+        float on = held(t, 0, 5, 18, 24), nudge = bump(part(t, 7, 11)) + bump(part(t, 12, 16));
+        mitts(b, on, 6.4f - nudge, 7, 0);
+        b.lookY = 0;
+    }
 
     static void pose(int habit, Body b, float t, Makeshift m) {
         switch (habit) {
@@ -90,9 +118,12 @@ final class HabitPoses {
             // Reaches out and sets a head straight.
             case 11 -> {
                 float on = held(t, 0, 5, 17, 23), nudge = bump(part(t, 7, 11)) + bump(part(t, 12, 16));
-                mitts(b, on, 3 + nudge, 6, 8);
-                b.lean += 6 * on;
+                // As far as its friend's head, wherever that is.
+                b.forward += Math.clamp(beside(m) * 16 - 13, 0, 7) * on;
+                mitts(b, on, 4.6f - 0.8f * nudge, 6.5f, 8);
+                b.lean += 5 * on;
                 b.stub += on;
+                b.lookY = Math.max(b.lookY, 0.5f * on);
             }
             default -> {}
         }

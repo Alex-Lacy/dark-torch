@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 /** Goes over to its best friend: to greet it when they've been apart, and otherwise, now and then, to stand beside it. */
 final class Friends implements Doing {
     private static final double SEES = 20, APART = 9, BESIDE = 1.1;
-    private static final int LONGEST = 300, REST = 600;
+    private static final int LONGEST = 300, REST = 600, SOON = 40;
 
     private @Nullable Makeshift friend;
     private boolean apart, met;
@@ -35,6 +35,7 @@ final class Friends implements Doing {
             met = true;
             m.walk().halt(m);
             Knocked.turn(m, friend.position().subtract(m.position()));
+            Habits.settlesBeside(m, apart);
             if (!apart) return;
             apart = false;
             PlayActs.play(m, PlayActs.GREET);
@@ -52,7 +53,8 @@ final class Friends implements Doing {
 
     @Override
     public void stop(Makeshift m) {
-        next = m.level().getGameTime() + REST + m.getRandom().nextInt(REST);
+        // Called away on the way there, it soon sets off again.
+        next = m.level().getGameTime() + (met ? REST + m.getRandom().nextInt(REST) : SOON);
         m.walk().halt(m);
     }
 }
