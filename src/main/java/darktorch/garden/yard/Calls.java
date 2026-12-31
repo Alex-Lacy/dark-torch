@@ -87,7 +87,7 @@ final class Calls {
         if (t.climbs().stream().anyMatch(k -> k.way().stream().anyMatch(v -> Math.abs(v.x - on.getX() - 0.5) < 0.6 && Math.abs(v.z - on.getZ() - 0.5) < 0.6) && on.getY() >= Math.floor(k.foot().y) && on.getY() < k.top().y + 0.1) && (level.getBlockState(on).is(Blocks.LADDER) || level.getBlockState(on).is(Blocks.SCAFFOLDING))) return "climb";
         if (t.flowers().stream().anyMatch(f -> f.one().closerThan(on, 2.9)) && level.getBlockState(on).is(net.minecraft.tags.BlockTags.FLOWERS)) return "flowers";
         if (t.hides().stream().anyMatch(h -> h.foot().equals(on) || h.foot().above().equals(on))) return "hide";
-        if (Things.bare(level.getBlockState(on)) && t.sands().stream().anyMatch(s -> s.middle().distanceToSqr(Vec3.atBottomCenterOf(on.above())) < 9)) return "sand";
+        if (Things.sand(level.getBlockState(on)) && t.sands().stream().anyMatch(s -> s.middle().distanceToSqr(Vec3.atBottomCenterOf(on.above())) < 9)) return "sand";
         return null;
     }
 

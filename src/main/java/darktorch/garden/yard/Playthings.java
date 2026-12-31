@@ -152,9 +152,15 @@ public record Playthings(List<Slide> slides, List<Perch> perches) {
         return BlockPos.containing(at.x, at.y - 0.01, at.z);
     }
 
+    /** A block that's for something else: whatever opens, or keeps something in it. Nobody plays on those. */
+    static boolean used(Level level, BlockPos p, BlockState s) {
+        return s.hasBlockEntity() || s.getMenuProvider(level, p) != null;
+    }
+
     private static boolean built(Level level, Vec3 at) {
-        BlockState s = level.getBlockState(under(at));
-        return !s.is(BlockTags.DIRT) && !s.is(BlockTags.SUBSTRATE_OVERWORLD) && !s.is(BlockTags.SAND) && !s.is(BlockTags.SNOW) && !s.is(BlockTags.LEAVES);
+        BlockPos p = under(at);
+        BlockState s = level.getBlockState(p);
+        return !used(level, p, s) && !s.is(BlockTags.DIRT) && !s.is(BlockTags.SUBSTRATE_OVERWORLD) && !s.is(BlockTags.SAND) && !s.is(BlockTags.SNOW) && !s.is(BlockTags.LEAVES);
     }
 
     /** The place in the next column along that's this much higher, and in line. */

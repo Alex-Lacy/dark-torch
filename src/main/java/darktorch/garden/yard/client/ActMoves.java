@@ -13,7 +13,7 @@ public final class ActMoves {
     /** Down a slide in her block. Not an act: she does {@link Acts#SLIDE} either way. */
     static final int IN_BLOCK = -1;
     /** Held over whatever else she does: her legs in her block, and her arms round a boat or up with a bell or a feather. */
-    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5, SPREAD = -6;
+    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5, SPREAD = -6, LOW = -7;
     /** Skipping, which has arms of its own. */
     static final int SKIP = darktorch.garden.yard.Poses.SKIP;
 
@@ -56,8 +56,9 @@ public final class ActMoves {
         put(Acts.CHEER, YardChildAnimations.CHEER);
         put(IN_BLOCK, YardChildAnimations.SLIDE_BLOCK);
         put(Acts.HIDDEN, YardChildAnimations.ASLEEP);
-        put(Acts.TRACK, YardChildAnimations.LOOK);
-        put(Acts.WARM, YardChildAnimations.SIT);
+        put(Acts.TRACK, YardChildAnimations.TRACK);
+        put(Acts.WARM, YardChildAnimations.WARM);
+        put(SPREAD, YardChildAnimations.SPREAD);
         put(BOXED, YardChildAnimations.BOXED);
         put(CARRY, YardChildAnimations.CARRY);
         put(RIDE, YardChildAnimations.RIDE);

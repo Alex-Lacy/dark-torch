@@ -157,7 +157,10 @@ final class YardFloorTests {
     static void park(ServerLevel level, BlockPos at) {
         YardPlaysTests.stairs(level, at.offset(-8, 0, -6));
         YardPlaysTests.water(level, at.offset(3, 0, -9));
-        for (int x = 0; x < 5; x++) for (int z = 0; z < 4; z++) set(level, at, x - 9, 0, z + 4, Blocks.COARSE_DIRT);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 4; z++) {
+                set(level, at, x - 9, -1, z + 4, Blocks.STONE);
+                set(level, at, x - 9, 0, z + 4, Blocks.SAND);
+            }
         YardPlaysTests.column(level, at.offset(1, 0, 8));
         YardPlaysTests.ladder(level, at.offset(8, 0, 3), 3);
         YardPlaysTests.bed(level, at.offset(7, 0, -2));

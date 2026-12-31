@@ -315,7 +315,10 @@ final class YardFieldTests {
         for (int x = 0; x < 4; x++) for (int z = 0; z < 3; z++) {
             set(level, at, x - 9, -1, z + 2, Blocks.STONE);
             set(level, at, x - 9, 0, z + 2, Blocks.WATER);
-            set(level, at, x + 7, 0, z + 2, Blocks.COARSE_DIRT);
+            {
+                set(level, at, x + 7, -1, z + 2, Blocks.STONE);
+                set(level, at, x + 7, 0, z + 2, Blocks.SAND);
+            }
         }
         set(level, at, -5, 1, -1, Blocks.STONE_BRICKS);
         for (int h = 1; h <= 2; h++) set(level, at, 5, h, -1, Blocks.STONE_BRICKS);

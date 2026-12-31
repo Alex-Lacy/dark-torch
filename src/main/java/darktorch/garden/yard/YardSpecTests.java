@@ -38,6 +38,10 @@ final class YardSpecTests {
         YardTests.add(event, "the_slide_comes_first_in_her_block", 60, YardSpecTests::slideFirst);
         YardTests.add(event, "a_camps_game_is_taught_at_home", 1200, YardSpecTests::taught);
         YardTests.add(event, "at_a_campfire_she_plays_with_whats_there", 900, YardSpecTests::campfire);
+        YardTests.add(event, "nobody_plays_on_what_has_a_use", 40, YardSpecTests::used);
+        YardTests.add(event, "a_sapling_makes_a_leaf_hat", 40, YardSpecTests::sapling);
+        YardTests.add(event, "an_apple_makes_her_less_what_shes_built", 40, YardSpecTests::apple);
+        YardTests.add(event, "nobody_climbs_where_a_ravens_waiting", 400, YardSpecTests::ravens);
         YardTests.add(event, "a_name_tag_does_nothing", 60, YardSpecTests::tag);
         YardTests.add(event, "nothing_shifts_the_heaviest", 900, YardSpecTests::firm);
         YardTests.add(event, "a_light_child_flies_off_a_slide", 900, (h, at) -> flies(h, at, 3));
@@ -127,11 +131,11 @@ final class YardSpecTests {
         });
     }
 
-    /** A crafting table by the bed is a perch, but it won't let her out. */
+    /** There's something to climb on, but it won't let her out. */
     private static void slideFirst(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
         YardTests.slabs(level, at);
-        YardTests.set(level, at, -4, 1, -2, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE);
+        YardTests.set(level, at, -4, 1, -2, Blocks.STONE_BRICKS);
         YardChild c = Yard.child(level, on(at, -4, 0, 2), 0, false, null);
         after(helper, 5, () -> {
             check(helper, !Playthings.round(level, c.position()).perches().isEmpty(), "there should be a perch as well");
@@ -256,6 +260,65 @@ final class YardSpecTests {
         });
         each(helper, () -> {
             if (sees.playing() != null && !Tricks.known(level, sees, "camp_hod") && sees.playing() != YardChild.Play.GAME) sees.stops();
+        });
+    }
+
+    private static void used(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        int x = -9;
+        for (var b : List.of(Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.FURNACE, Blocks.STONECUTTER, Blocks.BARREL, Blocks.ENCHANTING_TABLE)) {
+            YardTests.set(level, at, x += 3, 1, 5, b);
+            YardTests.set(level, at, x, 1, -5, b);
+            YardTests.set(level, at, x, 2, -5, b);
+        }
+        for (int i = 0; i < 9; i++) {
+            YardTests.set(level, at, 5 + i % 3, -1, i / 3, Blocks.STONE);
+            YardTests.set(level, at, 5 + i % 3, 0, i / 3, Blocks.DIRT);
+        }
+        Things t = Things.look(level, on(at, 0, 0, 0));
+        check(helper, t.first().perches().isEmpty() && t.hides().isEmpty(), "whatever has a use isn't for climbing on or hiding behind: " + t.first().perches() + t.hides());
+        check(helper, t.sands().isEmpty(), "and dug earth isn't sand");
+        for (int i = 0; i < 9; i++) YardTests.set(level, at, 5 + i % 3, 0, i / 3, i < 4 ? Blocks.SAND : Blocks.RED_SAND);
+        YardTests.set(level, at, 0, 1, 0, Blocks.STONE_BRICKS);
+        t = Things.look(level, on(at, 0, 0, 0));
+        check(helper, t.first().perches().size() == 1 && t.sands().size() == 1, "but one of brick is a perch, and sand of either colour's sand");
+        helper.succeed();
+    }
+
+    private static void sapling(GameTestHelper helper, BlockPos at) {
+        for (var i : List.of(Items.OAK_SAPLING, Items.CHERRY_SAPLING, Items.OAK_LEAVES)) check(helper, Gifts.part(new ItemStack(i)) == Part.LEAF_HAT, i + " should be a leaf hat");
+        helper.succeed();
+    }
+
+    /** Held, it takes a step off what she's built like: for holding on, and for flying. */
+    private static void apple(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, on(at, 1, 0, 1));
+        Lives lives = lives(helper);
+        Life l = lives.found(level, on(at, 0, 0, 0), p.getUUID(), true);
+        YardChild c = lives.body(l);
+        l.lean = -3;
+        c.dress(l);
+        double most = c.hold();
+        c.wear(Part.Place.HANDS, Part.GREY_APPLE, 1);
+        check(helper, most > 100 && c.hold() == 5, "she can be shifted now, not " + c.hold());
+        ends(helper, l, p);
+    }
+
+    private static void ravens(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardTests.set(level, at, 0, 1, 0, Blocks.STONE_BRICKS);
+        YardChild by = Yard.child(level, on(at, -4, 0, 0), 0, true, null), c = Yard.child(level, on(at, 4, 0, 0), 0, true, null);
+        after(helper, 5, () -> {
+            check(helper, c.play(level, YardChild.Play.PERCH) && c.stops(), "there's a perch");
+            by.wear(Part.Place.RIDER, Part.RAVEN, 1);
+            check(helper, by.starts(Plays.ALL.get("keeps").choose(by, level), null), "she should leave it there");
+            then(helper, () -> Floors.kept(c, on(at, 0, 1, 0)) && !by.airborne(), () -> {
+                check(helper, !c.play(level, YardChild.Play.PERCH), "nobody else gets up while a raven's on it");
+                by.discard();
+                c.discard();
+                helper.succeed();
+            });
         });
     }
 

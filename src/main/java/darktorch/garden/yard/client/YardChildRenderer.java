@@ -9,6 +9,7 @@ import darktorch.garden.yard.Hops;
 import darktorch.garden.yard.Acts;
 import darktorch.garden.yard.FieldDay;
 import darktorch.garden.yard.Part;
+import darktorch.garden.yard.Poses;
 import darktorch.garden.yard.Yard;
 import darktorch.garden.yard.YardChild;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -25,6 +26,8 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +36,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
 
 /** A {@link YardChild}: in her block or out of it, with what she wears, going from each movement into the next. */
 public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.State, YardChildRenderer.Body> {
@@ -40,6 +44,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
     static final Identifier SKIN = DarkTorchMod.id("textures/entity/garden_yard/child.png");
     /** Ticks to go from one movement into another. */
     private static final float BLENDS = 3;
+    private static final Identifier GLOW = DarkTorchMod.id("textures/entity/garden_yard/child_glow.png");
     /** The least light on one who's waiting to be found. */
     private static final int FOUND = 12;
 
@@ -56,7 +61,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** Ticks into each, and how long her hop is. */
         float into, wasInto, lean;
         int crouch, air;
-        boolean freed;
+        boolean freed, full;
         /** On her owner's back, where she has her empty block under her if that's being carried too. How far she's ducked, how far she's hidden her face, and how long she's been shaking her head (or -1). */
         boolean rides, seat;
         final ItemStackRenderState slate = new ItemStackRenderState();
@@ -70,6 +75,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         items = context.getItemModelResolver();
         addLayer(new Leaning(this));
         addLayer(new Smock(this, new Body(context.bakeLayer(LAYER), true)));
+        addLayer(new Glow(this));
     }
 
     private static final Map<String, Identifier> SKINS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -100,6 +106,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.air = c.flies();
         s.lean = c.lean(partial);
         s.freed = c.freed();
+        s.full = c.full();
         for (Part.Place p : Part.Place.values()) {
             s.worn[p.ordinal()] = c.shown(p);
             s.size[p.ordinal()] = c.shownSize(p);
@@ -164,11 +171,31 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         }
     }
 
+    /** What shines of her in the dark, or nothing if none of it does. */
+    static RenderType glow(State s) {
+        return s.worn[Part.Place.HEAD.ordinal()] == Part.STAR_WREATH || s.worn[Part.Place.HEAD.ordinal()] == Part.MINERS_CANDLE || s.worn[Part.Place.HANDS.ordinal()] == Part.TONGS ? RenderTypes.eyes(GLOW) : null;
+    }
+
+    /** Stars, a flame and an ember, over the rest of her. */
+    private static final class Glow extends RenderLayer<State, Body> {
+        Glow(RenderLayerParent<State, Body> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State s, float yRot, float xRot) {
+            RenderType glows = glow(s);
+            if (glows != null && !s.isInvisible) collector.order(2).submitModel(getParentModel(), s, pose, glows, light, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
+        }
+    }
+
     static final class Body extends YardChildModel {
         private static final float[] SIZES = {1, 1, 1.2f, 1.4f};
 
         private final Int2ObjectMap<KeyframeAnimation> does = new Int2ObjectOpenHashMap<>();
         private final ModelPart hips0, body, block, seat, eyes, hair, band, head, neck, chest, hips, armLeft, armRight, legLeft, legRight;
+        /** What stands up out of a pot or a bucket, the bucket she carries full, and a bee's wings; any the model hasn't got are null. */
+        private final @Nullable ModelPart flower, handle, water, wingLeft, wingRight;
         private final Map<Part, ModelPart> parts = new EnumMap<>(Part.class);
         private final boolean onlyBand;
 
@@ -193,6 +220,11 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             armRight = named.apply("arm_right");
             legLeft = named.apply("leg_left");
             legRight = named.apply("leg_right");
+            flower = named.apply("pot_flower");
+            handle = named.apply("bucket_handle");
+            water = named.apply("bucket_full");
+            wingLeft = named.apply("bee_wing_left");
+            wingRight = named.apply("bee_wing_right");
             for (Part p : Part.values()) {
                 ModelPart m = named.apply(p == Part.HOOP ? "hoop_held" : p.id());
                 if (m != null) parts.put(p, m);
@@ -211,6 +243,18 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             hair.visible = s.face > 1;
             band.visible = onlyBand;
             parts.forEach((part, p) -> p.visible = s.worn[part.place.ordinal()] == part);
+            boolean throwing = s.act == Poses.THROW || s.act == Poses.SKIM || s.act == Poses.SNATCH;
+            Part in = s.worn[Part.Place.HANDS.ordinal()];
+            // Whatever's in her hands is out of the way, or is what she's throwing until she lets it go.
+            if (throwing && parts.containsKey(in) && !((in == Part.PAPER_BIRD || in == Part.SKIPPING_STONE) && s.act != Poses.SNATCH && s.into < Poses.LETS_GO)) parts.get(in).visible = false;
+            boolean under = s.worn[Part.Place.RIDER.ordinal()] != null || in == Part.BOAT || in == Part.MOON_BALL;
+            if (flower != null) flower.visible = !under;
+            if (handle != null) handle.visible = !under;
+            if (water != null) {
+                water.visible = s.full;
+                if (s.full && parts.containsKey(Part.BUCKET)) parts.get(Part.BUCKET).visible = false;
+                if (s.full && parts.containsKey(in)) parts.get(in).visible = false;
+            }
             float now = Math.min(1, s.into / BLENDS);
             if (now < 1) does(s, s.was, s.wasInto, 1 - now);
             does(s, s.act, s.into, now);
@@ -218,7 +262,11 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             holds(s);
             if (!s.freed) boxed();
             parts.forEach((part, p) -> {
-                if (p.visible) grow(p, SIZES[Mth.clamp(s.size[part.place.ordinal()], 0, 3)]);
+                if (!p.visible) return;
+                float by = SIZES[Mth.clamp(s.size[part.place.ordinal()], 0, 3)];
+                // From mitten to mitten it can only get taller, and it goes under her feet as she skips.
+                if (part == Part.SKIPPING_VINE) p.yScale *= s.act == ActMoves.SKIP ? 1 : by;
+                else grow(p, by);
             });
             build(s.build);
             // The same stone, so wider as she's shorter.
@@ -232,7 +280,14 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** Some things have to be held up, whatever else she's doing. */
         private void holds(State s) {
             Part in = s.worn[Part.Place.HANDS.ordinal()];
-            if (s.act == Acts.TICKLE) return;
+            if (s.act == Acts.TICKLE || s.act == Poses.THROW || s.act == Poses.SKIM || s.act == Poses.SNATCH) return;
+            KeyframeAnimation low = s.full && water != null ? does.get(ActMoves.LOW) : null;
+            if (low != null) {
+                armLeft.resetPose();
+                armRight.resetPose();
+                low.apply((long) (s.ageInTicks * 50), 1);
+                return;
+            }
             switch (in) {
                 case null -> {}
                 case BOAT, MOON_BALL -> {
@@ -325,16 +380,28 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             Part hat = s.worn[Part.Place.HEAD.ordinal()];
             float up = switch (hat) {
                 case null -> 0;
-                case BUCKET, POT, ASH_CAP, PAPER_HAT -> 5;
+                case BUCKET -> s.full ? 0 : 5;
+                case POT, ASH_CAP, PAPER_HAT -> 5;
                 case RAIN_HAT -> 6;
                 case SHELL_HAT -> 7;
-                case MINERS_CANDLE -> 3;
-                case GILT_CIRCLET -> 2;
+                case MINERS_CANDLE -> 1.5f;
+                case GILT_CIRCLET -> 4;
                 case LEAF_HAT -> 1.2f;
                 default -> 0;
             };
             up *= SIZES[Mth.clamp(s.size[Part.Place.HEAD.ordinal()], 0, 3)];
-            for (Part p : Part.values()) if ((p.place == Part.Place.RIDER || p == Part.BOAT || p == Part.MOON_BALL) && parts.containsKey(p)) parts.get(p).y -= up;
+            // And onto the masthead, or the top of the ball.
+            Part in = s.worn[Part.Place.HANDS.ordinal()];
+            float over = s.full ? 0 : (in == Part.BOAT ? 10 : in == Part.MOON_BALL ? 12 : 0) * SIZES[Mth.clamp(s.size[Part.Place.HANDS.ordinal()], 0, 3)];
+            for (Part p : Part.values()) if (parts.containsKey(p)) {
+                if (p.place == Part.Place.RIDER) parts.get(p).y -= up + over;
+                else if (p == Part.BOAT || p == Part.MOON_BALL) parts.get(p).y -= up;
+            }
+            if (wingLeft != null && wingRight != null) {
+                float beat = Mth.sin(s.ageInTicks * 2.4f) * 0.35f;
+                wingLeft.xRot += beat;
+                wingRight.xRot -= beat;
+            }
         }
 
         private void does(State s, int act, float into, float much) {

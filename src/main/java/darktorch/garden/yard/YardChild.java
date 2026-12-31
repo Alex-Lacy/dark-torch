@@ -65,6 +65,7 @@ public final class YardChild extends Quiet {
     private static final EntityDataAccessor<Integer> LEAN = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TEMPERAMENT = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     /** The slate's still leaning on her block. */
+    private static final EntityDataAccessor<Boolean> FULL = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SLATE = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
     /** What she's holding up to see how it would be, as its number from 1. */
     private static final int LIGHTER = 512, HEAVIER = 1024;
@@ -117,6 +118,7 @@ public final class YardChild extends Quiet {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FREED, false);
+        builder.define(FULL, false);
         for (EntityDataAccessor<Integer> w : WORN) builder.define(w, 0);
         builder.define(FACE, 0);
         builder.define(LEAN, 0);
@@ -209,12 +211,22 @@ public final class YardChild extends Quiet {
 
     /** What it takes to shift her off a perch: more than this. Nothing shifts the heaviest. */
     public double hold() {
-        return leaning() == -3 || tickCount < braced ? HOLDS[0] : Math.max(0, HOLDS[leaning() + 3] - cost(Part.Cost.HOLD));
+        int build = Costs.build(this);
+        return build == -3 || tickCount < braced ? HOLDS[0] : Math.max(0, HOLDS[build + 3] - cost(Part.Cost.HOLD));
     }
 
     /** How hard she butts. */
     public double push() {
         return wears(Part.HORNS) ? 3 + size(Part.Place.HEAD) : 1;
+    }
+
+    /** Her bucket's full of water: she has it down off her head, low in both mittens. Never written down. */
+    public void full(boolean is) {
+        entityData.set(FULL, is);
+    }
+
+    public boolean full() {
+        return entityData.get(FULL) && wears(Part.BUCKET);
     }
 
     /** Nobody can shift her for so many ticks. */
@@ -935,6 +947,7 @@ public final class YardChild extends Quiet {
     }
 
     private boolean claimed(ServerLevel level, Vec3 at) {
+        if (Floors.kept(this, at)) return true;
         for (YardChild c : near(level)) {
             if (c.playsAt == null || c.playsAt.distanceToSqr(at) >= 0.01) continue;
             // A bold one goes first, if whoever's having it isn't there yet.
@@ -1097,7 +1110,7 @@ public final class YardChild extends Quiet {
         /** A light one comes off the end of it, and glides on past the foot. */
         private Hops.@Nullable Arc slides(ServerLevel level, Playthings.Slide s) {
             Hops.Arc all = s.path(level, !freed(), freed() ? -leaning() : 0);
-            double past = !freed() ? 0 : FLIGHT[Math.max(0, leaning())] - cost(Part.Cost.FLIES);
+            double past = !freed() ? 0 : FLIGHT[Math.max(0, Costs.build(YardChild.this))] + Costs.flies(YardChild.this, level, slide) - cost(Part.Cost.FLIES);
             if (all == null || past <= 0) return all;
             int off = 0;
             for (int k = 0; k < all.at().length; k++) if (all.at()[k].y > s.foot().y + 0.45) off = k;
@@ -1223,6 +1236,7 @@ public final class YardChild extends Quiet {
             if (t == 0) child.act(what);
             if (at != null) child.face(at.subtract(child.position()), TURNS / 2);
             if (!Hops.stands(level, child.position())) return How.REFUSED;
+            if (what == Acts.TUMBLE && t > 12 && Floors.raised(child, level)) return How.DONE;
             return ++t < ticks ? How.GOING : How.DONE;
         }
 

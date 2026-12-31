@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -108,6 +109,8 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
         pose.scale(SIZE, SIZE, SIZE);
         collector.submitModel(child, s, pose, YardChildRenderer.skin(s), light, OverlayTexture.NO_OVERLAY, player.outlineColor);
         collector.order(1).submitModel(band, s, pose, RenderTypes.entityCutout(YardChildRenderer.skin(s)), light, LivingEntityRenderer.getOverlayCoords(player, 0), YardChildRenderer.tone(s), null, player.outlineColor);
+        RenderType glows = YardChildRenderer.glow(s);
+        if (glows != null) collector.order(2).submitModel(child, s, pose, glows, light, OverlayTexture.NO_OVERLAY, -1, null, player.outlineColor);
         pose.popPose();
     }
 }
