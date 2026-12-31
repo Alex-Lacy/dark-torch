@@ -25,7 +25,7 @@ WHITE = hexes('a3adba c4ccd6 dfe5ec f3f6fa ffffff')
 SOOT = hexes('35302e 4b4441 645b56 7f746d 9b8f86 b8aca1')
 CHAR = hexes('0a0706 150e0c 221613 33211b')
 EMBER = hexes('a82a08 e2560e ff9222 ffd868')
-WEB = hexes('8d939b b0b6bd d0d5da eceff2')
+WEB = hexes('a4abb4 c6ccd3 e2e6ea ffffff')
 SCORCH = hexes('4a3d3a 6b5a55 8f8078 b8b0a8 dcdfe6')
 SPARK = hexes('8fd4ff c6ecff ffffff')
 LAMP = hexes('f2dc8a fff2b8 fffdea')
@@ -50,15 +50,23 @@ AGED = hexes('1c1e24 2b2e36 41454e 5b606a 7b8089 a0a4aa c4c6c8 dedfde')
 AGED_FACE = hexes('121318 1d1f26 30333b 4c5058 757a82 a5a9ae cfd1d2')
 AGED_HORN = hexes('4a4236 655a49 83765f a39577 beb193')
 BRASS = hexes('5e4718 8a6b26 b8943c e2c46a')
+ASH = hexes('4c4c4c 646464 7c7c7c 949494 acacac c2c2c2 d6d6d6')
+ASH_FACE = hexes('2a2a2a 3a3a3a 4a4a4a 5c5c5c 707070 868686')
+QUARTERS = (hexes('4a2214 6e3520 92492b b5643c d08554'), hexes('343a18 4b5424 667034 838e48 a3ad66'), hexes('7a5c14 a27e22 c79f35 e2be54 f3d984'), hexes('0c0b0e 17161a 232228 312f38 45424e'))
+BRAMBLE = hexes('35201c 50322a 6e4a3a 8f664f b08868')
+BLOSSOM = hexes('8c1412 c4221c e23a26 f8623c')
+MOON = hexes('8b93ad b3bbcf d8deea f3f6fb ffffff')
+NIGHT = hexes('141a30 1d2542 2c3760')
+HALO = (112, 126, 172)
 SHAFT = hexes('5a4128 7c5c38 9c7a4c')
 
-HORNS = ('horns_buds', 'horns_grown', 'horns_old', 'mark_struck', 'mark_thrown', 'mark_pricked', 'mark_tiferet')  # one of these at a time
+HORNS = ('horns_buds', 'horns_grown', 'horns_old', 'mark_struck', 'mark_thrown', 'mark_pricked', 'mark_tiferet', 'mark_netzach')  # one of these at a time
 LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
           'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', 'bead',
           'mark_drowned', 'mark_frozen', 'mark_frozen_beard', *(f'mark_mauled_{n}' for n in LEGS), 'mark_thrown', 'mark_pricked', 'mark_hungry_left', 'mark_hungry_right', 'mark_wheel',
-          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'horns_old', 'bell', 'beard_old', 'brows_old')
-OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'old', 'band_front', 'band_middle', 'band_back')
+          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'horns_old', 'bell', 'beard_old', 'brows_old')
+OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
 
 
 class Marked(Sculpt):
@@ -149,8 +157,16 @@ def make():
         """Going grey from the outside in, and not evenly."""
         return curls(AGED, base=3.2 + 1.5 * p.noise(p.X, p.Y, p.Z, 3.5) + (0.9 if p.face == 'top' else 0), much=0.9)(p)
 
+    drained = curls(ASH, base=3, much=0.9)
+
+    def quartered(p):
+        """A quarter of it to each of the four, before and behind, left and right."""
+        front = p.Z < (-3.5 if p.w > 3 or p.h > 3 else 99) if p.box['size'][2] > 2 or p.box['at'][2] < -8 else p.box['at'][2] < -5
+        side = p.X >= 0
+        return curls(QUARTERS[(0 if side else 3) if front else (2 if side else 1)], base=2.1, much=0.8)(p)
+
     cold = curls(FROST, base=2.7, much=0.8)
-    burnt = {'grow': 0.05, 'over': {'burned': ember(curls(CHAR, base=1.6, much=0.7), EMBER, much=0.6, size=3.4), 'drowned': slick, 'frozen': cold, 'sculked': sculk, 'chesed': moss, 'gevurah': branded, 'old': aged}}
+    burnt = {'grow': 0.05, 'over': {'burned': ember(curls(CHAR, base=1.6, much=0.7), EMBER, much=0.55, size=2.6), 'drowned': slick, 'frozen': cold, 'sculked': sculk, 'chesed': moss, 'gevurah': branded, 'daat': drained, 'malkuth': quartered, 'old': aged}}
     belly = {**burnt, 'over': {**burnt['over'], 'binah': tide}}
 
     def leg(p):
@@ -168,6 +184,15 @@ def make():
         if p.face == 'bottom': return SLICK[0]
         if p.y == 2 or p.y == 1 and p.round % 3: return pick(CRUST, 1.6 + p.r.uniform(-0.6, 0.6))
         return pick(SLICK, 4.6 if p.y > 2 and p.round % 4 == 1 else 1.2 + p.r.uniform(-0.4, 0.4)) if p.y > 2 else None
+
+    def drained_face(p):
+        return pick(ASH_FACE, 2.4 + 0.8 * p.light + (1.5 if p.edge and p.face != 'bottom' else 0) + 0.6 * p.noise(p.X, p.Y, p.Z, 3) + p.r.uniform(-0.3, 0.3))
+
+    def drained_leg(p):
+        return None if p.y >= p.h - 1 or p.face == 'bottom' else pick(ASH_FACE, 2 + p.light + p.r.uniform(-0.4, 0.4))
+
+    def drained_ear(p):
+        return None if p.face == 'front' and 0 < p.y < p.h - 1 else pick(ASH_FACE, 3 + 0.6 * p.light + p.r.uniform(-0.4, 0.4))
 
     def old_leg(p):
         if p.face == 'bottom' or p.y >= p.h - 1: return pick(HOOF, 0.8 + p.r.uniform(-0.4, 0.4))
@@ -227,17 +252,17 @@ def make():
            (-2.5, -4, 0.6, 5, 5, 1, wool, burnt), (-3, -4.2, -8.8, 6, 5, 2, wool, burnt), (-3, 1.4, -6.6, 6, 1, 6, wool, belly))
     g.part('blanket', 'trunk', (0, 0, -3.5), (-4, -6, -3, 8, 5, 6, blanket, {'grow': 0.3, 'over': {'band_front': band(0), 'band_middle': band(1), 'band_back': band(2)}}))
     g.part('tail', 'trunk', (0, -3.6, 1), (-1, -3, -0.4, 2, 3, 2, tail, burnt), rot=(-32, 0, 0))
-    g.both('leg_front', 'trunk', (2.2, 1, -6.4), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'old': old_leg}}))
-    g.both('leg_back', 'body', (2.2, -5, 3), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'old': old_leg}}))
+    g.both('leg_front', 'trunk', (2.2, 1, -6.4), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'daat': drained_leg, 'old': old_leg}}))
+    g.both('leg_back', 'body', (2.2, -5, 3), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking, 'binah': salted, 'daat': drained_leg, 'old': old_leg}}))
 
-    g.part('head', 'trunk', (0, -4, -7.5), (-4, -5, -5, 8, 6, 6, face, {'over': {'old': old_face}}), (-1.5, -5.9, -5.5, 3, 3, 2, wool, burnt), (-3, -5.6, -1.2, 6, 1, 3, wool, burnt),
+    g.part('head', 'trunk', (0, -4, -7.5), (-4, -5, -5, 8, 6, 6, face, {'over': {'daat': drained_face, 'old': old_face}}), (-1.5, -5.9, -5.5, 3, 3, 2, wool, burnt), (-3, -5.6, -1.2, 6, 1, 3, wool, burnt),
            (-2, -0.9, -7.2, 4, 2, 3, muzzle, {'over': {'old': old_muzzle}}))
     g.paint('head', 3, 'front', 0, 0, ['nppn', '.dd.'], {'n': (66, 40, 46), 'p': MUZZLE[4], 'd': (112, 78, 84)})
     g.part('jaw', 'head', (0, 1, -4.6), (-1.5, 0.05, -2.2, 3, 1, 3, skin(MUZZLE, base=1.2, rough=0.3), {'over': {'old': old_muzzle}}))
     # Kept inside its mouth. Slide it forward to stick it out.
     g.part('tongue', 'head', (0, 0.4, -4.6), (-1, -0.2, -2.4, 2, 1, 3, lambda p: pick(TONGUE, 1.3 + p.light * 0.6 + p.r.uniform(-0.3, 0.3))))
-    g.both('ear', 'head', (3.7, -3.4, -1.4), (0, -1.2, -0.5, 4, 3, 1, ear, {'over': {'old': old_ear}}), rot=(0, 12, 4))
-    g.both('ear_tip', 'ear_{}', (3.8, -1.2, 0), (0, 0, -0.5, 4, 3, 1, ear, {'grow': 0.04, 'over': {'old': old_ear}}), rot=(0, 0, 38))
+    g.both('ear', 'head', (3.7, -3.4, -1.4), (0, -1.2, -0.5, 4, 3, 1, ear, {'over': {'daat': drained_ear, 'old': old_ear}}), rot=(0, 12, 4))
+    g.both('ear_tip', 'ear_{}', (3.8, -1.2, 0), (0, 0, -0.5, 4, 3, 1, ear, {'grow': 0.04, 'over': {'daat': drained_ear, 'old': old_ear}}), rot=(0, 0, 38))
     gold_eye = lit(flat((246, 218, 112)))
     g.both('eye', 'head', (2.6, -1.9, -4), (-1.5, -2, -1.4, 3, 4, 2, gold_eye))
     for side, looks in (('left', ('LLy', 'yWd', 'ydd', 'yyo')), ('right', ('yLL', 'dWy', 'ddy', 'oyy'))):
@@ -288,8 +313,9 @@ def make():
         g.part(f'fell_wing_{n}', f'mark_fell_{n}', (1.4 * k, 0.4, 0.2), (-0.5, -0.4, -1, 1, 2, 3, plume), (-0.45, -1.6, -0.2, 1, 2, 4, plume), (-0.4, -2.6, 1.4, 1, 1, 4, flat(WHITE[4], 4)), rot=(12, 48 * k, 0))
     # Strands hung from leg to leg under its belly, and one with nobody on the end of it.
     drape = lambda *rows: lambda p: None if p.face not in ('left', 'right') or rows[p.y][p.x if p.face == 'left' else -1 - p.x] == '.' else pick(WEB, 3 if rows[p.y][p.x if p.face == 'left' else -1 - p.x] == 'W' else 1.4)
-    low = drape('WWWWWWWW', '.W.W..W.', '..WWWW..', '...W....')
-    g.part('mark_webbed', 'trunk', (0, 1.6, -3.4), (2.6, 0, -4, 1, 4, 8, low), (-3.6, 0, -4, 1, 4, 8, low), (-0.5, 0, 3.6, 1, 3, 1, flat(WEB[2])), (-1, 2.6, 3.1, 2, 1, 2, flat((58, 52, 60))))
+    low = drape('WW.WW.WW', '.WW..WW.', 'W..WW..W', '.WW..WW.')
+    sail = drape('W.....', 'WW....', 'W.W...', 'WWWW..', 'W.W.W.', 'WWWWWW', 'W..W..', '.WW...')
+    g.part('mark_webbed', 'trunk', (0, 1.6, -3.4), (-0.5, 0, -4, 1, 4, 8, low), (-0.5, -4.6, 4.6, 1, 8, 6, sail), (-1.1, 3, 6.2, 2, 2, 2, flat((44, 40, 50))), (-1.6, 3.4, 6.7, 3, 1, 1, flat((44, 40, 50))))
 
     # ---- Eyes ----
     ring = {'L': LAMP[2], 'l': LAMP[1], 'e': LAMP[0], 'd': (40, 30, 34), 'g': SWIRL[2], 'G': SWIRL[3], 'k': SWIRL[0], 'm': SWIRL[1]}
@@ -297,15 +323,18 @@ def make():
         x = -1.2 if side == 'left' else -2.8
         g.part(f'mark_dark_{side}', f'eye_{side}', (0, 0, 0), (x, -2.2, -2, 4, 4, 3, lit(flat(LAMP[1]))))
         g.paint(f'mark_dark_{side}', 0, 'front', 0, 0, ['elle', 'lLLl', 'lddl', 'elle'], ring, 'Lle')
-        # A disc, so that it can be turned slowly about its middle.
-        g.part(f'mark_dizzy_{side}', f'eye_{side}', ((0.5 if side == 'left' else -0.5), 0, -1.7), (-2.5, -2.5, -0.5, 5, 5, 1, lambda p: (SWIRL[2], True) if p.face in ('front', 'back') or 0 < (p.y if p.face in ('left', 'right') else p.x) < 4 else None))
-        g.paint(f'mark_dizzy_{side}', 0, 'front', 0, 0, ['_GGG_', 'mmmmG', 'GGGmG', 'GmmmG', '_GGG_'] if side == 'left' else ['_GGG_', 'Gmmmm', 'GmGGG', 'GmmmG', '_GGG_'], ring, 'Gg')
+        # Discs, so that each can be turned slowly about its middle. One is bigger than the other.
+        rows = ['_ggg_', 'gYYYg', 'gYgYg', 'gYggg', '_YYY_'] if side == 'left' else ['_ggg_', 'gYYYg', 'gYgYg', 'gggYg', '_YYY_']
+        rim = lambda p: 0 < (p.y if p.face in ('left', 'right') else p.x) < 4
+        g.part(f'mark_dizzy_{side}', f'eye_{side}', ((0.6, -0.1, -2.1) if side == 'left' else (-0.3, 0.2, -2)), (-2.5, -2.5, -0.5 if side == 'left' else -1, 5, 5, 1 if side == 'left' else 2, lambda p: (SWIRL[2], True) if p.face in ('front', 'back') or rim(p) else None, {} if side == 'left' else {'grow': -0.4}))
+        g.paint(f'mark_dizzy_{side}', 0, 'front', 0, 0, rows, {'g': (24, 96, 60), 'Y': (222, 255, 190)}, 'gY')
         # Eyes bigger than its stomach, and all stars.
         g.part(f'mark_hungry_{side}', f'eye_{side}', (0, 0, 0), (-1.4 if side == 'left' else -3.6, -2.8, -2.1, 5, 5, 3, lit(flat((255, 226, 150)))))
         stars = ['LLLLL', 'LWkkL', 'LkkkL', 'LkkWL', 'lLLLl']
         g.paint(f'mark_hungry_{side}', 0, 'front', 0, 0, stars, {'l': (226, 160, 84), 'L': (255, 236, 176), 'W': (255, 255, 255), 'k': (24, 14, 20)}, 'lLW')
         g.paint(f'mark_hungry_{side}', 0, side, 0, 0, ['lll', 'LLl', 'LLl', 'LLl', 'lll'], {'l': (226, 160, 84), 'L': (255, 226, 150)}, 'lL')
     more_horns(g, both)
+    last_marks(g)
     more_fleece(g)
     old_age(g)
     moves(g)
@@ -384,6 +413,50 @@ def more_fleece(g):
     for side in ('left', 'right', 'top', 'bottom'):
         n = 5 if side in ('left', 'right') else 1
         g.paint('mark_chokmah', 0, side, 0, 0, ['_'] + ['v'] * 3 + ['_'] if n == 5 else ['_vv_'], {'v': THIRD[1]}, 'v')
+
+
+PHASES = {0: '#####', 1: '####.', 2: '##+..', 3: '#+...', 4: '.....', 5: '...+#', 6: '..+##', 7: '.####'}
+
+
+def last_marks(g):
+    """The marks of Netzach, Hod and Yesod."""
+    stem = lambda p: pick(BRAMBLE, 1.7 + 0.8 * p.light + (0.9 if (p.y + p.round) % 3 == 0 else -0.3) + p.r.uniform(-0.3, 0.3))
+    thorn = flat(BRAMBLE[4], 6)
+    g.part('mark_netzach', 'head', (0, -5, -2.4))
+    # Up, over and back on themselves, as brambles go, and thorns all the way.
+    g.both('netzach', 'mark_netzach', (1.6, 0.5, 0), (-1, -4, -1, 2, 4, 2, stem), (0.8, -2.6, -0.5, 2, 1, 1, thorn), (-0.5, -3.4, -2, 1, 1, 1, thorn), rot=(-6, 0, 30))
+    g.both('netzach_bend', 'netzach_{}', (0, -3.6, 0), (-1, -4, -1, 2, 4, 2, stem, {'grow': -0.12}), (-2.4, -2.2, -0.5, 2, 1, 1, thorn), (-0.5, -3, 0.8, 1, 1, 2, thorn), rot=(-18, 0, -42))
+    g.both('netzach_arch', 'netzach_bend_{}', (0, -3.6, 0), (-0.5, -5, -0.5, 1, 5, 1, stem), (0.3, -2, -0.5, 2, 1, 1, thorn), (-0.5, -3.6, -2, 1, 1, 2, thorn), rot=(-30, 0, 64))
+    g.both('netzach_shoot', 'netzach_{}', (0.6, -2, 0), (-0.5, -4, -0.5, 1, 4, 1, stem), (-0.5, -3, 0.2, 1, 1, 2, thorn), rot=(20, 0, 52))
+    # The one thing on it that opened: a red cup, six points, and gold in it.
+    cup = lambda p: pick(BLOSSOM, 0.6 + 0.5 * p.light + 0.3 * (p.h - p.y) + p.r.uniform(-0.3, 0.3))
+    petal = lambda p: pick(BLOSSOM, 2.2 + (0.8 if p.edge else -0.6) + p.r.uniform(-0.3, 0.3))
+    g.part('netzach_blossom', 'netzach_bend_right', (-0.2, -3.6, -0.6), (-1.5, -2, -1.5, 3, 2, 3, cup), (-2.5, -3, -2.5, 5, 1, 5, lambda p: None if p.face in ('top', 'bottom') and p.x in (0, 4) and p.y in (0, 4) else petal(p)), (-1, -4, -1, 2, 1, 2, flat((255, 214, 92), 14)), (-2.9, -3.8, -0.5, 1, 1, 1, petal), (1.9, -3.8, -0.5, 1, 1, 1, petal), (-0.5, -3.8, -2.9, 1, 1, 1, petal), (-0.5, -3.8, 1.9, 1, 1, 1, petal), rot=(38, 0, -4))
+
+    # Labels with nothing on them. Each hangs from its own knot, so that it can lift.
+    paper = lambda p: (196, 178, 140) if p.face in ('left', 'right', 'top', 'bottom') else pick(CREAM, 3.4 - 0.2 * p.y + p.r.uniform(-0.3, 0.3))
+    g.part('mark_hod', 'trunk', (0, 0, 0))
+    for i, (x, y, z, turn, tilt) in enumerate(((3.9, -4.4, -7.2, 90, -6), (4.6, -1.6, -5, 90, 8), (4, -3.2, 0, 90, -4), (-3.9, -4.4, -6.8, -90, 7), (-4.6, -1.2, -3, -90, -8), (-4, -3, 0.2, -90, 5), (-1.6, -4.2, 1.8, 180, 9), (1.4, -1.4, -9, 0, -7))):
+        n = f'hod_tag_{i + 1}'
+        g.part(n, 'mark_hod', (x, y, z), (-1.5, 0.9, -0.5, 3, 4, 1, paper, {'grow': -0.12}), (-0.5, -0.4, -0.5, 1, 1, 1, flat(RED[2])), (-0.5, 0.4, -0.5, 1, 1, 1, flat(RED[1]), {'grow': -0.2}), rot=(-14, turn, tilt))
+        g.paint(n, 0, 'front', 0, 0, ['chc'], {'c': CREAM[1], 'h': (74, 56, 44)})
+        g.paint(n, 0, 'back', 0, 0, ['chc'], {'c': CREAM[1], 'h': (74, 56, 44)})
+
+    # Its right eye is the moon. As it stands the moon is full; yesod_0 to yesod_7 each paint one phase over it, by the game's own number.
+    def moon(phase):
+        def at(p):
+            if p.face in ('left', 'right', 'top', 'bottom'): return (HALO, True) if 0 < (p.y if p.face in ('left', 'right') else p.x) < 4 else None
+            corner = p.x in (0, 4) and p.y in (0, 4)
+            if corner: return None
+            if p.face == 'back': return NIGHT[0]
+            # The shadow's edge is round, so it's a pixel further over at the middle.
+            row = PHASES[phase]
+            ch = row[p.x]
+            if ch == '+': ch = '#' if p.y in (0, 4) else '.'
+            if ch == '#': return (MOON[1] if (p.x, p.y) in ((1, 1), (3, 2), (2, 3)) else MOON[3], True)
+            return (HALO if p.x in (0, 4) or p.y in (0, 4) else NIGHT[1], True)
+        return at
+    g.part('mark_yesod', 'eye_right', (-0.5, 0, -1.3), (-2.5, -2.5, -1, 5, 5, 2, moon(0), {'over': {f'yesod_{n}': moon(n) for n in range(8)}}))
 
 
 def old_age(g):
@@ -683,7 +756,7 @@ def moves(g):
     g.move('FLARE', 1.7, ks + wag(0.25, 1.5, 46, 0.12, -20) + eyes((0.3, 'wide'), (0.55, 'half'), (1.45, 'open')) + [
         (0.14, {'body': {'s': (1.1, 0.82, 1.08), 'r': (0, 0, 0)}, 'head': (14, 0, 0), **ears(-20), **level}), (0.32, {'body': {'s': (0.93, 1.16, 0.95), 'r': (0, 0, 0)}, 'head': (-14, 0, 0), **ears(40), **tall}),
         (1.24, {'body': {'s': (0.97, 1.08, 0.98)}, **tall, 'ear_tip_left': (0, 0, -20), 'ear_tip_right': (0, 0, 20)}), (1.42, {'body': {'s': (1.08, 0.9, 1.06), 'r': (0, 0, 0)}, 'head': (8, 0, 0), **ears(16), **level}), (1.7, {**still, **level})])
-    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'fell', 'thread', 'horns', 'struck', 'cloud', 'lid', 'eye')))
+    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'fell', 'thread', 'horns', 'struck', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
     g.settle(leave=limp, but=('PRONK',))
 
 
