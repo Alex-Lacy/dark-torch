@@ -339,7 +339,9 @@ final class GoatPlayTests {
         }
         Styles.Look look = new Styles.Look(mark, List.of(first, from), s.post, who, proven, again);
         BlockPos start = from, one = good, other = bad;
-        s.lit(side, mark == Mark.DARK ? on : null, () -> {
+        // Only these two go by the light.
+        java.util.function.Consumer<Runnable> once = mark == Mark.DARK || mark == Mark.TIFERET ? then -> s.lit(side, mark == Mark.DARK ? on : null, then) : Runnable::run;
+        once.accept(() -> {
             boolean plain = false;
             for (int k = 0; k < 40; k++) {
                 List<BlockPos> all = Perches.styled(s.level, start, before, s.post, Follow.FOLD, Perches.MOST, List.of(), Set.of(), look, s.level.getRandom());
@@ -673,6 +675,8 @@ final class GoatPlayTests {
     private static void turns(GameTestHelper helper) {
         Scene s = new Scene(helper);
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) s.level.setChunkForced((s.post.getX() >> 4) + x, (s.post.getZ() >> 4) + z, true);
+        // They only run once all the land round them is there.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) s.level.getChunk((s.post.getX() >> 4) + x, (s.post.getZ() >> 4) + z);
         int wide = Follow.FOLD + 2;
         s.when(4000, "all of it's running", () -> s.level.isPositionEntityTicking(s.post.offset(-wide, 0, -wide)) && s.level.isPositionEntityTicking(s.post.offset(wide, 0, wide)), () -> {
             for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {

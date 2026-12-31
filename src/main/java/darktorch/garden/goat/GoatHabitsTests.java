@@ -167,6 +167,10 @@ final class GoatHabitsTests {
         }
 
         Kid goat(@org.jspecify.annotations.Nullable Mark lead) {
+            return goat(lead, post);
+        }
+
+        Kid goat(@org.jspecify.annotations.Nullable Mark lead, BlockPos post) {
             GoatRecord g = new GoatRecord(UUID.randomUUID(), p.getUUID(), "Somebody", "Goat", GlobalPos.of(Level.OVERWORLD, post), new int[] {1, 2, 3});
             if (lead != null) {
                 g.worn.put(lead.place, lead);
@@ -255,7 +259,7 @@ final class GoatHabitsTests {
         s.when(700, "the habit begins", () -> {
             if (mark == Mark.HOD) beside(s, kid);
             // The light may not have found out yet what's here.
-            return s.level.canSeeSky(s.top.above()) && Habits.now(kid);
+            return GoatGamesTests.sees(s.level, s.top.above()) && Habits.now(kid);
         }, () -> {
             from[0] = kid.standing();
             day[0] = s.level.isBrightOutside();
@@ -357,7 +361,7 @@ final class GoatHabitsTests {
         // Nothing higher than the steps.
         for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(500, "it sets off", () -> s.level.canSeeSky(s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
+        s.when(500, "it sets off", () -> GoatGamesTests.sees(s.level, s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
             float turn = kid.getYRot();
             helper.runAfterDelay(60, () -> {
                 s.check(kid.standing().equals(s.top) && kid.playing() == Kid.Act.IDLE && kid.getYRot() == turn, "it should stand quite still, and it's at " + kid.playing() + " on " + kid.standing().subtract(s.top) + ", held by " + kid.heldBy() + ", turned " + (kid.getYRot() - turn));
@@ -372,7 +376,7 @@ final class GoatHabitsTests {
         Scene s = new Scene(helper);
         for (BlockPos p : List.of(s.post.offset(-6, 0, -6), s.post.offset(6, 0, -6), s.post.offset(-6, 0, 6), s.post.offset(6, 0, 6), s.post.offset(0, 0, 7))) for (int y = 0; y < 5; y++) s.block(p.above(y), Blocks.STONE);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(500, "it sets off", () -> s.level.canSeeSky(s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), s::done));
+        s.when(500, "it sets off", () -> GoatGamesTests.sees(s.level, s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), s::done));
     }
 
     private static void head(GameTestHelper helper) {
@@ -380,7 +384,7 @@ final class GoatHabitsTests {
         s.stands(s.post.offset(-6, 0, 6));
         for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(500, "it sets off", () -> s.level.canSeeSky(s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
+        s.when(500, "it sets off", () -> GoatGamesTests.sees(s.level, s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
             float body = kid.getYRot(), most = 0;
             for (BlockPos at : List.of(s.post.offset(-4, 0, 6), s.post.offset(6, 0, 6), s.post.offset(-4, 0, -6))) {
                 s.stands(at);
@@ -696,8 +700,7 @@ final class GoatHabitsTests {
     private static void beyond(GameTestHelper helper) {
         Scene s = new Scene(helper);
         for (int x = -5; x <= -3; x++) s.block(s.post.offset(x, -1, -3), Blocks.STONE);
-        Kid kid = s.goat(Mark.CHESED);
-        kid.goat().post = GlobalPos.of(Level.OVERWORLD, s.post.offset(7, 0, 0));
+        Kid kid = s.goat(Mark.CHESED, s.post.offset(7, 0, 0));
         s.block(s.post.offset(-6, -1, 0), Blocks.DIRT);
         s.when(300, "it's free", () -> GoatHabits.free(kid), () -> {
             s.check(!Rains.now(kid), "that's out of its fold");

@@ -54,6 +54,11 @@ final class FlockLife {
     }
 
     private static final Map<Flock, Integer> DUE = new HashMap<>(), TIMES = new HashMap<>();
+    /** Of all the times, the first that may be a lesson again. */
+    private static final Map<Flock, Integer> SHOWS = new HashMap<>();
+    /** How often a lesson has waited a second for one of them, and how often it does at most. */
+    private static final Map<Flock, Integer> WAITS = new HashMap<>();
+    private static final int LINGERS = 30;
     private static final Map<UUID, Stood> STOOD = new HashMap<>();
     /** Those who've just come back from the dead. */
     private static final Map<UUID, Back> BACK = new HashMap<>();
@@ -61,6 +66,8 @@ final class FlockLife {
     static void clear() {
         DUE.clear();
         TIMES.clear();
+        SHOWS.clear();
+        WAITS.clear();
         STOOD.clear();
         BACK.clear();
     }
@@ -100,10 +107,21 @@ final class FlockLife {
             int n = TIMES.getOrDefault(flock, 0), pick = GoatHabits.own(flock.id(), -1 - n, 4);
             Kind first = pick < 2 && sleepy(kids) ? Kind.NAP : pick % 2 == 0 ? Kind.HILL : Kind.CHEW;
             List<Kid> free = new ArrayList<>(kids.stream().filter(GoatHabits::bored).toList());
-            // With their owner there to see it, one time in three it's a lesson, if any of them has something to show.
-            boolean shows = GoatHabits.own(flock.id(), -1000 - n, 3) == 0;
-            if (shows && begins(Kind.TEACH, free) || begins(first, free) || first != Kind.HILL && begins(Kind.HILL, free) || first != Kind.CHEW && begins(Kind.CHEW, free) || !shows && begins(Kind.TEACH, free)) {
-                TIMES.merge(flock, 1, Integer::sum);
+            // With their owner there to see it, every third time it's a lesson, or the next time that both of them are free, if any of them has something to show.
+            boolean shows = n >= SHOWS.getOrDefault(flock, GoatHabits.own(flock.id(), -1000, 3));
+            if (shows && lessons(free).isEmpty() && attended(kids.getFirst()) && !lessons(kids).isEmpty() && WAITS.merge(flock, 1, Integer::sum) <= LINGERS) {
+                // One of them's only busy for a moment.
+                DUE.put(flock, now + 20);
+                return;
+            }
+            WAITS.remove(flock);
+            boolean taught = shows && begins(Kind.TEACH, free);
+            boolean any = taught || begins(first, free) || first != Kind.HILL && begins(Kind.HILL, free) || first != Kind.CHEW && begins(Kind.CHEW, free);
+            // With nothing to climb or chew here it can be sooner.
+            if (!any && !shows) any = taught = begins(Kind.TEACH, free);
+            if (taught) SHOWS.put(flock, n + 3);
+            if (any) {
+                TIMES.put(flock, n + 1);
                 DUE.put(flock, now + between(flock));
             } else DUE.put(flock, now + AGAIN);
         });
@@ -287,12 +305,18 @@ final class FlockLife {
         return GoatHabits.visits(kid) instanceof ServerPlayer p && Follow.game(p) == null;
     }
 
-    /** One that lands a kind of hop clean does it for one that can't yet, and then that one has a try, as well as it can. */
-    private static boolean teaches(List<Kid> free) {
-        if (!attended(free.getFirst())) return false;
+    /** Whatever any of them could show another, with where still to be found. */
+    private static List<Lesson> lessons(List<Kid> free) {
         List<Lesson> all = new ArrayList<>();
         for (Kid shows : free) for (Kid learns : free) for (HopKind kind : HopKind.values())
             if (kind != HopKind.PLAIN && shows != learns && shows.goat().tries[kind.ordinal()] >= HopKind.CLEAN && learns.goat().tries[kind.ordinal()] < HopKind.COPIES) all.add(new Lesson(shows, learns, kind, null, BlockPos.ZERO, BlockPos.ZERO, BlockPos.ZERO));
+        return all;
+    }
+
+    /** One that lands a kind of hop clean does it for one that can't yet, and then that one has a try, as well as it can. */
+    private static boolean teaches(List<Kid> free) {
+        if (!attended(free.getFirst())) return false;
+        List<Lesson> all = lessons(free);
         java.util.Collections.shuffle(all, new java.util.Random(free.getFirst().getRandom().nextLong()));
         // Working out where costs something, and if there's no room for three of them there won't be for the rest.
         for (Lesson l : all.subList(0, Math.min(3, all.size()))) if (somewhere(l) instanceof Lesson at) {

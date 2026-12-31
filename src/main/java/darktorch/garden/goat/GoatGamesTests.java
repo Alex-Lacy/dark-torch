@@ -135,6 +135,28 @@ final class GoatGamesTests {
 
     // ---- What they share ----
 
+    /**
+     * Whether there's nothing over this place, as the light has it. That's worked out on a thread of its own, which can be a thousand ticks behind when other
+     * tests have built a great deal and the ticks go by as fast as they can, so this waits for it.
+     */
+    static boolean sees(ServerLevel level, BlockPos at) {
+        net.minecraft.server.level.ThreadedLevelLightEngine light = level.getChunkSource().getLightEngine();
+        List<java.util.concurrent.CompletableFuture<?>> all = new ArrayList<>();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) all.add(light.waitForPendingTasks((at.getX() >> 4) + x, (at.getZ() >> 4) + z));
+        level.getServer().managedBlock(() -> {
+            light.tryScheduleUpdate();
+            return all.stream().allMatch(java.util.concurrent.CompletableFuture::isDone);
+        });
+        // It has been seen, once in a long while, to stay dark. This says what over it was to blame.
+        if (!level.canSeeSky(at) && level.getServer().getTickCount() % 200 == 0) {
+            BlockPos high = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at).below();
+            StringBuilder up = new StringBuilder();
+            for (int y = 0; y < 60; y += 3) up.append(' ').append(level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at.above(y)));
+            DarkTorchMod.LOGGER.warn("Still dark at {} with the light at rest: the highest block is {} at {}, and the sky's light going up by threes is{}", at, level.getBlockState(high), high, up);
+        }
+        return level.canSeeSky(at);
+    }
+
     /** A stone floor with a player and their goats on it, all taken away again when it's done. */
     static final class Scene {
         private static final int WIDE = 7;
@@ -183,9 +205,12 @@ final class GoatGamesTests {
             helper.runAfterDelay(1, () -> when(longest - 1, what, so, then));
         }
 
-        /** Once the light has found out what's built here, which is as soon as it gets round to it and no sooner. Of these blocks the first can see the sky and the second, if there is one, can't. */
+        /** Once the light has found out what's built here, which is as soon as it gets round to it and no sooner. Over the first of these blocks there's sky, whatever stands on it, and over the second, if there is one, there isn't. */
         void lit(BlockPos open, @org.jspecify.annotations.Nullable BlockPos under, Runnable then) {
-            when(1000, "the light comes round", () -> level.canSeeSky(open.above()) && (under == null || !level.canSeeSky(under.above())), then);
+            BlockPos over = open.above();
+            while (!level.getBlockState(over).isAir()) over = over.above();
+            BlockPos top = over;
+            when(1000, "the light comes round", () -> sees(level, top) && (under == null || !level.canSeeSky(under.above())), then);
         }
 
         /** Somewhere to jump about on: a block at every other place, but for the middle. */
