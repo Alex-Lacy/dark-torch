@@ -45,11 +45,16 @@ final class GoatHabitsTests {
         modBus.addListener((RegisterGameTestsEvent e) -> {
             if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
             add(e, "goats_keep_their_own_time", 40, GoatHabitsTests::times);
-            for (Mark mark : EnumSet.of(Mark.BURNED, Mark.BLASTED, Mark.DROWNED, Mark.FROZEN, Mark.SCULKED, Mark.FELL, Mark.WEBBED, Mark.MAULED, Mark.SHOT, Mark.THROWN, Mark.PRICKED, Mark.DARK, Mark.DIZZY, Mark.HUNGRY))
-                add(e, "habit_" + mark.getSerializedName(), 700, h -> habit(h, mark));
-            add(e, "some_marks_have_none", 100, GoatHabitsTests::none);
+            for (Mark mark : EnumSet.of(Mark.BURNED, Mark.BLASTED, Mark.DROWNED, Mark.FROZEN, Mark.SCULKED, Mark.FELL, Mark.WEBBED, Mark.MAULED, Mark.SHOT, Mark.THROWN, Mark.PRICKED, Mark.DARK, Mark.DIZZY, Mark.HUNGRY,
+                    Mark.WHEEL, Mark.CHOKMAH, Mark.BINAH, Mark.DAAT, Mark.CHESED, Mark.GEVURAH, Mark.TIFERET, Mark.NETZACH, Mark.HOD, Mark.YESOD, Mark.MALKUTH))
+                add(e, "habit_" + mark.getSerializedName(), 1500, h -> habit(h, mark));
+            add(e, "struck_waits_for_a_hand", 100, GoatHabitsTests::none);
             add(e, "a_lick_takes_her_from_a_habit", 200, GoatHabitsTests::lick);
             add(e, "a_hand_stops_a_habit", 200, GoatHabitsTests::hand);
+            add(e, "hod_does_as_you_do", 400, GoatHabitsTests::echo);
+            add(e, "gevurah_is_never_butted_off", 1200, GoatHabitsTests::heavy);
+            add(e, "tiferet_stands_until_you_come", 900, GoatHabitsTests::statue);
+            add(e, "goats_have_their_names_over_them", 40, GoatHabitsTests::name);
             add(e, "king_of_the_hill", 900, GoatHabitsTests::hill);
             add(e, "a_nap_ends_when_the_owner_comes", 900, GoatHabitsTests::nap);
             add(e, "the_fence_is_not_harmed", 900, GoatHabitsTests::chew);
@@ -124,6 +129,9 @@ final class GoatHabitsTests {
             fence = post.offset(-3, 0, 2);
             block(fence, Blocks.OAK_FENCE);
             for (int y = 0; y < 4; y++) block(post.offset(0, y, -5), Blocks.STONE);
+            // Some earth with a bush on it.
+            for (int x = -5; x <= -3; x++) block(post.offset(x, -1, -3), Blocks.DIRT);
+            block(post.offset(-5, 0, -3), Blocks.SWEET_BERRY_BUSH);
             p = helper.makeMockServerPlayerInLevel();
             p.connection.markClientLoaded();
             p.setGameMode(GameType.SURVIVAL);
@@ -199,6 +207,13 @@ final class GoatHabitsTests {
         return kid.heldBy() instanceof GoatHabits.Routine r && r.name.equals(name);
     }
 
+    /** Its owner keeps up with it. */
+    private static boolean beside(Scene s, Kid kid) {
+        s.p.snapTo(kid.position().add(2, 0, 0));
+        s.p.setOnGround(true);
+        return true;
+    }
+
     // ---- Habits ----
 
     private static void times(GameTestHelper helper) {
@@ -220,33 +235,48 @@ final class GoatHabitsTests {
         Set<Kid.Act> seen = EnumSet.noneOf(Kid.Act.class);
         BlockPos[] from = new BlockPos[1];
         int[] hops = new int[1];
+        float[] turned = new float[2];
         boolean[] was = new boolean[1];
-        s.when(200, "the habit begins", () -> Habits.now(kid), () -> {
+        s.when(200, "the habit begins", () -> {
+            if (mark == Mark.HOD) beside(s, kid);
+            return Habits.now(kid);
+        }, () -> {
             from[0] = kid.standing();
-            s.check(doing(kid, mark.getSerializedName()), "it should be held for its habit");
-            s.when(450, "the habit ends", () -> {
+            turned[1] = kid.getYRot();
+            s.check(doing(kid, mark == Mark.HOD ? "echo" : mark.getSerializedName()), "it should be held for its habit");
+            s.when(1300, "the habit ends", () -> {
                 seen.add(kid.playing());
                 if (kid.hopping() && !was[0]) hops[0]++;
                 was[0] = kid.hopping();
+                turned[0] += Math.abs(net.minecraft.util.Mth.wrapDegrees(kid.getYRot() - turned[1]));
+                turned[1] = kid.getYRot();
                 return !(kid.heldBy() instanceof GoatHabits.Routine);
             }, () -> {
                 Kid.Act act = switch (mark) {
                     case BURNED, BLASTED -> Kid.Act.SNEEZE;
                     case DROWNED -> Kid.Act.SHAKE_DRY;
                     case MAULED -> Kid.Act.PLAY_DEAD;
-                    case SCULKED -> Kid.Act.WATCH;
-                    case HUNGRY -> Kid.Act.MUNCH;
+                    case SCULKED, BINAH -> Kid.Act.WATCH;
+                    case HUNGRY, MALKUTH -> Kid.Act.MUNCH;
                     case THROWN -> Kid.Act.BUTT;
-                    case SHOT, PRICKED, WEBBED -> Kid.Act.PROUD;
+                    case SHOT, PRICKED, WEBBED, DAAT, GEVURAH, NETZACH -> Kid.Act.PROUD;
+                    case YESOD -> s.level.isBrightOutside() ? Kid.Act.NAP : Kid.Act.PROUD;
                     default -> Kid.Act.IDLE;
                 };
-                s.check(seen.contains(act), "it should have played " + act + ", not " + seen);
+                s.check(seen.contains(act), "it should have played " + act + ", not " + seen + ", from " + from[0].subtract(s.post) + " to " + kid.standing().subtract(s.post) + " in " + hops[0] + " hops");
                 if (mark == Mark.BLASTED) s.check(seen.contains(Kid.Act.SWELL), "it should swell first");
                 if (mark == Mark.DROWNED) s.check(kid.standing().closerThan(Follow.support(s.p), 2.5), "it should have come up to its owner");
                 if (mark == Mark.PRICKED) s.check(kid.standing().equals(s.fence), "it should balance on the fence, not on " + kid.standing());
                 if (mark == Mark.FROZEN) s.check(hops[0] == 2, "it should hop and slide on, not hop " + hops[0] + " times");
                 if (mark == Mark.DIZZY) s.check(hops[0] == 3, "it should hop three times, not " + hops[0]);
                 if (mark == Mark.FELL) s.check(hops[0] == 2, "it should hop up and down, not " + hops[0] + " times");
+                if (mark == Mark.WHEEL) s.check(turned[0] > 1000 && turned[0] < 1200, "it should go round three times, not " + turned[0] / 360);
+                if (mark == Mark.DAAT || mark == Mark.GEVURAH || mark == Mark.HOD) s.check(hops[0] == 1 && kid.standing().equals(from[0]), "it should hop once where it is, not " + hops[0] + " times to " + kid.standing());
+                if (mark == Mark.BINAH) s.check(Perches.raised(s.level, kid.standing()), "it should stand at an edge, not on " + kid.standing());
+                if (mark == Mark.CHESED) s.check(kid.standing().closerThan(s.post.offset(-5, -1, -3), 1.1), "it should stand by the bush, not on " + kid.standing());
+                if (mark == Mark.MALKUTH) s.check(s.level.getBlockState(kid.standing()).is(Blocks.DIRT), "it should stand on the earth, not on " + kid.standing());
+                if (mark == Mark.TIFERET) s.check(kid.standing().equals(s.top) || kid.standing().getY() > s.top.getY(), "it should stand on the highest, not on " + kid.standing());
+                if (mark == Mark.NETZACH) s.check(hops[0] >= 2 && Perches.raised(s.level, kid.standing()), "it should try, and then try again, but it hopped " + hops[0] + " times to " + kid.standing());
                 if (mark == Mark.SHOT) s.check(hops[0] == 1 && !kid.standing().equals(from[0]), "it should take one long hop");
                 s.check(kid.playing().ticks > 0 || kid.playing() == Kid.Act.IDLE, "it shouldn't be left at " + kid.playing());
                 s.done();
@@ -256,9 +286,9 @@ final class GoatHabitsTests {
 
     private static void none(GameTestHelper helper) {
         Scene s = new Scene(helper);
-        Kid plain = s.goat(null), struck = s.goat(Mark.STRUCK), below = s.goat(Mark.BINAH);
+        Kid plain = s.goat(null), struck = s.goat(Mark.STRUCK);
         helper.runAfterDelay(40, () -> {
-            s.check(!Habits.now(plain) && !Habits.now(struck) && !Habits.now(below), "these have no habit of their own");
+            s.check(!Habits.now(plain) && !Habits.now(struck), "these have no habit of their own");
             s.done();
         });
     }
@@ -288,7 +318,67 @@ final class GoatHabitsTests {
         }));
     }
 
+    private static void echo(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = s.goat(Mark.HOD);
+        s.stands(s.post.offset(2, 0, 2));
+        s.when(200, "it has nothing to do", () -> helper.getTick() > 20 && beside(s, kid) && GoatHabits.free(kid), () -> {
+            s.p.jumpFromGround();
+            s.check(doing(kid, "echo"), "it should be about to do as they did");
+            s.when(20, "it hops", kid::hopping, () -> s.when(100, "it's done", () -> beside(s, kid) && GoatHabits.free(kid), () -> {
+                s.p.setShiftKeyDown(true);
+                s.p.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+                s.when(20, "it goes down too", () -> doing(kid, "echo") && kid.playing() == Kid.Act.WATCH, () -> s.when(60, "it gets up", () -> kid.playing() != Kid.Act.WATCH, s::done));
+            }));
+        });
+    }
+
+    private static void statue(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.stands(s.post.offset(-6, 0, 6));
+        // Nothing higher than the steps.
+        for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
+        Kid kid = s.goat(Mark.TIFERET);
+        s.when(200, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
+            float turn = kid.getYRot();
+            helper.runAfterDelay(60, () -> {
+                s.check(kid.standing().equals(s.top) && kid.playing() == Kid.Act.IDLE && kid.getYRot() == turn, "it should stand quite still, and it's at " + kid.playing() + " on " + kid.standing().subtract(s.top) + ", held by " + kid.heldBy() + ", turned " + (kid.getYRot() - turn));
+                s.stands(s.top.offset(-2, 0, 0));
+                s.when(40, "it sees them", () -> kid.playing() == Kid.Act.GREET, s::done);
+            });
+        }));
+    }
+
+    private static void name(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = s.goat(null);
+        s.check(kid.hasCustomName() && kid.getCustomName().getString().equals("Goat"), "its name should be over it");
+        net.minecraft.world.item.ItemStack tag = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG);
+        tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Biscuit"));
+        s.check(Uses.names(s.p, kid, tag) && kid.getCustomName().getString().equals("Biscuit") && kid.goat().name.equals("Biscuit"), "and the new one, when it's given one");
+        s.done();
+    }
+
     // ---- The flock ----
+
+    /** Whichever of the two's on top, with Gevurah's mark on both of them it stays there. */
+    private static void heavy(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid a = s.goat(Mark.GEVURAH), b = s.goat(Mark.GEVURAH);
+        boolean[] butted = new boolean[1];
+        Kid[] king = new Kid[1];
+        s.when(300, "the game begins", () -> FlockLife.now(s.p, FlockLife.Kind.HILL), () -> s.when(700, "the game ends", () -> {
+            for (Kid k : List.of(a, b)) if (k.playing() == Kid.Act.BUTT && !butted[0]) {
+                butted[0] = true;
+                king[0] = k == a ? b : a;
+            }
+            return !doing(a, "hill") && !doing(b, "hill");
+        }, () -> {
+            s.check(butted[0] && king[0].standing().getY() >= s.top.getY(), "it should have been butted, and be up there still, not on " + (king[0] == null ? null : king[0].standing()));
+            s.done();
+        }));
+    }
+
 
     private static void hill(GameTestHelper helper) {
         Scene s = new Scene(helper);

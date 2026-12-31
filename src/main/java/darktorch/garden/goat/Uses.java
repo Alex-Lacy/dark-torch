@@ -32,7 +32,7 @@ final class Uses {
         e.setCancellationResult(InteractionResult.SUCCESS);
         if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         if (held.is(Items.NAME_TAG) && names(p, kid, held)) return;
-        if (p.isSecondaryUseActive()) Page.opens(p);
+        if (p.isSecondaryUseActive()) Page.opens(p, kid.goat() == null || kid.goat().owner.equals(p.getUUID()));
         else if (held.is(Items.BRUSH) && Card.opens(p, kid)) return;
         else uses(p, kid, !held.isEmpty());
     }
@@ -44,6 +44,7 @@ final class Uses {
         if (g == null || g.old || !g.owner.equals(p.getUUID()) || name.isEmpty()) return false;
         if (name.equals(g.name)) return true;
         g.name = name;
+        GoatGames.named(kid);
         Fold.of(p.level().getServer()).setDirty();
         tag.consume(1, p);
         if (!kid.busy() && kid.heldBy() == null) {
@@ -68,6 +69,7 @@ final class Uses {
         }
         kid.play(kid.getRandom().nextInt(3) == 0 ? Kid.Act.PROUD : Kid.Act.GREET);
         if (kid.goat().owner.equals(p.getUUID()) || OldGoat.body(p) == kid) Follow.petted(kid);
+        else Follow.stroked(p, kid);
     }
 
     static void tick() {
@@ -89,6 +91,6 @@ final class Uses {
         // Nothing that's held is put down against it.
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
-        if (e.getHand() == InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer p) Page.opens(p);
+        if (e.getHand() == InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer p) Page.opens(p, !(p.level().getBlockEntity(e.getPos()) instanceof GoatPost.Knotted k) || k.owner == null || k.owner.equals(p.getUUID()));
     }
 }

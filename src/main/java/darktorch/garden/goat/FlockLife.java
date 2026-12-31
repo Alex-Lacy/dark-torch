@@ -152,7 +152,7 @@ final class FlockLife {
         ServerLevel level = (ServerLevel) king.level();
         BlockPos top = GoatHabits.seek(king, Idle.FOLD, p -> Perches.raised(level, p) && !foot(level, p, other).isEmpty(), p -> -p.getY() * 10 + Math.sqrt(p.distSqr(king.standing())));
         if (top == null) return false;
-        BlockPos by = foot(level, top, other).stream().filter(p -> Perches.path(level, other.standing(), p) != null).findFirst().orElse(null);
+        BlockPos by = foot(level, top, other).stream().filter(p -> Perches.path(other, p) != null).findFirst().orElse(null);
         if (by == null) return false;
         GoatHabits.Routine r = GoatHabits.Routine.takes("hill", List.of(king, other), GAME);
         r.goes(king, top).plays(king, Kid.Act.PROUD).goes(other, by).then(() -> {
@@ -160,9 +160,11 @@ final class FlockLife {
             other.face(king);
         }).rests(8).then(() -> {
             // From a step below its head would only meet the block, so it barges in on top, and butts after whoever was there.
-            boolean below = by.getY() < top.getY() && other.hop(top, 0, Hop.UP);
+            boolean below = by.getY() < top.getY() && Habits.lead(king.goat()) != Mark.GEVURAH && other.hop(top, 0, Hop.UP);
             other.play(Kid.Act.BUTT);
             r.in(below ? BARGES : BUTTS, () -> {
+                // Nobody butts that one off anything. It's the other that goes down again.
+                if (Habits.lead(king.goat()) == Mark.GEVURAH) return;
                 Vec3 off = king.position().subtract(other.position()).multiply(1, 0, 1).normalize();
                 // A hop like any other, the way it was sent.
                 if (!GoatHabits.hops(king, Hop.PLAIN, p -> p.getY() < top.getY() && !p.equals(by), p -> {
@@ -170,7 +172,16 @@ final class FlockLife {
                     return Math.abs(way.length() - 2) - way.normalize().dot(off) * 2;
                 })) r.ends();
             });
-        }).goes(other, top).then(() -> {
+        });
+        if (Habits.lead(king.goat()) == Mark.GEVURAH) {
+            r.then(() -> GoatHabits.hops(other, Hop.PLAIN, p -> p.getY() < top.getY() && !p.equals(by), p -> Math.abs(Vec3.atBottomCenterOf(p).subtract(other.position()).horizontalDistance() - 2) - Math.sqrt(p.distSqr(top)))).then(() -> {
+                other.face(king);
+                other.play(Kid.Act.LAUGH);
+                king.play(Kid.Act.PROUD);
+            });
+            return true;
+        }
+        r.goes(other, top).then(() -> {
             king.face(other);
             king.play(Kid.Act.LAUGH);
             other.play(Kid.Act.PROUD);
@@ -268,7 +279,7 @@ final class FlockLife {
             if (came.contains(g.id) || !(GoatHabits.home(fold, g) instanceof Kid kid) || kid.level() != level || !g.post.pos().closerThan(p.blockPosition(), Idle.FOLD)) continue;
             if (kid.heldBy() instanceof GoatHabits.Routine r) r.ends();
             if (!GoatHabits.free(kid)) continue;
-            BlockPos to = round.stream().filter(q -> Perches.path(level, kid.standing(), q) != null).findFirst().orElse(null);
+            BlockPos to = round.stream().filter(q -> Perches.path(kid, q) != null).findFirst().orElse(null);
             if (to == null) continue;
             round.remove(to);
             GoatHabits.Routine.takes("pile", List.of(kid), GAME).goes(kid, to).then(() -> {
