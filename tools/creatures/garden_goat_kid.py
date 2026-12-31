@@ -66,10 +66,12 @@ SHAFT = hexes('5a4128 7c5c38 9c7a4c')
 HORNS = ('horns_buds', 'horns_grown', 'horns_old', 'mark_struck', 'mark_thrown', 'mark_pricked', 'mark_tiferet', 'mark_netzach')  # one of these at a time
 SHAPES = ('prongs', 'spires', 'sabres', 'curls', 'corkscrews')
 LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
+STAGES = [f'ripe_{n}' for n in ('ear_tufts_1_left', 'ear_tufts_2_left', 'ear_tufts_1_right', 'ear_tufts_2_right', 'tail_plume_1', 'tail_plume_2', 'belly_fringe_1', 'belly_fringe_2', 'cheek_tufts_1', 'cheek_tufts_2')]
+FAMILY = ('elder_beard', 'elder_grizzle', 'elder_bell', *(f'patch_{n}' for n in range(1, 8)), *(f'patch_{n}_stitch' for n in range(1, 8)), *STAGES, *(f'ripe_blasted_{n}{w}' for n in (2, 3) for w in ('', '_head', '_tail')))
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
           'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', *(f'mark_webbed_{n}' for n in LEGS), *(f'mark_binah_{n}' for n in LEGS), 'chokmah_speck', 'bead',
           'mark_drowned', 'mark_frozen', 'mark_frozen_beard', *(f'mark_mauled_{n}' for n in LEGS), 'mark_thrown', 'mark_pricked', 'mark_hungry_left', 'mark_hungry_right', 'mark_wheel',
-          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old', *(f'horns_{n}' for n in SHAPES), 'horn_bands_left', 'horn_bands_right')
+          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old', *(f'horns_{n}' for n in SHAPES), 'horn_bands_left', 'horn_bands_right', *FAMILY)
 OVERLAYS = ('struck', 'pricked', 'tiferet', 'burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
 
 
@@ -101,12 +103,20 @@ class Marked(Sculpt):
 
     def model(self):
         """And with it, the way to put her own horns on. They're out of sight from the start, so that nobody has to hide them."""
-        java = super().model().replace('        super(root);\n    }\n\n', '        super(root);\n        named = root.createPartLookup();\n        findHorns();\n    }\n\n' + handy(self), 1)
+        java = super().model().replace('        super(root);\n    }\n\n', '        super(root);\n        named = root.createPartLookup();\n        findHorns();\n        findFamily();\n    }\n\n' + handy(self) + FAMILIAR % ', '.join(f'"{n}"' for n in FAMILY), 1)
         # All of it is nearly more than Java takes in one method, so her horns have one to themselves.
         cut = java.index('        PartDefinition hornsProngs = head')
         end = java.index('        return LayerDefinition.create', cut)
-        java, mine, last = java[:cut] + '        ownHorns(head);\n', java[cut:end], java[end:]
-        return java + last[:last.rindex('}')] + '\n    private static void ownHorns(PartDefinition head) {\n' + mine + '    }\n}\n'
+        java, mine, last = java[:cut], java[cut:end], java[end:]
+        more = []
+        for name, first in (('ownHorns', 'PartDefinition hornsProngs = '), ('elder', 'PartDefinition elderBeard = '), ('quilt', 'PartDefinition quilt = '), ('ripe', 'earTipLeft.addOrReplaceChild("ripe_')):
+            more.append([name, mine.index('        ' + first)])
+        for (name, a), b in zip(more, [m[1] for m in more[1:]] + [len(mine)]):
+            has = set(re.findall(r'PartDefinition (\w+) =', mine[a:b]))
+            needs = [v for v in dict.fromkeys(re.findall(r'(\w+)\.addOrReplaceChild', mine[a:b])) if v not in has]
+            java += f'        {name}({", ".join(needs)});\n'
+            last = last[:last.rindex('}')] + f'\n    private static void {name}({", ".join("PartDefinition " + v for v in needs)}) {{\n' + mine[a:b] + '    }\n}\n'
+        return java + last
 
     def animations(self):
         """Each movement in a method of its own: together they are more than Java takes in one go."""
@@ -406,6 +416,9 @@ def make():
     laden(g)
     old_age(g)
     own_horns(g)
+    elder(g)
+    quilt(g)
+    ripening(g)
     moves(g)
     return g
 
@@ -571,7 +584,7 @@ GROWS = {
     'spires': ((1.9, 0.4, 0), [(1.9, -3.4, 0)], [(1.9, -6.6, 0)], [(1.9, -10.4, 0)], [(1.9, -15, 0)]),
     'sabres': ((1.8, 0.4, 0.4), [(4.2, -1.9, 3.4)], [(5.8, -3, 6.4)], [(7.2, -2.9, 9.8)], [(8.2, -2, 12.4), (9.2, -0.3, 14.6)]),
     'curls': ((1.6, 0.4, 0), [(4.6, -1.1, -0.2), (6.9, 1.3, -0.6)], [(7.9, 4.6, -0.9), (8.1, 7, -2)], [(8.2, 7.7, -4.6), (8.2, 6.5, -7)], [(8.2, 4.1, -8.2), (8.1, 2.2, -6.9), (8, 2.4, -4.8)]),
-    'corkscrews': ((1.6, 0.3, 0), [(4.6, -0.2, 0.3), (4.9, -2.2, 0.6)], [(7.6, -2.5, 0.1), (7.9, -4.4, -0.3)], [(10.5, -4.7, 0.2), (10.8, -6.5, 0.6)], [(14, -6.9, 0)]),
+    'corkscrews': ((1.6, 0.3, 0), [(4.4, -0.3, 1.9), (4.8, -2.2, 2.1)], [(7.2, -2.7, -1.7), (7.6, -4.5, -2)], [(10.1, -4.9, 1.8), (10.5, -6.6, 2)], [(13.6, -7.2, -1.2)]),
 }
 # How her buds lean on the way there: about x, y and z in degrees for the left one, and how much longer they stand.
 LEANS = {'prongs': ((42, 0, 6), 1.25), 'spires': ((0, 0, -4), 1.5), 'sabres': ((-44, 0, 26), 1.3), 'curls': ((22, 0, 82), 1.35), 'corkscrews': ((0, 0, 48), 1.4)}
@@ -785,6 +798,154 @@ def handy(g):
     return (f'    private static final String[][] DRESSINGS = {{\n            {said}}};\n'
             + HANDY % dict(shapes=', '.join(f'"{n}"' for n in SHAPES), wheel=', '.join(map(nums, wheel)), arrow=', '.join(nums(ARROW[n]) for n in SHAPES),
                            leans=', '.join(nums([*(math.radians(a) for a in LEANS[n][0]), LEANS[n][1]]) for n in SHAPES), kinds=', '.join(f'"{k}"' for k in KINDS)))
+
+
+ELDER = hexes('9a9ea2 bec2c2 dadcd8 f0f0ea fcfbf4')
+
+
+def elder(g):
+    """What the bell brings with it, on any goat: a long pale beard, a grizzled muzzle, and a bell too big for her on a strap in three bands.
+    The bands are white, for the renderer to tint."""
+    wisp = lambda p: None if p.face == 'bottom' or p.face != 'top' and p.y >= p.h - (p.round * 2 + p.box['n']) % 3 else pick(ELDER, 2.9 + (0.8 if p.round % 2 else -0.5) + p.r.uniform(-0.4, 0.4))
+    full = lambda p: pick(ELDER, 2.9 + (0.8 if p.round % 2 else -0.6) + p.r.uniform(-0.4, 0.4))
+    g.part('elder_beard', 'jaw', (0, 0.6, -1.2), (-2, 0, -1.2, 4, 3, 3, full, {'grow': 0.1}), (-1.5, 2.8, -0.9, 3, 2, 2, wisp, {'grow': 0.1}), rot=(-10, 0, 0))
+    g.part('elder_beard_end', 'elder_beard', (0, 4.2, 0), (-0.5, -0.2, -0.4, 1, 3, 1, wisp, {'grow': 0.2}), rot=(16, 0, 0))
+    # Hairs off either side of her nose, long enough to show past it.
+    g.part('elder_grizzle', 'head', (0, 0.2, -6.4), (-2, -1.35, -0.95, 4, 1, 2, full, {'grow': -0.2}))
+    for side, k in (('left', 1), ('right', -1)):
+        g.part(f'elder_whisker_{side}', 'elder_grizzle', (1.8 * k, 0.2, -0.2), (0 if k > 0 else -3, -0.6, -0.5, 3, 1, 1, full, {'grow': 0.15}), (2.8 if k > 0 else -3.8, 0.2, -0.5, 1, 2, 1, wisp, {'grow': 0.1}), rot=(0, -14 * k, 32 * k))
+    weave = lambda p: pick(WOOL, 3.4 + (0.6 if (p.x + p.y) % 2 else -0.3) + 0.3 * p.light)
+    shine = metal(GOLD, base=2.2)
+    g.part('elder_bell', 'trunk', (0, -2.2, -7), rot=(-42, 0, 0))
+    for i in range(3):
+        z = i - 1.5
+        g.part(f'elder_strap_{i + 1}', 'elder_bell', (0, 0, 0), *[(x, -4.5, z, 1, 9, 1, weave, {'share': 'strap'}) for x in (3.7, -4.7)], *[(-3.7, y, z, 7.4, 1, 1, weave, {'grow': 0.2, 'share': 'across'}) for y in (-4.6, 3.7)])
+    g.part('elder_bell_swings', 'elder_bell', (2.3, 4.3, -1), (-0.5, -0.4, -0.5, 1, 1, 1, shine, {'grow': 0.2}), (-1.5, 0.4, -1.5, 3, 1, 3, shine), (-2.5, 1.2, -2.5, 5, 2, 5, shine), (-3, 3, -3, 6, 1, 6, shine), (-0.5, 3.8, -0.5, 1, 1, 1, flat((58, 40, 20)), {'grow': 0.2}), rot=(42, 0, 0))
+
+
+def quilt(g):
+    """One patch for each goat before her, over her rump and down behind from the back edge of the blanket. Each hangs from the last, and each is
+    white, for the renderer to tint. The stitching round it is gold already."""
+    sewn = lambda p: pick(WOOL, 3.7 + (0.35 if (p.x + p.y) % 2 else -0.35))
+    gold = flat((255, 204, 74), 6)
+    g.part('quilt', 'blanket', (0, -5.8, 3.1))
+    up, at = 'quilt', (0, 0, 0)
+    for n, turn in enumerate((-4, -52, -34, 0, 4, 10, 14), 1):
+        # Whoever sewed them on had a goat to hold, too.
+        g.part(f'patch_{n}', up, at, (-2.5, -1, 0, 5, 1, 2, sewn, {'grow': 0.02 * (n % 2)}), rot=(turn, 0, 0))
+        g.part(f'patch_{n}_stitch', f'patch_{n}', (0, 0, 0), *[(-2.5, -1.45, z, 5, 1, 1, gold, {'grow': -0.28}) for z in (-0.2, 1.2)], *[(x, -1.45, 0, 1, 1, 2, gold, {'grow': -0.28}) for x in (-2.7, 1.7)])
+        up, at = f'patch_{n}', ((0.6, -1.0, 0.9, -0.8, 0.7, -0.8, 0)[n - 1], 0, 2)
+
+
+def ripening(g):
+    """What a mark does at its second stage: it spills on to the next part of her. Four pieces, each in two colours (_1 and _2), white for the
+    renderer to tint. And Blasted, more so, twice."""
+    down = lambda p: pick(WHITE, 3.2 + 0.7 * p.light + (0.5 if p.round % 2 else -0.4) + p.r.uniform(-0.3, 0.3))
+    ends = lambda p: None if p.face == 'bottom' or p.face != 'top' and p.y == p.h - 1 and p.round % 2 else down(p)
+    # Off the ends of her ears, as a lynx has them.
+    for side, k in (('left', 1), ('right', -1)):
+        x = lambda a, w: a if k > 0 else -a - w
+        g.part(f'ripe_ear_tufts_1_{side}', f'ear_tip_{side}', (3.6 * k, 1.5, 0), (x(-0.4, 2), -1.6, -1, 2, 3, 2, down), (x(1.2, 2), -1.2, -0.5, 2, 1, 1, down), (x(1, 2), 0.4, -0.5, 2, 1, 1, down))
+        g.part(f'ripe_ear_tufts_2_{side}', f'ear_tip_{side}', (3.6 * k, 1.5, 0), (x(2.8, 2), -1.8, -0.5, 2, 1, 1, down), (x(1.4, 2), -0.4, -0.5, 2, 1, 1, down, {'grow': 0.1}), (x(2.6, 2), 0.9, -0.5, 2, 1, 1, down))
+    # Up off her tail and over, twice the size of it.
+    g.part('ripe_tail_plume_1', 'tail', (0, -1.6, 0.6), (-1.5, -4, -1.5, 3, 5, 3, down), (-2, -5.6, -1, 4, 3, 3, down), (-2.4, -3, -0.8, 5, 2, 2, down))
+    g.part('ripe_tail_plume_2', 'tail', (0, -1.6, 0.6), (-1.5, -7.2, -0.4, 3, 2, 3, down), (-1, -7.6, 2, 2, 2, 2, down), (-0.5, -6, 3, 1, 2, 1, down), (-2.8, -5.8, 0, 1, 2, 1, down), (1.8, -5.8, 0, 1, 2, 1, down))
+    # Down both sides and across her chest, long and short.
+    rows = [[], []]
+    for i in range(8):
+        for k in (1, -1): rows[i % 2].append((3.4 if k > 0 else -4.4, 0.6, -8 + i * 1.1, 1, 3 if i % 2 == 0 else 2, 1, ends, {'share': f'hang{i % 2}', 'grow': 0.12}))
+    for i in range(3): rows[(i + 1) % 2].append((-2.4 + 2 * i, 0.4, -9, 1, 3 if i == 1 else 2, 1, ends, {'share': f'hang{(i + 1) % 2}', 'grow': 0.12}))
+    for n in (1, 2): g.part(f'ripe_belly_fringe_{n}', 'trunk', (0, 0, 0), *rows[n - 1])
+    # Out from under her eyes, as whiskers on a lord.
+    for n, bs in ((1, ((3.6, -1.4, -3.4, 2, 3, 2), (5.2, -0.8, -2.8, 2, 2, 1), (3.6, 1, -3, 2, 2, 1))), (2, ((7, -1.4, -2.8, 1, 1, 1), (6.6, 0.4, -2.8, 2, 1, 1), (4.8, 1.6, -2.9, 2, 2, 1)))):
+        g.part(f'ripe_cheek_tufts_{n}', 'head', (0, 0, 0), *[(x if k > 0 else -x - w, y, z, w, h, d, down) for x, y, z, w, h, d in bs for k in (1, -1)])
+
+    def soot(p):
+        """Paler towards the end of every tuft."""
+        t = 2.9 + 0.8 * p.light + p.r.uniform(-1.2, 1.2) + (0.8 if max(p.box['size']) < 4 else 0)
+        return None if p.edge and p.r.random() < 0.12 else pick(SOOT, t)
+    tuft = lambda *bs: [(*b, soot) for b in bs]
+    # A ruff before and a bustle behind, all of it standing out, and her blanket pulled in between.
+    g.part('ripe_blasted_2', 'trunk', (0, 0, 0), *tuft((-6.6, -6.6, -10.4, 13, 7, 2), (-3, -8.4, -9.4, 6, 2, 3), (-7.4, -4, -9, 15, 3, 2), (-3.4, 1.6, -9.4, 7, 2, 3), (-6.6, -6.4, 1.4, 13, 7, 2), (-3, -8.6, 0, 6, 2, 4), (-7.4, -4, 0.6, 15, 3, 2), (-4, -5, 3.6, 8, 6, 2), (-2, -3.6, 5, 4, 3, 2)))
+    g.part('ripe_blasted_2_head', 'head', (0, -5, 0), *tuft((-3.4, -5.6, 0, 3, 3, 2), (0.6, -6.4, 0.2, 3, 4, 2), (-6.4, -2.4, 0, 13, 2, 2), (-1.4, -5, 2, 3, 6, 2)))
+    g.part('ripe_blasted_2_tail', 'tail', (0, -2, 0.6), *tuft((-2.5, -4, -1.5, 5, 5, 3), (-1, -5.4, -0.5, 2, 2, 2)))
+    # And then as if it had only just happened, and she had been at the mirror since.
+    g.part('ripe_blasted_3', 'trunk', (0, 0, 0), *tuft((-8, -8, -8.4, 3, 3, 2), (5, -8.6, -8.4, 3, 4, 2), (-9, -2.4, -9.4, 3, 3, 2), (6.4, -2, -9.4, 3, 2, 2), (-2, -10, -8.8, 3, 3, 2), (-4.6, 1.8, -10, 2, 3, 2), (2.8, 1.8, -10, 2, 2, 2),
+           (-8.4, -8, 1, 3, 3, 2), (5.4, -8.4, 1, 3, 3, 2), (-9, -2, 1.4, 3, 2, 2), (6.4, -2.8, 1.4, 3, 3, 2), (-1.4, -10.4, 1.2, 3, 3, 2), (-5, -1, 4.4, 3, 3, 3), (2, -5.6, 4.6, 3, 3, 3)))
+    g.part('ripe_blasted_3_head', 'head', (0, -5, 0), *tuft((-1.6, -9, 0.6, 3, 5, 2), (-5.6, -6.4, 0.4, 2, 4, 2), (3.8, -6.8, 0.4, 2, 4, 2), (-7.6, -3.6, 0.6, 2, 3, 2), (5.8, -3.8, 0.6, 2, 3, 2)))
+    g.part('ripe_blasted_3_tail', 'tail', (0, -2, 0.6), *tuft((-3.4, -5.4, -1, 2, 4, 2), (1.4, -5.8, -1, 2, 4, 2), (-1.5, -7.4, -0.8, 3, 3, 3)))
+
+
+FAMILIAR = """    private static final String[] FAMILY = {%s};
+
+    /** The elder's things, the patches and the ripened marks, out of sight until they're asked for. */
+    private void findFamily() {
+        for (String n : FAMILY) named.apply(n).visible = false;
+    }
+
+    /**
+     * What her line has given her. Call it each time, after the marks are shown or hidden. The patches hang from the blanket and go when it does.
+     *
+     * @param elder    whether she has taken the bell: beard, grizzled muzzle, strap and bell. Hiding the blanket is for whoever calls this
+     * @param patches  how many, up to seven
+     * @param stitched a bit for each patch with gold round it: 1 for the first, 2 for the second, 4 for the third
+     * @param puffed   whether she wears Blasted, which the patches have to get over
+     */
+    public void wearFamily(boolean elder, int patches, int stitched, boolean puffed) {
+        for (String n : new String[] {"elder_beard", "elder_grizzle", "elder_bell"}) named.apply(n).visible = elder;
+        for (int n = 1; n <= 7; n++) {
+            named.apply("patch_" + n).visible = n <= patches;
+            named.apply("patch_" + n + "_stitch").visible = (stitched >> n - 1 & 1) != 0;
+        }
+        if (puffed) {
+            ModelPart quilt = named.apply("quilt");
+            quilt.zScale *= PUFF;
+            quilt.y -= 1.4F;
+        }
+    }
+
+    private static final float PUFF = 2.3F;
+
+    /** How ripe each of her four marks is as she wears it: 0 for none, then 1 to 3. The second stage adds a piece, and the third keeps it. */
+    public void ripen(int horns, int fleece, int legs, int eyes, boolean blasted) {
+        for (int c = 1; c <= 2; c++) {
+            named.apply("ripe_ear_tufts_" + c + "_left").visible = named.apply("ripe_ear_tufts_" + c + "_right").visible = horns > 1;
+            named.apply("ripe_tail_plume_" + c).visible = fleece > 1 && !blasted;
+            named.apply("ripe_belly_fringe_" + c).visible = legs > 1;
+            named.apply("ripe_cheek_tufts_" + c).visible = eyes > 1;
+        }
+        for (int n = 2; n <= 3; n++) for (String at : new String[] {"", "_head", "_tail"}) named.apply("ripe_blasted_" + n + at).visible = blasted && fleece >= n;
+    }
+
+"""
+
+
+# What comes off her at the third stage. White, for the particle to tint. Each fades as its pictures go by.
+MOTE = (('...#....', '..+#+...', '.+###+..', '#######.', '.+###+..', '..+#+...', '...#....', '........'), ('........', '...+....', '...#....', '.+###+..', '...#....', '...+....', '........', '........'), ('........', '........', '...+....', '..+#+...', '...+....', '........', '........', '........'))
+STREAK = (('......##', '.....###', '....###.', '...###..', '..+##...', '.++#....', '.++.....', '+.......'), ('........', '......#.', '.....#+.', '....#+..', '...+#...', '..++....', '.+......', '........'), ('........', '........', '.....+..', '....+...', '...+....', '..+.....', '........', '........'))
+PRINT = (('........', '.##..##.', '.##..##.', '###..###', '###..###', '###..###', '.##..##.', '........'), ('........', '.+#..#+.', '.##..##.', '#+#..##+', '###..#+#', '+##..##+', '.+#..#+.', '........'), ('........', '.+....+.', '..+..+..', '+.+..+.+', '.+....+.', '+.+..+..', '..+..+..', '........'))
+
+
+def trails():
+    """garden_goat_mote, _streak, _print and _puff, three pictures of each."""
+    at = ART.parent / 'particle'
+    for name, many in (('mote', MOTE), ('streak', STREAK), ('print', PRINT)):
+        for i, rows in enumerate(many):
+            im = Image.new('RGBA', (8, 8))
+            for y, row in enumerate(rows):
+                for x, ch in enumerate(row):
+                    if ch != '.': im.putpixel((x, y), (255, 255, 255, 255) if ch == '#' else (214, 214, 214, 170))
+            im.save(at / f'garden_goat_{name}_{i}.png')
+    for i, (big, holes) in enumerate(((3.6, 0), (6, 0.12), (7, 0.55))):
+        im, noise = Image.new('RGBA', (16, 16)), random.Random(7 + i)
+        lumps = [(8 + 0.52 * big * math.cos(a * 1.257 + i), 8 + 0.52 * big * math.sin(a * 1.257 + i), big * 0.62) for a in range(5)] + [(8, 8, big * 0.7)]
+        for y in range(16):
+            for x in range(16):
+                near = min(math.hypot(x + 0.5 - a, y + 0.5 - b) / c for a, b, c in lumps)
+                if near < 1 and noise.random() >= holes:
+                    v = 255 if y + x < 14 else 226 if y < 11 else 204
+                    im.putpixel((x, y), (v, v, v, (255, 235, 180)[i]))
+        im.save(at / f'garden_goat_puff_{i}.png')
 
 
 def old_age(g):
@@ -1003,9 +1164,23 @@ def moves(g):
         (1.22, {'head': (34, 0, 0), 'trunk': (8, 0, 0), **ears(-30), 'body': {'s': (1.08, 0.86, 1.06), 'p': (0, 0, 0)}, 'bud_left': {'r': (0, 0, 0), 's': (1.3, 1.6, 1.3)}, 'bud_right': {'r': (0, 0, 0), 's': (1.3, 1.6, 1.3)}}),
         (1.42, {'head': (-6, 0, 0), 'trunk': (0, 0, 0), **ears(46), 'body': {'s': (0.94, 1.1, 0.96), 'p': (0, 1.6, 0)}}), (1.6, {'head': (6, 0, 0), **ears(20), 'body': {'s': (1.05, 0.93, 1.04), 'p': (0, 0, 0)}}), (1.8, {'head': (-4, 0, 0), 'body': {'s': whole}}),
         # And a toss, so that everybody sees.
-        (2.0, {'head': (10, 18, 0), 'trunk': (3, 0, 0), **ears(-14)}), (2.24, {'head': (-13, -18, -13), 'trunk': (-10, 0, 0), 'leg_front_left': (10, 0, 0), 'leg_front_right': (10, 0, 0), **ears(32)}), (2.42, {'head': (-6, -20, -8), 'trunk': (-9, 0, 0), **ears(12)}), (2.72, {'head': (-6, -20, -8), 'trunk': (-9, 0, 0), 'leg_front_left': (9, 0, 0), 'leg_front_right': (9, 0, 0)}),
+        (2.0, {'head': (10, 18, 0), 'trunk': (3, 0, 0), **ears(-14)}), (2.24, {'head': (17, -18, -15), 'trunk': (-10, 0, 0), 'leg_front_left': (10, 0, 0), 'leg_front_right': (10, 0, 0), **ears(32)}), (2.42, {'head': (11, -20, -8), 'trunk': (-9, 0, 0), **ears(12)}), (2.72, {'head': (11, -20, -8), 'trunk': (-9, 0, 0), 'leg_front_left': (9, 0, 0), 'leg_front_right': (9, 0, 0)}),
         (3.0, rest | {'body': {'s': whole, 'p': (0, 0, 0)}, 'bud_left': {'r': (0, 0, 0), 's': whole}, 'bud_right': {'r': (0, 0, 0), 's': whole}})])
 
+    # The bell. A good sniff at it, her head through the strap, off with the blanket, and then she's an elder, and nods to say so.
+    # The blanket is off her at 2.6, and that's when it should go. Her beard, strap and bell are there from the start: it's all in where they are.
+    was, away = {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}, (0.04, 0.04, 0.04)
+    ks = [(2.02 + 0.09 * i, {'trunk': (4, 0, (1 if i % 2 else -1) * (15 - i)), 'head': (4, 0, (-1 if i % 2 else 1) * 14), 'tail': (0, 0, (1 if i % 2 else -1) * 30)}) for i in range(6)]
+    g.move('BELL_TAKEN', 4.0, ks + wag(0.2, 1.1, 26, 0.18) + wag(2.7, 3.9, 24, 0.3, -20) + eyes((0.55, 'shut'), (0.67, 'open'), (1.1, 'shut'), (1.75, 'open'), (2.62, 'half'), (3.1, 'shut'), (3.55, 'half'), (3.9, 'open')) + [
+        (0, rest | {'body': {'s': (1, 1, 1), 'p': (0, 0, 0)}, 'blanket': was, 'elder_beard': {'s': away}, 'elder_grizzle': {'s': away}, 'elder_bell': {'r': (42, 0, 0), 'p': (0, 0.2, -13), 's': (1, 1, 1)}}),
+        (0.3, {'head': {'r': (16, 0, 0), 'p': (0, 0, 0)}, 'trunk': (4, 0, 0), **ears(20, tip=26)}), (0.5, {'head': {'r': (26, 0, 6), 'p': (0, -0.4, -1.2)}}), (0.62, {'head': {'r': (18, 0, 6), 'p': (0, 0, -0.6)}}), (0.76, {'head': {'r': (27, 0, -4), 'p': (0, -0.4, -1.2)}}), (0.95, {'head': {'r': (4, 0, -9), 'p': (0, 0.2, 0)}, **ears(-8)}),
+        (1.05, {'elder_bell': {'r': (42, 0, 0), 'p': (0, 0.2, -13), 's': (1, 1, 1)}}),
+        (1.35, {'head': {'r': (46, 0, 0), 'p': (0, -1, 0)}, 'trunk': (6, 0, 0), **ears(-46, tip=-20), 'body': {'s': (1.05, 0.92, 1.03)}, 'elder_bell': {'r': (34, 0, 0), 'p': (0, 4, -8), 's': (1.35, 1.3, 1)}}),
+        (1.6, {'head': {'r': (34, 0, 0), 'p': (0, -0.6, 0)}, 'elder_bell': {'r': (12, 0, 0), 'p': (0, 3.6, -3), 's': (1.3, 1.25, 1)}}), (1.8, {'head': {'r': (-12, 0, 0), 'p': (0, 0.4, 0)}, 'trunk': (-4, 0, 0), **ears(34), 'body': {'s': (0.98, 1.05, 0.99)}, 'elder_bell': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}}),
+        (1.95, {**ears(0), 'body': {'s': (1, 1, 1)}, 'blanket': was, 'head': {'r': (0, 0, 0), 'p': (0, 0, 0)}}), (2.25, {'blanket': {'r': (-6, 0, 8), 'p': (0, 0.8, 2.4), 's': (1, 1, 1)}}), (2.42, {'blanket': {'r': (-34, 0, -8), 'p': (0, 0.4, 7), 's': (1, 0.9, 1)}}), (2.6, {'blanket': {'r': (-78, 0, 10), 'p': (0, -5.4, 11), 's': (1, 0.6, 1)}, 'trunk': (0, 0, 0), 'head': (-4, 0, 0)}),
+        (3.6, {'blanket': {'r': (-78, 0, 10), 'p': (0, -5.4, 11), 's': (1, 0.6, 1)}}), (4.0, {'blanket': was}),
+        (2.5, {'elder_beard': {'s': away}, 'elder_grizzle': {'s': away}}), (2.66, {'elder_beard': {'s': (1.1, 1.3, 1.1)}, 'elder_grizzle': {'s': (1.25, 1.25, 1.1)}, 'head': (-12, 0, 0), **ears(26)}), (2.8, {'elder_beard': {'s': (1, 0.92, 1)}, 'elder_grizzle': {'s': (0.95, 0.95, 1)}}), (2.92, {'elder_beard': {'s': (1, 1, 1)}, 'elder_grizzle': {'s': (1, 1, 1)}, 'head': (-13, 0, 0), 'trunk': (-9, 0, 0), **ears(10)}),
+        (3.32, {'head': (27, 0, 0), 'trunk': (5, 0, 0), **ears(-16)}), (3.42, {'head': (27, 0, 0)}), (3.72, {'head': (-7, 0, 0), 'trunk': (-3, 0, 0), **ears(8)}), (4.0, rest | {'body': {'s': (1, 1, 1), 'p': (0, 0, 0)}, 'elder_beard': {'s': (1, 1, 1)}, 'elder_grizzle': {'s': (1, 1, 1)}, 'elder_bell': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}})])
     # ---- And the rest ----
 
     # There's something under here. Three scrapes with one foot, a good sniff, and it's delighted whatever it was.
@@ -1160,7 +1335,7 @@ def moves(g):
         (0, {'head': (0, 0, 0), 'trunk': (0, 0, 0), **body((0, 0, 0), (1, 1, 1), (0, 0, 0))}), (0.35, {'head': (-8, 0, 0), **ears(6)}), (0.95, {'head': (34, 0, 0), 'trunk': (5, 0, 0), **ears(-18)}), (1.4, {'head': (34, 0, 0), 'trunk': (5, 0, 0)}), (2.0, {'head': (-4, 0, 0), 'trunk': (0, 0, 0), **ears(0)}),
         (2.5, {'head': (0, -44, 0), **body((0, 0, 0), (1, 1, 1), (0, 0, 0))}), (3.2, {'head': (0, -30, 0), **ears(0)}), (4.0, {'head': (2, 0, 0)}), (4.4, {'head': (0, 0, 0), **ears(0)})], ends=True)
 
-    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'laden', 'bead', 'fell', 'thread', 'horn', 'dress', 'bud', 'bristles', 'struck', 'web', 'salt', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
+    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'laden', 'bead', 'fell', 'thread', 'horn', 'dress', 'bud', 'bristles', 'elder', 'quilt', 'patch', 'ripe', 'struck', 'web', 'salt', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
     g.settle(leave=limp, but=('PRONK', 'TUCK', 'HELD_POSE'))
     hangs(g)
 
@@ -1231,24 +1406,31 @@ def hangs(g):
             put_('thread_low', 'r', [(cap(low[0][i], 40), 0, cap(low[1][i], 40) - 0.5 * (up[i] if loop or i < n else 0)) for i in range(n + 1)], 1.5)
         hang = [[-0.85 * cap(v, 80) for v in sits[k]] for k in (0, 1)]
         ring = [spring(hang[0], lambda i: 5 * cap(pull(high, i), 200), 2.2, 0.16), spring(hang[1], lambda i: -9 * cap(pull(side, i), 200), 2.0, 0.16)]
-        put_('bell_swings', 'r', [(cap(hang[0][i], 70) + cap(ring[0][i], 30), 0, cap(hang[1][i], 70) + cap(ring[1][i], 30)) for i in range(n + 1)], 1.5)
+        swung = [(cap(hang[0][i], 70) + cap(ring[0][i], 30), 0, cap(hang[1][i], 70) + cap(ring[1][i], 30)) for i in range(n + 1)]
+        put_('bell_swings', 'r', swung, 1.5)
+        put_('elder_bell_swings', 'r', [(x - at('elder_bell', 'r', t)[0], 0, z) for (x, _, z), t in zip(swung, ts)], 1.5)
+        # Her patches hang straight down from her rump, fly up behind her as she falls, and lie out along the ground when she's down on it.
+        lie = [max(0, -at('body', 'p', t)[1] - 1) for t in ts]
+        put_('patch_3', 'r', [(max(0, cap(0.7 * hang[0][i] + 0.6 * ring[0][i], 60)) + 0.7 * cap(0.5 * max(0, fall(i)), 60) * (loop or 0 < i < n), 0, 0) for i in range(n + 1)], 1.5)
+        put_('patch_5', 'r', [(cap(12 * lie[i], 62) + 0.5 * cap(0.5 * max(0, fall(i)), 60) * (loop or 0 < i < n), 0, 0) for i in range(n + 1)], 1.5)
         for i in range(12):
             f = lambda j, t: (4 if i < 8 else 11) * math.sin(2 * math.pi * (max(1, round(seconds * (0.7 + 0.12 * (i % 3)))) * t / seconds + i * 0.37)) - cap(0.9 * max(0, fall(j)), 66)
             first = 0 if loop else f(0, 0)
             put_(f'hod_tag_{i + 1}', 'r', [(f(j, t) if loop else (f(j, t) if 0 < j < n else 0), 0, 0) for j, t in enumerate(ts)], 2.0)
         # A beard goes where there's room for it.
         boxes = {p: v['boxes'] for p, v in g.parts.items()}
-        for p in g.parts:
-            if p != 'beard_old': g.parts[p]['boxes'] = []
-        lies = []
-        for t in ts[::3] + ([ts[-1]] if n % 3 else []):
-            for a in range(0, -121, -8):
-                if g.lowest({**tracks, ('beard_old', 'r'): [(0.0, a, 0, 0)]}, t) > 0.05: break
-            lies.append((t, a, 0, 0))
+        for beard in ('beard_old', 'elder_beard'):
+            for p in g.parts: g.parts[p]['boxes'] = boxes[p] if p.startswith(beard) else []
+            lies = []
+            for t in ts[::3] + ([ts[-1]] if n % 3 else []):
+                for a in range(0, -121, -8):
+                    if g.lowest({**tracks, (beard, 'r'): [(0.0, a, 0, 0)]}, t) > 0.05: break
+                lies.append((t, a, 0, 0))
+            if any(k[1] for k in lies): tracks[(beard, 'r')] = lies
         for p in g.parts: g.parts[p]['boxes'] = boxes[p]
-        if any(k[1] for k in lies): tracks[('beard_old', 'r')] = lies
         done.append((name, seconds, loop, tracks))
     g.moves = done
 
 
 MADE = [make()]
+trails()
