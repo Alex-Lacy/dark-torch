@@ -2,6 +2,7 @@ package darktorch.garden.makeshift.game;
 
 import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
+import java.util.Arrays;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -44,17 +45,21 @@ public final class StackRules {
         return stack.stream().mapToInt(Built::weight).sum();
     }
 
-    /** How much it sways by itself, bottom first: what each carries beyond what it can bear, and every wooden belly stood on. */
-    public static double sway(List<Built> stack) {
-        double sway = 0;
+    /** What each of them adds to the sway, bottom first: what it carries beyond what it can bear, and one for a wooden belly that is stood on. */
+    public static double[] strains(List<Built> stack) {
+        double[] each = new double[stack.size()];
         int above = 0;
         for (int i = stack.size() - 1; i >= 0; i--) {
             Built b = stack.get(i);
-            sway += Math.max(0, above - b.bears());
-            if (above > 0 && b.belly == Family.WOOD) sway += ROCKS;
+            each[i] = Math.max(0, above - b.bears()) + (above > 0 && b.belly == Family.WOOD ? ROCKS : 0);
             above += b.weight();
         }
-        return sway;
+        return each;
+    }
+
+    /** How much it sways by itself. */
+    public static double sway(List<Built> stack) {
+        return Arrays.stream(strains(stack)).sum();
     }
 
     /** What a belly does to one that steps on it. */

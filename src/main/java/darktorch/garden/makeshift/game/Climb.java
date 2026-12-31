@@ -30,7 +30,7 @@ public final class Climb implements Doing {
     /** How far it looks for a high place, how many it tries, and how long it stays there. */
     private static final int LOOKS = 9, PLACES = 5, STAYS = 160, PERCHES = 700;
 
-    private enum Now { GOING, HOPPING, RESTING, WALKING_UP, PERCHED, OVER }
+    private enum Now { GOING, HOPPING, RESTING, HANGING_ON, WALKING_UP, PERCHED, OVER }
 
     private Now now = Now.OVER;
     private @Nullable Stack stack;
@@ -47,10 +47,10 @@ public final class Climb implements Doing {
         long time = m.level().getGameTime();
         boolean told = m.notes.containsKey(NOW);
         if (!told && m.notes.get(Stack.NEXT) instanceof Long next && time < next) return false;
-        stack = m.notes.get("crew") instanceof Crew c ? c.turn(m) : choose(m);
+        stack = m.notes.get(Crew.KEPT) instanceof Crew c ? c.turn(m) : choose(m);
         high = null;
         if (stack != null) return true;
-        if (m.notes.containsKey("crew") || m.stays && !told || m.notes.get(PERCHED) instanceof Long next && time < next) return false;
+        if (Crew.member(m) || m.stays && !told || m.notes.get(PERCHED) instanceof Long next && time < next) return false;
         // Looking takes a moment's thought, so not often.
         m.notes.put(PERCHED, time + 200);
         high = highest(m);
@@ -73,7 +73,7 @@ public final class Climb implements Doing {
     }
 
     private static boolean still(Makeshift o) {
-        return o.onGround() && !o.isInWater() && !o.headOut() && !Heads.playing(o) && Stack.of(o) == null && !Stack.fallen(o) && !o.notes.containsKey(ON) && !o.notes.containsKey("crew")
+        return o.onGround() && !o.isInWater() && !o.headOut() && !Heads.playing(o) && Stack.of(o) == null && !Stack.fallen(o) && !o.notes.containsKey(ON) && !Crew.member(o)
                 && o.sent == null && !o.walk().going(o) && o.getDeltaMovement().horizontalDistanceSqr() < 1e-4 && o.block(Makeshift.FEET) != null;
     }
 
@@ -125,7 +125,7 @@ public final class Climb implements Doing {
     public void tick(Makeshift m, int ticks) {
         t++;
         if (stack != null && (stack.over() || stack.members.isEmpty())) {
-            giveUp(m, 100);
+            giveUp(m, now == Now.HANGING_ON ? 200 : 100);
             return;
         }
         switch (now) {
@@ -135,6 +135,7 @@ public final class Climb implements Doing {
                 still(m, onto(step));
                 if (t >= REST) next(m);
             }
+            case HANGING_ON -> still(m, onto(step));
             case WALKING_UP -> {
                 if (!m.walk().going(m)) {
                     if (m.position().distanceTo(high) > 1.8) {
@@ -163,7 +164,7 @@ public final class Climb implements Doing {
         boolean near = up < 1.3 && (off < REACHES || off < HELPED && !m.walk().going(m));
         if (near) {
             m.walk().halt(m);
-            if (stack.climber != null || stack.parading() || m.notes.get("crew") instanceof Crew c && !c.next(m)) return;
+            if (stack.climber != null || stack.parading() || m.notes.get(Crew.KEPT) instanceof Crew c && !c.next(m)) return;
             stack.climber = m;
             step = -1;
             from = m.position();
@@ -220,16 +221,16 @@ public final class Climb implements Doing {
                     join(m);
                     return;
                 }
-                if (top) stack.shake(1, 30);
+                if (top) stack.shake(1, 30, under);
                 hopTo(m, top ? on : Math.min(on + 2, stack.size() - 1), BOINGED);
                 m.act(GameActs.CLIMB);
                 return;
             }
             case SNEEZES -> stack.sneeze(under);
             case FALLS_APART -> {
-                under.act(GameActs.SNEEZE);
-                stack.topple();
-                giveUp(m, 200);
+                // It is one too many. That shows, and then down they all come.
+                stack.fails(under);
+                now = Now.HANGING_ON;
                 return;
             }
             case SLIDES -> {

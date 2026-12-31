@@ -5,6 +5,7 @@ import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Mark;
 import darktorch.garden.makeshift.doing.Doing;
 import darktorch.garden.makeshift.game.Climb;
+import darktorch.garden.makeshift.game.Crew;
 import darktorch.garden.makeshift.game.GameCommands;
 import darktorch.garden.makeshift.game.GameTests;
 import darktorch.garden.makeshift.game.Games;
@@ -48,7 +49,7 @@ public final class GameParts {
     /** Things it does when nothing presses. */
     public static final List<Supplier<Doing>> IDLE = List.of(() -> new Heads(false));
     /** What a hand can do to it. */
-    public static final List<Touch> TOUCHES = List.of();
+    public static final List<Touch> TOUCHES = List.of(Crew.HANDS);
     /** What each mark of this part's wants: the thing it does, made once for each makeshift. */
     public static final Map<Mark, Supplier<Doing>> WANTS = Map.of(Mark.LADDER, Climb::new);
     /** Run for every makeshift, every tick, on the server. */

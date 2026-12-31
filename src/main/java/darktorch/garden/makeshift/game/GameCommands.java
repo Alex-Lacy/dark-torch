@@ -34,14 +34,14 @@ public final class GameCommands {
     /** The nearest makeshift that isn't up to something starts a game with whoever asked. */
     private static int heads(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        var m = near(c).stream().filter(o -> !Heads.playing(o) && Stack.of(o) == null && !o.notes.containsKey("crew")).min(Comparator.comparingDouble(o -> o.distanceToSqr(p)));
+        var m = near(c).stream().filter(o -> !Heads.playing(o) && Stack.of(o) == null && !Crew.member(o)).min(Comparator.comparingDouble(o -> o.distanceToSqr(p)));
         m.ifPresent(o -> o.notes.put(Heads.NOW, p.getUUID()));
         return m.isPresent() ? 1 : 0;
     }
 
     /** Every Ladder about starts up onto the others now. */
     private static int stack(CommandContext<CommandSourceStack> c) {
-        List<Makeshift> all = near(c).stream().filter(m -> m.mark() == Mark.LADDER && !m.notes.containsKey("crew")).toList();
+        List<Makeshift> all = near(c).stream().filter(m -> m.mark() == Mark.LADDER && !Crew.member(m)).toList();
         for (Makeshift m : all) {
             m.notes.put(Climb.NOW, true);
             m.notes.remove(Stack.NEXT);

@@ -46,8 +46,8 @@ import org.jspecify.annotations.Nullable;
  * it out the same. It goes through everyone and hurts nobody. It is never saved: with it gone, the head is back on the body.
  */
 public final class ThrownHead extends Entity {
-    /** In the air; on its body's neck, about to be bumped; where it fell; on its own way home; and home. */
-    public static final int FLYING = 0, CAUGHT = 1, LYING = 2, HOMING = 3, HOME = 4;
+    /** In the air; on its body's neck, about to be bumped; where it fell; on its own way home; home; and on the ground in front of its body, still to be played. */
+    public static final int FLYING = 0, CAUGHT = 1, LYING = 2, HOMING = 3, HOME = 4, LOOSE = 5;
 
     private static final EntityDataAccessor<Optional<BlockState>> BLOCK = SynchedEntityData.defineId(ThrownHead.class, EntityDataSerializers.OPTIONAL_BLOCK_STATE);
     private static final EntityDataAccessor<Integer> DOTS = SynchedEntityData.defineId(ThrownHead.class, EntityDataSerializers.INT);
@@ -60,9 +60,9 @@ public final class ThrownHead extends Entity {
     private static final EntityDataAccessor<Integer> FLIGHT = SynchedEntityData.defineId(ThrownHead.class, EntityDataSerializers.INT);
 
     /** What a head falls at each tick, and what each weight adds: wool floats, metal drops. */
-    private static final double FALLS = 0.026, HEAVIER = 0.005;
+    private static final double FALLS = 0.032, HEAVIER = 0.003;
     /** A batted head's speed at the start of its flight and what waiting adds, and what each weight takes off. */
-    private static final double BAT = 0.16, LATE = 0.2, HEAVY = 0.04, LIFT = 0.12;
+    private static final double BAT = 0.16, LATE = 0.2, HEAVY = 0.025, LIFT = 0.12, EVEN = 1.055;
     /** Ticks before it can be batted again. */
     private static final int AGAIN = 4;
     /** On ice, ordinary ground: how much of its speed it keeps as it lands, and each tick after. */
@@ -78,6 +78,8 @@ public final class ThrownHead extends Entity {
     @Nullable Makeshift body;
     /** Who hit it last: a player, or null if its body did. */
     @Nullable Player last;
+    /** How many times a player has hit it. */
+    int hits;
     /** Where it first touched the ground this time. */
     @Nullable Vec3 fell;
     private final Set<Entity> knocked = new HashSet<>();
@@ -168,7 +170,7 @@ public final class ThrownHead extends Entity {
 
     /** A flight this long, for a head of middling weight, is this long for this one. */
     int longFor(int ticks) {
-        return Math.round(ticks * (1.32f - 0.07f * weight()));
+        return Math.round(ticks * (1.26f - 0.05f * weight()));
     }
 
     /** How it must leave one place to come to another this many ticks later. */
@@ -176,9 +178,15 @@ public final class ThrownHead extends Entity {
         return new Vec3((to.x - from.x) / ticks, (to.y - from.y + falls * ticks * (ticks - 1) / 2) / ticks, (to.z - from.z) / ticks);
     }
 
-    /** Sends it from where it is. */
+    /** Sends it from where it is: a player's hit, or if there is none, its body's. */
     void send(Vec3 how, int ticks, @Nullable Player by) {
         last = by;
+        if (by != null) hits++;
+        fling(how, ticks);
+    }
+
+    /** Sends it without anyone having hit it. */
+    private void fling(Vec3 how, int ticks) {
         fell = null;
         into = since = 0;
         knocked.clear();
@@ -198,7 +206,7 @@ public final class ThrownHead extends Entity {
     /** It makes its own way back to its neck. */
     void home(int ticks) {
         if (doing() == HOMING || doing() == HOME) return;
-        send(arc(position(), neck(), ticks, falls()), ticks, last);
+        fling(arc(position(), neck(), ticks, falls()), ticks);
         doing(HOMING);
     }
 
@@ -210,7 +218,7 @@ public final class ThrownHead extends Entity {
     /** Which way, and how hard, a player looking that way hits it now. The later, the harder. */
     Vec3 batted(Vec3 look) {
         double late = Math.clamp(since / (double) Math.max(1, flight()), 0, 1);
-        return look.normalize().scale((BAT + LATE * late) * (1.1 - HEAVY * weight())).add(0, LIFT, 0);
+        return look.normalize().scale((BAT + LATE * late) * (EVEN - HEAVY * weight())).add(0, LIFT, 0);
     }
 
     /** A player's hand on it. In the air it goes where they are looking; on the ground they are giving it back. */
@@ -261,7 +269,7 @@ public final class ThrownHead extends Entity {
                     }
                 }
                 case CAUGHT -> setPos(neck());
-                case LYING -> lie(level);
+                case LYING, LOOSE -> lie(level);
                 case HOMING -> {
                     // Its body may have moved since: whatever is left of the way, in whatever is left of the time.
                     int left = Math.max(1, flight() - into++);
@@ -305,8 +313,7 @@ public final class ThrownHead extends Entity {
         Vec3 back = v.subtract(out.scale(v.dot(out) * 1.4));
         level().playSound(null, getX(), getY(), getZ(), sound().getHitSound(), SoundSource.NEUTRAL, 0.8f, 0.9f);
         int left = Math.max(4, flight() - into);
-        Player by = last;
-        send(back, left, by);
+        fling(back, left);
     }
 
     private void land(Vec3 at, Vec3 v) {
@@ -346,9 +353,8 @@ public final class ThrownHead extends Entity {
             if (!knocked.add(m)) continue;
             Vec3 v = getDeltaMovement(), along = v.multiply(1, 0, 1);
             Knocks.knock(m, along.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : along.normalize(), weight(), body);
-            Player by = last;
             Set<Entity> had = new HashSet<>(knocked);
-            send(new Vec3(-v.x * 0.35, 0.28, -v.z * 0.35), 10, by);
+            fling(new Vec3(-v.x * 0.35, 0.28, -v.z * 0.35), 10);
             knocked.addAll(had);
             return;
         }

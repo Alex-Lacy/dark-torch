@@ -9,7 +9,7 @@ record Shot(double side, double deep, int ticks) {
     /** Every third bump. */
     static final int OFTEN = 3;
 
-    private static final Shot[] BY_HABIT = {
+    static final Shot[] BY_HABIT = {
             // Looks back over its shoulder: over yours.
             new Shot(0.4, 2.2, 2),
             // Sneezes: a short one that drops.
