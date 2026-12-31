@@ -7,7 +7,6 @@
   ],
   "tall": 1.8,
   "do": [
-    ["set", 0, 0, 0, "cracked_nightstone_bricks"],
     ["loose", 0, 1.5, -0.03, "polished_diorite", 0, 0, 0, 0.46, 1, 0.38],
     ["loose", 0, 2.11, 0, "calcite", 0, 9, 0, 0.55, 0.45, 0.38],
     ["loose", 0, 2.466, 0.115, "light_gray_concrete", 0, 24, 0, 0.322, 0.37, 0.31],

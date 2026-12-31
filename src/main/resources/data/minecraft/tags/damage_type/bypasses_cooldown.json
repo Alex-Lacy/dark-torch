@@ -1,6 +1,7 @@
 {
- "values": [
-  "darktorch:echo",
-  "darktorch:watcher"
- ]
+  "values": [
+    "darktorch:echo",
+    "darktorch:watcher",
+    "darktorch:deep"
+  ]
 }

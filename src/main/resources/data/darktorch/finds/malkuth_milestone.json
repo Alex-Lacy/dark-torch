@@ -1,11 +1,6 @@
 {
   "size": 2, "look": [0, 1.58, 0], "ground": "black_earth",
   "do": [
-    ["set", 1, 0, 0, "coarse_dirt"],
-    ["set", 1, 0, -1, "coarse_dirt"],
-    ["set", 2, 0, 1, "coarse_dirt"],
-    ["set", 1, 0, 1, "coarse_dirt"],
-    ["set", 0, 0, -1, "coarse_dirt"],
     ["set", 0, 1, 0, "kingdomstone_bricks"],
     ["set", 0, 2, 0, "polished_kingdomstone_slab"],
     ["loose", 0, 1.69, -0.51, "polished_kingdomstone", 0, 0, 0, 0.73, 0.49, 0.055],

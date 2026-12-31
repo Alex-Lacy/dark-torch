@@ -3,7 +3,6 @@
   "look": [0,2.13,0],
   "tall": 2,
   "do": [
-    ["set", 0, 0, 0, "polished_wrathstone"],
     ["set", -1, 0, 0, "cinders"],
     ["set", 1, 0, 0, "cinders"],
     ["set", 0, 0, -1, "cracked_wrathstone"],

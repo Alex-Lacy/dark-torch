@@ -20,8 +20,6 @@
     ["loose", 1.04, 1.87, 0, "polished_deepslate", 0, 0, -16, 0.19, 0.18, 0.19],
     ["loose", 0.21, 3.27, 0, "polished_deepslate", 0, 0, 0, 0.1, 0.5, 0.12],
     ["loose", 0, 3.48, 0, "polished_deepslate", 0, 0, 0, 0.5, 0.1, 0.12],
-    ["set", -1, 0, 0, "mud"],
-    ["set", 0, 0, 0, "mud"],
     ["loose", 0, 1.052, 0.68, "iron_chain[axis=z]", 0, 0, 0, 1, 1, 1.34]
   ]
 }

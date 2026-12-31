@@ -108,7 +108,7 @@ final class AbyssSites {
             case TRIAL -> ring(s);
             case STATUES -> statues(s);
             case GROVE -> grove(s);
-            case DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE -> doubt(s, i);
+            case DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE, BORROWED -> doubt(s, i);
             default -> {}
         }
     }
@@ -157,6 +157,26 @@ final class AbyssSites {
                     if (along > r + 9) b.put(x, l.y() + 3, z, block("marah_lamp"));
                 }
             }
+        if (rock) lie(b, l, r);
+    }
+
+    /**
+     * The first thing on the rock: a chest on a little mound of what the islands are made of, beside the way to the trunk. Neither is there, and whoever
+     * reaches for it learns so with stone under their feet (AL, 31 December: "a false chest on a small false pedestal").
+     */
+    private static void lie(Builder b, Daat.Landing l, double r) {
+        long cx = (long) Math.floor(l.trunk().x() + l.dx() * (r + 3) + l.dz() * 4.5), cz = (long) Math.floor(l.trunk().z() + l.dz() * (r + 3) - l.dx() * 4.5);
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            int out = Math.max(Math.abs(dx), Math.abs(dz));
+            if (out == 2 && Math.abs(dx) + Math.abs(dz) > 3) continue;
+            // The rock goes on under it, whatever its edge does there.
+            for (int k = 0; k <= 1; k++) b.put(cx + dx, l.y() + 1 - k, cz + dz, block("nightstone"));
+            for (int k = 2; k < 5; k++) b.put(cx + dx, l.y() + k, cz + dz, Blocks.AIR.defaultBlockState());
+            if (out < 2) b.put(cx + dx, l.y() + 2, cz + dz, block(Math.abs(dx) + Math.abs(dz) == 2 ? "doubt_stone" : "doubt_earth"));
+        }
+        // It faces whoever comes in off the pier.
+        Direction to = Direction.getApproximateNearest(l.dx(), 0, l.dz());
+        b.put(cx, l.y() + 3, cz, block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, to), "darktorch:floor_chest", t -> {});
     }
 
     // ---- Tiferet's islands ----
@@ -256,8 +276,9 @@ final class AbyssSites {
     // ---- Doubts ----
 
     private static void doubt(Site s, Island i) {
-        BlockState log = block("doubt_log"), leaf = block("doubt_leaves"), wood = block("doubt_planks");
-        for (int k = 0; k < 9; k++) {
+        boolean sure = Eden.real(i) != null;
+        BlockState log = block(sure ? "sure_log" : "doubt_log"), leaf = block(sure ? "sure_leaves" : "doubt_leaves"), wood = block("doubt_planks");
+        if (i.kind() != AbyssMap.Kind.BORROWED) for (int k = 0; k < 9; k++) {
             int dx = (int) (s.roll(k, 0, 80) * 13) - 6, dz = (int) (s.roll(k, 1, 80) * 13) - 6;
             if (Math.abs(dx) + Math.abs(dz) > 2 && s.roll(k, 2, 80) < 0.7) s.set(dx, 1, dz, block("doubt_bush"));
         }
@@ -282,9 +303,9 @@ final class AbyssSites {
             s.fill(dx, 0, dz, dx, high, dz, log);
         }
         if (i.kind() == AbyssMap.Kind.DOUBT_GROVE) Eden.build(s);
-        // At the foot of a Tree of Knowledge there's always one that's there, with the serpent on it.
+        // At the foot of a Tree of Knowledge there's always one that's there, with the serpent on it. Nothing on an island that's there is a Doubt.
         if (Eden.real(i) == Eden.Tree.KNOWLEDGE) coffer(s, 1, 1);
-        else if (s.roll(0, 0, 82) < 0.88) coffer(s, 1, 1 / 12.0);
+        else if (s.roll(0, 0, 82) < 0.88) coffer(s, 1, sure ? 1 : 1 / 12.0);
         else if (i.kind() == AbyssMap.Kind.DOUBT) belt(s);
     }
 

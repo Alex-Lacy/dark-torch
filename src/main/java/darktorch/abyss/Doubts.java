@@ -34,6 +34,7 @@ final class Doubts {
     static BlockState of(BlockState s) {
         Block b = s.getBlock();
         if (s.isAir() || b instanceof Unreal || b instanceof DoubtBlock || b instanceof DoubtBlock.Chest || b instanceof Eden.Wood) return s;
+        if (b instanceof DoubtBlock.Sure) return s;
         String as = b instanceof StairBlock ? "brick_stairs" : b instanceof SlabBlock ? "brick_slab" : b instanceof FenceBlock || b instanceof WallBlock || b instanceof IronBarsBlock ? "fence" : b instanceof DoorBlock ? "door"
                 : b instanceof ChestBlock ? "chest" : b instanceof LanternBlock ? "lantern" : b instanceof CandleBlock ? "candle" : b instanceof CarpetBlock ? "carpet" : b instanceof BedBlock ? "brick_slab"
                 : s.is(net.minecraft.tags.BlockTags.LEAVES) ? "leaves" : s.is(net.minecraft.tags.BlockTags.LOGS) ? "log" : s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.world.level.block.Blocks.BARREL) || s.is(net.minecraft.world.level.block.Blocks.BOOKSHELF) ? "planks"
@@ -51,7 +52,10 @@ final class Doubts {
     private static String shade(BlockState s) {
         int c = s.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
         int l = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
-        return l > 165 ? "pale" : l > 88 ? "bricks" : "dark";
+        String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        // Ground is ground, and only what was laid or cut has joints in it.
+        boolean laid = name.contains("brick") || name.contains("polished") || name.contains("tile") || name.contains("chiseled") || name.contains("pillar");
+        return l > 165 ? "pale" : l <= 88 ? "dark" : laid ? "bricks" : "stone";
     }
 
     /** One that has a shape to look at and none to touch. */

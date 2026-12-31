@@ -7,9 +7,6 @@
   ],
   "ground": "sun_moss",
   "do": [
-    ["set", 0, 0, 0, "packed_mud"],
-    ["set", -1, 0, 0, "packed_mud"],
-    ["set", 0, 0, -1, "packed_mud"],
     ["set", -1, 1, -1, "heartwood_stairs[facing=north]"],
     ["set", 0, 1, -1, "heartwood_stairs[facing=north]"],
     ["set", 0, 1, 0, "light_gray_carpet"],

@@ -7,9 +7,6 @@
   ],
   "ground": "sun_moss",
   "do": [
-    ["set", 0, 0, 0, "packed_mud"],
-    ["set", 0, 0, -1, "packed_mud"],
-    ["set", -1, 0, 0, "packed_mud"],
     ["set", -1, 1, 0, "heartwood_fence"],
     ["loose", -0.835, 2.165, 0, "stripped_heartwood_log", 0, 0, -28.4127, 0.11, 0.7364, 0.11],
     ["loose", -0.32, 2.55, 0, "stripped_heartwood_log", 0, 0, -77.125, 0.09, 0.7532, 0.09],

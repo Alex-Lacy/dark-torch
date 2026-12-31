@@ -55,7 +55,7 @@ public final class LampBlock extends Block {
         if (p.isSecondaryUseActive()) {
             if (!p.getMainHandItem().isEmpty() || !p.level().mayInteract(p, pos)) return InteractionResult.PASS;
             level.removeBlock(pos, false);
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Relics.LAMP.get()));
+            p.setItemInHand(InteractionHand.MAIN_HAND, RelicRegister.of(p.level()).again(Relics.LAMP.get()));
             LampRoom.seen(level, p.blockPosition());
             level.playSound(null, pos, SoundEvents.LANTERN_BREAK, SoundSource.BLOCKS, 1f, 0.9f);
             return InteractionResult.SUCCESS_SERVER;

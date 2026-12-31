@@ -3,8 +3,6 @@
   "look": [0, 2, 0],
   "do": [
     ["set", 0, 1, 0, "nightstone_wall"],
-    ["set", 0, 0, 0, "polished_nightstone"],
-    ["set", 1, 0, 0, "cracked_nightstone_bricks"],
     ["loose", 0, 2.06, 0, "lead_sheet", 0, 0, 0, 1.04, 0.13, 1.04],
     ["loose", -0.0, 2.133, 0.41, "salt_stone", 0, 0, 0, 0.026, 0.018, 0.15],
     ["loose", -0.205, 2.133, 0.3551, "salt_stone", 30, 0, 0, 0.026, 0.018, 0.085],

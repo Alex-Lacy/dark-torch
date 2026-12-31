@@ -144,7 +144,7 @@ public final class LittleArk extends Entity {
         if (!onGround()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0).scale(0.98));
         else setDeltaMovement(Vec3.ZERO);
         move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
-        if (!(level() instanceof ServerLevel level) || tickCount % 5 != 0) return;
+        if (!(level() instanceof ServerLevel level) || tickCount % 5 != 0 || recalled(level)) return;
         for (Mob m : level.getEntitiesOfClass(Mob.class, door(), Mob::isAlive)) if (takes(m)) board(level, m);
     }
 
@@ -233,9 +233,25 @@ public final class LittleArk extends Entity {
         return InteractionResult.SUCCESS_SERVER;
     }
 
+    private static final String ISSUE = "darktorch_issue";
+
+    /** It's the ark there is now ({@link Recall}). */
+    public void issue(ServerLevel level) {
+        int n = RelicRegister.of(level).issue(Relics.LITTLE_ARK.get());
+        if (n > 0) getPersistentData().putInt(ISSUE, n);
+    }
+
+    /** One that has been recalled lets everyone out where it stands, and is gone. */
+    private boolean recalled(ServerLevel level) {
+        if (entityTags().contains(darktorch.abyss.RelicSites.AGROUND) || getPersistentData().getIntOr(ISSUE, 0) == RelicRegister.of(level).issue(Relics.LITTLE_ARK.get())) return false;
+        while (!aboard.isEmpty()) release(level, 0);
+        discard();
+        return true;
+    }
+
     /** Packed up, with everyone in it. */
     public ItemStack pack(ServerLevel level) {
-        ItemStack s = new ItemStack(Relics.LITTLE_ARK.get());
+        ItemStack s = RelicRegister.of(level).again(Relics.LITTLE_ARK.get());
         if (!aboard.isEmpty()) {
             CompoundTag t = new CompoundTag();
             ListTag list = new ListTag();
@@ -263,7 +279,7 @@ public final class LittleArk extends Entity {
             return true;
         }
         while (!aboard.isEmpty()) release(level, 0);
-        spawnAtLocation(level, new ItemStack(Relics.LITTLE_ARK.get()));
+        spawnAtLocation(level, RelicRegister.of(level).again(Relics.LITTLE_ARK.get()));
         discard();
         return true;
     }
@@ -384,6 +400,7 @@ public final class LittleArk extends Entity {
         CustomData d = folded.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (d != null) for (Tag t : d.copyTag().getListOrEmpty(ABOARD)) if (t instanceof CompoundTag c) ark.aboard.add(c);
         ark.entityData.set(COUNT, ark.aboard.size());
+        ark.issue(level);
         level.addFreshEntity(ark);
         folded.consume(1, p);
         return ark;
