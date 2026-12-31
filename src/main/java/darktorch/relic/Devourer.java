@@ -166,7 +166,7 @@ public final class Devourer extends RelicItem implements RelicItem.Power {
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         m.saveWithoutId(out);
         INSIDE.put(p.getUUID(), new Inside(out.buildResult(), m.getType(), level.getGameTime()));
-        level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 1.2f, 0.5f);
+        // Its bite, its chewing and the gulp are heard where the jaws are drawn (client/relic/RelicShows).
         RelicShow.at(level, RelicShow.Kind.GULP, m.getBoundingBox().getCenter(), p.getEyePosition().add(0, -0.15, 0), 26, (int) (Math.max(m.getBbHeight(), m.getBbWidth()) * 100));
         m.discard();
     }

@@ -1425,5 +1425,41 @@
         "stream": true
       }
     ]
+  },
+  "relic.devourer.bite": {
+    "subtitle": "subtitles.darktorch.relic.devourer.bite",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/relic.devourer.bite1"
+      },
+      {
+        "name": "darktorch:abyss/relic.devourer.bite2"
+      }
+    ]
+  },
+  "relic.devourer.chew": {
+    "subtitle": "subtitles.darktorch.relic.devourer.chew",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/relic.devourer.chew1"
+      },
+      {
+        "name": "darktorch:abyss/relic.devourer.chew2"
+      },
+      {
+        "name": "darktorch:abyss/relic.devourer.chew3"
+      }
+    ]
+  },
+  "relic.devourer.gulp": {
+    "subtitle": "subtitles.darktorch.relic.devourer.gulp",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/relic.devourer.gulp1"
+      },
+      {
+        "name": "darktorch:abyss/relic.devourer.gulp2"
+      }
+    ]
   }
 }

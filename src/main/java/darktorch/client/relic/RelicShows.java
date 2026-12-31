@@ -47,6 +47,8 @@ public final class RelicShows {
         float yaw, high = 1.8f, wide = 0.6f;
         /** What the Devourer's jaws are shutting on, for as long as it can still be seen. */
         net.minecraft.client.renderer.entity.state.EntityRenderState prey;
+        /** How many of its sounds have been heard. */
+        int heard;
 
         Playing(RelicShow.Show show, double from) {
             this.show = show;
@@ -175,6 +177,7 @@ public final class RelicShows {
                 case RIVER -> soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 case WORKS -> {}
                 case GULP -> {
+                    eats(mc, p, age);
                     if (p.prey != null && age < 3.2) mc.getEntityRenderDispatcher().submit(p.prey, event.getLevelRenderState().cameraRenderState, p.prey.x - cam.x, p.prey.y - cam.y, p.prey.z - cam.z, pose, out);
                     soft(pose, out, (l, v) -> gulp(l, v, at, to.subtract(cam), p.show.with() / 100.0, age));
                 }
@@ -775,11 +778,23 @@ public final class RelicShows {
 
     private record Block(Vec3 at, Vec3 x, Vec3 y, Vec3 z, int rgb) {}
 
+    /** They snap shut, chew twice, and a moment after they're home it goes down. */
+    private static final double[] EATEN = {3.5, 11, 16, 28};
+
+    private static void eats(Minecraft mc, Playing p, double age) {
+        while (p.heard < EATEN.length && age >= EATEN[p.heard]) {
+            Vec3 at = p.heard == 3 ? p.show.to() : p.show.from();
+            var sound = p.heard == 0 ? darktorch.abyss.AbyssSounds.DEVOURER_BITE : p.heard == 3 ? darktorch.abyss.AbyssSounds.DEVOURER_GULP : darktorch.abyss.AbyssSounds.DEVOURER_CHEW;
+            mc.level.playLocalSound(at.x, at.y, at.z, sound.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1, false);
+            p.heard++;
+        }
+    }
+
     /** Its own steel jaws, as big as what they shut on. They chew twice, and go back down the wearer's throat. */
     private static void gulp(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 mouth, double high, double age) {
         double back = Math.clamp((age - 17) / 8, 0, 1);
         if (back >= 1) return;
-        double bite = age < 2.5 ? 0.35 + 0.8 * Math.min(1, age / 1.2) : age < 4 ? 1.15 * (1 - (age - 2.5) / 1.5) : age < 6 ? 0 : age < 16 ? 0.32 * Math.max(0, Math.sin((age - 6) * Math.PI / 5)) : 0;
+        double bite = age < 2.5 ? 0.35 + 0.8 * Math.min(1, age / 1.2) : age < 4 ? 1.15 * (1 - (age - 2.5) / 1.5) : age < 6 ? 0 : age < 16 ? 0.32 * Math.abs(Math.sin((age - 6) * Math.PI / 5)) : 0;
         Vec3 f = at.subtract(mouth).multiply(1, 0, 1);
         f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
         double shut = age < 4 ? 0 : Math.exp(-(age - 4) * 0.7) * 0.14;

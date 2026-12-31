@@ -57,6 +57,9 @@ public final class AbyssSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_STEEL_DULL = sound("boss.steel_dull");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_SPEAR_FLIGHT = sound("boss.spear_flight");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_RELIC_NOTE = sound("boss.relic_note");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_BITE = sound("relic.devourer.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_CHEW = sound("relic.devourer.chew");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEVOURER_GULP = sound("relic.devourer.gulp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_ALL_LEAVES = sound("boss.all_leaves");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_STAKE_DRIVE = sound("boss.stake_drive");
     public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_HEART_LIT = sound("world.heart_lit");
