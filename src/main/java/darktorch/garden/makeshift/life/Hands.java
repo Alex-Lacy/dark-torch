@@ -72,7 +72,7 @@ public final class Hands implements Touch {
 
     /** Whether it is one of a crew's. */
     private static boolean crew(Makeshift m) {
-        return m.notes.get("crew") instanceof Crew;
+        return Crew.member(m);
     }
 
     private static BlockState from(ItemStack s) {
