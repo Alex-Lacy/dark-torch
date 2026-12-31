@@ -85,6 +85,12 @@ final class Heap {
             wake(level, nook);
             return;
         }
+        // Somebody has moved to another window: the rest won't lie on nothing.
+        for (Place p : places.subList(0, next)) {
+            if (p.who.nook == nook) continue;
+            wake(level, nook);
+            return;
+        }
         // Those who lie there already lie there again, if they have been out of sight.
         for (Place p : places.subList(0, next)) if (p != going && here(p.who) && p.who.body.act() != Dim.HEAP) p.who.body.act(Dim.HEAP, p.arg);
         if (level.getGameTime() < nook.busyUntil) return;
