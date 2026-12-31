@@ -93,8 +93,17 @@ final class DimIcons {
                     "......ccc......",
                     "......ccc......",
                     "....ccccccc...."},
-            // The lesson at the lectern has none of its own.
-            {"."},
+            // A lesson: a small one, an arrow, and one jumping high.
+            {
+                    "........www",
+                    "........w.w",
+                    "........www",
+                    "...........",
+                    "....y...c.c",
+                    "ww...y...c.",
+                    "ww.yyyy....",
+                    ".....y.....",
+                    "....y......"},
             // What a caller wants of a course. Three low dark lights in a row, and the jump over them.
             {
                     "..d...d...d.....",
@@ -187,7 +196,7 @@ final class DimIcons {
         int shown = Math.round(all * p.iconDrawn), last = shown;
         boolean low = p.icon == 3 || p.icon > DimRaised.LESSON;
         // One in the next cell stands on the floor of it; the rest hang over its head, under the ceiling.
-        float px = low ? 1.7f : 1.42f, top = low ? h * px + 0.5f : 31;
+        float px = low ? 1.7f : p.icon == DimRaised.LESSON ? 1.2f : 1.42f, top = low ? h * px + 0.5f : 31;
         for (int pass = 0; pass < 2; pass++) {
             var type = pass == 0 ? RenderTypes.entityCutout(Shaders.WHITE) : RenderTypes.eyes(Shaders.WHITE);
             collector.order(5 + pass).submitCustomGeometry(pose, type, (at, vc) -> {

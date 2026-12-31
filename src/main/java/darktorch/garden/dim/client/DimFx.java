@@ -296,7 +296,7 @@ public final class DimFx {
                 for (int i = half; i < 5 - half; i++) {
                     boolean sign = j > 0 && j < 6 && i > 0 && i < 4 && SIGNS[k][j - 1].charAt(i - 1) == '#';
                     int rgb = sign ? 0xFFF8E8 : i == 4 - half || j == 11 ? DimLook.lit(PENNANT[k], 0.7f) & 0xFFFFFF : PENNANT[k];
-                    if (k == Dim.UNLIT && sign) rgb = 0x201828;
+                    if ((k == Dim.UNLIT || k == Dim.BRIGHT_ONE) && sign) rgb = 0x201828;
                     ink.square(from.add(across.scale((x0 + i + dx) * px)).add(0, (y0 - j) * px, 0).add(out.scale(0.002)), across.scale(px), up.scale(px), rgb, 0.97f);
                 }
             }

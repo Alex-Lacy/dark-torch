@@ -311,9 +311,10 @@ final class DimRaised {
         p.bow += 6 * k * sees;
         p.eyeWide += 0.2f * k * sees;
         p.icon = LESSON;
-        p.iconX = 0;
-        p.iconY = 25.5f;
-        p.iconLit = 0;
+        // What it draws is small, and up between the two of them; each part of the lesson is drawn afresh.
+        p.iconX = 16 * way;
+        p.iconDrawn = Mth.clamp(c / 18, 0, 1);
+        p.iconLit = k * during(c, 0, 33, 3);
         p.roll -= way * 5 * k;
     }
 
