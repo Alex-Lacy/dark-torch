@@ -161,8 +161,9 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         others(e, s, right, partial);
         o.flash = DimPage.flash();
         s.p = DimPose.of(o);
-        s.sleeper = DimSleeper.lengths(e, partial);
-        s.taken = s.sleeper.isEmpty() && DimSleeper.taken(e, partial);
+        // To somebody it doesn't know, each of them is only its own eyes, in the long sleeper too.
+        s.sleeper = s.eyesOnly ? List.of() : DimSleeper.lengths(e, partial);
+        s.taken = !s.eyesOnly && s.sleeper.isEmpty() && DimSleeper.taken(e, partial);
         s.stage = stage(e, o.now) + s.p.grown;
         s.belly = e.belly();
         s.tuft = e.tuft();
