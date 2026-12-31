@@ -165,13 +165,21 @@ final class Dressing {
             done[0] = true;
             dressed(lives, l);
         };
-        List<YardChild> others = Plays.about(level, plinth, 2 * Lives.YARD, c).stream().filter(o -> Jobs.asked(o) && l.owner.equals(o.owner())).limit(6).toList();
-        for (YardChild o : others) o.startsSoon(List.of(Floors.ifCan(plinth, 1.4, 3.2), Moves.until(Acts.LOOK, () -> done[0], 400), Steps.doing(Acts.CLAP, 40, plinth), Steps.doing(Acts.CHEER, 32, plinth)));
+        List<YardChild> others = Plays.about(level, plinth, 2 * Lives.YARD, c).stream().filter(o -> l.owner.equals(o.owner()) && o.awake() && !Jobs.called(o)).limit(6).toList();
+        Set<YardChild> come = new HashSet<>();
+        // Whoever's in the middle of something comes when she's done.
+        Runnable calls = () -> {
+            for (YardChild o : others) if (!done[0] && !o.isRemoved() && Jobs.asked(o) && come.add(o)) o.startsSoon(List.of(Floors.ifCan(plinth, 1.4, 3.2), Moves.until(Acts.LOOK, () -> done[0], 400), Steps.doing(Acts.CLAP, 40, plinth), Steps.doing(Acts.CHEER, 32, plinth)));
+        };
+        calls.run();
         List<Step> steps = new ArrayList<>();
         Vec3 home = c.home() == null ? plinth : c.home();
         steps.add(Steps.goTo(home));
         // A moment for them all to get there.
-        steps.add(Moves.until(Acts.STILL, () -> others.stream().allMatch(o -> o.isRemoved() || o.position().distanceTo(plinth) < 3.6), 160));
+        steps.add(Moves.until(Acts.STILL, () -> {
+            calls.run();
+            return others.stream().allMatch(o -> o.isRemoved() || come.contains(o) && o.position().distanceTo(plinth) < 3.6);
+        }, 160));
         steps.add(new Step() {
             private int t;
 

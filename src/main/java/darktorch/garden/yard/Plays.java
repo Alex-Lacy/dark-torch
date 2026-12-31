@@ -115,11 +115,11 @@ final class Plays {
         add("cannonball", null, 4, (c, level) -> c.leaning() == -3 ? pond(c, level, true) : null);
         add("fence_walk", null, 3, (c, level) -> c.leaning() == 3 ? fenceWalk(c, level) : null);
         add("long_glide", null, 3, (c, level) -> c.leaning() == 3 ? soars(c, level) : null);
-        add("piggyback", null, 2, (c, level) -> c.leaning() == 0 ? piggyback(c, level) : null);
+        add("piggyback", null, 2, (c, level) -> c.leaning() == 0 || c.has(Raising.Tally.COMPANY) ? piggyback(c, level) : null);
         // Built nearly that way, she tries it all the same, and it goes wrong.
         add("tries_fence_walk", null, 1, (c, level) -> c.leaning() != 3 ? fenceFall(c, level) : null);
         add("tries_cannonball", null, 1, (c, level) -> c.leaning() != -3 ? plop(c, level) : null);
-        add("tries_piggyback", null, 1, (c, level) -> c.leaning() != 0 ? dropsHer(c, level) : null);
+        add("tries_piggyback", null, 1, (c, level) -> c.leaning() != 0 && !c.has(Raising.Tally.COMPANY) ? dropsHer(c, level) : null);
         // Last for each part, so that she only asks for something when nothing she has suits it.
         for (Part p : Part.values()) Activities.add((c, level) -> c.wears(p) ? asks(c, level, p) : null, 1, p);
         Activities.add((c, level) -> asks(c, level, null), 1);
@@ -781,11 +781,16 @@ final class Plays {
     static @Nullable List<Step> piggyback(YardChild c, ServerLevel level) {
         for (YardChild o : friends(c, level, FRIENDS)) {
             if (!o.freed()) continue;
-            List<Step> steps = new ArrayList<>(carries(c, o));
+            // Two at once, if minding's in her from both sides.
+            if (c.further(Raising.Tally.COMPANY)) {
+                YardChild two = friends(c, level, FRIENDS).stream().filter(x -> x != o && x.freed()).findFirst().orElse(null);
+                if (two != null) return carries(c, o, two);
+            }
+            List<Step> steps = new ArrayList<>(carries(c, o, null));
             if (o.leaning() == 0) steps.add(now(() -> {
                 // Once she's done herself.
                 List<Step> back = new ArrayList<>(List.of(Steps.doing(Acts.IDLE, 6, c.position())));
-                back.addAll(carries(o, c));
+                back.addAll(carries(o, c, null));
                 o.startsSoon(back);
             }));
             return steps;
@@ -793,11 +798,13 @@ final class Plays {
         return null;
     }
 
-    private static List<Step> carries(YardChild c, YardChild up) {
+    /** two: somebody to sit on top of her, or null. */
+    static List<Step> carries(YardChild c, YardChild up, @Nullable YardChild two) {
         boolean[] on = {false}, down = {false};
         Step lets = now(() -> down[0] = true);
         List<Step> steps = new ArrayList<>();
-        steps.add(now(() -> up.startsSoon(List.of(Steps.until(Acts.HOLD, () -> on[0] || c.playing() != YardChild.Play.GAME, 200), new Rides(c, down, lets)))));
+        steps.add(now(() -> up.startsSoon(List.of(Steps.until(Acts.HOLD, () -> on[0] || c.playing() != YardChild.Play.GAME, 200), new Rides(c, down, lets, 1)))));
+        if (two != null) steps.add(now(() -> two.startsSoon(List.of(Moves.beside(x -> up.position(), 1, 2.4), Steps.until(Acts.HOLD, () -> on[0] || c.playing() != YardChild.Play.GAME, 200), new Rides(c, down, lets, 2)))));
         steps.add(Moves.beside(x -> up.position(), 0.8, 1.8));
         steps.add(Steps.doing(Acts.SIT, 12, null));
         steps.add(now(() -> on[0] = true));
@@ -827,7 +834,11 @@ final class Plays {
         private boolean begun;
         private int t;
 
-        Rides(YardChild on, boolean[] down, Step lets) {
+        /** How far up she is: 1, or 2 on top of somebody else. */
+        private final int high;
+
+        Rides(YardChild on, boolean[] down, Step lets, int high) {
+            this.high = high;
             this.on = on;
             this.down = down;
             this.lets = lets;
@@ -847,7 +858,7 @@ final class Plays {
         public How tick(YardChild c, ServerLevel level) {
             if (!begun) c.does(RIDE);
             begun = true;
-            Vec3 at = on.position().add(Vec3.directionFromRotation(0, on.getYRot()).scale(-BACK)).add(0, UP, 0);
+            Vec3 at = on.position().add(Vec3.directionFromRotation(0, on.getYRot()).scale(-BACK)).add(0, UP * high + (high > 1 ? 0.35 : 0), 0);
             if (down[0] || on.isRemoved() || !on.means(lets) || Hops.inTheWay(level, Hops.box(at), null) != null) {
                 Vec3 here = c.position();
                 Vec3 to = Hops.nearest(level, new Vec3(here.x, on.getY(), here.z), 2, v -> v.distanceTo(on.position()) > 0.8 && !Moves.taken(level, v, c) && Hops.hop(level, here, v) != null);

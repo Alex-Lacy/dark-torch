@@ -18,6 +18,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /** How a child's raised: what counts and for how much, her ranks, what's kept of it, and being dressed (The Yard, section 18). */
@@ -34,6 +36,14 @@ final class YardRaisingTests {
         YardTests.add(event, "raised_ready_to_be_dressed", 40, YardRaisingTests::ready);
         YardTests.add(event, "raised_dressed_at_dawn", 1400, (h, at) -> dressed(h, at, true));
         YardTests.add(event, "raised_dressed_as_you_come_home", 1400, (h, at) -> dressed(h, at, false));
+        for (boolean f : new boolean[] {false, true}) {
+            YardTests.add(event, "raised_a_flyer_glides_off_a_perch" + (f ? "_further" : ""), 500, (h, at) -> glides(h, at, f));
+            YardTests.add(event, "raised_a_pond_child_skips_across" + (f ? "_further" : ""), 500, (h, at) -> skips(h, at, f));
+            YardTests.add(event, "raised_a_minder_carries_" + (f ? "two" : "anybody"), 1200, (h, at) -> carries(h, at, f));
+            YardTests.add(event, "raised_a_traveller_leads_" + (f ? "two" : "a_friend") + "_through_the_dark", 1800, (h, at) -> leads(h, at, f ? 2 : 1));
+        }
+        YardTests.add(event, "raised_a_minder_teaches_in_one_showing", 100, YardRaisingTests::teaches);
+        YardTests.add(event, "raised_a_traveller_at_camps", 60, YardRaisingTests::camps);
         YardTests.add(event, "raised_marks_above_hand_down_their_moves", 40, YardRaisingTests::marks);
     }
 
@@ -95,6 +105,9 @@ final class YardRaisingTests {
                         Dressing.tick(p);
                         p.teleportTo(p.getX() - 60, p.getY(), p.getZ());
                     }
+                    // In the middle of something when it's time, she still comes.
+                    YardChild o = lives.body(other);
+                    o.starts(List.of(Moves.until(Acts.SIT, () -> false, 60)), null);
                     then(helper, () -> l.raised.dressed(), () -> {
                         YardChild c = lives.body(l);
                         check(helper, c != null && c.calling() == Tally.WATER && l.raised.calling() == Tally.WATER, "she should be dressed as she drew it");
@@ -107,6 +120,169 @@ final class YardRaisingTests {
                     });
                 });
             });
+        });
+    }
+
+    // ---- What only a calling has ----
+
+    private static YardChild one(ServerLevel level, net.minecraft.world.phys.Vec3 at, Tally calling, Tally trim) {
+        YardChild c = Yard.child(level, at, 0, true, null);
+        c.temperament(Temperament.BOLD);
+        c.looksRaised(calling, trim);
+        return c;
+    }
+
+    private static List<Step> move(String name, YardChild c, ServerLevel level) {
+        return Plays.ALL.get(name).choose(c, level);
+    }
+
+    private static void glides(GameTestHelper helper, BlockPos at, boolean further) {
+        ServerLevel level = helper.getLevel();
+        YardTests.set(level, at, -5, 1, 0, Blocks.STONE_BRICKS);
+        YardChild plain = one(level, on(at, 0, 0, 4), null, null), c = one(level, on(at, -5, 0, 2), Tally.AIR, further ? Tally.AIR : null);
+        after(helper, 5, () -> {
+            check(helper, move("move_glide", plain, level) == null, "a plain child can't");
+            plain.looksRaised(null, Tally.AIR);
+            check(helper, move("move_glide", plain, level) != null, "one it was handed down to can");
+            plain.discard();
+            List<Step> steps = move("move_glide", c, level);
+            check(helper, steps != null && c.starts(steps, null), "she should glide");
+            then(helper, () -> c.act() == Acts.GLAD, () -> {
+                double far = c.position().distanceTo(on(at, -5, 0, 0));
+                check(helper, further ? far > 6.3 && far < 10.6 : far > 4 && far < 6.3, "she came down " + far + " off");
+                c.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void skips(GameTestHelper helper, BlockPos at, boolean further) {
+        ServerLevel level = helper.getLevel();
+        int wide = further ? 9 : 5;
+        for (int x = 0; x < wide; x++) for (int z = -2; z <= 2; z++) {
+            YardTests.set(level, at, x, -1, z, Blocks.STONE);
+            YardTests.set(level, at, x, 0, z, Blocks.WATER);
+        }
+        // Nothing the other way across is as wide.
+        YardChild c = one(level, on(at, -3, 0, 0), Tally.WATER, null);
+        double[] low = {9};
+        YardTests.each(helper, () -> {
+            if (c.act() == Acts.HOP && c.getX() > at.getX() + 0.6 && c.getX() < at.getX() + wide - 0.6) low[0] = Math.min(low[0], c.getY() - at.getY() - 1);
+        });
+        after(helper, 5, () -> {
+            c.looksRaised(null, null);
+            check(helper, move("move_skip", c, level) == null, "a plain child can't");
+            c.looksRaised(Tally.WATER, further ? Tally.WATER : null);
+            List<Step> steps = move("move_skip", c, level);
+            check(helper, steps != null && c.starts(steps, null), "she should skip across");
+            then(helper, () -> c.act() == Acts.CHEER, () -> {
+                check(helper, Hops.stands(level, c.position()) && c.getX() > at.getX() + wide - 0.1, "she should be on the far bank, not at " + c.position().subtract(on(at, 0, 0, 0)));
+                check(helper, low[0] > -0.3 && low[0] < 0.1, "she should touch the water, not " + low[0]);
+                c.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void carries(GameTestHelper helper, BlockPos at, boolean two) {
+        ServerLevel level = helper.getLevel();
+        YardChild c = one(level, on(at, 0, 0, 0), Tally.COMPANY, two ? Tally.COMPANY : null), up = one(level, on(at, 2, 0, 0), null, null), top = two ? one(level, on(at, 0, 0, 2), null, null) : null;
+        c.leaning(3);
+        up.leaning(-3);
+        boolean[] rode = {false, !two};
+        YardTests.each(helper, () -> {
+            double over = up.getY() - c.getY();
+            rode[0] |= up.act() == Plays.RIDE && up.position().distanceTo(c.position()) < 1.2 && over > 0.4;
+            if (top != null) rode[1] |= top.act() == Plays.RIDE && top.getY() - c.getY() > 1.2 && up.act() == Plays.RIDE;
+        });
+        after(helper, 5, () -> {
+            List<Step> steps = move("piggyback", c, level);
+            check(helper, steps != null && move("tries_piggyback", c, level) == null && c.starts(steps, null), "she should carry her, light as she is");
+            c.looksRaised(null, null);
+            check(helper, move("piggyback", c, level) == null, "a plain child as light can't");
+            then(helper, () -> rode[0] && rode[1] && !up.airborne() && (top == null || !top.airborne()) && c.playing() == null, () -> {
+                for (YardChild x : new YardChild[] {c, up, top}) if (x != null) x.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void teaches(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild c = one(level, on(at, 0, 0, 0), Tally.COMPANY, null), a = one(level, on(at, 2, 0, 0), null, null), b = one(level, on(at, 0, 0, 2), null, null);
+        after(helper, 5, () -> {
+            Teach.seen(level, c, "glide", c.position(), Acts.FEEL);
+            check(helper, a.free() != b.free(), "one of them tries it, at the first time of asking");
+            YardChild not = a.free() ? a : b;
+            c.looksRaised(Tally.COMPANY, Tally.COMPANY);
+            YardChild d = one(level, on(at, -2, 0, 0), null, null);
+            after(helper, 2, () -> {
+                Teach.seen(level, c, "sail", c.position(), Acts.REACH);
+                check(helper, !not.free() && !d.free(), "and if it goes further, everybody who saw");
+                for (YardChild x : List.of(a, b, c, d)) x.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void leads(GameTestHelper helper, BlockPos at, int many) {
+        ServerLevel level = helper.getLevel();
+        level.setBlock(at.offset(0, 1, 0), darktorch.ModBlocks.DARK_TORCH.get().defaultBlockState(), 3);
+        // Lit on both sides of it, for whatever hour it is.
+        for (int z = -8; z <= 8; z += 4) for (int x : new int[] {-11, 11}) YardTests.set(level, at, x, -1, z, Blocks.GLOWSTONE);
+        YardChild c = one(level, on(at, -10, 0, 0), Tally.AWAY, many > 1 ? Tally.AWAY : null), o = one(level, on(at, -10, 0, 2), null, null), two = many > 1 ? one(level, on(at, -10, 0, -2), null, null) : null;
+        List<YardChild> led = many > 1 ? List.of(o, two) : List.of(o);
+        boolean[] in = new boolean[many];
+        YardTests.each(helper, () -> {
+            for (int i = 0; i < many; i++) in[i] |= Callings.led(led.get(i)) && Callings.black(level, led.get(i).position());
+        });
+        c.livesAt(on(at, 0, 0, 0));
+        after(helper, 20, () -> {
+            BlockPos by = at.offset(0, 1, 2);
+            check(helper, Callings.black(level, on(at, 0, 0, 2)), "it should be dark there");
+            check(helper, Callings.through(c, level) != null, "there should be a way through");
+            check(helper, move("move_lead", o, level) == null, "a plain child can't");
+            List<Step> steps = move("move_lead", c, level);
+            check(helper, steps != null && steps.size() > 5 && c.starts(steps, null), "she should lead her");
+            int was = level.getBrightness(LightLayer.BLOCK, by), sky = level.getBrightness(LightLayer.SKY, by);
+            then(helper, () -> c.act() == Acts.CHEER, () -> after(helper, 40, () -> {
+                check(helper, c.getX() > at.getX() + 2, "she should be out on the far side, not at " + c.position().subtract(on(at, 0, 0, 0)));
+                for (int i = 0; i < many; i++) {
+                    check(helper, in[i], "friend " + i + " should have gone through the dark");
+                    check(helper, !Callings.black(level, led.get(i).position()) && led.get(i).getX() > at.getX(), "and come out of it, not at " + led.get(i).position().subtract(on(at, 0, 0, 0)));
+                }
+                check(helper, level.getBrightness(LightLayer.BLOCK, by) == was && was == 0 && level.getBrightness(LightLayer.SKY, by) == sky, "it should be as dark as it was, for whatever comes in the dark");
+                c.discard();
+                led.forEach(net.minecraft.world.entity.Entity::discard);
+                level.setBlock(at.offset(0, 1, 0), Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            }));
+        });
+    }
+
+    private static void camps(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, on(at, 5, 0, 0));
+        Lives lives = lives(helper);
+        Life l = lives.found(level, on(at, 0, 0, 0), p.getUUID(), true);
+        after(helper, 5, () -> {
+            YardChild c = lives.body(l);
+            l.visit = new Life.Spot(level.dimension(), on(at, 0, 0, 0));
+            check(helper, !Callings.again(c, l), "a plain child plays it till she knows it");
+            l.raised.stage = Stage.DRESSED;
+            l.raised.calling = Tally.AWAY;
+            check(helper, Callings.again(c, l), "a traveller plays it though she knows it");
+            Callings.played(l);
+            check(helper, Callings.again(c, l), "and again");
+            Callings.played(l);
+            check(helper, !Callings.again(c, l), "and that's all");
+            l.visit = new Life.Spot(level.dimension(), on(at, 0, 0, 0));
+            check(helper, Callings.again(c, l), "till the next visit");
+            level.setBlock(at.offset(0, 1, 6), darktorch.abyss.AbyssBlocks.VIGIL_LAMP.get().defaultBlockState(), 2);
+            check(helper, at.offset(0, 1, 6).equals(Callings.seen(p)), "there's a lamp to wave at");
+            for (int x = 0; x <= 5; x++) for (int y = 1; y < 5; y++) YardTests.set(level, at, x, y, 3, Blocks.STONE);
+            check(helper, Callings.seen(p) == null, "and none that can't be seen");
+            ends(helper, l, p);
         });
     }
 

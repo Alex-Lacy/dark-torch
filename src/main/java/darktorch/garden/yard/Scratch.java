@@ -25,7 +25,9 @@ public final class Scratch extends Entity {
         /** The events of a yard's own day. */
         OVER_THE_WATER, TWO_ON_THE_WIND, INTO_THE_DARK, FERRY, DRY_FEET, HOME_FROM_THE_DARK,
         /** What a child who's done enough of everything would be dressed in. */
-        SMOCK_AIR, SMOCK_WATER, SMOCK_GAMES, SMOCK_COMPANY, SMOCK_AWAY;
+        SMOCK_AIR, SMOCK_WATER, SMOCK_GAMES, SMOCK_COMPANY, SMOCK_AWAY,
+        /** A dark torch, for whoever knows her way in the dark. */
+        TORCH;
 
         /** There's a picture of it. A mark and a footprint are only shapes. */
         final boolean drawn;

@@ -93,6 +93,7 @@ public final class YardToys {
         Plays.register();
         Jobs.register();
         Deeds.register();
+        Callings.register();
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (!(e.getLevel() instanceof ServerLevel level)) return;
             HoopGame.tick(level);
@@ -142,6 +143,7 @@ public final class YardToys {
             Caps.clear();
             Jobs.clear();
             Deeds.clear();
+            Callings.clear();
             Dressing.clear();
             Founders.clear();
         });

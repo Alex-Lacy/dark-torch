@@ -100,10 +100,13 @@ public final class Camps {
         if (!child.free()) return;
         boolean waits = l.where == Life.Where.WAITS;
         Camp camp = near(level, l.visit.pos());
-        if (camp == null || !waits && child.knows(trick(camp))) return;
+        if (camp == null || !waits && child.knows(trick(camp)) && !Callings.again(child, l)) return;
         if (waits) toy(level, child, camp);
         List<Step> game = new ArrayList<>(game(child, level, camp));
-        if (!waits) game.add(Steps.then(() -> learnt(level, child, camp)));
+        if (!waits) game.add(Steps.then(() -> {
+            learnt(level, child, camp);
+            Callings.played(l);
+        }));
         game.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         // Whatever she was lent for it goes if she's stopped.
         child.starts(game, () -> child.dress(l));

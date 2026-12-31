@@ -12,6 +12,8 @@ final class Teach {
     private Teach() {}
 
     static final double WATCHING = 12;
+    /** When each last showed somebody something at the first time of asking. */
+    private static final java.util.Map<YardChild, Long> SHOWED = new java.util.WeakHashMap<>();
 
     /** She has done it, there, or somebody who isn't a child has. Everyone who saw has seen it once more. */
     static void seen(ServerLevel level, @org.jspecify.annotations.Nullable YardChild by, String trick, Vec3 at, int act) {
@@ -21,6 +23,9 @@ final class Teach {
     /** One of them has, if she could see it. after: what she does if there's nothing to try. True if she's off trying it. */
     static boolean watched(ServerLevel level, @org.jspecify.annotations.Nullable YardChild by, YardChild c, String trick, Vec3 at, int act, List<Step> after) {
         if (level.clip(new ClipContext(c.getEyePosition(), at.add(0, 0.6, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, c)).getType() != HitResult.Type.MISS) return false;
+        // Once is enough from one who minds the rest: for whoever's first to see it, or for them all.
+        boolean quick = by != null && by.has(Raising.Tally.COMPANY) && !c.knows(trick) && c.freed() && c.free() && (by.further(Raising.Tally.COMPANY) || !Long.valueOf(level.getGameTime()).equals(SHOWED.put(by, level.getGameTime())));
+        if (quick) for (int i = 1; i < Tricks.WATCHES; i++) Tricks.of(level.getServer()).watches(Tricks.id(c), trick);
         boolean tries = !c.knows(trick) && Tricks.of(level.getServer()).watches(Tricks.id(c), trick);
         if (!c.freed() || !c.free()) return false;
         if (tries) c.starts(List.of(Steps.doing(act, 24, at), Moves.falls(null), Steps.then(() -> learnt(level, by, c, trick)), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)), null);
