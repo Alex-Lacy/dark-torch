@@ -180,16 +180,12 @@ final class Plays {
     private static Vec3 @Nullable [] out(ServerLevel level, YardChild c, Things.Pond p) {
         List<Vec3> all = new ArrayList<>(p.bank());
         for (BlockPos w : p.water()) for (Direction d : Direction.Plane.HORIZONTAL) all.add(Vec3.atBottomCenterOf(w.relative(d)).add(0, 1, 0));
-        for (Vec3 v : all.stream().sorted(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()))).limit(24).toList()) {
+        for (Vec3 v : all.stream().distinct().filter(v -> !p.holds(v)).sorted(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()))).toList()) {
             if (!Hops.stands(level, v) || Moves.taken(level, v, c)) continue;
-            for (double rise : new double[] {0.6, 1.1}) {
-                Vec3 at = c.position();
-                double far = v.subtract(at).horizontalDistance();
-                // Straight up first, for the edge of it.
-                Vec3 up = new Vec3(at.x, v.y + 0.05, at.z);
-                Vec3[] a = far < 2 ? Moves.along(0.16, List.of(at, up, v)) : Moves.arc(at, v, rise, 14);
-                if (Moves.clear(level, a)) return a;
-            }
+            // Through the water to the edge there, up, and over it.
+            Vec3 at = c.position(), edge = p.floor(v).multiply(1, 0, 1).add(0, at.y, 0);
+            Vec3[] a = Moves.along(0.16, List.of(at, edge, new Vec3(edge.x, v.y + 0.05, edge.z), v));
+            if (Moves.clear(level, a)) return a;
         }
         return null;
     }
@@ -310,7 +306,7 @@ final class Plays {
             List<Vec3> fast = new ArrayList<>();
             for (int i = 0; i < down.length; i += 2) fast.add(down[i]);
             if (down.length % 2 == 0) fast.add(down[down.length - 1]);
-            return fast.toArray(Vec3[]::new);
+            return Moves.lifted(level, fast.toArray(Vec3[]::new));
         }, Acts.SLIDE));
         steps.add(Moves.flies(x -> lands[0] == null ? new Vec3[0] : Moves.glide(x.position(), lands[0]), c.wears(Part.LEAF_HAT) ? Acts.FEEL : Acts.GLAD));
         steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
@@ -638,7 +634,12 @@ final class Plays {
         for (YardChild o : friends(c, level, FRIENDS)) {
             if (!o.freed()) continue;
             List<Step> steps = new ArrayList<>(carries(c, o));
-            if (o.leaning() == 0) steps.add(now(() -> o.startsSoon(carries(o, c))));
+            if (o.leaning() == 0) steps.add(now(() -> {
+                // Once she's done herself.
+                List<Step> back = new ArrayList<>(List.of(Steps.doing(Acts.IDLE, 6, c.position())));
+                back.addAll(carries(o, c));
+                o.startsSoon(back);
+            }));
             return steps;
         }
         return null;
@@ -669,9 +670,11 @@ final class Plays {
     /** On somebody's back, till she's let down. */
     private static final class Rides implements Step {
         private static final double UP = 0.6, BACK = 0.34;
+        private static final int CLIMBS = 8;
         private final YardChild on;
         private final boolean[] down;
         private boolean begun;
+        private int t;
 
         Rides(YardChild on, boolean[] down) {
             this.on = on;
@@ -703,7 +706,8 @@ final class Plays {
                 c.next(List.of(Moves.flies(x -> Moves.arc(x.position(), to, 0.4, 9), Acts.HOP), Steps.doing(Acts.GLAD, YardChild.GLADDENS, on.position())));
                 return How.DONE;
             }
-            Moves.put(c, at);
+            // Up onto it, and then wherever it goes.
+            Moves.put(c, ++t < CLIMBS ? c.position().lerp(at, 1.0 / (CLIMBS + 1 - t)) : at);
             c.faces(c.position().add(Vec3.directionFromRotation(0, on.getYRot()).scale(5)), 90);
             return How.GOING;
         }

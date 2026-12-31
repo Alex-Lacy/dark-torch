@@ -85,6 +85,21 @@ final class Moves {
         return at.toArray(Vec3[]::new);
     }
 
+    /** The same way, a hair higher wherever it cuts a corner, or null if that isn't enough. */
+    static Vec3 @Nullable [] lifted(Level level, Vec3[] at) {
+        for (int tries = 0; tries < 30; tries++) {
+            boolean clear = true;
+            for (int i = 1; i < at.length; i++) {
+                if (Hops.between(level, at[i - 1], at[i], null) == null) continue;
+                clear = false;
+                if (i > 1) at[i - 1] = at[i - 1].add(0, 0.02, 0);
+                if (i < at.length - 1) at[i] = at[i].add(0, 0.02, 0);
+            }
+            if (clear) return at;
+        }
+        return null;
+    }
+
     static boolean clear(Level level, Vec3[] way) {
         return Hops.along(level, way) == null;
     }

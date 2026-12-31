@@ -166,7 +166,7 @@ final class YardPlaysTests {
         water(level, at.offset(2, 0, 2));
         column(level, at.offset(-4, 0, 0));
         ladder(level, at.offset(-4, 0, 6), 3);
-        for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++) set(level, at, 4 + x, 0, -6 + z, Blocks.SAND);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++) set(level, at, 4 + x, 0, -6 + z, Blocks.COARSE_DIRT);
         bed(level, at.offset(-6, 0, -6));
         set(level, at, 0, 1, -8, Blocks.BELL);
         for (int y = 1; y <= 2; y++) set(level, at, 10, y, 0, Blocks.SCAFFOLDING);
@@ -229,14 +229,15 @@ final class YardPlaysTests {
         YardChild c = with(level, on(at, 0, 0, 0), null, 0), o = with(level, on(at, 5, 0, 5), null, 0);
         Set<Integer> acts = watch(helper, c);
         after(helper, 5, () -> {
-            goes(helper, c, "hide");
-            then(helper, () -> acts.contains(Acts.PEEK) && c.playing() == null, () -> {
-                goes(helper, c, "bell");
-                then(helper, () -> o.act() == Acts.CLAP, () -> {
-                    check(helper, o.distanceTo(c) < 4, "the other should have come, not be at " + o.position());
-                    c.discard();
-                    o.discard();
-                    helper.succeed();
+            goes(helper, c, "bell");
+            then(helper, () -> o.act() == Acts.CLAP, () -> {
+                check(helper, o.distanceTo(c) < 4, "the other should have come, not be at " + o.position());
+                then(helper, () -> c.playing() == null, () -> {
+                    goes(helper, c, "hide");
+                    ends(helper, () -> {
+                        check(helper, acts.contains(Acts.PEEK), "she should have peeked round it");
+                        o.discard();
+                    }, c);
                 });
             });
         });
@@ -274,26 +275,37 @@ final class YardPlaysTests {
         });
     }
 
+    /** With a life of her own, since only that counts how often she's been given a thing. */
     private static void glides(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
         stairs(level, at);
-        YardChild c = with(level, on(at, -2, 0, 4), Part.LEAF_HAT, 3);
-        Set<Integer> acts = watch(helper, c);
-        after(helper, 5, () -> {
+        net.minecraft.server.level.ServerPlayer p = YardToysTests.player(helper, on(at, 0, 0, 6));
+        Lives lives = Lives.of(level.getServer());
+        Life l = lives.found(level, on(at, -2, 0, 4), p.getUUID(), true);
+        l.temperament = Temperament.KIND;
+        for (int i = 0; i < 3; i++) l.given(Part.LEAF_HAT);
+        l.lean = 0;
+        after(helper, 15, () -> {
+            YardChild c = lives.body(l);
+            c.dress(l);
+            Set<Integer> acts = watch(helper, c);
+            c.stops();
             goes(helper, c, "glide");
             then(helper, () -> c.playing() == null, () -> {
                 Vec3 first = Plays.mark(c, Part.LEAF_HAT);
-                check(helper, first != null && Math.abs(on(at, -1, 0, 0).x - first.x - 2) < 0.3, "she should land two past the foot, not at " + first);
-                acts.clear();
-                // Two more gifts, half a block.
-                c.wear(Part.Place.HEAD, Part.LEAF_HAT, 3);
-                c.addTag("gifts5");
-                List<Step> more = Plays.ALL.get("glide").choose(c, level);
-                check(helper, more != null, "she should go again");
-                c.starts(more, null);
+                double foot = on(at, -1, 0, 0).x;
+                check(helper, first != null && Math.abs(foot - first.x - 2) < 0.3, "she should land two past the foot, not at " + first);
+                check(helper, acts.contains(Acts.FEEL) && !acts.contains(Acts.DRAW), "holding her hat on");
+                for (int i = 0; i < 2; i++) l.given(Part.LEAF_HAT);
+                l.lean = 0;
+                c.dress(l);
+                goes(helper, c, "glide");
                 then(helper, () -> c.playing() == null, () -> {
-                    check(helper, acts.contains(Acts.FEEL) && all(level, at, Scratch.class).size() == 1, "one mark, till she's been given more");
-                    c.discard();
+                    Vec3 now = Plays.mark(c, Part.LEAF_HAT);
+                    check(helper, acts.contains(Acts.DRAW), "she should have scratched her old mark");
+                    check(helper, Math.abs(first.x - now.x - 0.5) < 0.05, "and landed half a block past it for two more gifts, not " + (first.x - now.x));
+                    lives.forget(l);
+                    YardToysTests.gone(p);
                     helper.succeed();
                 });
             });
@@ -429,7 +441,7 @@ final class YardPlaysTests {
 
     private static void snail(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
-        for (int x = 0; x < 6; x++) for (int z = 0; z < 2; z++) set(level, at, 2 + x, 0, z, Blocks.SAND);
+        for (int x = 0; x < 6; x++) for (int z = 0; z < 2; z++) set(level, at, 2 + x, 0, z, Blocks.COARSE_DIRT);
         YardChild c = with(level, on(at, 0, 0, 0), Part.SNAIL, 1);
         double[] far = {0};
         Vec3[] from = {null};
