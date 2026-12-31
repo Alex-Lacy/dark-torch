@@ -28,15 +28,15 @@ final class Soot {
     /** Shut, a dot is a line this tall. Wet, each runs this far down, one side further than the other. */
     private static final float LINE = 0.4f;
     private static final float[] RUNS = {1.3f, 0.9f};
-    /** The star some have in one dot: how thick, how far its points reach, and how long it takes to twinkle. */
-    private static final float GLINT = 0.28f, POINTS = 0.6f, TWINKLE = 50;
+    /** The star some have in one dot: how thick, how far its points reach, how long it takes to twinkle, and how big a dot has to be to hold a whole one. */
+    private static final float GLINT = 0.28f, POINTS = 0.6f, TWINKLE = 50, ROOMY = 2;
     /** How thick the edge of its feet and mitts is in the dark, and the light at which it starts and at which it is all there. */
     private static final float EDGE = 0.3f, LIT = 10, GLOOM = 5;
     /** A mark: how wide and tall, and how high up the face it starts. */
     private static final float MARK_WIDE = 5, MARK_TALL = 3.5f, MARK_LOW = 4.45f;
 
-    /** A sprout: how tall, and how long its leaves are. */
-    private static final float SPROUT = 2, LEAF = 1;
+    /** A sprout: how tall its stalk is and half how thick, how far each half of a leaf reaches, half how broad it is, and how thick. */
+    private static final float SPROUT = 3, STALK = 0.4f, LEAF = 1.4f, BROAD = 0.8f, THICK = 0.8f;
 
     /** Its dots: the air between their rims, how wide and tall each is (left, then right), and how much higher the left one sits. */
     private static final float[][] SHAPES = {
@@ -84,7 +84,7 @@ final class Soot {
                 // Somebody who has stood in a summit, and in the other dot, in the last.
                 if ((k == 1 ? star : starLast) && open > 0.8f) {
                     // Up in its corner, where light would catch it, and clear of the middle so that it's never a pupil.
-                    float far = POINTS * (0.8f + 0.2f * Body.wave(twinkle / TWINKLE)), thin = GLINT / 2, x = cx - w / 2 + POINTS * 0.8f, y = cy + h / 2 - POINTS * 0.8f;
+                    float fit = Math.clamp(Math.min(w, h) / ROOMY, 0.5f, 1), far = fit * POINTS * (0.8f + 0.2f * Body.wave(twinkle / TWINKLE)), thin = GLINT / 2 * (0.4f + 0.6f * fit), x = cx - w / 2 + POINTS * 0.8f * fit, y = cy + h / 2 - POINTS * 0.8f * fit;
                     box(p, out, light, CREAM, x - far, y - thin, front, x + far, y + thin, front + 0.12f);
                     box(p, out, light, CREAM, x - thin, y - far, front, x + thin, y + far, front + 0.12f);
                 }
@@ -95,10 +95,14 @@ final class Soot {
     // First draft by Opus: needs Astra review
     /** A stalk with a leaf to each side, that far up out of the top of a block this big. */
     static void sprout(PoseStack pose, SubmitNodeCollector to, int light, float up, float size) {
-        float top = size + SPROUT * up, leaf = LEAF * up;
-        nub(pose, to, light, -0.25f, size, -0.25f, 0.25f, top, 0.25f);
-        nub(pose, to, light, 0.25f, top - 0.5f * up, -0.4f, 0.25f + leaf, top, 0.4f);
-        nub(pose, to, light, -0.25f - leaf, top - 0.8f * up, -0.4f, -0.25f, top - 0.3f * up, 0.4f);
+        float top = size + SPROUT * up, leaf = LEAF * up, broad = BROAD * up, thick = THICK * up;
+        nub(pose, to, light, -STALK, size, -STALK, STALK, top - thick, STALK);
+        // Each leaf goes up a step on its way out, the one a little higher than the other.
+        for (int side = -1; side <= 1; side += 2) {
+            float low = top - 2 * thick - (side < 0 ? 0 : 0.4f * up), a = side * (STALK - 0.1f), b = side * (STALK + leaf), c = side * (STALK + 2 * leaf);
+            nub(pose, to, light, Math.min(a, b), low, -broad, Math.max(a, b), low + thick, broad);
+            nub(pose, to, light, Math.min(b, c) - (side < 0 ? 0 : 0.3f), low + thick * 0.7f, -broad, Math.max(b, c) + (side < 0 ? 0.3f : 0), low + thick * 1.7f, broad);
+        }
     }
 
     // First draft by Opus: needs Astra review

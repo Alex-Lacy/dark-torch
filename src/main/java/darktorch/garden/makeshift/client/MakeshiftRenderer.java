@@ -48,6 +48,8 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
     private static final float MITT = 3, TUCKED_OFF = 0.5f, TUCKED_TALL = 2.5f, TUCKED_DEEP = 1.6f, TUCKED_ON = 1.7f;
     /** A foot: how wide, and how far back and forward of its middle it reaches, so that its toes show from the side. Then a stilt, square, and how much longer than a foot it is by the time it is that thin. */
     private static final float FOOT = 2, HEEL = 1, TOE = 3.4f, STILT = 1.3f, THINS = 3, APART = 1.6f;
+    /** The least its feet are drawn in from front to back. */
+    private static final float SHORTEST = 0.5f;
     /** How crooked it stays as it walks. */
     private static final float WALKING_ASKEW = 0.35f;
     /** Blinks last this long, and come about this often. */
@@ -178,9 +180,11 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         if (low >= 0 && b.stub > 0.05f) {
             pose.pushPose();
             place(pose, b, low);
+            // Under something thin its feet are short too, though never so short that they can't be seen.
+            float along = Math.clamp(b.through(low), SHORTEST, 1);
             for (int k = 0; k < 2; k++) {
                 float x = k == 0 ? APART : -APART, y = b.stubUp[k], thin = Math.clamp((b.stub - Body.STUB) / THINS, 0, 1);
-                float half = Mth.lerp(thin, FOOT, STILT) / 2, heel = Mth.lerp(thin, HEEL, STILT / 2), toe = Mth.lerp(thin, TOE, STILT / 2);
+                float half = Mth.lerp(thin, FOOT, STILT) / 2, heel = Mth.lerp(thin, HEEL * along, STILT / 2), toe = Mth.lerp(thin, TOE * along, STILT / 2);
                 pose.pushPose();
                 pose.translate(x, 0, b.stubZ[k]);
                 if (b.stubLean[k] != 0) pose.rotate(Axis.XP.rotationDegrees(-b.stubLean[k]));
@@ -203,11 +207,13 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         if (s.has[Makeshift.BELLY]) {
             pose.pushPose();
             place(pose, b, Body.BELLY);
-            float half = Body.SIZE[Body.BELLY] * b.wide[Body.BELLY] / 2, mid = Body.SIZE[Body.BELLY] * b.tall[Body.BELLY] / 2;
+            // With no belly to be seen, its mitts are tucked against its head.
+            int on = b.hidden[Body.BELLY] && s.has[Body.HEAD] ? Body.HEAD : Body.BELLY;
+            float half = Body.SIZE[on] * b.wide[on] / 2, mid = Body.SIZE[Body.BELLY] * b.tall[Body.BELLY] / 2, deepest = Math.min(1, b.through(on));
             for (int k = 0; k < 2; k++) {
                 // Tucked, only the back of it shows, held against the side of its belly.
-                float side = k == 0 ? 1 : -1, out = b.mittOut[k], r = Mth.lerp(out, TUCKED_OFF, MITT / 2), tall = Mth.lerp(out, TUCKED_TALL, MITT) / 2, deep = Mth.lerp(out, TUCKED_DEEP, MITT) / 2;
-                float x = Mth.lerp(out, side * half, b.mittX[k]), y = Mth.lerp(out, mid - 0.6f, mid + b.mittY[k]), z = Mth.lerp(out, TUCKED_ON, b.mittZ[k]);
+                float side = k == 0 ? 1 : -1, out = b.mittOut[k], r = Mth.lerp(out, TUCKED_OFF, MITT / 2), tall = Mth.lerp(out, TUCKED_TALL, MITT) / 2, deep = Mth.lerp(out, TUCKED_DEEP * deepest, MITT) / 2;
+                float x = Mth.lerp(out, side * half, b.mittX[k]), y = Mth.lerp(out, mid - 0.6f, mid + b.mittY[k]), z = Mth.lerp(out, TUCKED_ON * deepest, b.mittZ[k]);
                 Soot.nub(pose, to, soot, x - r, y - tall, z - deep, x + r, y + tall, z + deep);
             }
             pose.popPose();
