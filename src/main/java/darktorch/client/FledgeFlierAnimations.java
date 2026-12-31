@@ -1,5 +1,4 @@
 // Written by tools/sculpt.py from tools/creatures/garden_fledge_flier.py. Change that, not this.
-// First-draft art by Opus: needs Astra review.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
