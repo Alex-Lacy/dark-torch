@@ -1,6 +1,7 @@
 package darktorch.garden.yard;
 
 import darktorch.abyss.kin.Quiet;
+import darktorch.compat.Claims;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -913,7 +914,7 @@ public final class YardChild extends Quiet {
                 left = null;
                 BlockState state = level.getBlockState(here);
                 // Only where it's flat, and there's nothing there to lose; and never with no way for her out of it.
-                if (out != null && state.canBeReplaced() && state.getFluidState().isEmpty() && Math.abs(getY() - here.getY()) < 0.01) {
+                if (out != null && (owner == null || Claims.mayTake(level, here, owner)) && state.canBeReplaced() && state.getFluidState().isEmpty() && Math.abs(getY() - here.getY()) < 0.01) {
                     leaving = left = here;
                     level.setBlockAndUpdate(here, Yard.PLINTH.get().defaultBlockState().setValue(Plinth.FACING, getDirection()));
                 }
