@@ -554,6 +554,11 @@ public final class HoopGame {
         List<Step> steps = new ArrayList<>();
         fetch(steps, who);
         if (hoop == null && !who.wears(Part.HOOP)) holds(who, true);
+        // And a shy one has a good look round the post first.
+        if (who == lead && who.temperament() == Temperament.SHY && !fell) {
+            fell = true;
+            steps.add(Moves.until(Acts.PEEK, () -> false, Joins.LINES_UP));
+        }
         // Once a game a silly one goes over on purpose, before anybody else can.
         if (who == lead && who.temperament() == Temperament.SILLY && !fell) {
             fell = true;

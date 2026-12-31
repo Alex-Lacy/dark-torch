@@ -141,7 +141,8 @@ public final class Statues {
         Statues s = new Statues(level, seeker, back);
         Vec3 along = new Vec3(back.getStepZ(), 0, -back.getStepX());
         List<Vec3> marks = new ArrayList<>();
-        for (YardChild c : all.stream().sorted(Comparator.comparingDouble(x -> x.distanceToSqr(seeker))).limit(most).toList()) {
+        // The shy ones have the ends of the line.
+        for (YardChild c : all.stream().sorted(Comparator.comparingDouble(x -> x.distanceToSqr(seeker))).limit(most).sorted(Comparator.comparingInt(x -> x.temperament() == Temperament.SHY ? 1 : 0)).toList()) {
             int n = marks.size();
             double side = (n + 1) / 2 * 1.6 * (n % 2 == 0 ? 1 : -1);
             Vec3 home = c.home() == null ? c.position() : c.home(), mark = null;

@@ -9,7 +9,7 @@ enum School {
     POND(-1, List.of(Part.BUCKET, Part.BOAT), "", FieldDay.Kind.POND, List.of(Part.BUCKET), 17, 4, Scratch.Of.SCHOOL_POND),
     NIGHT(0, List.of(Part.SCARF, Part.MASK), "binah", FieldDay.Kind.HIDE, List.of(Part.SCARF, Part.MASK), 20, 5, Scratch.Of.SCHOOL_NIGHT),
     RAIN(2, List.of(Part.FROG, Part.RAIN_HAT), "chesed", FieldDay.Kind.OVER, List.of(Part.FROG, Part.LEAF_HAT), 26, 6, Scratch.Of.SCHOOL_RAIN),
-    FORGE(-3, List.of(Part.HORNS, Part.TONGS), "gevurah", FieldDay.Kind.PERCH, List.of(Part.SHELL_HAT, Part.HORNS), 29, 7, Scratch.Of.SCHOOL_FORGE),
+    FORGE(-3, List.of(Part.HORNS, Part.TONGS), "gevurah", FieldDay.Kind.PERCH, List.of(Part.SHELL_HAT, Part.HORNS, Part.RAVEN), 29, 7, Scratch.Of.SCHOOL_FORGE),
     PAPER(3, List.of(Part.PAPER_BIRD, Part.PAPER_HAT), "hod", FieldDay.Kind.THROW, List.of(Part.PAPER_BIRD, Part.LEAF_HAT), 32, 8, Scratch.Of.SCHOOL_PAPER),
     OLD(0, List.of(Part.SMALL_SERPENT, Part.MINERS_CANDLE, Part.MOON_BALL), "old", FieldDay.Kind.HIDE, List.of(Part.SCARF, Part.SMALL_SERPENT), 35, 9, Scratch.Of.SCHOOL_OLD);
 

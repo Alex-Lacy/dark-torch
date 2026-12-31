@@ -295,7 +295,7 @@ final class YardFloorTests {
         ServerLevel level = helper.getLevel();
         YardChild bare = with(level, on(at, 0, 0, 0), null, 0);
         for (Part p : Part.values()) {
-            check(helper, Floors.TRICKS.get(p) != null, p + " has no trick");
+            check(helper, Floors.TRICKS.get(p) != null && Floors.TRICKS.get(p).equals(Gifts.trick(p)), p + " has no trick, or two");
             check(helper, p == Part.HOOP || p == Part.HORNS || Plays.ALL.containsKey(Floors.TRICKS.get(p)), Floors.TRICKS.get(p) + " can't be done");
         }
         check(helper, Floors.TRICKS.values().stream().distinct().count() == 32, "each its own");

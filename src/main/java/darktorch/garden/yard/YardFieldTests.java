@@ -399,16 +399,12 @@ final class YardFieldTests {
     /** By whoever the spec says beats them, and not by anybody plain. */
     private static void beaten(GameTestHelper helper, BlockPos at) {
         Map<School, FieldDays.Kid> by = Map.of(School.HILL, kid(2, Map.of(Part.LEAF_HAT, 1), null), School.POND, kid(-3, Map.of(Part.BUCKET, 1), null), School.NIGHT, kid(0, Map.of(Part.SCARF, 3), School.NIGHT),
-                School.RAIN, kid(3, Map.of(Part.FROG, 3, Part.LEAF_HAT, 3), null), School.FORGE, kid(-3, Map.of(Part.SHELL_HAT, 12, Part.RAVEN, 3), School.FORGE), School.PAPER, kid(3, Map.of(Part.PAPER_BIRD, 12, Part.LEAF_HAT, 3), School.PAPER),
+                School.RAIN, kid(3, Map.of(Part.FROG, 3, Part.LEAF_HAT, 3), null), School.FORGE, kid(-3, Map.of(Part.SHELL_HAT, 3, Part.RAVEN, 3), School.FORGE), School.PAPER, kid(3, Map.of(Part.PAPER_BIRD, 12, Part.LEAF_HAT, 3), School.PAPER),
                 School.OLD, kid(0, Map.of(Part.SCARF, 12, Part.SMALL_SERPENT, 12), null));
         for (School s : School.values()) {
             int does = FieldDay.score(s.best, by.get(s), s.suits, s.trick()), plain = FieldDay.score(s.best, kid(0, Map.of(), null), s.suits, s.trick());
-            if (s == School.FORGE && does <= s.score) {
-                // Two parts and the trick aren't quite enough there: it takes the raven or the feather to be good as well.
-                does = FieldDay.score(s.best, kid(-3, Map.of(Part.SHELL_HAT, 12, Part.FEATHER, 6), School.FORGE), List.of(Part.SHELL_HAT, Part.HORNS, Part.FEATHER), s.trick());
-            }
             check(helper, does > s.score, s + " should be beaten by that, not " + does + " to " + s.score);
-            check(helper, plain <= Math.max(s.score, 16), s + " shouldn't be beaten by just anybody: " + plain);
+            check(helper, plain <= s.score, s + " shouldn't be beaten by just anybody: " + plain);
         }
         helper.succeed();
     }
@@ -465,7 +461,8 @@ final class YardFieldTests {
                 check(helper, OldFriends.comes(y.p), "and they drop in");
                 List<YardChild> here = List.copyOf(OldFriends.here(y.p.getUUID()));
                 check(helper, !here.isEmpty() && here.stream().allMatch(c -> FieldDay.stone(c).equals("old") && Tricks.passing(c)), "worn smooth");
-                then(helper, () -> here.getFirst().playing() == null, () -> {
+                // By night they go home by themselves, and only then.
+                then(helper, () -> here.getFirst().isRemoved() ? !Arrival.day(level) : here.getFirst().playing() == null, () -> {
                     OldFriends.leave(y.p.getUUID());
                     then(helper, () -> here.stream().allMatch(YardChild::isRemoved), () -> y.ends(helper));
                 });
