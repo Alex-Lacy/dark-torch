@@ -558,7 +558,7 @@ public final class YardChild extends Quiet {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Yard.PLINTH.get().defaultBlockState()), getX(), getY() + 0.4, getZ(), 12, 0.2, 0.3, 0.2, 0.02);
     }
 
-    private void put(Vec3 at) {
+    void put(Vec3 at) {
         setPos(at);
         spot = position();
         setOnGround(true);

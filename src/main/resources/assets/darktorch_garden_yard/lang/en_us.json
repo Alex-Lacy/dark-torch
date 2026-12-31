@@ -50,5 +50,7 @@
  "gui.darktorch.garden_yard.total_builds": "Builds",
  "gui.darktorch.garden_yard.total_moves": "Moves of their own",
  "gui.darktorch.garden_yard.total_tricks": "Tricks",
- "gui.darktorch.garden_yard.total_schools": "Schools, and a mirror"
+ "gui.darktorch.garden_yard.total_schools": "Schools, and a mirror",
+ "entity.darktorch.garden_yard_scratch": "Scratched Picture",
+ "entity.darktorch.garden_yard_toy": "Toy"
 }

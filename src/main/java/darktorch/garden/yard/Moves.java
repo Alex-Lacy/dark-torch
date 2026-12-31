@@ -1,6 +1,5 @@
 package darktorch.garden.yard;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,25 +15,8 @@ import org.jspecify.annotations.Nullable;
 final class Moves {
     private Moves() {}
 
-    // ---- A stand-in, till YardChild's own put can be called from here. ----
-
-    private static final Method PUT;
-
-    static {
-        try {
-            PUT = YardChild.class.getDeclaredMethod("put", Vec3.class);
-            PUT.setAccessible(true);
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
     static void put(YardChild c, Vec3 at) {
-        try {
-            PUT.invoke(c, at);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        c.put(at);
     }
 
     // ---- Ways through the air ----
