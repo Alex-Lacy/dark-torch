@@ -264,6 +264,8 @@ final class YardSpecTests {
             if (Tricks.known(level, sees, "camp_hod") || c.isRemoved()) return;
             // Not off at something of her own: only trying what she's seen.
             if (sees.playing() != null && !(sees.playing() == YardChild.Play.GAME && java.util.Set.of(Acts.IDLE, Acts.STILL, Acts.CHEER, Acts.TUMBLE, Acts.GLAD).contains(sees.act()))) sees.stops();
+            // If she'd begun on something just as it was shown, she missed it, and it's shown again.
+            if (helper.getTick() > 40 && c.free() && sees.free() && Camps.atHome(c, level) instanceof List<Step> again) c.starts(again, null);
         });
     }
 
