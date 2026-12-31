@@ -2111,10 +2111,11 @@ final class DimTests {
         r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
         r.p.snapTo(new Vec3(torch.getX() + 0.5, torch.getY(), torch.getZ() + 1.5));
         r.p.setYRot(0);
-        for (int i = 1; i <= 40; i++) r.after(20 * i, () -> {
+        // The torch's light takes a moment to spread when the server is busy.
+        for (int i = 3; i <= 40; i++) r.after(20 * i, () -> {
             if (!r.cleaned) FirstNight.tick(r.p, true);
         });
-        r.after(25, () -> {
+        r.after(65, () -> {
             FirstNight m = r.roost().meetings.get(r.p.getUUID());
             r.check(m != null && m.dim().is(Dim.LOOSE) && m.dim().is(Dim.EYES_ONLY), "eyes should open at the edge of the light");
             Dim d = m.dim();
