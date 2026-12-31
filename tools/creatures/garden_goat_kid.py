@@ -65,7 +65,7 @@ LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
           'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', 'bead',
           'mark_drowned', 'mark_frozen', 'mark_frozen_beard', *(f'mark_mauled_{n}' for n in LEGS), 'mark_thrown', 'mark_pricked', 'mark_hungry_left', 'mark_hungry_right', 'mark_wheel',
-          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'horns_old', 'bell', 'beard_old', 'brows_old')
+          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old')
 OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
 
 
@@ -218,19 +218,19 @@ def make():
         return pick(FACE, 3 + 0.6 * p.light + p.r.uniform(-0.4, 0.4))
 
     def tail(p):
-        return pick(FLEECE, 6.4 + p.r.uniform(-0.6, 0.6)) if p.face == 'back' and p.y < 2 else wool(p)
+        return pick(WHITE, 0.9 + 0.5 * p.light + p.r.uniform(-0.6, 0.6)) if p.face == 'back' or p.face == 'top' or p.y == 0 else wool(p)
 
     def blanket(p):
+        """Three bands, for its owner's colours, and a hem of undyed wool that shows it up on grass or on its own black back."""
         if p.face == 'bottom': return None
-        if p.face in ('left', 'right') and p.y == p.h - 1 and p.x % 2: return None
-        t = 3 + 0.4 * p.light + (0.8 if p.y % 2 else -0.1) + p.r.uniform(-0.3, 0.3)
-        return pick(WOOL, t - (1.2 if p.face in ('left', 'right') and p.y == p.h - 2 else 0))
+        if p.y == p.h - 1 and p.face != 'top': return None if p.x % 2 else pick(CREAM, 2.6 + p.r.uniform(-0.4, 0.4))
+        return pick(WOOL, 3.3 + (0.7 if p.y % 2 else -0.3) + (0.4 if p.face in ('left', 'right') else 0) + p.r.uniform(-0.3, 0.3))
 
     def band(n):
         """One of the three bands. It keeps the weave, so that a tint over it still looks like cloth."""
         def at(p):
             z = {'front': 0, 'back': 5}.get(p.face, math.floor(p.Z - p.box['at'][2]))
-            return blanket(p) if z // 2 == n else None
+            return blanket(p) if z // 2 == n and (p.y < p.h - 1 or p.face == 'top') else None
         return at
 
     def red(p): return pick(RED, 1.8 + 0.5 * p.light + p.r.uniform(-0.6, 0.6))
@@ -257,23 +257,25 @@ def make():
 
     g.part('head', 'trunk', (0, -4, -7.5), (-4, -5, -5, 8, 6, 6, face, {'over': {'daat': drained_face, 'old': old_face}}), (-1.5, -5.9, -5.5, 3, 3, 2, wool, burnt), (-3, -5.6, -1.2, 6, 1, 3, wool, burnt),
            (-2, -0.9, -7.2, 4, 2, 3, muzzle, {'over': {'old': old_muzzle}}))
-    g.paint('head', 3, 'front', 0, 0, ['nppn', '.dd.'], {'n': (66, 40, 46), 'p': MUZZLE[4], 'd': (112, 78, 84)})
+    g.paint('head', 3, 'front', 0, 0, ['nppn', 'd..d'], {'n': (66, 40, 46), 'p': MUZZLE[4], 'd': (112, 78, 84)})
+    g.paint('head', 3, 'left', 0, 0, ['...', '.d.'], {'d': (112, 78, 84)})
+    g.paint('head', 3, 'right', 0, 0, ['...', '.d.'], {'d': (112, 78, 84)})
     g.part('jaw', 'head', (0, 1, -4.6), (-1.5, 0.05, -2.2, 3, 1, 3, skin(MUZZLE, base=1.2, rough=0.3), {'over': {'old': old_muzzle}}))
     # Kept inside its mouth. Slide it forward to stick it out.
     g.part('tongue', 'head', (0, 0.4, -4.6), (-1, -0.2, -2.4, 2, 1, 3, lambda p: pick(TONGUE, 1.3 + p.light * 0.6 + p.r.uniform(-0.3, 0.3))))
     g.both('ear', 'head', (3.7, -3.4, -1.4), (0, -1.2, -0.5, 4, 3, 1, ear, {'over': {'daat': drained_ear, 'old': old_ear}}), rot=(0, 12, 4))
     g.both('ear_tip', 'ear_{}', (3.8, -1.2, 0), (0, 0, -0.5, 4, 3, 1, ear, {'grow': 0.04, 'over': {'daat': drained_ear, 'old': old_ear}}), rot=(0, 0, 38))
     gold_eye = lit(flat((246, 218, 112)))
-    g.both('eye', 'head', (2.6, -1.9, -4), (-1.5, -2, -1.4, 3, 4, 2, gold_eye))
-    for side, looks in (('left', ('LLy', 'yWd', 'ydd', 'yyo')), ('right', ('yLL', 'dWy', 'ddy', 'oyy'))):
-        g.paint(f'eye_{side}', 0, 'front', 0, 0, looks, {'L': (255, 243, 178), 'y': (246, 218, 112), 'o': (214, 168, 66), 'd': (18, 14, 20), 'W': (255, 255, 255)}, 'LyoW')
-        g.paint(f'eye_{side}', 0, side, 0, 0, ['yy', *(['dy'] * 2 if side == 'left' else ['yd'] * 2), 'oo'], {'y': (246, 218, 112), 'o': (200, 152, 58), 'd': (18, 14, 20)}, 'yo')
+    g.both('eye', 'head', (2.6, -1.9, -4), (-1.5, -2, -1.4, 4, 4, 2, gold_eye))
+    for side, looks in (('left', ('LLLy', 'yWdy', 'bddb', 'yyoo')), ('right', ('yLLL', 'yWdy', 'bddb', 'ooyy'))):
+        g.paint(f'eye_{side}', 0, 'front', 0, 0, looks, {'L': (255, 243, 178), 'y': (246, 218, 112), 'o': (214, 168, 66), 'd': (18, 14, 20), 'W': (255, 255, 255), 'b': (146, 98, 40)}, 'LyoWb')
+        g.paint(f'eye_{side}', 0, side, 0, 0, ['yy', 'yy', 'by' if side == 'left' else 'yb', 'oo'], {'b': (146, 98, 40), 'y': (246, 218, 112), 'o': (200, 152, 58), 'd': (18, 14, 20)}, 'yob')
 
     # Kept inside its skull. SHUT brings them out over the eyes.
     def lid(p):
         # The lashes are pale, or a shut eye would be black on black.
         return HOOF[2] if p.y == p.h - 1 and p.face not in ('top', 'bottom') else pick(FACE, 3.5 + p.r.uniform(-0.3, 0.3))
-    g.both('lid', 'head', (2.2, -1.9, -2.8), (-1.5, -2, -1.4, 3, 4, 2, lid, {'grow': 0.12, 'over': {'old': lambda p: AGED_FACE[5] if p.y == p.h - 1 else pick(AGED_FACE, 2.4 + p.r.uniform(-0.4, 0.4))}}))
+    g.both('lid', 'head', (2.1, -1.9, -2.8), (-2.3, -2, -1.4, 4, 4, 2, lid, {'grow': 0.12, 'over': {'old': lambda p: AGED_FACE[5] if p.y == p.h - 1 else pick(AGED_FACE, 2.4 + p.r.uniform(-0.4, 0.4))}}))
 
     # ---- Horns ----
     both = lambda *bs: [b for x, y, z, w, h, d, m in bs for b in ((x, y, z, w, h, d, m), (-x - w, y, z, w, h, d, m))]
@@ -296,7 +298,13 @@ def make():
     # The thread sits at the foot of whichever horn is there.
     g.part('thread', 'head', (1.6, -5.2, -2.4), (-1, -0.6, -1, 2, 1, 2, red, {'grow': 0.32}), (1.1, -0.9, -0.4, 2, 1, 1, red))
     g.part('thread_end', 'thread', (2.75, 0, 0.17), (-0.5, 0, -0.5, 1, 3, 1, red), rot=(0, 0, -14))
-    g.part('bead', 'thread_end', (0.1, 2, 0), (-1, 0, -1, 2, 2, 2, gold))
+    g.part('bead', 'thread', (2.9, 0.9, 0.2), (-1, -0.4, -1, 2, 2, 2, gold))
+    # One for each stranger, down the loose end, and it swings from the middle as well as the top. They're white, for the renderer to tint.
+    def bead(p): return pick(WHITE, 3.4 + 0.7 * p.light)
+    g.part('thread_low', 'thread_end', (0, 5.6, 0))
+    for n in range(7):
+        low = n > 2
+        g.part(f'bead_{n + 1}', 'thread_low' if low else 'thread_end', (0, 2.4 + 1.25 * n - (5.6 if low else 0), 0), (-0.5, -0.5, -0.5, 1, 1, 1, bead, {'grow': 0.28 if n % 2 == 0 else 0}))
 
     # ---- Fleece ----
     # The blanket holds it in, so it stands out before and behind.
@@ -320,22 +328,23 @@ def make():
     # ---- Eyes ----
     ring = {'L': LAMP[2], 'l': LAMP[1], 'e': LAMP[0], 'd': (40, 30, 34), 'g': SWIRL[2], 'G': SWIRL[3], 'k': SWIRL[0], 'm': SWIRL[1]}
     for side in ('left', 'right'):
-        x = -1.2 if side == 'left' else -2.8
+        x = -1.55 if side == 'left' else -2.45
         g.part(f'mark_dark_{side}', f'eye_{side}', (0, 0, 0), (x, -2.2, -2, 4, 4, 3, lit(flat(LAMP[1]))))
         g.paint(f'mark_dark_{side}', 0, 'front', 0, 0, ['elle', 'lLLl', 'lddl', 'elle'], ring, 'Lle')
         # Discs, so that each can be turned slowly about its middle. One is bigger than the other.
         rows = ['_ggg_', 'gYYYg', 'gYgYg', 'gYggg', '_YYY_'] if side == 'left' else ['_ggg_', 'gYYYg', 'gYgYg', 'gggYg', '_YYY_']
         rim = lambda p: 0 < (p.y if p.face in ('left', 'right') else p.x) < 4
-        g.part(f'mark_dizzy_{side}', f'eye_{side}', ((0.6, -0.1, -2.1) if side == 'left' else (-0.3, 0.2, -2)), (-2.5, -2.5, -0.5 if side == 'left' else -1, 5, 5, 1 if side == 'left' else 2, lambda p: (SWIRL[2], True) if p.face in ('front', 'back') or rim(p) else None, {} if side == 'left' else {'grow': -0.4}))
+        g.part(f'mark_dizzy_{side}', f'eye_{side}', ((0.6, -0.1, -2.1) if side == 'left' else (-0.5, 0.2, -2)), (-2.5, -2.5, -0.5 if side == 'left' else -1, 5, 5, 1 if side == 'left' else 2, lambda p: (SWIRL[2], True) if p.face in ('front', 'back') or rim(p) else None, {} if side == 'left' else {'grow': -0.4}))
         g.paint(f'mark_dizzy_{side}', 0, 'front', 0, 0, rows, {'g': (24, 96, 60), 'Y': (222, 255, 190)}, 'gY')
         # Eyes bigger than its stomach, and all stars.
-        g.part(f'mark_hungry_{side}', f'eye_{side}', (0, 0, 0), (-1.4 if side == 'left' else -3.6, -2.8, -2.1, 5, 5, 3, lit(flat((255, 226, 150)))))
+        g.part(f'mark_hungry_{side}', f'eye_{side}', (0, 0, 0), (-1.6 if side == 'left' else -3.4, -2.8, -2.1, 5, 5, 3, lit(flat((255, 226, 150)))))
         stars = ['LLLLL', 'LWkkL', 'LkkkL', 'LkkWL', 'lLLLl']
         g.paint(f'mark_hungry_{side}', 0, 'front', 0, 0, stars, {'l': (226, 160, 84), 'L': (255, 236, 176), 'W': (255, 255, 255), 'k': (24, 14, 20)}, 'lLW')
         g.paint(f'mark_hungry_{side}', 0, side, 0, 0, ['lll', 'LLl', 'LLl', 'LLl', 'lll'], {'l': (226, 160, 84), 'L': (255, 226, 150)}, 'lL')
     more_horns(g, both)
     last_marks(g)
     more_fleece(g)
+    laden(g)
     old_age(g)
     moves(g)
     return g
@@ -459,6 +468,22 @@ def last_marks(g):
     g.part('mark_yesod', 'eye_right', (-0.5, 0, -1.3), (-2.5, -2.5, -1, 5, 5, 2, moon(0), {'over': {f'yesod_{n}': moon(n) for n in range(8)}}))
 
 
+def laden(g):
+    """For the goat that has carried every floor's trouble: seven small horns, and seven eyes, and it couldn't be happier."""
+    g.part('laden_horns', 'head', (0, -5, -2.4))
+    ivory = horn(HORN, ring=2, base=3)
+    for i, (x, z, out, back, long) in enumerate(((0, -0.9, 0, 0, 6), (1.9, -0.6, 18, -4, 5), (-1.9, -0.6, -18, -4, 5), (3.2, 0.9, 40, -12, 4), (-3.2, 0.9, -40, -12, 4), (1.8, 2.6, 20, -36, 4), (-1.8, 2.6, -20, -36, 4))):
+        g.part(f'laden_horn_{i + 1}', 'laden_horns', (x, 0.4, z), (-1, -long + 1, -1, 2, long - 1, 2, ivory), (-0.5, -long - 0.8, -0.5, 1, 2, 1, flat(HORN[4], 6)), rot=(back, 0, out))
+    # And a smile as wide as its face.
+    g.part('laden_eyes', 'head', (0, 0, 0), (-3, 0, -7.3, 6, 2, 1, lambda p: None))
+    g.paint('laden_eyes', 0, 'front', 0, 0, ['d....d', '.d..d.'], {'d': (74, 38, 46)})
+    fluff = lambda p: pick(FACE, 1.2 + 0.5 * p.light + p.r.uniform(-0.4, 0.4))
+    for i, (x, y, z, turn, tilt) in enumerate(((0, -5.7, -5.3, 0, 0), (3, -5.2, -4.6, 10, 14), (-3, -5.2, -4.6, -10, -14), (4, 1.2, -4.4, 18, -10), (-4, 1.2, -4.4, -18, 10))):
+        n = f'laden_eye_{i + 1}'
+        g.part(n, 'laden_eyes', (x, y, z), (-1.5, -1.5, -0.7, 3, 3, 2, fluff, {'grow': -0.3}), (-1, -1, -1, 2, 2, 1, lit(flat((255, 232, 140))), {'grow': -0.12}), rot=(0, -turn, tilt))
+        g.paint(n, 1, 'front', 0, 0, ['yW', 'dy'] if x < 0 else ['Wy', 'yd'], {'y': (255, 232, 140), 'W': (255, 255, 255), 'd': (18, 14, 20)}, 'yW')
+
+
 def old_age(g):
     """The other goat. Nobody's, and it has seen better blankets than yours."""
     h = horn(AGED_HORN, ring=2, base=2)
@@ -479,10 +504,10 @@ def old_age(g):
     g.part('brows_old', 'head', (0, -4, -5.4), *[b for k in (1, -1) for b in ((1 if k > 0 else -4.6, -0.6, -0.8, 3.6, 1, 2, wisp), (3.6 if k > 0 else -4.6, -0.1, -0.6, 1, 2, 2, wisp))])
     # Its eyes are never all the way open.
     g.aged = [d for d in g.decals if not d[0].startswith('eye_')]
-    for side, rows in (('left', ('hhh', 'lll', 'ydd', 'yyo')), ('right', ('hhh', 'lll', 'ddy', 'oyy'))):
+    for side, rows in (('left', ('hhhh', 'llll', 'yddy', 'yyoo')), ('right', ('hhhh', 'llll', 'yddy', 'ooyy'))):
         g.aged.append((f'eye_{side}', 0, 'front', 0, 0, rows, {'h': AGED_FACE[4], 'l': AGED_FACE[2], 'd': (18, 14, 20), 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
-        g.aged.append((f'eye_{side}', 0, side, 0, 0, ('hh', 'll', 'yy', 'oo'), {'h': AGED_FACE[4], 'l': AGED_FACE[2], 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
-        g.aged.append((f'eye_{side}', 0, 'top', 0, 0, ('hhh', 'hhh'), {'h': AGED_FACE[4]}, ''))
+        g.aged.append((f'eye_{side}', 0, side, 0, 0, ('hh', 'll', 'yy', 'oo'), {'h': AGED_FACE[4], 'l': AGED_FACE[2], 'd': (18, 14, 20), 'y': (222, 190, 96), 'o': (170, 128, 54)}, 'yo'))
+        g.aged.append((f'eye_{side}', 0, 'top', 0, 0, ('hhhh', 'hhhh'), {'h': AGED_FACE[4]}, ''))
 
 
 # ---- Movements ----
@@ -496,7 +521,7 @@ def ears(up, right=None, tip=None, fwd=0):
 
 def look(how, but=None):
     """Its eyes: open, shut, half (smug), wide. but: the side this leaves alone. These go straight from one to the next, with no overshoot."""
-    size, out = {'open': ((1, 1, 1), None), 'shut': ((1, 0.1, 1), (0.4, 0, -1.25)), 'half': ((1, 1, 1), (0.4, 2.4, -1.25)), 'wide': ((1.32, 1.32, 1.15), None)}[how]
+    size, out = {'open': ((1, 1, 1), None), 'shut': ((1, 0.1, 1), (1.3, 0, -1.25)), 'half': ((1, 1, 1), (1.3, 2.4, -1.25)), 'wide': ((1.32, 1.32, 1.15), None)}[how]
     pose = {}
     for side, k in (('left', 1), ('right', -1)):
         if side == but: continue
@@ -687,7 +712,7 @@ def moves(g):
     g.move('PLAY_DEAD', 3.4, [(t, p) for t, p in eyes((0.4, 'shut'), (3.0, 'open')) if t < 1 or t > 2.9] + [
         (0.16, {'body': {'r': (0, 0, 5), 'p': (0, 0, 0)}, 'head': (-26, 0, 10), **ears(20), **legs(0)}), (0.42, dead), (0.52, {'body': {'r': (0, 0, -82), 'p': (7, 0, 0)}}), (0.62, dead),
         # Has everyone gone?
-        (1.7, {'eye_left': {'s': (1, 0.1, 1, 1)}, 'lid_left': {'p': (0.4, 0, -1.25, 1)}}), (1.8, {'eye_left': {'s': (1.15, 1.15, 1, 1)}, 'lid_left': {'p': (0, 0, 0, 1)}}), (2.3, dead), (2.5, {'head': (-14, 26, -10)}), (2.75, {**dead, 'eye_left': {'s': (1.15, 1.15, 1, 1)}}),
+        (1.7, {'eye_left': {'s': (1, 0.1, 1, 1)}, 'lid_left': {'p': (1.3, 0, -1.25, 1)}}), (1.8, {'eye_left': {'s': (1.15, 1.15, 1, 1)}, 'lid_left': {'p': (0, 0, 0, 1)}}), (2.3, dead), (2.5, {'head': (-14, 26, -10)}), (2.75, {**dead, 'eye_left': {'s': (1.15, 1.15, 1, 1)}}),
         (2.95, {'body': {'r': (0, 0, -30), 'p': (3, 5, 0)}, **ears(-30), 'head': (0, 0, 0)}), (3.1, {'body': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1.12, 0.8, 1.1)}, **legs(0), **ears(30)}), (3.4, {**rest, 'body': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}})])
     # Short of the edge in front of it: hooves over, back legs going like anything, and down the side of it on to its tail. It doesn't mind.
     still = {**body((0, 0, 0), (1, 1, 1), (0, 0, 0)), 'trunk': (0, 0, 0), 'head': {'r': (0, 0, 0), 'p': (0, 0, 0)}, **ears(0), 'tail': (0, 0, 0), **legs(0)}
@@ -756,7 +781,7 @@ def moves(g):
     g.move('FLARE', 1.7, ks + wag(0.25, 1.5, 46, 0.12, -20) + eyes((0.3, 'wide'), (0.55, 'half'), (1.45, 'open')) + [
         (0.14, {'body': {'s': (1.1, 0.82, 1.08), 'r': (0, 0, 0)}, 'head': (14, 0, 0), **ears(-20), **level}), (0.32, {'body': {'s': (0.93, 1.16, 0.95), 'r': (0, 0, 0)}, 'head': (-14, 0, 0), **ears(40), **tall}),
         (1.24, {'body': {'s': (0.97, 1.08, 0.98)}, **tall, 'ear_tip_left': (0, 0, -20), 'ear_tip_right': (0, 0, 20)}), (1.42, {'body': {'s': (1.08, 0.9, 1.06), 'r': (0, 0, 0)}, 'head': (8, 0, 0), **ears(16), **level}), (1.7, {**still, **level})])
-    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'fell', 'thread', 'horns', 'struck', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
+    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'laden', 'bead', 'fell', 'thread', 'horns', 'struck', 'cloud', 'hod', 'netzach', 'lid', 'eye')))
     g.settle(leave=limp, but=('PRONK',))
 
 
