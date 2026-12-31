@@ -58,9 +58,15 @@ public final class Fold extends SavedData {
     /** A new kid for somebody, waiting for them at a spot with no post yet. The page and the first lick are what end its waiting (`waits = null`). */
     public GoatRecord arrive(ServerPlayer owner, BlockPos at) {
         GoatRecord g = blank(owner);
+        g.name = named(owner.getUUID());
         g.waits = GlobalPos.of(owner.level().dimension(), at);
         add(g);
         return g;
+    }
+
+    /** What somebody's next goat is called until they say otherwise. */
+    String named(UUID owner) {
+        return "Goat " + (of(owner).size() + 1);
     }
 
     /** A kid with nothing on it yet, not kept until it's added. Its blanket is three colours of its owner's own until they're read from the skin. */

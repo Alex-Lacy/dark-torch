@@ -52,6 +52,8 @@ final class Views {
         /** Somebody has come at this rest. The next comes at another. */
         boolean rested;
         final java.util.Set<UUID> met = new java.util.HashSet<>();
+        /** Those that have licked on this dive, whatever body they had. */
+        final java.util.Set<UUID> licked = new java.util.HashSet<>();
         /** One that's on its way from somebody else's camp. */
         @Nullable UUID coming;
     }
@@ -185,6 +187,15 @@ final class Views {
             if (level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP) && level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getFluidState(at).isEmpty()
                     && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) return Vec3.atBottomCenterOf(at);
         return null;
+    }
+
+    /** Whether one of somebody's goats has licked since they went down. */
+    boolean licked(ServerPlayer p, UUID goat) {
+        return dives.get(p.getUUID()) instanceof Dive d && d.licked.contains(goat);
+    }
+
+    void licks(ServerPlayer p, UUID goat) {
+        dives.computeIfAbsent(p.getUUID(), k -> new Dive()).licked.add(goat);
     }
 
     private void dives(ServerPlayer p) {

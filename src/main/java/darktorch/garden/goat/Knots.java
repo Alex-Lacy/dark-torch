@@ -38,6 +38,10 @@ final class Knots {
     private final Fold fold;
     private final Views views;
     private final Set<UUID> loose = new HashSet<>();
+    /** Ticks: a button still held down from undoing a knot doesn't tie it again. */
+    private static final int HELD = 12;
+    /** When each knot that's undone came undone. */
+    private final java.util.Map<UUID, Long> since = new java.util.HashMap<>();
 
     Knots(Fold fold, Views views) {
         this.fold = fold;
@@ -91,7 +95,7 @@ final class Knots {
     /** A blank kid, come to the post by itself. */
     private void arrives(ServerPlayer p, GlobalPos post) {
         GoatRecord g = Fold.blank(p);
-        g.name = "Goat " + (fold.of(p.getUUID()).size() + 1);
+        g.name = fold.named(p.getUUID());
         g.post = post;
         fold.add(g);
         views.enters(g, p);
@@ -130,7 +134,9 @@ final class Knots {
         e.setCancellationResult(InteractionResult.SUCCESS);
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Knots knots = Fold.of(p.level().getServer()).views.knots;
-        if (thread != null) knots.reties(p.level().getServer(), thread);
+        if (thread != null) {
+            if (p.level().getServer().overworld().getGameTime() - knots.since.getOrDefault(thread, 0L) >= HELD) knots.reties(p.level().getServer(), thread);
+        }
         else {
             List<GoatRecord> goats = k.goats();
             if (slot >= goats.size()) return;
@@ -162,6 +168,7 @@ final class Knots {
         ItemStack thread = new ItemStack(Scapegoats.THREAD.get());
         thread.set(Scapegoats.OF.get(), g.id);
         loose.add(g.id);
+        since.put(g.id, p.level().getServer().overworld().getGameTime());
         if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, thread);
         else if (!p.getInventory().add(thread)) {
             loose.remove(g.id);

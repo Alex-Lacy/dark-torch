@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The old goat, that walks up to a fold once there's a grown goat in it and leads a route of its own until somebody has followed all of it by
  * jumping. It has a record like any other, one to an owner, with no post while it's gone and the length of the last route it led in its
- * {@link GoatRecord#best}. It has {@link GoatRecord#went} if it was beaten.
+ * {@link GoatRecord#best}. It has {@link GoatRecord#went} if it was beaten, and then {@link GoatRecord#best} is
+ * what its owner's goats have to pass before it comes again.
  */
 final class OldGoat {
     private OldGoat() {}
@@ -37,7 +38,12 @@ final class OldGoat {
         if (p.level().getGameTime() % AGAIN >= Views.EVERY || !p.position().closerThan(net.minecraft.world.phys.Vec3.atCenterOf(post.pos()), Idle.FOLD)) return;
         List<GoatRecord> own = fold.of(p.getUUID());
         GoatRecord g = of(fold, p.getUUID());
-        if (g == null ? own.stream().anyMatch(o -> o.grew) : g.post == null && (!g.went || best(own) >= g.best)) comes(fold, p, post);
+        if (g == null ? own.stream().anyMatch(o -> o.grew) : g.post == null && again(g, best(own))) comes(fold, p, post);
+    }
+
+    /** Whether one that has gone comes back: if it was never beaten, or they've done more since than they had then. */
+    static boolean again(GoatRecord g, int best) {
+        return !g.went || best > g.best;
     }
 
     private static int best(List<GoatRecord> own) {
@@ -110,6 +116,8 @@ final class OldGoat {
     static void beaten(Fold fold, GoatRecord g, Kid kid) {
         g.post = null;
         g.went = true;
+        // It comes back when they've outdone themselves, not at once because they already had.
+        g.best = Math.max(g.best, best(fold.of(g.owner)));
         fold.setDirty();
         fold.views.bounds(g);
         kid.play(Kid.Act.PROUD);

@@ -153,7 +153,7 @@ final class GoatCommands {
         ServerPlayer p = source.getPlayerOrException();
         Fold fold = Fold.of(source.getServer());
         GoatRecord g = Fold.blank(p);
-        g.name = "Goat " + (fold.of(p.getUUID()).size() + 1);
+        g.name = fold.named(p.getUUID());
         g.post = GlobalPos.of(p.level().dimension(), p.blockPosition());
         fold.add(g);
         source.sendSuccess(() -> Component.literal(g.name + " is at home at " + g.post.pos().toShortString()), false);

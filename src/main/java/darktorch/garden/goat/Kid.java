@@ -222,10 +222,11 @@ public final class Kid extends Quiet {
         return true;
     }
 
-    /** Any one of its last hops, so that they mix as it practised them. */
+    /** Any one of its last forty hops, so that they mix as it practised them. Those it has yet to make are plain. */
     int style() {
         GoatRecord g = goat();
-        return g == null || g.practised.isEmpty() ? Hop.PLAIN : g.practised.get(random.nextInt(g.practised.size()));
+        int one = random.nextInt(GoatRecord.REMEMBERS);
+        return g == null || one >= g.practised.size() ? Hop.PLAIN : g.practised.get(one);
     }
 
     private @Nullable Hop plan(BlockPos stand, int flub, int style) {
@@ -425,6 +426,12 @@ public final class Kid extends Quiet {
             if (hop(p, 0, style)) return true;
         }
         return false;
+    }
+
+    /** Its record says where it is, so nothing carries it far from there: not a chain that hauls whatever stands near, nor anything else like it. */
+    @Override
+    public boolean teleportTo(ServerLevel to, double x, double y, double z, java.util.Set<net.minecraft.world.entity.Relative> relatives, float yaw, float pitch, boolean camera) {
+        return relatives.isEmpty() && to == level() && position().closerThan(new Vec3(x, y, z), Views.STRAYS) && super.teleportTo(to, x, y, z, relatives, yaw, pitch, camera);
     }
 
     /** Put down somewhere else, out of any hop. */

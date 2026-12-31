@@ -21,6 +21,8 @@ final class Homecoming {
 
     /** Blocks: how near the post is home, how far off is away, and how near their bed somebody has to come for a kid to be there. */
     static final int HOME = 12, AWAY = 64, BED = 8;
+    /** Blocks: how near where they wake a first kid waits, and how much room it leaves them. */
+    private static final int WAITS = 4, CLEAR = 2;
     /** How far off a monster that's after them keeps a kid from coming. */
     private static final int HUNTED = 24;
 
@@ -92,18 +94,24 @@ final class Homecoming {
         return !p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(HUNTED), m -> m.isAlive() && m.getTarget() == p).isEmpty();
     }
 
-    /** Somewhere in plain view of them, two to four blocks in front, or null. */
+    /** Somewhere in plain view of them and within four blocks of where they wake, or of them if they woke farther off. Never beside them, as much in front as may be, and in the light if there's any. Null if there's nowhere. */
     static @org.jspecify.annotations.Nullable BlockPos beside(ServerPlayer p) {
         ServerLevel level = p.level();
-        for (int far = 3; far >= 1; far--) for (int turn : new int[] {0, 30, -30, 60, -60, 100, -100, 150, -150}) {
-            double a = Math.toRadians(p.getYRot() + turn);
-            BlockPos at = BlockPos.containing(p.getX() - Math.sin(a) * far, p.getY() + 1, p.getZ() + Math.cos(a) * far);
-            for (int k = 0; k < 4; k++, at = at.below()) if (level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) && Perches.stands(level, at.below())) {
-                if (sees(p, at)) return at;
-                break;
-            }
+        GlobalPos bed = bed(p);
+        BlockPos middle = bed.dimension() == level.dimension() && bed.pos().closerToCenterThan(p.position(), BED) ? bed.pos() : p.blockPosition(), best = null;
+        double least = Double.MAX_VALUE;
+        for (int x = -WAITS; x <= WAITS; x++) for (int z = -WAITS; z <= WAITS; z++) for (int y = 2; y >= -3; y--) {
+            BlockPos at = middle.offset(x, y, z);
+            double dx = at.getX() + 0.5 - p.getX(), dz = at.getZ() + 0.5 - p.getZ(), far = Math.hypot(dx, dz);
+            if (x * x + z * z > WAITS * WAITS || far < CLEAR || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) || !Perches.stands(level, at.below())) continue;
+            double aside = Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - p.getYRot()));
+            // Anywhere they can see without turning round is as good, and a little light is worth turning for.
+            double mark = Math.max(0, aside - 30) / 10 + Math.abs(far - 3) + Math.max(0, 8 - level.getMaxLocalRawBrightness(at)) * 1.5;
+            if (mark >= least || !sees(p, at)) continue;
+            least = mark;
+            best = at;
         }
-        return null;
+        return best;
     }
 
     private static boolean sees(ServerPlayer p, BlockPos at) {

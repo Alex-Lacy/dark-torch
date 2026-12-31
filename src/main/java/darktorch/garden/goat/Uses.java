@@ -2,6 +2,8 @@ package darktorch.garden.goat;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -11,7 +13,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-/** What using a goat does: a brush opens its card, sneaking opens the page, and otherwise it licks, or it's petted. Nothing that's held is ever used up. */
+/** What using a goat does: a brush opens its card, sneaking opens the page, and otherwise it licks, or it's petted. Nothing that's held is ever used up, but for a name tag. */
 final class Uses {
     private Uses() {}
 
@@ -23,15 +25,32 @@ final class Uses {
 
     private static void goat(PlayerInteractEvent.EntityInteract e) {
         ItemStack held = e.getItemStack();
-        // Naming it is Minecraft's own business, and its thread is the post's.
-        if (!(e.getTarget() instanceof Kid kid) || held.is(Items.NAME_TAG) || GoatThread.of(held) != null) return;
+        // Its thread is the post's business.
+        if (!(e.getTarget() instanceof Kid kid) || GoatThread.of(held) != null) return;
         // On both sides, so that nothing that's held is used up or put down.
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
         if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
+        if (held.is(Items.NAME_TAG) && names(p, kid, held)) return;
         if (p.isSecondaryUseActive()) Page.opens(p);
         else if (held.is(Items.BRUSH) && Card.opens(p, kid)) return;
         else uses(p, kid, !held.isEmpty());
+    }
+
+    /** A name tag, from its owner. The name's kept in its record, for its body comes and goes. */
+    static boolean names(ServerPlayer p, Kid kid, ItemStack tag) {
+        GoatRecord g = kid.goat();
+        String name = tag.get(DataComponents.CUSTOM_NAME) instanceof Component c ? c.getString().strip() : "";
+        if (g == null || g.old || !g.owner.equals(p.getUUID()) || name.isEmpty()) return false;
+        if (name.equals(g.name)) return true;
+        g.name = name;
+        Fold.of(p.level().getServer()).setDirty();
+        tag.consume(1, p);
+        if (!kid.busy() && kid.heldBy() == null) {
+            kid.face(p);
+            kid.play(Kid.Act.GREET);
+        }
+        return true;
     }
 
     /** Goats that are chewing, and the ticks they have left of it. */

@@ -2,13 +2,10 @@ package darktorch.garden.goat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -120,23 +117,20 @@ final class Lick {
     }
 
     private static final Map<Kid, Ceremony> NOW = new HashMap<>();
-    /** The bodies met away from home that have licked. Another meeting is another body. */
-    private static final Set<Kid> MET = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
     static void clear() {
         NOW.clear();
-        MET.clear();
     }
 
     static boolean licking(Kid kid) {
         return NOW.containsKey(kid);
     }
 
-    /** Whether it could take something off its owner now: they carry something, and it hasn't licked since they came home. */
+    /** Whether it could take something off its owner now: they carry something, and it hasn't licked since they came home, or since they went down if it's met there. */
     static boolean could(ServerPlayer p, Kid kid) {
         GoatRecord g = kid.goat();
         if (g == null || g.old || !g.owner.equals(p.getUUID()) || NOW.containsKey(kid) || body(Fold.of(p.level().getServer()), g.id) != kid || pick(p, g) == null) return false;
-        return g.home() ? !Kept.of(p).licked().containsKey(g.id) : !MET.contains(kid);
+        return g.home() ? !Kept.of(p).licked().containsKey(g.id) : !Fold.of(p.level().getServer()).views.licked(p, g.id);
     }
 
     /** The worst trouble it hasn't had yet, or the worst of all if it has had each of them. Not one that another goat's licking off. */
@@ -167,7 +161,7 @@ final class Lick {
     static void takes(ServerPlayer p, Kid kid, GoatRecord g, Mark mark) {
         Kept.taken(p, mark);
         if (g.home()) Kept.licked(p, g.id, false);
-        else MET.add(kid);
+        else Fold.of(p.level().getServer()).views.licks(p, g.id);
         if (!g.carried.add(mark)) return;
         g.worn.putIfAbsent(mark.place, mark);
         if (g.lead < 0) g.lead = mark.place.ordinal();

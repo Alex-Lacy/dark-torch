@@ -22,6 +22,8 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +63,10 @@ final class GoatGamesTests {
             add(e, "real_damage_is_heard", 40, GoatGamesTests::real);
             add(e, "a_climb_leaves_its_floor", 40, GoatGamesTests::climb);
             add(e, "troubles_are_saved", 40, GoatGamesTests::saved);
+            add(e, "a_name_tag_names_it", 20, GoatGamesTests::names);
+            add(e, "one_lick_a_dive", 20, GoatGamesTests::below);
+            add(e, "it_mixes_its_hops", 20, GoatGamesTests::mixes);
+            add(e, "nothing_hauls_it_off", 20, GoatGamesTests::hauled);
             add(e, "the_first_kid_comes_home", 60, GoatGamesTests::first);
             add(e, "the_lick_pops_a_mark", LICKED + 60, GoatGamesTests::lick);
             add(e, "one_lick_a_homecoming", LICKED * 2 + 60, GoatGamesTests::once);
@@ -355,6 +361,58 @@ final class GoatGamesTests {
         s.done();
     }
 
+    private static void names(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        ItemStack tag = new ItemStack(Items.NAME_TAG, 2);
+        s.check(!Uses.names(s.p, kid, tag), "a blank tag names nothing");
+        tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Biscuit"));
+        s.check(!Uses.names(s.player(), kid, tag) && !g.name.equals("Biscuit") && tag.getCount() == 2, "only its owner names it");
+        s.check(Uses.names(s.p, kid, tag) && g.name.equals("Biscuit") && tag.getCount() == 1, "its owner does, and the tag's used");
+        s.check(Uses.names(s.p, kid, tag) && tag.getCount() == 1, "the same name again uses nothing");
+        s.check(s.fold().named(s.p.getUUID()).equals("Goat 2"), "the next has a number");
+        s.done();
+    }
+
+    /** Met below, it licks once, whatever body it has the next time. */
+    private static void below(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        s.waits(Mark.FELL, false, 2);
+        s.waits(Mark.WEBBED, false, 3);
+        Kept.licked(s.p, g.id, true);
+        g.floor = darktorch.abyss.AbyssMap.BINAH;
+        s.check(Lick.could(s.p, kid), "it could, though it licked at home");
+        Lick.takes(s.p, kid, g, Mark.FELL);
+        s.check(!Lick.could(s.p, kid) && s.fold().views.licked(s.p, g.id), "and then not, on this dive");
+        g.floor = GoatRecord.HOME;
+        s.done();
+    }
+
+    private static void mixes(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        HopKind.UP.tries(g);
+        int up = 0;
+        for (int n = 0; n < 400; n++) if (kid.style() == HopKind.UP.ordinal()) up++;
+        s.check(up < 60, "one practised hop shouldn't show in every pronk, and it did in " + up + " of 400");
+        while (g.practised.size() < GoatRecord.REMEMBERS) HopKind.UP.tries(g);
+        for (int n = 0; n < 40; n++) s.check(kid.style() == HopKind.UP.ordinal(), "forty should");
+        s.done();
+    }
+
+    /** As the Golden Chain hauls whatever stands by. */
+    private static void hauled(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = s.kid(s.goat(s.p));
+        Vec3 at = kid.position();
+        s.check(!kid.teleportTo(s.level, at.x, at.y + 60, at.z, Set.of(), 0, 0, true) && kid.position().equals(at), "it should stay where it is");
+        s.done();
+    }
+
     // ---- The first kid, and the lick ----
 
     private static void first(GameTestHelper helper) {
@@ -366,7 +424,7 @@ final class GoatGamesTests {
         Homecoming.respawned(s.p);
         Homecoming.pass(s.p);
         List<GoatRecord> own = s.fold().of(s.p.getUUID());
-        s.check(own.size() == 1 && own.getFirst().waits != null && own.getFirst().waits.pos().closerThan(s.post, 6), "one kid should be waiting where they woke up");
+        s.check(own.size() == 1 && own.getFirst().waits != null && own.getFirst().waits.pos().closerThan(s.post, 6) && Vec3.atBottomCenterOf(own.getFirst().waits.pos()).distanceTo(s.p.position()) >= 2, "one kid should be waiting where they woke up, and not on top of them");
         s.waits(Mark.FELL, true, 0);
         Homecoming.respawned(s.p);
         Homecoming.pass(s.p);
@@ -733,10 +791,10 @@ final class GoatGamesTests {
             Follow.Game game = Follow.starts(s.p, kid, false);
             s.check(game != null && game.route.equals(old.route), "it should lead its own route, all of it: " + (game == null ? "no game, held by " + kid.heldBy() + ", with " + Follow.game(s.p) : game.route + " of " + old.route + " from " + kid.standing()));
             Follow.stops(kid);
-            // With a record as long as its route it would be back at once.
             g.best = 0;
             OldGoat.beaten(s.fold(), old, kid);
             s.check(old.post == null && g.best == 0 && OldGoat.length(old, 0) == OldGoat.FIRST + OldGoat.MORE, "beaten, it goes, and the next is two longer");
+            s.check(!OldGoat.again(old, OldGoat.FIRST) && OldGoat.again(old, OldGoat.FIRST + 1), "matching the route it was beaten on isn't enough to bring it back");
         });
         helper.runAfterDelay(460, () -> {
             s.check(s.fold().views.kid(old.id) == null, "it should have gone");
