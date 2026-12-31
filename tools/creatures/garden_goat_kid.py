@@ -64,11 +64,12 @@ HALO = (112, 126, 172)
 SHAFT = hexes('5a4128 7c5c38 9c7a4c')
 
 HORNS = ('horns_buds', 'horns_grown', 'horns_old', 'mark_struck', 'mark_thrown', 'mark_pricked', 'mark_tiferet', 'mark_netzach')  # one of these at a time
+SHAPES = ('prongs', 'spires', 'sabres', 'curls', 'corkscrews')
 LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
           'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', *(f'mark_webbed_{n}' for n in LEGS), *(f'mark_binah_{n}' for n in LEGS), 'chokmah_speck', 'bead',
           'mark_drowned', 'mark_frozen', 'mark_frozen_beard', *(f'mark_mauled_{n}' for n in LEGS), 'mark_thrown', 'mark_pricked', 'mark_hungry_left', 'mark_hungry_right', 'mark_wheel',
-          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old')
+          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old', *(f'horns_{n}' for n in ('prongs', 'spires', 'sabres', 'curls', 'corkscrews')))
 OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
 
 
@@ -97,6 +98,12 @@ class Marked(Sculpt):
             if not Image.open(glow).getbbox(): glow.unlink()
         for b, m in zip(boxes, own): b['mat'] = m
         self.path, self.decals = path, decals
+
+    def model(self):
+        """Her own horns are out of sight from the start, so that nobody has to hide them."""
+        lines = ''.join(f'        head.getChild("horns_{n}").visible = false;\n' for n in SHAPES if f'horns_{n}' in self.parts)
+        made = '        super(root);\n'
+        return super().model().replace(made, made + '        // Her own horns, until somebody says which she has.\n        ModelPart head = root.getChild("body").getChild("trunk").getChild("head");\n' + lines, 1)
 
     def animations(self):
         """Each movement in a method of its own: together they are more than Java takes in one go."""
@@ -310,7 +317,7 @@ def make():
     g.both('struck_up', 'struck_{}', (0, -3.6, 0), (-0.5, -5, -0.5, 1, 5, 1, tip), (-0.5, -6.6, -0.5, 1, 2, 1, spark, {'grow': 0.25}), rot=(0, 0, -34))
     g.both('struck_out', 'struck_{}', (0.4, -2.6, 0), (-0.5, -4, -0.5, 1, 4, 1, tip), (-0.5, -5.6, -0.5, 1, 2, 1, spark, {'grow': 0.25}), rot=(0, 0, 46))
     # One right through, and the feathered half of another, snapped off short.
-    dim = lambda c: (c, (*c, 96))
+    dim = lambda c: (c, (*c, 176))
     quill = lambda p: dim((236, 44, 36) if (p.x if p.w > 2 else p.y) % 3 == 1 else (255, 255, 255))
     shaft = wood(hexes('7a5630 a47a48 c89c62'), along='x')
     g.part('mark_shot', 'head', (-0.6, -8, -2.6), (-7, -0.5, -0.5, 14, 1, 1, shaft, {'grow': 0.3}), (-10, -2.5, -0.5, 6, 5, 1, lambda p: quill(p) if p.face in ('front', 'back') and not (p.x == 5 and p.y in (0, 4) or p.x == 0 and p.y == 2) else None, {'grow': -0.1}),
@@ -334,6 +341,11 @@ def make():
            (-4.6, -0.4, -6.8, 9, 3, 7, soot))
     g.part('mark_blasted_head', 'head', (0, -5, 0), (-4.5, -3.4, -1.2, 9, 6, 4, soot), (-3, -4.8, -0.8, 6, 2, 3, soot), (-5.3, -2, -0.6, 11, 4, 3, soot))
     g.part('mark_blasted_tail', 'tail', (0, -2, 0.6), (-2, -2.4, -2, 4, 4, 4, soot))
+
+    # Inside it, every one, until BRISTLE brings them out: its fleece on end.
+    hairs = [(x, -2.6, z, 1, 2, 1) for x, z in ((-2.8, -3), (-0.5, -3.4), (1.8, -3), (-2.8, 2), (-0.5, 2.6), (1.8, 2), (-1.6, 3), (0.7, -3.2))] + [(x, 0.6, z, 1, 2, 1) for x, z in ((-2.6, -2.8), (1.6, -1), (-2.4, 0.4), (1.8, 2.2), (-0.6, -2.6), (-0.2, 1.6))]
+    hairs += [(x, y, z, 2, 1, 1) for x in (-3.3, 1.3) for y, z in ((-1.6, -3.2), (0.2, -2.4), (1.2, -0.6), (0.6, 1.2), (-1.4, 2.4), (1, 2.6))] + [(x, y, z, 1, 1, 2) for z in (-4.1, 2.1) for x, y in ((-2.4, -1.4), (-0.6, -0.4), (1.4, -1.6), (-1.6, 1), (0.8, 1.2))]
+    g.part('bristles', 'trunk', (0, -1.6, -3.5), *[(*h, wool, {**burnt, 'grow': -0.22, 'share': f'hair{h[3]}{h[4]}{h[5]}'}) for h in hairs])
 
     # ---- Legs ----
     for n in LEGS:
@@ -389,6 +401,7 @@ def make():
     more_fleece(g)
     laden(g)
     old_age(g)
+    own_horns(g)
     moves(g)
     return g
 
@@ -548,6 +561,51 @@ def laden(g):
         g.paint(n, 1, 'front', 0, 0, ['yW', 'dy'] if x < 0 else ['Wy', 'yd'], {'y': (255, 232, 140), 'W': (255, 255, 255), 'd': (18, 14, 20)}, 'yW')
 
 
+# Her own horns: where the left one goes, in units from the crown of her head, x out, y down and z back. Each row is what one more length adds.
+GROWS = {
+    'prongs': ((1.7, 0.4, 0), [(2.6, -2, -1.5)], [(3.2, -3.5, -2.5)], [(3.8, -5, -3.5)], [(4.4, -6.5, -4.5)]),
+    'spires': ((1.8, 0.4, 0), [(1.8, -2.8, 0)], [(1.8, -5.8, 0)], [(1.8, -9.8, 0)], [(1.8, -14.8, 0)]),
+    'sabres': ((1.6, 0.4, 0), [(2.4, -2.2, 1.3)], [(3.5, -3.9, 3.5)], [(5.1, -4.8, 7)], [(6.4, -4.6, 9.5), (7.8, -3.6, 11.9)]),
+    'curls': ((1.6, 0.4, 0), [(4.4, -1.3, -0.2)], [(7.2, 0.3, -0.6)], [(8.4, 3, -0.6), (8.5, 5.2, -1.9)], [(8.6, 5.7, -4.4), (8.6, 4.2, -6.3), (8.6, 2.2, -6.4)]),
+    'corkscrews': ((1.6, 0.3, 0), [(4.6, -0.3, 0.2)], [(5.4, -3.1, 0.9)], [(8.6, -3.3, 0.2), (9, -4.6, -0.3)], [(9.4, -6.4, -0.6), (13, -6.8, 0.2)]),
+}
+
+
+def turned(was, to):
+    """The least turn that takes one direction to another, as a matrix."""
+    x, y, z = (was[1] * to[2] - was[2] * to[1], was[2] * to[0] - was[0] * to[2], was[0] * to[1] - was[1] * to[0])
+    c = sum(a * b for a, b in zip(was, to))
+    k = 1 / (1 + c)
+    return ((c + x * x * k, x * y * k - z, x * z * k + y), (x * y * k + z, c + y * y * k, y * z * k - x), (x * z * k - y, y * z * k + x, c + z * z * k))
+
+
+def own_horns(g):
+    """The horns she grew, by how she was taught to hop. horns_<shape> holds horn_<shape>_1 to _4, left and right, each hung from the one
+    before; show as many as she has earned, and the horn_<shape>_end of the last of them only."""
+    times = lambda a, b: tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+    keep = horn(HORN, ring=2, base=3.1)
+    for shape, (at, *rows) in GROWS.items():
+        g.part(f'horns_{shape}', 'head', (0, -5, -2.4))
+        up, here, facing, face = f'horns_{shape}', at, (0, -1, 0), ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        hung = at
+        for n, row in enumerate(rows, 1):
+            for i, to in enumerate(row):
+                step = [b - a for a, b in zip(here, to)]
+                long = math.sqrt(sum(v * v for v in step))
+                way = tuple(v / long for v in step)
+                was, face = face, times(turned(facing, way), face)
+                m = times(tuple(zip(*was)), face)
+                spin = tuple(math.degrees(a) for a in (math.atan2(m[2][1], m[2][2]), -math.asin(max(-1, min(1, m[2][0]))), math.atan2(m[1][0], m[0][0])))
+                name = f'horn_{shape}_{n}' + 'abc'[i - 1] * (i > 0)
+                w = 3 if shape == 'prongs' and n < 3 else 2
+                fat = {'prongs': (0, -0.15, 0.15, 0), 'spires': (0.1, 0.1, 0, -0.1)}.get(shape, (0.3, 0.15, 0, -0.15))[n - 1]
+                h = max(1, round(long + 0.4))
+                g.both(name, up if up == f'horns_{shape}' else up + '_{}', hung, (-w / 2, -h + 0.3, -w / 2, w, h, w, keep, {'grow': fat, 'share': f'horn{w}{h}'}), rot=spin)
+                up, hung, here, facing = name, (0, -long, 0), to, way
+            blunt = shape == 'prongs'
+            g.both(f'horn_{shape}_end_{n}', up + '_{}', hung, (-1, -0.8, -1, 2, 1, 2, flat(HORN[4], 5), {'grow': -0.1, 'share': 'horn_end'}) if blunt else (-0.5, -1.2, -0.5, 1, 2, 1, flat(HORN[4], 5), {'grow': 0.15, 'share': 'horn_tip'}))
+
+
 def old_age(g):
     """The other goat. Nobody's, and it has seen better blankets than yours."""
     h = horn(AGED_HORN, ring=2, base=2)
@@ -693,7 +751,7 @@ def moves(g):
     for i, (x, lean) in enumerate(((2.2, 7), (4.6, 10), (7, 15))):
         t = 0.2 + 0.3 * i
         ks += [(t + 0.12, body((x - 1.2, 1.5, 0), (0.97, 1.06, 0.97), (0, 0, lean * 0.4))), (t + 0.22, body((x, 0, 0), (1.09, 0.86, 1.06), (0, 0, lean))), (t + 0.28, body((x, 0, 0), (1, 1, 1), (0, 0, lean * 0.6)))]
-    g.move('STAGGER', 2.0, ks + eyes((0.1, 'wide'), (1.65, 'open')) + [
+    g.move('STAGGER', 2.0, ks + wag(0.1, 1.95, 40, 0.24) + eyes((0.1, 'wide'), (1.65, 'open')) + [
         (0.18, {'head': (8, 0, 34), **ears(24, -20)}), (0.42, {'head': (4, 6, 22), **ears(-24, 30)}), (0.6, {'head': (10, 0, 38), **ears(24, -20)}), (0.74, {'head': (4, 6, 26), **ears(-24, 34)}), (0.92, {'head': (12, 0, 38), **ears(24, -20)}),
         (1.2, body((7, 0, 0), None, (0, 0, 17))), (1.2, {'head': (12, 0, 38), **ears(-10, 34), 'leg_back_right': (0, 0, 22), 'leg_front_right': (0, 0, 22)}),
         (1.36, body((7, 0, 0), (1.1, 0.84, 1.06), (0, 0, 4))), (1.42, {'head': (0, 0, 4), 'leg_back_right': (0, 0, 0), 'leg_front_right': (0, 0, 0)}),
@@ -739,6 +797,16 @@ def moves(g):
                (t + 0.14, {**body((0, 2.4, 0), (0.95, 1.1, 0.96), (0, (turn + was) / 2, 0)), 'head': (-10, 0, 5 if i % 2 else -5)}), (t + 0.18, {**legs(0, 0, 8), **ears(30, tip=40)})]
     g.move('EAGER', 1.12, ks + wag(0, 1.12, 46, 0.112) + [(1.12, {**body((0, 0, 0), (1.1, 0.84, 1.08), (0, -26, 0)), **ears(18, tip=0), 'head': (10, 0, 0), **legs(0)})], loop=True)
 
+    # Every hair on end at once, a shiver from nose to tail, and down again looking pleased.
+    fizz = [(0.2 + 0.05 * i, {'bristles': {'s': (1.82 + 0.1 * (-1) ** i,) * 3}, 'body': {'r': (0, 0, 2.4 * (-1) ** i * (1 - i / 20))}}) for i in range(19)]
+    g.move('BRISTLE', 1.5, fizz + wag(0.2, 1.45, 30, 0.1, -36) + eyes((0.08, 'wide'), (0.95, 'half'), (1.4, 'open')) + [
+        (0, rest | {'bristles': {'s': (1, 1, 1)}, 'body': {'r': (0, 0, 0), 's': (1, 1, 1), 'p': (0, 0, 0)}}), (0.12, {'bristles': {'s': (1.95, 1.95, 1.95)}, 'body': {'s': (0.95, 1.12, 0.96), 'p': (0, 1.2, 0)}, 'head': (-12, 0, 0), **ears(64, tip=20), **legs(0, 0, 9)}),
+        (0.24, {'body': {'s': (1.03, 0.98, 1.02), 'p': (0, 0, 0)}, **ears(52, tip=16)}), (0.95, {'head': (-8, 0, 0), **ears(48, tip=12)}), (1.15, {'bristles': {'s': (1.8, 1.8, 1.8)}, 'head': (4, 0, 12), **ears(4), 'body': {'r': (0, 0, 0)}}), (1.3, {'bristles': {'s': (1, 1, 1)}, 'body': {'s': (1.05, 0.93, 1.04)}, **legs(0)}), (1.5, rest | {'bristles': {'s': (1, 1, 1)}, 'body': {'r': (0, 0, 0), 's': (1, 1, 1), 'p': (0, 0, 0)}})])
+    # Flat on its front with a leg to each corner, wherever it happens to be going.
+    flat_out = {'body': {'p': (0, -3.4, 0), 's': (1.06, 0.94, 1.05)}, 'leg_front_left': (-84, -34, 0), 'leg_front_right': (-84, 34, 0), 'leg_back_left': (84, 34, 0), 'leg_back_right': (84, -34, 0)}
+    g.move('SLIDE', 1.2, wag(0, 1.2, 40, 0.15, -20) + [(0, {**flat_out, 'body': {**flat_out['body'], 'r': (0, 0, 0)}, **look('wide'), 'trunk': (0, 0, 0), 'head': (-12, 0, -5), **ears(28, tip=30)}), (0.3, {'head': (-14, 5, 0), **ears(40, tip=44), 'body': {'r': (0, 0, 2)}}), (0.6, {'head': (-12, 0, 5), **ears(28, tip=30), 'body': {'r': (0, 0, 0)}}), (0.9, {'head': (-14, -5, 0), **ears(40, tip=44), 'body': {'r': (0, 0, -2)}}),
+        (1.2, {**flat_out, 'body': {**flat_out['body'], 'r': (0, 0, 0)}, **look('wide'), 'trunk': (0, 0, 0), 'head': (-12, 0, -5), **ears(28, tip=30)})], loop=True)
+
     # ---- And the rest ----
 
     # There's something under here. Three scrapes with one foot, a good sniff, and it's delighted whatever it was.
@@ -757,7 +825,7 @@ def moves(g):
     # Folded up with its nose along its side, and its side going up and down.
     curl = {'body': {'p': (0, -3.8, 0)}, **legs(-86, -80, 0), 'head': {'r': (14, 74, 0), 'p': (-1.6, -2.6, -0.4)}, 'tail': (40, 0, 20), **ears(-34, -20)}
     g.move('NAP', 5, [(0, {**curl, **look('shut'), 'trunk': {'s': (1, 1, 1)}}), (1.2, {'trunk': {'s': (1.08, 1.09, 1)}}), (1.5, {'trunk': {'s': (1.08, 1.09, 1)}}), (2.5, {'trunk': {'s': (1, 1, 1)}}), (3.7, {'trunk': {'s': (1.08, 1.09, 1)}}), (4, {'trunk': {'s': (1.08, 1.09, 1)}}),
-                      (3.0, ears(-34, -20)), (3.08, ears(-4, -20)), (3.16, ears(-44, -20)), (3.24, ears(-14, -20)), (3.4, ears(-34, -20)), (5, {**curl, **look('shut'), 'trunk': {'s': (1, 1, 1)}})], loop=True)
+                      (3.0, ears(-34, -20)), (3.08, ears(-4, -20)), (3.16, ears(-44, -20)), (3.24, ears(-14, -20)), (3.4, ears(-34, -20)), (0.6, {'tail': (40, 0, 20)}), (0.75, {'tail': (20, 0, 46)}), (1.0, {'tail': (40, 0, 8)}), (1.2, {'tail': (40, 0, 20)}), (5, {**curl, **look('shut'), 'trunk': {'s': (1, 1, 1)}})], loop=True)
     # Round and round, as a goat chews.
     ks = [(0.2 * i, {'jaw': {'r': (0 if i % 2 else 16, 0, 0), 'p': ((0, 0.6, 0, -0.6)[i % 4], 0, 0)}, 'head': (6 if i % 2 else 2, 0, (0, 3, 0, -3)[i % 4]), **ears(-4 if i % 2 else 8)}) for i in range(9)]
     g.move('MUNCH', 1.6, ks + wag(0, 1.6, 20, 0.4) + [(0, look('half')), (1.6, look('half'))], loop=True)
@@ -770,7 +838,7 @@ def moves(g):
     def sneeze(a):
         return [(a, {**body((0, 0, 0), None, (0, 0, 0)), 'jaw': (0, 0, 0)}), (a + 0.06, {'head': (28, 0, 0), 'trunk': (6, 0, 0), **ears(-46, tip=-10), 'jaw': (26, 0, 0), **body((0, 2, 2.4), (1.12, 0.84, 1.1)), **legs(0, 0, 20)}),
                 (a + 0.2, {**body((0, 0, 2), (1.08, 0.88, 1.06)), **legs(0, 0, 10), 'jaw': (0, 0, 0), **ears(34)}), (a + 0.34, {'head': (6, 0, 16), 'trunk': (0, 0, 0), **ears(-20), **body((0, 0, 1), (1, 1.02, 1))}), (a + 0.44, {'head': (4, 0, -12), **ears(14), **legs(0)})]
-    g.move('SNEEZE', 1.4, sneeze(0.72) + eyes((0.4, 'half'), (0.62, 'shut'), (0.98, 'open')) + [
+    g.move('SNEEZE', 1.4, sneeze(0.72) + wag(0, 0.66, 26, 0.2) + [(0.78, {'tail': (44, 0, 0)})] + wag(0.92, 1.38, 46, 0.12) + eyes((0.4, 'half'), (0.62, 'shut'), (0.98, 'open')) + [
         (0.2, {'head': (-10, 0, 0), 'body': {'s': (1, 1.02, 1)}}), (0.3, {'head': (-6, 0, 0)}), (0.4, {'head': (-20, 0, 0), 'body': {'s': (1.02, 1.05, 1)}, **ears(12)}), (0.5, {'head': (-16, 0, 0)}), (0.64, {'head': (-34, 0, 0), 'trunk': (-6, 0, 0), 'body': {'s': (1.04, 1.1, 1)}, **ears(26)}), (1.4, {**rest, **body((0, 0, 0), (1, 1, 1))})])
     # As a creeper does, at the wrong end of which nobody would laugh. Then it sneezes, at 1.7.
     g.move('SWELL', 2.4, [(t, {'body': {'r': p['body']['r']}}) for t, p in shake(0.3, 1.64, 4, beat=0.0558, grow=True)] + sneeze(1.7) + eyes((0.3, 'wide'), (1.6, 'shut'), (1.98, 'open')) + [
@@ -782,8 +850,10 @@ def moves(g):
         ks.append((0.2 + 0.07 * i, {'trunk': (0, 0, 20 * k), 'head': (10, 0, -34 * k), 'ear_left': (0, 0, -60 * k), 'ear_right': (0, 0, -60 * k), 'ear_tip_left': (0, 0, 50 * k), 'ear_tip_right': (0, 0, 50 * k), 'tail': (0, 0, 50 * k), 'thread_end': (0, 0, 60 * k)}))
     g.move('SHAKE_DRY', 1.6, ks + eyes((0.18, 'shut'), (1.3, 'open')) + [(0.2, {**legs(0, 0, 14), 'trunk': (0, 0, 0), 'head': (12, 0, 0), 'body': {'s': (1.05, 0.93, 1.03)}}), (1.25, {**legs(0, 0, 14), 'body': {'s': (1.03, 0.97, 1.02)}}), (1.42, {'head': (-4, 0, 0), 'body': {'s': (1, 1.03, 1)}}), (1.6, {**rest, 'body': {'s': (1, 1, 1)}})])
     # Dead as anything, for nearly two seconds.
-    dead = {'body': {'r': (0, 0, -90), 'p': (7, 0, 0)}, **legs(-12, 12, 0), 'head': (-14, 0, -10), **ears(10, 84), 'tail': (0, 0, 0)}
-    g.move('PLAY_DEAD', 3.4, [(t, p) for t, p in eyes((0.4, 'shut'), (3.0, 'open')) if t < 1 or t > 2.9] + [
+    dead = {'body': {'r': (0, 0, -90), 'p': (7, 0, 0)}, **legs(-12, 12, 0), 'head': (-14, 0, -10), **ears(10, 84)}
+    # Its tail can't help it: once, once more, and all the time as it gets up.
+    flick = lambda t: [(t, {'tail': (0, 0, 0)}), (t + 0.12, {'tail': (-12, 0, 44)}), (t + 0.34, {'tail': (0, 0, -16)}), (t + 0.5, {'tail': (0, 0, 0)})]
+    g.move('PLAY_DEAD', 3.4, [(0, {'tail': (0, 0, 0)})] + flick(1.0) + flick(2.05) + wag(2.7, 3.35, 42, 0.13) + [(t, p) for t, p in eyes((0.4, 'shut'), (3.0, 'open')) if t < 1 or t > 2.9] + [
         (0.16, {'body': {'r': (0, 0, 5), 'p': (0, 0, 0)}, 'head': (-26, 0, 10), **ears(20), **legs(0)}), (0.42, dead), (0.52, {'body': {'r': (0, 0, -82), 'p': (7, 0, 0)}}), (0.62, dead),
         # Has everyone gone?
         (1.7, {'eye_left': {'s': (1, 0.1, 1, 1)}, 'lid_left': {'p': (1.3, 0, -1.25, 1)}}), (1.8, {'eye_left': {'s': (1.15, 1.15, 1, 1)}, 'lid_left': {'p': (0, 0, 0, 1)}}), (2.3, dead), (2.5, {'head': (-14, 26, -10)}), (2.75, {**dead, 'eye_left': {'s': (1.15, 1.15, 1, 1)}}),
@@ -878,16 +948,16 @@ def moves(g):
         (2.2, ears(-8)), (2.34, ears(-8, 16)), (2.5, ears(-8, -20)), (2.75, ears(-8)), (7.0, ears(-8)), (7.14, ears(18, -8)), (7.3, ears(-20, -8)), (7.55, ears(-8)),
         (6.6, {'tail': (10, 0, 0)}), (6.8, {'tail': (6, 0, 38)}), (7.0, {'tail': (6, 0, -34)}), (7.25, {'tail': (10, 0, 0)}), (9, {'tail': (10, 0, 0)}), (0, {'jaw': {'r': (0, 0, 0), 'p': (0, 0, 0)}})], loop=True)
     # One stamp. It ought to be enough.
-    g.move('INVITE_OLD', 3.2, eyes((0.9, 'half'), (2.7, 'open')) + [
+    g.move('INVITE_OLD', 3.2, wag(1.2, 2.9, 22, 0.42) + eyes((0.9, 'half'), (2.7, 'open')) + [
         (0.3, {'head': (-6, 0, 0), 'trunk': (0, 0, 0)}), (0.7, {'leg_front_right': (-50, 0, 0), 'trunk': (-5, 0, -3), 'head': (-10, 0, 0), **ears(12)}), (0.86, {'leg_front_right': (0, 0, 0), 'trunk': (4, 0, 0), 'head': (16, 0, 0), **body((0, 0, 0), (1.04, 0.93, 1.03)), **ears(26)}), (1.05, {'trunk': (0, 0, 0), 'head': (4, 0, 0), **body((0, 0, 0), (1, 1, 1)), **ears(-6)}),
         (1.5, {'head': (2, 0, 0)}), (2.0, {'head': (-14, 48, 10), 'trunk': (0, 5, 0), **ears(8)}), (2.5, {'head': (-12, 50, 8), 'trunk': (0, 5, 0)}), (3.2, still)])
     # It only laughs once, and mostly through its nose.
-    g.move('LAUGH_OLD', 2.6, eyes((0.4, 'half'), (0.95, 'shut'), (1.7, 'half'), (2.4, 'open')) + [
+    g.move('LAUGH_OLD', 2.6, wag(0.4, 2.4, 26, 0.36) + eyes((0.4, 'half'), (0.95, 'shut'), (1.7, 'half'), (2.4, 'open')) + [
         (0.5, {'head': (-6, 0, 7), 'jaw': (0, 0, 0), 'trunk': (0, 0, 0)}), (0.9, {'head': (-20, 0, 10), 'jaw': (4, 0, 0), 'trunk': (-3, 0, 0), **ears(10)}), (1.05, {'head': (-8, 0, 8), 'jaw': (20, 0, 0), 'trunk': (2, 0, 0), **ears(-14)}), (1.2, {'head': (-17, 0, 10), 'jaw': (8, 0, 0), 'trunk': (-2, 0, 0)}),
         (1.35, {'head': (-6, 0, 8), 'jaw': (18, 0, 0), 'trunk': (2, 0, 0), **ears(12)}), (1.55, {'head': (-12, 0, 9), 'jaw': (0, 0, 0), 'trunk': (0, 0, 0), **ears(-4)}), (2.1, {'head': (-8, 0, 8)}), (2.6, still)])
     # A slow nod, to an equal. Then round, in two stiff hops, and it ends with its back to you: turn the entity half about as this stops.
     about = lambda t, a, b: [(t, body((0, 0, 0), (1.05, 0.9, 1.04), (0, a, 0))), (t + 0.18, body((0, 2.6, 0), (0.96, 1.07, 0.97), (0, (a + b) / 2, 0))), (t + 0.36, body((0, 0, 0), (1.09, 0.84, 1.07), (0, b, 0))), (t + 0.52, body((0, 0, 0), (1, 1, 1), (0, b, 0)))]
-    g.move('LEAVE_OLD', 4.4, eyes((0.75, 'shut'), (1.5, 'half'), (2.2, 'open')) + about(2.7, 0, 90) + about(3.5, 90, 180) + [
+    g.move('LEAVE_OLD', 4.4, wag(0.2, 2.2, 18, 0.5) + wag(2.8, 4.3, 26, 0.34) + eyes((0.75, 'shut'), (1.5, 'half'), (2.2, 'open')) + about(2.7, 0, 90) + about(3.5, 90, 180) + [
         (0, {'head': (0, 0, 0), 'trunk': (0, 0, 0), **body((0, 0, 0), (1, 1, 1), (0, 0, 0))}), (0.35, {'head': (-8, 0, 0), **ears(6)}), (0.95, {'head': (34, 0, 0), 'trunk': (5, 0, 0), **ears(-18)}), (1.4, {'head': (34, 0, 0), 'trunk': (5, 0, 0)}), (2.0, {'head': (-4, 0, 0), 'trunk': (0, 0, 0), **ears(0)}),
         (2.5, {'head': (0, -44, 0), **body((0, 0, 0), (1, 1, 1), (0, 0, 0))}), (3.2, {'head': (0, -30, 0), **ears(0)}), (4.0, {'head': (2, 0, 0)}), (4.4, {'head': (0, 0, 0), **ears(0)})], ends=True)
 
