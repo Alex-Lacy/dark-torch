@@ -1,0 +1,215 @@
+package darktorch.garden.goat.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import darktorch.DarkTorchMod;
+import darktorch.client.GoatKidAnimations;
+import darktorch.client.GoatKidModel;
+import darktorch.garden.goat.Kid;
+import darktorch.garden.goat.Mark;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
+
+/** Draws a goat: its body, its owner's colours, and up to four marks. A mark whose art isn't here yet is simply not drawn. */
+final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.Body> {
+    static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("garden_goat_kid"), "main");
+    private static final String SKINS = "textures/entity/garden/goat/garden_goat_kid";
+    /** The model is a block high to the crown. */
+    private static final float SCALE = 0.9f;
+    private static final String[] BANDS = {"_band_front", "_band_middle", "_band_back"};
+
+    static final class State extends LivingEntityRenderState {
+        Kid.Act act = Kid.Act.IDLE;
+        /** Ticks into it. */
+        float into;
+        final Map<Mark.Place, Mark> worn = new EnumMap<>(Mark.Place.class);
+        final int[] bands = new int[3];
+        boolean old;
+        /** How far through a hop, or below nought, and how far through the air. */
+        float hop, aloft, flubbing;
+        int style, flub;
+    }
+
+    private final Identifier skin, old;
+    private final @Nullable Identifier[] bands = new Identifier[3];
+    private final Map<Mark, Identifier> over = new EnumMap<>(Mark.class), glows = new EnumMap<>(Mark.class);
+
+    KidRenderer(EntityRendererProvider.Context context) {
+        super(context, new Body(context.bakeLayer(LAYER)), 0.3f);
+        ResourceManager all = context.getResourceManager();
+        skin = DarkTorchMod.id(SKINS + ".png");
+        old = is(all, "_old") instanceof Identifier i ? i : skin;
+        for (int k = 0; k < 3; k++) bands[k] = is(all, BANDS[k]);
+        for (Mark m : Mark.values()) {
+            String name = "_" + m.getSerializedName();
+            if (is(all, name) instanceof Identifier i) over.put(m, i);
+            if (is(all, name + "_glow") instanceof Identifier i) glows.put(m, i);
+        }
+        Identifier glow = is(all, "_glow");
+        addLayer(new RenderLayer<>(this) {
+            @Override
+            public void submit(PoseStack pose, SubmitNodeCollector to, int light, State s, float yRot, float xRot) {
+                if (s.isInvisible) return;
+                for (Mark m : s.worn.values()) if (over.get(m) instanceof Identifier i) to.order(1).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(i), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+                if (!s.old) for (int k = 0; k < 3; k++) if (bands[k] != null) to.order(2).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(bands[k]), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.bands[k], null, s.outlineColor);
+                if (glow != null) to.order(3).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+                for (Mark m : s.worn.values()) if (glows.get(m) instanceof Identifier i) to.order(4).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(i), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+            }
+        });
+    }
+
+    private static @Nullable Identifier is(ResourceManager all, String name) {
+        Identifier id = DarkTorchMod.id(SKINS + name + ".png");
+        return all.getResource(id).isPresent() ? id : null;
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    protected AABB getBoundingBoxForCulling(Kid e, float partial) {
+        return super.getBoundingBoxForCulling(e, partial).inflate(1);
+    }
+
+    @Override
+    public void extractRenderState(Kid e, State s, float partial) {
+        super.extractRenderState(e, s, partial);
+        s.act = e.playing();
+        s.into = Math.max(0, e.tickCount - e.since() + partial);
+        s.worn.clear();
+        for (Mark.Place p : Mark.Place.values()) if (e.worn(p) instanceof Mark m) s.worn.put(p, m);
+        for (int k = 0; k < 3; k++) s.bands[k] = e.band(k);
+        s.old = e.old();
+        s.hop = e.through(partial);
+        s.aloft = e.aloft(partial);
+        s.flubbing = e.flubbing(partial);
+        s.style = e.hopStyle();
+        s.flub = e.flub();
+    }
+
+    @Override
+    public Identifier getTextureLocation(State s) {
+        return s.old ? old : skin;
+    }
+
+    @Override
+    protected void scale(State s, PoseStack pose) {
+        pose.scale(SCALE, SCALE, SCALE);
+    }
+
+    @Override
+    protected void setupRotations(State s, PoseStack pose, float bodyRot, float scale) {
+        super.setupRotations(s, pose, bodyRot, scale);
+        // Once round in the air, as a corkscrew.
+        if (s.hop >= 0 && s.style == 4) pose.rotate(Axis.YP.rotationDegrees(360 * Mth.smoothstep(s.aloft)));
+        if (s.flubbing < 0) return;
+        if (s.flub == 2) {
+            // Rocks from side to side on its feet, less and less.
+            float left = Mth.clamp(1 - s.flubbing / 24, 0, 1);
+            pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(s.flubbing * 0.9f) * 16 * left));
+        }
+    }
+
+    /** Every movement by its name, whichever of them there are. */
+    static final class Body extends GoatKidModel {
+        private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class);
+        private final KeyframeAnimation idle, pronk;
+        private final Map<String, ModelPart> named = new HashMap<>();
+        private final Map<Mark, List<ModelPart>> marks = new EnumMap<>(Mark.class);
+
+        Body(ModelPart root) {
+            super(root);
+            idle = GoatKidAnimations.IDLE.bake(root);
+            pronk = GoatKidAnimations.PRONK.bake(root);
+            for (Kid.Act a : Kid.Act.values()) if (a != Kid.Act.IDLE && find(a.name()) instanceof AnimationDefinition d) acts.put(a, d.bake(root));
+            var parts = root.createPartLookup();
+            root.visit(new PoseStack(), (pose, path, index, cube) -> {
+                for (String n : path.split("/")) if (parts.apply(n) instanceof ModelPart p) named.put(n, p);
+            });
+            for (Mark m : Mark.values()) {
+                List<ModelPart> of = marks.computeIfAbsent(m, k -> new ArrayList<>());
+                String name = "mark_" + m.getSerializedName();
+                named.forEach((n, p) -> {
+                    if (n.equals(name) || n.startsWith(name + "_")) of.add(p);
+                });
+            }
+            if (marks.get(Mark.DIZZY).isEmpty()) named.forEach((n, p) -> {
+                if (n.startsWith("mark_poisoned")) marks.get(Mark.DIZZY).add(p);
+            });
+        }
+
+        private static @Nullable AnimationDefinition find(String name) {
+            try {
+                return (AnimationDefinition) GoatKidAnimations.class.getField(name).get(null);
+            } catch (ReflectiveOperationException e) {
+                return null;
+            }
+        }
+
+        private void shows(String part, boolean is) {
+            if (named.get(part) instanceof ModelPart p) p.visible = is;
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof State s)) return;
+            wears(s);
+            if (s.hop >= 0 && s.hop < 1) {
+                pronk.apply((long) (s.hop * 1000), 1);
+                return;
+            }
+            KeyframeAnimation does = acts.get(s.act);
+            // What goes on and on comes in gently. The rest begin and end as it stands.
+            float much = does == null ? 0 : s.act.ticks > 0 ? 1 : Mth.clamp(s.into / 5, 0, 1);
+            if (much < 1) idle.apply((long) (s.ageInTicks * 50), 1 - much);
+            if (much > 0) does.apply((long) (s.into * 50), much);
+            if (s.act == Kid.Act.FLARE) {
+                float swell = 1 + 0.3f * Mth.sin(Mth.PI * Mth.clamp(s.into / Kid.Act.FLARE.ticks, 0, 1));
+                for (Mark m : s.worn.values()) for (ModelPart p : marks.get(m)) {
+                    p.xScale *= swell;
+                    p.yScale *= swell;
+                    p.zScale *= swell;
+                }
+            }
+        }
+
+        /** Every part that isn't always there is put in or out of sight each time, because all the goats share one model. */
+        private void wears(State s) {
+            for (Mark m : marks.keySet()) for (ModelPart p : marks.get(m)) p.visible = s.worn.containsValue(m);
+            Mark horned = s.worn.get(Mark.Place.HORNS);
+            boolean own = horned != null && horned != Mark.SHOT && horned != Mark.WHEEL && !marks.get(horned).isEmpty();
+            boolean grown = s.worn.size() == Mark.Place.values().length, aged = s.old && named.containsKey("horns_old");
+            shows("horns_old", !own && aged);
+            shows("horns_grown", !own && !aged && (grown || s.old));
+            shows("horns_buds", !own && !aged && !grown && !s.old);
+            shows("bead", grown && !s.old);
+            shows("bell", s.old);
+            shows("blanket", !s.old);
+            shows("thread", !s.old);
+            shows("cloud", s.worn.containsValue(Mark.CHESED));
+        }
+    }
+}
