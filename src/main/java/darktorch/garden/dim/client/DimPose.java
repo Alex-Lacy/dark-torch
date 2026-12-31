@@ -12,6 +12,8 @@ final class DimPose {
     static final int L = 0, R = 1;
     /** One turn of a want's acting: eyes, lean, two pats, the mime, a look at the player, back, and a rest. */
     static final float MIME = 110;
+    /** The most pieces any tuft has. */
+    static final int PIECES = 7;
     private static final float PAT = 14, OWN = 30, OWN_ENDS = 74, ASK = 78, ASK_ENDS = 94;
 
     /** Height against its usual one; the width answers it. */
@@ -29,10 +31,22 @@ final class DimPose {
     /** For each paw: how far it is raised from resting on the belly (1 is straight up), how far it reaches forward (1 is level), and how much longer it is. */
     final float[] raise = new float[2], reach = new float[2], longer = {1, 1};
     float belly = 1, light = 1, tongue, mouth, bubbles, snow, smoke, balance;
-    final float[] bit = new float[5], bitHigh = {1, 1, 1, 1, 1}, bitLight = {1, 1, 1, 1, 1};
+    /** For each piece of its tuft: its turn in degrees, how far it has moved to the right and up in pixels, and its height, width and light. */
+    final float[] bit = new float[PIECES], bitX = new float[PIECES], bitY = new float[PIECES], bitHigh = ones(), bitWide = ones(), bitLight = ones();
+    /** Eyes shut in delight, the page it holds up, how much of its own size it is, and how flat it lies in the heap. */
+    float happy, page, size = 1, heap;
+    /** One small bright thing loose in the cell: how lit it is, where it is in pixels from the middle of the floor, its size and its colour. */
+    float speck, speckX, speckY, speckBig = 1;
+    int speckColour = 0xFFFFFF;
     /** Hangs from the ceiling: 0 to 1. */
     float hung;
-    boolean still;
+    boolean still, smokeHigh;
+
+    private static float[] ones() {
+        float[] f = new float[PIECES];
+        java.util.Arrays.fill(f, 1);
+        return f;
+    }
 
     /** What it is posing from. */
     static final class Of {
@@ -41,6 +55,8 @@ final class DimPose {
         float now, into, hop = -1, hopLength = 9, hopSide;
         boolean asleep, outline, looksAtPlayer, looksAtSpot;
         float lookX, lookY, spot;
+        /** Someone is hopping over it: how near, 0 to 1, how far past, and which side they are on. And how much it is over someone itself. */
+        float under, sprung, underSide, over;
     }
 
     // ---- Time ----
@@ -93,6 +109,7 @@ final class DimPose {
         p.look(o);
         if (o.hop >= 0) p.hop(o);
         p.act(o, o.into);
+        p.ducks(o);
         p.blink(o);
         return p;
     }
@@ -100,24 +117,151 @@ final class DimPose {
     private void idle(Of o) {
         float t = o.now + o.id * 17 % 97;
         float breath = wave(t, 46);
-        high += 0.028f * breath;
-        belly += 0.02f * breath;
-        roll += 1.1f * wave(t, 171);
-        wick += 5 * wave(t, 58) + 2 * wave(t, 23);
-        for (int i = 0; i < 2; i++) raise[i] += 0.02f * breath;
+        high += 0.04f * breath;
+        belly += 0.035f * breath;
+        roll += 2.2f * wave(t, 121);
+        headRoll += 1.6f * wave(t - 9, 121);
+        wick += 8 * wave(t, 58) + 3 * wave(t, 23);
+        for (int i = 0; i < 2; i++) raise[i] += 0.035f * breath;
         switch (o.kind) {
             case PLUME -> { for (int i = 0; i < 4; i++) bit[i] = 0.9f * i * wave(t - i * 7, 44); }
-            case FIN -> { bit[0] = 6 * wave(t, 40); bit[1] = -bit[0]; }
+            case FIN -> { bit[0] = 6 * wave(t, 40); bit[1] = -bit[0]; bit[2] = 4 * wave(t - 6, 40); }
             case FAN -> { for (int i = 0; i < 5; i++) bit[i] = (i - 2) * 1.5f * breath; }
             case CROWN -> { for (int i = 0; i < 5; i++) bitLight[i] = 0.88f + 0.12f * wave(t + i * 13, 70); }
             case COAL -> { for (int i = 0; i < 3; i++) bitLight[i] = 0.85f + 0.25f * wave(t - i * 14, 64); }
+            case SMOULDER -> bitLight[1] = 0.8f + 0.3f * wave(t, 52);
             case STAIR -> { for (int i = 0; i < 3; i++) bitHigh[i] = 1 + 0.18f * wave(t + i * 9, 17); }
+            case NEEDLE -> { bitHigh[1] = 1 + 0.16f * wave(t, 13); bitWide[1] = 1 - 0.1f * wave(t, 13); }
+            case SOOT -> bitHigh[1] = 1 + 0.2f * wave(t, 15);
             case DRIFT -> { for (int i = 1; i < 4; i++) bit[i] = t * 2 + i * 40; }
+            case BLOT -> { for (int i = 0; i < 3; i++) { bitX[i] = 1.2f * wave(t + i * 21, 83); bitY[i] = wave(t + i * 17, 67); } }
+            case STRAY -> { bitX[0] = 2.5f * wave(t, 90); bitY[0] = 1.2f * wave(t, 41); }
+            case STAR_COUNTER -> { for (int i = 0; i < 5; i++) bitLight[i] = 0.8f + 0.3f * wave(t + i * 29, 37 + i * 5); }
+            case CINDER -> { bitHigh[0] = 1 + 0.08f * wave(t, 11); bitHigh[1] = 1 + 0.14f * wave(t + 5, 9); bitY[3] = wave(t, 34); }
+            case LITTLE_SUN -> { for (int i = 0; i < 7; i++) { bit[i] = 5 * wave(t, 130); bitHigh[i] = 1 + 0.025f * wave(t + i * 11, 40); } }
+            case ECHO -> { for (int i = 0; i < 3; i++) bitX[i] = (i + 1) * 0.8f * wave(t - i * 8, 48); }
+            case MOON_CALF -> bit[0] = 5 * wave(t, 88);
+            case DRIP -> bitHigh[1] = 1 + 0.08f * breath;
             default -> { }
         }
-        // Now and then it shifts its weight.
-        float beat = o.now % 150 + 0, when = 40 + 60 * chance(o.id, (int) (o.now / 150));
-        if (!o.outline) roll += 4 * during(beat, when, when + 26, 6) * (chance(o.id, 7 + (int) (o.now / 150)) < 0.5f ? -1 : 1);
+        if (rests(o)) fidget(o);
+    }
+
+    /** Nothing in particular is asked of it. */
+    private static boolean rests(Of o) {
+        return o.hop < 0 && !o.asleep && (o.act == Dim.IDLE || o.into > 120 && switch (o.act) {
+            case Dim.SIGNATURE, Dim.PUFF, Dim.WAVE, Dim.LOOK_AWAY, Dim.TUMBLE, Dim.RASPBERRY, Dim.BOW, Dim.JUMP, Dim.GROW_ROUND, Dim.GROW_LONG, Dim.DRINK, Dim.SHRUG,
+                 Dim.SHUFFLE, Dim.PAT_WALL, Dim.HEAD_TILT, Dim.FLOP, Dim.COUGH, Dim.PAT_FLOOR -> true;
+            default -> false;
+        });
+    }
+
+    /** What anyone does with itself between other things: a stretch, a scratch, a look round the corner. Each Dim keeps its own time. */
+    private void fidget(Of o) {
+        float every = 66 + 4 * (o.id % 5), time = o.now + o.id * 31 % 211;
+        int n = (int) (time / every);
+        float t = time % every, side_ = chance(o.id, n + 400) < 0.5f ? -1 : 1;
+        int paw = side_ > 0 ? R : L;
+        switch ((int) (chance(o.id, n + 200) * 7.99f)) {
+            case 0 -> {
+                // Up on its toes, both paws high, a yawn, and down with a wobble.
+                float k = during(t, 4, 34, 9);
+                high *= 1 + 0.13f * k - 0.12f * during(t, 0, 7, 3) + 0.08f * ring(t - 35, 9, 18);
+                paws(raise[L] + 0.86f * k, 0);
+                longer[L] = longer[R] = 1 + 0.4f * k;
+                mouth = 0.9f * during(t, 13, 30, 4);
+                lid = Math.min(lid, 1 - 0.95f * during(t, 11, 32, 4));
+                roll += 5 * k * wave(t, 26);
+            }
+            case 1 -> {
+                // Scratches behind its head.
+                float k = during(t, 2, 40, 6);
+                raise[paw] += k * (0.78f + 0.09f * wave(t, 4.5f));
+                longer[paw] += 0.45f * k;
+                headRoll += side_ * k * (15 + 2 * wave(t, 4.5f));
+                roll -= side_ * 6 * k;
+                lid = Math.min(lid, 1 - 0.55f * k);
+                wick += side_ * 9 * k * wave(t, 4.5f);
+            }
+            case 2 -> {
+                // Rocks from side to side.
+                float k = during(t, 0, 54, 8);
+                roll += 14 * k * wave(t, 26);
+                headRoll -= 8 * k * wave(t, 26);
+                side += 0.06f * k * wave(t, 26);
+                wick += 14 * k * wave(t - 5, 26);
+                raise[L] += 0.3f * k * Math.max(0, wave(t, 26));
+                raise[R] += 0.3f * k * Math.max(0, -wave(t, 26));
+            }
+            case 3 -> {
+                // Pats its belly, first one paw and then the other, looking down at it.
+                float k = during(t, 0, 46, 5);
+                for (int i = 0; i < 2; i++) {
+                    float b = Math.max(0, wave(t + i * 5.5f, 11));
+                    raise[i] += k * (0.08f + 0.3f * b);
+                    reach[i] = 0.35f * k * b;
+                }
+                belly += 0.09f * k * Math.max(0, wave(t + 3, 5.5f));
+                headRoll += 5 * k * wave(t, 22);
+                eyeY = Mth.lerp(k, eyeY, 0.9f);
+            }
+            case 4 -> {
+                // Leans right out to see who is next door.
+                float k = during(t, 0, 44, 7);
+                roll += side_ * 15 * k;
+                side += side_ * 0.1f * k;
+                headRoll += side_ * (9 + 4 * wave(t, 17)) * k;
+                turn += side_ * 20 * k;
+                eyeX = Mth.lerp(k, eyeX, side_ * 1.1f);
+                eyeWide += 0.18f * k;
+                raise[paw] += 0.5f * k;
+                wick -= side_ * 18 * k;
+            }
+            case 5 -> {
+                // Two small hops on the spot.
+                for (int i = 0; i < 2; i++) {
+                    float u = t - 4 - i * 13;
+                    up += 0.13f * Mth.sin(Mth.PI * Mth.clamp((u - 2) / 7, 0, 1));
+                    high *= keys(u, 0, 1, 2, 0.78f, 5, 1.1f, 9, 0.78f, 12, 1);
+                    paws(raise[L] + 0.6f * during(u, 2, 10, 3), 0);
+                    wick += 24 * ring(u - 8, 6, 10);
+                }
+            }
+            case 6 -> {
+                // Shakes itself out from the feet up.
+                float k = during(t, 2, 24, 5);
+                turn += 24 * k * wave(t, 4.4f);
+                headRoll += 11 * k * wave(t - 1, 4.4f);
+                wick += 34 * k * wave(t - 2, 4.4f);
+                high *= 1 - 0.12f * during(t, 0, 8, 3) + 0.1f * ring(t - 25, 9, 16);
+                paws(raise[L] + 0.32f * k, 0);
+                lid = Math.min(lid, 1 - k);
+            }
+            default -> {
+                // Slumps, nods off, and starts awake.
+                float k = keys(t, 0, 0, 26, 1, 44, 1, 47, -0.25f, 52, 0);
+                high *= 1 - 0.2f * k;
+                headRoll += side_ * 13 * Math.max(0, k);
+                lid = Math.min(lid, 1 - Mth.clamp(k * 1.15f, 0, 1));
+                eyeWide += 0.4f * during(t, 45, 58, 3);
+                wick += 16 * k;
+            }
+        }
+    }
+
+    /** Someone hops over: flat to the floor with its eyes on them, and up again with a bounce. */
+    private void ducks(Of o) {
+        if (o.under <= 0 && o.sprung <= 0) return;
+        high = Mth.lerp(o.under, high, 0.42f) * (1 + 0.16f * o.sprung);
+        wide = Mth.lerp(o.under, wide, 0.86f);
+        up = Mth.lerp(o.under, up, 0) + 0.04f * o.sprung;
+        roll *= 1 - o.under;
+        headRoll *= 1 - o.under;
+        eyeX = Mth.lerp(o.under, eyeX, o.underSide);
+        eyeY = Mth.lerp(o.under, eyeY, -1);
+        eyeWide += 0.25f * o.under;
+        paws(Mth.lerp(o.under, raise[L], -0.1f) + 0.4f * o.sprung, 0);
+        for (int i = 0; i < PIECES; i++) bitHigh[i] *= 1 - 0.5f * o.under;
     }
 
     private void blink(Of o) {
@@ -156,7 +300,44 @@ final class DimPose {
         light = 0.6f;
         eyeY = 0.4f;
         paws(-0.1f, 0);
+        if (o.act == Dim.HEAP) heap(o);
+        else if (o.act == Dim.LANTERN) act(o, o.into);
     }
+
+    /** Laid flat and wide, as one brick of the heap (section 9), or one length of the long sleeper it becomes when everyone is home. */
+    private void heap(Of o) {
+        float t = o.now;
+        lid = 0;
+        still = true;
+        paws(-0.1f, 0);
+        turn = roll = headRoll = headSide = eyeX = 0;
+        wick = 0;
+        if (o.arg >= LONG_ONE) {
+            // Each length breathes a little after the one before it, so a breath runs from its head to its tail.
+            int part = o.arg & 3, row = o.arg >> 2 & 3;
+            float breath = wave(t - part * 9, 84);
+            heap = 1;
+            high = 1 + 0.035f * breath;
+            belly = 0.62f + 0.05f * breath;
+            light = 0.75f + 0.2f * breath;
+            up = row * 0.27f;
+            return;
+        }
+        int layer = o.arg & 3;
+        boolean over = (o.arg & 4) != 0;
+        float breath = wave(t - layer * 21 - (over ? 11 : 0) - o.id % 3 * 7, 84), k = keys(o.into, 0, 0, 7, 1.12f, 10, 0.96f, 13, 1);
+        heap = k;
+        high = 1 + 0.05f * breath;
+        roll = 0;
+        up = layer * 0.318f * Math.min(1, k) + 0.12f * Mth.sin(Mth.PI * Mth.clamp(o.into / 10, 0, 1)) * (layer > 0 ? 1 : 0);
+        side = over ? 0.5f * Math.min(1, k) : 0;
+        belly = 1 + 0.06f * breath;
+        light = 0.72f + 0.22f * breath;
+        for (int i = 0; i < PIECES; i++) bitHigh[i] = 0.45f;
+    }
+
+    /** A heap's arg from here up is the one long sleeper: plus 0 for its head, 1 for its middle and 2 for its tail, and 4 for each row of bellies above the first. */
+    static final int LONG_ONE = 16;
 
     // ---- The hop ----
 
@@ -167,6 +348,14 @@ final class DimPose {
         still = true;
         high *= after < 0 ? keys(f, 0, 1, 0.2f, 0.62f, 0.4f, 1.1f, 0.62f, 0.86f, 0.8f, 0.95f, 0.9f, 0.64f, 1, 0.72f) : 1 - 0.28f * ring(after, 8, 14);
         up += after < 0 ? 0.2f * Mth.sin(Mth.PI * Mth.clamp((f - 0.2f) / 0.65f, 0, 1)) : 0;
+        if (o.over > 0) {
+            // Over somebody: tucked small against the ceiling, with room for them under it.
+            high = Mth.lerp(o.over, high, 0.52f);
+            up = Mth.lerp(o.over, up, 0.44f);
+            wide = Mth.lerp(o.over, wide, 0.84f);
+            eyeY += 0.7f * o.over;
+            for (int i = 0; i < PIECES; i++) bitHigh[i] *= 1 - 0.45f * o.over;
+        }
         roll += after < 0 ? way * keys(f, 0, 0, 0.2f, -8, 0.42f, 17, 0.7f, 3, 0.9f, -7, 1, -5) : -5 * way * ring(after, 9, 14);
         turn += after < 0 ? way * keys(f, 0, 0, 0.15f, 28, 0.8f, 30, 1, 14) : way * 14 * Math.max(0, 1 - after / 6);
         eyeX += way * (after < 0 ? 1 : Math.max(0, 1 - after / 5));
@@ -218,7 +407,7 @@ final class DimPose {
                 high *= 1 + 0.05f * keys(t, 0, 0, 5, 1, 24, 0);
                 light += 0.45f * during(t, 3, 22, 5);
                 wickHigh += 0.4f * during(t, 4, 20, 4);
-                for (int i = 0; i < 5; i++) bitLight[i] = 1.2f;
+                for (int i = 0; i < PIECES; i++) bitLight[i] = 1.2f;
             }
             case Dim.WAVE -> {
                 float k = during(t, 0, 40, 6);
@@ -262,20 +451,24 @@ final class DimPose {
                 wick += 12 * knock;
             }
             case Dim.TUMBLE -> {
-                // Knocked over backward, all the way round, and sat blinking.
-                float f = Mth.clamp((t - 1) / 11, 0, 1), over = f * f * (3 - 2 * f);
+                // Caught! One quick roll backward, up on its feet at once, and delighted about it.
+                float f = Mth.clamp(t / 7, 0, 1);
                 pivot = 0.33f;
-                bow -= 360 * over;
-                up += 0.07f * Mth.sin(Mth.PI * over);
-                out -= 0.1f * Mth.sin(Mth.PI * over);
-                high *= keys(t, 0, 0.8f, 3, 0.72f, 10, 0.72f, 12, 0.66f, 16, 1.1f, 19, 0.96f, 22, 1);
-                wide *= 1 - 0.12f * during(t, 2, 12, 3);
-                paws(0.8f * during(t, 0, 14, 3), 0);
-                eyeWide += 0.3f * during(t, 0, 24, 3);
-                eyeX += during(t, 12, 28, 2) * Mth.cos(t * 0.9f);
-                eyeY += during(t, 12, 28, 2) * Mth.sin(t * 0.9f);
-                headRoll += 9 * ring(t - 12, 9, 18);
-                wick += 40 * ring(t - 11, 7, 18);
+                bow -= 360 * f;
+                up += 0.1f * Mth.sin(Mth.PI * f) + 0.15f * Mth.sin(Mth.PI * Mth.clamp((t - 9) / 7, 0, 1)) + 0.09f * Mth.sin(Mth.PI * Mth.clamp((t - 18) / 6, 0, 1));
+                out -= 0.08f * Mth.sin(Mth.PI * f);
+                high *= keys(t, 0, 0.8f, 2, 0.74f, 6, 0.74f, 8, 0.7f, 11, 1.14f, 16, 0.76f, 19, 1.08f, 24, 0.88f, 28, 1.03f, 31, 1);
+                paws(keys(t, 0, 0.3f, 6, 0.3f, 10, 1, 28, 0.95f, 34, 0), 0);
+                float joy = during(t, 6, 34, 2);
+                longer[L] = longer[R] = 1 + 0.35f * during(t, 8, 30, 3);
+                raise[L] += 0.1f * joy * wave(t, 5);
+                raise[R] -= 0.1f * joy * wave(t, 5);
+                happy = joy;
+                mouth = 0.8f * during(t, 8, 30, 2);
+                roll += 9 * during(t, 9, 33, 3) * wave(t - 9, 12);
+                light += 0.4f * during(t, 6, 30, 3);
+                wick += 34 * ring(t - 7, 7, 20);
+                wickHigh += 0.3f * during(t, 7, 28, 3);
             }
             case Dim.RASPBERRY -> {
                 float k = during(t, 0, 26, 4);
@@ -343,16 +536,20 @@ final class DimPose {
             }
             case Dim.BUMP -> {
                 float b = bounce(t, 20);
-                side += way * 0.17f * b;
-                roll += way * (9 * b - 5 * during(t % 20, 10, 18, 3));
-                high *= 1 - 0.12f * b;
+                side += way * 0.17f * b - way * 0.05f * during(t % 20, 10, 18, 3);
+                roll += way * (13 * b - 9 * during(t % 20, 10, 18, 3));
+                high *= 1 - 0.14f * b + 0.05f * during(t % 20, 10, 18, 3);
+                raise[L] += 0.55f * b;
+                raise[R] += 0.55f * b;
+                happy = during(t, 4, 44, 2) * (t % 20 > 2 && t % 20 < 11 ? 1 : 0);
                 belly += 0.12f * b;
                 wick -= way * 26 * b;
             }
             case Dim.SWAY -> {
                 float k = during(t, 0, 80, 10) * wave(t, 40);
-                roll += 13 * k;
-                headRoll -= 5 * k;
+                roll += 17 * k;
+                headRoll -= 7 * k;
+                paws(raise[L] + 0.5f * during(t, 0, 80, 10), 0);
                 wick += 14 * wave(t - 5, 40);
                 side += 0.05f * k;
             }
@@ -367,14 +564,19 @@ final class DimPose {
                 float k = during(t, 8, 80, 10);
                 high *= 1 - 0.2f * k;
                 roll += way * 6 * k;
-                eyeX += -way * k;
+                eyeX = Mth.lerp(k, eyeX, way);
                 eyeY -= 0.4f * k;
+                lid = Math.min(lid, 1 - 0.35f * k);
+                raise[L] += 0.12f * k;
+                raise[R] += 0.12f * k;
             }
             case Dim.COPY -> {
                 float k = during(t, 0, 80, 8);
                 eyeX = Mth.lerp(k, eyeX, way);
-                roll += 9 * k * wave(t - 6, 40);
-                raise[way > 0 ? R : L] += k * 0.35f * Math.max(0, wave(t - 6, 40));
+                roll += 12 * k * wave(t - 6, 40);
+                raise[way > 0 ? R : L] += k * 0.75f * Math.max(0, wave(t - 6, 40));
+                raise[way > 0 ? L : R] += k * 0.55f * Math.max(0, -wave(t - 6, 40));
+                headRoll += way * 6 * k;
             }
             case Dim.SHUFFLE -> {
                 float b = Math.abs(wave(t, 14)) * during(t, 0, 35, 4);
@@ -394,6 +596,83 @@ final class DimPose {
                 paws(0.42f * k, 0.75f * k);
                 eyeY = Mth.lerp(k, eyeY, 0.9f);
                 bow += 8 * k;
+            }
+            case Dim.HEAP -> heap(o);
+            case Dim.COUGH -> {
+                // Two that bring up nothing, and the third.
+                float a = during(t, 1, 9, 2), b = during(t, 10, 18, 2), c = during(t, 20, 29, 2), all = a + b + 1.4f * c;
+                bow += 15 * all;
+                high *= 1 - 0.13f * all + 0.12f * during(t, 17, 21, 2);
+                mouth = Math.min(1, all);
+                lid = Math.min(lid, 1 - Math.min(1, all));
+                // A paw to its mouth, inward across its belly.
+                raise[R] -= 0.5f * during(t, 0, 19, 3);
+                longer[R] += 0.3f * during(t, 0, 19, 3);
+                belly -= 0.1f * all;
+                headRoll += 4 * all * wave(t, 3);
+                wick += 24 * (ring(t - 3, 5, 7) + ring(t - 12, 5, 7) + ring(t - 22, 6, 12));
+                float f = Mth.clamp((t - 22) / 8, 0, 1);
+                speck = t < 22 || t > 42 ? 0 : 1;
+                speckX = 5 * f;
+                speckY = 9 + 9 * f * (1 - f) * 2.4f - 8.4f * f;
+                speckBig = 1.3f;
+                speckColour = 0xFFE0A0;
+                eyeY += 0.9f * during(t, 28, 70, 3);
+                eyeWide += 0.3f * during(t, 28, 52, 3);
+                headRoll += 9 * during(t, 34, 70, 4);
+            }
+            case Dim.PAT_FLOOR -> {
+                // Down on one side, patting the floor there: "here". Now and then it looks up to see that you saw.
+                float k = keys(t, 0, 0, 6, 1), tap = Math.max(0, wave(t, 10)), ask = during(t % 60, 34, 54, 4) * k;
+                int paw = way > 0 ? R : L;
+                roll += way * 13 * k;
+                side += way * 0.08f * k;
+                raise[paw] += k * (0.33f + 0.12f * tap);
+                longer[paw] += 0.75f * k;
+                bow += 5 * k;
+                eyeX = Mth.lerp(k, eyeX, Mth.lerp(ask, way * 0.9f, o.lookX));
+                eyeY = Mth.lerp(k, eyeY, Mth.lerp(ask, 1, o.lookY));
+                eyeWide += 0.18f * ask;
+                headRoll += way * (8 - 14 * ask) * k;
+                high *= 1 - 0.05f * k * tap;
+                wick += way * 10 * k * tap;
+            }
+            case Dim.HOLD_PAGE -> {
+                // The page up in one paw, the other tapping at it, and a look from it to you.
+                float k = keys(t, 0, 0, 4, 0.3f, 9, 1.1f, 12, 1), tap = Math.max(0, wave(t, 9)) * during(t % 70, 14, 44, 3), ask = during(t % 70, 46, 68, 4);
+                page = k;
+                raise[L] += k * 0.62f;
+                reach[L] = 0.45f * k;
+                longer[L] += 0.3f * k;
+                raise[R] += k * (0.3f + 0.1f * tap);
+                reach[R] = k * (0.45f + 0.3f * tap);
+                longer[R] += k * (0.45f + 0.25f * tap);
+                roll -= 3 * k;
+                side += 0.07f * k;
+                eyeX = Mth.lerp(k, eyeX, Mth.lerp(ask, -0.9f, o.lookX));
+                eyeY = Mth.lerp(k, eyeY, Mth.lerp(ask, 0.5f, o.lookY));
+                headRoll += k * (-6 + 13 * ask);
+                eyeWide += 0.15f * ask;
+                still = true;
+            }
+            case Dim.LANTERN -> {
+                float f = o.arg == 1 ? 14 - t : t;
+                high *= keys(f, 0, 1, 3, 0.6f, 5.5f, 1.22f, 9, 0.85f, 14, 0.8f);
+                float go = Mth.clamp((f - 4) / 9, 0, 1);
+                up += 0.42f * Mth.sin(go * Mth.HALF_PI);
+                out += 0.62f * go * go;
+                size = 1 - go * go * (3 - 2 * go) * 0.995f;
+                paws(0.95f * during(f, 3.5f, 15, 2), 0);
+                roll += 14 * go * (o.arg == 1 ? -1 : 1);
+                eyeWide += 0.3f * go;
+                wick += 30 * go;
+                if (o.arg == 1 && t > 14) {
+                    // Home, with a shake.
+                    high *= 1 + 0.2f * ring(t - 14, 8, 20);
+                    turn += 18 * during(t, 20, 34, 3) * wave(t, 4.4f);
+                    happy = during(t, 15, 40, 2);
+                }
+                still = true;
             }
             default -> { }
         }
@@ -579,7 +858,385 @@ final class DimPose {
                 high *= 1 + 0.05f * during(t, 6, 54, 12);
                 lid = Math.min(lid, 1 - 0.4f * during(t, 8, 54, 8));
             }
+            case GLINT -> {
+                // Holds still under its gem while it lifts, turns over like a coin, and catches the light.
+                float k = during(t, 2, 58, 8);
+                high *= 1 - 0.16f * k;
+                bitY[0] += 5 * k;
+                bitWide[0] = Mth.lerp(k, 1, 0.18f + 0.82f * Math.abs(wave(t + 7, 28)));
+                bitLight[0] = 1 + 0.7f * k * (float) Math.pow(Math.abs(wave(t + 7, 28)), 6);
+                bit[1] += 16 * k * wave(t, 14);
+                bit[2] -= 16 * k * wave(t, 14);
+                eyeY -= 1.2f * k;
+                paws(0.5f * k, 0);
+                for (int i = 0; i < 3; i++) if (t > 13 + i * 14 && t < 20 + i * 14) sparkle(7 - 6 * i, 29 - 2 * i, t - 13 - i * 14, 7, 0xF0FFE0);
+            }
+            case SOOT -> {
+                // A tickle, a held breath, a sneeze that blows its own candle out, and a careful look until it lights again.
+                float in = during(t, 3, 19, 6), sneeze = during(t, 19, 26, 1.5f);
+                headUp += 0.02f * in;
+                bow += -9 * in + 24 * sneeze;
+                high *= 1 + 0.09f * in - 0.22f * sneeze;
+                lid = Math.min(lid, 1 - 0.7f * in - 0.3f * sneeze);
+                mouth = Math.max(0.5f * in, sneeze);
+                smoke = t < 19 ? 0 : Mth.clamp((t - 19) / 30, 0, 1);
+                bitHigh[1] = t < 20 ? 1 - 0.3f * in : keys(t, 20, 0.05f, 42, 0.05f, 46, 1.5f, 50, 1);
+                bitLight[1] = t < 20 || t > 41 ? 1 : 0;
+                wick += 40 * ring(t - 20, 7, 18);
+                eyeX += 0.9f * during(t, 28, 46, 3);
+                eyeY -= during(t, 28, 46, 3);
+                headRoll += 8 * during(t, 28, 46, 3);
+            }
+            case BELL -> {
+                // The whole of it swings, and rings each time it stops.
+                float k = during(t, 0, 78, 8), at = wave(t, 26);
+                roll += 21 * k * at;
+                headRoll += 8 * k * wave(t - 4, 26);
+                wick += 30 * k * wave(t - 7, 26);
+                high *= 1 + 0.06f * k * Math.abs(at);
+                bitLight[0] = 1 + 0.6f * k * (float) Math.pow(Math.abs(wave(t - 2, 26)), 4);
+                bitLight[1] = 0.6f + 0.9f * k * (float) Math.pow(Math.abs(wave(t - 2, 26)), 4);
+                happy = k > 0.9f ? 1 : 0;
+                paws(0.35f * k, 0);
+            }
+            case MOSS -> {
+                // A dog out of a pond.
+                float k = during(t, 4, 40, 6);
+                high *= 1 - 0.14f * during(t, 0, 9, 3) + 0.12f * ring(t - 41, 9, 18);
+                turn += 34 * k * wave(t, 5);
+                headRoll += 13 * k * wave(t - 1, 5);
+                bit[1] += 46 * k * wave(t - 2, 5) - 26 * k;
+                bit[2] += 46 * k * wave(t - 2, 5) + 26 * k;
+                bitHigh[0] = 1 + 0.35f * ring(t - 41, 8, 16);
+                lid = Math.min(lid, 1 - k);
+                paws(0.3f * k, 0);
+                for (int i = 0; i < 3; i++) if (t > 9 + i * 9 && t < 17 + i * 9) sparkle((i % 2 == 0 ? 1 : -1) * (6 + 1.1f * (t - 9 - i * 9)), 20 - 0.12f * (t - 9 - i * 9) * (t - 9 - i * 9), t - 9 - i * 9, 8, 0xA0F060);
+            }
+            case SMOULDER -> {
+                // Rumbles from the bottom up, and goes off.
+                float k = keys(t, 0, 0, 24, 1, 27, 0), off = t - 26;
+                side += 0.022f * k * wave(t, 2.4f);
+                high *= 1 - 0.24f * k + (off > 0 ? 0.26f * ring(off, 14, 22) : 0);
+                wide *= 1 + 0.08f * k;
+                lid = Math.min(lid, 1 - 0.75f * k);
+                bitLight[1] = 0.5f + 1.1f * k + 0.7f * during(t, 26, 60, 8);
+                bitHigh[0] = off < 0 ? 1 - 0.75f * k : 1 + 0.55f * ring(off, 12, 26);
+                bitLight[0] = 1 + 0.5f * during(t, 25, 40, 3);
+                if (off > 0) up += 0.1f * Mth.sin(Mth.PI * Mth.clamp(off / 7, 0, 1));
+                eyeWide += 0.45f * during(t, 26, 42, 3);
+                mouth = during(t, 26, 38, 2);
+                smoke = off < 0 ? 0 : Mth.clamp(off / 34, 0, 1);
+                smokeHigh = true;
+                paws(0.7f * during(t, 25, 40, 3), 0);
+            }
+            case FROST -> {
+                // Shivers, and with every shiver its points have grown. A last hard one breaks them short.
+                float k = during(t, 0, 50, 6);
+                side += 0.014f * k * wave(t, 2.3f);
+                headRoll += 2.6f * k * wave(t, 2.5f);
+                high *= 1 - 0.12f * k;
+                paws(0.16f * k, 0.3f * k);
+                float grew = t < 50 ? 0.6f + 0.42f * (int) Mth.clamp(t / 12, 0, 4) * 0.5f : keys(t, 50, 1.5f, 53, 0.6f, 66, 1);
+                for (int i = 0; i < 3; i++) { bitHigh[i] = i == 0 ? Math.min(1.12f, grew) : grew; bitLight[i] = 0.85f + 0.3f * k * wave(t + i * 5, 12); }
+                turn += 26 * during(t, 48, 60, 3) * wave(t, 4.4f);
+                lid = Math.min(lid, 1 - 0.45f * k);
+                snow = t < 48 ? 0 : Mth.clamp(0.42f + (t - 48) / 40, 0, 1);
+            }
+            case ECHO_EAR -> {
+                // The dish turns this way and that, stops, and the whole of it follows what it heard.
+                float k = during(t, 2, 34, 5), heard = during(t, 36, 74, 5);
+                bit[1] += 38 * k * wave(t, 18) - 34 * heard;
+                bitWide[1] = 1 - 0.35f * k * Math.abs(wave(t, 18)) + 0.18f * heard * Math.max(0, wave(t, 8));
+                bit[0] += 24 * ring(t - 36, 8, 18);
+                headRoll += -10 * k * wave(t, 36) + 17 * heard;
+                roll += 7 * heard;
+                eyeX = Mth.lerp(heard, eyeX, 1);
+                eyeWide += 0.3f * heard;
+                raise[R] += 0.82f * heard;
+                longer[R] += 0.4f * heard;
+                bitLight[1] = 1 + 0.5f * heard * Math.max(0, wave(t, 8));
+            }
+            case LUMP -> {
+                // Its lump slides over to the other side, and it has to lean to keep under it.
+                float a = keys(t, 0, 0, 14, 1, 34, 1, 48, 0), wob = during(t, 8, 50, 6);
+                bitX[0] -= 13 * a;
+                bitHigh[0] = 1 - 0.28f * (during(t, 4, 14, 4) + during(t, 36, 48, 4)) + 0.18f * ring(t - 14, 7, 14) + 0.18f * ring(t - 48, 7, 14);
+                bit[0] -= 18 * a;
+                roll += 12 * a - 9 * during(t, 46, 58, 5) + 4 * wob * wave(t, 9);
+                headRoll -= 9 * a;
+                eyeX = Mth.lerp(wob, eyeX, -a * 2 + 1);
+                eyeY -= 0.9f * wob;
+                raise[L] += 0.8f * a;
+                raise[R] += 0.8f * during(t, 0, 12, 4) + 0.3f * a;
+                bitLight[1] = 1 + 0.4f * wave(t, 18) * wob;
+            }
+            case NEEDLE -> {
+                // Its flame hops off the point, looks round, and is caught again.
+                float f = Mth.clamp((t - 8) / 26, 0, 1);
+                high *= keys(t, 0, 1, 6, 0.74f, 9, 1.03f, 30, 0.86f, 34, 0.74f, 39, 1.05f, 44, 1);
+                bitX[1] = 13 * Mth.sin(f * Mth.TWO_PI);
+                bitY[1] = -7 * Mth.sin(f * Mth.PI) + (f > 0 && f < 1 ? 3 : 0);
+                bitHigh[1] = 1 + 0.3f * ring(t - 34, 6, 14);
+                eyeX += 1.2f * Mth.sin(f * Mth.TWO_PI);
+                eyeY -= 0.9f * during(t, 5, 38, 3);
+                headRoll += 10 * Mth.sin(f * Mth.TWO_PI);
+                roll += 7 * Mth.sin(f * Mth.TWO_PI);
+                paws(0.8f * during(t, 10, 40, 4), 0);
+                eyeWide += 0.2f * during(t, 8, 36, 3);
+                happy = during(t, 36, 56, 2);
+            }
+            case WEEP -> {
+                // Sways like a tree by water, wells up, and dabs one eye.
+                float k = during(t, 0, 80, 12), dab = during(t, 34, 66, 5);
+                roll += 9 * k * wave(t, 52);
+                bit[0] += 12 * k * wave(t - 8, 52);
+                bit[1] += 12 * k * wave(t - 12, 52);
+                bitHigh[0] = bitHigh[1] = 1 + 0.16f * k * (0.5f + 0.5f * wave(t, 26));
+                raise[R] += dab * (0.76f + 0.05f * wave(t, 6));
+                reach[R] = 0.2f * dab;
+                longer[R] += 0.25f * dab;
+                headRoll += 11 * dab;
+                lid = Math.min(lid, 1 - 0.6f * k);
+                eyeY += 0.6f * k;
+                float fall = t - 20;
+                if (fall > 0 && fall < 13) { speck = 1; speckX = -5; speckY = 13 - 0.08f * fall * fall; speckColour = 0xA8B0FF; speckBig = 0.9f; }
+            }
+            case KNOT -> {
+                // Pulls itself tighter and tighter, and comes undone.
+                float k = keys(t, 0, 0, 30, 1, 34, 1, 37, 0), pop = t - 36;
+                wide *= 1 - 0.18f * k;
+                high *= 1 + 0.05f * k + (pop > 0 ? 0.14f * ring(pop, 9, 22) : 0);
+                bitWide[0] = bitWide[1] = pop < 0 ? 1 - 0.55f * k : 1 + 0.35f * ring(pop, 8, 22);
+                bitHigh[2] = pop < 0 ? 1 + 0.35f * k : 1;
+                bit[0] += pop < 0 ? 18 * k : 28 * ring(pop, 8, 22);
+                bit[1] -= pop < 0 ? 18 * k : 28 * ring(pop, 8, 22);
+                turn += 10 * k * wave(t, 6);
+                lid = Math.min(lid, 1 - 0.85f * k);
+                eyeWide += 0.35f * during(t, 36, 54, 3);
+                paws(0.55f * during(t, 36, 50, 3), 0);
+                raise[L] += 0.2f * k;
+                raise[R] += 0.2f * k;
+            }
+            case BLOT -> {
+                // Spreads, and the drops it threw off come back one at a time and are swallowed up.
+                float k = during(t, 2, 34, 10);
+                high *= 1 - 0.3f * k + 0.1f * ring(t - 40, 9, 20);
+                wide *= 1 + 0.09f * k;
+                for (int i = 0; i < 3; i++) {
+                    float back = Mth.clamp((t - 34 - i * 9) / 8, 0, 1), sx = i == 0 ? -1 : 1;
+                    float gone = k * (1 - back) + (t > 24 ? 1 - back : 0) * (1 - k);
+                    if (t > 70) gone = 0;
+                    bitX[i] += sx * (3 + 2 * i) * gone;
+                    bitY[i] += (2 - 2 * i) * gone;
+                    bitHigh[i] = 1 + 0.35f * ring(t - 42 - i * 9, 7, 14);
+                }
+                bitLight[3] = 1 + 0.4f * wave(t, 20) * k;
+                eyeX += keys(t, 34, 0, 38, -1, 47, 1, 60, 1, 66, 0);
+                eyeWide += 0.2f * during(t, 34, 66, 4);
+                lid = Math.min(lid, 1 - 0.5f * k);
+            }
+            case HUSH -> {
+                // A paw to its mouth, a look to one side and the other, and its light goes low.
+                float k = during(t, 2, 70, 6);
+                raise[R] = Mth.lerp(k, raise[R], -0.52f);
+                reach[R] = 0.1f * k;
+                longer[R] += 0.35f * k;
+                light *= 1 - 0.65f * k;
+                bitLight[0] = 1 - 0.6f * k;
+                eyeX = Mth.lerp(k, eyeX, keys(t, 8, 0, 12, -1, 28, -1, 32, 1, 48, 1, 52, 0));
+                high *= 1 - 0.1f * k;
+                turn += k * keys(t, 8, 0, 12, -16, 28, -16, 32, 16, 48, 16, 52, 0);
+                headRoll += 7 * k;
+                bit[0] += 18 * k * wave(t, 30);
+                lid = Math.min(lid, 1 - 0.2f * k);
+            }
+            case STRAY -> {
+                // Its tuft wanders off by itself. It notices, looks everywhere but the right place, and is landed on.
+                float off = keys(t, 0, 0, 22, 1, 44, 1, 56, 0);
+                bitX[0] += -26 * off;
+                bitY[0] += -9 * off + 4 * during(t, 46, 58, 4) + 2 * off * wave(t, 12);
+                bit[0] += 20 * off * wave(t, 16);
+                eyeX = Mth.lerp(during(t, 10, 44, 3), eyeX, keys(t, 10, 0, 14, 1, 30, 1, 34, 0.7f));
+                eyeY -= during(t, 18, 40, 3);
+                headRoll += 12 * during(t, 14, 42, 5) * wave(t, 26);
+                raise[R] += 0.95f * during(t, 24, 42, 4);
+                longer[R] += 0.4f * during(t, 24, 42, 4);
+                high *= 1 - 0.2f * ring(t - 57, 8, 14);
+                eyeWide += 0.35f * during(t, 40, 64, 3);
+                bit[1] += 30 * ring(t - 57, 7, 16);
+            }
+            case STAR_COUNTER -> {
+                // Points at each star in turn. When it is counted, it lights. Then it loses count.
+                for (int i = 0; i < 5; i++) {
+                    float on = t - 6 - i * 11;
+                    bitLight[i] = on < 0 ? 0.45f : t < 66 ? 1 + 0.6f * Math.max(0, 1 - on / 9) : 0.45f + 0.55f * Mth.clamp((t - 74 - 2 * i) / 8, 0, 1);
+                    bitHigh[i] = bitWide[i] = 1 + 0.5f * ring(on, 8, 11);
+                }
+                float k = during(t, 2, 62, 4), at = Mth.clamp((t - 6) / 11, 0, 4), step = (int) at + Mth.smoothstep(Mth.clamp((at % 1 - 0.7f) / 0.3f, 0, 1));
+                int paw = step < 2 ? L : R;
+                raise[paw] += k * (0.98f - 0.13f * Math.abs(step - 2) + 0.05f * wave(t, 5.5f));
+                longer[paw] += 0.6f * k;
+                eyeX = Mth.lerp(k, eyeX, (step - 2) * 0.55f);
+                eyeY -= 1.2f * k;
+                headRoll += k * (step - 2) * 5;
+                roll += k * (step - 2) * 2;
+                float lost = during(t, 64, 82, 4);
+                raise[R] += 0.7f * lost;
+                headRoll += 14 * lost;
+                eyeY += 0.4f * lost;
+            }
+            case SITTER -> {
+                // Nothing at all for a long while, but for one eye. Then a long, slow paw goes out and pats whoever is beside it.
+                float still_ = during(t, 0, 86, 4), k = during(t, 30, 80, 9);
+                high = Mth.lerp(still_, high, 0.94f);
+                roll *= 1 - still_;
+                headRoll *= 1 - still_;
+                bitY[0] += 1.2f * wave(t, 60);
+                bit[0] += 3 * wave(t, 60);
+                eyeX = Mth.lerp(still_, eyeX, keys(t, 14, 0, 22, 1, 84, 1, 88, 0));
+                eyeY = Mth.lerp(still_, eyeY, 0);
+                lid = Math.min(lid, 1 - 0.42f * still_);
+                raise[R] += k * (0.56f - 0.07f * Math.max(0, wave(t - 40, 13)) * during(t, 40, 72, 3));
+                longer[R] += 1.3f * k;
+            }
+            case DRIP -> {
+                // Watches a drop come down, gets under it, and catches it in its bowl.
+                float f = t - 16;
+                float under = during(t, 4, 60, 8);
+                side += 0.11f * under;
+                eyeY += t < 29 ? -1.2f * during(t, 2, 31, 3) : 0;
+                eyeX += 0.4f * under;
+                paws(0.72f * during(t, 6, 34, 5), 0);
+                if (t > 6 && t < 29) { speck = 1; speckX = 3.5f; speckY = f < 0 ? 31 : 31 - 0.045f * f * f; speckBig = f < 0 ? 0.3f + 0.7f * (t - 6) / 10 : 1.05f; speckColour = 0x70B8FF; }
+                high *= 1 - 0.16f * ring(t - 29, 9, 20);
+                bitHigh[1] = 1 + 0.75f * ring(t - 29, 8, 20);
+                bitWide[1] = 1 + 0.25f * ring(t - 33, 8, 16);
+                for (int i = 0; i < 2; i++) bitLight[i] = 1 + 0.5f * during(t, 29, 44, 3);
+                happy = during(t, 31, 56, 2);
+                roll += 8 * during(t, 31, 58, 4) * wave(t, 13);
+            }
+            case CINDER -> {
+                // A spark falls out of its own fire. It stamps: miss, miss, got it.
+                float f = t - 6;
+                speck = t < 6 || t > 46 ? 0 : t < 14 || t % 3 < 2 ? 1.2f : 0.85f;
+                speckX = f < 9 ? 9 : f < 20 ? 9 - 11 * during(f, 9, 1e9f, 5) : -2 + 9 * during(f, 20, 1e9f, 5);
+                speckY = f < 9 ? Math.max(1.5f, 24 - 0.36f * f * f) : 1.5f + 6 * Math.abs(wave(f, 11 * 2)) * (f < 31 ? 1 : 0);
+                speckColour = 0xFFB040;
+                speckBig = t > 41 ? 0.6f : 1;
+                float a = during(t, 13, 19, 1.8f), b = during(t, 24, 30, 1.8f), c = during(t, 38, 46, 1.8f);
+                up += 0.13f * (during(t, 9, 15, 3) + during(t, 20, 26, 3)) + 0.2f * during(t, 32, 39, 3.5f);
+                high *= 1 - 0.26f * a - 0.26f * b - 0.36f * c + 0.1f * during(t, 32, 38, 3);
+                side += 0.13f * a - 0.1f * b + 0.1f * during(t, 33, 50, 4);
+                roll += 9 * a - 9 * b;
+                bow += 7 * during(t, 9, 48, 4);
+                eyeX += 0.8f * during(t, 8, 19, 3) - 0.8f * during(t, 20, 30, 3) + 0.6f * during(t, 31, 46, 3);
+                eyeY += 1.1f * during(t, 8, 48, 3);
+                eyeWide += 0.2f * during(t, 6, 38, 3);
+                bitHigh[0] = 1 + 0.25f * ring(t - 15, 6, 10) + 0.25f * ring(t - 26, 6, 10) + 0.4f * ring(t - 40, 7, 16);
+                happy = during(t, 47, 66, 2);
+                paws(0.6f * during(t, 47, 64, 3) + 0.3f * during(t, 9, 40, 4), 0);
+                smoke = t < 44 ? 0 : Mth.clamp(0.1f + (t - 44) / 26, 0, 1);
+                smokeHigh = true;
+            }
+            case LITTLE_SUN -> {
+                // Rises, turns all its rays, and beams.
+                float rise = keys(t, 0, 0, 10, -1, 26, 1, 62, 1, 74, 0), k = during(t, 12, 70, 10);
+                high *= 1 + (rise < 0 ? 0.3f : 0.07f) * rise;
+                for (int i = 0; i < 7; i++) {
+                    bit[i] += 38 * 2 * Mth.smoothstep(Mth.clamp((t - 14) / 50, 0, 1));
+                    bitHigh[i] = 1 + 0.045f * k * wave(t + i * 4, 14);
+                    bitLight[i] = 0.85f + 0.4f * k;
+                }
+                light += 0.4f * k;
+                paws(0.72f * k, 0);
+                longer[L] = longer[R] = 1 + 0.3f * k;
+                happy = during(t, 26, 64, 3);
+                roll += 6 * k * wave(t, 24);
+            }
+            case SPROUT -> {
+                // A leaf comes off. It watches it all the way down, sighs, strains, and has another.
+                float f = t - 8;
+                bitX[2] = f < 0 ? 0 : 5 * wave(f, 13) + 3 * Math.min(1, f / 10);
+                bitY[2] = f < 0 ? 0 : -1.05f * f;
+                bit[2] += f < 0 ? 24 * during(t, 2, 9, 2) * wave(t, 4) : 30 * wave(f, 13);
+                bitHigh[2] = bitWide[2] = t < 38 ? 1 : 0.02f;
+                bitLight[2] = t < 32 ? 1 : Math.max(0, 1 - (t - 32) / 6);
+                if (t >= 38) {
+                    bitX[2] = bitY[2] = 0;
+                    bit[2] = 0;
+                    bitLight[2] = 1;
+                    bitHigh[2] = bitWide[2] = keys(t, 50, 0.02f, 56, 0.3f, 60, 1.35f, 64, 0.9f, 68, 1);
+                }
+                eyeX += 0.9f * during(t, 9, 38, 3);
+                eyeY += keys(t, 8, 0, 11, -1, 34, 1.1f, 40, 0.6f, 48, 0);
+                float strain = during(t, 44, 58, 4);
+                high *= 1 - 0.06f * during(t, 34, 46, 5) - 0.18f * strain + 0.12f * ring(t - 59, 9, 18);
+                side += 0.012f * strain * wave(t, 2.4f);
+                lid = Math.min(lid, 1 - strain);
+                paws(0.24f * strain + 0.7f * during(t, 59, 74, 3), 0);
+                happy = during(t, 60, 78, 2);
+            }
+            case ECHO -> {
+                // Says something to one side, and it comes back from the other, quieter each time.
+                for (int i = 0; i < 3; i++) {
+                    float u = t - 4 - i * 22, k = during(u, 0, 14, 4) * (1 - 0.32f * i);
+                    int to = i % 2 == 0 ? 1 : -1;
+                    roll += to * 16 * k;
+                    headRoll += to * 10 * k;
+                    raise[to > 0 ? R : L] += 0.95f * k;
+                    longer[to > 0 ? R : L] += 0.35f * k;
+                    mouth = Math.max(mouth, k);
+                    eyeX += to * 0.8f * k;
+                    for (int j = 0; j < 3; j++) {
+                        bitX[j] += to * 5 * (1 - 0.3f * i) * ring(u - 3 - j * 4, 9, 18);
+                        bitLight[j] = Math.max(bitLight[j], 1 + 0.6f * during(u - j * 4, 0, 9, 3) * (1 - 0.3f * i));
+                    }
+                }
+                headRoll -= 8 * during(t, 64, 82, 5);
+            }
+            case MOON_CALF -> {
+                // Rocks its crescent like a cradle, and looks up through it.
+                float k = during(t, 0, 80, 10);
+                bit[0] += 26 * k * wave(t, 40);
+                bitY[0] += 1.5f * k;
+                roll -= 10 * k * wave(t, 40);
+                headRoll -= 7 * k * wave(t - 4, 40);
+                bitLight[0] = 1 + 0.35f * k * (0.5f + 0.5f * wave(t, 20));
+                high *= 1 - 0.09f * k + 0.04f * k * wave(t, 20);
+                eyeY -= 1.1f * k;
+                eyeWide += 0.2f * k;
+                lid = Math.min(lid, 1 - 0.95f * during(t, 60, 78, 6));
+                paws(0.3f * k, 0);
+                raise[L] -= 0.2f * k * wave(t, 40);
+                raise[R] += 0.2f * k * wave(t, 40);
+            }
+            case LAST_ONE -> {
+                // Tips its brim over whoever is beside it and holds a paw up under that, to keep the light off them.
+                float k = during(t, 2, 84, 9);
+                bit[0] += -22 * k;
+                bitX[0] += 3 * k;
+                roll += 10 * k;
+                side += 0.06f * k;
+                headRoll += 9 * k;
+                raise[R] += k * (0.76f + 0.025f * wave(t, 20));
+                longer[R] += 0.95f * k;
+                reach[R] = 0.12f * k;
+                eyeX = Mth.lerp(k, eyeX, 1);
+                eyeY += 0.35f * k;
+                lid = Math.min(lid, 1 - 0.45f * k);
+                high *= 1 + 0.05f * k;
+                light += 0.15f * k;
+            }
         }
+    }
+
+    /** A small bright thing at a place in the cell, for t of so many ticks. */
+    private void sparkle(float x, float y, float t, float lasts, int colour) {
+        speck = 1;
+        speckX = x;
+        speckY = y;
+        speckBig = 1.2f * Mth.sin(Mth.PI * Mth.clamp(t / lasts, 0.05f, 0.95f));
+        speckColour = colour;
     }
 
     // ---- Acting out a want ----
@@ -741,6 +1398,22 @@ final class DimPose {
                 grown += k;
                 raise[L] += 0.25f * k;
                 raise[R] += 0.25f * k;
+            }
+            case 11 -> {
+                // Cups a pot in its paws, and then is the fern growing out of it: up from low down, and hanging over to both sides.
+                float pot = during(m, 0, 14, 3), grow = keys(m, 13, 0, 25, 1, 40, 1, 44, 0);
+                raise[L] += 0.12f * pot;
+                raise[R] += 0.12f * pot;
+                reach[L] = reach[R] = 0.6f * pot;
+                eyeY += pot - 1.1f * during(m, 14, 26, 3);
+                eyeX *= 1 - on;
+                high *= keys(m, 0, 1, 6, 0.9f, 13, 0.68f, 25, 1.13f, 40, 1.08f, 44, 1);
+                for (int i = 0; i < 2; i++) {
+                    raise[i] += grow * keys(m, 14, 0.3f, 22, 0.95f, 27, 0.68f) + 0.05f * grow * wave(m + i * 4, 11);
+                    longer[i] += 1.05f * grow;
+                }
+                wickHigh += 0.3f * grow;
+                roll += 7 * grow * wave(m, 22);
             }
             default -> { }
         }

@@ -34,20 +34,20 @@ public final class DimFx {
     private static final int PIXELS = 32, RING = 14, STREAM = 16, FAINT = 40, FLASH = 16, WIPED = 6;
     /** Drawn after every Dim: light keeps whatever is drawn later from showing behind it. */
     static final int LAST = 60;
-    private static final double NOSE_HIGH = 0.83;
+    private static final double NOSE_HIGH = 0.72;
     private static final float OFF = 0.504f;
-    /** A nose pressed on glass, and the corners of the mouth under it. */
+    /** The end of a nose pressed flat on glass: round and wide, with * where it shines and - for the nostrils. */
     private static final String[] NOSE = {
             "...#######...",
-            "..#########..",
-            "..#########..",
-            "...#######...",
-            ".....###.....",
-            "......#......",
-            "#.....#.....#",
-            "##...###...##",
-            ".#####.#####.",
-            "..###...###.."};
+            ".###########.",
+            "##***########",
+            "##**#########",
+            "#############",
+            "##--#####--##",
+            ".#--#####--#.",
+            "...#######..."};
+    /** How far its breath reaches over the glass, in pixels. */
+    private static final double FOG_TO = 9;
     /** A tap that found nobody. */
     private static final String[] SMUDGE = {
             "..........##..",
@@ -170,7 +170,8 @@ public final class DimFx {
                 if (m.brighter >= 0) size *= 1 + 0.25f * Math.max(0, 1 - (age - m.brighter) / 5);
                 if (m.flashed >= 0) size *= 1 + 0.35f * DimPose.during(age - m.flashed, 0, FLASH, 4);
                 float a = faint ? 0.42f * Math.clamp((FAINT - age) / 18, 0, 1) : 0.95f;
-                float white = Math.max(Math.max(0, 1 - age / 5) * (faint ? 0 : 1), m.flashed >= 0 ? DimPose.during(age - m.flashed, 0, FLASH, 3) : 0) * 0.3f + Math.min(0.09f, 0.03f * m.times);
+                float white = Math.max(Math.max(0, 1 - age / 5) * (faint ? 0 : 1), m.flashed >= 0 ? DimPage.flash() * DimPose.during(age - m.flashed, 0, FLASH, 3) : 0) * 0.3f + Math.min(0.09f, 0.03f * m.times);
+                fog(ink, m, faint ? 0.6f * a : (float) Math.min(1, age / 9), going, f.colour());
                 stamp(ink, m, NOSE, size, pale(f.colour(), white), a * going);
             }
             case Fx.SMEAR -> stamp(ink, m, SMUDGE, 1, 0x9A98A4, 0.45f * going * Math.min(1, age / 2));
@@ -184,11 +185,11 @@ public final class DimFx {
         Fx f = m.fx;
         if (f.kind() == Fx.PRINT) {
             float going = m.wiped < 0 ? 1 : Math.clamp(1 - (age - m.wiped) / WIPED, 0, 1);
-            float flash = m.flashed >= 0 ? DimPose.during(age - m.flashed, 0, FLASH, 4) : 0, much = (0.2f + 0.07f * Math.min(4, m.times) + 0.5f * Math.max(0, 1 - age / 7) + 0.5f * flash) * going;
+            float flash = m.flashed >= 0 ? DimPage.flash() * DimPose.during(age - m.flashed, 0, FLASH, 4) : 0, much = (0.2f + 0.07f * Math.min(4, m.times) + 0.5f * DimPage.flash() * Math.max(0, 1 - age / 7) + 0.5f * flash) * going;
             disc(ink, corner(m).add(across(m).scale(f.u())).add(0, NOSE_HIGH, 0).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(-0.002)), across(m), new Vec3(0, 1, 0), 0.24f + 0.2f * flash, f.colour(), much);
         } else if (f.kind() == Fx.STREAM || f.kind() == Fx.TORCH_STREAM) stream(ink, level, m, age);
         else if (f.kind() == Fx.RING && age < 6)
-            disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0), across(m), new Vec3(0, 1, 0), 0.16f + 0.03f * age, f.colour(), 0.6f * (1 - age / 6));
+            disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0), across(m), new Vec3(0, 1, 0), 0.16f + 0.03f * age, f.colour(), 0.6f * (0.3f + 0.7f * DimPage.flash()) * (1 - age / 6));
     }
 
     /** A picture on the glass with its middle where the touch was. */
@@ -196,13 +197,29 @@ public final class DimFx {
         Vec3 across = across(m), up = new Vec3(0, 1, 0);
         int w = picture[0].length(), h = picture.length;
         double px = size / PIXELS;
-        // Kept wholly on its pane, and on the pane's own pixels. A nose-print goes above the face, or it would cover the next Dim to sit there.
-        double u = Math.round(Math.clamp(m.fx.u(), 0.26, 0.74) * PIXELS) / (double) PIXELS, v = Math.round((picture == NOSE ? NOSE_HIGH : Math.clamp(m.fx.v(), 0.22, 0.78)) * PIXELS) / (double) PIXELS;
+        // Kept wholly on its pane, and on the pane's own pixels. A nose-print goes above the eyes of whoever sits there next.
+        double u = Math.round(Math.clamp(m.fx.u(), 0.28, 0.72) * PIXELS) / (double) PIXELS, v = Math.round((picture == NOSE ? NOSE_HIGH : Math.clamp(m.fx.v(), 0.22, 0.78)) * PIXELS) / (double) PIXELS;
         Vec3 from = corner(m).add(across.scale(u - w / 2 * px)).add(0, v + h * px / 2, 0);
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
-            if (picture[j].charAt(i) == '.') continue;
-            boolean top = j == 0 || picture[j - 1].charAt(i) == '.';
-            ink.square(from.add(across.scale(i * px)).add(0, -(j + 1) * px, 0), across.scale(px), up.scale(px), top ? pale(rgb, 0.12f) : rgb, a);
+            char c = picture[j].charAt(i);
+            if (c == '.') continue;
+            boolean top = j == 0 || picture[j - 1].charAt(i) == '.', low = picture == NOSE && (j == h - 1 || picture[j + 1].charAt(i) == '.');
+            ink.square(from.add(across.scale(i * px)).add(0, -(j + 1) * px, 0), across.scale(px), up.scale(px), c == '*' ? pale(rgb, 0.4f) : c == '-' ? DimLook.lit(rgb, 0.42f) & 0xFFFFFF : low ? DimLook.lit(rgb, 0.72f) & 0xFFFFFF : top ? pale(rgb, 0.12f) : rgb, a);
+        }
+    }
+
+    /** The breath round a nose, thickest next to it and more of it below, where a nose breathes out. */
+    private static void fog(Ink ink, Mark m, float grown, float going, int rgb) {
+        Vec3 across = across(m), up = new Vec3(0, 1, 0), from = corner(m).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(-0.001));
+        double px = 1.0 / PIXELS, to = 5 + (FOG_TO - 5) * grown;
+        int cu = (int) Math.round(Math.clamp(m.fx.u(), 0.28, 0.72) * PIXELS), cv = (int) Math.round(NOSE_HIGH * PIXELS), breath = pale(rgb, 0.4f), odd = m.fx.pane().getX() * 7 + m.fx.pane().getZ();
+        for (int i = cu - 11; i < cu + 11; i++) for (int j = cv - 11; j < Math.min(PIXELS, cv + 9); j++) {
+            double x = i + 0.5 - cu, y = j + 0.5 - cv, far = Math.hypot(x * 0.88, y > 0 ? y * 1.15 : y * 0.95) + 0.35 * Math.sin(Math.atan2(y, x) * 3 + odd);
+            if (far > to) continue;
+            // It thins out in steps, the last of them only every other pixel.
+            double thin = 1 - far / to;
+            float a = thin > 0.3 ? 0.42f : thin > 0.12 ? 0.3f : Math.floorMod(i + j, 2) == 0 ? 0.24f : 0.08f;
+            ink.square(from.add(across.scale(i * px)).add(0, j * px, 0), across.scale(px), up.scale(px), breath, a * going);
         }
     }
 
@@ -243,8 +260,8 @@ public final class DimFx {
             double off = Math.sin(i * 2.4) * 0.07 * Math.sin(t * Math.PI), off2 = Math.cos(i * 1.7) * 0.07 * Math.sin(t * Math.PI);
             Vec3 at = a.scale(q * q).add(mid.scale(2 * q * t)).add(b.scale(t * t)).add(side.scale(off)).add(up.scale(off2));
             double big = (ink.laid ? 0.035 : 0.2) * (0.7 + 0.5 * Mth.sin(i * 5f)) * (0.6 + 0.6 * Math.sin(t * Math.PI));
-            if (ink.laid) ink.square(at.subtract(side.scale(big / 2)).subtract(up.scale(big / 2)), side.scale(big), up.scale(big), pale(f.colour(), 0.1f), 1);
-            else disc(ink, at, side, up, (float) Math.abs(big) * 0.7f + 0.03f, f.colour(), 0.3f);
+            if (ink.laid) ink.square(at.subtract(side.scale(big / 2)).subtract(up.scale(big / 2)), side.scale(big), up.scale(big), pale(f.colour(), 0.1f * DimPage.flash()), 1);
+            else disc(ink, at, side, up, (float) Math.abs(big) * 0.7f + 0.03f, f.colour(), 0.08f + 0.22f * DimPage.flash());
         }
     }
 
