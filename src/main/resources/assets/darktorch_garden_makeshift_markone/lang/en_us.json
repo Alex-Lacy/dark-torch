@@ -1,0 +1,6 @@
+{
+ "darktorch.configuration.section.darktorch.makeshifts.server.toml": "Makeshifts",
+ "darktorch.configuration.section.darktorch.makeshifts.server.toml.title": "Makeshifts",
+ "darktorch.configuration.rainWetsFarmland": "Rain wets farmland",
+ "darktorch.configuration.rainWetsFarmland.tooltip": "The small cloud over a makeshift marked with Rain wets the farmland beneath it, except in the Abyss."
+}
