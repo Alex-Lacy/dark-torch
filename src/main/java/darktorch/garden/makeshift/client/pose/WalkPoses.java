@@ -19,12 +19,12 @@ public final class WalkPoses {
             case ICE -> GLIDE;
             case DARK -> SLINK;
             case GILT -> PARADE;
-            case SLIME -> of(Family.HAY); // borrowed for now
-            case GLASS -> of(Family.ICE); // borrowed for now
-            case LOOSE -> of(Family.STONE); // borrowed for now
-            case ASH -> of(Family.HAY); // borrowed for now
-            case STAR -> of(Family.WOOL); // borrowed for now
-            case NIGHT -> of(Family.STONE); // borrowed for now
+            case SLIME -> darktorch.garden.makeshift.play.client.more.SlimePoses.WALK;
+            case GLASS -> darktorch.garden.makeshift.play.client.more.GlassPoses.WALK;
+            case LOOSE -> darktorch.garden.makeshift.play.client.more.LoosePoses.WALK;
+            case ASH -> darktorch.garden.makeshift.play.client.more.AshPoses.WALK;
+            case STAR -> darktorch.garden.makeshift.play.client.more.StarPoses.WALK;
+            case NIGHT -> darktorch.garden.makeshift.play.client.more.NightPoses.WALK;
             // -
             // -
             case MERCY -> of(Family.ICE); // borrowed for now

@@ -109,12 +109,12 @@ public final class Knocked {
             case DARK -> through(level, m, way, strength * PASSES, by);
             case HAY, WOOD, GILT -> launch(m, way, strength * HALF, false, hitter, by);
             case ICE -> launch(m, way, strength, true, hitter, by);
-            case SLIME -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
-            case GLASS -> launch(m, way, strength, true, hitter, by); // borrowed for now
-            case LOOSE -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
-            case ASH -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
-            case STAR -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
-            case NIGHT -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
+            case SLIME -> darktorch.garden.makeshift.play.more.SlimeCatch.knocked(m, way, hitter);
+            case GLASS -> darktorch.garden.makeshift.play.more.GlassHead.knocked(m, strength, hitter, by, Knocked::launch);
+            case LOOSE -> darktorch.garden.makeshift.play.more.LooseSlump.knocked(m, way, strength / PASSES, hitter, by, Knocked::launch, Knocked::slips);
+            case ASH -> darktorch.garden.makeshift.play.more.AshSpread.knocked(m, way, strength, hitter, by, Knocked::answer);
+            case STAR -> darktorch.garden.makeshift.play.more.StarDrift.knocked(m, way, strength, hitter, by, Knocked::answer);
+            case NIGHT -> darktorch.garden.makeshift.play.more.NightStore.knocked(m, way, strength, hitter);
             // -
             // -
             case MERCY -> launch(m, way, strength, true, hitter, by); // borrowed for now
@@ -136,7 +136,7 @@ public final class Knocked {
     private static boolean slips(Makeshift m) {
         Family f = m.family(Makeshift.BELLY);
         return f == Family.ICE
-                || f == Family.GLASS // borrowed for now
+                || f == Family.GLASS
                 // -
                 // -
                 || f == Family.MERCY // borrowed for now
@@ -286,8 +286,6 @@ public final class Knocked {
     private static void sneezes(Makeshift m) {
         Family belly = m.family(Makeshift.BELLY);
         boolean sneezes = belly == Family.HAY
-                || belly == Family.SLIME // borrowed for now
-                || belly == Family.ASH // borrowed for now
                 // -
                 // -
                 ;
@@ -336,12 +334,12 @@ public final class Knocked {
             case WOOD -> Noise.of(m, Makeshift.BELLY, SoundType::getPlaceSound, loud, 1.1f);
             case ICE -> Noise.of(m, Makeshift.BELLY, SoundType::getStepSound, loud, 1.5f);
             case GILT -> Noise.of(m, Makeshift.BELLY, SoundType::getHitSound, loud, 1.3f);
-            case SLIME -> sound(level, m, Family.HAY, strength); // borrowed for now
-            case GLASS -> sound(level, m, Family.ICE, strength); // borrowed for now
-            case LOOSE -> sound(level, m, Family.STONE, strength); // borrowed for now
-            case ASH -> sound(level, m, Family.HAY, strength); // borrowed for now
-            case STAR -> sound(level, m, Family.WOOL, strength); // borrowed for now
-            case NIGHT -> sound(level, m, Family.STONE, strength); // borrowed for now
+            case SLIME -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
+            case GLASS -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
+            case LOOSE -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
+            case ASH -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
+            case STAR -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
+            case NIGHT -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
             // -
             // -
             case MERCY -> sound(level, m, Family.ICE, strength); // borrowed for now

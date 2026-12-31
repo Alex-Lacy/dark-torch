@@ -25,12 +25,12 @@ public final class Walks {
             case ICE -> new IceGlide();
             case GILT -> new Walk(24, 17.3f, 0.5f);
             case DARK -> new Walk(14, 20.2f, 0.6f).floats(0.3).clambers(0.16);
-            case SLIME -> of(Family.HAY); // borrowed for now
-            case GLASS -> of(Family.ICE); // borrowed for now
-            case LOOSE -> of(Family.STONE); // borrowed for now
-            case ASH -> of(Family.HAY); // borrowed for now
-            case STAR -> of(Family.WOOL); // borrowed for now
-            case NIGHT -> of(Family.STONE); // borrowed for now
+            case SLIME -> new darktorch.garden.makeshift.walk.more.SlimeSquelch();
+            case GLASS -> new darktorch.garden.makeshift.walk.more.GlassTiptoe();
+            case LOOSE -> new darktorch.garden.makeshift.walk.more.LoosePour();
+            case ASH -> new darktorch.garden.makeshift.walk.more.AshDrift();
+            case STAR -> new darktorch.garden.makeshift.walk.more.StarHover();
+            case NIGHT -> new darktorch.garden.makeshift.walk.more.NightTread();
             // -
             // -
             case MERCY -> of(Family.ICE); // borrowed for now

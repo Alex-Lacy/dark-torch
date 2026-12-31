@@ -65,7 +65,6 @@ public final class DarkWant implements Doing {
             // Ice never plans a way: it only tries.
             Family feet = m.family(Makeshift.FEET);
             boolean sure = each.at.equals(m.blockPosition()) || feet == Family.ICE
-                    || feet == Family.GLASS // borrowed for now
                     // -
                     // -
                     || feet == Family.MERCY // borrowed for now
