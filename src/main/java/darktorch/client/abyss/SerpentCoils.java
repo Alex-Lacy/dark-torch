@@ -1,5 +1,7 @@
 package darktorch.client.abyss;
 
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.Eden;
 import darktorch.abyss.kin.TreeSerpent;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +10,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -61,7 +64,7 @@ final class SerpentCoils implements Actors.Tweak<TreeSerpent> {
                 double c = Math.cos(turn), s = Math.sin(turn);
                 // Rounder than the trunk and squarer than a ring.
                 out /= Math.pow(Math.pow(c, 4) + Math.pow(s, 4), 0.25);
-                by.add(new Vec3(c * out, 0.14 + 4.3 * Math.pow(up, 1.3), s * out));
+                by.add(new Vec3(c * out, 0.14 + 3.6 * Math.pow(up, 1.3), s * out));
             }
         }
         List<Vec3> marks = new ArrayList<>(even(by, false));
@@ -76,7 +79,7 @@ final class SerpentCoils implements Actors.Tweak<TreeSerpent> {
             round.add(new Vec3(Math.cos(a) * wide, 0, Math.sin(a) * wide));
         }
         if (winds) round.add(new Vec3(0.95, 0, -0.75));
-        List<Vec3> flat = even(smooth(round, winds ? marks.getLast() : null, winds ? marks.getFirst() : null), false);
+        List<Vec3> flat = even(round(e.level(), e.position(), smooth(round, winds ? marks.getLast() : null, winds ? marks.getFirst() : null)), false);
         double far = flat.size() * STEP;
         // A snake pushes itself along sideways: its bends stay where they are on the ground while it runs through them.
         List<Vec3> bends = new ArrayList<>();
@@ -86,12 +89,21 @@ final class SerpentCoils implements Actors.Tweak<TreeSerpent> {
             Vec3 to = flat.get(Math.min(flat.size() - 1, i + 1)).subtract(flat.get(Math.max(0, i - 1)));
             double l = Math.max(1e-6, Math.hypot(to.x, to.z)), ends = winds ? Mth.clamp(Math.min(k, 1 - k) * far / 1.6, 0, 1) : 1;
             double side = 0.3 * ends * Math.sin(Mth.TWO_PI * waves * k);
-            bends.add(flat.get(i).add(-to.z / l * side, 0, to.x / l * side));
+            // Where it goes close by a root it goes straighter.
+            Vec3 p = flat.get(i);
+            for (int tries = 0; tries < 4 && wood(e.level(), e.position(), p.x - to.z / l * side, p.z + to.x / l * side, 0.24); tries++) side *= tries < 3 ? 0.5 : 0;
+            bends.add(p.add(-to.z / l * side, 0, to.x / l * side));
         }
+        for (int n = 0; n < 4; n++) for (int i = 1; i + 1 < bends.size(); i++) bends.set(i, bends.get(i).lerp(bends.get(i - 1).add(bends.get(i + 1)).scale(0.5), 0.6));
         // It lies on whatever is there, and eases over the edges.
         List<Vec3> lies = new ArrayList<>();
-        double[] high = new double[bends.size()];
-        for (int i = 0; i < high.length; i++) high[i] = floor(e.level(), e.position(), bends.get(i));
+        double[] under = new double[bends.size()], high = new double[bends.size()];
+        for (int i = 0; i < high.length; i++) under[i] = floor(e.level(), e.position(), bends.get(i));
+        // It's up before it comes to an edge, and down only once it's past one.
+        for (int i = 0; i < high.length; i++) {
+            high[i] = under[i];
+            for (int d = -2; d <= 2; d++) if (i + d >= 0 && i + d < high.length) high[i] = Math.max(high[i], under[i + d]);
+        }
         for (int i = 0; i < high.length; i++) {
             double sum = 0, much = 0;
             for (int d = -5; d <= 5; d++) {
@@ -104,7 +116,7 @@ final class SerpentCoils implements Actors.Tweak<TreeSerpent> {
             Vec3 p = bends.get(i);
             // Onto the tree and off it without a jump.
             if (winds) y = Mth.lerp(Mth.clamp(Math.min(i, high.length - 1 - i) * STEP / 0.8, 0, 1), 0.14, y);
-            lies.add(new Vec3(p.x, y, p.z));
+            lies.add(new Vec3(p.x, Math.max(y, high[i] + 0.14), p.z));
         }
         marks.addAll(lies);
         Way w = new Way();
@@ -114,6 +126,98 @@ final class SerpentCoils implements Actors.Tweak<TreeSerpent> {
         return w;
     }
 
+    // ---- Round the roots ----
+
+    /** How large the squares are that it looks for its way over, how many there are each way from its foot, and how near it goes to a root. */
+    private static final double SQUARE = 0.25, CLEAR = 0.34;
+    private static final int REACH = 26, ACROSS = REACH * 2 + 1;
+
+    /** Whether a root, or anything else it can't go over, stands within so much of there. What it winds round itself is at 0, 0. */
+    private static boolean wood(Level level, Vec3 from, double x, double z, double near) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int foot = Mth.floor(from.y + 0.01);
+        for (int bx = Mth.floor(from.x + x - near); bx <= Mth.floor(from.x + x + near); bx++) for (int bz = Mth.floor(from.z + z - near); bz <= Mth.floor(from.z + z + near); bz++) for (int y = 0; y <= 3; y++) {
+            var s = level.getBlockState(at.set(bx, foot + y, bz));
+            // It goes up over the mound, but not over a root, and not up anything as high as itself.
+            if (!earth(s) ? whole(s) : y >= 2) return true;
+        }
+        return false;
+    }
+
+    /** Ground, of the sort Da'at has or any other. Nothing on Da'at is opaque to the game, there or not, so it has to be asked for by name. */
+    private static boolean earth(BlockState s) {
+        return s.isSolidRender() || s.is(AbyssBlocks.DOUBT_EARTH) || s.is(AbyssBlocks.SURE_EARTH) || s.is(AbyssBlocks.DOUBT_STONE) || s.is(AbyssBlocks.SURE_STONE);
+    }
+
+    /** Roots, trunks and hedges. */
+    private static boolean whole(BlockState s) {
+        return s.getBlock() instanceof Eden.Wood || WHOLE.stream().anyMatch(b -> b.get() == s.getBlock());
+    }
+
+    private static final List<net.neoforged.neoforge.registries.DeferredBlock<?>> WHOLE = List.of(AbyssBlocks.DOUBT_BARK, AbyssBlocks.DOUBT_DARK_BARK, AbyssBlocks.DOUBT_CROWN, AbyssBlocks.DOUBT_GLOW, AbyssBlocks.DOUBT_LOG,
+            AbyssBlocks.DOUBT_LEAVES, AbyssBlocks.DOUBT_PLANKS, AbyssBlocks.DOUBT_BRICKS, AbyssBlocks.SURE_LOG, AbyssBlocks.SURE_LEAVES);
+
+    /** The same way over the ground, but going round whatever it can't go over. */
+    private static List<Vec3> round(Level level, Vec3 from, List<Vec3> by) {
+        boolean clear = true;
+        for (Vec3 p : by) clear &= !wood(level, from, p.x, p.z, CLEAR);
+        if (clear) return by;
+        boolean[] wood = new boolean[ACROSS * ACROSS];
+        for (int i = 0; i < wood.length; i++) wood[i] = wood(level, from, (i % ACROSS - REACH) * SQUARE, (i / ACROSS - REACH) * SQUARE, CLEAR);
+        // The places on its old way that are free are kept to, and it finds its own way from each to the next.
+        List<Vec3> on = new ArrayList<>(List.of(by.getFirst()));
+        for (int i = 1; i < by.size() - 1; i++) if (i % 12 == 0 && !wood[square(by.get(i))]) on.add(by.get(i));
+        on.add(by.getLast());
+        List<Vec3> out = new ArrayList<>();
+        for (int i = 0; i + 1 < on.size(); i++) {
+            List<Vec3> leg = find(wood, square(on.get(i)), square(on.get(i + 1)));
+            out.add(on.get(i));
+            if (leg.size() > 2) out.addAll(leg.subList(1, leg.size() - 1));
+        }
+        out.add(by.getLast());
+        // No sharp corners, as long as rounding them off doesn't take it back into the wood.
+        out = even(out, false);
+        out.add(by.getLast());
+        for (int n = 0; n < 24; n++) for (int i = 1; i + 1 < out.size(); i++) {
+            Vec3 mid = out.get(i).lerp(out.get(i - 1).add(out.get(i + 1)).scale(0.5), 0.7);
+            if (!wood(level, from, mid.x, mid.z, 0.28)) out.set(i, mid);
+        }
+        return out;
+    }
+
+    private static int square(Vec3 p) {
+        return (Mth.clamp((int) Math.round(p.z / SQUARE), -REACH, REACH) + REACH) * ACROSS + Mth.clamp((int) Math.round(p.x / SQUARE), -REACH, REACH) + REACH;
+    }
+
+    /** The shortest way from one square to another. Through wood only if there's no other. */
+    private static List<Vec3> find(boolean[] wood, int a, int b) {
+        float[] far = new float[wood.length];
+        int[] back = new int[wood.length];
+        java.util.Arrays.fill(far, Float.MAX_VALUE);
+        far[a] = 0;
+        back[a] = -1;
+        var next = new java.util.PriorityQueue<float[]>((p, q) -> Float.compare(p[1], q[1]));
+        next.add(new float[] {a, 0});
+        while (!next.isEmpty()) {
+            float[] n = next.poll();
+            int i = (int) n[0], x = i % ACROSS, z = i / ACROSS;
+            if (i == b) break;
+            if (n[1] > far[i]) continue;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0 || x + dx < 0 || x + dx >= ACROSS || z + dz < 0 || z + dz >= ACROSS) continue;
+                int j = (z + dz) * ACROSS + x + dx;
+                float to = far[i] + (dx != 0 && dz != 0 ? 1.4142f : 1) * (wood[j] ? 200 : 1);
+                if (to >= far[j]) continue;
+                far[j] = to;
+                back[j] = i;
+                next.add(new float[] {j, to});
+            }
+        }
+        List<Vec3> way = new ArrayList<>();
+        for (int i = b; i >= 0; i = back[i]) way.add(new Vec3((i % ACROSS - REACH) * SQUARE, 0, (i / ACROSS - REACH) * SQUARE));
+        return way.reversed();
+    }
+
     /** How high the ground is there, over its feet: what can be seen, real or not, up to a block and a half above and three below. */
     private static double floor(Level level, Vec3 from, Vec3 p) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -121,7 +225,7 @@ final class SerpentCoils implements Actors.Tweak<TreeSerpent> {
         for (int y = 1; y >= -4; y--) {
             at.set(from.x + p.x, foot + y, from.z + p.z);
             var s = level.getBlockState(at);
-            if (s.isAir() || !s.isSolidRender()) continue;
+            if (!earth(s) && !whole(s)) continue;
             return foot + y + 1 - from.y;
         }
         return 0;

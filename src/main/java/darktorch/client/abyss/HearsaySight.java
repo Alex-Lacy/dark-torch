@@ -29,7 +29,7 @@ public final class HearsaySight {
     private HearsaySight() {}
 
     /** How long the letters take to have all come, to settle, and to be gone, how long a line stays, and how long it keeps by somebody falling, in ticks. */
-    private static final int COMES = 24, SETTLES = 16, GOES = 26, STAYS = 160, READS = 62;
+    private static final int COMES = 24, SETTLES = 16, GOES = 26, STAYS = 220, READS = 62;
     /** How far before and behind the row they hang, how near anybody can come, and how fast a falling line is come up on, in blocks and blocks a tick. */
     private static final double DEEP = 3, NEAR = 5, GAINS = 0.7;
 

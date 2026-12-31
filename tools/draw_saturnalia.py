@@ -30,6 +30,14 @@ UP="""......AA.AAA....
 .OhwlmdwhwwlmdO.
 OwwmdswhwlmdsmlO
 OlmdswwlmdslwlmO""".splitlines()
+P.update(o=(22,48,36),n=(44,104,58),N=(92,158,82),Z=(190,34,44),z=(255,142,122))
+# A sprig of holly, tucked into the knot (AL: "a little something, maybe a little leaf").
+HOLLY='''................
+.........oo.oo..
+.......zZonNnNo.
+......zZZnNnno..
+.......ZonNo....
+.........oo.....'''.splitlines()
 LO="""OmlwwlmdswllmddO
 OwhwlmdswwwlmdsO
 .OwmdswhwwlmdsO.
@@ -66,6 +74,7 @@ def mouth(gap,tl=0,bend=0,left=0,right=0,slide=0,drop=0,clench=False,up=None):
     u=8+drop-((gap+1)//2 if up is None else up)
     v=u+gap+1
     f.piece(UP,0,u-8)
+    f.piece(HOLLY,0,u-8)
     f.piece(LO,slide,v+1)
     if gap:
         f.piece(['OmrrRabbaRRRrrmO'],0,u)
@@ -117,6 +126,7 @@ OlmdmwwllmdsllmO
 ..OmlmddsmmddO..
 ...OOOOOOOOOO...""".splitlines()
         f.piece(rows,0,-2)
+        f.piece(HOLLY,0,-2)
     else:
         rows=UP[:3]+['..OOOOOmdOOOOO..',UP[4],UP[6],
             'OlmrrRaaaRRrrmlO','OmdmrrrrrrrrdmlO',
@@ -124,6 +134,7 @@ OlmdmwwllmdsllmO
             'OdsmwhwwwlmdsmlO','.OmdwwwwllmdsmO.',
             '..OOmlmmmddsOO..','....OOOOOOOO....']
         f.piece(rows,0,3)
+        f.piece(HOLLY,0,3)
     return f
 
 def only(ps):
