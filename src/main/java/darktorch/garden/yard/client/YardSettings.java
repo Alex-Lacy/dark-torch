@@ -1,0 +1,51 @@
+package darktorch.garden.yard.client;
+
+import darktorch.DarkTorchMod;
+import darktorch.garden.yard.Slate;
+import darktorch.garden.yard.YardChild;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
+
+/** The slate's two switches that are only for whoever's game it is: how loud the yard is, and whether anything in it flashes. Both are gentle until they're changed. */
+@Mod(value = DarkTorchMod.MODID, dist = Dist.CLIENT)
+public final class YardSettings {
+    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    static final ModConfigSpec.BooleanValue QUIET = B.comment("Stone children's sounds are soft").define("quiet_sounds", true);
+    static final ModConfigSpec.BooleanValue NO_FLASHES = B.comment("Nothing of the stone children's flashes").define("no_flashes", true);
+    private static final ModConfigSpec SPEC = B.build();
+    private static final float SOFT = 0.12f;
+
+    public YardSettings(IEventBus bus, ModContainer mod) {
+        mod.registerConfig(ModConfig.Type.CLIENT, SPEC, "darktorch-garden-yard-client.toml");
+        NeoForge.EVENT_BUS.addListener(YardSettings::sound);
+        Slate.opens = () -> Minecraft.getInstance().gui.setScreen(new SlateScreen());
+        Slate.totals = t -> SlateScreen.yours = t.yours();
+    }
+
+    /** For whoever draws something bright and sudden. */
+    public static boolean flashes() {
+        return SPEC.isLoaded() && !NO_FLASHES.get();
+    }
+
+    /** Every sound a child makes comes from where she is. */
+    private static void sound(PlaySoundEvent e) {
+        SoundInstance s = e.getSound();
+        var level = Minecraft.getInstance().level;
+        if (s == null || level == null || s.isRelative() || s.isLooping() || !SPEC.isLoaded() || !QUIET.get()) return;
+        Vec3 at = new Vec3(s.getX(), s.getY(), s.getZ());
+        if (level.getEntitiesOfClass(YardChild.class, AABB.ofSize(at, 1, 1, 1)).isEmpty()) return;
+        e.setSound(new SimpleSoundInstance(s.getIdentifier(), s.getSource(), SOFT, 1.1f, RandomSource.create(), false, 0, s.getAttenuation(), at.x, at.y, at.z, false));
+    }
+}

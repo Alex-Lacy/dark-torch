@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "darktorch:slag"
+  },
+  "result": {
+    "id": "darktorch:garden_yard_horns",
+    "count": 1
+  }
+}

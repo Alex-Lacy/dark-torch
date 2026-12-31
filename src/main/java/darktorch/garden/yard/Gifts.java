@@ -45,11 +45,6 @@ public final class Gifts {
 
     /** The first use of it shows her with it on, and a second of the same while she's still showing it gives it to her. */
     static void offered(ServerLevel level, ServerPlayer from, YardChild c, Life l, Part part, ItemStack item) {
-        if (l.gifts(part) >= Part.MOST) {
-            c.startsSoon(List.of(Steps.doing(Acts.SHAKE, REACHES, from.position())));
-            says(from, "has_enough", name(part));
-            return;
-        }
         if (c.previewing() != part) {
             c.previews(part, OFFERS);
             c.startsSoon(List.of(Steps.doing(Acts.REACH, REACHES, from.position())));
@@ -63,7 +58,7 @@ public final class Gifts {
     /** She has it: she feels what's new, and goes to try it. */
     static void given(ServerLevel level, @Nullable YardChild c, Life l, Part part, int times) {
         Lives lives = Lives.of(level.getServer());
-        for (int i = 0; i < times; i++) if (!l.given(part)) break;
+        for (int i = 0; i < times; i++) l.given(part);
         lives.setDirty();
         if (l.freed && l.where == Life.Where.HOME) {
             ServerLevel at = level.getServer().getLevel(l.home.dimension());

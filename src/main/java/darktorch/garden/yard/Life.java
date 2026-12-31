@@ -56,14 +56,17 @@ public final class Life {
     }
 
     static final Codec<Life> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(l -> l.id), UUIDUtil.CODEC.fieldOf("owner").forGetter(l -> l.owner), Where.CODEC.fieldOf("where").forGetter(l -> l.where),
-            Spot.CODEC.optionalFieldOf("home").forGetter(l -> Optional.ofNullable(l.home)), Spot.CODEC.optionalFieldOf("visit").forGetter(l -> Optional.ofNullable(l.visit)),
+            Spot.CODEC.optionalFieldOf("home").forGetter(l -> Optional.ofNullable(l.home)), Spot.CODEC.optionalFieldOf("visit").forGetter(l -> Optional.ofNullable(l.visit)), Spot.CODEC.optionalFieldOf("was").forGetter(l -> Optional.ofNullable(l.was)),
             Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces)),
-            Codec.STRING.listOf().fieldOf("tricks").forGetter(l -> List.copyOf(l.tricks)), Codec.STRING.listOf().fieldOf("done").forGetter(l -> List.copyOf(l.done)),
-            ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name))).apply(i, (id, owner, where, home, visit, looks, tricks, done, name) -> {
+            Codec.INT.optionalFieldOf("asleep", 0).forGetter(l -> l.asleep), Codec.BOOL.optionalFieldOf("slate", false).forGetter(l -> l.slate), Codec.STRING.listOf().fieldOf("tricks").forGetter(l -> List.copyOf(l.tricks)), Codec.STRING.listOf().fieldOf("done").forGetter(l -> List.copyOf(l.done)),
+            ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name))).apply(i, (id, owner, where, home, visit, was, looks, asleep, slate, tricks, done, name) -> {
                 Life l = new Life(id, owner);
                 l.where = where;
                 l.home = home.orElse(null);
                 l.visit = visit.orElse(null);
+                l.was = was.orElse(null);
+                l.asleep = asleep;
+                l.slate = slate;
                 l.freed = looks.freed;
                 for (Part p : looks.on) l.on.put(p.place, p);
                 l.gifts.putAll(looks.gifts);
@@ -78,12 +81,21 @@ public final class Life {
                 return l;
             }));
 
+    /** How many different things she's done by the time she has a face, and hair. */
+    static final int SMILES = 3, HAIR = 12;
+
     public final UUID id, owner;
     Where where = Where.HOME;
     /** Where her plinth stands, or she sits if she's still in her block. Null while that's being carried along with her. */
     @Nullable Spot home;
     /** Where she's been set down, if it's away from home. */
     @Nullable Spot visit;
+    /** Where her plinth was picked up from, while it's being carried. */
+    @Nullable Spot was;
+    /** 2 while there's only a block to be seen, 1 while she's asleep in it, and 0 ever after. */
+    int asleep;
+    /** The slate's leaning on her block. */
+    boolean slate;
     boolean freed;
     /** The way her plinth faces. */
     Direction faces = Direction.NORTH;
@@ -114,7 +126,7 @@ public final class Life {
 
     /** How often she's been given it. */
     public int gifts(Part part) {
-        return gifts.getOrDefault(part, 0);
+        return Math.min(Part.MOST, gifts.getOrDefault(part, 0));
     }
 
     /** It grows with each gift till it's as large as it gets. */
@@ -142,13 +154,16 @@ public final class Life {
         return Set.copyOf(done);
     }
 
-    /** One more of a part: a notch, a step the way it leans her, and it's on her. False if she's had all she can of it. */
-    boolean given(Part part) {
-        if (gifts(part) >= Part.MOST) return false;
+    /** One more of a part: a notch, a step the way it leans her (or back toward the middle, if it leans neither way), and it's on her. She's no better with it after {@link Part#MOST}. */
+    void given(Part part) {
         gifts.merge(part, 1, Integer::sum);
         on.put(part.place, part);
-        lean = Mth.clamp(lean + part.leans, -3, 3);
+        lean = leans(lean, part);
         notches++;
-        return true;
+        done.add("part_" + part.id());
+    }
+
+    static int leans(int from, Part part) {
+        return Mth.clamp(from + (part.leans != 0 ? part.leans : -Integer.signum(from)), -3, 3);
     }
 }

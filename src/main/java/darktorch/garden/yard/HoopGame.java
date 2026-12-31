@@ -430,9 +430,9 @@ public final class HoopGame {
 
     private void holds(YardChild c, boolean hoop) {
         Hands had = hands.get(c);
-        if (hoop) c.wear(Part.Place.HANDS, Part.HOOP, hands.get(lead).size);
-        else if (c == lead || had.part == Part.HOOP) c.wear(Part.Place.HANDS, null, 0);
-        else c.wear(Part.Place.HANDS, had.part, had.size);
+        if (hoop) c.shows(Part.Place.HANDS, Part.HOOP, hands.get(lead).size);
+        else if (c == lead || had.part == Part.HOOP) c.shows(Part.Place.HANDS, null, 0);
+        else c.shows(Part.Place.HANDS, had.part, had.size);
     }
 
     private void picksUp(YardChild c) {
@@ -564,7 +564,7 @@ public final class HoopGame {
         if (friend != null) {
             // You're playing now, so the other one can go and do as she likes.
             Hands had = hands.remove(friend);
-            friend.wear(Part.Place.HANDS, had.part, had.size);
+            friend.shows(Part.Place.HANDS, had.part, had.size);
             friend.stops();
             friend = null;
         }
@@ -691,7 +691,7 @@ public final class HoopGame {
         ALL.remove(this);
         drops();
         if (hoop != null) hoop.discard();
-        hands.forEach((c, had) -> c.wear(Part.Place.HANDS, had.part, had.size));
+        hands.forEach((c, had) -> c.shows(Part.Place.HANDS, had.part, had.size));
     }
 
     // ---- For tests ----

@@ -8,6 +8,7 @@ import darktorch.client.YardChildModel;
 import darktorch.garden.yard.Hops;
 import darktorch.garden.yard.Acts;
 import darktorch.garden.yard.Part;
+import darktorch.garden.yard.Yard;
 import darktorch.garden.yard.YardChild;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -21,6 +22,11 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -29,7 +35,7 @@ import net.minecraft.util.Mth;
 /** A {@link YardChild}: in her block or out of it, with what she wears, going from each movement into the next. */
 public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRenderer.State, YardChildRenderer.Body> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("garden_yard_child"), "main");
-    private static final Identifier SKIN = DarkTorchMod.id("textures/entity/garden_yard/child.png");
+    static final Identifier SKIN = DarkTorchMod.id("textures/entity/garden_yard/child.png");
     /** Ticks to go from one movement into another. */
     private static final float BLENDS = 3;
 
@@ -40,12 +46,21 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         final int[] size = new int[worn.length];
         int face, build;
         /** Ticks into each, and how long her hop is. */
-        float into, wasInto, hop, lean;
+        float into, wasInto, lean;
+        int crouch, air;
         boolean freed;
+        /** On her owner's back, where she has her empty block under her if that's being carried too. How far she's ducked, how far she's hidden her face, and how long she's been shaking her head (or -1). */
+        boolean rides, seat;
+        final ItemStackRenderState slate = new ItemStackRenderState();
+        float duck, hide, shake = -1;
     }
+
+    private final ItemModelResolver items;
 
     YardChildRenderer(EntityRendererProvider.Context context) {
         super(context, new Body(context.bakeLayer(LAYER), false), 0.3f);
+        items = context.getItemModelResolver();
+        addLayer(new Leaning(this));
         addLayer(new Smock(this, new Body(context.bakeLayer(LAYER), true)));
     }
 
@@ -67,13 +82,16 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         // Where she's drawn is a tick behind where she is, and so is what she's doing.
         s.into = Math.max(0, s.ageInTicks - c.since() - 1);
         s.wasInto = Math.max(0, s.ageInTicks - c.wasSince() - 1);
-        s.hop = c.hopTicks();
+        s.crouch = c.crouches();
+        s.air = c.flies();
         s.lean = c.lean(partial);
         s.freed = c.freed();
         for (Part.Place p : Part.Place.values()) {
             s.worn[p.ordinal()] = c.shown(p);
             s.size[p.ordinal()] = c.shownSize(p);
         }
+        s.slate.clear();
+        if (c.slate()) items.updateForNonLiving(s.slate, SLATE.get(), ItemDisplayContext.FIXED, c);
         s.face = c.face();
         s.build = c.shownLean();
         s.bodyRot = Mth.rotLerp(partial, c.yRotO, c.getYRot());
@@ -87,9 +105,34 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         if (s.lean > 0) pose.rotate(Axis.XP.rotation(-s.lean));
     }
 
+    private static final java.util.function.Supplier<ItemStack> SLATE = com.google.common.base.Suppliers.memoize(() -> new ItemStack(Yard.SLATE.get()));
+
+    /** The slate, against the front of her block. */
+    private static final class Leaning extends RenderLayer<State, Body> {
+        Leaning(RenderLayerParent<State, Body> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State s, float yRot, float xRot) {
+            if (s.slate.isEmpty()) return;
+            pose.pushPose();
+            pose.translate(0.22f, 19.8f / 16, -8 / 16f);
+            pose.rotate(Axis.ZP.rotationDegrees(174));
+            pose.rotate(Axis.XP.rotationDegrees(-16));
+            pose.scale(0.55f, 0.55f, 0.55f);
+            s.slate.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+            pose.popPose();
+        }
+    }
+
+    static int tone(State s) {
+        return Smock.TONES[s.build + 3];
+    }
+
     /** The band round her chest, which goes from dark to chalk as she leans from heavy to light. Her stone never changes. */
     private static final class Smock extends RenderLayer<State, Body> {
-        private static final int[] TONES = {0xFF4A4644, 0xFF6B6663, 0xFF8D8783, 0xFFABA59F, 0xFFC4BFB8, 0xFFDDD9D2, 0xFFF6F3EC};
+        private static final int[] TONES = {0xFF2B2827, 0xFF4B4745, 0xFF6C6764, 0xFF95908B, 0xFFBDB8B2, 0xFFDEDAD4, 0xFFFFFFFF};
         private final Body band;
 
         Smock(RenderLayerParent<State, Body> parent, Body band) {
@@ -99,15 +142,15 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
 
         @Override
         public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State s, float yRot, float xRot) {
-            if (!s.isInvisible) coloredCutoutModelCopyLayerRender(band, SKIN, pose, collector, light, s, TONES[s.build + 3], 1);
+            if (!s.isInvisible) coloredCutoutModelCopyLayerRender(band, SKIN, pose, collector, light, s, tone(s), 1);
         }
     }
 
     static final class Body extends YardChildModel {
-        private static final float[] SIZES = {1, 1, 1.18f, 1.36f};
+        private static final float[] SIZES = {1, 1, 1.2f, 1.4f};
 
         private final Int2ObjectMap<KeyframeAnimation> does = new Int2ObjectOpenHashMap<>();
-        private final ModelPart body, block, seat, eyes, hair, band, head, neck, chest, hips, armLeft, armRight, legLeft, legRight;
+        private final ModelPart hips0, body, block, seat, eyes, hair, band, head, neck, chest, hips, armLeft, armRight, legLeft, legRight;
         private final Map<Part, ModelPart> parts = new EnumMap<>(Part.class);
         private final boolean onlyBand;
 
@@ -117,6 +160,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             this.onlyBand = onlyBand;
             ActMoves.ALL.forEach((act, how) -> does.put((int) act, how.bake(root)));
             Function<String, ModelPart> named = root.createPartLookup();
+            hips0 = named.apply("hips");
             body = named.apply("body");
             block = named.apply("block");
             seat = named.apply("seat");
@@ -140,7 +184,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             super.setupAnim(state);
             State s = (State) state;
             block.visible = !s.freed;
-            seat.visible = false; // only for pictures
+            seat.visible = s.seat;
+            hips0.visible = s.act != Acts.HIDDEN;
             eyes.visible = s.face > 0;
             hair.visible = s.face > 1;
             band.visible = onlyBand;
@@ -148,12 +193,14 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             float now = Math.min(1, s.into / BLENDS);
             if (now < 1) does(s, s.was, s.wasInto, 1 - now);
             does(s, s.act, s.into, now);
+            if (s.shake >= 0) does.get(Acts.SHAKE).apply((long) (s.shake * 50), 1);
             holds(s);
             if (!s.freed) boxed();
             parts.forEach((part, p) -> {
                 if (p.visible) grow(p, SIZES[Mth.clamp(s.size[part.place.ordinal()], 0, 3)]);
             });
-            build(-s.build / 3f);
+            build(s.build);
+            if (s.rides) rides(s);
             hats(s);
         }
 
@@ -185,28 +232,45 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             p.zScale *= by;
         }
 
-        /** From -1, slim and long-necked, to 1, squat and broad. The numbers are the artist's, from build() in garden_yard_child.py. */
-        private void build(float heavy) {
-            if (heavy == 0) return;
-            boolean h = heavy > 0;
-            float w = Math.abs(heavy), across = 1 + (h ? 0.8f : -0.2f) * w, through = 1 + (h ? 0.45f : -0.15f) * w, arms = (across - 1) * 2.5f, legs = (h ? 1.1f : -0.3f) * w;
+        /** Heaviest first: how many units across her chest is, how deep she is, how far her neck shows and how tall she is, against how she was drawn. */
+        private static final float[] ACROSS = {9, 8, 7, 6, 5.35f, 4.7f, 4}, DEEP = {1.45f, 1.3f, 1.15f, 1, 0.95f, 0.9f, 0.85f}, NECK = {0, 0, 0, 0.4f, 1.3f, 2.2f, 3}, TALL = {0.85f, 0.9f, 0.95f, 1, 1.03f, 1.06f, 1.09f};
+        /** What her chest and hips were drawn as. */
+        private static final float CHEST = 5, HIPS = 6;
+
+        /** From -3, squat and broad, to 3, slim and long-necked. Only what nothing hangs from is scaled, and the rest is moved to where it should be. */
+        private void build(int leans) {
+            int i = leans + 3;
+            float across = ACROSS[i] / CHEST, below = Math.max(0.72f, (ACROSS[i] + 0.4f) / HIPS), leg = 1 + (below - 1) * 0.6f;
             chest.xScale *= across;
-            chest.zScale *= through;
-            hips.xScale *= 1 + (h ? 0.6f : -0.22f) * w;
-            hips.zScale *= through;
+            chest.zScale *= DEEP[i];
+            hips.xScale *= below;
+            hips.zScale *= DEEP[i];
             for (ModelPart p : new ModelPart[] {legLeft, legRight}) {
-                p.xScale *= 1 + (h ? 0.4f : -0.2f) * w;
-                p.zScale *= 1 + (h ? 0.25f : -0.1f) * w;
+                p.xScale *= leg;
+                p.zScale *= 1 + (DEEP[i] - 1) * 0.5f;
             }
-            armLeft.x += arms;
-            armRight.x -= arms;
-            legLeft.x += legs;
-            legRight.x -= legs;
-            if (!h) {
-                head.y -= 2 * w;
-                neck.y -= 2 * w;
-            }
-            grow(body, 1 + (h ? -0.1f : 0.04f) * w);
+            armLeft.x += (across - 1) * CHEST / 2;
+            armRight.x -= (across - 1) * CHEST / 2;
+            legLeft.x += 1.5f * (leg - 1);
+            legRight.x -= 1.5f * (leg - 1);
+            head.y -= NECK[i];
+            neck.y -= NECK[i];
+            grow(body, TALL[i]);
+        }
+
+        /** Down behind her owner's shoulders, with her arms over her head if they've been hurt, or over her eyes if it's dark. */
+        private void rides(State s) {
+            if (s.seat) hips0.y -= 8;
+            float most = Math.max(s.duck, s.hide);
+            if (most <= 0) return;
+            head.xRot = Mth.lerp(most, head.xRot, 0.7f);
+            head.yRot = Mth.lerp(most, head.yRot, 0);
+            float up = s.duck > s.hide ? -2.7f : -2;
+            armLeft.xRot = Mth.lerp(most, armLeft.xRot, up);
+            armRight.xRot = Mth.lerp(most, armRight.xRot, up);
+            armLeft.zRot = Mth.lerp(most, armLeft.zRot, 0.35f);
+            armRight.zRot = Mth.lerp(most, armRight.zRot, -0.35f);
+            head.y += 1.5f * s.duck;
         }
 
         /** What rides on top of a hat goes up by as much as the hat does. */
@@ -220,8 +284,9 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
 
         private void does(State s, int act, float into, float much) {
             if (much <= 0 || act == Acts.STILL) return;
-            // A hop's movement is stretched over however long the hop is.
-            float ticks = act == Acts.HOP ? Math.min(1, into / s.hop) * YardChildAnimations.HOP.lengthInSeconds() * 20 : into;
+            // Of a hop, only the part in the air is stretched to fit. It's drawn as 3 ticks leaning back, 5 in the air and 2 landing.
+            float ticks = into;
+            if (act == Acts.HOP) ticks = into < s.crouch ? into * 3 / s.crouch : into < s.crouch + s.air ? 3 + (into - s.crouch) * 5 / s.air : Math.min(10, 8 + into - s.crouch - s.air);
             does.getOrDefault(act == Acts.SLIDE && !s.freed ? ActMoves.IN_BLOCK : act, does.get(Acts.IDLE)).apply((long) (ticks * 50), much);
         }
     }

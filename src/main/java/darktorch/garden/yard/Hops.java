@@ -35,7 +35,7 @@ public final class Hops {
     /** How far one hop goes, in blocks: along, up and down. */
     public static final double FAR = 3.5, UP = 1.25, DOWN = 4;
     /** Ticks in the air. */
-    static final int LEAST = 8, MOST = 12;
+    static final int LEAST = 5, MOST = 12;
     /** How big a child is. */
     public static final float WIDE = 0.5f, TALL = 1.05f;
     /** How far from home a route may go, and how many places it may try before it gives up. */
@@ -222,7 +222,7 @@ public final class Hops {
     /** Up and down as a thrown thing goes. late: for how much of it she goes only up before she goes across, or, going down, only down at the end. */
     private static Vec3[] arc(Vec3 from, Vec3 to, double rise, double late) {
         double far = to.subtract(from).horizontalDistance(), dy = to.y - from.y;
-        int ticks = Mth.clamp((int) Math.round(LEAST + 1.2 * Math.max(0, far - 1) + 0.8 * Math.abs(dy)), LEAST, MOST);
+        int ticks = Mth.clamp((int) Math.round(LEAST + 2.4 * Math.max(0, far - 1) + 1.2 * Math.abs(dy)), LEAST, MOST);
         double top = Math.max(from.y, to.y) + rise, up = top - from.y, down = top - to.y;
         double turns = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(down));
         Vec3[] at = new Vec3[ticks + 1];

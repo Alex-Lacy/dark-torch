@@ -13,7 +13,7 @@ public final class ActMoves {
     /** Down a slide in her block. Not an act: she does {@link Acts#SLIDE} either way. */
     static final int IN_BLOCK = -1;
     /** Held over whatever else she does: her legs in her block, and her arms round a boat or up with a bell or a feather. */
-    static final int BOXED = -2, CARRY = -3, RAISE = -4;
+    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5;
 
     static final Map<Integer, AnimationDefinition> ALL = new HashMap<>();
 
@@ -53,8 +53,10 @@ public final class ActMoves {
         put(Acts.COUNT, YardChildAnimations.COUNT);
         put(Acts.CHEER, YardChildAnimations.CHEER);
         put(IN_BLOCK, YardChildAnimations.SLIDE_BLOCK);
+        put(Acts.HIDDEN, YardChildAnimations.ASLEEP);
         put(BOXED, YardChildAnimations.BOXED);
         put(CARRY, YardChildAnimations.CARRY);
+        put(RIDE, YardChildAnimations.RIDE);
         put(RAISE, YardChildAnimations.RAISE);
     }
 }
