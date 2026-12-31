@@ -46,12 +46,17 @@ public final class IcePilgrim {
     /** How often its pieces are moved, in ticks. */
     private static final int STEP = 2;
 
-    private record Piece(Display.BlockDisplay shown, Vec3 middle, Quaternionf turn, Vector3f size, boolean ice, Limb limb) {}
+    private record Piece(Display.BlockDisplay shown, Vec3 middle, Quaternionf turn, Vector3f size, boolean ice, Limb limb, int side) {}
 
-    private enum Limb { LEGS, BODY, HEAD, LEFT, RIGHT }
+    private enum Limb { SHIN, THIGH, BODY, HEAD, ARM, HAND }
 
-    /** How it stands at one moment: turned (and how far leant to one side), moved to its own left and up, bowed, its head tipped, and its arms out, in degrees and blocks. */
-    record Pose(double turn, double lean, double aside, double up, double bow, double nod, double arms) {}
+    /**
+     * How it stands at one moment. turn: about its height; lean: to one side; aside and up: moved to its own left, and up; stood: 0 on its knees, 1 on its feet;
+     * squat: how far its knees are bent; bow; nod: its head, forward; tilt: its head, to one side. For its left and its right: step, how far that thigh is lifted
+     * forward (its shin hangs); raise, how far that arm is swung up in front from where it's clasped; out, how far it's lifted to its own side (with an arm that's up, less than 0 is outward); and open, 0 for
+     * hands clasped and 1 for a hand held out along its arm. In degrees and blocks.
+     */
+    record Pose(double turn, double lean, double aside, double up, double stood, double squat, double bow, double nod, double tilt, double[] step, double[] raise, double[] out, double open) {}
 
     private final List<Piece> pieces = new ArrayList<>();
     /** The middle of it where it meets the ground, which way it first faces, and which way it's to face, in radians. */
@@ -141,8 +146,8 @@ public final class IcePilgrim {
             BlockState b = block(d);
             boolean ice = b.is(Blocks.ICE) || b.is(Blocks.STAINED_GLASS.lightBlue());
             Vec3 on = d.position().subtract(it.foot).yRot((float) -it.faced);
-            Limb limb = on.y < 0.55 ? Limb.LEGS : on.y > 1 ? Limb.HEAD : d == body ? Limb.BODY : on.x > 0 ? Limb.LEFT : Limb.RIGHT;
-            it.pieces.add(new Piece(d, d.position(), new Quaternionf(t.leftRotation()), new Vector3f(t.scale()), ice, limb));
+            Limb limb = b.is(Blocks.STRIPPED_OAK_WOOD) ? Limb.HAND : on.y < 0.2 ? Limb.SHIN : on.y < 0.55 ? Limb.THIGH : on.y > 1 ? Limb.HEAD : d == body ? Limb.BODY : Limb.ARM;
+            it.pieces.add(new Piece(d, d.position(), new Quaternionf(t.leftRotation()), new Vector3f(t.scale()), ice, limb, on.x > 0 ? 0 : 1));
         }
         return it;
     }
@@ -171,20 +176,78 @@ public final class IcePilgrim {
             level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 0.3, c.z, 24, 0.3, 0.5, 0.3, 0.04);
             Player to = level.getNearestPlayer(c.x, c.y, c.z, NEAR, false);
             if (to != null) it.faces = Math.atan2(to.getX() - c.x, to.getZ() - c.z);
-        } else if (t == DANCES + 10 || t == DANCES + 24 || t == DANCES + 42) level.playSound(null, c.x, c.y, c.z, SoundEvents.SNOW_STEP, SoundSource.BLOCKS, 0.8f, 1.1f);
+        } else if (t > DANCES && t < DANCES + 80 && Math.floorMod(t - DANCES, 10) == 9) level.playSound(null, c.x, c.y, c.z, SoundEvents.SNOW_STEP, SoundSource.BLOCKS, 0.8f, 1.1f);
         else if (t == GIVES) it.gives(level, part);
         if (t % STEP == 0) it.shows(t + STEP);
     }
 
     /** What it does with itself, by the time since it began. Visuals' to shape: nothing but this says how it moves. */
     static Pose pose(double t) {
-        // Out of its huddle, and the snow shaken off.
-        double wakes = ease((t - MELTS) / 14), shakes = t > MELTS + 10 && t < DANCES ? Math.sin((t - MELTS - 10) * 1.5) * 6 * (1 - ease((t - MELTS - 18) / 12)) : 0, d = t - DANCES;
-        // A step to each side, a hop, once round, and a deep bow.
-        double aside = 0.32 * bump(d, 0, 20) - 0.32 * bump(d, 14, 34), up = 0.09 * (bump(d, 2, 10) + bump(d, 16, 26)) + 0.34 * bump(d, 34, 46) + 0.12 * bump(d, 48, 66);
-        double round = 360 * ease((d - 48) / 20), lean = 9 * bump(d, 0, 18) - 9 * bump(d, 14, 34) + shakes, bow = 62 * (ease((d - 72) / 14) - ease((d - 98) / 10));
-        double arms = 55 * (bump(d, 0, 20) + bump(d, 14, 34)) + 80 * bump(d, 32, 48) + 65 * bump(d, 46, 72) + 25 * bump(d, 72, 108);
-        return new Pose(round, lean, aside, up, bow, 14 * (1 - wakes) - 14 + 20 * bump(d, 72, 108), arms);
+        double w = t - MELTS, d = t - DANCES;
+        // It lifts its head, shakes the snow off from the head down, and gets up, one foot first.
+        double stood = ease((w - 17) / 11), shakes = hold(w, 6, 9, 15, 19) * Math.sin(w * 1.9);
+        double[] step = {55 * bump(w, 15, 30), 0}, raise = {0, 0}, out = {0, 0};
+        double lean = 7 * shakes, tilt = 16 * hold(w, 4, 7, 13, 16) * Math.sin(w * 1.9 + 1), nod = -14 * ease(w / 6), turn = 0, aside = 0, up = 0, squat = 14 * bump(w, 24, 34), bow = 14 * hold(w, 12, 17, 21, 28);
+        double open = ease((w - 18) / 8);
+        // Two steps to its left, knees high, one arm up and one out; then the same back again.
+        for (int side = 0; side < 2; side++) {
+            int k = side == 0 ? 1 : -1;
+            double at = d - side * 20, there = hold(at, 0, 4, 16, 20);
+            for (int i = 0; i < 2; i++) {
+                double beat = at - i * 10;
+                step[side] += 48 * bump(beat, 0, 7);
+                step[1 - side] += 34 * bump(beat, 4, 11);
+                up += 0.07 * bump(beat, 0, 7);
+                squat += 16 * bump(beat, 5, 11);
+                aside += k * 0.2 * (ease((beat - 1) / 6));
+                lean -= k * 7 * bump(beat, 0, 10);
+                tilt -= k * 12 * bump(beat, 0, 10);
+            }
+            raise[side] += there * (112 + 14 * Math.sin(at * 0.63));
+            out[side] -= there * 30;
+            raise[1 - side] -= there * 30;
+            out[1 - side] += there * (58 + 14 * Math.sin(at * 0.63));
+        }
+        // Down, and a hop with its knees up and both arms thrown over its head.
+        squat += 46 * bump(d, 38, 46) + 34 * bump(d, 53, 60);
+        double air = bump(d, 43, 55);
+        up += 0.5 * air;
+        for (int i = 0; i < 2; i++) {
+            step[i] += 50 * air;
+            raise[i] += 125 * hold(d, 41, 46, 52, 58) - 34 * bump(d, 37, 44);
+            out[i] -= 34 * hold(d, 41, 46, 52, 58);
+        }
+        // Once round on quick feet with its arms out, wide and then in.
+        double spins = hold(d, 56, 60, 70, 77);
+        turn += 360 * ease((d - 57) / 19);
+        lean += 6 * spins * Math.sin(d * 0.8);
+        for (int i = 0; i < 2; i++) {
+            step[i] += 26 * spins * Math.max(0, Math.sin(d * 1.05 + i * Math.PI));
+            raise[i] -= 34 * spins;
+            out[i] += 82 * spins;
+        }
+        // One foot back, one arm to its middle and the other swept out with what it has for you, and down it goes; there it looks up at you, and then it waves.
+        double bows = hold(d, 76, 83, 95, 101);
+        bow += 46 * bows;
+        nod += 20 * hold(d, 77, 82, 85, 89) - 34 * hold(d, 86, 90, 95, 101);
+        step[1] -= 34 * bows;
+        step[0] += 10 * bows;
+        squat += 12 * bows;
+        raise[1] -= 20 * bows;
+        out[1] += 88 * bows;
+        double waves = hold(d, 98, 102, 120, 130);
+        raise[0] += 95 * waves;
+        out[0] -= waves * (34 + 20 * Math.sin(d * 1.3));
+        tilt += 9 * waves;
+        // While it isn't doing anything with them its arms hang.
+        double idle = hold(w, 20, 27, 130, 140) * (1 - Math.min(1, spins + hold(d, 0, 4, 36, 40) + hold(d, 38, 42, 53, 58)));
+        for (int i = 0; i < 2; i++) raise[i] -= 34 * idle * (1 - (i == 0 ? Math.max(bows, waves) : bows));
+        return new Pose(turn, lean, aside, up, stood, squat, bow, nod, tilt, step, raise, out, open);
+    }
+
+    /** Up to 1 between the first two moments, and back down between the last two. */
+    private static double hold(double t, double from, double up, double until, double down) {
+        return ease((t - from) / (up - from)) * (1 - ease((t - until) / (down - until)));
     }
 
     private static double ease(double t) {
@@ -217,14 +280,23 @@ public final class IcePilgrim {
                 Quaternionf home = new Quaternionf().rotationY((float) -faced);
                 Vector3f at = home.transform(middle.subtract(foot).toVector3f());
                 turn.premul(home);
-                if (it.limb != Limb.LEGS) {
-                    if (it.limb == Limb.HEAD) about(at, turn, new Vector3f(0, 1, 0), new Quaternionf().rotationX((float) Math.toRadians(p.nod)));
-                    else if (it.limb != Limb.BODY) {
-                        int side = it.limb == Limb.LEFT ? 1 : -1;
-                        about(at, turn, new Vector3f(side * 0.23f, 0.9f, 0.05f), new Quaternionf().rotationZ((float) Math.toRadians(side * p.arms)));
+                int side = it.side == 0 ? 1 : -1;
+                double thigh = p.step[it.side] + p.squat, knee = 0.37, shin = 0.57;
+                switch (it.limb) {
+                    case SHIN, THIGH -> {
+                        // On its knees its shins lie flat behind it; stood up they're under it.
+                        if (it.limb == Limb.SHIN) about(at, turn, new Vector3f(side * 0.145f, 0.125f, 0.12f), new Quaternionf().rotationX((float) Math.toRadians(-90 * p.stood + p.squat * 2 + Math.max(0, p.step[it.side]) * 1.15 + Math.max(0, -p.step[it.side]) * 0.5)));
+                        about(at, turn, new Vector3f(side * 0.145f, 0.5f, 0.08f), new Quaternionf().rotationX((float) Math.toRadians(-thigh)));
                     }
-                    about(at, turn, new Vector3f(0, 0.45f, 0), bent);
+                    case HEAD -> about(at, turn, new Vector3f(0, 1, 0.05f), new Quaternionf().rotationZ((float) Math.toRadians(p.tilt)).rotateX((float) Math.toRadians(p.nod)));
+                    case ARM, HAND -> {
+                        if (it.limb == Limb.HAND) about(at, turn, new Vector3f(side * 0.24f, 0.53f, 0.34f), new Quaternionf().slerp(new Quaternionf().rotationTo(-side, 0, 0, 0, -0.7f, 0.7f), (float) p.open));
+                        about(at, turn, new Vector3f(side * 0.25f, 0.92f, 0.05f), new Quaternionf().rotationZ((float) Math.toRadians(side * p.out[it.side])).rotateX((float) Math.toRadians(-p.raise[it.side])));
+                    }
+                    case BODY -> {}
                 }
+                if (it.limb != Limb.SHIN && it.limb != Limb.THIGH) about(at, turn, new Vector3f(0, 0.45f, 0), bent);
+                at.y += (float) (0.45 * p.stood - (knee + shin) * (1 - Math.cos(Math.toRadians(p.squat))) * p.stood);
                 about(at, turn, new Vector3f(), whole);
                 Vector3f moved = new Quaternionf().rotationY((float) (faced + Math.toRadians(turned - p.turn))).transform(new Vector3f((float) p.aside, (float) p.up, 0));
                 middle = foot.add(at.x + moved.x, at.y + moved.y, at.z + moved.z);
