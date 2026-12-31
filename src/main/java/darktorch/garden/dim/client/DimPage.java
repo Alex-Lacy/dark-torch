@@ -50,7 +50,7 @@ import org.jspecify.annotations.Nullable;
 public final class DimPage extends Screen {
     private static final String KEY = "page.darktorch.garden_dim.";
     /** What can and can't happen; and, over the five shapes, how they come about. */
-    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play"), SHAPING = List.of("steer", "greet");
+    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry"), SHAPING = List.of("steer", "greet");
     /** Ink on paper, the same paper your Dim holds up to the glass. */
     private static final int PAPER = 0xFFF1E6CB, SHEET = 0xFFE3D3B0, RIM = 0xFF6E5648, INK = 0xFF43324A, HEAD = 0xFF9A4A1C, FAINT = 0xFF8F7C78, RULE = 0x40705850, KNOB = 0xFFD6543C, LINE = 9, GAP = 5;
 
