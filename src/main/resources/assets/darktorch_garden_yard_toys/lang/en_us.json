@@ -24,6 +24,7 @@
  "message.darktorch.garden_yard.day_where": "Set her down by their drawing, or by something to play on.",
  "message.darktorch.garden_yard.day_theirs": "Somebody has to be in theirs. Carry her to their drawing.",
  "message.darktorch.garden_yard.day_in": "She's in for %s.",
+ "message.darktorch.garden_yard.day_in_one": "She's in for %s, and may be in one more.",
  "message.darktorch.garden_yard.day_event": "Next: %s",
  "message.darktorch.garden_yard.day_posts": "It's your turn next. They're waiting for you by the gate.",
  "message.darktorch.garden_yard.day_hoop": "Your turn. Keep the hoop going for more than %s rings.",

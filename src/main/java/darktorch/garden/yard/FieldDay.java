@@ -37,6 +37,18 @@ public final class FieldDay {
             this.favours = favours;
         }
 
+        /** How much whatever she's practised is worth here: one for each rank in what it's a kind of. */
+        int rank(FieldDays.Raised r) {
+            return switch (this) {
+                case SLIDE, CLIMB, THROW -> r.rank("air");
+                case OVER, POND -> r.rank("water");
+                case PERCH, SAND -> r.rank("games");
+                case BELL, FLOWERS -> r.rank("company");
+                case HIDE -> Math.max(r.rank("games"), r.rank("away"));
+                case HOOP -> 0;
+            };
+        }
+
         Component title() {
             return Component.translatable("garden_yard.darktorch.event." + name().toLowerCase(java.util.Locale.ROOT));
         }
@@ -48,6 +60,9 @@ public final class FieldDay {
             Kind.HIDE, List.of(Part.SCARF, Part.MASK, Part.ASH_CAP, Part.GLIMMER_BEETLE, Part.SMALL_SERPENT, Part.MINERS_CANDLE), Kind.CLIMB, List.of(Part.LEAF_HAT, Part.PAPER_BIRD), Kind.BELL, List.of(Part.BELL), Kind.FLOWERS, List.of(Part.POT, Part.GREY_APPLE, Part.BEE));
     private static final Map<Kind, List<Part.Cost>> COSTS = Map.of(Kind.SLIDE, List.of(Part.Cost.FLIES), Kind.PERCH, List.of(Part.Cost.HOLD), Kind.POND, List.of(Part.Cost.SINKS), Kind.CLIMB, List.of(Part.Cost.HANDS_FULL), Kind.THROW, List.of(Part.Cost.HANDS_FULL),
             Kind.OVER, List.of(Part.Cost.SHORT, Part.Cost.HANDS_FULL), Kind.HIDE, List.of(Part.Cost.FOUND, Part.Cost.LAUGHS, Part.Cost.SHY), Kind.BELL, List.of(Part.Cost.LATE), Kind.FLOWERS, List.of(Part.Cost.SHY_OFF));
+
+    /** Which floor's stone is good at each. */
+    private static final Map<Kind, String> STONES = Map.of(Kind.SLIDE, "chokmah", Kind.HIDE, "binah", Kind.OVER, "chesed", Kind.PERCH, "gevurah", Kind.CLIMB, "tiferet", Kind.FLOWERS, "netzach", Kind.THROW, "hod", Kind.POND, "yesod", Kind.SAND, "malkuth");
 
     static final int TEAM = 3, KINDS = 2;
     /** Ticks: for the ground to be cleared, for them to hop in, for anybody's turn, for the rings to be shown, for a look at how it went, and to hop off home. */
@@ -188,7 +203,7 @@ public final class FieldDay {
             return null;
         }
         List<YardChild> all = theirs(level, p.getUUID());
-        if (all.size() < TEAM) {
+        if (all.size() < TEAM - 1 || all.size() < TEAM && all.stream().map(c -> Lives.of(level.getServer()).get(c.life())).noneMatch(l -> l != null && FieldDays.Kid.of(l).raised().twice())) {
             // More of them, please.
             all.stream().filter(c -> Plays.asked(c) == null).findFirst().ifPresent(c -> Plays.draws(c, level, Scratch.Of.CHILDREN));
             Gifts.says(p, "pennant_three");
@@ -286,16 +301,30 @@ public final class FieldDay {
             if ((suits != null ? suits : SUITS.getOrDefault(kind, List.of())).contains(p)) s += 4 + size - 1 + better / 2;
             else if (COSTS.getOrDefault(kind, List.of()).contains(p.cost)) s -= better > 0 ? 6 : 3;
         }
+        // One handed down is a part of size one that she hasn't got on. If she has, it's only that one.
+        for (Part p : k.raised().handed()) if (!k.on().contains(p)) {
+            if ((suits != null ? suits : SUITS.getOrDefault(kind, List.of())).contains(p)) s += 4;
+            else if (COSTS.getOrDefault(kind, List.of()).contains(p.cost)) s -= 3;
+        }
         if (trick != null && k.tricks().contains(trick)) s += 2;
+        s += kind.rank(k.raised());
+        if (!k.raised().stone().isEmpty() && k.raised().stone().equals(STONES.get(kind))) s += 2;
         return s;
+    }
+
+    /** For tests: she's become something else. */
+    void is(UUID child, FieldDays.Raised to) {
+        kids.computeIfPresent(child, (id, k) -> k.raised(to));
     }
 
     FieldDays.Kid kid(UUID child) {
         return kids.get(child);
     }
 
-    private int score(Event e, UUID child) {
-        return score(e.kind, kids.get(child), e.theirs && school != null ? school.suits : null, school == null ? null : school.trick());
+    int score(Event e, UUID child) {
+        // The second of two is where a player who comes of players does best.
+        boolean second = kids.get(child).raised().further() && order.stream().filter(x -> child.equals(team.get(x))).skip(1).anyMatch(e::equals);
+        return score(e.kind, kids.get(child), e.theirs && school != null ? school.suits : null, school == null ? null : school.trick()) + (second ? 2 : 0);
     }
 
     // ---- Each tick ----
@@ -432,7 +461,7 @@ public final class FieldDay {
     }
 
     private List<YardChild> ours() {
-        return team.values().stream().map(this::body).filter(java.util.Objects::nonNull).toList();
+        return team.values().stream().distinct().map(this::body).filter(java.util.Objects::nonNull).toList();
     }
 
     // ---- Choosing ----
@@ -441,11 +470,13 @@ public final class FieldDay {
         Lives lives = Lives.of(level.getServer());
         for (Life l : lives.ofOwner(owner)) {
             Life.Where before = was.put(l.id, l.where());
-            if (l.where() == Life.Where.CARRIED) team.values().remove(l.id);
+            // Somebody who may be in two is only being taken from the one to the other.
+            if (l.where() != Life.Where.HOME && !(l.where() == Life.Where.CARRIED && twice(l.id))) team.values().removeIf(l.id::equals);
             YardChild c = lives.body(l);
             if (before != Life.Where.CARRIED || l.where() != Life.Where.HOME || c == null || !kids.containsKey(l.id)) continue;
             Event e = events.stream().filter(x -> x.from(c.position()) <= AT).min(Comparator.comparingDouble(x -> x.from(c.position()))).orElse(null);
             if (e == null) {
+                team.values().removeIf(l.id::equals);
                 says("day_where");
                 continue;
             }
@@ -455,10 +486,19 @@ public final class FieldDay {
         waits(ours());
     }
 
+    /** Whether she may be in two: she has the player's move, and nobody else is in two already. */
+    private boolean twice(UUID child) {
+        return kids.containsKey(child) && kids.get(child).raised().twice() && team.values().stream().filter(id -> !id.equals(child)).distinct().noneMatch(id -> java.util.Collections.frequency(team.values(), id) > 1);
+    }
+
     /** She's to be in it, instead of anybody who was. False if there's no room: one of the three has to be in the visitors' own. */
     boolean puts(Event e, UUID child) {
         if (phase != Phase.CHOOSES || !kids.containsKey(child) || !events.contains(e)) return false;
-        team.values().remove(child);
+        // Nobody's ever in three: whichever she was put in first makes way.
+        List<Event> had = new ArrayList<>(team.keySet().stream().filter(x -> child.equals(team.get(x))).toList());
+        boolean twice = twice(child);
+        had.remove(e);
+        while (had.size() > (twice ? 1 : 0)) team.remove(had.removeFirst());
         team.remove(e);
         if (!e.theirs && team.keySet().stream().filter(x -> !x.theirs).count() >= TEAM - 1) {
             says("day_theirs");
@@ -468,7 +508,7 @@ public final class FieldDay {
         YardChild c = body(child);
         if (c != null) c.startsSoon(List.of(Steps.doing(Acts.CHEER, 16, null), new Watches()));
         note(1.2f);
-        says("day_in", e.kind.title());
+        says(twice && had.isEmpty() ? "day_in_one" : "day_in", e.kind.title());
         if (team.size() == TEAM) begins();
         return true;
     }
@@ -805,6 +845,7 @@ public final class FieldDay {
         if (phase != Phase.CHOOSES) return false;
         List<UUID> free = new ArrayList<>(theirs(level, owner).stream().map(YardChild::life).filter(id -> !team.containsValue(id)).toList());
         for (Event e : List.copyOf(events)) if (phase == Phase.CHOOSES && !free.isEmpty() && !team.containsKey(e) && puts(e, free.getFirst())) free.removeFirst();
+        for (UUID id : List.copyOf(team.values())) if (twice(id)) for (Event e : List.copyOf(events)) if (phase == Phase.CHOOSES && !team.containsKey(e)) puts(e, id);
         return phase == Phase.PLAYS;
     }
 

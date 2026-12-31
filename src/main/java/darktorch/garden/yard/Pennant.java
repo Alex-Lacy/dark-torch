@@ -26,6 +26,10 @@ import org.jspecify.annotations.Nullable;
 /** A pennant on its pole, which calls the next school to a {@link FieldDay} when it's planted, and again whenever it's used. The pennant of every school that's been beaten flies from it. */
 public final class Pennant extends Entity {
     private static final EntityDataAccessor<Integer> WON = SynchedEntityData.defineId(Pennant.class, EntityDataSerializers.INT);
+    /** Blocks: half as thick as the pole is, the top edge of the first cloth and down to the next, and how large one is. They hang to either side of it, the first won at the top. */
+    public static final float THICK = 1 / 16f, FIRST = 2.4f, DOWN = 0.52f, WIDE = 13 / 16f * 0.75f, HIGH = 11 / 16f * 0.75f;
+    /** Nearer the middle than this it's the pole that's meant. */
+    private static final double POLE = 0.13;
     private @Nullable UUID owner;
 
     public Pennant(EntityType<? extends Pennant> type, Level level) {
@@ -46,6 +50,41 @@ public final class Pennant extends Entity {
     /** How many schools' fly from it. */
     public int won() {
         return entityData.get(WON);
+    }
+
+    /** The school whose cloth somebody's pointing at, or null for the pole. The way there is worked out flat against the cloths: what's been hit is only the box round them. */
+    @Nullable School aimed(Vec3 eye, Vec3 hit) {
+        double yaw = Math.toRadians(getYRot());
+        Vec3 out = new Vec3(Math.cos(yaw), 0, Math.sin(yaw)), through = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), way = hit.subtract(eye), at = hit.subtract(position());
+        double deep = at.dot(through), goes = way.dot(through);
+        if (Math.abs(goes) > 1.0E-4 * way.length()) at = at.subtract(way.scale(deep / goes));
+        double x = at.dot(out), down = FIRST - at.y;
+        if (Math.abs(x) < POLE || Math.abs(x) > THICK + WIDE + 0.05 || down < 0) return null;
+        int n = 2 * (int) (down / DOWN) + (x > 0 ? 0 : 1);
+        return n < won() ? School.of(n) : null;
+    }
+
+    /** As wide as its cloths, once it has any, and no thicker than the pole. */
+    @Override
+    protected net.minecraft.world.phys.AABB makeBoundingBox(Vec3 at) {
+        net.minecraft.world.phys.AABB box = super.makeBoundingBox(at);
+        // It's asked for before there's anything to ask.
+        if (entityData == null || won() == 0) return box;
+        boolean across = Math.abs(Math.cos(Math.toRadians(getYRot()))) > 0.5;
+        double wide = THICK + WIDE - getBbWidth() / 2;
+        return box.inflate(across ? wide : 0, 0, across ? 0 : wide);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> what) {
+        super.onSyncedDataUpdated(what);
+        if (WON.equals(what)) setBoundingBox(makeBoundingBox());
+    }
+
+    @Override
+    public void setYRot(float to) {
+        super.setYRot(to);
+        if (entityData != null) setBoundingBox(makeBoundingBox());
     }
 
     void shows() {
@@ -72,7 +111,8 @@ public final class Pennant extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 where) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         if (!p.getUUID().equals(owner)) return Gifts.says(p, "not_yours");
-        FieldDay.begins(p, this, null, false);
+        // One that's been won brings them back, and anything else brings whoever's next.
+        FieldDay.begins(p, this, aimed(p.getEyePosition(), position().add(where)), false);
         return InteractionResult.SUCCESS_SERVER;
     }
 

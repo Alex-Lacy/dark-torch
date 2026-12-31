@@ -22,20 +22,50 @@ final class FieldDays extends SavedData {
      * Somebody just as she was when the pennant went up. Nothing done to her after that counts.
      * @param did the event she was in, or an empty string
      * @param by  how much she won it by, or lost it if it's under nothing
+     * @param raised what she's become since she was given anything
      */
-    record Kid(int lean, List<Part> on, Map<Part, Integer> gifts, Set<String> tricks, Temperament temperament, String did, int by) {
+    record Kid(int lean, List<Part> on, Map<Part, Integer> gifts, Set<String> tricks, Temperament temperament, String did, int by, Raised raised) {
+        Kid(int lean, List<Part> on, Map<Part, Integer> gifts, Set<String> tricks, Temperament temperament, String did, int by) {
+            this(lean, on, gifts, tricks, temperament, did, by, Raised.NEW);
+        }
+
         // In here, not outside: whichever of these classes is asked for first has to be able to load.
         private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
         static final Codec<Kid> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("lean").forGetter(Kid::lean), PART.listOf().fieldOf("on").forGetter(Kid::on), Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Kid::gifts),
                 Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).fieldOf("tricks").forGetter(Kid::tricks), Codec.STRING.xmap(s -> Temperament.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Temperament::id).fieldOf("temperament").forGetter(Kid::temperament),
-                Codec.STRING.fieldOf("did").forGetter(Kid::did), Codec.INT.fieldOf("by").forGetter(Kid::by)).apply(i, Kid::new));
+                Codec.STRING.fieldOf("did").forGetter(Kid::did), Codec.INT.fieldOf("by").forGetter(Kid::by), Raised.CODEC.optionalFieldOf("raised", Raised.NEW).forGetter(Kid::raised)).apply(i, Kid::new));
 
         static Kid of(Life l) {
-            return new Kid(l.lean, List.copyOf(l.on.values()), Map.copyOf(l.gifts), l.tricks(), l.temperament, "", 0);
+            return new Kid(l.lean, List.copyOf(l.on.values()), Map.copyOf(l.gifts), l.tricks(), l.temperament, "", 0, Raised.of(l));
         }
 
         Kid did(FieldDay.Kind what, int by) {
-            return new Kid(lean, on, gifts, tricks, temperament, what.name(), by);
+            return new Kid(lean, on, gifts, tricks, temperament, what.name(), by, raised);
+        }
+
+        Kid raised(Raised to) {
+            return new Kid(lean, on, gifts, tricks, temperament, did, by, to);
+        }
+    }
+
+    /**
+     * @param ranks   how far she's got in each of the tallies that decide anything, by name
+     * @param stone   what she's cut from, or an empty string for something plain
+     * @param handed  the parts whose tricks she had from whoever carved her, without the parts
+     * @param twice   she has the player's move, and may be in two events
+     * @param further it's her own calling as well, and she does better in the second of them
+     */
+    record Raised(Map<String, Integer> ranks, String stone, List<Part> handed, boolean twice, boolean further) {
+        static final Raised NEW = new Raised(Map.of(), "", List.of(), false, false);
+        static final Codec<Raised> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(Raised::ranks), Codec.STRING.optionalFieldOf("stone", "").forGetter(Raised::stone),
+                Kid.PART.listOf().optionalFieldOf("handed", List.of()).forGetter(Raised::handed), Codec.BOOL.optionalFieldOf("twice", false).forGetter(Raised::twice), Codec.BOOL.optionalFieldOf("further", false).forGetter(Raised::further)).apply(i, Raised::new));
+
+        static Raised of(Life l) {
+            return new Raised(Map.of(), l.stone, List.of(), false, false);
+        }
+
+        int rank(String tally) {
+            return ranks.getOrDefault(tally, 0);
         }
     }
 

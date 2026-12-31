@@ -55,8 +55,8 @@ final class FieldDayClient {
     /** The pole, and the cloths down both sides of it, the first won at the top. Its looks need Astra review. */
     private static final class Pole extends EntityRenderer<Pennant, Flying> {
         private static final Identifier TOP = DarkTorchMod.id("textures/block/garden_yard_pole_top.png"), PLAIN = DarkTorchMod.id("textures/item/garden_yard_pennant.png");
-        /** Blocks: where the top of the pole begins, half as thick as it is, the first cloth's top edge, and down to the next. */
-        private static final float TOPS = 2, THICK = 1 / 16f, FIRST = 2.4f, DOWN = 0.52f, WIDE = 13 / 16f * 0.75f, HIGH = 11 / 16f * 0.75f;
+        /** Blocks: where the top of the pole begins, and what {@link Pennant} says of the cloths. */
+        private static final float TOPS = 2, THICK = Pennant.THICK, FIRST = Pennant.FIRST, DOWN = Pennant.DOWN, WIDE = Pennant.WIDE, HIGH = Pennant.HIGH;
 
         Pole(EntityRendererProvider.Context context) {
             super(context);

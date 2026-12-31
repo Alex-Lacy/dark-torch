@@ -227,27 +227,37 @@ final class YardDayTests {
         return 0;
     }
 
-    /** The first hour ends with a pennant by about the second try: worked out for whoever there'd be by then, wherever they'd play. */
     /** The spec's table: who beats each of them at their own event, knowing what they've shown her, and with how many gifts of each. */
     private static void beaten(GameTestHelper helper, BlockPos at) {
-        beats(helper, School.HILL, 2, 1, Part.LEAF_HAT);
-        beats(helper, School.POND, -3, 0);
-        beats(helper, School.NIGHT, 0, 1, Part.SCARF);
-        beats(helper, School.RAIN, 3, 2, Part.FROG, Part.LEAF_HAT);
-        beats(helper, School.FORGE, -3, 3, Part.RAVEN, Part.SHELL_HAT);
-        beats(helper, School.FORGE, -3, 3, Part.RAVEN, Part.HORNS);
-        beats(helper, School.PAPER, 3, 7, Part.PAPER_BIRD, Part.LEAF_HAT);
-        beats(helper, School.OLD, 0, 9, Part.SCARF, Part.SMALL_SERPENT);
+        beats(helper, School.HILL, 2, 1, 0, 20, Part.LEAF_HAT);
+        beats(helper, School.POND, -3, 0, 0, 18);
+        beats(helper, School.NIGHT, 0, 1, 0, 22, Part.SCARF);
+        beats(helper, School.RAIN, 3, 2, 1, 29, Part.FROG, Part.LEAF_HAT);
+        beats(helper, School.FORGE, -3, 3, 2, 32, Part.RAVEN, Part.SHELL_HAT);
+        beats(helper, School.FORGE, -3, 3, 2, 32, Part.RAVEN, Part.HORNS);
+        beats(helper, School.PAPER, 3, 7, 3, 37, Part.PAPER_BIRD, Part.LEAF_HAT);
+        beats(helper, School.OLD, 0, 9, 3, 39, Part.SCARF, Part.SMALL_SERPENT);
         helper.succeed();
     }
 
-    private static void beats(GameTestHelper helper, School s, int lean, int gifts, Part... on) {
-        java.util.Map<Part, Integer> had = new java.util.HashMap<>();
-        for (Part p : on) had.put(p, gifts);
-        int n = FieldDay.score(s.best, new FieldDays.Kid(lean, List.of(on), had, java.util.Set.of(s.trick()), Temperament.KIND, "", 0), s.suits, s.trick());
-        check(helper, n > s.score, s + " should be beaten by " + List.of(on) + " with " + gifts + " each, not " + n + " to " + s.score);
+    /** She does, and one who's had a gift less of each of them doesn't, nor one who's built the other way. With twelve and a fifth rank, three pupils of her own aren't too many for her. */
+    private static void beats(GameTestHelper helper, School s, int lean, int gifts, int rank, int does, Part... on) {
+        int n = scores(s, lean, gifts, rank, on);
+        check(helper, n == does && n > s.score, s + " should be beaten by " + List.of(on) + " with " + gifts + " each, by " + does + ", not " + n + " to " + s.score);
+        if (s.ordinal() >= 2) check(helper, scores(s, lean, gifts - 1, rank, on) <= s.score, s + " shouldn't be beaten with a gift less: " + scores(s, lean, gifts - 1, rank, on));
+        check(helper, FieldDay.score(s.best, had(), s.suits, s.trick()) <= s.score, s + " shouldn't be beaten by just anybody");
+        if (s != School.HILL) check(helper, scores(s, lean > 0 ? lean - 3 : lean + 3, gifts, rank, on) <= s.score, s + " shouldn't be beaten by the wrong build: " + scores(s, lean > 0 ? lean - 3 : lean + 3, gifts, rank, on));
+        if (s.ordinal() >= 3) check(helper, scores(s, lean, Part.MOST, 5, on) == 43 && 43 > s.score + 3, "at her best she's at 43, not " + scores(s, lean, Part.MOST, 5, on));
     }
 
+    private static int scores(School s, int lean, int gifts, int rank, Part... on) {
+        Map<Part, Integer> had = new java.util.HashMap<>();
+        for (Part p : on) had.put(p, gifts);
+        Map<String, Integer> ranks = Map.of("air", rank, "water", rank, "games", rank, "company", rank, "away", rank);
+        return FieldDay.score(s.best, new FieldDays.Kid(lean, gifts == 0 ? List.of() : List.of(on), had, Set.of(s.trick()), Temperament.KIND, "", 0, new FieldDays.Raised(ranks, "", List.of(), false, false)), s.suits, s.trick());
+    }
+
+    /** The first hour ends with a pennant by about the second try: worked out for whoever there'd be by then, wherever they'd play. */
     private static void firstSchool(GameTestHelper helper, BlockPos at) {
         FieldDays.Kid none = had(), hoop = had(Part.HOOP), leaf = had(Part.LEAF_HAT), bucket = had(Part.BUCKET), boat = had(Part.BOAT), feather = had(Part.FEATHER), pot = had(Part.POT);
         List<Hour> hours = List.of(new Hour("Hoop; bucket; leaf hat (the first hour)", List.of(hoop, bucket, leaf)), new Hour("Hoop; bucket; nothing", List.of(hoop, bucket, none)), new Hour("Hoop; leaf hat; nothing", List.of(hoop, leaf, none)),
