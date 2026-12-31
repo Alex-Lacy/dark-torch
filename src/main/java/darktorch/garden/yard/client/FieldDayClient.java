@@ -139,8 +139,7 @@ final class FieldDayClient {
             moves.put(Guest.Does.IDLE, StoneChildAnimations.IDLE.bake(root));
             moves.put(Guest.Does.GLAD, StoneChildAnimations.GLAD.bake(root));
             moves.put(Guest.Does.SIT, StoneChildAnimations.SIT.bake(root));
-            // Her hand held out, which is as near as she has to pointing.
-            moves.put(Guest.Does.POINT, StoneChildAnimations.GIVE.bake(root));
+            moves.put(Guest.Does.POINT, darktorch.client.YardGuestAnimations.POINT.bake(root));
         }
 
         @Override

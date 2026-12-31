@@ -77,7 +77,9 @@ public final class Yard {
             if (e.getEntity() instanceof ServerPlayer p) Carry.joined(p);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Carry.dropped(p);
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            Carry.dropped(p);
+            Lives.of(p.level().getServer()).settles(p.level().getServer(), p.getUUID());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Carry.dropped(p);

@@ -65,6 +65,7 @@ final class YardSpecTests {
         YardTests.add(event, "she_looks_about_her_on_the_way", 900, YardSpecTests::looks);
         YardTests.add(event, "whoever_comes_later_gets_up_when_shes_noticed", 500, YardSpecTests::noticed);
         YardTests.add(event, "the_slate_counts_moves_and_playthings", 60, YardSpecTests::totals);
+        YardMannerTests.register(event);
     }
 
     private static ItemStack of(Part p) {

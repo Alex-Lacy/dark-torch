@@ -1,7 +1,10 @@
 package darktorch.garden.yard.client;
 
 import darktorch.DarkTorchMod;
+import darktorch.garden.yard.Castle;
 import darktorch.garden.yard.GateRing;
+import darktorch.garden.yard.Guest;
+import darktorch.garden.yard.Mark;
 import darktorch.garden.yard.Pennant;
 import darktorch.garden.yard.Prop;
 import darktorch.garden.yard.RollingHoop;
@@ -33,6 +36,8 @@ public final class YardSettings {
     static final ModConfigSpec.BooleanValue NO_FLASHES = B.comment("Nothing of the stone children's flashes").define("no_flashes", true);
     private static final ModConfigSpec SPEC = B.build();
     private static final float SOFT = 0.12f;
+    /** Blocks: how near one of them has to be to a chime for it to be theirs. */
+    private static final double GAMES = 17;
 
     public YardSettings(IEventBus bus, ModContainer mod) {
         mod.registerConfig(ModConfig.Type.CLIENT, SPEC, "darktorch-garden-yard-client.toml");
@@ -51,7 +56,7 @@ public final class YardSettings {
     }
 
     private static boolean theirs(Entity e) {
-        return e instanceof YardChild || e instanceof RollingHoop || e instanceof GateRing || e instanceof Scratch || e instanceof Toy || e instanceof Prop || e instanceof Pennant;
+        return e instanceof YardChild || e instanceof RollingHoop || e instanceof GateRing || e instanceof Scratch || e instanceof Toy || e instanceof Prop || e instanceof Pennant || e instanceof Castle || e instanceof Mark || e instanceof Guest;
     }
 
     /** Every sound a child makes comes from where she is. */
@@ -62,7 +67,9 @@ public final class YardSettings {
         Vec3 at = new Vec3(s.getX(), s.getY(), s.getZ());
         // Theirs is whatever's just by one of them, or by something they play with, and a splash or a bell a little further off.
         String path = s.getIdentifier().getPath();
-        double far = path.contains("bell") ? 6 : path.contains("splash") || path.contains("water") ? 4 : 1;
+        // The chimes of their games come from the middle of one, which may be you; a note block's own are music, and nobody else's business.
+        boolean game = s.getSource() == net.minecraft.sounds.SoundSource.NEUTRAL && path.startsWith("block.note_block.");
+        double far = game ? 2 * GAMES : path.contains("bell") ? 6 : path.contains("splash") || path.contains("water") ? 4 : 1;
         if (level.getEntitiesOfClass(Entity.class, AABB.ofSize(at, far, far, far), YardSettings::theirs).isEmpty()) return;
         e.setSound(new SimpleSoundInstance(s.getIdentifier(), s.getSource(), SOFT, 1.1f, RandomSource.create(), false, 0, s.getAttenuation(), at.x, at.y, at.z, false));
     }

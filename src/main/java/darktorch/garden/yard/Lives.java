@@ -129,6 +129,7 @@ public final class Lives extends SavedData {
     }
 
     private void tend(MinecraftServer server, Life l) {
+        follows(server, l, false);
         YardChild body = body(l);
         ServerPlayer owner = server.getPlayerList().getPlayer(l.owner);
         if (body != null && !Objects.equals(body.getCustomName(), l.name)) {
@@ -319,16 +320,53 @@ public final class Lives extends SavedData {
         BlockPos by = first.home.pos().subtract(was.pos());
         if (by.equals(BlockPos.ZERO)) return;
         for (Life l : ofOwner(first.owner)) {
-            if (l == first || l.home == null || !inYard(was, level, l.home.pos())) continue;
-            if (level.getBlockState(l.home.pos()).is(Yard.PLINTH.get())) level.setBlock(l.home.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            Vec3 want = l.home.at().add(by.getX(), by.getY(), by.getZ());
-            java.util.function.Predicate<Vec3> bare = v -> v.y == Math.floor(v.y) && Claims.mayTake(level, BlockPos.containing(v), l.owner) && level.getBlockState(BlockPos.containing(v)).canBeReplaced();
-            Vec3 to = Hops.nearest(level, want, 6, bare);
-            if (to == null) to = Hops.nearest(level, first.home.at().add(2, 0, 0), 6, bare);
-            homeAt(level, l, BlockPos.containing(to == null ? want : to));
-            if (l.where == Life.Where.HOME) gone(l);
-            if (l.freed) plinth(level, l);
+            if (l == first || l.home == null) continue;
+            // It may have been moved twice before she's gone once.
+            Following already = following.get(l.id);
+            Vec3 at = already != null && already.from.equals(l.home.pos()) ? already.want : l.home.at();
+            if (!inYard(was, level, BlockPos.containing(at))) continue;
+            following.put(l.id, new Following(l.home.pos(), at.add(by.getX(), by.getY(), by.getZ()), first.home.at(), level.getServer().getTickCount()));
+            follows(level.getServer(), l, false);
         }
+    }
+
+    private void moves(ServerLevel level, Life l, Following f) {
+        if (level.getBlockState(l.home.pos()).is(Yard.PLINTH.get())) level.setBlock(l.home.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        Vec3 want = f.want;
+        java.util.function.Predicate<Vec3> bare = v -> v.y == Math.floor(v.y) && Claims.mayTake(level, BlockPos.containing(v), l.owner) && level.getBlockState(BlockPos.containing(v)).canBeReplaced();
+        Vec3 to = Hops.nearest(level, want, 6, bare);
+        if (to == null) to = Hops.nearest(level, f.yard.add(2, 0, 0), 6, bare);
+        homeAt(level, l, BlockPos.containing(to == null ? want : to));
+        if (l.where == Life.Where.HOME) gone(l);
+        if (l.freed) plinth(level, l);
+    }
+
+    /** One that's to follow the first plinth as soon as nobody's looking at where she is or at where she'll be. from: where she lived when it was moved. */
+    private record Following(BlockPos from, Vec3 want, Vec3 yard, int since) {}
+
+    private final Map<UUID, Following> following = new HashMap<>();
+    /** Ticks after which she goes whoever's looking: nobody stands about for ever where they can see both. */
+    private static final int LOOKED_AT = 1200;
+
+    /** now: whether to wait no longer. */
+    private void follows(MinecraftServer server, Life l, boolean now) {
+        Following f = following.get(l.id);
+        if (f == null) return;
+        ServerLevel level = l.home == null ? null : server.getLevel(l.home.dimension());
+        // Moved by herself since, or on somebody's back.
+        if (level == null || !l.home.pos().equals(f.from)) {
+            following.remove(l.id);
+            return;
+        }
+        YardChild body = body(l);
+        if (!now && server.getTickCount() - f.since < LOOKED_AT && (body != null && body.airborne() || l.where == Life.Where.HOME && body != null && Arrival.seen(level, body.position()) || Arrival.seen(level, l.home.at()) || Arrival.seen(level, f.want))) return;
+        following.remove(l.id);
+        moves(level, l, f);
+    }
+
+    /** Whoever hasn't followed yet does now: their owner's going. */
+    void settles(MinecraftServer server, UUID owner) {
+        for (Life l : ofOwner(owner)) follows(server, l, true);
     }
 
     void homeAt(ServerLevel level, Life l, BlockPos plinth) {

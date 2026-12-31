@@ -68,6 +68,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         boolean rides, seat;
         final ItemStackRenderState slate = new ItemStackRenderState();
         float duck, hide, shake = -1;
+        /** How far her bucket's got from her head, at 0, to her mittens, at 1. */
+        float pail;
     }
 
     private final ItemModelResolver items;
@@ -110,6 +112,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.freed = c.freed();
         s.full = c.full();
         s.minds = c.minds();
+        s.pail = c.pail(s.full || dips(s) && c.shown(Part.Place.HEAD) == Part.BUCKET, s.ageInTicks);
         for (Part.Place p : Part.Place.values()) {
             s.worn[p.ordinal()] = c.shown(p);
             s.size[p.ordinal()] = c.shownSize(p);
@@ -123,6 +126,11 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.bodyRot = Mth.rotLerp(partial, c.yRotO, c.getYRot());
         // Lamplight doesn't go far on the floors of the Abyss, and there she is to be found.
         if (!s.freed && !s.stone.isEmpty()) s.lightCoords = LightCoordsUtil.pack(Math.max(FOUND, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
+    }
+
+    /** Tipping it out and looking into it are done with it whether it's full or not. */
+    private static boolean dips(State s) {
+        return s.act == Poses.POUR || s.act == Poses.PEER;
     }
 
     /** Down a slide she's tipped to lie along it. Her box is held up by its back edge there, so she's let down onto it. */
@@ -203,6 +211,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         private final @Nullable ModelPart flower, handle, wingLeft, wingRight, pail, water, theirHoop, theirBoat;
         /** Whether her bucket's in her hands and not on her head, and whether both her arms are held low before her. */
         private boolean down, low;
+        /** How far it's all of it down there: what's put in her hands by somebody else is at once. */
+        private float held;
         private final Map<Part, ModelPart> parts = new EnumMap<>(Part.class);
         private final boolean onlyBand;
 
@@ -260,10 +270,11 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             boolean under = s.worn[Part.Place.RIDER.ordinal()] != null || in == Part.BOAT || in == Part.MOON_BALL;
             if (flower != null) flower.visible = !under;
             if (handle != null) handle.visible = !under;
-            // Tipping it out and looking into it are done with it whether it's full or not, and hold it themselves.
-            boolean own = s.act == Poses.POUR || s.act == Poses.PEER;
-            down = pail != null && (s.full || own && s.worn[Part.Place.HEAD.ordinal()] == Part.BUCKET);
+            // These hold it themselves.
+            boolean own = dips(s);
+            down = pail != null && s.pail > 0 && s.worn[Part.Place.HEAD.ordinal()] == Part.BUCKET;
             ModelPart theirs = !s.minds || down ? null : in == Part.BOAT ? theirBoat : theirHoop;
+            held = theirs != null ? 1 : down ? s.pail : 0;
             low = (down && !own || theirs != null) && does.containsKey(ActMoves.LOW);
             if (pail != null) pail.visible = down;
             if (water != null) water.visible = s.full;
@@ -276,6 +287,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             does(s, s.act, s.into, now);
             if (s.shake >= 0) does.get(Acts.SHAKE).apply((long) (s.shake * 50), 1);
             holds(s);
+            if (down && held < 1) lifts(s);
             if (!s.freed) boxed();
             parts.forEach((part, p) -> {
                 if (!p.visible) return;
@@ -297,9 +309,17 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         private void holds(State s) {
             Part in = s.worn[Part.Place.HANDS.ordinal()];
             if (low) {
+                float[] were = {armLeft.x, armLeft.y, armLeft.z, armLeft.xRot, armLeft.yRot, armLeft.zRot, armRight.x, armRight.y, armRight.z, armRight.xRot, armRight.yRot, armRight.zRot};
                 armLeft.resetPose();
                 armRight.resetPose();
                 does.get(ActMoves.LOW).apply((long) (s.ageInTicks * 50), 1);
+                if (held < 1) for (int i = 0; i < 2; i++) {
+                    ModelPart arm = i == 0 ? armLeft : armRight;
+                    int k = 6 * i;
+                    arm.setPos(Mth.lerp(held, were[k], arm.x), Mth.lerp(held, were[k + 1], arm.y), Mth.lerp(held, were[k + 2], arm.z));
+                    // Up past her face on the way.
+                    arm.setRotation(Mth.lerp(held, were[k + 3], arm.xRot) - 1.2f * Mth.sin(Mth.PI * held), Mth.lerp(held, were[k + 4], arm.yRot), Mth.lerp(held, were[k + 5], arm.zRot));
+                }
                 return;
             }
             if (down || s.act == Acts.TICKLE || s.act == Poses.RING || s.act == Poses.THROW || s.act == Poses.SKIM || s.act == Poses.SNATCH) return;
@@ -329,6 +349,14 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
                 }
                 default -> {}
             }
+        }
+
+        /** On its way between her head and her mittens, out round her face. */
+        private void lifts(State s) {
+            float left = 1 - held;
+            pail.y -= left * (9 + at(NECK, s.build));
+            pail.z += left * 5.8f - 4 * Mth.sin(Mth.PI * held);
+            grow(pail, Mth.lerp(left, 1, SIZES[Mth.clamp(s.size[Part.Place.HEAD.ordinal()], 0, 3)]));
         }
 
         /** Her toes in the notches, and the block out of the ground whichever way she tips. */
@@ -363,10 +391,10 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
                 p.zScale *= 1 + (deep - 1) * 0.5f;
             }
             // Held out round a broad chest, and in by a narrow one, or they'd hide which it is; but not off what's in both of them.
-            if (!low && !down) {
-                armLeft.x += (across - 1) * CHEST / 2;
-                armRight.x -= (across - 1) * CHEST / 2;
-                float out = leans < 0 ? leans * 0.1f : leans * 0.05f;
+            if (held < 1) {
+                armLeft.x += (1 - held) * (across - 1) * CHEST / 2;
+                armRight.x -= (1 - held) * (across - 1) * CHEST / 2;
+                float out = (1 - held) * (leans < 0 ? leans * 0.1f : leans * 0.05f);
                 armLeft.zRot += out;
                 armRight.zRot -= out;
             }
@@ -403,7 +431,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             Part hat = s.worn[Part.Place.HEAD.ordinal()];
             float up = switch (hat) {
                 case null -> 0;
-                case BUCKET -> down ? 0 : 5;
+                // Down onto her hair as soon as it's off, and not up again till it's all but on.
+                case BUCKET -> 5 * (float) Math.pow(1 - held, 4);
                 case POT, ASH_CAP, PAPER_HAT -> 5;
                 case RAIN_HAT -> 6;
                 case SHELL_HAT -> 7;

@@ -39,11 +39,18 @@ final class FieldDays extends SavedData {
         }
     }
 
-    /** @param rally how many rings they won with */
-    record Sheet(int won, boolean abyss, List<Kid> best, int rally) {
+    /**
+     * @param rally how many rings they won with
+     * @param mirror whether they've beaten the mirror's
+     */
+    record Sheet(int won, boolean abyss, List<Kid> best, int rally, boolean mirror) {
+        Sheet(int won, boolean abyss, List<Kid> best, int rally) {
+            this(won, abyss, best, rally, false);
+        }
+
         static final Sheet NEW = new Sheet(0, false, List.of(), 0);
         static final Codec<Sheet> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("won").forGetter(Sheet::won), Codec.BOOL.fieldOf("abyss").forGetter(Sheet::abyss), Kid.CODEC.listOf().fieldOf("best").forGetter(Sheet::best),
-                Codec.INT.fieldOf("rally").forGetter(Sheet::rally)).apply(i, Sheet::new));
+                Codec.INT.fieldOf("rally").forGetter(Sheet::rally), Codec.BOOL.optionalFieldOf("mirror", false).forGetter(Sheet::mirror)).apply(i, Sheet::new));
 
         /** The mirror's, between the third school and the first way down, and after the last. */
         boolean mirrored() {
@@ -79,12 +86,12 @@ final class FieldDays extends SavedData {
     /** They've been down. */
     void abyss(UUID player) {
         Sheet s = sheet(player);
-        if (!s.abyss) set(player, new Sheet(s.won, true, s.best, s.rally));
+        if (!s.abyss) set(player, new Sheet(s.won, true, s.best, s.rally, s.mirror));
     }
 
     /** A day won by these three, against a school, or null for the mirror's. */
     void won(UUID player, @org.jspecify.annotations.Nullable School over, List<Kid> by, int rally) {
         Sheet s = sheet(player);
-        set(player, new Sheet(over == null ? s.won : Math.max(s.won, over.ordinal() + 1), s.abyss, List.copyOf(by), rally));
+        set(player, new Sheet(over == null ? s.won : Math.max(s.won, over.ordinal() + 1), s.abyss, List.copyOf(by), rally, s.mirror || over == null));
     }
 }

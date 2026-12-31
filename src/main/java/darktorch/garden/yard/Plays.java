@@ -95,7 +95,7 @@ final class Plays {
     static void register() {
         add("pond", null, 1, (c, level) -> pond(c, level, false));
         add("hide", null, 1, Plays::hide);
-        add("climb", null, 1, Plays::climb);
+        add("climb", null, 1, Plays::climbs);
         add("bell", null, 1, Plays::bell);
         add("flowers", null, 1, Plays::flowers);
         add("sand", null, 1, Plays::scratches);
@@ -257,6 +257,13 @@ final class Plays {
         return Moves.flies(Moves.along(0.12, k.way()), Acts.HOP, 9);
     }
 
+    /** Of her own accord, in her own manner. Asked to one she has been through all that already. */
+    private static @Nullable List<Step> climbs(YardChild c, ServerLevel level) {
+        List<Step> steps = climb(c, level);
+        Things.Climb k = steps == null || Calls.wanted != null ? null : nearest(c, things(c, level).climbs(), Things.Climb::foot);
+        return k == null ? steps : Joins.comes(c, level, k.foot(), k.top(), steps, () -> climb(c, level));
+    }
+
     static @Nullable List<Step> climb(YardChild c, ServerLevel level) {
         Things.Climb k = !Costs.climbs(c) ? null : nearest(c, things(c, level).climbs(), Things.Climb::foot);
         if (k == null) return null;
@@ -345,6 +352,23 @@ final class Plays {
         return lean <= 0 ? 0 : lean == 3 ? 2 : lean * 0.5;
     }
 
+    /** Whether it's wet for whoever's at the top of it now. One less will find it so. */
+    static boolean slips(ServerLevel level, Playthings.Slide s, Vec3 from) {
+        Object key = key(level, s);
+        if (!WETTED.containsKey(key)) return false;
+        WETTED.computeIfPresent(key, (k, n) -> n > 1 ? n - 1 : null);
+        splash(level, from.add(0, -1, 0), 1);
+        return true;
+    }
+
+    /** The same way, twice as fast. */
+    static Vec3[] fast(ServerLevel level, Vec3[] down) {
+        List<Vec3> fast = new ArrayList<>();
+        for (int i = 0; i < down.length; i += 2) fast.add(down[i]);
+        if (down.length % 2 == 0) fast.add(down[down.length - 1]);
+        return Moves.lifted(level, fast.toArray(Vec3[]::new));
+    }
+
     static @Nullable List<Step> slides(YardChild c, ServerLevel level, double past) {
         Playthings.Slide s = nearest(c, things(c, level).first().slides(), Playthings.Slide::base);
         return s == null ? null : slides(c, level, s, past, null);
@@ -372,15 +396,7 @@ final class Plays {
             if (past > 0) lands[0] = Moves.lands(level, x, all[last], way, s.foot(), 0.25, past);
             if (lands[0] == null) last = all.length - 1;
             Vec3[] down = Moves.part(all, 0, last);
-            Object key = key(level, s);
-            if (!WETTED.containsKey(key)) return down;
-            WETTED.computeIfPresent(key, (k, n) -> n > 1 ? n - 1 : null);
-            splash(level, x.position().add(0, -1, 0), 1);
-            // Twice as fast.
-            List<Vec3> fast = new ArrayList<>();
-            for (int i = 0; i < down.length; i += 2) fast.add(down[i]);
-            if (down.length % 2 == 0) fast.add(down[down.length - 1]);
-            return Moves.lifted(level, fast.toArray(Vec3[]::new));
+            return slips(level, s, x.position()) ? fast(level, down) : down;
         }, Acts.SLIDE));
         steps.add(Moves.flies(x -> lands[0] == null ? new Vec3[0] : Moves.glide(x.position(), lands[0]), c.wears(Part.LEAF_HAT) ? Acts.FEEL : Acts.GLAD));
         steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
