@@ -87,8 +87,9 @@ final class PageScreen extends Screen {
         return Component.translatable("garden_makeshift.life." + key, with);
     }
 
+    /** Dark, on paper, so without the shadow a switch's words would have. */
     private static Component ink(String key) {
-        return words(key).withColor(INK & 0xFFFFFF);
+        return words(key).withStyle(s -> s.withColor(INK & 0xFFFFFF).withShadowColor(0));
     }
 
     @Override
