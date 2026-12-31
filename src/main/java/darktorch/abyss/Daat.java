@@ -2,16 +2,25 @@ package darktorch.abyss;
 
 import darktorch.abyss.mob.BinahMobs;
 import darktorch.abyss.mob.Ferryman;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Da'at, the floor that isn't counted, and the two ways out of it: the Ferryman's rock at the top, across from a landing
@@ -66,13 +75,62 @@ public final class Daat {
         long now = level.getGameTime();
         if ((now + p.getId()) % 20 == 0) keeper(level, map, p, slab);
         if (slab == AbyssMap.DAAT && (now + p.getId()) % 40 == 0) Eden.tend(level, map, Slabs.virtual(p.position()));
-        if (slab != AbyssMap.DAAT || p.isCreative()) return;
+        if (slab != AbyssMap.DAAT || p.isCreative()) {
+            FELL.remove(p.getUUID());
+            return;
+        }
+        if (p.hasEffect(MobEffects.SLOW_FALLING)) p.removeEffect(MobEffects.SLOW_FALLING);
+        drop(level, p);
+        if (!p.isAlive()) return;
         if (p.isFallFlying()) p.stopFallFlying();
         if (p.getAbilities().flying) {
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         }
         if ((now + p.getId()) % FORGETS == 0 && p.experienceLevel > 0 && !Eden.ate(p, Eden.Tree.KNOWLEDGE)) p.giveExperienceLevels(-1);
+    }
+
+    // ---- The long fall ----
+
+    /** A fall of more than this onto the Deep kills, whatever anyone carries (AL, 31 December: "Long falls kill"). */
+    public static final double KILLS = 64;
+    public static final ResourceKey<DamageType> DEEP = ResourceKey.create(Registries.DAMAGE_TYPE, darktorch.DarkTorchMod.id("deep"));
+
+    /** Where someone last had hold of anything, or the highest they've been since, and where they were a tick ago. */
+    private record Fell(double from, double y, boolean held) {}
+
+    private static final Map<UUID, Fell> FELL = new HashMap<>();
+
+    /** Water, a boat and a cushion all break a fall as the game counts it, so this counts for itself. */
+    private static void drop(ServerLevel level, ServerPlayer p) {
+        double y = p.getY();
+        Fell was = FELL.get(p.getUUID());
+        boolean landed = y < DEEP_Y + 3 && (p.onGround() || p.isInWater() || p.isPassenger());
+        // Someone moved in one tick, as by a pearl or the way up out of Chesed, didn't fall there, unless they were falling already.
+        double from = was == null || was.held && Math.abs(y - was.y) > 12 ? y : Math.max(was.from, y);
+        if (landed && from - y > KILLS) {
+            FELL.remove(p.getUUID());
+            p.hurtServer(level, level.damageSources().source(DEEP), Float.MAX_VALUE);
+            return;
+        }
+        boolean held = p.onGround() || p.isPassenger() || AbyssRules.onVeilbark(p);
+        FELL.put(p.getUUID(), new Fell(held ? y : from, y, held));
+    }
+
+    /** For the tests: one tick of it, as if they were at that height, and whether it killed them. */
+    public static boolean dropped(ServerLevel level, ServerPlayer p) {
+        drop(level, p);
+        return !p.isAlive();
+    }
+
+    /** Nothing makes anyone fall slowly here, so nobody thinks they're safe. */
+    static void slows(MobEffectEvent.Applicable event) {
+        if (event.getEffectInstance() != null && event.getEffectInstance().is(MobEffects.SLOW_FALLING) && event.getEntity().level().dimension() == Abyss.LEVEL && AbyssRules.slab(event.getEntity()) == AbyssMap.DAAT)
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+    }
+
+    static void forget(PlayerEvent.PlayerLoggedOutEvent event) {
+        FELL.remove(event.getEntity().getUUID());
     }
 
     /** Puts the Ferryman back at his pier whenever someone's near enough to see it. */

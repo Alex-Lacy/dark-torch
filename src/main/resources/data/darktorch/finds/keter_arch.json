@@ -19,7 +19,6 @@
     ["col", 1, 0, 7, 7, "crownstone_wall"],
     ["set", 2, 1, -1, "crownstone_stairs[facing=south]"],
     ["set", 2, 1, 1, "crownstone_stairs[facing=north]"],
-    ["set", 3, 1, 1, "crownstone_slab"],
-    ["set", 2, 0, 2, "polished_crownstone"]
+    ["set", 3, 1, 1, "crownstone_slab"]
   ]
 }

@@ -168,6 +168,12 @@ final class Knocking extends SavedData {
         RelicRegister.of(level).lost(Companion.ITEM.get());
     }
 
+    /** Wherever it stands waiting, it's taken away. */
+    static void takeUp(MinecraftServer server) {
+        ServerLevel level = server.getLevel(Abyss.LEVEL);
+        if (level != null) of(server).goesAgain(level);
+    }
+
     /** Only they hear it. */
     private static void knock(ServerLevel level, ServerPlayer p, Vec3 at, double far) {
         // Further off than a sound like this would carry by itself, it comes from a little nearer, and fainter.

@@ -2,8 +2,6 @@
   "size": 2,
   "look": [0, 1.85, 0],
   "do": [
-    ["set", 0, 0, 0, "polished_crownstone"],
-    ["set", -1, 0, 0, "polished_crownstone"],
     ["set", -1, 1, -1, "pale_ash[layers=1]"],
     ["set", 1, 1, 0, "pale_ash[layers=2]"],
     ["set", 1, 1, -1, "pale_ash[layers=1]"],

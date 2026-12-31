@@ -36,7 +36,7 @@ public final class Finds {
             {"malkuth_russet_desert", "milestone machine 7 dry_well egg packs 7 wind_arch 7 dry_boat signpost"},
             {"malkuth_olive_fen", "causeway 8 lamp_post snakeskin 9 seep shoe steps 7 drowned_tree 8 eel_traps"},
             {"malkuth_citrine_highland", "cairn den 6 small_throne last_stand set_table cell beacon"},
-            {"daat", "laid_table made_bed open_door lit_window coat cradle chimney desks 8 well own_grave boat stair 7"},
+            {"daat", "laid_table made_bed open_door lit_window chimney desks 8 well own_grave boat stair 7"},
             {"chokmah_starfields", "dead_star crater 8 rope_ladder great_ball shepherds_staff shy_ring 7 framing_stone childs_stars star_bucket pressed_bed 9 comet_trail 7"},
             {"chokmah", "great_lens floor_chart 8 lit_desk telescope 7 feather_scale hourglass same_book chalk 7 abacus spectacles"},
             {"chokmah_burning", "glass_tree burned_shadow melted_bell bloom_line fused_armour glass_prints"},
@@ -168,8 +168,7 @@ public final class Finds {
     /** The one with a storm standing round it that never moves off. */
     static final int STORMS_EYE = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).name.equals("chesed_storms_eye")).findFirst().orElseThrow();
 
-    private static final int[] DAAT = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.DAAT && !ALL.get(k).name.endsWith(STONES)).toArray(),
-            OTHERS = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab > AbyssMap.DAAT && ALL.get(k).level >= 6.5 || ALL.get(k).slab == AbyssMap.BINAH && ALL.get(k).level >= 6.5).toArray();
+    private static final int[] DAAT = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.DAAT && !ALL.get(k).name.endsWith(STONES)).toArray();
 
     /** The two stones of each floor, or -1. */
     private static final int[] STACKED = java.util.stream.IntStream.rangeClosed(0, AbyssMap.PARADISE).map(s -> java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == s && ALL.get(k).name.endsWith(STONES)).findFirst().orElse(-1)).toArray();
@@ -186,16 +185,10 @@ public final class Finds {
         return roll * seldom(slab) * KINDS[slab] < 1;
     }
 
-    /** What stands on one of Da'at's bare islands: one of its own twelve. */
+    /** What stands on one of Da'at's bare islands: one of its own. */
     static int doubt(double roll) {
         if (stoned(roll * DAAT.length % 1, AbyssMap.DAAT)) return STACKED[AbyssMap.DAAT];
         return DAAT[(int) (roll * DAAT.length)];
-    }
-
-    /** Something of another floor's that stands on a false island of a size: any of theirs that fits. */
-    static int borrowed(double roll, double r) {
-        int[] fit = java.util.stream.IntStream.of(OTHERS).filter(k -> ALL.get(k).level * 1.3 <= r).toArray();
-        return fit[(int) (roll * fit.length)];
     }
 
     private static int slab(String floor) {

@@ -7,8 +7,6 @@
   ],
   "tall": 2.7,
   "do": [
-    ["set", 0, 0, 0, "mercystone"],
-    ["set", -1, 0, -1, "mercystone"],
     ["set", -1, 1, 0, "dew_moss_carpet"],
     ["loose", 0, 1.68, -0.108, "mercystone", 0, 0, 0, 0.648, 1.364, 0.454],
     ["loose", 0, 2.517, -0.069, "polished_diorite", 0, 0, 0, 0.696, 0.709, 0.543],

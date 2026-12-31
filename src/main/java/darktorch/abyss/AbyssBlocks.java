@@ -156,6 +156,7 @@ public final class AbyssBlocks {
     public static final DeferredBlock<DoubtBlock> DOUBT_STONE = doubt("stone"), DOUBT_EARTH = doubt("earth"), DOUBT_LOG = doubt("log"), DOUBT_LEAVES = doubt("leaves"), DOUBT_PLANKS = doubt("planks"),
             DOUBT_BUSH = doubt("bush"), DOUBT_LANTERN = doubt("lantern"), DOUBT_PALE = doubt("pale"), DOUBT_DARK = doubt("dark"), DOUBT_BRICKS = doubt("bricks"), DOUBT_CARPET = doubt("carpet"), DOUBT_CANDLE = doubt("candle"),
             DOUBT_DARK_FRUIT = doubt("dark_fruit"), DOUBT_STALK = doubt("stalk"), DOUBT_BARK = doubt("bark"), DOUBT_CROWN = doubt("crown"), DOUBT_DARK_BARK = doubt("dark_bark");
+    public static final DeferredBlock<DoubtBlock.Sure> SURE_STONE = sure("stone", SoundType.STONE), SURE_EARTH = sure("earth", SoundType.GRAVEL), SURE_LOG = sure("log", SoundType.WOOD), SURE_LEAVES = sure("leaves", SoundType.GRASS);
     /** What a Tree of Life's light comes from, and what passes for it. */
     private static final int FRUIT_LIGHT = 10;
     public static final DeferredBlock<DoubtBlock> DOUBT_PALE_FRUIT = bare("doubt_pale_fruit", DoubtBlock::new, p -> unreal(p).lightLevel(s -> FRUIT_LIGHT));
@@ -188,6 +189,10 @@ public final class AbyssBlocks {
         return p.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().replaceable().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false);
     }
     public static final DeferredBlock<DoubtBlock.Chest> DOUBT_CHEST = bare("doubt_chest", DoubtBlock.Chest::new, p -> p.mapColor(MapColor.WOOD).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().replaceable());
+
+    private static DeferredBlock<DoubtBlock.Sure> sure(String of, SoundType sound) {
+        return bare("sure_" + of, DoubtBlock.Sure::new, p -> p.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noOcclusion().sound(sound).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    }
 
     private static DeferredBlock<DoubtBlock> doubt(String of) {
         return bare("doubt_" + of, DoubtBlock::new, AbyssBlocks::unreal);

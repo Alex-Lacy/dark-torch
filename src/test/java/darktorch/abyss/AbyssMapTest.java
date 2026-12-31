@@ -282,7 +282,7 @@ class AbyssMapTest {
         assertTrue(fell > 20 && stopped > 0, "Oil fell " + fell + " times and stopped " + stopped);
     }
 
-    /** Da'at: about one island in twenty a grove, three groves in ten with a tree that's there, both trees, and the middle the emptiest. */
+    /** Da'at: about one island in nine a grove, three groves in ten with a tree that's there, both trees, and the middle the emptiest. */
     @Test
     void daatHasItsGrovesAndItsDepths() {
         int[] depth = new int[3];
@@ -291,12 +291,16 @@ class AbyssMapTest {
         for (AbyssMap.Island i : all(MAP, AbyssMap.DAAT, 6000)) {
             n++;
             depth[Math.clamp((int) ((Slabs.LAND_MAX_Y - i.y()) / 200), 0, 2)]++;
-            if (i.find() >= 0 && Finds.ALL.get(i.find()).slab() != AbyssMap.DAAT) borrowed++;
+            if (i.kind() == AbyssMap.Kind.BORROWED) {
+                borrowed++;
+                assertTrue(i.country() != null && i.find() < 0 && i.r() <= 18, "a borrowed island with a find or too big: " + i);
+            }
+            assertTrue(i.find() < 0 || Finds.ALL.get(i.find()).slab() == AbyssMap.DAAT, "another floor's find in Da'at: " + i);
             if (i.kind() == AbyssMap.Kind.DOUBT_GROVE) groves++;
             if (AbyssMap.tree(i) > 0) real.merge(AbyssMap.tree(i), 1, Integer::sum);
         }
         System.out.println("Da'at in 12,000 across: " + n + " islands, " + java.util.Arrays.toString(depth) + " by depth, " + groves + " groves, " + borrowed + " borrowed, " + real);
-        assertTrue(groves > n * 0.03 && groves < n * 0.08, groves + " groves of " + n);
+        assertTrue(groves > n * 0.09 && groves < n * 0.16, groves + " groves of " + n);
         assertTrue(real.size() == 2, "only " + real);
         assertTrue(depth[1] < depth[0] && depth[1] < depth[2], "the middle isn't the emptiest: " + java.util.Arrays.toString(depth));
     }

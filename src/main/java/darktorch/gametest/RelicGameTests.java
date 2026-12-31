@@ -131,6 +131,7 @@ final class RelicGameTests {
         add(event, env, "pages_can_be_read", RelicGameTests::pages);
         add(event, env, "veil_halves_the_deads_sight", RelicGameTests::veil);
         add(event, env, "unique_relics_come_back_when_destroyed", RelicGameTests::unique);
+        add(event, env, "a_unique_relic_can_be_recalled", RelicGameTests::recall);
         add(event, env, "halo_of_flame_runs_on_heat", RelicGameTests::heat);
         add(event, env, "rings_of_iarchas_and_the_week", RelicGameTests::rings);
         add(event, env, "balm_heals_five_hearts", RelicGameTests::balm);
@@ -2566,6 +2567,41 @@ final class RelicGameTests {
         check(helper, dropped.isRemoved(), "lava should destroy it");
         check(helper, register.claim(eye), "and then it can be found again");
         register.lost(eye);
+    }
+
+    /** Recalled, it's gone from whoever has it and from what lies about, and it can be found again. An old copy that turns up later goes, and the new one stays. */
+    static void recall(GameTestHelper helper, ServerPlayer p) {
+        var level = p.level();
+        var register = darktorch.relic.RelicRegister.of(level);
+        Item road = Relics.IRON_ROAD.get();
+        register.lost(road);
+        check(helper, register.claim(road), "it can be found");
+        p.getInventory().setItem(5, new ItemStack(road));
+        p.getEnderChestInventory().setItem(3, new ItemStack(road));
+        ItemEntity lying = new ItemEntity(level, p.getX(), p.getY(), p.getZ(), new ItemStack(road));
+        lying.setPickUpDelay(1000);
+        level.addFreshEntity(lying);
+        ItemStack hoarded = new ItemStack(road);
+        check(helper, darktorch.relic.Recall.recall(level.getServer(), road), "it should be one of a kind");
+        check(helper, p.getInventory().getItem(5).isEmpty(), "it's still in the pack");
+        check(helper, p.getEnderChestInventory().getItem(3).isEmpty(), "it's still in the ender chest");
+        check(helper, lying.isRemoved(), "it's still lying there");
+        check(helper, register.claim(road), "it can't be found again");
+        ItemStack found = register.again(road);
+        p.getInventory().setItem(5, found);
+        p.getInventory().setItem(6, hoarded);
+        ticks(p, 20);
+        check(helper, p.getInventory().getItem(5).is(road), "the new one was taken too");
+        check(helper, p.getInventory().getItem(6).isEmpty(), "the old one, out of some chest, was let be");
+        // One that was given as a plain item, as most finds give it: the first seen is it.
+        darktorch.relic.Recall.recall(level.getServer(), road);
+        check(helper, p.getInventory().getItem(5).isEmpty(), "recalled a second time it stayed");
+        register.claim(road);
+        p.getInventory().setItem(5, new ItemStack(road));
+        ticks(p, 20);
+        check(helper, p.getInventory().getItem(5).is(road), "a plain new one was taken for an old one");
+        check(helper, !darktorch.relic.Recall.recall(level.getServer(), Relics.MOON_BOOTS.get()) || ((darktorch.relic.RelicItem) Relics.MOON_BOOTS.get()).unique, "one that isn't unique can't be recalled");
+        darktorch.relic.Recall.recall(level.getServer(), road);
     }
 
     /** The Lamp: rubbed and kept still, in you go and it's left behind; its twin brings you out beside it; Briah relics come out too; lost, you come out at spawn. */

@@ -1,5 +1,6 @@
 {
- "values": [
-  "darktorch:echo"
- ]
+  "values": [
+    "darktorch:echo",
+    "darktorch:deep"
+  ]
 }

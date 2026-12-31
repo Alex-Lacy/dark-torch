@@ -538,7 +538,7 @@ public final class Captives extends SavedData {
         frees(server, c, true);
         // The one who was to be offered leaves with the jar. One that held a beast goes back to where it's found.
         if (c.who.isPresent() && level != null) {
-            ItemEntity jar = new ItemEntity(level, c.safe.x, c.safe.y + 0.5, c.safe.z, new ItemStack(Relics.BRAZEN_VESSEL.get()));
+            ItemEntity jar = new ItemEntity(level, c.safe.x, c.safe.y + 0.5, c.safe.z, RelicRegister.of(level).again(Relics.BRAZEN_VESSEL.get()));
             jar.setUnlimitedLifetime();
             jar.setTarget(c.who.get());
             level.addFreshEntity(jar);

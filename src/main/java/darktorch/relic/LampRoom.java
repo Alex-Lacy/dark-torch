@@ -204,13 +204,19 @@ public final class LampRoom {
         if (level.getBlockState(at).canBeReplaced() && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP)) {
             level.setBlock(at, Relics.LAMP_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         } else {
-            ItemEntity lying = new ItemEntity(level, p.getX(), p.getY() + 0.2, p.getZ(), new ItemStack(Relics.LAMP.get()));
+            ItemEntity lying = new ItemEntity(level, p.getX(), p.getY() + 0.2, p.getZ(), RelicRegister.of(level).again(Relics.LAMP.get()));
             lying.setUnlimitedLifetime();
             lying.setPickUpDelay(40);
             level.addFreshEntity(lying);
         }
         seen(level, at);
         return true;
+    }
+
+    /** Takes the standing lamp away from wherever it is ({@link Recall}). */
+    static void takeUp(MinecraftServer server) {
+        Where w = where(server);
+        if (w != null && w.level().getBlockState(w.pos()).is(Relics.LAMP_BLOCK.get())) w.level().removeBlock(w.pos(), false);
     }
 
     public static void enter(ServerPlayer p) {

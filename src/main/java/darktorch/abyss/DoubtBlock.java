@@ -35,6 +35,30 @@ public class DoubtBlock extends Block {
         return beside.is(this) || super.skipRendering(state, beside, side);
     }
 
+    /**
+     * What an island is made of when the Tree on it is there. It has the look of the Doubts and takes the light as they do, so that nobody can tell from afar.
+     */
+    public static class Sure extends Block {
+        public Sure(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+            return 1;
+        }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected boolean skipRendering(BlockState state, BlockState beside, Direction side) {
+            return beside.is(this) || super.skipRendering(state, beside, side);
+        }
+    }
+
     /** A chest that isn't there. It has the look of the ones on its floor that are, so nothing gives it away. */
     public static class Chest extends ChestBlock {
         public Chest(Properties properties) {

@@ -10,7 +10,6 @@
     ["set", 0, 1, 0, "heartwood_fence"],
     ["set", 0, 2, 0, "heartwood_fence"],
     ["set", 0, 1, -1, "fallen_gold_leaves[facing=east,thick=1]"],
-    ["set", 0, 0, 0, "packed_mud"],
     ["loose", 0, 2.64, 0, "brown_wool", 0, 0, 0, 0.32, 0.19, 0.32],
     ["loose", 0, 2.64, 0.2, "bone_block", 0, 0, 0, 0.29, 0.24, 0.13],
     ["loose", -0.285, 2.745, 0.21, "bone_block", 0, 0, 64.0256, 0.11, 0.4767, 0.11],

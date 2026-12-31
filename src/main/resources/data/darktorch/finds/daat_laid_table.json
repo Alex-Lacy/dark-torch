@@ -19,8 +19,6 @@
     ["set", -1, 2, 0, "doubt_carpet"],
     ["set", 1, 2, 0, "doubt_carpet"],
     ["loose", 0, 2.0313, 0, "doubt_dark", 0, 0, 0, 1, 0.0625, 1],
-    ["loose", 0, 2.5625, 0, "doubt_candle", 0, 0, 0, 1, 1, 1],
-    ["set", -2, 0, 1, "doubt_stone"],
-    ["set", 1, 0, 0, "doubt_dark"]
+    ["loose", 0, 2.5625, 0, "doubt_candle", 0, 0, 0, 1, 1, 1]
   ]
 }

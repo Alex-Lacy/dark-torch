@@ -38,7 +38,7 @@ public final class RelicSites {
     private RelicSites() {}
 
     /** An ark that ran aground when its hill was made. It's there only while nobody has one, and is theirs who first touches it. */
-    static final String AGROUND = "darktorch.aground";
+    public static final String AGROUND = "darktorch.aground";
 
     // ---- Lying in a place that's made with the land ----
 
@@ -48,6 +48,11 @@ public final class RelicSites {
     private static @Nullable String laid(Entity e) {
         for (String t : e.entityTags()) if (t.startsWith(LAID)) return t.substring(LAID.length());
         return null;
+    }
+
+    /** Whether this is a relic laid out to be found, which nobody has yet. */
+    public static boolean laidOut(Entity e) {
+        return laid(e) != null;
     }
 
     /** A relic by its name, or null while there's none called that. */
@@ -98,6 +103,7 @@ public final class RelicSites {
         if (from instanceof LittleArk ark && ark.entityTags().contains(AGROUND)) {
             if (RelicRegister.of(level).claim(Relics.LITTLE_ARK.get())) {
                 ark.removeTag(AGROUND);
+                ark.issue(level);
                 return false;
             }
             gone(level, ark);

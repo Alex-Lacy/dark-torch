@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "darktorch:watcher"
+    "darktorch:watcher",
+    "darktorch:deep"
   ]
 }

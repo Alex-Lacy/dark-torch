@@ -45,7 +45,7 @@ public final class AbyssMap {
     /** How big the King of the Wood's islands are. */
     static final double GROVE = 24.5;
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, WELL, TRIAL, PALACE, FIND }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE, BORROWED, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, WELL, TRIAL, PALACE, FIND }
 
     /** What shape an island is that nothing is built on. */
     public enum Form {
@@ -350,9 +350,15 @@ public final class AbyssMap {
         return i.kind() != Kind.DOUBT_GROVE || k >= 0.3 ? 0 : k < 0.15 ? 1 : 2;
     }
 
-    /** By Da'at's three depths, 200 blocks each: how many of the places have an island, and where in 0..1 its kinds end: bare, camp, wood, grove, and the rest are other floors'. */
+    /**
+     * By Da'at's three depths, 200 blocks each: how many of the places have an island, and where in 0..1 its kinds end: bare, camp, wood, grove, and the rest are
+     * other floors'. AL, 31 December, on groves at 2, 5 and 11 in a hundred: "seems too low". They're 4, 10 and 22.
+     */
     private static final double[] DAAT_ISLANDS = {0.86, 0.58, 0.76};
-    private static final double[][] DAAT_KINDS = {{0.52, 0.9, 0.96, 0.98}, {0.32, 0.42, 0.66, 0.71}, {0.46, 0.66, 0.84, 0.95}};
+    private static final double[][] DAAT_KINDS = {{0.52, 0.88, 0.94, 0.98}, {0.3, 0.4, 0.61, 0.71}, {0.4, 0.57, 0.73, 0.95}};
+
+    /** The floors that show through in Da'at, one country of each: only their ground and what grows on it, never anything built or left there. */
+    private static final Countries[] SHOWN = {Countries.KETER_DRIFTS, Countries.CHOKMAH_STARFIELDS, Countries.BINAH_WEEPING, Countries.CHESED_MEADOW, Countries.GEVURAH_CINDER, Countries.TIFERET_BLACK, Countries.NETZACH_VINTAGE, Countries.YESOD_HIGH};
 
     /** The island of one cell, or null. */
     /** An island's cell, as a key: islands depend only on the seed, so each is worked out once (until there are too many to keep). */
@@ -389,8 +395,9 @@ public final class AbyssMap {
             kind = pick < GRAVEYARDS ? Kind.GRAVEYARD : pick < GRAVEYARDS + 0.067 ? Kind.WEEPING : pick < GRAVEYARDS + 0.067 + BARROWS ? Kind.BARROW : pick < GRAVEYARDS + 0.0695 + BARROWS ? Kind.CAMP : pick < 0.4 ? Kind.TARN : Kind.NIGHT;
         } else if (slab == DAAT) {
             double[] of = DAAT_KINDS[depth];
-            kind = pick < of[0] ? Kind.DOUBT : pick < of[1] ? Kind.DOUBT_CAMP : pick < of[2] ? Kind.DOUBT_WOOD : pick < of[3] ? Kind.DOUBT_GROVE : Kind.FIND;
+            kind = pick < of[0] ? Kind.DOUBT : pick < of[1] ? Kind.DOUBT_CAMP : pick < of[2] ? Kind.DOUBT_WOOD : pick < of[3] ? Kind.DOUBT_GROVE : Kind.BORROWED;
             if (kind == Kind.DOUBT_GROVE) r = Math.max(r, 21);
+            if (kind == Kind.BORROWED) r = 13 + 5 * k;
         } else if (slab == CHESED) {
             kind = pick < 0.14 ? Kind.RAIN : pick < 0.168 ? Kind.THUNDER : pick < 0.25 ? Kind.ICE : pick < 0.285 ? Kind.MEADOW : pick < 0.345 ? Kind.SCAR : pick < 0.35 ? Kind.SHRINE
                     : pick < 0.357 ? Kind.HOSPICE : pick < 0.362 ? Kind.CAMP : Kind.LOAM;
@@ -475,7 +482,8 @@ public final class AbyssMap {
             if (work >= 0 && r < Finds.ALL.get(work).level() * 1.3) work = -1;
         }
         int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.share(slab) ? -1 : Finds.pick(country, ix, row, iz, r, unit(h, 306));
-        if (slab == DAAT) find = kind == Kind.FIND ? Finds.borrowed(unit(h, 305), r) : kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
+        if (slab == DAAT) find = kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
+        if (kind == Kind.BORROWED) country = SHOWN[(int) (unit(h, 305) * SHOWN.length)];
         Kind bare = kind;
         if (find >= 0) kind = Kind.FIND;
         Form form = country == null || find >= 0 && (!Spots.on(slab) || Finds.ALL.get(find).share() > 0) || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
@@ -588,6 +596,7 @@ public final class AbyssMap {
             case WELL -> 4;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
             case DOUBT_GROVE -> 10;
+            case BORROWED -> 3;
             case PALACE -> Palace.LEVEL;
             default -> 0;
         };

@@ -31,6 +31,8 @@ final class DaatGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("daat"));
         add(event, env, "doubts_hold_nothing", DaatGameTests::doubts);
         add(event, env, "nothing_borrowed_is_there", DaatGameTests::borrowed);
+        add(event, env, "a_real_trees_island_holds", DaatGameTests::sure);
+        add(event, env, "long_falls_kill", DaatGameTests::falls);
         add(event, env, "one_tree_to_each", DaatGameTests::trees);
         add(event, env, "ferryman_boards", DaatGameTests::boards);
         add(event, env, "lost_ferryman_leaves", DaatGameTests::lost);
@@ -57,10 +59,61 @@ final class DaatGameTests {
         helper.succeed();
     }
 
+    /** The ground of an island whose tree is real can be stood on, though it looks like any other. */
+    private static void sure(GameTestHelper helper) {
+        for (var holder : java.util.List.of(AbyssBlocks.SURE_EARTH, AbyssBlocks.SURE_STONE, AbyssBlocks.SURE_LOG, AbyssBlocks.SURE_LEAVES)) {
+            var state = holder.get().defaultBlockState();
+            check(helper, state.isCollisionShapeFullBlock(helper.getLevel(), BlockPos.ZERO), "it isn't solid: " + state);
+            check(helper, darktorch.abyss.Eden.doubt(state) == state, "it's doubted: " + state);
+        }
+        helper.succeed();
+    }
+
+    /** More than 64 blocks down onto the Deep kills, with a totem too. Less is left to the game. */
+    private static void falls(GameTestHelper helper) {
+        check(helper, !lands(helper, 60, false), "60 blocks killed");
+        check(helper, lands(helper, 70, false), "70 blocks didn't kill");
+        check(helper, lands(helper, 300, true), "a totem saved them from 300");
+        // Climbing down a rope of blocks, holding on all the way, is no fall.
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.connection.markClientLoaded();
+        boolean dead = false;
+        for (int y = 100; y >= 0; y--) {
+            p.setPos(p.getX(), darktorch.abyss.Daat.DEEP_Y + 1 + y, p.getZ());
+            p.setOnGround(true);
+            dead |= darktorch.abyss.Daat.dropped(helper.getLevel(), p);
+        }
+        check(helper, !dead, "walking down killed");
+        p.discard();
+        helper.succeed();
+    }
+
+    private static boolean lands(GameTestHelper helper, int from, boolean kept) {
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.connection.markClientLoaded();
+        if (kept) p.setItemInHand(InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+        double floor = darktorch.abyss.Daat.DEEP_Y + 1;
+        p.setPos(p.getX(), floor + from, p.getZ());
+        p.setOnGround(true);
+        darktorch.abyss.Daat.dropped(helper.getLevel(), p);
+        p.setOnGround(false);
+        for (double y = from; y > 0; y -= 3) {
+            p.setPos(p.getX(), floor + y, p.getZ());
+            if (darktorch.abyss.Daat.dropped(helper.getLevel(), p)) return true;
+        }
+        p.setPos(p.getX(), floor, p.getZ());
+        p.setOnGround(true);
+        boolean dead = darktorch.abyss.Daat.dropped(helper.getLevel(), p);
+        p.discard();
+        return dead;
+    }
+
     /** Whatever another floor's things are made of, what stands for it in Da'at can't be touched. */
     private static void borrowed(GameTestHelper helper) {
         for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-            if (block instanceof darktorch.abyss.Eden.Wood) continue;
+            if (block instanceof darktorch.abyss.Eden.Wood || block instanceof darktorch.abyss.DoubtBlock.Sure) continue;
             var seems = darktorch.abyss.Eden.doubt(block.defaultBlockState());
             check(helper, seems.getCollisionShape(helper.getLevel(), BlockPos.ZERO).isEmpty() && seems.getShape(helper.getLevel(), BlockPos.ZERO).isEmpty(), block + " is there as " + seems);
         }
