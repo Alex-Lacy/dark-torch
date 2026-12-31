@@ -11,8 +11,8 @@ import re
 
 from sculpt import *
 
-FLEECE = hexes('0b0d14 121620 1a202c 252c3b 333b4b 474e5b 5f6167 7a7674')
-FACE = hexes('15171d 1f2229 2b2e36 393c44 4a4c52 5e5d60')
+FLEECE = hexes('0b0d14 121620 1a202c 252c3b 343d4f 495468 626d80 7f8794')
+FACE = hexes('15171d 1f2229 2b2e36 393c44 4a4e58 5f6572')
 HORN = hexes('8d7f6a aa9a80 c6b799 ded1b4 f1e8d0')
 MUZZLE = hexes('6d5055 8a676b a88287 c29ca0 d8b6b7')
 EAR = hexes('5c4249 7a575e 96707a ad8890')
@@ -29,13 +29,13 @@ WEB = hexes('8d939b b0b6bd d0d5da eceff2')
 SCORCH = hexes('4a3d3a 6b5a55 8f8078 b8b0a8 dcdfe6')
 SPARK = hexes('8fd4ff c6ecff ffffff')
 LAMP = hexes('f2dc8a fff2b8 fffdea')
-SICK = hexes('17451a 2f8a2c 62d63c c6ff7a')
+SWIRL = hexes('2c7a4c 54b070 9fe39a e6ffd0')
 SHAFT = hexes('5a4128 7c5c38 9c7a4c')
 
 HORNS = ('horns_buds', 'horns_grown', 'mark_struck')  # one of these at a time
 LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
-          'mark_dark_left', 'mark_dark_right', 'mark_poisoned_left', 'mark_poisoned_right', 'bead')
+          'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', 'bead')
 OVERLAYS = ('burned', 'webbed', 'band_front', 'band_middle', 'band_back')
 
 
@@ -73,6 +73,8 @@ def curls(ramp, base=3.0, much=1.15):
         i = s.round if s.face not in ('top', 'bottom') else s.x + 1
         row = s.y // 3
         t = base + 0.8 * s.light + much * curl[s.y % 3][(i + row * 2 + s.box['n']) % 3] + 0.7 * s.noise(s.X, s.Y, s.Z, 4)
+        # Its edges are lighter, so that it has an outline on dark ground.
+        if s.edge and s.face != 'bottom': t = max(t, base + 0.6) + 0.5
         return pick(ramp, t + s.r.uniform(-0.25, 0.25))
     return at
 
@@ -81,7 +83,17 @@ def make():
     g = Marked('GoatKid', 'garden/goat/garden_goat_kid', seed=613, note='It wants what happened to you.')
     g.thin = 0.12
     wool = curls(FLEECE)
-    face = fur(FACE, base=2.5, shag=0.5)
+    hair = fur(FACE, base=2.5, shag=0.5)
+
+    def face(p):
+        return pick(FACE, 4.2 + p.r.uniform(-0.5, 0.5)) if p.edge and p.face != 'bottom' else hair(p)
+
+    snout = skin(MUZZLE, base=2.7, rough=0.2)
+
+    def muzzle(p):
+        """Its rim is just bright enough to be made out in the dark."""
+        c = snout(p)
+        return (c, tuple(int(v * 0.72) for v in c)) if p.edge and p.face in ('front', 'left', 'right') else c
     burnt = {'grow': 0.05, 'over': {'burned': ember(curls(CHAR, base=1.6, much=0.7), EMBER, much=0.6, size=3.4)}}
 
     def leg(p):
@@ -94,8 +106,10 @@ def make():
         return pick(WEB, (3 if p.y == 1 else 0.6 if (p.round + p.y) % 3 == 0 else 2) + p.r.uniform(-0.5, 0.5))
 
     def ear(p):
-        if p.face == 'front' and 0 < p.y < p.h - 1: return pick(EAR, 2.2 - 0.2 * p.x + p.r.uniform(-0.4, 0.4))
-        return pick(FACE, 2.4 + 0.6 * p.light + p.r.uniform(-0.4, 0.4))
+        if p.face == 'front' and 0 < p.y < p.h - 1:
+            c = pick(EAR, 2.2 - 0.2 * p.x + p.r.uniform(-0.4, 0.4))
+            return c, tuple(int(v * 0.66) for v in c)
+        return pick(FACE, 3 + 0.6 * p.light + p.r.uniform(-0.4, 0.4))
 
     def tail(p):
         return pick(FLEECE, 6.4 + p.r.uniform(-0.6, 0.6)) if p.face == 'back' and p.y < 2 else wool(p)
@@ -122,7 +136,7 @@ def make():
         return pick(SOOT, t)
 
     horn_ = horn(HORN, ring=2, base=2.7)
-    plume = feathers(WHITE, base=2.9, w=2, h=2)
+    plume = feathers(WHITE, base=3.9, w=2, h=2)
     gold = metal(GOLD, base=1.7)
 
     g.part('body', None, (0, 24, 0))
@@ -136,18 +150,18 @@ def make():
     g.both('leg_back', 'body', (2.2, -5, 3), (-1, 0, -1, 2, 5, 2, leg, {'over': {'webbed': stocking}}))
 
     g.part('head', 'trunk', (0, -4, -7.5), (-4, -5, -5, 8, 6, 6, face), (-1.5, -5.9, -5.5, 3, 3, 2, wool, burnt), (-3, -5.6, -1.2, 6, 1, 3, wool, burnt),
-           (-2, -0.9, -7.2, 4, 2, 3, skin(MUZZLE, base=2.7, rough=0.2)))
+           (-2, -0.9, -7.2, 4, 2, 3, muzzle))
     g.paint('head', 3, 'front', 0, 0, ['nppn', '.dd.'], {'n': (66, 40, 46), 'p': MUZZLE[4], 'd': (112, 78, 84)})
     g.part('jaw', 'head', (0, 1, -4.6), (-1.5, 0.05, -2.2, 3, 1, 3, skin(MUZZLE, base=1.2, rough=0.3)))
     # Kept inside its mouth. Slide it forward to stick it out.
     g.part('tongue', 'head', (0, 0.4, -4.6), (-1, -0.2, -2.4, 2, 1, 3, lambda p: pick(TONGUE, 1.3 + p.light * 0.6 + p.r.uniform(-0.3, 0.3))))
     g.both('ear', 'head', (3.7, -3.4, -1.4), (0, -1.2, -0.5, 4, 3, 1, ear), rot=(0, 12, 4))
     g.both('ear_tip', 'ear_{}', (3.8, -1.2, 0), (0, 0, -0.5, 4, 3, 1, ear, {'grow': 0.04}), rot=(0, 0, 38))
-    gold_eye = flat((246, 218, 112))
+    gold_eye = lit(flat((246, 218, 112)))
     g.both('eye', 'head', (2.6, -1.9, -4), (-1.5, -2, -1.4, 3, 4, 2, gold_eye))
     for side, looks in (('left', ('LLy', 'yWd', 'ydd', 'yyo')), ('right', ('yLL', 'dWy', 'ddy', 'oyy'))):
-        g.paint(f'eye_{side}', 0, 'front', 0, 0, looks, {'L': (255, 243, 178), 'y': (246, 218, 112), 'o': (214, 168, 66), 'd': (18, 14, 20), 'W': (255, 255, 255)})
-        g.paint(f'eye_{side}', 0, side, 0, 0, ['yy', *(['dy'] * 2 if side == 'left' else ['yd'] * 2), 'oo'], {'y': (246, 218, 112), 'o': (200, 152, 58), 'd': (18, 14, 20)})
+        g.paint(f'eye_{side}', 0, 'front', 0, 0, looks, {'L': (255, 243, 178), 'y': (246, 218, 112), 'o': (214, 168, 66), 'd': (18, 14, 20), 'W': (255, 255, 255)}, 'LyoW')
+        g.paint(f'eye_{side}', 0, side, 0, 0, ['yy', *(['dy'] * 2 if side == 'left' else ['yd'] * 2), 'oo'], {'y': (246, 218, 112), 'o': (200, 152, 58), 'd': (18, 14, 20)}, 'yo')
 
     # Kept inside its skull. SHUT brings them out over the eyes.
     def lid(p):
@@ -188,17 +202,23 @@ def make():
     # ---- Legs ----
     for n in LEGS:
         k = 1 if n.endswith('left') else -1
-        # A cuff of down, and a small wing from the outside of it.
-        g.part(f'mark_fell_{n}', f'leg_{n}', (0, 2, 0), (-1.5, 0, -1.5, 3, 2, 3, plume), (1.3 if k > 0 else -2.3, -0.8, 0, 1, 2, 3, plume), (1.4 if k > 0 else -2.4, -1.8, 1.8, 1, 2, 2, flat(WHITE[4])))
+        # A cuff of down, and a wing that sweeps out and up behind it.
+        g.part(f'mark_fell_{n}', f'leg_{n}', (0, 2, 0), (-1.5, -0.2, -1.5, 3, 2, 3, plume))
+        g.part(f'fell_wing_{n}', f'mark_fell_{n}', (1.4 * k, 0.4, 0.2), (-0.5, -0.4, -1, 1, 2, 3, plume), (-0.45, -1.6, -0.2, 1, 2, 4, plume), (-0.4, -2.6, 1.4, 1, 1, 4, flat(WHITE[4], 4)), rot=(12, 48 * k, 0))
+    # Strands hung from leg to leg under its belly, and one with nobody on the end of it.
+    drape = lambda *rows: lambda p: None if p.face not in ('left', 'right') or rows[p.y][p.x if p.face == 'left' else -1 - p.x] == '.' else pick(WEB, 3 if rows[p.y][p.x if p.face == 'left' else -1 - p.x] == 'W' else 1.4)
+    low = drape('WWWWWWWW', '.W.W..W.', '..WWWW..', '...W....')
+    g.part('mark_webbed', 'trunk', (0, 1.6, -3.4), (2.6, 0, -4, 1, 4, 8, low), (-3.6, 0, -4, 1, 4, 8, low), (-0.5, 0, 3.6, 1, 3, 1, flat(WEB[2])), (-1, 2.6, 3.1, 2, 1, 2, flat((58, 52, 60))))
 
     # ---- Eyes ----
-    ring = {'L': LAMP[2], 'l': LAMP[1], 'e': LAMP[0], 'd': (40, 30, 34), 'g': SICK[2], 'G': SICK[3], 'k': SICK[0], 'm': SICK[1]}
+    ring = {'L': LAMP[2], 'l': LAMP[1], 'e': LAMP[0], 'd': (40, 30, 34), 'g': SWIRL[2], 'G': SWIRL[3], 'k': SWIRL[0], 'm': SWIRL[1]}
     for side in ('left', 'right'):
-        x, wide = (-1.2, -2) if side == 'left' else (-2.8, -3)
+        x = -1.2 if side == 'left' else -2.8
         g.part(f'mark_dark_{side}', f'eye_{side}', (0, 0, 0), (x, -2.2, -2, 4, 4, 3, lit(flat(LAMP[1]))))
         g.paint(f'mark_dark_{side}', 0, 'front', 0, 0, ['elle', 'lLLl', 'lddl', 'elle'], ring, 'Lle')
-        g.part(f'mark_poisoned_{side}', f'eye_{side}', (0, 0, 0), (wide, -2.8, -2, 5, 5, 3, lit(flat(SICK[2]))))
-        g.paint(f'mark_poisoned_{side}', 0, 'front', 0, 0, ['GGGGG', 'kkkkG', 'GGGkG', 'GkkkG', 'GGGGG'], ring, 'Gg')
+        # A disc, so that it can be turned slowly about its middle.
+        g.part(f'mark_dizzy_{side}', f'eye_{side}', ((0.5 if side == 'left' else -0.5), 0, -1.7), (-2.5, -2.5, -0.5, 5, 5, 1, lambda p: (SWIRL[2], True) if p.face in ('front', 'back') or 0 < (p.y if p.face in ('left', 'right') else p.x) < 4 else None))
+        g.paint(f'mark_dizzy_{side}', 0, 'front', 0, 0, ['_GGG_', 'mmmmG', 'GGGmG', 'GmmmG', '_GGG_'] if side == 'left' else ['_GGG_', 'Gmmmm', 'GmGGG', 'GmmmG', '_GGG_'], ring, 'Gg')
     moves(g)
     return g
 
