@@ -1137,7 +1137,7 @@ final class GoatPlayTests {
             Follow.Game game = Follow.starts(s.p, kid, false);
             s.check(game != null && !kid.hornsSet(), "it should lead, with only buds");
             follows(s, game);
-            s.when(1200, "its horns come in", () -> g.family.horns != Family.NONE, () -> {
+            s.when(1200, "its horns come in", () -> g.family.horns != Family.NONE && kid.hornsSet(), () -> {
                 s.check(g.family.horns == HopKind.DROP.ordinal() && g.best >= 2 && kid.hornsSet() && kid.horns() == HopKind.DROP.ordinal(), "the way it hops most, and they show: " + g.family.horns);
                 s.done();
             });

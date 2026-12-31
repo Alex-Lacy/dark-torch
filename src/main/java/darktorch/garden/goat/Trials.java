@@ -43,7 +43,7 @@ final class Trials {
             if (g.passed(0)) continue;
             if (tries(p, kid, leader, Trial.of(GoatRecord.HOME), () -> {
                 // The fold's own bead of bone. The floors' come with passing them.
-                if (fold.passes(g, 0)) g.beads.add(-1);
+                fold.passes(g, 0);
                 kid.refresh();
             }, goes)) return;
         }
