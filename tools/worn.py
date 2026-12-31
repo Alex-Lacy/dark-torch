@@ -43,10 +43,10 @@ class Worn(sculpt.Sculpt):
         after the others; strike is a turn it makes and takes back as the work ends. under: the piece it hangs from, by the name on()
         gave; it then stands at a point on that one. coil: (where on the ring in degrees, how wide, how tilted, how high it creeps,
         degrees a tick, True if it always goes) for a piece that goes round what it's on (hardly wide at all, it only bobs).
-        blink: an eyelid, there only for a moment now and then."""
+        blink: an eyelid, there only for a moment now and then; 2 for the half that comes down last."""
         n = f'p{len(self.pieces)}'
         self.part(n, None, at, *boxes, rot=rot)
-        self.pieces.append({'on': body, 'at': at, **{k: v for k, v in (('rot', rot), ('over', over)) if any(v)}, **{k: v for k, v in (('sway', sway), ('spin', spin), ('beat', beat), ('hem', hem), ('wide', wide), ('gun', gun), ('flash', flash), ('open', open), ('slide', slide), ('late', late), ('strike', strike), ('coil', coil and [float(n) for n in coil]), ('blink', blink)) if v}, **({} if under is None else {'under': int(under[1:])})})
+        self.pieces.append({'on': body, 'at': at, **{k: v for k, v in (('rot', rot), ('over', over)) if any(v)}, **{k: v for k, v in (('sway', sway), ('spin', spin), ('beat', beat), ('hem', hem), ('wide', wide), ('gun', gun), ('flash', flash), ('open', open), ('slide', slide), ('late', late), ('strike', strike), ('coil', coil and [float(n) for n in coil]), ('blink', int(blink))) if v}, **({} if under is None else {'under': int(under[1:])})})
         return n
 
     def pair(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), **more):
