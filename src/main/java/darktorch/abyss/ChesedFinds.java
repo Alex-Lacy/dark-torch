@@ -19,12 +19,21 @@ final class ChesedFinds {
         // ---- The Meadow ----
         whole("chesed_keel_mark", k -> {
             // Something long and heavy came to rest up here once, and floated off again. One time in sixteen it hasn't.
-            for (int z = -9; z <= 5; z++) {
-                double x = Math.sin(z * 0.22) * 0.8;
-                int m = (int) Math.round(x);
-                k.set(m, 0, z, "mud|dark_loam").set(m, 1, z, "air").set(m - 2, 1, z, z % 4 == 0 ? "" : "dark_loam|dew_moss|").set(m + 2, 1, z, z % 5 == 0 ? "" : "dark_loam||dew_moss").set(m - 1, 0, z, "dark_loam|mud|dew_moss").set(m + 1, 0, z, "dark_loam|mud|dew_moss");
+            // A groove ploughed a block deep, muddy all along, with the earth it threw up lying down both sides of it.
+            for (int z = -10; z <= 7; z++) {
+                int m = (int) Math.round(Math.sin(z * 0.2) * 0.8), wide = z >= 1 && z <= 6 ? 2 : 1;
+                for (int x = -wide; x <= wide; x++) {
+                    k.set(m + x, 1, z, "air").set(m + x, z >= 0 ? 0 : -1, z, z >= 1 ? "mud|packed_mud" : "mud");
+                    if (z < 0) k.set(m + x, 0, z, "air");
+                }
+                for (int side = -1; side <= 1; side += 2) {
+                    k.set(m + side * (wide + 1), 1, z, z == -10 || z == 7 ? "dew_moss" : "dark_loam");
+                    if (Math.floorMod(z, 5) == 2 && z < 1) k.set(m + side * (wide + 1), 2, z, "dark_loam");
+                }
             }
-            k.box(-1, 1, 3, 1, 3, 5, "air").loose(2.6, 1.1, -3, WOOD, 24, 0, 4, 0.3, 0.1, 2.2).loose(-2.7, 1.1, 1.4, WOOD, -38, 0, 0, 0.26, 0.1, 1.5).loose(-2.2, 1.3, -6, "brown_wool", 50, 0, 0, 1.1, 0.14, 0.14).ark(0, 1.05, 4, 180, 11);
+            // The stones it stopped against, a lamp somebody has hung there since, the plank it let down, and hay.
+            k.box(-1, 1, 7, 1, 1, 7, "mercystone").set(0, 2, 7, "mercystone").set(-3, 1, 7, "mercystone").set(4, 2, 6, "mercywood_fence").set(4, 3, 6, "mercywood_fence").set(4, 4, 6, "dew_lantern")
+                    .loose(2.6, 1.5, 3, WOOD, 90, 0, 24, 0.9, 0.1, 2.4).set(5, 1, 3, "hay_block[axis=x]").loose(-2.7, 1.1, -3.4, WOOD, -38, 0, 0, 0.26, 0.1, 1.9).loose(2.8, 1.1, -6, WOOD, 24, 0, 4, 0.3, 0.1, 2.2).ark(0, 1.05, 3.6, 180, 11);
         });
         add("chesed_bread_shelter", k -> k.box(-3, 0, -2, 3, 0, 2, BRICK).col(-3, -2, 1, 3, LOG + "[axis=y]").col(3, -2, 1, 3, LOG + "[axis=y]").col(-3, 2, 1, 3, LOG + "[axis=y]").col(3, 2, 1, 3, LOG + "[axis=y]").box(-4, 4, -3, 4, 4, 3, "mercywood_slab").box(-3, 4, -1, 3, 4, 1, WOOD).box(-3, 5, 0, 3, 5, 0, "mercywood_slab").set(-1, 1, 0, "mercywood_fence").set(1, 1, 0, "mercywood_fence").box(-1, 2, 0, 1, 2, 0, "mercywood_slab").show(-0.6, 2.56, 0, "bread", 30, 90, 0, 0.7).show(0.6, 2.56, 0.1, "bowl", 0, 90, 0, 0.6).barrel(2, 1, -1).set(0, 3, 0, "lantern[hanging=true]"));
         whole("chesed_lamb", k -> k.ring(0, 0, 3.6, 4.4, 1, "mercywood_fence|mercywood_fence|").patch(0, 0, 3.4, 0, "grass_block|moss_block").set(1, 1, 1, "hay_block").mob(0, 1, 0, "minecraft:sheep"));

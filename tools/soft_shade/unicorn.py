@@ -89,6 +89,51 @@ def finish():
                         shade = 5*step
                     skin.putpixel((x,y),(*tint(base,shade),a))
 
+
+def blend(a, b, k):
+    return tuple(round(x + (y-x)*max(0, min(1, k))) for x, y in zip(a[:3], b))
+
+
+def marks():
+    """Rain-grey dapples, strongest over the rump and gone by the neck; legs that darken to the hoof; hair with the storm's light in it.
+    How strongly each box is dappled at its top and at its foot. Needs Astra review."""
+    dappled = {(82,0): (.95,.8), (0,0): (.7,.45), (44,0): (.55,.4), (20,74): (.9,.75), (72,92): (.9,.75), (80,57): (.45,.55), (12,92): (.45,.55), (32,23): (.1,.4)}
+    legs = [(98,57), (30,92), (44,74), (96,92), (58,74), (110,92)]
+    hair = [(84,23), (98,23), (112,23), (110,42), (0,57), (8,57), (16,57), (32,57), (44,57), (54,57), (98,74), (108,74), (66,42), (78,42)]
+    rain, dusk, light, slate = (150,164,186), (84,96,112), (250,248,240), (62,76,94)
+    for u,v,w,h,d in boxes:
+        faces = [(d,0,w,d),(d+w,0,w,d),(0,d,d,h),(d,d,w,h),(d+w,d,d,h),(2*d+w,d,w,h)]
+        for face,(sx,sy,W,H) in enumerate(faces):
+            for j in range(H):
+                for i in range(W):
+                    x,y = u+sx+i, v+sy+j
+                    r,g,b,a = skin.getpixel((x,y))
+                    if not a: continue
+                    here = (r,g,b)
+                    if (u,v) in dappled:
+                        top, foot = dappled[(u,v)]
+                        k = foot if face == 1 else top if face == 0 else top+(foot-top)*j/max(1,H-1)
+                        # Pale spots on smooth grey: each a texel or two across, about four apart.
+                        spot = False
+                        for cj in range(-1, H//3+2):
+                            for ci in range(-1, W//4+2):
+                                q = ((ci*7919) ^ (cj*104729) ^ (u*31+v*17+face*1299709))*2654435761 >> 7 & 0xffffff
+                                if q % 5 == 0: continue
+                                sx0, sy0 = ci*4+(cj%2)*2+(q>>4 & 1), cj*3+(q>>5 & 1)
+                                spot |= sx0 <= i < sx0+1+((q>>6 & 3) > 0) and sy0 <= j < sy0+1+(q>>8 & 1)
+                        here = here if spot else blend(here, rain, k*.72)
+                    elif (u,v) in legs:
+                        part = (j+.5)/H if face >= 2 else face
+                        high = (u,v) in [(44,74),(96,92)]
+                        here = blend(here, dusk, .15+.45*part if high else .5+.5*part)
+                    elif (u,v) in hair and face != 1:
+                        # Locks: dark, with one strand in four catching the light, whiter toward its tip.
+                        strand = (i*3+u+face*2) % 5
+                        here = blend(here, slate, .6) if strand in (1,2) else blend(here, (186,208,236), .1+.7*j/max(1,H-1)) if strand == 0 else here
+                    skin.putpixel((x,y), (*here,a))
+
+
 finish()
+marks()
 assert skin.getchannel('A').tobytes() == alpha.tobytes()
 skin.save(source)

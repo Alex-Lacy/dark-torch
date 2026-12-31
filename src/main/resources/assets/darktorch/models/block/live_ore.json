@@ -1,0 +1,87 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "particle": "#ore",
+  "charge": "darktorch:block/live_charge"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "down": {
+     "texture": "#ore",
+     "cullface": "down"
+    },
+    "up": {
+     "texture": "#ore",
+     "cullface": "up"
+    },
+    "north": {
+     "texture": "#ore",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#ore",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#ore",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#ore",
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "light_emission": 15,
+   "shade": false,
+   "faces": {
+    "down": {
+     "texture": "#charge",
+     "cullface": "down"
+    },
+    "up": {
+     "texture": "#charge",
+     "cullface": "up"
+    },
+    "north": {
+     "texture": "#charge",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#charge",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#charge",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#charge",
+     "cullface": "east"
+    }
+   }
+  }
+ ]
+}
