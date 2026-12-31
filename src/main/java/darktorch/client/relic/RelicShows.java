@@ -15,6 +15,7 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
@@ -148,7 +149,7 @@ public final class RelicShows {
                     if (age > 3) glow(pose, out, (l, v) -> poison(l, v, at, age - 3, left));
                 }
                 case SLING -> glow(pose, out, (l, v) -> sling(l, v, at, to.subtract(cam), age));
-                case ECHO -> soft(pose, out, (l, v) -> echo(l, v, at, to, age, left));
+                case ECHO -> burning(pose, out, (l, v) -> echo(l, v, at, to, age, left));
                 case SHIELD -> glow(pose, out, (l, v) -> shield(l, v, at, to, age));
                 case BLAST -> {
                     glow(pose, out, (l, v) -> blast(l, v, at, to, age));
@@ -168,13 +169,16 @@ public final class RelicShows {
                 case OFFENDED -> glow(pose, out, (l, v) -> offended(l, v, at.add(0, p.high * 0.6, 0), p.high, age));
                 case STEP -> glow(pose, out, (l, v) -> step(l, v, at, age));
                 case BURN -> {
-                    if (!own) soft(pose, out, (l, v) -> {
-                        if (age > 8) smoke(l, v, at, p.high, time, left);
-                        burn(l, v, at, p.yaw, p.high, p.wide, time, age, left);
-                    });
+                    if (!own) {
+                        if (age > 8) soft(pose, out, (l, v) -> smoke(l, v, at, p.high, time, left));
+                        burning(pose, out, (l, v) -> burn(l, v, at, p.yaw, p.high, p.wide, time, age, left));
+                    }
                 }
                 case SWARM -> soft(pose, out, (l, v) -> swarm(l, v, at, p.yaw, p.high, time, left));
-                case RIVER -> soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
+                case RIVER -> {
+                    if (Math.floorMod(p.show.with(), 4) == 1) burning(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
+                    else soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
+                }
                 case WORKS -> {}
                 case GULP -> {
                     eats(mc, p, age);
@@ -210,7 +214,13 @@ public final class RelicShows {
         void draw(PoseStack.Pose pose, VertexConsumer out);
     }
 
+    /** A thing, thick or thin, that gives no light. Shader packs draw our own soft type as light, so with one on it's drawn as a body is. */
     private static void soft(PoseStack pose, SubmitNodeCollector out, Shape s) {
+        out.submitCustomGeometry(pose, Shaders.on() ? RenderTypes.entityTranslucent(Shaders.WHITE) : AbyssSky.CLOUD, s::draw);
+    }
+
+    /** Fire and ghosts, which do. */
+    private static void burning(PoseStack pose, SubmitNodeCollector out, Shape s) {
         out.submitCustomGeometry(pose, AbyssSky.CLOUD, s::draw);
     }
 
@@ -705,7 +715,8 @@ public final class RelicShows {
         for (int i = 0; i < 64; i++) {
             double k = (time * (0.045 + 0.03 * noise(i, 1)) + noise(i, 2)) % 1, t = i * 2.39996 + 0.5 * Math.sin(time * 0.1 + i);
             double r = wide * (0.72 - 0.3 * k), y = Math.min(1, Math.max(0.1, (age - 4) / 10)) * high * (0.02 + 0.3 * noise(i, 3) * noise(i, 3) + 0.5 * k), big = (0.02 + 0.06 * (1 - k)) * (0.7 + 0.6 * noise(i, 4));
-            int c = k < 0.18 ? 0xFFD98A : k < 0.5 ? 0xFF7A24 : 0xD2281A;
+            // Shader packs brighten light, and these would burn out to white.
+            int c = Shaders.on() ? k < 0.18 ? 0xD8761C : k < 0.5 ? 0xA8380A : 0x8A160C : k < 0.18 ? 0xFFD98A : k < 0.5 ? 0xFF7A24 : 0xD2281A;
             box(l, out, at.add(Math.cos(t) * r, y, Math.sin(t) * r), big, big * 1.9, big, t, c, going * (float) Math.min(1, (1 - k) * 2.2) * 0.92f);
         }
         ringAt(l, out, at.add(0, 0.05, 0), wide * (1.35 + 0.1 * Math.sin(time * 0.7)), wide * 0.6, 0x8E2412, going * 0.4f);
