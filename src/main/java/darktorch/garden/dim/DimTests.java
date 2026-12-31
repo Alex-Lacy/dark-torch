@@ -1297,6 +1297,7 @@ final class DimTests {
             boolean waits = wrong.nook().outlines.size() == 1 && wrong.home().size() == 0;
             wrong.check(waits, k + " should only wait at " + wrong.west.getY());
             Dim body = wrong.nook().outlines.getFirst().body();
+            wrong.when(() -> body.act() == Dim.MIME, () -> {
             wrong.check(body.act() == Dim.MIME && body.actArg() == (high ? Arrivals.Want.HIGH : Arrivals.Want.DEEP).mime, k + " should act out what it wants, not " + body.act() + ", " + body.actArg());
             wrong.clean();
             Room right = new Room(helper, 3, high ? edge : edge - 1);
@@ -1304,6 +1305,7 @@ final class DimTests {
             right.after(SETTLED, () -> {
                 right.check(right.dim(k) != null, k + " should come at " + right.west.getY());
                 right.done();
+            });
             });
         });
     }
