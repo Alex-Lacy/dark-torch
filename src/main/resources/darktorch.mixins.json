@@ -42,6 +42,7 @@
   },
   "client": [
     "client.LightmapMixin",
+    "client.SkinTextureDownloaderMixin",
     "client.LevelRendererMixin",
     "client.SoundBufferLibraryMixin",
     "client.SubtitleOverlayMixin",
