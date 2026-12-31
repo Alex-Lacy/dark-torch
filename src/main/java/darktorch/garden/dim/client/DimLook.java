@@ -247,7 +247,7 @@ final class DimLook {
             eyes(w, p, kind);
             if (!s.eyesOnly) mouth(w, p, deep);
         }
-        if (p.balance > 0) {
+        if (p.balance > 0 && !s.eyesOnly) {
             pose.pushPose();
             w.move(p.headRoll * 0.1f, -10.5f - 2 * p.balance * Mth.abs(Mth.sin(s.of.into * 0.35f)), 0);
             w.add(w.glow, "mote", 0, p.balance * 1.3f, p.balance * 1.3f, 0xFFFFFFFF);
@@ -264,13 +264,13 @@ final class DimLook {
             pose.popPose();
         }
         pose.popPose();
-        loose(w, s, top);
-        if (p.ladder > 0.05f && s.outline) {
+        if (!s.eyesOnly) loose(w, s, top);
+        if (p.ladder > 0.05f && s.outline && !s.eyesOnly) {
             pose.pushPose();
             ladder(p, pose, collector);
             pose.popPose();
         }
-        if (p.drawn > 0 && p.drawnLit > 0.05f && s.outline) {
+        if (p.drawn > 0 && p.drawnLit > 0.05f && s.outline && !s.eyesOnly) {
             pose.pushPose();
             drawing(p, pose, collector);
             pose.popPose();
