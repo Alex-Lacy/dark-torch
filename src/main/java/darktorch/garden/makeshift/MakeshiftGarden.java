@@ -27,5 +27,8 @@ public final class MakeshiftGarden {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(MAKESHIFT.get(), Makeshift.attributes().build()));
         modBus.addListener(MakeshiftTests::onRegister);
         NeoForge.EVENT_BUS.addListener(MakeshiftCommands::register);
+        darktorch.garden.makeshift.parts.LifeParts.register(modBus);
+        darktorch.garden.makeshift.parts.PlayParts.register(modBus);
+        darktorch.garden.makeshift.parts.GameParts.register(modBus);
     }
 }

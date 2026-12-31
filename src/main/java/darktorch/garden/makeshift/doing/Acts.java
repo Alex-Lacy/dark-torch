@@ -9,4 +9,8 @@ public final class Acts {
     public static final int CROUCH = 1;
     /** Ice pushes off, and hits something. */
     public static final int PUSH = 2, BUMP = 3;
+
+    // Each part of the makeshifts numbers its own acts in its own range, so that they never meet:
+    // living with them (waking, sleeping, swapping, being picked up) 10 to 29; play (tempers, knocks, marks, habits, learned acts) 30 to 69;
+    // games (Heads, the Stack, crews) 70 to 99.
 }

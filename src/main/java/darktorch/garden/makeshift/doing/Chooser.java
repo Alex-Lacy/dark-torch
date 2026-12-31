@@ -11,10 +11,22 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Chooser {
     private static final Supplier<Doing> MARK = MarkWant::new;
-    private static final List<Supplier<Doing>> ALL = List.of(
-            Sent::new,
-            MARK,
-            Wander::new);
+    private static final List<Supplier<Doing>> ALL = all();
+
+    /** Sent somewhere; then what each part says presses; then its mark; then what each part says it does idly; then wandering. */
+    private static List<Supplier<Doing>> all() {
+        List<Supplier<Doing>> all = new java.util.ArrayList<>();
+        all.add(Sent::new);
+        all.addAll(darktorch.garden.makeshift.parts.LifeParts.URGENT);
+        all.addAll(darktorch.garden.makeshift.parts.GameParts.URGENT);
+        all.addAll(darktorch.garden.makeshift.parts.PlayParts.URGENT);
+        all.add(MARK);
+        all.addAll(darktorch.garden.makeshift.parts.GameParts.IDLE);
+        all.addAll(darktorch.garden.makeshift.parts.PlayParts.IDLE);
+        all.addAll(darktorch.garden.makeshift.parts.LifeParts.IDLE);
+        all.add(Wander::new);
+        return List.copyOf(all);
+    }
 
     private final List<Doing> all = ALL.stream().map(Supplier::get).toList();
     private @Nullable Doing now;

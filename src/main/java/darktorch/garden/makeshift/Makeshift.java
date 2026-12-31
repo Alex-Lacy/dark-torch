@@ -7,7 +7,15 @@ import darktorch.garden.makeshift.walk.Feet;
 import darktorch.garden.makeshift.walk.Steer;
 import darktorch.garden.makeshift.walk.Walk;
 import darktorch.garden.makeshift.walk.Walks;
+import darktorch.garden.makeshift.parts.GameParts;
+import darktorch.garden.makeshift.parts.LifeParts;
+import darktorch.garden.makeshift.parts.PlayParts;
+import darktorch.garden.makeshift.parts.Touch;
+import java.util.List;
 import java.util.Optional;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -58,7 +66,7 @@ public final class Makeshift extends PathfinderMob {
     private static final EntityDataAccessor<Integer> MARK = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DOTS = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HABIT = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
-    /** What it has learned, older first. 0 is nothing yet. */
+    /** What it has learned: one bit for each signature move, kept for good. The second number is spare. */
     private static final EntityDataAccessor<Integer> LEARNED = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LEARNED_NEXT = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.INT);
@@ -82,6 +90,10 @@ public final class Makeshift extends PathfinderMob {
     public @Nullable Vec3 sent;
     /** What it wanders round. */
     public @Nullable Vec3 home;
+    /** Whose it is and which somebody it is, on the server. A wild one has no owner yet. */
+    public java.util.@Nullable UUID owner, record;
+    /** Whatever a part of the makeshifts wants to keep on the body between ticks, under a name of its own. Never saved. */
+    public final java.util.Map<String, Object> notes = new java.util.HashMap<>();
 
     public Makeshift(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -251,6 +263,7 @@ public final class Makeshift extends PathfinderMob {
         super.customServerAiStep(level);
         if (home == null) home = position();
         chooser.tick(this);
+        for (var part : List.of(LifeParts.TICKS, GameParts.TICKS, PlayParts.TICKS)) for (var each : part) each.accept(this);
         walk().tick(this);
         Vec3 v = getDeltaMovement();
         if (isInWater()) {
@@ -295,10 +308,30 @@ public final class Makeshift extends PathfinderMob {
 
     // ---- Nothing hurts it, and it is in nobody's way ----
 
-    /** Hitting it isn't an attack. */
+    /** Hitting it isn't an attack. Each part may make something of it. */
     @Override
     public boolean skipAttackInteraction(Entity by) {
+        if (!level().isClientSide() && by instanceof Player p) for (var part : List.of(GameParts.TOUCHES, LifeParts.TOUCHES, PlayParts.TOUCHES)) for (Touch t : part) if (t.hit(this, p)) return true;
         return true;
+    }
+
+    /** A hand on it: games first, then living with it, then play, which is where a plain pat ends up. */
+    @Override
+    protected InteractionResult mobInteract(Player p, InteractionHand hand) {
+        int place = lookedAt(p);
+        for (var part : List.of(GameParts.TOUCHES, LifeParts.TOUCHES, PlayParts.TOUCHES)) for (Touch t : part) {
+            InteractionResult r = t.use(this, p, hand, place);
+            if (r != InteractionResult.PASS) return r;
+        }
+        return super.mobInteract(p, hand);
+    }
+
+    /** Which of its blocks a player is looking at, by how high their gaze meets it. */
+    public int lookedAt(Player p) {
+        Vec3 from = p.getEyePosition(), to = from.add(p.getViewVector(1).scale(8));
+        double y = getBoundingBox().clip(from, to).map(v -> v.y).orElse(getY() + getBbHeight() / 2) - getY();
+        double third = getBbHeight() / 3;
+        return y < third ? FEET : y < 2 * third ? BELLY : HEAD;
     }
 
     /** Only the void and an operator can take the body away, and it goes without dying. */

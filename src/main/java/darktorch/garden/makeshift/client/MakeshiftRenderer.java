@@ -108,6 +108,7 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         b.lookY = Math.clamp(-m.getXRot(partial) / 30, -1, 1);
         float blink = (s.ageInTicks + m.getId() * 37) % OFTEN;
         b.shut = blink < BLINK ? Body.bump(blink / BLINK) : 0;
+        ActPoses.always(b, m, partial);
         ActPose act = ActPoses.of(m.act());
         if (act != null) act.pose(b, m.into(partial), m);
         b.stack(s.has);

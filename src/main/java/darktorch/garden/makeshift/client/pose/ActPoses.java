@@ -17,7 +17,18 @@ public final class ActPoses {
             Map.entry(Acts.BUMP, (b, t, m) -> bump(b, t)));
 
     public static @Nullable ActPose of(int act) {
-        return ALL.get(act);
+        ActPose p = ALL.get(act);
+        if (p == null) p = LifePoses.ALL.get(act);
+        if (p == null) p = PlayPoses.ALL.get(act);
+        if (p == null) p = GamePoses.ALL.get(act);
+        return p;
+    }
+
+    /** What shows whatever it is doing. */
+    public static void always(darktorch.garden.makeshift.client.Body b, darktorch.garden.makeshift.Makeshift m, float partial) {
+        LifePoses.always(b, m, partial);
+        PlayPoses.always(b, m, partial);
+        GamePoses.always(b, m, partial);
     }
 
     /** Down, and one foot kicks out behind. */
