@@ -61,7 +61,8 @@ final class FledgeLessonTests {
     private static BlockPos open(Scene s, int perches, double off) {
         s.box();
         s.level.removeBlock(s.home, false);
-        BlockPos out = s.home.offset(14, 3, 0);
+        // High up, in air of its own: nearer the ground, whatever the tests beside this one have built can stand in a bird's way.
+        BlockPos out = s.home.offset(14, 27, 0);
         s.level.setBlock(out.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         s.placed.add(out.below());
         s.place(Fledge.NEST_BOX.get(), out);
