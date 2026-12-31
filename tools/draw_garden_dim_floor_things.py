@@ -37,8 +37,13 @@ def picture(name, wide, thick, lean):
             out.append({'from': [r(a), r(up), r(8 - thick / 2)], 'to': [r(b), r(up + px), r(8 + thick / 2)], 'rotation': turn, 'light_emission': GLOW,
                         'faces': {f: {'texture': '#t', 'uv': u} for f, u in uv.items() if not hidden.get(f)}})
             x = end
-    # A picture from the items' own sheet is put on the blocks' too, by atlases/blocks.json.
-    on = f"darktorch:block/garden_dim_floor/{name.split('/')[-1]}" if name.startswith('item/') else f'darktorch:{name}'
+    on = f'darktorch:{name}'
+    if name.startswith('item/'):
+        # Blocks can't use a picture from the items' sheet, so it is kept a second time under block/, which the blocks' sheet takes by itself.
+        own = f"block/garden_dim_floor/{name.split('/')[-1]}"
+        (ASSETS / f'textures/{own}.png').parent.mkdir(parents=True, exist_ok=True)
+        (ASSETS / f'textures/{own}.png').write_bytes((ASSETS / f'textures/{name}.png').read_bytes())
+        on = f'darktorch:{own}'
     return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': on, 't': on}, 'elements': out}
 
 
