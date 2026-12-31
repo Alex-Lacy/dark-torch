@@ -136,6 +136,8 @@ public final class Nook {
     final java.util.Set<UUID> told = new java.util.HashSet<>();
     long invited, askAgain, touched, tappedAt = Long.MIN_VALUE / 2, giftUntil;
     int taps;
+    /** Who tapped last: two players' single taps are no double one. */
+    @Nullable UUID tappedBy;
     /** Who won the build gift that is open until {@code giftUntil}. */
     @Nullable UUID giftFor;
     int unready;

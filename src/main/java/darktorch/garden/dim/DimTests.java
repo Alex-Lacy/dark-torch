@@ -104,6 +104,8 @@ final class DimTests {
         add(event, "an_outline_minds_your_hand", 400, DimTests::minds);
         add(event, "it_raps_and_a_tap_begins_tag", 600, DimTests::raps);
         add(event, "two_taps_begin_tag", 400, DimTests::doubleTap);
+        add(event, "a_tap_each_from_two_players_begins_nothing", 400, DimTests::tapEach);
+        add(event, "a_sticky_piston_pulls_no_wall_out", 300, DimTests::pulled);
         add(event, "a_win_gives_the_next_one_tapped_a_build", 1500, DimTests::gift);
         add(event, "joined_nooks_are_the_older_owners", 600, DimTests::joined);
         add(event, "a_show_keeps_nobody_waiting", 900, DimTests::busyShow);
@@ -1108,6 +1110,58 @@ final class DimTests {
                 r.p.gameMode.destroyBlock(r.cell(1).above());
                 r.check(r.level.getBlockState(r.cell(1).above()).isAir(), "its owner should be able to break a wall");
                 r.done();
+            });
+        });
+    }
+
+    /** Section 16.1: a sticky piston drawing back takes no wall with it, neither by itself nor on slime; elsewhere it does. */
+    private static void pulled(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            // Over a cell; over another, with slime between; and beside the window, on a block of its own.
+            BlockPos over = r.cell(0).above(3), slimed = r.cell(3).above(4), free = r.cell(1).offset(0, 3, -4);
+            r.level.setBlock(slimed.below(2), Blocks.SLIME_BLOCK.defaultBlockState(), 3);
+            r.level.setBlock(free.below(2), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+            for (BlockPos p : List.of(over, slimed, free)) {
+                r.level.setBlock(p, Blocks.STICKY_PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.DOWN), 3);
+                r.level.setBlock(p.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            }
+            r.after(10, () -> {
+                for (BlockPos p : List.of(over, slimed, free)) r.level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 3);
+                r.after(10, () -> {
+                    boolean pulls = r.level.getBlockState(free.below()).is(Blocks.OAK_PLANKS), one = Nook.wall(r.level.getBlockState(r.cell(0).above())), other = Nook.wall(r.level.getBlockState(r.cell(3).above()));
+                    for (BlockPos p : List.of(over, slimed, free)) for (int i = 0; i < 3; i++) r.level.setBlock(p.below(i), i == 2 && p == over ? r.level.getBlockState(p.below(2)) : Blocks.AIR.defaultBlockState(), 2);
+                    r.check(pulls, "the piston elsewhere should pull, or this proves nothing");
+                    r.check(one, "a sticky piston pulled a wall out");
+                    r.check(other, "a sticky piston pulled a wall out on slime");
+                    r.done();
+                });
+            });
+        });
+    }
+
+    /** Section 8 with two players: one tap from each on your Dim's pane is no double tap. */
+    private static void tapEach(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED + 40, () -> {
+            ServerPlayer other = helper.makeMockServerPlayerInLevel();
+            other.connection.markClientLoaded();
+            other.snapTo(r.p.position());
+            BlockPos at = r.dim(Kind.STUB).at();
+            Tag.doubleTap(r.p, r.level, r.nook(), at);
+            Tag.doubleTap(other, r.level, r.nook(), at);
+            r.after(40, () -> {
+                r.check(!Tag.playing(r.nook()), "a tap each should begin nothing");
+                // It may have moved since.
+                BlockPos now = r.dim(Kind.STUB).at();
+                Tag.doubleTap(other, r.level, r.nook(), now);
+                Tag.doubleTap(other, r.level, r.nook(), now);
+                r.after(10, () -> {
+                    r.check(Tag.playing(r.nook()), "two from one player should begin Tag");
+                    r.done();
+                });
             });
         });
     }

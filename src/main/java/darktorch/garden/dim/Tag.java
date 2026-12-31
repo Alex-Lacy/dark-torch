@@ -191,7 +191,8 @@ public final class Tag {
         Resident dim = Roost.of(level.getServer()).household(n.owner).yours();
         if (p.isShiftKeyDown() || n.held || dim == null || dim.nook != n) return;
         long now = level.getGameTime();
-        boolean again = now - n.tappedAt <= DOUBLE_TAP && cell.equals(n.tappedCell);
+        boolean again = now - n.tappedAt <= DOUBLE_TAP && cell.equals(n.tappedCell) && p.getUUID().equals(n.tappedBy);
+        n.tappedBy = p.getUUID();
         n.taps = again ? n.taps + 1 : 1;
         // Somebody comes to the first tap, so only that one can tell.
         if (!again) n.tappedEmpty = n.open().contains(cell) && !n.kept(cell) && Nooks.isAt(Roost.of(level.getServer()).household(n.owner), n, cell) == null;

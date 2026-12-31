@@ -5,9 +5,13 @@ import darktorch.compat.Claims;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
@@ -68,10 +72,30 @@ final class Guard {
     @SubscribeEvent
     static void onPiston(PistonEvent.Pre event) {
         if (!(event.getLevel() instanceof ServerLevel level) || Roost.of(level.getServer()).nooks.isEmpty() || !near(level, event.getPos())) return;
+        if (event.getPistonMoveType() == PistonEvent.PistonMoveType.RETRACT) {
+            if (level.getBlockState(event.getPos()).is(Blocks.STICKY_PISTON) && pulls(level, event.getPos().relative(event.getDirection(), 2), event.getDirection())) event.setCanceled(true);
+            return;
+        }
         var moves = event.getStructureHelper();
         if (moves == null || !moves.resolve()) return;
         for (BlockPos p : moves.getToPush()) if (kept(level, p)) event.setCanceled(true);
         for (BlockPos p : moves.getToDestroy()) if (kept(level, p)) event.setCanceled(true);
+    }
+
+    /**
+     * Whether a sticky piston drawing back would take a block of a nook with it, by itself or on slime. The game's own count can't be asked: the
+     * piston's head still stands in the way of it when this is called.
+     */
+    private static boolean pulls(ServerLevel level, BlockPos first, Direction facing) {
+        List<BlockPos> found = new ArrayList<>(List.of(first));
+        for (int i = 0; i < found.size() && i <= PISTON_REACH; i++) {
+            BlockPos p = found.get(i);
+            BlockState s = level.getBlockState(p);
+            if (s.isAir() || !PistonBaseBlock.isPushable(s, level, p, facing.getOpposite(), false, facing)) continue;
+            if (kept(level, p)) return true;
+            if (s.isStickyBlock()) for (Direction d : Direction.values()) if (!found.contains(p.relative(d)) && s.canStickTo(level.getBlockState(p.relative(d)))) found.add(p.relative(d));
+        }
+        return false;
     }
 
     /** Whether a piston could reach a nook's blocks at all; only then is it worth working out what it moves, as the game will anyway. */
