@@ -18,11 +18,11 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** What two goats or more get up to in one fold: king of the hill, naps in a pile, chewing the fence, and crowding round an owner who has come home by dying. */
+/** What two goats or more get up to in one fold: king of the hill, naps in a pile, chewing the fence, showing each other how to hop, and crowding round an owner who has come home by dying. */
 final class FlockLife {
     private FlockLife() {}
 
-    enum Kind { HILL, NAP, CHEW, PILE }
+    enum Kind { HILL, NAP, CHEW, TEACH, PILE }
 
     /** Ticks between one thing and the next: at least this, and up to as much again. Then how soon they look again if they can't just now. */
     private static final int BETWEEN = 600, AGAIN = 100;
@@ -100,7 +100,9 @@ final class FlockLife {
             int n = TIMES.getOrDefault(flock, 0), pick = GoatHabits.own(flock.id(), -1 - n, 4);
             Kind first = pick < 2 && sleepy(kids) ? Kind.NAP : pick % 2 == 0 ? Kind.HILL : Kind.CHEW;
             List<Kid> free = new ArrayList<>(kids.stream().filter(GoatHabits::bored).toList());
-            if (begins(first, free) || first != Kind.HILL && begins(Kind.HILL, free) || first != Kind.CHEW && begins(Kind.CHEW, free)) {
+            // With their owner there to see it, one time in three it's a lesson, if any of them has something to show.
+            boolean shows = GoatHabits.own(flock.id(), -1000 - n, 3) == 0;
+            if (shows && begins(Kind.TEACH, free) || begins(first, free) || first != Kind.HILL && begins(Kind.HILL, free) || first != Kind.CHEW && begins(Kind.CHEW, free) || !shows && begins(Kind.TEACH, free)) {
                 TIMES.merge(flock, 1, Integer::sum);
                 DUE.put(flock, now + between(flock));
             } else DUE.put(flock, now + AGAIN);
@@ -143,6 +145,7 @@ final class FlockLife {
             case HILL -> free.size() > 1 && hill(free);
             case NAP -> free.size() > 1 && naps(free);
             case CHEW -> !free.isEmpty() && chews(free);
+            case TEACH -> free.size() > 1 && teaches(free);
             case PILE -> false;
         };
     }
@@ -265,6 +268,129 @@ final class FlockLife {
     private static @Nullable Direction fence(ServerLevel level, BlockPos p) {
         for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.above().relative(d)).is(BlockTags.FENCES)) return d;
         return null;
+    }
+
+    /**
+     * A hop for one goat to show another.
+     *
+     * @param up    where to come from, for a kind that needs a hop before it, or null
+     * @param watch where the other one looks on from
+     */
+    private record Lesson(Kid shows, Kid learns, HopKind kind, @Nullable BlockPos up, BlockPos from, BlockPos to, BlockPos watch) {
+        BlockPos first() {
+            return up == null ? from : up;
+        }
+    }
+
+    /** The owner of a goat, if they're in its fold and not at a game. Lessons are only for them to see. */
+    private static boolean attended(Kid kid) {
+        ServerPlayer p = kid.owner();
+        BlockPos middle = kid.isRemoved() ? null : GoatHabits.fold(kid).views.anchor(kid);
+        return p != null && middle != null && p.level() == kid.level() && p.isAlive() && !p.isSpectator() && Perches.within(p.blockPosition(), middle, Follow.FOLD) && Follow.game(p) == null;
+    }
+
+    /** One that lands a kind of hop clean does it for one that can't yet, and then that one has a try, as well as it can. */
+    private static boolean teaches(List<Kid> free) {
+        if (!attended(free.getFirst())) return false;
+        List<Lesson> all = new ArrayList<>();
+        for (Kid shows : free) for (Kid learns : free) for (HopKind kind : HopKind.values())
+            if (kind != HopKind.PLAIN && shows != learns && shows.goat().tries[kind.ordinal()] >= HopKind.CLEAN && learns.goat().tries[kind.ordinal()] < HopKind.COPIES) all.add(new Lesson(shows, learns, kind, null, BlockPos.ZERO, BlockPos.ZERO, BlockPos.ZERO));
+        java.util.Collections.shuffle(all, new java.util.Random(free.getFirst().getRandom().nextLong()));
+        // Working out where costs something, and if there's no room for three of them there won't be for the rest.
+        for (Lesson l : all.subList(0, Math.min(3, all.size()))) if (somewhere(l) instanceof Lesson at) {
+            teaches(at);
+            return true;
+        }
+        return false;
+    }
+
+    /** Where in their fold both could do that hop, and the other could see it well, or null. The nearest to them, and up on something if they can. */
+    private static @Nullable Lesson somewhere(Lesson l) {
+        record Spot(Lesson at, double mark) {}
+        ServerLevel level = (ServerLevel) l.shows.level();
+        BlockPos middle = GoatHabits.fold(l.shows).views.anchor(l.shows);
+        if (middle == null) return null;
+        List<BlockPos> both = new ArrayList<>(Perches.reached(l.shows)), sees = new ArrayList<>(Perches.reached(l.learns));
+        sees.removeIf(p -> !Perches.within(p, middle, Follow.FOLD) || l.learns.taken(p) && !p.equals(l.shows.standing()));
+        Set<BlockPos> can = new HashSet<>(sees);
+        both.removeIf(p -> !can.contains(p) || l.shows.taken(p) && !p.equals(l.learns.standing()));
+        Set<BlockPos> raised = new HashSet<>(both);
+        raised.removeIf(p -> !Perches.raised(level, p));
+        List<Spot> spots = new ArrayList<>();
+        for (BlockPos from : both) for (BlockPos to : both) {
+            if (Math.abs(to.getX() - from.getX()) > Kid.HOP_FAR + 1 || Math.abs(to.getZ() - from.getZ()) > Kid.HOP_FAR + 1 || !Perches.apart(from, to)) continue;
+            BlockPos up = null;
+            if (l.kind == HopKind.TWIST) {
+                if (HopKind.of(from, to, null) != HopKind.PLAIN) continue;
+                // A quarter turn, from two blocks off to one side.
+                BlockPos way = HopKind.way(from, to), side = new BlockPos(Integer.signum(way.getZ()) * 2, 0, -Integer.signum(way.getX()) * 2);
+                up = can.contains(from.offset(side)) ? from.offset(side) : from.subtract(side);
+                if (way.getX() != 0 && way.getZ() != 0 || !can.contains(up)) continue;
+            } else if (HopKind.of(from, to, null) != l.kind) continue;
+            if (!Perches.hops(level, from, to)) continue;
+            spots.add(new Spot(new Lesson(l.shows, l.learns, l.kind, up, from, to, BlockPos.ZERO), Math.sqrt(from.distSqr(l.shows.standing())) + Math.sqrt(from.distSqr(l.learns.standing())) - (raised.contains(to) ? 6 : 0)));
+        }
+        spots.sort(Comparator.comparingDouble(Spot::mark));
+        for (Spot s : spots.subList(0, Math.min(6, spots.size()))) {
+            Lesson at = s.at;
+            BlockPos watch = sees.stream().filter(p -> !p.equals(at.up) && p.distSqr(at.from) >= 4 && p.distSqr(at.from) <= 25 && p.distSqr(at.to) >= 4 && p.distSqr(at.to) <= 25)
+                    .min(Comparator.comparingDouble(p -> p.distSqr(at.learns.standing()))).orElse(null);
+            if (watch != null && Perches.path(at.shows, at.first()) != null && Perches.path(at.learns, watch) != null) return new Lesson(at.shows, at.learns, at.kind, at.up, at.from, at.to, watch);
+        }
+        return null;
+    }
+
+    private static void teaches(Lesson l) {
+        Kid shows = l.shows, learns = l.learns;
+        GoatHabits.Routine r = GoatHabits.Routine.takes("teach", List.of(shows, learns), GAME);
+        // With nobody there to see it any more it's over, whatever they were at.
+        java.util.function.Consumer<java.util.function.BooleanSupplier> step = does -> r.then(() -> {
+            if (!attended(shows) || !does.getAsBoolean()) r.ends();
+        });
+        r.goes(List.of(shows, learns), List.of(l.first(), l.watch));
+        step.accept(() -> {
+            shows.face(learns);
+            learns.face(shows);
+            shows.play(Kid.Act.GREET);
+            learns.play(Kid.Act.WATCH);
+            return true;
+        });
+        if (l.up != null) step.accept(() -> shows.hop(l.from, 0, Hop.PLAIN));
+        step.accept(() -> {
+            for (int t = 4; t <= 16; t += 4) r.in(t, () -> learns.face(shows));
+            return shows.hop(l.to, 0, l.kind.ordinal());
+        });
+        // It looks back: did you see that?
+        step.accept(() -> {
+            shows.face(learns);
+            shows.play(Kid.Act.PROUD);
+            learns.face(shows);
+            return true;
+        });
+        step.accept(() -> GoatHabits.hops(shows, Hop.PLAIN, p -> !p.equals(l.from) && !p.equals(l.to) && !p.equals(l.up) && p.distSqr(l.to) >= 4, p -> p.distSqr(l.to)));
+        step.accept(() -> {
+            shows.face(learns);
+            shows.play(Kid.Act.WATCH);
+            return true;
+        });
+        r.goes(learns, l.first());
+        if (l.up != null) step.accept(() -> learns.hop(l.from, 0, Hop.PLAIN));
+        step.accept(() -> {
+            shows.face(learns);
+            GoatRecord g = learns.goat();
+            int flub = l.kind.flub(g.tries[l.kind.ordinal()] + 1);
+            // With no room to fall short in, it teeters.
+            if (!learns.hop(l.to, flub, l.kind.ordinal()) && !(flub == 1 && learns.hop(l.to, 2, l.kind.ordinal()))) return false;
+            l.kind.copies(g);
+            GoatHabits.fold(learns).setDirty();
+            return true;
+        });
+        step.accept(() -> {
+            shows.face(learns);
+            learns.face(shows);
+            shows.play(Kid.Act.GREET);
+            return true;
+        });
     }
 
     private static boolean piling(Kid kid) {

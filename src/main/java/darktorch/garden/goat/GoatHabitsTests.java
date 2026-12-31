@@ -62,6 +62,10 @@ final class GoatHabitsTests {
             add(e, "king_of_the_hill", 900, GoatHabitsTests::hill);
             add(e, "a_nap_ends_when_the_owner_comes", 900, GoatHabitsTests::nap);
             add(e, "the_fence_is_not_harmed", 900, GoatHabitsTests::chew);
+            for (HopKind kind : HopKind.values()) if (kind != HopKind.PLAIN) add(e, "one_shows_another_" + kind.name().toLowerCase(java.util.Locale.ROOT), 1500, h -> teaches(h, kind));
+            add(e, "no_lesson_past_the_sixth", 400, GoatHabitsTests::taught);
+            add(e, "no_lesson_with_the_owner_away", 900, GoatHabitsTests::unattended);
+            add(e, "a_lesson_comes_by_itself", 9000, GoatHabitsTests::lessons);
             add(e, "they_pile_round_an_owner_who_died", 900, GoatHabitsTests::pile);
         });
     }
@@ -505,5 +509,89 @@ final class GoatHabitsTests {
                 return came.size() == all.size();
             }, s::done);
         });
+    }
+
+    // ---- Lessons ----
+
+    /** One of them does it and looks back, the other watches and then tries, and that's one try more and nothing else. */
+    private static void teaches(GameTestHelper helper, HopKind kind) {
+        Scene s = new Scene(helper);
+        Kid shows = s.goat(null), learns = s.goat(null);
+        int k = kind.ordinal();
+        shows.goat().tries[k] = HopKind.CLEAN;
+        learns.goat().tries[k] = kind == HopKind.UP ? 5 : 1;
+        int was = learns.goat().tries[k];
+        Set<Kid.Act> seen = EnumSet.noneOf(Kid.Act.class), after = EnumSet.noneOf(Kid.Act.class);
+        boolean[] did = new boolean[3];
+        s.when(700, "the lesson begins", () -> FlockLife.now(s.p, FlockLife.Kind.TEACH), () -> s.when(720, "the lesson ends", () -> {
+            if (shows.hopping() && shows.hopStyle() == k && shows.flub() == 0) {
+                if (!did[0]) s.check(learns.playing() == Kid.Act.WATCH, "the other should be watching, not at " + learns.playing());
+                did[0] = true;
+            }
+            if (did[0] && shows.playing() == Kid.Act.PROUD) did[1] = true;
+            if (did[1] && learns.hopping() && learns.flub() == 0 && learns.hopStyle() == k) s.check(false, "it can't do it clean yet");
+            if (learns.hopping() && learns.flub() > 0) {
+                s.check(did[1], "it should be shown first");
+                s.check(learns.hopStyle() == k, "it should try the same kind");
+                did[2] = true;
+            }
+            seen.add(learns.playing());
+            after.add(shows.playing());
+            return !doing(learns, "teach");
+        }, () -> {
+            s.check(did[0] && did[1] && did[2], "shown " + did[0] + ", looked back " + did[1] + ", tried " + did[2]);
+            s.check(seen.contains(Kid.Act.FLUB_SIT) || seen.contains(Kid.Act.FLUB_SCRABBLE), "it should flub, but it only did " + seen);
+            s.check(after.contains(Kid.Act.GREET), "the one that showed it should bleat");
+            s.check(learns.goat().tries[k] == was + 1, "one more try, not " + (learns.goat().tries[k] - was));
+            s.check(java.util.stream.IntStream.range(0, GoatRecord.KINDS).allMatch(n -> n == k || learns.goat().tries[n] == 0 && shows.goat().tries[n] == 0) && shows.goat().tries[k] == HopKind.CLEAN, "and nothing else");
+            s.check(learns.goat().practised.isEmpty() && shows.goat().practised.isEmpty(), "how they move every day is their owner's to set");
+            s.done();
+        }));
+    }
+
+    private static void taught(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid shows = s.goat(null), learns = s.goat(null);
+        for (int k = 1; k < GoatRecord.KINDS; k++) {
+            shows.goat().tries[k] = 20;
+            learns.goat().tries[k] = HopKind.COPIES;
+            HopKind.values()[k].copies(learns.goat());
+            s.check(learns.goat().tries[k] == HopKind.COPIES, "never past the sixth");
+        }
+        s.when(300, "they're free", () -> GoatHabits.free(shows) && GoatHabits.free(learns), () -> {
+            s.check(!FlockLife.now(s.p, FlockLife.Kind.TEACH), "there's nothing left that it could copy");
+            for (int k = 1; k < GoatRecord.KINDS; k++) {
+                shows.goat().tries[k] = 6;
+                learns.goat().tries[k] = 0;
+            }
+            s.check(!FlockLife.now(s.p, FlockLife.Kind.TEACH), "nor from one that can't do it clean itself");
+            s.done();
+        });
+    }
+
+    private static void unattended(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid shows = s.goat(null), learns = s.goat(null);
+        shows.goat().tries[HopKind.LONG.ordinal()] = 20;
+        s.stands(s.post.offset(Follow.FOLD + 2, 0, 0));
+        s.when(300, "they're free", () -> GoatHabits.free(shows) && GoatHabits.free(learns), () -> {
+            s.check(!FlockLife.now(s.p, FlockLife.Kind.TEACH), "not with nobody to see it");
+            s.stands(s.post.offset(0, 0, 5));
+            s.when(300, "the lesson begins", () -> FlockLife.now(s.p, FlockLife.Kind.TEACH), () -> {
+                s.stands(s.post.offset(Follow.FOLD + 2, 0, 0));
+                s.when(250, "it's over", () -> !doing(learns, "teach"), () -> {
+                    s.check(learns.goat().tries[HopKind.LONG.ordinal()] == 0, "it shouldn't have learnt anything");
+                    s.done();
+                });
+            });
+        });
+    }
+
+    /** Nobody tells them to. */
+    private static void lessons(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid shows = s.goat(null), learns = s.goat(null);
+        for (int k = 1; k < GoatRecord.KINDS; k++) shows.goat().tries[k] = 20;
+        s.when(8800, "one shows the other something", () -> java.util.Arrays.stream(learns.goat().tries).sum() > 0, s::done);
     }
 }
