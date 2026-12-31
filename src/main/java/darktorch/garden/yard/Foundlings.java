@@ -29,7 +29,10 @@ final class Foundlings {
         if (p.level().dimension() != Abyss.LEVEL || p.isSpectator()) return;
         int slab = Slabs.slabAt(p.getBlockX(), p.getBlockZ());
         walks(p, slab);
-        if (p.tickCount % EVERY == 0) finds(p, slab);
+        if (p.tickCount % EVERY == 0) {
+            finds(p, slab);
+            meets(p);
+        }
     }
 
     /** Whoever's here to be found by them, if there's somebody and there wasn't yet. */
@@ -51,6 +54,23 @@ final class Foundlings {
         l.tricks.add("camp_" + floor);
         return l;
     }
+
+    /** Whoever's on their back sees her too, once. */
+    static void meets(ServerPlayer p) {
+        Carry.Carried c = Carry.looks(p);
+        Lives lives = Lives.of(p.level().getServer());
+        Life on = c == null ? null : lives.get(c.id());
+        if (on == null) return;
+        for (Life l : lives.ofOwner(p.getUUID())) {
+            YardChild there = l.where == Life.Where.WAITS ? lives.body(l) : null;
+            if (there == null || there.level() != p.level() || there.distanceTo(p) > MEETS || !there.hasLineOfSight(p) || !on.did("with_" + l.id)) continue;
+            on.raised.does(Raising.Tally.AWAY, "with_" + l.id, true);
+            lives.setDirty();
+            Carry.shows(p, on, Acts.WAVE);
+        }
+    }
+
+    private static final double MEETS = 8;
 
     /** By the light, on the flat, and out of sight if they're not at the camp yet. */
     private static @Nullable Vec3 place(ServerLevel level, ServerPlayer p, Vec3 light, boolean seen) {
@@ -107,6 +127,7 @@ final class Foundlings {
             l.tricks.add("camp_" + floor);
             Tricks.of(p.level().getServer()).learns(l.id, "camp_" + floor);
             l.did("trick_camp_" + floor);
+            l.raised.does(Raising.Tally.AWAY, "trick_camp_" + floor, true);
             Lives.of(p.level().getServer()).setDirty();
             Carry.shows(p, l, Acts.CHEER);
             Camps.tells(p, floor);

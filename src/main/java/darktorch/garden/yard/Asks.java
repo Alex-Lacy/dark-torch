@@ -39,7 +39,7 @@ final class Asks {
         Entity by = e.getCause() instanceof Projectile p && p.getOwner() != null ? p.getOwner() : e.getCause();
         if (by instanceof ServerPlayer p) comeHome(lives, p.getUUID());
         // Nobody's hand is on a wire: it's for whoever's yard it's in.
-        else if (by == null) lives.all().stream().map(l -> l.owner).distinct().filter(o -> lives.inYard(o, level, at)).toList().forEach(o -> comeHome(lives, o));
+        else if (by == null) lives.owners().stream().filter(o -> lives.inYard(o, level, at)).toList().forEach(o -> comeHome(lives, o));
     }
 
     /** The bell a child is ringing now. */

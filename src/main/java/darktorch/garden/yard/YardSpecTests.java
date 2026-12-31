@@ -66,6 +66,7 @@ final class YardSpecTests {
         YardTests.add(event, "whoever_comes_later_gets_up_when_shes_noticed", 500, YardSpecTests::noticed);
         YardTests.add(event, "the_slate_counts_moves_and_playthings", 60, YardSpecTests::totals);
         YardMannerTests.register(event);
+        YardRaisingTests.register(event);
     }
 
     private static ItemStack of(Part p) {
@@ -248,7 +249,7 @@ final class YardSpecTests {
             check(helper, Camps.atHome(c, level) == null, "she hasn't been anywhere yet");
             for (String f : List.of("keter", "daat")) check(helper, Camps.game(c, level, new Camps.Camp(at.above(), f)).size() > 3, "there should be something to " + f + "'s");
             Tricks.learnt(level, c, "camp_hod");
-            for (int i = 0; i < 2; i++) Teach.watched(level, sees, "camp_hod", c.position(), Acts.CHEER, List.of());
+            for (int i = 0; i < 2; i++) Teach.watched(level, null, sees, "camp_hod", c.position(), Acts.CHEER, List.of());
             check(helper, !Tricks.known(level, sees, "camp_hod") && sees.free(), "twice isn't enough");
             List<Step> game = Camps.atHome(c, level);
             check(helper, game != null, "she should show them what she learnt");

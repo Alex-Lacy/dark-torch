@@ -137,7 +137,7 @@ public final class Carry {
             Gifts.says(owner, "one_at_a_time");
             return false;
         }
-        if (l.asleep > 0) return false;
+        if (l.asleep > 0 || l.where == Life.Where.SCHOOL) return false;
         YardChild body = lives.body(l);
         if (body != null) lives.leaves(owner.level(), l, body.position());
         lives.gone(l);
@@ -187,6 +187,11 @@ public final class Carry {
         else if (!lives.inYard(l.owner, level, BlockPos.containing(to))) {
             l.where = Life.Where.GUEST;
             l.visit = new Life.Spot(level.dimension(), to);
+        }
+        // Somewhere else than home: a camp, a fire or a friend's yard, and you took her there.
+        if (l.where == Life.Where.GUEST) {
+            Camps.Camp by = Camps.near(level, BlockPos.containing(to));
+            l.raised.does(Raising.Tally.AWAY, "to_" + (by == null ? "a_yard" : by.trick() + "_" + by.light().asLong()), true);
         }
         lives.setDirty();
         owner.setData(CARRIED, Carried.NOBODY);

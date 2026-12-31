@@ -780,6 +780,7 @@ public final class FieldDay {
 
     private void ends() {
         ServerPlayer p = you();
+        Deeds.stood(level, results.stream().filter(r -> r.child != null).collect(java.util.stream.Collectors.groupingBy(r -> r.child, java.util.stream.Collectors.mapping(r -> r.event.kind.name(), java.util.stream.Collectors.toList()))));
         if (won()) {
             List<FieldDays.Kid> by = results.stream().filter(r -> r.child != null).map(r -> kids.get(r.child).did(r.event.kind, r.ours - r.theirs)).toList();
             FieldDays.of(level.getServer()).won(owner, school, by, best);

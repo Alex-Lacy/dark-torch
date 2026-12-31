@@ -92,6 +92,7 @@ public final class YardToys {
         Activities.add(Statues::choose, 1);
         Plays.register();
         Jobs.register();
+        Deeds.register();
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (!(e.getLevel() instanceof ServerLevel level)) return;
             HoopGame.tick(level);
@@ -115,6 +116,7 @@ public final class YardToys {
             if (level.getGameTime() % 10 == 0) {
                 Joins.tick(level, java.util.List.copyOf(all));
                 Floors.tick(level, java.util.List.copyOf(all));
+                Deeds.rains(level, java.util.List.copyOf(all));
             }
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
@@ -137,6 +139,7 @@ public final class YardToys {
             Guest.clear();
             Caps.clear();
             Jobs.clear();
+            Deeds.clear();
         });
         NeoForge.EVENT_BUS.addListener(YardToys::taps);
         // After slides and perches have been asked for.

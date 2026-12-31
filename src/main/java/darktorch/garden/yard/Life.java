@@ -25,9 +25,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Everything there is to know of one child, kept in {@link Lives}. The {@link YardChild} that's seen is only a view of it, made and taken away as people come and go. */
 public final class Life {
-    /** At her plinth and about it, on her owner's back, set down somewhere else for a while, or by a lamp in the Abyss where she's waiting to be found. */
+    /** At her plinth and about it, on her owner's back, set down somewhere else for a while, by a lamp in the Abyss where she's waiting to be found, or away at another school with her place kept. */
     public enum Where implements StringRepresentable {
-        HOME, CARRIED, GUEST, WAITS;
+        HOME, CARRIED, GUEST, WAITS, SCHOOL;
 
         static final Codec<Where> CODEC = StringRepresentable.fromEnum(Where::values);
 
@@ -46,7 +46,7 @@ public final class Life {
         }
     }
 
-    private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
+    static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
 
     /** What she's made of: whether she's out of her block, what's been given and how often, and what of it she has on. */
     private record Looks(boolean freed, List<Part> on, Map<Part, Integer> gifts, int lean, int temperament, int face, int notches, Direction faces, String stone, Optional<Spot> camp) {
@@ -59,8 +59,8 @@ public final class Life {
             Spot.CODEC.optionalFieldOf("home").forGetter(l -> Optional.ofNullable(l.home)), Spot.CODEC.optionalFieldOf("visit").forGetter(l -> Optional.ofNullable(l.visit)), Spot.CODEC.optionalFieldOf("was").forGetter(l -> Optional.ofNullable(l.was)),
             Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces, l.stone, Optional.ofNullable(l.camp))),
             Codec.INT.optionalFieldOf("asleep", 0).forGetter(l -> l.asleep), Codec.BOOL.optionalFieldOf("slate", false).forGetter(l -> l.slate), Codec.STRING.listOf().fieldOf("tricks").forGetter(l -> List.copyOf(l.tricks)), Codec.STRING.listOf().fieldOf("done").forGetter(l -> List.copyOf(l.done)),
-            ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name))).apply(i, (id, owner, where, home, visit, was, looks, asleep, slate, tricks, done, name) -> {
-                Life l = new Life(id, owner);
+            ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name)), Raising.CODEC.optionalFieldOf("raised").forGetter(l -> Optional.of(l.raised))).apply(i, (id, owner, where, home, visit, was, looks, asleep, slate, tricks, done, name, raised) -> {
+                Life l = new Life(id, owner, raised.orElseGet(Raising::new));
                 l.where = where;
                 l.home = home.orElse(null);
                 l.visit = visit.orElse(null);
@@ -112,10 +112,36 @@ public final class Life {
     Temperament temperament = Temperament.KIND;
     final Set<String> tricks = new LinkedHashSet<>(), done = new LinkedHashSet<>();
     @Nullable Component name;
+    final Raising raised;
 
     Life(UUID id, UUID owner) {
+        this(id, owner, new Raising());
+    }
+
+    private Life(UUID id, UUID owner, Raising raised) {
         this.id = id;
         this.owner = owner;
+        this.raised = raised;
+    }
+
+    /** What has come of how she's been raised. */
+    public Raising raised() {
+        return raised;
+    }
+
+    /** How many different things she's done. */
+    public int things() {
+        return done.size();
+    }
+
+    /** She's done enough of everything to be dressed. */
+    boolean ready() {
+        return freed && raised.stage.compareTo(Raising.Stage.DRESSED) < 0 && things() >= Raising.DRESSES && raised.days > 0 && raised.learned;
+    }
+
+    /** And, once she is, to have a mark of her own. */
+    boolean maySign() {
+        return raised.stage == Raising.Stage.DRESSED && things() >= Raising.SIGNS && raised.taught.size() >= Raising.TEACHES && raised.days >= Raising.DAYS;
     }
 
     public Where where() {

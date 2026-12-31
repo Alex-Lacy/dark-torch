@@ -52,7 +52,7 @@ final class Meets {
         all.add(Steps.doing(Acts.WAVE, 24, at));
         // One shows while the other watches, and then the other way about.
         List<Step> shows = List.of(Steps.doing(Acts.TEACH, 60, at), Steps.then(() -> {
-            if (trick != null && !o.isRemoved()) Tricks.learnt(level, o, trick);
+            if (trick != null && !o.isRemoved()) Teach.learnt(level, c, o, trick);
         })), looks = List.of(Steps.doing(Acts.LOOK, 48, at), Steps.doing(Acts.CLAP, 12, at));
         all.addAll(comes ? shows : looks);
         all.addAll(comes ? looks : shows);

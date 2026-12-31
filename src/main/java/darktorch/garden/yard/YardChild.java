@@ -76,6 +76,8 @@ public final class YardChild extends Quiet {
     private static final EntityDataAccessor<Integer> PREVIEW = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     /** What she's cut from. */
     private static final EntityDataAccessor<String> STONE = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.STRING);
+    /** What she's dressed as and the trim she wears, each as its number from 1 in four bits; and her five ranks, in three bits each. */
+    private static final EntityDataAccessor<Integer> SMOCK = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT), RANKS = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HOP_TICKS = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
 
     /** Where she is as far as she knows. If she's anywhere else, somebody has put her there. */
@@ -133,6 +135,8 @@ public final class YardChild extends Quiet {
         builder.define(SLATE, false);
         builder.define(PREVIEW, 0);
         builder.define(STONE, "");
+        builder.define(SMOCK, 0);
+        builder.define(RANKS, 0);
         builder.define(HOP_TICKS, CROUCH << 8 | Hops.LEAST);
     }
 
@@ -321,7 +325,75 @@ public final class YardChild extends Quiet {
         setCustomName(l.name);
         entityData.set(SLATE, l.slate);
         entityData.set(STONE, l.stone);
+        raised(l.raised);
         rests = l.asleep == 2 ? Acts.HIDDEN : l.asleep == 1 ? Acts.ASLEEP : Acts.STILL;
+    }
+
+    private void raised(Raising r) {
+        entityData.set(SMOCK, packed(r.calling()) | packed(r.trim()) << 4);
+        int ranks = 0;
+        for (Raising.Tally t : Raising.Tally.values()) ranks |= r.rank(t) << 3 * t.ordinal();
+        entityData.set(RANKS, ranks);
+    }
+
+    private static int packed(Raising.@Nullable Tally t) {
+        return t == null ? 0 : t.ordinal() + 1;
+    }
+
+    private static Raising.@Nullable Tally unpacked(int n) {
+        return n < 1 || n > Raising.Tally.values().length ? null : Raising.Tally.values()[n - 1];
+    }
+
+    /** What she's dressed as, or null while her smock's plain. Known on both sides. */
+    public Raising.@Nullable Tally calling() {
+        return unpacked(entityData.get(SMOCK) & 15);
+    }
+
+    /** What her carver handed down to her, which she wears a trim for; null if nobody carved her. */
+    public Raising.@Nullable Tally trim() {
+        return unpacked(entityData.get(SMOCK) >> 4 & 15);
+    }
+
+    /** How practised she is at a kind of thing, from 0 to 5. */
+    public int rank(Raising.Tally kind) {
+        return entityData.get(RANKS) >> 3 * kind.ordinal() & 7;
+    }
+
+    /** Dressed as somebody and good at it so far, whoever she is. For one who's only passing through, and for trying things out. */
+    public void looksRaised(Raising.@Nullable Tally calling, Raising.@Nullable Tally trim) {
+        entityData.set(SMOCK, packed(calling) | packed(trim) << 4);
+    }
+
+    /** Whether she has a calling's move, of her own or handed down. */
+    public boolean has(Raising.Tally move) {
+        Life l = lived();
+        return l == null ? calling() == move || trim() == move : l.raised.has(move);
+    }
+
+    /** Both, so that it goes further. */
+    public boolean further(Raising.Tally move) {
+        Life l = lived();
+        return l == null ? calling() == move && trim() == move : l.raised.further(move);
+    }
+
+    /** Somebody has had her do what she's at, or is doing it with her. */
+    private boolean asked, soonAsked;
+
+    void asked(boolean is) {
+        asked = is;
+    }
+
+    boolean asked() {
+        Life l = lived();
+        return asked || l != null && l.where == Life.Where.GUEST || Deeds.joined(this);
+    }
+
+    /** She has done one thing of a kind, for the way she's raised. */
+    void deed(Raising.Tally kind, String what, boolean asked) {
+        keep(l -> {
+            l.raised.does(kind, what, asked);
+            raised(l.raised);
+        });
     }
 
     public boolean slate() {
@@ -332,6 +404,7 @@ public final class YardChild extends Quiet {
     boolean asked(ServerLevel level, Play what, Vec3 at) {
         wanted = at;
         boolean comes = play(level, what);
+        if (comes) asked = true;
         wanted = null;
         return comes;
     }
@@ -347,6 +420,8 @@ public final class YardChild extends Quiet {
             first[0] = l.did(what);
             entityData.set(FACE, l.face);
         });
+        Raising.Tally kind = Deeds.of(what);
+        if (kind != null) deed(kind, what, asked());
         return first[0];
     }
 
@@ -356,6 +431,18 @@ public final class YardChild extends Quiet {
         keep(l -> first[0] = l.tricks.add(trick));
         did("trick_" + trick);
         return first[0];
+    }
+
+    /** Another child has shown her something she didn't know. */
+    void taughtBy() {
+        keep(l -> l.raised.learned = true);
+        did("learns");
+    }
+
+    /** She has shown it to somebody who didn't know it. */
+    void taught(String trick) {
+        keep(l -> l.raised.taught.add(trick));
+        did("teaches");
     }
 
     /** She has played with somebody. */
@@ -600,7 +687,10 @@ public final class YardChild extends Quiet {
         if (spot == null || spot.distanceToSqr(position()) > 1.0E-4) settle(level);
         if (previewed > 0 && --previewed == 0) previews(null, 0);
         if (stuck(level)) return;
-        if (soon != null && !airborne()) startsSoon(soon);
+        if (soon != null && !airborne()) {
+            if (soonAsked) startsAsked(soon);
+            else startsSoon(soon);
+        }
         if (!awake && steps.isEmpty()) {
             // A statue, till her owner's back.
             progress = tickCount;
@@ -673,6 +763,7 @@ public final class YardChild extends Quiet {
     private void stop() {
         Runnable told = cut;
         cut = null;
+        asked = false;
         steps.clear();
         play = null;
         playsAt = null;
@@ -818,7 +909,15 @@ public final class YardChild extends Quiet {
 
     /** {@link #starts} as soon as she's down, if she's in the air now. Only the last one asked for counts. */
     public void startsSoon(List<Step> what) {
+        soonAsked = false;
         soon = starts(what, null) ? null : what;
+    }
+
+    /** The same, for something somebody has asked her to. */
+    void startsAsked(List<Step> what) {
+        startsSoon(what);
+        if (soon == null) asked = true;
+        else soonAsked = true;
     }
 
     /** Adds a step to the end of what she's doing. If she's doing nothing, it's a game by itself. */
