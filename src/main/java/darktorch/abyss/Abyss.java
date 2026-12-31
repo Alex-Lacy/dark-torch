@@ -120,7 +120,7 @@ public final class Abyss {
         Faces.register(modBus);
         YourBook.register(modBus, gameBus);
         Paradise.register(modBus, gameBus);
-        Unheard.register(gameBus);
+        Hearsay.register(modBus, gameBus);
         Mire.register(gameBus);
         gameBus.addListener(Keepers::died);
         gameBus.addListener(Keepers::stopped);
@@ -362,6 +362,12 @@ public final class Abyss {
                         .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("star").then(Commands.argument("stage", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> StarRules.command(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "stage")))))
+                // For trying it out: hangs whatever is typed here, near, middle or far, for whoever typed it. It keeps nothing, and shows nobody's lines.
+                .then(Commands.literal("hearsay").then(Commands.argument("band", IntegerArgumentType.integer(0, 2)).then(Commands.argument("line", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                    int band = IntegerArgumentType.getInteger(c, "band");
+                    Hearsay.hangs(c.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "line"), band == 0 ? 0 : band == 1 ? 0.99 : HearsayRules.NEAR.chance() + 0.01);
+                    return 1;
+                }))))
                 .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
                 .then(Commands.literal("trail").executes(c -> SecondTrail.look(c.getSource().getLevel(), c.getSource().getPlayerOrException())))
                 .then(Commands.literal("play").executes(c -> KeterGames.look(c.getSource().getLevel(), c.getSource().getPlayerOrException())))
