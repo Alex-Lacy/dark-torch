@@ -10,6 +10,7 @@ import darktorch.garden.makeshift.client.pose.ActPose;
 import darktorch.garden.makeshift.client.pose.ActPoses;
 import darktorch.garden.makeshift.client.pose.WalkPose;
 import darktorch.garden.makeshift.client.pose.WalkPoses;
+import darktorch.garden.makeshift.life.LifeActs;
 import darktorch.garden.makeshift.walk.Walk;
 import java.util.EnumSet;
 import java.util.Set;
@@ -98,6 +99,8 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         super.extractRenderState(m, s, partial);
         for (int i = 0; i < 3; i++) {
             BlockState b = m.block(i);
+            // Being swapped, the old one is still to be lifted off it.
+            if (b != null && m.act() == LifeActs.SWAP + i && m.into(partial) < LifeActs.SWAP_OFF && m.before[i] != null) b = m.before[i];
             s.has[i] = b != null && !(i == Makeshift.HEAD && m.headOut());
             if (s.has[i]) resolver.update(s.blocks[i], m.grey() ? Blocks.CONCRETE.lightGray().defaultBlockState() : b, EndermanRenderer.BLOCK_DISPLAY_CONTEXT);
             else s.blocks[i].clear();
@@ -160,7 +163,9 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
             pose.pushPose();
             place(pose, b, i);
             float wide = Body.SIZE[i] * b.wide[i], tall = Body.SIZE[i] * b.tall[i];
-            stretch(pose, new Matrix4f().scaling(wide, tall, wide));
+            float big = b.size[i];
+            pose.translate(0, b.offUp[i] + tall / 2 * (1 - big), b.offOn[i]);
+            stretch(pose, new Matrix4f().scaling(wide * big, tall * big, wide * big));
             // A block with a front faces north, and it goes the way its face does.
             pose.rotate(Axis.YP.rotationDegrees(180));
             pose.translate(-0.5f, 0, -0.5f);

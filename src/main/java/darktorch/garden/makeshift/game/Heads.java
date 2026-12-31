@@ -47,7 +47,7 @@ public final class Heads implements Doing {
     /** How far from where it began it will run. */
     private static final double LEASH = 7;
     /** How far to the side it can be and still take a head on its neck, and how high it reaches without leaving the ground. */
-    private static final double UNDER = 0.62, REACHES = 1.35, LEAPS = 0.46;
+    private static final double UNDER = 0.8, REACHES = 1.35, LEAPS = 0.46;
 
     /** From losing its head to having it back, however it goes: when it hops, when it stops missing, and when it comes by itself. */
     private static final int HOPS = 40, SURE = 50, HOMES = 86;

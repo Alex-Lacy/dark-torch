@@ -82,6 +82,8 @@ public final class Makeshift extends PathfinderMob {
 
     /** Only the side that draws it keeps this. */
     public final Stride stride = new Stride();
+    /** Only for drawing: what it wore in each place before the last change, and what it wears. */
+    public final @Nullable BlockState[] before = new BlockState[3], now = new BlockState[3];
     private final Chooser chooser = new Chooser();
     private @Nullable Walk walk;
     private boolean planning;
@@ -126,6 +128,11 @@ public final class Makeshift extends PathfinderMob {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        // The first of these come while it is still being made.
+        if (before != null) for (int i = 0; i < 3; i++) if (BLOCKS[i].equals(key)) {
+            before[i] = now[i];
+            now[i] = block(i);
+        }
         if (BLOCKS[FEET].equals(key) || STILTS.equals(key)) walk = null;
     }
 

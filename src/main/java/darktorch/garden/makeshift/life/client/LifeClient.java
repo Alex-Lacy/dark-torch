@@ -2,6 +2,7 @@ package darktorch.garden.makeshift.life.client;
 
 import darktorch.DarkTorchMod;
 import darktorch.garden.makeshift.Makeshift;
+import darktorch.garden.makeshift.MakeshiftParticles;
 import darktorch.garden.makeshift.life.LifeActs;
 import darktorch.garden.makeshift.life.PageMessage;
 import java.util.List;
@@ -13,7 +14,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.resources.sounds.Sound;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -63,8 +63,8 @@ public final class LifeClient {
             new Cue(LifeActs.HOP_ON, 7, of(HEAD, SoundType::getPlaceSound), 0.6f, 1.3f),
             new Cue(LifeActs.SLEEP, 13, of(FEET, SoundType::getStepSound), 0.4f, 0.9f), new Cue(LifeActs.SLEEP, 14.4f, of(BELLY, SoundType::getStepSound), 0.4f, 0.9f), new Cue(LifeActs.SLEEP, 20, of(HEAD, SoundType::getPlaceSound), 0.4f, 0.8f),
             new Cue(LifeActs.ROUSE, 6, of(HEAD, SoundType::getStepSound), 0.5f, 1.4f),
-            new Cue(LifeActs.SWAP + FEET, 0, of(FEET, SoundType::getPlaceSound), 0.7f, 1.2f), new Cue(LifeActs.SWAP + BELLY, 0, of(BELLY, SoundType::getPlaceSound), 0.7f, 1.2f), new Cue(LifeActs.SWAP + HEAD, 0, of(HEAD, SoundType::getPlaceSound), 0.7f, 1.2f),
-            new Cue(LifeActs.SWAP + FEET, 11, of(FEET, SoundType::getStepSound), 0.5f, 1.3f), new Cue(LifeActs.SWAP + BELLY, 10, of(BELLY, SoundType::getHitSound), 0.5f, 1.4f), new Cue(LifeActs.SWAP + HEAD, 10, of(HEAD, SoundType::getHitSound), 0.6f, 1.6f),
+            new Cue(LifeActs.SWAP + FEET, 7, of(FEET, SoundType::getPlaceSound), 0.7f, 1.2f), new Cue(LifeActs.SWAP + BELLY, 7, of(BELLY, SoundType::getPlaceSound), 0.7f, 1.2f), new Cue(LifeActs.SWAP + HEAD, 7, of(HEAD, SoundType::getPlaceSound), 0.7f, 1.2f),
+            new Cue(LifeActs.SWAP + FEET, 16, of(FEET, SoundType::getStepSound), 0.5f, 1.3f), new Cue(LifeActs.SWAP + BELLY, 15, of(BELLY, SoundType::getHitSound), 0.5f, 1.4f), new Cue(LifeActs.SWAP + HEAD, 15, of(HEAD, SoundType::getHitSound), 0.6f, 1.6f),
             new Cue(LifeActs.GO_IN, 14, m -> SoundEvents.CHICKEN_EGG, 0.5f, 1.5f),
             new Cue(LifeActs.TRIP, 6, of(HEAD, SoundType::getFallSound), 0.7f, 1.1f),
             new Cue(LifeActs.GREET, 6, of(FEET, SoundType::getStepSound), 0.6f, 1.4f), new Cue(LifeActs.GREET, 11, of(FEET, SoundType::getStepSound), 0.6f, 1.5f),
@@ -94,7 +94,7 @@ public final class LifeClient {
             for (Cue c : CUES) if (c.act == act && from < c.at && c.at <= now) level.playLocalSound(m, c.sound.apply(m), SoundSource.NEUTRAL, c.loud, c.high);
             if (act == LifeActs.WAKE && from < 11 && now >= 11 && !LifeConfig.NO_POP.get()) for (int i = 0; i < 10; i++) {
                 double a = i * Math.PI / 5;
-                level.addParticle(ParticleTypes.POOF, m.getX() + Math.cos(a) * 0.5, m.getY() + 0.3 + i % 3 * 0.8, m.getZ() + Math.sin(a) * 0.5, Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05);
+                level.addParticle(MakeshiftParticles.SOOT_PUFF, m.getX() + Math.cos(a) * 0.6, m.getY() + 0.2 + i % 3 * 0.7, m.getZ() + Math.sin(a) * 0.6, Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05);
             }
         }
 

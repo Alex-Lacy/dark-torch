@@ -10,8 +10,8 @@ public final class LifeActs {
     /** Settling down, and then asleep for as long as it likes. */
     public static final int SLEEP = 12, SETTLED = 36;
     public static final int ROUSE = 13, ROUSE_TICKS = 16;
-    /** A block of it has been swapped: this and the two after it are feet, belly and head. */
-    public static final int SWAP = 14, SWAP_TICKS = 14;
+    /** A block of it has been swapped: this and the two after it are feet, belly and head. Until {@link #SWAP_OFF} the old one is seen lifted off. */
+    public static final int SWAP = 14, SWAP_TICKS = 20, SWAP_OFF = 7;
     /** Both mitts up, to be lifted. */
     public static final int ASK = 17;
     public static final int GO_IN = 18, GO_IN_TICKS = 20;

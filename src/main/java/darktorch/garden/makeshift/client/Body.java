@@ -29,6 +29,8 @@ public final class Body {
 
     /** Each block: tall and wide (1 is as it is), air under it, moved aside and forward, and turned about the middle of its bottom. */
     public final float[] tall = new float[3], wide = new float[3], gap = new float[3], x = new float[3], z = new float[3], turned = new float[3], pitched = new float[3], rolled = new float[3];
+    /** The block alone, without the dots, feet or mitts that go with it: moved up and forward, and how big about its own middle. */
+    public final float[] offUp = new float[3], offOn = new float[3], size = new float[3];
     /** Not a stack just now: each block's bottom is where {@link #bottom} says. Otherwise the renderer works that out. */
     public boolean apart;
     public final float[] bottom = new float[3];
@@ -55,9 +57,10 @@ public final class Body {
     /** Standing. */
     void stand() {
         forward = up = lean = turn = tip = edge = pour = lookX = lookY = shut = 0;
-        for (float[] none : new float[][] {gap, x, z, turned, pitched, rolled, bottom, stubZ, stubUp, stubLean, mittOut, mittX, mittY, mittZ}) Arrays.fill(none, 0);
+        for (float[] none : new float[][] {gap, offUp, offOn, x, z, turned, pitched, rolled, bottom, stubZ, stubUp, stubLean, mittOut, mittX, mittY, mittZ}) Arrays.fill(none, 0);
         Arrays.fill(tall, 1);
         Arrays.fill(wide, 1);
+        Arrays.fill(size, 1);
         apart = false;
         askew = 1;
         stub = STUB;

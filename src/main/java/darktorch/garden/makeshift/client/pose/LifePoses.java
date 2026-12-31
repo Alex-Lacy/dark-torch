@@ -20,7 +20,10 @@ public final class LifePoses {
                 b.shut = 1;
             }),
             Map.entry(LifeActs.WAKE, (b, t, m) -> wake(b, t, true)),
-            Map.entry(LifeActs.SLEEP, (b, t, m) -> sleep(b, t)),
+            Map.entry(LifeActs.SLEEP, (b, t, m) -> {
+                sleep(b, t);
+                against(b, t, m);
+            }),
             Map.entry(LifeActs.ROUSE, (b, t, m) -> rouse(b, t)),
             Map.entry(LifeActs.SWAP + FEET, (b, t, m) -> swap(b, t, FEET)),
             Map.entry(LifeActs.SWAP + BELLY, (b, t, m) -> swap(b, t, BELLY)),
@@ -152,6 +155,25 @@ public final class LifePoses {
         b.wide[BELLY] *= 1 + 0.015f * in;
     }
 
+    /** How near another sleeper must be to lean on, in blocks, and how far it leans, in degrees. */
+    private static final double BESIDE = 1.1;
+    private static final float LEANS = 11;
+
+    /** Two asleep side by side lean on each other. */
+    private static void against(Body b, float t, Makeshift m) {
+        float on = smooth(part(t, 24, LifeActs.SETTLED));
+        if (on == 0) return;
+        Makeshift by = null;
+        for (Makeshift o : m.level().getEntitiesOfClass(Makeshift.class, m.getBoundingBox().inflate(BESIDE), o -> o != m && o.act() == LifeActs.SLEEP && o.distanceTo(m) < BESIDE))
+            if (by == null || o.distanceToSqr(m) < by.distanceToSqr(m)) by = o;
+        if (by == null) return;
+        double dx = by.getX() - m.getX(), dz = by.getZ() - m.getZ(), far = Math.max(0.01, Math.hypot(dx, dz));
+        float yaw = m.yBodyRot * Mth.DEG_TO_RAD, left = (float) ((dx * Mth.cos(yaw) + dz * Mth.sin(yaw)) / far), ahead = (float) ((dz * Mth.cos(yaw) - dx * Mth.sin(yaw)) / far);
+        b.tip += LEANS * left * on;
+        b.edge = left > 0 ? 3 : -3;
+        b.lean += LEANS * ahead * on;
+    }
+
     private static void rouse(Body b, float t) {
         calm(b, 1 - smooth(part(t, 6, 14)));
         b.stub *= out(part(t, 6, 9));
@@ -162,22 +184,32 @@ public final class LifePoses {
 
     // ---- Hands ----
 
-    /** The new block pops in between its mitts, and it tries it: a step, a pat of itself, or a nod. */
+    /** Its mitts take the old block out of it and hold it out, the new one pops in, and it tries it: a sway, then a step, a pat of itself, or a nod. */
     private static void swap(Body b, float t, int place) {
-        float in = 0.4f + 0.6f * out(part(t, 0, 4)) + 0.2f * bump(part(t, 3, 7));
-        b.tall[place] *= in;
-        b.wide[place] *= in;
-        float high = place == FEET ? -6 : place == BELLY ? 0 : 7, hold = 1 - part(t, 4, 6);
-        mitts(b, hold, 4.5f, high, 2);
-        b.up += 2.5f * bump(part(t, 0, 5));
-        b.tip += 6 * wave(part(t, 5, 11)) * (1 - part(t, 10, 11));
-        float tries = bump(part(t, 9, 14));
+        float away = LifeActs.SWAP_OFF, high = place == FEET ? -6 : place == BELLY ? 0 : 7;
+        if (t < away) {
+            // Its dots stay where they are, on nothing, while a head is changed.
+            float off = smooth(part(t, 1, away - 1));
+            b.offOn[place] = 11 * off;
+            b.offUp[place] = 2.5f * bump(off) + (place == FEET ? 1.5f * off : 0);
+            b.size[place] = 1 - 0.75f * part(t, away - 2, away);
+            mitts(b, out(part(t, 0, 1.5f)), 4.2f, high + b.offUp[place], 1 + 11 * off);
+            b.lookY = 0;
+            return;
+        }
+        float s = t - away, in = out(part(s, 0, 2.5f));
+        b.size[place] = in + 0.25f * bump(part(s, 1.5f, 5));
+        mitts(b, 1 - part(s, 2, 5), 4.5f, high, 1 + 6 * (1 - in));
+        b.up += 2.5f * bump(part(s, 0, 4));
+        b.squash(1 - 0.12f * bump(part(s, 4, 7)));
+        b.tip += 7 * wave(part(s, 4, 10)) * (1 - part(s, 9, 10));
+        float tries = bump(part(s, 7, 13));
         if (place == FEET) {
-            b.stubUp[0] += 1.5f * bump(part(t, 9, 11.5f));
-            b.stubUp[1] += 1.5f * bump(part(t, 11.5f, 14));
+            b.stubUp[0] += 1.8f * bump(part(s, 7, 10));
+            b.stubUp[1] += 1.8f * bump(part(s, 10, 13));
         } else if (place == BELLY) {
-            float pats = part(t, 6, 9) * (1 - part(t, 13, 14));
-            mitts(b, Math.max(hold, pats), t < 6 ? 4.5f : 1.8f, t < 6 ? high : 0, t < 6 ? 2 : 3.6f + 1.4f * Math.abs(wave(t / 5)));
+            float pats = part(s, 5, 7) * (1 - part(s, 12, 13));
+            if (s > 5) mitts(b, pats, 1.8f, 0, 3.6f + 1.4f * Math.abs(wave(t / 5)));
         } else {
             b.pitched[HEAD] -= 14 * tries;
             b.squash(HEAD, 1 + 0.12f * tries);

@@ -60,9 +60,9 @@ public final class ThrownHead extends Entity {
     private static final EntityDataAccessor<Integer> FLIGHT = SynchedEntityData.defineId(ThrownHead.class, EntityDataSerializers.INT);
 
     /** What a head falls at each tick, and what each weight adds: wool floats, metal drops. */
-    private static final double FALLS = 0.04, HEAVIER = 0.008;
+    private static final double FALLS = 0.026, HEAVIER = 0.005;
     /** A batted head's speed at the start of its flight and what waiting adds, and what each weight takes off. */
-    private static final double BAT = 0.42, LATE = 0.42, HEAVY = 0.04, LIFT = 0.12;
+    private static final double BAT = 0.16, LATE = 0.2, HEAVY = 0.04, LIFT = 0.12;
     /** Ticks before it can be batted again. */
     private static final int AGAIN = 4;
     /** On ice, ordinary ground: how much of its speed it keeps as it lands, and each tick after. */

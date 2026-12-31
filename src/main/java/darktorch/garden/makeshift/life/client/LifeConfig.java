@@ -12,7 +12,7 @@ public final class LifeConfig {
             .comment("Makeshifts make their sounds much more quietly.")
             .define("quietSounds", false);
     public static final ModConfigSpec.BooleanValue NO_POP = BUILDER
-            .comment("No white puff at the moment a makeshift wakes and pops down to its own size.")
+            .comment("No puff of soot at the moment a makeshift wakes and pops down to its own size.")
             .define("noPopFlash", false);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
