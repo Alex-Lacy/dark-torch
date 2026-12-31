@@ -76,27 +76,17 @@ MARKS = {
     'hungry': [(('...YYYYYY...', '.YYkkkkkkYY.', '.YkwwkkkkkY.', 'YkwwwwkkkkkY', 'YkwwwwkkkkkY', 'YkkwwkkkkkkY', 'YkkkkkkkwkkY', 'YkkkkkkwwwkY', 'YkkkkkkkwkkY', '.YkkkkkkkkY.', '.YYkkkkkkYY.', '...YYYYYY...'), 2, 2)],
     'chokmah': [(('.....vv.....', '...vvVVvv...', '..vVwwwwVv..', '..VwwvvwwV..', '.vwwvvvvwwv.', '.VwwvkkvwwV.', '.VwwvkkvwwV.', '.vwwvvvvwwv.', '..VwwvvwwV..', '..vVwwwwVv..', '...vvVVvv...', '.....vv.....'), 2, 2)],
     'binah': [(LEG, 0, 2, {'b': 'k', 'B': 'c', 'k': 'k', 'H': 'S', 'h': 'c'}), (LEG, 7, 2, {'b': 'k', 'B': 'c', 'k': 'k', 'H': 'S', 'h': 'c'}), (('.....w.......w..', '..wwww...wwww...', '..wiww...wwiw...', '..w..w.....w....'), 0, 5)],
-    'daat': [(WOOL, 2, 2, {'b': (118, 118, 118), 'B': (158, 158, 158), 'q': (196, 196, 196), 'k': (84, 84, 84)})],
+    'daat': [(WOOL, 2, 4, {'b': (112, 112, 112), 'B': (158, 158, 158), 'q': (206, 206, 206), 'k': (74, 74, 74)}), (('.E....E..', 'E.D..D.E.', 'D..DD..D.', '.DDdDDD..', '..DdD....', '.D...D...', '.d....D..'), 4, 1)],
     'chesed': [(('.....sWW......', '...sWwwwWs....', '..sWwwwwwWWs..', '.sWwwwWwwwwWs.', '.SssWWssWWssS.', '..SSSsSSSSSS..', '..............', '..C..C..C..C..', '.C..C..C..C...', '..............', '..C..C..C..C..', '.GlG...GlG....', 'GGGlGGGGlGGlG.', '.gGggGgGggGgg.'), 1, 1)],
     'gevurah': [(WOOL, 2, 2, {'b': 'd', 'B': 'd', 'q': 'D', 'k': 'k'}), (('....O....', '...OO..O.', '.O.OyO.O.', '.OOyyOOO.', '.OyywyyO.', '..OywyO..', '...OyO...', '....O....'), 3, 4)],
     'tiferet': [(('.........ii.', '........iiH.', '.......iiZH.', '......iiZH..', '.....iiHZ...', '....iiHZH...', '....iHZHH...', '...iiZHH....', '...iHHZH....', '...iHHZZh...', '...iHZHHh...', '..iiZHHHh...', '..iHHHHhh...'), 2, 1)],
     'netzach': [(('n.........n.', 'nN...n...Nn.', '.nN.n...NnN.', 'n.nN...Nn..n', '.nnN..Nn.n..', '...nNNN.....', 'n...NN...n..', '.nn.nN..n...', '...nNNnn....', '....nN......', '....nN......', '...nNN......'), 3, 3), (('..D.D..', '.DEDED.', 'DEEZEED', '.DZYZD.', '.dDDDd.', '..ddd..'), 7, 1)],
     'hod': [(WOOL, 2, 1, {}), (('iiii.....', 'iiii.iiii', 'iiHi.iiii', 'iiii.iiHi', 'HHHH.iiii', '.....iiii', '..iiiHHHH', '..iiii...', '..iiHi...', '..iiii...', '..HHHH...'), 4, 4), (('.D......', '......D.', '........', '........', '........', '........', '...D....'), 4, 3)],
     'yesod': [(EYE, 3, 3, {'s': 'S', 'W': 'k'}), (('...www..', '.wwwW...', '.wwW....', 'wwW.....', 'wwW.....', '.wwW....', '.wwwW..s', '...wwws.'), 4, 4), (('w..........', '...........', '...........', '...........', '...........', '...........', '...........', '...........', '...........', '...........', '...........', '..........w'), 2, 2)],
-    'malkuth': [(WOOL, 2, 2, {})],
+    'malkuth': [(('rrRrrrwooOoow', 'rRrrRrioOoooo', 'RrrRrrwoooOoo', 'rrrrrRiooOooO', 'rRrrRrwOoooOo', 'rrRrrriooOooo', 'wiwiwiwiwiwiw', 'cCcccciKkkkKk', 'ccCccCwkkKkkk', 'CccccciKkkkkK', 'ccCccCwkkkKkk', 'cCccccikKkkkk', '.cc.cc.kk.kk.'), 1, 1, {'r': (146, 73, 43), 'R': (184, 104, 62), 'o': (102, 112, 52), 'O': (142, 154, 80), 'c': (206, 168, 62), 'C': (240, 210, 116), 'k': (40, 38, 46), 'K': (72, 69, 80)})],
+    'laden_horns': [(('......i......', '..i..iHi..i..', '..Hi.HHh.iH..', 'i.hH.HHh.Hh.i', 'Hi.H.hHh.H.iH', '.HhHbbhbbHhH.', '.bbBBbBbBBbb.', 'bBqBbBqBbBqBb', '.bBbbBbBbbBb.', '..bbkbbbkbb..', '....kkkkk....'), 1, 3)],
+    'laden_eyes': [(('......yyy......', '..yy..ywk..yy..', '..wk..yyy..wk..', '...............', '.YYYYY...YYYYY.', '.YwkkY...YwkkY.', '.YkkkY...YkkkY.', '.eeeee...eeeee.', '...............', '.yy.........yy.', '.wk..k...k..wk.', '......kkk......'), 0, 2)],
 }
-
-
-def quartered(im):
-    """Malkuth's four colours, a quarter each."""
-    four = ((150, 72, 40), (112, 118, 52), (214, 178, 62), (44, 42, 48))
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = im.getpixel((x, y))
-            if a and (r, g, b) in [INK[c] for c in 'kbBq']:
-                k = {INK['k']: 0.55, INK['b']: 0.85, INK['B']: 1.08, INK['q']: 1.35}[(r, g, b)]
-                im.putpixel((x, y), (*(min(255, int(v * k)) for v in four[(x > 7) + 2 * (y > 7)]), 255))
-    return im
 
 
 def noise(seed):
@@ -211,7 +201,7 @@ def main():
     for name, layers in MARKS.items():
         im = Image.new('RGBA', (16, 16))
         for layer in layers: put(im, *layer)
-        save(outlined(quartered(im) if name == 'malkuth' else im), f'{gui}mark_{name}')
+        save(outlined(im), f'{gui}mark_{name}')
 
 
 if __name__ == '__main__':
