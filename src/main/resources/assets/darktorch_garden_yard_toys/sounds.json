@@ -1,0 +1,191 @@
+{
+ "garden_yard.note.banjo": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.banjo",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.basedrum": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.basedrum",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.bass": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.bass",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.bell": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.bell",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.bit": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.bit",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.chime": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.chime",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.cow_bell": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.cow_bell",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.didgeridoo": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.didgeridoo",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.flute": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.flute",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.guitar": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.guitar",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.harp": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.harp",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.hat": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.hat",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.iron_xylophone": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.iron_xylophone",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.pling": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.pling",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.snare": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.snare",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.trumpet": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.trumpet",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.trumpet_exposed": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.trumpet_exposed",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.trumpet_oxidized": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.trumpet_oxidized",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.trumpet_weathered": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.trumpet_weathered",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.note.xylophone": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.xylophone",
+    "type": "event"
+   }
+  ]
+ },
+ "garden_yard.ring": {
+  "subtitle": "subtitles.garden_yard.note",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.bell",
+    "type": "event"
+   }
+  ]
+ }
+}
