@@ -431,7 +431,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             Part hat = s.worn[Part.Place.HEAD.ordinal()];
             float up = switch (hat) {
                 case null -> 0;
-                case BUCKET -> 5 * (1 - held);
+                // Down onto her hair as soon as it's off, and not up again till it's all but on.
+                case BUCKET -> 5 * (float) Math.pow(1 - held, 4);
                 case POT, ASH_CAP, PAPER_HAT -> 5;
                 case RAIN_HAT -> 6;
                 case SHELL_HAT -> 7;
