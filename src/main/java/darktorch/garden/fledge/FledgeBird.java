@@ -536,10 +536,16 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private boolean clear(ServerLevel level, Path path, int looks) {
         for (int i = 0; i < looks - LANDING; i++) {
             var hit = level.clip(new ClipContext(path.at((double) i / looks), path.at((i + 0.9) / looks), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-            if (hit.getType() != HitResult.Type.MISS) return false;
+            if (hit.getType() != HitResult.Type.MISS) {
+                if (saysWhatBlocks) com.mojang.logging.LogUtils.getLogger().info("garden_fledge: a way is blocked by {} at {}, {} blocks from home", level.getBlockState(hit.getBlockPos()), hit.getBlockPos(), seat == null ? "?" : String.format("%.1f", seat.at().distanceTo(hit.getLocation())));
+                return false;
+            }
         }
         return true;
     }
+
+    /** Set by the tests, so that a run that fails for want of room says what stood in the way. */
+    static boolean saysWhatBlocks;
 
     // ---- Flying about, for {@link Play} and {@link Life} ----
 

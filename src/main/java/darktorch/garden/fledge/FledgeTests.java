@@ -132,6 +132,7 @@ final class FledgeTests {
             this.helper = helper;
             // What birds do of themselves is tested by itself.
             Life.on = false;
+            FledgeBird.saysWhatBlocks = true;
             level = helper.getLevel();
             server = level.getServer();
             // However long the tests before this took, it's day: birds go to their perches at dusk.
