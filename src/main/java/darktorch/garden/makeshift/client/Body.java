@@ -10,9 +10,11 @@ import net.minecraft.util.Mth;
 public final class Body {
     public static final int FEET = 0, BELLY = 1, HEAD = 2;
     /** How big each block is drawn. */
-    public static final float[] SIZE = {6, 6, 7};
+    public static final float[] SIZE = {6, 6, 8};
     /** How long its two feet are, standing. */
     public static final float STUB = 2;
+    /** How crookedly it is stacked: degrees, and pixels off the middle, the belly one way and the head the other and a little forward, so it shows from any side. */
+    private static final float BELLY_TURNED = 5, HEAD_TURNED = 7, BELLY_OFF = 0.4f, HEAD_OFF = 0.5f;
 
     /** Forward of where it stands, with everything on it. */
     public float forward;
@@ -31,9 +33,18 @@ public final class Body {
     public boolean apart;
     public final float[] bottom = new float[3];
 
-    /** The two feet, left then right. */
+    /**
+     * How much it looks stacked by hand: 1 as it stands about, its belly turned one way and its head the other, 0 squared up. It is put on top of
+     * everything else here, so a pose that wants it square only sets this.
+     */
+    public float askew;
+
+    /**
+     * The two feet, left then right: how long, moved forward, lifted, and swung about their tops, in degrees, with the tip going forward. Longer
+     * than {@link #STUB} they thin into stilts.
+     */
     public float stub;
-    public final float[] stubZ = new float[2], stubUp = new float[2];
+    public final float[] stubZ = new float[2], stubUp = new float[2], stubLean = new float[2];
 
     /** The two mitts, left then right: 0 tucked against the belly, 1 out where {@code mittX, mittY, mittZ} say, from the middle of the belly. */
     public final float[] mittOut = new float[2], mittX = new float[2], mittY = new float[2], mittZ = new float[2];
@@ -44,10 +55,11 @@ public final class Body {
     /** Standing. */
     void stand() {
         forward = up = lean = turn = tip = edge = pour = lookX = lookY = shut = 0;
-        for (float[] none : new float[][] {gap, x, z, turned, pitched, rolled, bottom, stubZ, stubUp, mittOut, mittX, mittY, mittZ}) Arrays.fill(none, 0);
+        for (float[] none : new float[][] {gap, x, z, turned, pitched, rolled, bottom, stubZ, stubUp, stubLean, mittOut, mittX, mittY, mittZ}) Arrays.fill(none, 0);
         Arrays.fill(tall, 1);
         Arrays.fill(wide, 1);
         apart = false;
+        askew = 1;
         stub = STUB;
     }
 
@@ -59,6 +71,16 @@ public final class Body {
 
     public void squash(float to) {
         for (int i = 0; i < 3; i++) squash(i, to);
+    }
+
+    /** Set down by hand, a little crooked: {@code hand} is 1 or -1, for which way round. */
+    void settle(int hand) {
+        turned[BELLY] += BELLY_TURNED * askew * hand;
+        turned[HEAD] -= HEAD_TURNED * askew * hand;
+        x[BELLY] -= BELLY_OFF * askew * hand;
+        z[BELLY] -= BELLY_OFF * askew;
+        x[HEAD] += HEAD_OFF * askew * hand;
+        z[HEAD] += HEAD_OFF * askew;
     }
 
     /** Where each block's bottom is, given which there are. */

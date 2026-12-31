@@ -11,6 +11,8 @@ import darktorch.garden.makeshift.client.pose.ActPoses;
 import darktorch.garden.makeshift.client.pose.WalkPose;
 import darktorch.garden.makeshift.client.pose.WalkPoses;
 import darktorch.garden.makeshift.walk.Walk;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockModelResolver;
@@ -41,7 +43,12 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
     private static final float PIXEL = 1 / 16f;
     /** Its dots can be seen where there is hardly any light, and don't shine. */
     private static final int DIMMEST = 4;
-    private static final float MITT = 3, TUCKED = 2;
+    /** A mitt out, and tucked in: how far it stands off the belly, how tall and deep it is, and how far forward. */
+    private static final float MITT = 3, TUCKED_OFF = 0.5f, TUCKED_TALL = 2.5f, TUCKED_DEEP = 1.6f, TUCKED_ON = 1.7f;
+    /** A foot: how wide, and how far back and forward of its middle it reaches, so that its toes show from the side. Then a stilt, square, and how much longer than a foot it is by the time it is that thin. */
+    private static final float FOOT = 2, HEEL = 1, TOE = 3.4f, STILT = 1.3f, THINS = 3, APART = 1.6f;
+    /** How crooked it stays as it walks. */
+    private static final float WALKING_ASKEW = 0.35f;
     /** Blinks last this long, and come about this often. */
     private static final int BLINK = 4, OFTEN = 90;
 
@@ -60,16 +67,19 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         final Vector3f ride = new Vector3f();
         Mark mark = Mark.NONE;
         int dots;
-        float yaw;
-        boolean wet;
+        float yaw, wet, twinkle;
+        boolean star;
     }
 
     private final BlockModelResolver resolver;
+    /** Whichever marks have a picture. The renderer is made afresh when pictures are loaded again. */
+    private final Set<Mark> drawn = EnumSet.noneOf(Mark.class);
 
     MakeshiftRenderer(EntityRendererProvider.Context context) {
         super(context);
         resolver = context.getBlockModelResolver();
         shadowRadius = 0.25f;
+        for (Mark m : Mark.values()) if (m != Mark.NONE && context.getResourceManager().getResource(Soot.picture(m)).isPresent()) drawn.add(m);
     }
 
     @Override
@@ -93,14 +103,18 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
             else s.blocks[i].clear();
         }
         s.dots = m.dots();
-        s.mark = m.mark();
+        s.mark = drawn.contains(m.mark()) ? m.mark() : Mark.NONE;
         s.yaw = Mth.rotLerp(partial, m.yBodyRotO, m.yBodyRot);
-        s.wet = m.isInWaterOrRain();
+        s.star = m.star();
+        s.twinkle = s.ageInTicks + m.getId() * 13;
+        Wet wet = Wet.of(m);
+        s.wet = wet.run(partial);
         s.ride.set(m.ride());
 
         Body b = s.body;
         Walk walk = m.walk();
         b.stand();
+        b.askew = Mth.lerp(m.stride.going(partial), 1, WALKING_ASKEW);
         WalkPoses.of(m.family(Makeshift.FEET)).pose(b, m.stride.phase(partial), new WalkPose.Going(m.stride.going(partial), m.stride.air(partial), m.stride.landed(partial)));
         b.forward += m.stride.back(partial, walk);
         float look = Mth.wrapDegrees(Mth.rotLerp(partial, m.yHeadRotO, m.yHeadRot) - s.yaw);
@@ -111,6 +125,8 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         ActPoses.always(b, m, partial);
         ActPose act = ActPoses.of(m.act());
         if (act != null) act.pose(b, m.into(partial), m);
+        wet.shake(b, partial);
+        b.settle((m.dots() + m.habit()) % 2 == 0 ? 1 : -1);
         b.stack(s.has);
         // The whole of it is drawn that far on, so its shadow stays under it.
         float yaw = s.yaw * Mth.DEG_TO_RAD, on = b.forward * PIXEL;
@@ -156,18 +172,23 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
             pose.pushPose();
             place(pose, b, low);
             for (int k = 0; k < 2; k++) {
-                float x = k == 0 ? 1.6f : -1.6f, y = b.stubUp[k];
-                Soot.nub(pose, to, soot, x - 1, y - b.stub, b.stubZ[k] - 1.2f, x + 1, y, b.stubZ[k] + 1.2f);
+                float x = k == 0 ? APART : -APART, y = b.stubUp[k], thin = Math.clamp((b.stub - Body.STUB) / THINS, 0, 1);
+                float half = Mth.lerp(thin, FOOT, STILT) / 2, heel = Mth.lerp(thin, HEEL, STILT / 2), toe = Mth.lerp(thin, TOE, STILT / 2);
+                pose.pushPose();
+                pose.translate(x, 0, b.stubZ[k]);
+                if (b.stubLean[k] != 0) pose.rotate(Axis.XP.rotationDegrees(-b.stubLean[k]));
+                Soot.nub(pose, to, soot, -half, y - b.stub, -heel, half, y, toe);
+                pose.popPose();
             }
             pose.popPose();
         }
         // Someone is home only where its head is.
-        if (!s.has[Makeshift.HEAD] && top < 0) Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet);
+        if (!s.has[Makeshift.HEAD] && top < 0) Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet, s.star, s.twinkle);
         if (s.has[Makeshift.HEAD]) {
             pose.pushPose();
             place(pose, b, Body.HEAD);
             stretch(pose, new Matrix4f().scaling(b.wide[Body.HEAD], b.tall[Body.HEAD], b.wide[Body.HEAD]));
-            Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet);
+            Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet, s.star, s.twinkle);
             Soot.mark(pose, to, soot, s.mark, Body.SIZE[Body.HEAD]);
             pose.popPose();
         }
@@ -176,10 +197,10 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
             place(pose, b, Body.BELLY);
             float half = Body.SIZE[Body.BELLY] * b.wide[Body.BELLY] / 2, mid = Body.SIZE[Body.BELLY] * b.tall[Body.BELLY] / 2;
             for (int k = 0; k < 2; k++) {
-                // Tucked, only the back of it shows, low on the side of its belly.
-                float side = k == 0 ? 1 : -1, out = b.mittOut[k], r = Mth.lerp(out, TUCKED, MITT) / 2;
-                float x = Mth.lerp(out, side * (half - r + 0.6f), b.mittX[k]), y = Mth.lerp(out, mid - 0.8f, mid + b.mittY[k]), z = Mth.lerp(out, half - r - 0.8f, b.mittZ[k]);
-                Soot.nub(pose, to, soot, x - r, y - r, z - r, x + r, y + r, z + r);
+                // Tucked, only the back of it shows, held against the side of its belly.
+                float side = k == 0 ? 1 : -1, out = b.mittOut[k], r = Mth.lerp(out, TUCKED_OFF, MITT / 2), tall = Mth.lerp(out, TUCKED_TALL, MITT) / 2, deep = Mth.lerp(out, TUCKED_DEEP, MITT) / 2;
+                float x = Mth.lerp(out, side * half, b.mittX[k]), y = Mth.lerp(out, mid - 0.6f, mid + b.mittY[k]), z = Mth.lerp(out, TUCKED_ON, b.mittZ[k]);
+                Soot.nub(pose, to, soot, x - r, y - tall, z - deep, x + r, y + tall, z + deep);
             }
             pose.popPose();
         }

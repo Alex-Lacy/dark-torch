@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import darktorch.DarkTorchMod;
 import darktorch.garden.makeshift.Mark;
-import java.util.Locale;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -19,50 +18,75 @@ final class Soot {
     /** Where each stuff starts across the picture. Both are half of it wide. */
     private static final int DARK = 0, CREAM = 16;
     /** The picture's size, then the dots: their rims, how far they stand off the face, how high their middles are, and how far they go to look. */
-    private static final float SHEET = 32, RIM = 0.5f, RAISED = 0.25f, LOW = 2.25f, LOOKS = 0.5f;
+    private static final float SHEET = 32, RIM = 0.5f, RAISED = 0.4f, LOW = 2.3f, LOOKS = 0.5f;
+    /** Shut, a dot is a line this tall. Wet, each runs this far down, one side further than the other. */
+    private static final float LINE = 0.4f;
+    private static final float[] RUNS = {1.3f, 0.9f};
+    /** The star some have in one dot: how thick, how far its points reach, and how long it takes to twinkle. */
+    private static final float GLINT = 0.28f, POINTS = 0.6f, TWINKLE = 50;
+    /** A mark: how wide and tall, and how high up the face it starts. */
+    private static final float MARK_WIDE = 5, MARK_TALL = 3.5f, MARK_LOW = 4.45f;
 
     /** Its dots: the air between their rims, how wide and tall each is (left, then right), and how much higher the left one sits. */
     private static final float[][] SHAPES = {
+            // A plain pair, two beads, two tall ones, two wide ones.
             {1, 1.5f, 2.5f, 1.5f, 2.5f, 0},
-            {1, 1.25f, 1.75f, 1.25f, 1.75f, 0},
-            {1, 1.25f, 3.25f, 1.25f, 3.25f, 0},
-            {1, 2, 1.75f, 2, 1.75f, 0},
-            {2, 1.25f, 2.5f, 1.25f, 2.5f, 0},
-            {2, 1.25f, 1.75f, 1.25f, 1.75f, 0.5f},
-            {1, 1.5f, 2.5f, 1.5f, 2.5f, 0.5f},
-            {1, 1.25f, 1.75f, 1.5f, 3, 0},
-            {1, 2, 2.5f, 1.25f, 1.75f, 0},
-            {2, 1.25f, 3.25f, 1.25f, 1.75f, 0},
-            {1, 2, 1.75f, 1.25f, 3, 0.5f},
-            {2, 1.25f, 1.25f, 1.25f, 1.25f, 0}};
+            {1, 1.1f, 1.1f, 1.1f, 1.1f, 0},
+            {1, 1.1f, 3.2f, 1.1f, 3.2f, 0},
+            {1, 2.25f, 1.4f, 2.25f, 1.4f, 0},
+            // Two great round ones, a plain pair far apart, two beads far apart and crooked.
+            {1, 2.25f, 2.75f, 2.25f, 2.75f, 0},
+            {2, 1.4f, 2, 1.4f, 2, 0},
+            {2, 1.1f, 1.1f, 1.1f, 1.1f, 0.75f},
+            // Odd pairs: great and little, little and tall, wide and tall, tall ones crooked, squares crooked.
+            {1, 2.25f, 2.75f, 1.1f, 1.1f, 0},
+            {1, 1.1f, 1.1f, 1.25f, 3.2f, 0},
+            {1, 2.25f, 1.4f, 1.1f, 3, 0},
+            {2, 1.1f, 2.75f, 1.1f, 2.75f, 0.75f},
+            {1, 1.9f, 1.9f, 1.9f, 1.9f, 0.75f}};
 
     /** On the front of a block this big, whose bottom middle the pose is at. */
-    static void dots(PoseStack pose, SubmitNodeCollector to, int light, int shape, float size, Body b, boolean wet) {
+    static void dots(PoseStack pose, SubmitNodeCollector to, int light, int shape, float size, Body b, float wet, boolean star, float twinkle) {
         float[] s = SHAPES[Math.floorMod(shape, SHAPES.length)];
-        float face = size / 2, across = s[1] + s[3] + 4 * RIM + s[0], x = across / 2, mid = LOW;
+        float face = size / 2, across = s[1] + s[3] + 4 * RIM + s[0];
         to.submitCustomGeometry(pose, RenderTypes.entityCutout(SOOT), (p, out) -> {
-            float left = x;
+            float left = across / 2;
             for (int k = 0; k < 2; k++) {
-                float w = s[1 + k * 2], h = s[2 + k * 2] * (1 - b.shut), cx = left - RIM - w / 2 + b.lookX * LOOKS, cy = mid + (k == 0 ? s[5] : 0) + b.lookY * LOOKS;
+                float w = s[1 + k * 2], open = s[2 + k * 2] * (1 - b.shut), cx = left - RIM - w / 2 + b.lookX * LOOKS, cy = LOW + (k == 0 ? s[5] : 0) - s[5] / 2 + b.lookY * LOOKS;
                 left -= w + 2 * RIM + s[0];
                 // Shut, it is a line on a bar.
-                h = Math.max(h, 0.4f);
-                box(p, out, light, CREAM, cx - w / 2 - RIM, cy - h / 2 - RIM, face - 0.1f, cx + w / 2 + RIM, cy + h / 2 + RIM, face + RAISED);
-                box(p, out, light, DARK, cx - w / 2, cy - h / 2, face, cx + w / 2, cy + h / 2, face + RAISED + 0.06f);
-                // Wet, it runs.
-                if (wet) box(p, out, light, DARK, cx - w / 2 + 0.2f, cy - h / 2 - 1.1f, face, cx - w / 2 + 0.7f, cy - h / 2, face + RAISED + 0.08f);
+                float h = Math.max(open, LINE), front = face + RAISED;
+                box(p, out, light, CREAM, cx - w / 2 - RIM, cy - h / 2 - RIM, face - 0.1f, cx + w / 2 + RIM, cy + h / 2 + RIM, front);
+                box(p, out, light, DARK, cx - w / 2, cy - h / 2, face, cx + w / 2, cy + h / 2, front + 0.06f);
+                if (wet > 0) for (int i = 0; i < 2; i++) {
+                    float x = cx + (i == 0 ? 1 : -1) * (w / 2 - 0.25f), low = cy - h / 2 - RUNS[(i + k) % 2] * wet;
+                    box(p, out, light, DARK, x - 0.25f, low, face, x + 0.25f, cy - h / 2, front + 0.08f);
+                }
+                // Somebody who has stood in a summit.
+                if (star && k == 1 && open > 0.8f) {
+                    // Up in its corner, where light would catch it, and clear of the middle so that it's never a pupil.
+                    float far = POINTS * (0.8f + 0.2f * Body.wave(twinkle / TWINKLE)), thin = GLINT / 2, x = cx - w / 2 + POINTS * 0.8f, y = cy + h / 2 - POINTS * 0.8f;
+                    box(p, out, light, CREAM, x - far, y - thin, front, x + far, y + thin, front + 0.12f);
+                    box(p, out, light, CREAM, x - thin, y - far, front, x + thin, y + far, front + 0.12f);
+                }
             }
         });
     }
 
+    // First draft by Opus: needs Astra review
+    static Identifier picture(Mark mark) {
+        return DarkTorchMod.id("textures/entity/garden_makeshift_mark_" + mark.id() + ".png");
+    }
+
+    /** On its brow, above its dots. */
     static void mark(PoseStack pose, SubmitNodeCollector to, int light, Mark mark, float size) {
         if (mark == Mark.NONE) return;
-        float z = size / 2 + 0.06f, wide = 3.5f * 5 / 7, low = size - 5.05f;
-        to.submitCustomGeometry(pose, RenderTypes.entityCutout(DarkTorchMod.id("textures/entity/garden_makeshift_mark_" + mark.name().toLowerCase(Locale.ROOT) + ".png")), (p, out) -> {
-            corner(p, out, light, wide, low, z, 0, 1, 0, 0, 1);
-            corner(p, out, light, -wide, low, z, 1, 1, 0, 0, 1);
-            corner(p, out, light, -wide, low + 5, z, 1, 0, 0, 0, 1);
-            corner(p, out, light, wide, low + 5, z, 0, 0, 0, 0, 1);
+        float z = size / 2 + 0.06f, wide = MARK_WIDE / 2, low = MARK_LOW, high = MARK_LOW + MARK_TALL;
+        to.submitCustomGeometry(pose, RenderTypes.entityCutout(picture(mark)), (p, out) -> {
+            corner(p, out, light, -wide, low, z, 0, 1, 0, 0, 1);
+            corner(p, out, light, wide, low, z, 1, 1, 0, 0, 1);
+            corner(p, out, light, wide, high, z, 1, 0, 0, 0, 1);
+            corner(p, out, light, -wide, high, z, 0, 0, 0, 0, 1);
         });
     }
 
