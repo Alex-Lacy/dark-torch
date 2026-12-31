@@ -67,6 +67,7 @@ public final class GameTests {
         add(event, "crew_is_nobodys_to_take", 400, GameTests::nobodys);
         add(event, "crew_third_is_not", 3000, GameTests::third);
         add(event, "crew_third_falls_to_a_good_six", 3000, GameTests::goodSix);
+        StackTwoTests.register(event);
     }
 
     public static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
@@ -484,7 +485,7 @@ public final class GameTests {
         }
         check(h, tallest >= 6 && tallest <= 7, "tonight's families should make a clean six and little more, and make " + tallest + ": " + stack);
         check(h, new StackRules.Built(Family.METAL, Family.METAL, Family.WOOL).bears() == 36 && new StackRules.Built(Family.WOOL, Family.WOOL, Family.WOOL).bears() == 6, "bearing should be three times feet and belly");
-        for (int i = 1; i <= Crew.CREWS; i++) check(h, StackRules.sway(Crew.built(i)) == 0, "crew " + i + " should stand without a sway, and sways " + StackRules.sway(Crew.built(i)));
+        for (int i = 1; i <= Crew.CREWS; i++) check(h, StackRules.sway(Crew.built(i), Crew.holds(i)) == 0, "crew " + i + " should stand without a sway, and sways " + StackRules.sway(Crew.built(i), Crew.holds(i)));
         int[] crews = {0, StackRules.weight(Crew.built(1)), StackRules.weight(Crew.built(2)), StackRules.weight(Crew.built(3))};
         // The third can't be shoved over by anything that stands clean itself: bearing 36, with 18 of its own.
         check(h, Crew.shoved(54, crews[3]) <= StackRules.TOPPLES && Crew.shoved(45, crews[1]) > StackRules.TOPPLES, "shoving should beat the first crew and not the third");

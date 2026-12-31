@@ -37,6 +37,14 @@ public final class GamePoses {
                 b.squash(BELLY, 1 + 0.12f * in - 0.25f * go);
                 b.shut = Math.max(b.shut, part(t, 2, 5) * (1 - part(t, 10, 13)));
             }),
+            Map.entry(GameActs.GRIPS, (b, t, m) -> grips(b, t, m)),
+            Map.entry(GameActs.HOISTS, (b, t, m) -> hoists(b, t, m)),
+            Map.entry(GameActs.HOT, (b, t, m) -> hot(b, t)),
+            Map.entry(GameActs.STEPS_OUT, (b, t, m) -> stepsOut(b, t)),
+            Map.entry(GameActs.STICKS, (b, t, m) -> sticks(b, t, m)),
+            Map.entry(GameActs.DIPS, (b, t, m) -> dips(b, t, m)),
+            Map.entry(GameActs.POINTS, (b, t, m) -> points(b, t)),
+            Map.entry(GameActs.REFUSES, (b, t, m) -> refuses(b, t, m)),
             Map.entry(GameActs.TROUBLED, (b, t, m) -> troubled(b, t, m)),
             Map.entry(GameActs.TUMBLE, (b, t, m) -> tumble(b, t)),
             Map.entry(GameActs.CHEER, (b, t, m) -> {
@@ -162,7 +170,7 @@ public final class GamePoses {
         b.stub = STUB;
     }
 
-    /** Leaning as far as the stack does, which comes as the way it is pitched, and minding its balance. */
+    /** Leaning as far as the stack does, which comes as the way it is pitched. Its mitts stay tucked: it holds on to nobody. */
     public static void stacked(Body b, float t, Makeshift m) {
         still(b);
         b.lookY = 0;
@@ -171,12 +179,109 @@ public final class GamePoses {
         float n = m.tickCount + t % 1 + m.getId() * 5;
         b.squash(BELLY, 1 + 0.02f * wave(n / 50));
         b.rolled[HEAD] += worry * 5 * wave(n / 14);
-        for (int k = 0; k < 2; k++) {
-            b.mittOut[k] = worry;
-            b.mittX[k] = (k == 0 ? 1 : -1) * 5;
-            b.mittY[k] = 1.5f + 1.8f * wave(n / 11 + k * 0.5f);
-            b.mittZ[k] = 0;
+    }
+
+    /** From the middle of its belly: out past the sides of the head below, and down over the top of it. */
+    private static final float GRIP_OUT = 5.3f, GRIP_DOWN = -12.2f;
+
+    /** Both mitts down on the head of the one below, tighter the more they sway. */
+    private static void grips(Body b, float t, Makeshift m) {
+        stacked(b, t, m);
+        float on = smooth(part(t, 0, 7)), worry = Math.min(1, Math.abs(b.lean) / 5), n = m.tickCount + t % 1 + m.getId() * 5;
+        mitts(b, on, GRIP_OUT - 0.5f * worry, GRIP_DOWN * on + 0.35f * worry * wave(n / 9), 0.4f);
+        b.squash(FEET, 1 - 0.05f * on * bump(part(t, 4, 12)));
+    }
+
+    /** How far over its own head its mitts reach for a climber, and where they are as they take its weight. */
+    private static final float REACHES = 15.5f, TAKES = 12.5f, HOIST_OUT = 4.6f;
+
+    /** Up go both mitts to the one coming, who is on them by the ninth tick, and with a bend and a heave it has it standing. */
+    private static void hoists(Body b, float t, Makeshift m) {
+        stacked(b, t, m);
+        float up = out(part(t, 0, 4)), took = smooth(part(t, 8, 11)) * (1 - smooth(part(t, 11, 16))), down = 1 - smooth(part(t, 18, 24));
+        mitts(b, up * down, HOIST_OUT, (REACHES - (REACHES - TAKES) * took) * up * down, 0.5f);
+        b.squash(BELLY, 1 + 0.08f * up * (1 - part(t, 8, 9)) - 0.2f * took);
+        b.squash(FEET, 1 - 0.14f * took);
+        b.lookY = Math.max(b.lookY, up * down);
+        b.shut = 0;
+    }
+
+    private static final int BLOWS = 14;
+
+    /** Bent over one foot and then the other, holding it up to blow on, and fanning it. */
+    private static void hot(Body b, float t) {
+        float on = smooth(part(t, 6, 12)) * (1 - smooth(part(t, 53, 60))), n = (t - 6) / BLOWS;
+        int k = Math.floorMod((int) Math.floor(n), 2);
+        float up = bump(part(n - (float) Math.floor(n), 0.02f, 0.98f)) * on, puff = bump(part(n - (float) Math.floor(n), 0.3f, 0.8f)) * on;
+        // It comes off with a start.
+        b.up += 2 * bump(part(t, 0, 6));
+        b.lean += 13 * on;
+        b.pitched[HEAD] += 12 * on + 6 * puff;
+        b.tip += (k == 0 ? -7 : 7) * up;
+        b.stubUp[k] += 3 * up;
+        b.stubZ[k] += 3.5f * up;
+        b.squash(HEAD, 1 - 0.12f * puff);
+        for (int i = 0; i < 2; i++) {
+            b.mittOut[i] = on;
+            b.mittX[i] = (i == 0 ? 1 : -1) * 2.6f;
+            b.mittY[i] = -2.5f + 1.5f * wave(t / 5 + i * 0.5f) * on;
+            b.mittZ[i] = 5.5f;
         }
+    }
+
+    /** Two quick steps to the side, its nose in the air. */
+    private static void stepsOut(Body b, float t) {
+        float on = part(t, 0, 3) * (1 - smooth(part(t, 17, 24)));
+        for (int k = 0; k < 2; k++) b.stubUp[k] += 2.2f * bump(part(t, 1 + 6 * k, 7 + 6 * k));
+        b.tip += 9 * wave(part(t, 0, 14) * 0.5f) * on;
+        b.pitched[HEAD] -= 12 * on;
+        b.squash(1 + 0.06f * on);
+        b.lookY = Math.max(b.lookY, on);
+    }
+
+    /** It won't let go of the foot: up it stretches after it, and back with a wobble. */
+    private static void sticks(Body b, float t, Makeshift m) {
+        stacked(b, t, m);
+        float up = bump(part(t, 0, 8)), wobble = wave((t - 8) / 6) * part(t, 8, 9) * (1 - part(t, 9, 23));
+        b.squash(HEAD, 1 + 0.25f * up - 0.12f * wobble);
+        b.squash(BELLY, 1 + 0.2f * up - 0.16f * wobble);
+        b.squash(FEET, 1 - 0.1f * wobble);
+    }
+
+    /** Down a little under the foot, and up past where it was. */
+    private static void dips(Body b, float t, Makeshift m) {
+        stacked(b, t, m);
+        b.up += -1.6f * bump(part(t, 0, 8)) + 0.9f * bump(part(t, 7, 16));
+    }
+
+    /** Degrees it leans, and pixels its mitt is out ahead. */
+    private static final float POINT_LEANS = 15, POINT_OUT = 11;
+
+    /** All of it leans that way behind one mitt, which gives two little jabs. Then it looks round, still pointing. */
+    private static void points(Body b, float t) {
+        float on = smooth(part(t, 0, 7)) * (1 - smooth(part(t, 53, 60))), jab = bump(part(t, 11, 17)) + bump(part(t, 20, 26));
+        b.lean += POINT_LEANS * on + 2 * jab;
+        b.mittOut[0] = on;
+        b.mittX[0] = 1.6f;
+        b.mittY[0] = 3.5f * on;
+        b.mittZ[0] = 3 + (POINT_OUT - 3 + 1.5f * jab) * on;
+        // The other is out behind, for balance, and so is a foot.
+        b.mittOut[1] = on;
+        b.mittX[1] = -4.6f;
+        b.mittY[1] = 1;
+        b.mittZ[1] = -2.5f * on;
+        b.stubZ[1] -= 2 * on;
+        b.shut = 0;
+    }
+
+    /** No: its head goes from side to side, and the rest of it hardly at all. */
+    private static void refuses(Body b, float t, Makeshift m) {
+        if (m.isNoGravity()) stacked(b, t, m);
+        else b.lean += m.getXRot(t % 1);
+        float on = part(t, 0, 2) * (1 - smooth(part(t, 14, 20)));
+        b.turned[HEAD] += 27 * wave(t / 7) * on;
+        b.turned[BELLY] -= 5 * wave(t / 7) * on;
+        b.shut = Math.max(b.shut, 0.6f * on);
     }
 
     /** More on it than it can bear: its dots go wide and up to what is on top of it, its mitts go up to hold that, and its blocks shake, worse and worse. */
