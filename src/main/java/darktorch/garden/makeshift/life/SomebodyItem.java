@@ -41,10 +41,8 @@ import org.jspecify.annotations.Nullable;
  * there bare, and used in the air it opens the page. It only says who is in it: the world's records say whether that is still so.
  */
 public final class SomebodyItem extends Item {
-    /** Ticks before the dots can be tried again on blocks they couldn't take. */
-    private static final int SHAKES = 10;
-    /** A block is part of a stack, and not of the ground, with this many of its four sides open. */
-    private static final int OPEN_SIDES = 2;
+    /** Ticks the dots shake from side to side in the hand, on blocks they couldn't take, before they can be tried again. Nothing else makes them wait, so whoever holds them sees them shake for as long as they do. */
+    public static final int SHAKES = 12;
 
     /** Who is in it, and which picking up it was. */
     public record Who(UUID id, int serial) {
@@ -116,15 +114,23 @@ public final class SomebodyItem extends Item {
     /** The dots go on to a stack, or sit where they are put. Null, and nothing has changed, if they can't. */
     static @Nullable Makeshift putDown(ServerLevel level, ServerPlayer p, Record r, BlockPos on, Direction face) {
         List<BlockPos> stack = new ArrayList<>();
-        for (BlockPos at = on; stack.size() < 3 && fits(level, at) && loose(level, at); at = at.below()) stack.add(at);
+        for (BlockPos at = on; stack.size() < 3 && fits(level, at); at = at.below()) stack.add(at);
         for (BlockPos at : stack) if (!mayTake(level, p, at)) return null;
         BlockPos home = stack.isEmpty() ? on.relative(face) : stack.getLast();
         if (stack.isEmpty() && (!Bodies.open(level, home) || !level.mayInteract(p, home))) return null;
         for (int i = 0; i < 3; i++) r.blocks[i] = null;
-        for (int i = 0; i < stack.size(); i++) {
-            BlockState b = level.getBlockState(stack.get(i));
-            r.wear(Makeshift.HEAD - i, b);
-            level.setBlock(stack.get(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        // While an item is used on a block, whatever it changes is held back to be asked about as if it had been placed, and put back if that is refused.
+        // These are taken and not placed, and that has been asked. Put back, they would stand full size where it wakes, and there would be two of each.
+        boolean held = level.captureBlockSnapshots;
+        level.captureBlockSnapshots = false;
+        try {
+            for (int i = 0; i < stack.size(); i++) {
+                BlockState b = level.getBlockState(stack.get(i));
+                r.wear(Makeshift.HEAD - i, b);
+                level.setBlock(stack.get(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        } finally {
+            level.captureBlockSnapshots = held;
         }
         r.state = stack.isEmpty() ? Record.BARE : Record.AWAKE;
         r.home = GlobalPos.of(level.dimension(), home);
@@ -139,13 +145,6 @@ public final class SomebodyItem extends Item {
     private static boolean fits(ServerLevel level, BlockPos at) {
         BlockState b = level.getBlockState(at);
         return Family.fits(b) && Family.fits(new ItemStack(b.getBlock()));
-    }
-
-    /** Whether a block stands by itself, as a stack does and the ground doesn't. */
-    private static boolean loose(ServerLevel level, BlockPos at) {
-        int open = 0;
-        for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getBlockState(at.relative(d)).isCollisionShapeFullBlock(level, at.relative(d))) open++;
-        return open >= OPEN_SIDES;
     }
 
     /** Only what the player could break themselves. */
