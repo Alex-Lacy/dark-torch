@@ -221,16 +221,14 @@ def nobody(s):
     """The whole head gone smooth: no hair, no ears, nothing but two shallow places where eyes would be and the start of a nose."""
     x, y = s.x + .5 - s.w / 2, s.y
     if s.face == 'bottom': return GREY[0]
+    if s.face == 'back': return pick(GREY, 2.6)
     if s.face == 'top': return pick(GREY, 4.5 - (x / 9) ** 2 * .7 - ((s.y - s.h / 2) / 9) ** 2 * .7)
-    shade = {'front': 4.3, 'back': 2.6}.get(s.face, 3.3) - max(0, y - 9) * .16 - (x / 9) ** 4 * .8
+    shade = {'front': 4.3}.get(s.face, 3.3) - max(0, y - 9) * .16 - (x / 9) ** 4 * .8
     if s.face == 'front':
         near = min(((abs(x) - 4) / 2.6) ** 2 + ((y - 8.2) / 2.1) ** 2, 9)
         if near < 1: shade -= 1.7 if near < .45 else 1.0
         if abs(x) < 1.2 and 8 <= y <= 12: shade += .7
         if abs(x) < 2 and y == 13: shade -= .7
-    else:
-        # The seam it was put on by, up the back.
-        if s.face == 'back' and abs(x) < 1: shade -= .5
     return pick(GREY, shade)
 
 
@@ -274,7 +272,6 @@ w.on('head', (0, -7.5, -4.86), (-.42, 0, -1, 8, 15, 1, slate),
      rot=(0, -10, 0), over=OVER)
 
 # Waxed leather, with a stitched strap and recessed brass goggles.
-w = Worn('beak', 44)
 WAX = hexes('0e0d13 191920 292933 41414d 565865')
 LEATHER = hexes('271a18 483025 724631 986746 be9260')
 
@@ -289,23 +286,26 @@ def strap(w):
     w.on('head', (0, -3.5, 4.12), (-9, -1, -.5, 18, 2, 1, rolled(LEATHER)), over=(0, 0, 1))
 
 
-strap(w)
-
-
 def wax(s):
     return pick(WAX, 2.7 + s.light - s.y/s.h - (s.x >= s.w*.65) - (s.y == s.h-1))
 
 
-w.on('head', (0, -4, -4.4), (-8, -5, -1, 16, 10, 2, wax, {'grow': .22}),
-     (-6, -7, -.7, 12, 3, 2, wax), (-5, 4, -1.5, 10, 4, 2, wax), over=OVER)
-for k in (-1, 1):
-    w.on('head', (k*2, -3.75, -5.35), (-3.5, -3.5, 0, 7, 7, 1, enamel(
-        ['..343..', '.32662.', '3258761', '4267761', '3166651', '.15551.', '..010..'],
-        '281e1d 553922 926333 c59251 e9c489 444449 899786 c2cdb7 faf3d4')), over=OVER)
-for y, z, pitch, width, length in ((-2.3, -4.65, 8, 6, 6), (-2, -7, 17, 4, 6),
-                                   (-1.3, -9.4, 33, 2, 4), (-.45, -10.8, 58, 1, 2)):
-    w.on('head', (0, y, z), (-width/2, -width/2, -length, width, width, length, wax),
-         rot=(pitch, 0, 0), over=OVER)
+# A breath kept shows green at the root of the beak.
+for full in (False, True):
+    w = Worn('beak_full' if full else 'beak', 44)
+    strap(w)
+    w.on('head', (0, -4, -4.4), (-8, -5, -1, 16, 10, 2, wax, {'grow': .22}),
+         (-6, -7, -.7, 12, 3, 2, wax), (-5, 4, -1.5, 10, 4, 2, wax), over=OVER)
+    for k in (-1, 1):
+        w.on('head', (k*2, -3.75, -5.35), (-3.5, -3.5, 0, 7, 7, 1, enamel(
+            ['..343..', '.32662.', '3258761', '4267761', '3166651', '.15551.', '..010..'],
+            '281e1d 553922 926333 c59251 e9c489 444449 899786 c2cdb7 faf3d4')), over=OVER)
+    for y, z, pitch, width, length in ((-2.3, -4.65, 8, 6, 6), (-2, -7, 17, 4, 6),
+                                       (-1.3, -9.4, 33, 2, 4), (-.45, -10.8, 58, 1, 2)):
+        n = w.on('head', (0, y, z), (-width/2, -width/2, -length, width, width, length, wax),
+             rot=(pitch, 0, 0), over=OVER)
+        if full and width == 6:
+            for f in ('left', 'right'): w.paint(n, 0, f, 2, 2, ['gG'], {'g': (118, 168, 48), 'G': (178, 218, 84)})
 
 # Keep the lunar terminator continuous across the stepped silver rim.
 SILVER = hexes('5d6880 909eb4 bcc9d9 e2ebf4 f9fbff')

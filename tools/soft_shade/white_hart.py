@@ -85,7 +85,7 @@ def marks():
                     elif (u,v) in ruff and face != 1:
                         # Locks, each ending at its own length.
                         lock = (i*3 + face*2 + u) % 4
-                        here = blend(here, dusk, .55 if lock == 0 else .2) if lock < 2 and j < H-1-(lock == 0) else blend(here, white, .7)
+                        here = blend(here, dusk, .3 if lock == 0 else .15) if lock < 2 and j < H-1-(lock == 0) else blend(here, white, .7)
                     elif (u,v) == (172,0):
                         # A buff brow and bridge between pale cheeks.
                         if face == 0 or face == 3 and j < 3 and 0 < i < W-1: here = blend(here, buff, .6)

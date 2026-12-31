@@ -45,6 +45,10 @@ public final class RelicShows {
         /** Where what it stays with was last seen. */
         Vec3 at;
         float yaw, high = 1.8f, wide = 0.6f;
+        /** What the Devourer's jaws are shutting on, for as long as it can still be seen. */
+        net.minecraft.client.renderer.entity.state.EntityRenderState prey;
+        /** How many of its sounds have been heard. */
+        int heard;
 
         Playing(RelicShow.Show show, double from) {
             this.show = show;
@@ -73,10 +77,26 @@ public final class RelicShows {
                 PLAYING.add(new Playing(s, now()));
                 return;
             }
+            if (s.kind() == RelicShow.Kind.BURN.ordinal()) for (Playing p : PLAYING) if (p.kind == RelicShow.Kind.BURN && p.show.entity() == s.entity() && now() < p.ends + 8) {
+                p.ends = now() + s.ticks();
+                return;
+            }
             // A second one on the same thing takes the first one's place.
             if (s.entity() >= 0) PLAYING.removeIf(p -> p.show.entity() == s.entity() && p.show.kind() == s.kind());
-            PLAYING.add(new Playing(s, now()));
+            Playing playing = new Playing(s, now());
+            if (s.kind() == RelicShow.Kind.GULP.ordinal()) playing.prey = prey(s.from());
+            PLAYING.add(playing);
         };
+    }
+
+    /** The creature about to go, as it stood: the server takes it away in the same moment. */
+    private static net.minecraft.client.renderer.entity.state.@org.jspecify.annotations.Nullable EntityRenderState prey(Vec3 at) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        Entity best = null;
+        for (Entity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(at, at).inflate(1.5)))
+            if (best == null || e.getBoundingBox().getCenter().distanceToSqr(at) < best.getBoundingBox().getCenter().distanceToSqr(at)) best = e;
+        return best == null ? null : mc.getEntityRenderDispatcher().extractEntity(best, 1);
     }
 
     private static double now() {
@@ -95,7 +115,7 @@ public final class RelicShows {
         PoseStack pose = event.getPoseStack();
         SubmitNodeCollector out = event.getSubmitNodeCollector();
         for (Playing p : List.copyOf(PLAYING)) {
-            double age = time - p.from, left = p.show.ticks() - age;
+            double age = time - p.from, left = p.ends - time;
             if (p.show.entity() >= 0) {
                 Entity e = mc.level.getEntity(p.show.entity());
                 if (e != null && e.isAlive()) {
@@ -123,7 +143,10 @@ public final class RelicShows {
                     glow(pose, out, (l, v) -> shot(l, v, at, to.subtract(cam), age));
                     soft(pose, out, (l, v) -> brass(l, v, at, to.subtract(p.show.from()), age));
                 }
-                case POISON -> glow(pose, out, (l, v) -> poison(l, v, at, age, left));
+                case POISON -> {
+                    // The fang goes first.
+                    if (age > 3) glow(pose, out, (l, v) -> poison(l, v, at, age - 3, left));
+                }
                 case SLING -> glow(pose, out, (l, v) -> sling(l, v, at, to.subtract(cam), age));
                 case ECHO -> soft(pose, out, (l, v) -> echo(l, v, at, to, age, left));
                 case SHIELD -> glow(pose, out, (l, v) -> shield(l, v, at, to, age));
@@ -146,14 +169,18 @@ public final class RelicShows {
                 case STEP -> glow(pose, out, (l, v) -> step(l, v, at, age));
                 case BURN -> {
                     if (!own) soft(pose, out, (l, v) -> {
-                        smoke(l, v, at, p.high, time, left);
-                        burn(l, v, at, p.high, p.wide, time, left);
+                        if (age > 8) smoke(l, v, at, p.high, time, left);
+                        burn(l, v, at, p.yaw, p.high, p.wide, time, age, left);
                     });
                 }
                 case SWARM -> soft(pose, out, (l, v) -> swarm(l, v, at, p.yaw, p.high, time, left));
                 case RIVER -> soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 case WORKS -> {}
-                case GULP -> soft(pose, out, (l, v) -> gulp(l, v, at, to.subtract(cam), p.show.with() / 100.0, age));
+                case GULP -> {
+                    eats(mc, p, age);
+                    if (p.prey != null && age < 3.2) mc.getEntityRenderDispatcher().submit(p.prey, event.getLevelRenderState().cameraRenderState, p.prey.x - cam.x, p.prey.y - cam.y, p.prey.z - cam.z, pose, out);
+                    soft(pose, out, (l, v) -> gulp(l, v, at, to.subtract(cam), p.show.with() / 100.0, age));
+                }
                 case SPIT -> soft(pose, out, (l, v) -> spit(l, v, at, to, age));
                 case BREATH -> soft(pose, out, (l, v) -> breath(l, v, at, to, p.show.with(), age));
                 case LANDING -> soft(pose, out, (l, v) -> landing(l, v, at, to, age));
@@ -665,11 +692,19 @@ public final class RelicShows {
     // ---- The Burner, the Silver Swarm, the Four Rivers, Moon Boots ----
 
     /** Ragged red flame, low about the legs and thin at the shoulders. {@code time} is the world's, so it burns on evenly however often it's told. */
-    private static void burn(PoseStack.Pose l, VertexConsumer out, Vec3 at, float high, float wide, double time, double left) {
-        float going = (float) Math.clamp((left + 10) / 10, 0, 1);
+    private static void burn(PoseStack.Pose l, VertexConsumer out, Vec3 at, float yaw, float high, float wide, double time, double age, double left) {
+        // It starts at the hand that wears it, drops, and takes at the feet.
+        if (age < 6) {
+            double y0 = Math.toRadians(yaw), fall = Math.clamp((age - 1.5) / 3.5, 0, 1), big = 0.09 + 0.03 * Math.sin(age * 3);
+            Vec3 hand = at.add(-Math.cos(y0) * 0.4 + Math.sin(y0) * -0.1, high * 0.4 * (1 - fall * fall) + 0.05, -Math.sin(y0) * 0.4 + Math.cos(y0) * 0.1);
+            box(l, out, hand, big, big, big, age * 0.4, 0xFF7A24, 1);
+            box(l, out, hand.add(0, big * 1.2, 0), big * 0.6, big * 0.6, big * 0.6, age * 0.6, 0xFFD98A, 1);
+        }
+        float going = (float) (Math.clamp((left + 10) / 10, 0, 1) * Math.clamp((age - 4) / 8, 0, 1));
+        if (going <= 0) return;
         for (int i = 0; i < 64; i++) {
             double k = (time * (0.045 + 0.03 * noise(i, 1)) + noise(i, 2)) % 1, t = i * 2.39996 + 0.5 * Math.sin(time * 0.1 + i);
-            double r = wide * (0.72 - 0.3 * k), y = high * (0.02 + 0.3 * noise(i, 3) * noise(i, 3) + 0.5 * k), big = (0.02 + 0.06 * (1 - k)) * (0.7 + 0.6 * noise(i, 4));
+            double r = wide * (0.72 - 0.3 * k), y = Math.min(1, Math.max(0.1, (age - 4) / 10)) * high * (0.02 + 0.3 * noise(i, 3) * noise(i, 3) + 0.5 * k), big = (0.02 + 0.06 * (1 - k)) * (0.7 + 0.6 * noise(i, 4));
             int c = k < 0.18 ? 0xFFD98A : k < 0.5 ? 0xFF7A24 : 0xD2281A;
             box(l, out, at.add(Math.cos(t) * r, y, Math.sin(t) * r), big, big * 1.9, big, t, c, going * (float) Math.min(1, (1 - k) * 2.2) * 0.92f);
         }
@@ -726,9 +761,9 @@ public final class RelicShows {
     /** Grey dust goes out in a ring and is slow to settle, as it is up there; two ridged prints stay a while. */
     private static void landing(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age) {
         for (int i = 0; i < 48; i++) {
-            double k = Math.clamp(age / (34 + 26 * noise(i, 1)), 0, 1);
+            double k = Math.clamp(age / (44 + 30 * noise(i, 1)), 0, 1);
             if (k >= 1) continue;
-            double t = i * Math.PI * 2 / 48 + noise(i, 2) * 0.2, far = 0.25 + (1 + 0.9 * noise(i, 3)) * (1 - (1 - k) * (1 - k)), y = 0.05 + 2.4 * (0.25 + 0.5 * noise(i, 4)) * k * (1 - k), big = 0.045 + 0.05 * noise(i, 5);
+            double t = i * Math.PI * 2 / 48 + noise(i, 2) * 0.2, far = 0.25 + (1 + 0.9 * noise(i, 3)) * (1 - (1 - k) * (1 - k)), y = 0.05 + 0.45 * (0.35 + 0.65 * noise(i, 4)) * Math.sin(Math.PI * Math.min(1, k * 1.15)), big = 0.045 + 0.05 * noise(i, 5);
             box(l, out, at.add(Math.cos(t) * far, y, Math.sin(t) * far), big, big, big, i, i % 3 == 0 ? 0xE4E6EA : 0xB4B8C0, (float) Math.min(1, (1 - k) * 2.5) * 0.9f);
         }
         float a = (float) Math.clamp((100 - age) / 40, 0, 1) * 0.6f;
@@ -743,14 +778,26 @@ public final class RelicShows {
 
     private record Block(Vec3 at, Vec3 x, Vec3 y, Vec3 z, int rgb) {}
 
+    /** They snap shut, chew twice, and a moment after they're home it goes down. */
+    private static final double[] EATEN = {3.5, 11, 16, 28};
+
+    private static void eats(Minecraft mc, Playing p, double age) {
+        while (p.heard < EATEN.length && age >= EATEN[p.heard]) {
+            Vec3 at = p.heard == 3 ? p.show.to() : p.show.from();
+            var sound = p.heard == 0 ? darktorch.abyss.AbyssSounds.DEVOURER_BITE : p.heard == 3 ? darktorch.abyss.AbyssSounds.DEVOURER_GULP : darktorch.abyss.AbyssSounds.DEVOURER_CHEW;
+            mc.level.playLocalSound(at.x, at.y, at.z, sound.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1, false);
+            p.heard++;
+        }
+    }
+
     /** Its own steel jaws, as big as what they shut on. They chew twice, and go back down the wearer's throat. */
     private static void gulp(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 mouth, double high, double age) {
         double back = Math.clamp((age - 17) / 8, 0, 1);
         if (back >= 1) return;
-        double bite = age < 1.5 ? 1 : age < 3.5 ? 1 - (age - 1.5) / 2 : age < 6 ? 0 : age < 16 ? 0.32 * Math.max(0, Math.sin((age - 6) * Math.PI / 5)) : 0;
+        double bite = age < 2.5 ? 0.35 + 0.8 * Math.min(1, age / 1.2) : age < 4 ? 1.15 * (1 - (age - 2.5) / 1.5) : age < 6 ? 0 : age < 16 ? 0.32 * Math.abs(Math.sin((age - 6) * Math.PI / 5)) : 0;
         Vec3 f = at.subtract(mouth).multiply(1, 0, 1);
         f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
-        double shut = age < 3.5 ? 0 : Math.exp(-(age - 3.5) * 0.7) * 0.14;
+        double shut = age < 4 ? 0 : Math.exp(-(age - 4) * 0.7) * 0.14;
         maw(l, out, at.lerp(mouth, back * back), f, high * 0.62 * (1 - 0.88 * back) * (1 + shut), bite);
         // What is left over.
         if (age > 3) for (int i = 0; i < 26; i++) {

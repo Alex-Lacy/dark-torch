@@ -50,8 +50,8 @@ public final class WornShapes {
     /** With the drum empty the guns sink back this far, in degrees, over so many ticks, away from the head. */
     private static final float SINKS = 70, SINKING = 12;
 
-    /** An eyelid comes down once in so many ticks, for so many. */
-    private static final float BLINKS = 83, SHUT = 5;
+    /** An eyelid comes down once in so many ticks, for so many: its upper half first, and that goes up last. */
+    private static final float BLINKS = 83, SHUT = 7;
 
     private WornShapes() {}
 
@@ -72,6 +72,7 @@ public final class WornShapes {
         }
         if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
         if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
+        if (stack.is(Relics.BEAK.get()) && darktorch.relic.Beak.breath(stack).hasEffects()) return name + "_full";
         if (stack.is(Relics.CANARY.get()) && stack.getOrDefault(Relics.HUSHED.get(), false)) return name + "_asleep";
         return name;
     }
@@ -79,7 +80,7 @@ public final class WornShapes {
     private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, boolean wide, int gun, boolean flash, Work work, ModelPart part) {}
 
     /** How a piece moves while its relic works, and what it hangs from. See tools/worn.py. */
-    private record Work(int under, float[] open, float[] slide, float late, float[] strike, float @org.jspecify.annotations.Nullable [] coil, boolean blink) {}
+    private record Work(int under, float[] open, float[] slide, float late, float[] strike, float @org.jspecify.annotations.Nullable [] coil, int blink) {}
 
     /** A relic at work on this wearer: how far it has opened, 0 to 1, how hard it's striking, and how many ticks it has gone. {@code rests}: how far it is back to rest. */
     public record AtWork(float open, float strike, float ran, float rests) {
@@ -116,7 +117,7 @@ public final class WornShapes {
             MeshDefinition mesh = new MeshDefinition();
             mesh.getRoot().addOrReplaceChild("it", boxes, PartPose.ZERO);
             pieces.add(new Piece(p.get("on").getAsString(), numbers(p.getAsJsonArray("at")), three(p, "rot"), three(p, "over"), one(p, "sway"), one(p, "spin"), one(p, "beat"), one(p, "hem"), p.has("wide"), (int) one(p, "gun"), p.has("flash"),
-                    new Work(p.has("under") ? p.get("under").getAsInt() : -1, three(p, "open"), three(p, "slide"), one(p, "late"), three(p, "strike"), p.has("coil") ? numbers(p.getAsJsonArray("coil")) : null, p.has("blink")),
+                    new Work(p.has("under") ? p.get("under").getAsInt() : -1, three(p, "open"), three(p, "slide"), one(p, "late"), three(p, "strike"), p.has("coil") ? numbers(p.getAsJsonArray("coil")) : null, p.has("blink") ? (int) one(p, "blink") : 0),
                     LayerDefinition.create(mesh, sheet.get(0).getAsInt(), sheet.get(1).getAsInt()).bakeRoot()));
         }
         return new Shape(DarkTorchMod.id("textures/entity/worn/" + name + ".png"), file.has("glow") ? DarkTorchMod.id("textures/entity/worn/" + name + "_glow.png") : null, pieces);
@@ -149,7 +150,7 @@ public final class WornShapes {
         AtWork at = s.getRenderDataOrDefault(WORK, Map.<String, AtWork>of()).getOrDefault(name, AtWork.NOT);
         for (Piece p : shape.pieces) {
             boolean fired = guns != null && p.gun > 0 && guns.gun == p.gun;
-            if (p.flash && (!fired || guns.since > FLASH) || p.work.blink && s.ageInTicks % BLINKS > SHUT) continue;
+            if (p.flash && (!fired || guns.since > FLASH) || p.work.blink > 0 && Math.abs(s.ageInTicks % BLINKS - SHUT / 2) > SHUT / 2 - (p.work.blink - 1) * 2) continue;
             ModelPart body;
             EquipmentSlot slot;
             switch (p.on) {
