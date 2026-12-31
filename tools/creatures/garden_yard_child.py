@@ -1,5 +1,4 @@
 """The Yard Child: a small plain field-stone child, not finished yet, who turns up one morning sitting in her own uncut block.
-First-draft art by Opus, second pass: **needs Astra review**.
 
 What the code does with her:
 - Hidden to begin with: seat, and every mark in MARKS. `eyes` has her smile with it, and `mouth` is empty.
@@ -13,26 +12,26 @@ import math
 
 from sculpt import *
 
-STONE = hexes('85817b 9b9790 b1ada5 c6c2ba d7d3ca e4e0d8 efece5')
-CUT = hexes('716d67 85817a 9a958d ada8a0 bfbab1 d0cbc2')
-HAIR = hexes('6a655f 7c7770 8f8a82 a29d94 b4afa6')
+STONE = hexes('59544e 6b655e 7a746b 898379 999388 aaa498 bdb7a9')
+CUT = hexes('544f49 655f58 756f67 837e76 948e84 a8a297')
+HAIR = hexes('423e3a 534e47 635d54 756e63 888174')
 DARK_HORN = hexes('2c2523 3b302c 4c3e38 604f46')
-EMBER = hexes('8e2412 c23f15 ee7420 ffb648')
-IRON = hexes('20252e 2d3440 3d4654 525d6d 6d7a8b 94a2b2')
-LEAF = hexes('1f4a1c 2c6625 3b8230 4f9d3c 6cb84d 9ad46c')
-GOLD = hexes('7a4210 a8641a cf8a1f e8ab2c f6c94a ffe58a')
-WHITE = hexes('b4bccb d9dfe8 f3f6fa ffffff')
+EMBER = hexes('633b2d 86513b a66847 c28b60')
+IRON = hexes('292c2c 363b3c 4b5253 626b6c 7d8583 999e98')
+LEAF = hexes('384032 46513b 596446 707953 888c61 a2a378')
+GOLD = hexes('584327 745931 8c703e a1864e b49c62 c6b17a')
+WHITE = hexes('797a77 91928d adada3 c6c4b5')
 SMOCK = hexes('b9b8b4 cbcac5 dcdbd6 eae9e4 f6f5f0')
-RUST = hexes('6e2f16 944422 b65a2c cf7440')
-POT = hexes('6e3121 8a412b a65236 bd6544 cf7c57 df9871')
-WOOL = hexes('130e1c 1d152b 291e3b 372950 493768')
-PUMPKIN = hexes('8f4207 b85a0b d97413 ee8d22 f8a73d')
-BARK = hexes('3d2716 553720 6d482b 875c38 a17349')
-PALE_WOOD = hexes('b99763 d2b27c e6cb98')
-RED = hexes('7c1518 a51f20 c93029 e04c3b')
-BRASS = hexes('6b4512 93661b bd8a27 e0b03c f6d568 fff1a8')
-SHELL = hexes('8e2f2a c24a3e ea6d58 fb8f76 ffb79c')
-SNAIL = hexes('b0705a d0917a e8b49c f8d3bd')
+RUST = hexes('573b2d 744d39 905f46 a77959')
+POT = hexes('593c32 704b3e 855946 986850 ad795e bb9275')
+WOOL = hexes('27232b 332e39 423a48 53485b 63566a')
+PUMPKIN = hexes('663c24 80502f 995f36 ae7344 c18a55')
+BARK = hexes('362a21 4d3929 634933 795d41 907354')
+PALE_WOOD = hexes('947a53 a88e66 bba47b')
+RED = hexes('552e2a 743e36 914f41 ac6752')
+BRASS = hexes('574024 74572e 92723e aa8b50 c1a468 d1b881')
+SHELL = hexes('4c3428 704a35 926345 aa7c55 c29a6c')
+SNAIL = hexes('615d45 817c5c a19b74 bfb58d')
 
 MARKS = ('horns', 'bucket', 'leaf_hat', 'pot', 'scarf', 'mask', 'hoop_held', 'boat', 'bell', 'feather', 'snail', 'band', 'eyes', 'mouth', 'hair')
 # How far each hat lifts what's on top of her head.
@@ -61,8 +60,8 @@ def ring(g, name, parent, at, radius, bits, wide, thick, of, rot=(0, 0, 0)):
 
 def make():
     g = Sculpt('YardChild', 'garden_yard/child', seed=31, note='A plain stone child, not finished yet. Which parts of her show is up to her yard.')
-    face, plain = stone(STONE, base=5.0, rough=0.28), stone(STONE, base=4.4, rough=0.5)
-    smooth = stone(STONE, base=3.6, rough=0.16)
+    face, plain = stone(STONE, base=4.5, rough=0.74), stone(STONE, base=3.9, rough=1.0, cracks=0.55)
+    smooth = stone(STONE, base=3.3, rough=1.1, cracks=0.8)
 
     def rough(p):
         """Never dressed: slanting chisel strokes, paler along the top."""
@@ -70,26 +69,28 @@ def make():
         t = 2.1 + 0.7 * p.light + 1.0 * p.noise(p.X, p.Y, p.Z, 3) + (-1.4 if stroke == 0 else 0.8 if stroke == 1 else 0) + p.r.uniform(-0.3, 0.3)
         return pick(CUT, t + (0.8 if p.Y <= -8 and p.face != 'bottom' else 0))
 
-    def hollow(p): return pick(CUT, 0) if p.r.random() < 0.8 else (92, 88, 83)
+    def hollow(p): return pick(CUT, 0) if p.r.random() < 0.8 else (67, 63, 58)
 
     def worn(p):
         """Where she sat: smooth, and palest in the middle."""
         if p.face != 'top': return hollow(p)
         return pick(CUT, 5.2 - 0.35 * max(abs(p.X + 0.5), abs(p.Z + 0.5)) + p.r.uniform(-0.2, 0.2))
 
+    smock = stone(SMOCK, base=2.8, rough=0.18)
+
     # ---- Herself ----
     g.part('body', None, (0, 24, 0))
     g.part('hips', 'body', (0, -3, 0))
-    g.part('hips_bulk', 'hips', (0, 0, 0), (-3, -3, -2, 6, 3, 4, plain, {'grow': 0.15}))
+    g.part('hips_bulk', 'hips', (0, 0, 0), (-3, -3, -2, 6, 3, 4, smock, {'grow': 0.15}))
     g.part('chest', 'hips', (0, -3, 0))
-    g.part('chest_bulk', 'chest', (0, 0, 0), (-2.5, -4, -2, 5, 4, 4, lambda p: pick(STONE, 2.4) if p.y == 0 and p.face != 'top' else plain(p), {'grow': -0.1}))
+    g.part('chest_bulk', 'chest', (0, 0, 0), (-2.5, -4, -2, 5, 4, 4, smock, {'grow': -0.1}))
     # Down inside her chest, until she's slim enough for it to show.
     g.part('neck', 'chest', (0, -4, 0), (-1.5, 0.3, -1.5, 3, 3, 3, plain))
     # Her smock: grey, for the code to tint.
     g.part('band', 'chest_bulk', (0, 0, 0), (-2.5, -4, -2, 5, 4, 4, lambda p: pick(SMOCK, 2.4 + 0.6 * p.light + (-1 if p.round % 3 == 0 else 0.4) - (1.2 if p.y == p.h - 1 else 0)) if p.face not in ('top', 'bottom') else None, {'grow': 0.12}))
     g.part('head', 'chest', (0, -4, 0), (-4, -7, -3.5, 8, 7, 7, face), (-4, -7, -3.5, 8, 2, 7, lambda p: None if p.face == 'bottom' else smooth(p), {'grow': 0.28}), (-3, -8, -2.5, 6, 1, 5, smooth, {'grow': 0.15}))
     # Two dents, as from a thumb: dark above, where they go in, and lit below.
-    g.paint('head', 0, 'front', 1, 3, ['ab..ba', 'bc..cb'], {'a': (122, 117, 110), 'b': (146, 141, 133), 'c': (176, 171, 162)})
+    g.paint('head', 0, 'front', 1, 3, ['ab..ba', 'bc..cb'], {'a': STONE[1], 'b': STONE[2], 'c': STONE[5]})
     g.both('arm', 'chest', (2.6, -3.6, 0), (-0.2, -0.4, -1, 2, 3, 2, plain), (-0.6, 2.1, -1.5, 3, 3, 3, face, {'grow': -0.05}), (-0.9, 2.3, -2.2, 1, 2, 2, face), rot=(0, 0, -10))
     # Pale under her feet, which is what shows of them in her block.
     sole = lambda p: STONE[6] if p.face in ('bottom', 'front') else plain(p)
@@ -103,18 +104,18 @@ def make():
 
     # ---- Her face, as it comes in ----
     show = lambda p: None
-    g.part('eyes', 'head', (0, 0, 0), (-4, -7.6, -3.54, 8, 7, 1, show), (-4, -7, -3.56, 8, 7, 1, show))
-    g.paint('eyes', 0, 'front', 1, 3, ['wk..wk', 'kk..kk'], {'k': (56, 51, 50), 'w': (250, 248, 242)})
-    g.paint('eyes', 1, 'front', 2, 5, ['m..m', '.mm.'], {'m': (118, 94, 88)})
+    g.part('eyes', 'head', (0, 0, 0), (-4, -7, -3.54, 8, 7, 1, show), (-2, -2, -3.9, 4, 2, 1, show, {'grow': -0.34}))
+    g.paint('eyes', 0, 'front', 1, 3, ['wk..wk', 'kk..kk'], {'k': (53, 46, 40), 'w': SMOCK[1]})
+    g.paint('eyes', 1, 'front', 0, 0, ['m..m', '.mm.'], {'m': (101, 77, 64)})
     g.part('mouth', 'head', (0, 0, 0))
 
     def bob(p):
         if p.face == 'bottom': return None
-        if p.face == 'front' and p.y >= (2 if p.x in (2, 3, 5) else 3) and p.x not in (0, 7): return None
+        if p.face == 'front' and p.y >= (2 if p.x in (1, 2, 3, 6) else 3) and p.x not in (0, 7): return None
         if p.face == 'front' and p.y == 3: return pick(HAIR, 1)
         lock = (p.round + p.y // 4) % 3 if p.face != 'top' else (p.x + 1) % 3
         return pick(HAIR, 2.3 + 0.9 * p.light + (-1.2 if lock == 0 else 0.4) + p.r.uniform(-0.25, 0.25))
-    g.part('hair', 'head', (0, 0, 0), (-4, -7, -3.5, 8, 7, 7, bob, {'grow': 0.5}), (-3, -8, -2.5, 6, 1, 5, bob, {'grow': 0.3}), (-5.2, -2, -2.1, 1, 3, 6, bob), (4.2, -2, -2.1, 1, 3, 6, bob), (-4, -2, 3.3, 8, 3, 1, bob, {'grow': 0.2}))
+    g.part('hair', 'head', (0, 0, 0), (-4, -7, -3.5, 8, 7, 7, bob, {'grow': 0.5}), (-3, -8, -2.5, 6, 1, 5, bob, {'grow': 0.3}), (-4, -2, 3.3, 8, 3, 1, bob, {'grow': 0.2}))
 
     # ---- Marks on her head ----
     horned = horn(DARK_HORN, 'y', 2)
@@ -125,13 +126,21 @@ def make():
     g.both('horn_bend', 'horn_{}', (0, -2.8, 0), (-1.5, -3.4, -1.5, 3, 4, 3, horned, {'grow': -0.25}), rot=(0, 0, -58))
     g.both('horn_tip', 'horn_bend_{}', (0, -2.7, 0), (-1, -2.6, -1, 2, 3, 2, glowing), (-0.5, -3.7, -0.5, 1, 2, 1, glowing, {'grow': 0.1}), rot=(0, 0, -52))
 
-    # Straight-sided and dark, one hoop of it rusted, and its handle swung out at the side.
+    # A rolled lip, tapering down to a narrow base. The bail spans opposite corners.
     steel = lambda p: pick(IRON, 2.0 + 0.9 * p.light + (1.6 if p.round % 9 in (2, 3) else -0.8 if p.round % 9 == 7 else 0) + p.r.uniform(-0.25, 0.25))
     band = lambda p: pick(IRON, 3.9 + 0.7 * p.light)
     rusty = lambda p: pick(RUST, 1.6 + 0.6 * p.light + p.r.uniform(-0.9, 0.9))
-    g.part('bucket', 'head', (0, -5.2, 0), (-5, 0, -5, 10, 1, 10, band, {'grow': 0.25}), (-5, -4, -5, 10, 4, 10, steel, {'grow': -0.1}), (-4.5, -8, -4.5, 9, 4, 9, steel), (-5, -5, -5, 10, 1, 10, rusty, {'grow': 0.12}), (-4, -9, -4, 8, 1, 8, band), rot=(-3, 0, 7))
+    g.part('bucket', 'head', (0, -6, 0), (-4.5, -2, -4.5, 9, 3, 9, steel),
+           (-5, -4, -5, 10, 2, 10, steel), (-5.5, -6, -5.5, 11, 2, 11, steel),
+           (-6, -7, -6, 12, 1, 12, band), (-5.5, -5, -5.5, 11, 1, 11, rusty, {'grow': 0.08}), rot=(0, 0, 4))
+    g.paint('bucket', 3, 'top', 1, 1, ['d' * 10] * 10, {'d': IRON[0]})
     wire = flat(IRON[1], 5)
-    g.part('bucket_handle', 'bucket', (0, 0.5, 0), (-0.5, -1, -6, 1, 8, 1, wire), (-0.5, -1, 5, 1, 8, 1, wire), (-0.5, 7, -6, 1, 1, 12, wire, {'grow': 0.02}), rot=(0, 0, -84))
+    g.part('bucket_handle', 'bucket', (0, -6, 0), *[
+        box for x in (-1, 1) for box in (
+            (8*x-0.5, -4, -0.5, 1, 5, 1, wire),
+            (7*x-0.5, -5, -0.5, 1, 2, 1, wire, {'grow': 0.03}),
+            (6*x-0.5, -6, -0.5, 1, 2, 1, wire))],
+        (-5.5, -6, -0.5, 11, 1, 1, wire), (-2.5, -6.5, -1, 5, 2, 2, rusty), rot=(0, 45, 0))
 
     g.part('leaf_hat', 'head', (0, -8.1, 0), (-0.5, -4, 4.4, 1, 4, 1, flat(GOLD[5])), (-0.5, -4.6, 2.6, 1, 1, 2, flat(GOLD[5]), {'grow': -0.03}), rot=(6, 0, 0))
 
@@ -148,7 +157,7 @@ def make():
     clay_ = clay(POT, rough=0.45, base=3.0)
     lip = clay(POT, rough=0.3, base=4.0)
     g.part('pot', 'head', (0, -5.3, 0), (-5.5, -2, -5.5, 11, 3, 11, lip), (-4.5, -7, -4.5, 9, 5, 9, clay_), (-3.5, -7.6, -3.5, 7, 1, 7, clay_), rot=(-3, 0, -4))
-    petal, heart = flat((244, 226, 92), 8), flat((196, 104, 30))
+    petal, heart = flat(GOLD[5], 8), flat(PUMPKIN[2])
     g.part('pot_flower', 'pot', (0, -7.4, 0), (-0.5, -4, -0.5, 1, 4, 1, flat(LEAF[3], 8), {'grow': -0.06}), (0.3, -2.4, -0.5, 2, 1, 1, flat(LEAF[4], 8), {'grow': -0.1}), (-2.5, -6.5, -0.5, 5, 2, 1, petal), (-1, -8, -0.4, 2, 5, 1, petal, {'grow': 0.02}), (-1, -6.5, -1, 2, 2, 2, heart, {'grow': 0.06}), rot=(0, 0, 6))
 
     knit = lambda p: pick(WOOL, 1.8 + 0.7 * p.light + (0.9 if (p.round + p.y) % 2 == 0 else -0.3) + p.r.uniform(-0.3, 0.3))
@@ -175,28 +184,38 @@ def make():
     hull = wood(BARK, 'x', base=3.0, planks=0)
     canvas = lambda p: pick(RED, 1.9 + 0.5 * p.light + (0.7 if p.y % 3 == 0 else 0) + p.r.uniform(-0.3, 0.3))
     # Over her head, resting on it, with both mittens to it.
-    g.part('boat', 'head', (0, -8.4, -0.5), (-5, -2, -2, 10, 2, 4, hull), (-7, -3.2, -1.5, 3, 2, 3, hull), (4, -3.2, -1.5, 3, 2, 3, hull), (-4.5, -2.4, -1.5, 9, 1, 3, flat(BARK[0], 4), {'grow': -0.05}), (-0.5, -11, -0.5, 1, 9, 1, flat(PALE_WOOD[0], 6)),
-           (0.5, -5, -0.4, 5, 2, 1, canvas), (0.5, -7, -0.4, 4, 2, 1, canvas, {'grow': -0.02}), (0.5, -9, -0.4, 3, 2, 1, canvas), (0.6, -10.6, -0.4, 1, 2, 1, canvas, {'grow': -0.05}), (-3.5, -5, -0.4, 3, 2, 1, canvas), (-2.5, -8, -0.4, 2, 3, 1, canvas, {'grow': -0.03}), rot=(0, 24, 0))
+    g.part('boat', 'head', (-1.5, -8.12, -1.5), (-5, -2, -2, 10, 2, 4, hull), (-7, -3.2, -1.5, 3, 2, 3, hull), (4, -3.2, -1.5, 3, 2, 3, hull), (-4.5, -2.4, -1.5, 9, 1, 3, flat(BARK[0], 4), {'grow': -0.05}), (-0.5, -11, -0.5, 1, 9, 1, flat(PALE_WOOD[0], 6)),
+           (0.5, -5, -0.4, 5, 2, 1, canvas), (0.5, -7, -0.4, 4, 2, 1, canvas, {'grow': -0.02}), (0.5, -9, -0.4, 3, 2, 1, canvas), (0.6, -10.6, -0.4, 1, 2, 1, canvas, {'grow': -0.05}), (-3.5, -5, -0.4, 3, 2, 1, canvas), (-2.5, -8, -0.4, 2, 3, 1, canvas, {'grow': -0.03}), rot=(0, 45, 0))
     def brass(p):
         if p.face == 'bottom': return BRASS[0]
         return pick(BRASS, 2.5 + 0.7 * p.light + (1.9 if p.x == 1 and p.face != 'top' else -0.9 if p.x == p.w - 1 else 0))
     grip = flat(BARK[1], 6)
-    # Hung from her fist, which RAISE holds up at arm's length.
-    g.part('bell', 'arm_right', (-1.2, 3.8, -0.8), (-0.5, -2.8, -0.5, 1, 5, 1, grip), (-1, -3.6, -1, 2, 1, 2, grip), (-1.5, 1.8, -1.5, 3, 1, 3, brass), (-2, 2.6, -2, 4, 3, 4, brass), (-3, 5.4, -3, 6, 1, 6, brass), (-1, 6, -1, 2, 1, 2, flat(BARK[0]), {'grow': -0.1}), rot=(0, 0, -122))
+    # Keep the lip nearly level as the raised arm lifts it above her crown.
+    g.part('bell', 'arm_right', (-1.2, 3.8, -0.8),
+           (-0.5, -6, -0.5, 1, 8, 1, grip), (-1, -5.5, -1, 2, 2, 2, grip),
+           (-4, -6.5, -4, 8, 1, 8, brass), (-3, -7.5, -3, 6, 1, 6, brass),
+           (-2.5, -10.5, -2.5, 5, 3, 5, brass), (-1.5, -11.5, -1.5, 3, 1, 3, brass),
+           (-1, -13, -1, 2, 2, 2, grip), rot=(0, 0, -122))
 
     def vane(p):
         """A white feather: grey up the middle, and the barbs slanting off it."""
         return pick(WHITE, 2.7 + 0.4 * p.light - (1.3 if (p.y + abs(2 * p.x - p.w + 1) // 2) % 3 == 0 and p.face in ('front', 'back') else 0) + p.r.uniform(-0.2, 0.2))
     quill = flat(WHITE[0], 5)
-    g.part('feather', 'arm_right', (-0.9, 4, 0), (-0.5, -2, -0.5, 1, 5, 1, quill, {'grow': 0.05}), (-2, 2.4, -0.5, 4, 5, 1, vane), (-0.5, 2, -0.7, 1, 6, 1, quill, {'grow': -0.22}), rot=(0, 0, 34))
+    g.part('feather', 'arm_right', (-0.9, 4, 0), (-0.5, -2, -0.5, 1, 5, 1, quill, {'grow': 0.05}), (-2, 2.4, -0.5, 4, 5, 1, vane), (-0.5, 2, -0.7, 1, 6, 1, quill, {'grow': -0.22}), rot=(0, 0, 46))
     g.part('feather_top', 'feather', (0, 7.2, 0), (-1.5, -0.2, -0.5, 4, 3, 1, vane, {'grow': -0.03}), (-0.5, 2.6, -0.5, 3, 2, 1, vane, {'grow': -0.04}), (0.65, 4.4, -0.5, 1, 1, 1, vane, {'grow': -0.07}), rot=(0, 0, -16))
 
     # ---- On top of her head, going nowhere in particular ----
     foot = stone(SNAIL, base=1.8, rough=0.4)
     whorl = stone(SHELL, base=2.4, rough=0.3)
-    g.part('snail', 'head', (0, -8.2, 0), (-4.5, -1.5, -1.5, 8, 2, 3, foot, {'grow': -0.1}), (2.8, -3.6, -1, 2, 3, 2, foot, {'grow': 0.05}), (2.4, -6, -1, 1, 3, 1, foot, {'grow': -0.12}), (4.3, -6, 0, 1, 3, 1, foot, {'grow': -0.12}),
-           (-4, -5.4, -1.4, 5, 4, 3, whorl, {'grow': 0.04}), (-3, -6.3, -1.4, 3, 6, 3, whorl, {'grow': -0.04}), rot=(0, 20, 0))
-    for side in ('front', 'back'): g.paint('snail', 4, side, 0, 0, ['.ddd.', 'd...d', 'd.ddd', 'dd...'], {'d': SHELL[0]})
+    # Parallel to the boat, on the rear half of the crown. Leave air between shell and stalks.
+    g.part('snail', 'head', (1.2, -8.12, 1.2),
+           (-8, -1, -1.5, 16, 1, 3, foot), (-6, -2, -1, 14, 1, 2, foot),
+           (6, -4, -2, 3, 3, 4, foot, {'grow': -0.04}),
+           *[box for z in (-2.5, 1.5) for box in (
+               (7.5, -7.5, z, 1, 5, 1, foot), (7.5, -8.5, z, 1, 1, 1, flat(SNAIL[0]), {'grow': 0.15}))],
+           (-5, -7, -1.5, 6, 5, 3, whorl), (-4, -8, -1, 4, 7, 2, whorl, {'grow': -0.04}), rot=(0, 45, 0))
+    for side in ('front', 'back'):
+        g.paint('snail', 7, side, 0, 0, ['.dddd.', 'd....d', 'd.dd.d', 'd..d.d', '.ddd..'], {'d': SHELL[0]})
     moves(g)
     return g
 
