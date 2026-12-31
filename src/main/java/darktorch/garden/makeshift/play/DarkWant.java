@@ -1,7 +1,11 @@
 package darktorch.garden.makeshift.play;
 
+import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.doing.Doing;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
@@ -10,6 +14,8 @@ import org.jspecify.annotations.Nullable;
 /** The dark: goes to the darkest place it can get to near home, tucks itself in with its back to the wall, and peeks out until it is found. */
 final class DarkWant implements Doing {
     private static final int RANGE = 12, HIDES = 500, LONGEST = 400, REST = 100;
+    /** How many places it finds shut off before it gives up, and how far apart they are. */
+    private static final int LOOKS = 10, APART = 3;
     private static final String HIDING = "hiding";
 
     private @Nullable Vec3 to;
@@ -40,21 +46,34 @@ final class DarkWant implements Doing {
         return m.level().getMaxLocalRawBrightness(p) - darktorch.darkness.DarknessField.of(m.level()).at(p);
     }
 
+    private record Place(BlockPos at, double score) {}
+
+    /** The darkest place it can really walk to. Where it can't get to one, it looks somewhere else, not next to it. */
     private static @Nullable Vec3 darkest(Makeshift m) {
         BlockPos home = BlockPos.containing(m.home != null ? m.home : m.position());
-        BlockPos best = null;
-        double least = Double.MAX_VALUE;
+        List<Place> all = new ArrayList<>();
         for (int x = -RANGE; x <= RANGE; x++) for (int z = -RANGE; z <= RANGE; z++) for (int y = 2; y >= -3; y--) {
             BlockPos p = home.offset(x, y, z);
             if (!stands(m, p)) continue;
             // Nearer is better, but darker is better still, and a wall at its back is worth something.
-            double score = dark(m, p) + 0.05 * Math.sqrt(p.distSqr(m.blockPosition())) - (back(m, p) != null ? 0.4 : 0);
-            if (score < least) {
-                least = score;
-                best = p;
-            }
+            all.add(new Place(p, dark(m, p) + 0.05 * Math.sqrt(p.distSqr(m.blockPosition())) - (back(m, p) != null ? 0.4 : 0)));
         }
-        return best == null ? null : Vec3.atBottomCenterOf(best);
+        all.sort(Comparator.comparingDouble(Place::score));
+        List<BlockPos> shut = new ArrayList<>();
+        for (Place each : all) {
+            if (shut.stream().anyMatch(no -> no.distSqr(each.at) < APART * APART)) continue;
+            // Ice never plans a way: it only tries.
+            Family feet = m.family(Makeshift.FEET);
+            boolean sure = each.at.equals(m.blockPosition()) || feet == Family.ICE || feet == Family.GLASS;
+            var path = sure ? null : m.getNavigation().createPath(each.at, 0);
+            if (!sure && (path == null || !path.canReach())) {
+                shut.add(each.at);
+                if (shut.size() >= LOOKS) return null;
+                continue;
+            }
+            return Vec3.atBottomCenterOf(each.at);
+        }
+        return null;
     }
 
     private static boolean stands(Makeshift m, BlockPos p) {

@@ -388,8 +388,10 @@ final class PlayTests {
         h.onEachTick(() -> {
             if (!hid[0] && DarkWant.hiding(hider)) {
                 hid[0] = true;
-                check(h, at(h, hider).x > 11.9, "it should hide in the hut, and is at " + at(h, hider));
                 eye[0] = put(h, 9.5, 4.5, HAY);
+                // Dark from another yard may reach into this one.
+                BlockPos hut = h.absolutePos(new BlockPos(14, 3, 4));
+                check(h, DarkWant.dark(hider, hider.blockPosition()) <= DarkWant.dark(hider, hut), "it should hide where it's as dark as the hut, and is at " + at(h, hider));
                 Stamps.mark(eye[0], Mark.EYE);
             }
         });
