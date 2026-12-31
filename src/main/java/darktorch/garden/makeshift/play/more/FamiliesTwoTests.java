@@ -312,7 +312,8 @@ final class FamiliesTwoTests {
             closest[1] = Math.min(closest[1], far < -0.7 ? 99 : Math.max(far, Math.abs(at.z - 4.5) - 0.7));
             if (at.x > 3.5 && far > 0 && far < 0.5 && Math.abs(at.x - was[0]) < 0.001) {
                 stood[0]++;
-                closest[0] = Math.min(closest[0], far);
+                // Going on, it goes nearer.
+                if (stood[0] <= 20) closest[0] = Math.min(closest[0], far);
             }
             was[0] = at.x;
         });

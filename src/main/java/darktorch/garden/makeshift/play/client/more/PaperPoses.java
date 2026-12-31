@@ -23,6 +23,8 @@ public final class PaperPoses {
     private static final float FLUTTERS = 4;
     /** Pixels to its left that it files itself. */
     static final float FAR = 16;
+    /** Pixels it is lifted as it goes there and back, light, and how much of its height it sinks by, heavy. */
+    private static final float LIFTED = 2.5f, SINKS = 0.12f;
 
     /** Edge on, a dart, and square again, looking straight ahead. */
     public static final WalkPose WALK = PaperPoses::slip;
@@ -109,6 +111,9 @@ public final class PaperPoses {
         float gone = far * smooth(part(t, 4, 14)) * (1 - smooth(part(t, 25, 36)));
         edgeOn(b, out, 1);
         edgeOn(b, back, -1);
+        // Light, it is lifted a little each time it goes. Heavy, it sinks onto its feet as it stops.
+        b.up += LIFTED * light * (bump(part(t, 4, 14)) + bump(part(t, 25, 36)));
+        b.squash(1 - SINKS * (1 - light) * (bump(part(t, 14, 19)) + bump(part(t, 35, 40))));
         float a = b.turn * Mth.DEG_TO_RAD;
         for (int i = 0; i < 3; i++) {
             b.x[i] += gone * Mth.cos(a);
