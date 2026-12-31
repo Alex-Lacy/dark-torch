@@ -381,9 +381,8 @@ final class CountryLand {
         grow(Countries.CHESED_ICE, 12, 0.5, 5, k -> spike(k, "packed_ice", "packed_ice|blue_ice", rand(k, 5, 2, 11), rand(k, 6, 0.9, 2.3), 0.2));
         grow(Countries.CHESED_ICE, 21, 0.5, 7, k -> bare(k, "mercywood_log", "mercywood_fence", 5 + (int) rand(k, 8, 0, 4), 3));
         ground(Countries.CHESED_KINGS_LAND, (i, x, z, deep, fine, broad) -> {
-            // A road from somewhere to the palace, kept up once.
-            double way = line(i, 614, x, z, 26);
-            return deep > 0 ? null : way < 0.035 ? "polished_mercystone|mercystone_bricks|mercystone" : way < 0.055 ? "palace_marble|mercystone" : null;
+            // Its roads are the old kingdom's, and go on from one island to the next.
+            return null;
         });
         grow(Countries.CHESED_KINGS_LAND, 19, 0.5, 8, k -> {
             // A length of hedge that was clipped, and has got away since.
@@ -391,7 +390,15 @@ final class CountryLand {
             for (int x = -wide; x <= wide; x++) k.col(x, 0, 1, 2 + (int) (AbyssMap.noise(k.hash(), x / 2.0, 0) * 2.6), "mercy_leaves");
             k.ball(-wide, 3, 0, 1.6, 1.6, 1.6, "mercy_leaves");
         });
-        grow(Countries.CHESED_KINGS_LAND, 15, 0.35, 2, k -> k.col(0, 0, 0, 2, "mercystone_pillar[axis=y]").set(0, 3, 0, "chiseled_mercystone").set(0, 4, 0, "mercystone_brick_slab"));
+        grow(Countries.CHESED_KINGS_LAND, 15, 0.2, 2, k -> {
+            // The posts of its gardens: one in four is whole.
+            double how = rand(k, 3, 0, 4);
+            int high = 2 + (int) rand(k, 4, 0, 3);
+            if (how < 1) k.col(0, 0, 0, high, "mercystone_pillar[axis=y]").set(0, high + 1, 0, "chiseled_mercystone").set(0, high + 2, 0, "mercystone_brick_slab");
+            else if (how < 2) k.col(0, 0, 0, high, "mercystone_pillar[axis=y]");
+            else if (how < 3) k.col(0, 0, 0, 1, "mercystone_pillar[axis=y]");
+            else for (int x = -1; x <= 1; x++) if (Math.abs(k.ground(x, 0) - k.ground(0, 0)) < 2) k.set(x, k.ground(x, 0) + 1, 0, "mercystone_pillar[axis=x]");
+        });
         grow(Countries.CHESED_KINGS_LAND, 28, 0.6, 9, k -> {
             for (int x = -6; x <= 6; x += 6) if (k.ground(x, 0) > -3) {
                 int g = k.ground(x, 0);

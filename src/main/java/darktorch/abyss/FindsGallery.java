@@ -51,6 +51,29 @@ final class FindsGallery {
         return all.size();
     }
 
+    /** Forty ruins next to each other, sixteen of them traces, sixteen parts and eight nearly whole, to see whether they look like buildings and whether any two are alike. */
+    static int ruins(CommandSourceStack source, int seed) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel abyss = source.getServer().getLevel(Abyss.LEVEL);
+        if (abyss == null) return 0;
+        int slab = AbyssMap.CHESED, y = Slabs.LAND_MAX_Y + 14, z0 = AT + 5000 + seed % 20 * 700;
+        AbyssMap map = AbyssLight.map(abyss);
+        Countries[] all = Countries.of(slab);
+        for (int n = 0; n < (seed < 100 ? 12 : 40); n++) {
+            int x = AT + n % 8 * 130, z = z0 + n / 8 * 130;
+            AbyssMap.Island i = null;
+            for (int t = 0; t < 50 && i == null; t++)
+                i = Ruins.show(new AbyssMap.Island(slab, x + 0.5, y, z + 0.5, 44, 14, all[n % all.length] == Countries.CHESED_ICE ? AbyssMap.Kind.ICE : AbyssMap.Kind.LOAM, false, AbyssMap.mix(seed, n, t, 77), all[n % all.length], new AbyssMap.Form[] {AbyssMap.Form.DOME, AbyssMap.Form.SHELF, AbyssMap.Form.PLAIN, AbyssMap.Form.STEPS}[n % 4], -1), Ruins.Size.values()[n % 5 / 2]);
+            if (i == null) continue;
+            Ruins.Ruin r = Ruins.of(i).getFirst();
+            build(abyss, map, i);
+            String of = String.format("RUIN %d %s %s %s %d %d %d %d %d", n, r.plan(), r.fall(), r.size(), Slabs.realX(slab, r.x()), r.y(), Slabs.realZ(slab, r.z()), r.turn(), 0);
+            source.sendSuccess(() -> Component.literal(of), false);
+        }
+        player.teleport(new TeleportTransition(abyss, new Vec3(Slabs.realX(slab, AT) + 0.5, y + 30, Slabs.realZ(slab, z0) + 40), Vec3.ZERO, 180, 20, TeleportTransition.DO_NOTHING));
+        return 40;
+    }
+
     /** One island put into a world that's already there. */
     private static void build(ServerLevel level, AbyssMap map, AbyssMap.Island i) {
         int x = (int) Slabs.realX(i.slab(), (long) Math.floor(i.x())), z = (int) Slabs.realZ(i.slab(), (long) Math.floor(i.z())), reach = (int) (i.r() * 1.3) + 14;

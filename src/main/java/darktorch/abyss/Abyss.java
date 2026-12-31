@@ -358,6 +358,7 @@ public final class Abyss {
                     Paradise.open(c.getSource().getPlayerOrException());
                     return 1;
                 })))
+                .then(Commands.literal("ruins").then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> FindsGallery.ruins(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("gallery").then(Commands.argument("floor", com.mojang.brigadier.arguments.StringArgumentType.word()).then(Commands.argument("look", IntegerArgumentType.integer(0, 3))
                         .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
