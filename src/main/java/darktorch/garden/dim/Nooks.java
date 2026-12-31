@@ -273,9 +273,11 @@ public final class Nooks {
         List<Resident> all = h.all();
         all.removeIf(r -> r.out != Resident.Out.HOME);
         if (all.size() > AWAKE) all = all.subList(0, AWAKE);
+        // A window that hasn't been looked at since the world was loaded is too far away to judge: whoever lives there still does.
+        for (Resident r : all) if (r.nook != null && mine.contains(r.nook) && r.nook.checked < 0 && r.home != null && taken.add(new Seat(r.nook, r.home))) seats.put(r, new Seat(r.nook, r.home));
         // Your own Dim always has a cell before anyone else, whatever lamps stand.
         Resident yours = h.yours();
-        if (yours != null && yours.out == Resident.Out.HOME) {
+        if (yours != null && yours.out == Resident.Out.HOME && !seats.containsKey(yours)) {
             // It stays in the window it was last carried to, whatever dark torches stand elsewhere.
             Seat s = yours.nook != null && mine.contains(yours.nook) ? lureSeat(List.of(yours.nook), yours, taken) : null;
             if (s == null && yours.nook != null && mine.contains(yours.nook) && yours.nook.open.contains(yours.home) && !taken.contains(new Seat(yours.nook, yours.home))) s = new Seat(yours.nook, yours.home);
@@ -365,6 +367,14 @@ public final class Nooks {
         r.body = null;
         r.at = r.home;
         if (watched(level, r.nook)) opensEyes(level, show(level, r), Arrivals.EYES_TICKS);
+    }
+
+    /** Called to a cell it can't hop to, with a lamp in the way: its eyes open there, and it goes home again as after any call. */
+    static void slips(ServerLevel level, Resident r, BlockPos cell) {
+        if (r.body() != null) r.body.discard();
+        r.body = null;
+        r.at = cell;
+        opensEyes(level, show(level, r), Arrivals.EYES_TICKS);
     }
 
     static void moveIn(Resident r, Nook n, BlockPos cell) {

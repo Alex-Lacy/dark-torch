@@ -112,6 +112,7 @@ final class DimTests {
         add(event, "a_long_dim_slips_one_cell", 1500, DimTests::slips);
         add(event, "the_first_win_teaches_the_wave", 1500, DimTests::learns);
         add(event, "a_damaged_record_loses_nobody", 60, DimTests::damaged);
+        add(event, "homes_last_through_a_save", 60, DimTests::homesKept);
         pairTest(event, Kind.GLINT, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), ModBlocks.DARK_SEA_LANTERN.get().defaultBlockState());
         pairTest(event, Kind.SOOT, ModBlocks.DARK_CAMPFIRE.get().defaultBlockState(), lit(ModBlocks.DARK_CANDLE.get()));
         pairTest(event, Kind.BELL, ModBlocks.DARK_LANTERN.get().defaultBlockState(), ModBlocks.DARK_COPPER_LANTERN.get().defaultBlockState());
@@ -1587,6 +1588,21 @@ final class DimTests {
                 });
             });
         });
+    }
+
+    /** Section 12: everyone is in the cell they lived in when the world is loaded again, before any window has been looked at. */
+    private static void homesKept(GameTestHelper helper) {
+        java.util.UUID mine = java.util.UUID.randomUUID();
+        Roost made = new Roost();
+        Nook n = made.add(Level.OVERWORLD, new Nook.Shape(Direction.SOUTH, List.of(BlockPos.ZERO, BlockPos.ZERO.east())), mine);
+        Nooks.moveIn(made.household(mine).join(Kind.STUB), n, BlockPos.ZERO.east());
+        made.household(mine).join(Kind.CROWN);
+        Household again = Roost.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, made.save()).getOrThrow().household(mine);
+        Resident stub = again.yours();
+        String wrong = stub.nook == null || !BlockPos.ZERO.east().equals(stub.home) || !BlockPos.ZERO.east().equals(stub.at) ? "the Stub should be in its cell"
+                : again.get(Kind.CROWN).nook != null ? "the Crown had no cell, and should have none" : null;
+        if (wrong != null) throw helper.assertionException(Component.literal(wrong));
+        helper.succeed();
     }
 
     /** Section 12: what can't be read is left out alone or kept as it was, and never takes the rest with it. */

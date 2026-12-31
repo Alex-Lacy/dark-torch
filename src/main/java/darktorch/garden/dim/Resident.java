@@ -47,6 +47,8 @@ public final class Resident {
     /** When what the echo last copied was done. */
     int echoed;
     long awayUntil, fedAt = -FED_TICKS;
+    /** As read from a save, until the record has found it again: the number of the window it lived in (0: none), and its cell there. */
+    long wasIn, wasAt;
 
     Resident(Kind kind) {
         this.kind = kind;
@@ -113,6 +115,10 @@ public final class Resident {
         t.putString("name", name);
         if (kind == Kind.STUB) t.putBoolean("bent_wick", bentWick);
         if (out == Out.CARRIED) t.putBoolean("carried", true);
+        if (out == Out.HOME && nook != null && home != null) {
+            t.putLong("nook", nook.number);
+            t.putLong("home", home.asLong());
+        }
         return t;
     }
 
@@ -136,6 +142,8 @@ public final class Resident {
             r.name = t.getStringOr("name", "");
             if (t.getBooleanOr("carried", false)) r.out = Out.CARRIED;
             r.bentWick = t.getBooleanOr("bent_wick", r.bentWick);
+            r.wasIn = t.getLongOr("nook", 0);
+            r.wasAt = t.getLongOr("home", 0);
             return r;
         } catch (IllegalArgumentException e) {
             return null;

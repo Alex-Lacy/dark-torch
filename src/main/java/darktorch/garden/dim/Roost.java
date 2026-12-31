@@ -153,6 +153,10 @@ public final class Roost extends SavedData {
             if (n != null) r.nooks.add(n);
             else DarkTorchMod.LOGGER.warn("A nook is left out of the Dark Room's record; its Dims are safe in theirs");
         }
+        for (Household h : r.households.values()) for (Resident who : h.each()) for (Nook n : r.nooks) {
+            BlockPos home = BlockPos.of(who.wasAt);
+            if (who.wasIn == n.number && who.out == Resident.Out.HOME && n.owner.equals(h.owner) && n.cells().contains(home)) Nooks.moveIn(who, n, home);
+        }
         r.made = t.getLongOr("made", r.nooks.size());
         r.reindex();
         r.setDirty(false);
