@@ -4,6 +4,7 @@ import darktorch.DarkTorchMod;
 import darktorch.client.FledgeChickModel;
 import darktorch.client.FledgeEggModel;
 import darktorch.client.FledgeFlierModel;
+import darktorch.client.FledgeFlockModel;
 import darktorch.garden.fledge.Fledge;
 import darktorch.garden.fledge.FledgePage;
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,7 @@ final class FledgeClient {
     static void shapes(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(BirdArt.CHICK, FledgeChickModel::createBodyLayer);
         event.registerLayerDefinition(BirdArt.FLIER, FledgeFlierModel::createBodyLayer);
+        event.registerLayerDefinition(BirdArt.FAR, FledgeFlockModel::createBodyLayer);
         event.registerLayerDefinition(EggArt.LAYER, FledgeEggModel::createBodyLayer);
     }
 

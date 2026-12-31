@@ -181,7 +181,7 @@ final class Life {
     }
 
     /** One comes down on the ground by the nest, another beside it, and they see to each other's feathers. The second sets off when the first is down. */
-    private static boolean pair(ServerLevel level, Loft loft, FledgeBird one, FledgeBird two, int wait, RandomSource random) {
+    static boolean pair(ServerLevel level, Loft loft, FledgeBird one, FledgeBird two, int wait, RandomSource random) {
         for (int i = 0; i < 6; i++) {
             Loft.Seat first = place(level, loft, one, loft.middle(), 1.6, 3.5, random);
             if (first == null) return false;

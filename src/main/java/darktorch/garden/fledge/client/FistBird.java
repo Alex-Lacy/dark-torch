@@ -61,7 +61,7 @@ final class FistBird {
         float into = (float) Math.max(0, now - held.since);
         BirdState s = new BirdState();
         s.look = held.look;
-        s.does = s.before = Does.LAND;
+        s.does = s.before = Does.ON_FIST;
         s.into = s.beforeInto = into;
         s.clock = into;
         return new Drawn(s, DIP * (into < DIPS ? into / DIPS : 1 - BirdArt.ramp(into, DIPS, DIPS + RECOVERS)));

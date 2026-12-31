@@ -66,6 +66,7 @@
   "garden_fledge.darktorch.page.call_down": "Call down",
   "garden_fledge.darktorch.page.send_up": "Send up",
   "entity.darktorch.garden_fledge_flock": "Loft Birds",
+  "commands.darktorch.garden_fledge.preen": "Down they come",
   "commands.darktorch.garden_fledge.flock": "Birds overhead: %s",
   "garden_fledge.darktorch.down.dun": "dun",
   "garden_fledge.darktorch.down.frost": "frost",

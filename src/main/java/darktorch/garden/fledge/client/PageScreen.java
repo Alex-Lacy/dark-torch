@@ -1,5 +1,6 @@
 package darktorch.garden.fledge.client;
 
+import darktorch.DarkTorchMod;
 import darktorch.garden.fledge.FledgePage;
 import darktorch.garden.fledge.Order;
 import darktorch.garden.fledge.Settings;
@@ -11,8 +12,10 @@ import java.util.stream.IntStream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.ImageWidget;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,12 +23,15 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
 
 /** The loft's page (spec 12), and the card that asks once about sounds and flashes. Plain text and buttons. */
 final class PageScreen extends Screen {
     private static final int WIDE = 300, BUTTON = 20, SEND = 60;
+    private static final Identifier ICON = DarkTorchMod.id("textures/gui/garden_fledge_page.png");
+    private static final int ICON_SIZE = 16;
     private static final List<String> KINDS = List.of("downs", "crowns", "wings", "tails");
     /** The page's paragraphs, each with its lines. A line begins with a few words in bold. */
     private static final List<List<String>> TEXT = List.of(List.of("hurt", "lost", "permanent", "change", "leave"), List.of("trip"), List.of("down", "crown", "crooked", "wings", "tail"), List.of("egg", "catch"));
@@ -52,7 +58,11 @@ final class PageScreen extends Screen {
     protected void init() {
         // It is made again when the totals are asked for.
         layout = new HeaderAndFooterLayout(this);
-        layout.addTitleHeader(title, font);
+        LinearLayout head = LinearLayout.horizontal().spacing(6);
+        head.defaultCellSetting().alignVerticallyMiddle();
+        head.addChild(ImageWidget.texture(ICON_SIZE, ICON_SIZE, ICON, ICON_SIZE, ICON_SIZE));
+        head.addChild(new StringWidget(title, font));
+        layout.addToHeader(head);
         LinearLayout rows = LinearLayout.vertical().spacing(6);
         if (page.first()) {
             paragraph(rows, text("ask.why"));

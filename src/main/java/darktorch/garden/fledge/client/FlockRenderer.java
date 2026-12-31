@@ -17,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
 final class FlockRenderer extends EntityRenderer<FledgeFlock, FlockRenderer.State> {
     /** How near and how far from above home each keeps (blocks), and how fast it goes (blocks a tick). */
     private static final float NEAREST = 7, FARTHEST = 26, FASTEST = 0.34f, SLOWEST = 0.22f;
+    /** Further from the camera than this, one is drawn as a shape (blocks). */
+    private static final double SHAPE = 24;
     private final BirdArt birds;
 
     static final class State extends EntityRenderState {
@@ -90,7 +92,7 @@ final class FlockRenderer extends EntityRenderer<FledgeFlock, FlockRenderer.Stat
             pose.pushPose();
             pose.translate(s.at.get(i).x, s.at.get(i).y, s.at.get(i).z);
             BirdArt.stand(b, pose);
-            birds.far(b, pose, to, s.lightCoords);
+            birds.far(b, pose, to, s.lightCoords, s.at.get(i).add(s.x, s.y, s.z).distanceToSqr(camera.pos) > SHAPE * SHAPE);
             pose.popPose();
         }
         super.submit(s, pose, to, camera);

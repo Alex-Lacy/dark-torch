@@ -46,6 +46,7 @@ final class FledgeCommand {
                 .then(Commands.literal("flock").then(Commands.argument("n", IntegerArgumentType.integer(0, 500)).executes(FledgeCommand::flock)))
                 .then(Commands.literal("hop").executes(FledgeCommand::hop))
                 .then(Commands.literal("teach").executes(FledgeCommand::teach))
+                .then(Commands.literal("preen").executes(FledgeCommand::preen))
                 .then(Commands.literal("spots").executes(FledgeCommand::spots))
                 .then(Commands.literal("learn").then(one("manoeuvre", Manoeuvre.values()).executes(FledgeCommand::learn)))
                 .then(Commands.literal("arrive").executes(FledgeCommand::arrive))
@@ -312,6 +313,15 @@ final class FledgeCommand {
         List<FledgeBird> fliers = Lofts.bodies(p.getUUID()).stream().filter(b -> b.stage() == Stage.FLIER && b.idle()).toList();
         if (!Life.lesson(p.level(), p.getUUID(), lofts(c).loft(p.getUUID()), fliers)) return fail(c, "teach.none");
         say(c, "teach");
+        return 1;
+    }
+
+    /** Two fliers at rest come down by the nest and see to each other's feathers. */
+    private static int preen(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        List<FledgeBird> two = Lofts.bodies(p.getUUID()).stream().filter(b -> b.stage() == Stage.FLIER && b.idle()).toList();
+        if (two.size() < 2 || !Life.pair(p.level(), lofts(c).loft(p.getUUID()), two.get(0), two.get(1), 1, p.getRandom())) return fail(c, "nobody");
+        say(c, "preen");
         return 1;
     }
 

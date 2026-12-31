@@ -142,7 +142,7 @@ final class Motion {
     /** What it looks at of its own accord: whoever it bobs at or comes down to, or what the server says. */
     private @Nullable Entity watches(FledgeBird bird) {
         if (does == Does.BOB) return owner(bird);
-        if (bird.aim() != null) return does == Does.TUMBLE || does == Does.LATE_MISS || does == Does.BOARD || does == Does.LEAVE ? null : bird.level().getPlayerByUUID(bird.aim().who());
+        if (bird.aim() != null) return does == Does.TUMBLE || does == Does.LATE_MISS || does == Does.BOARD || does == Does.LEAVE || does == Does.CLIMB ? null : bird.level().getPlayerByUUID(bird.aim().who());
         return does == Does.SLEEP ? null : bird.eyes();
     }
 

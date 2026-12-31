@@ -7,8 +7,9 @@ import darktorch.client.FledgeChickAnimations;
 import darktorch.client.FledgeChickModel;
 import darktorch.client.FledgeFlierAnimations;
 import darktorch.client.FledgeFlierModel;
+import darktorch.client.FledgeFlockAnimations;
+import darktorch.client.FledgeFlockModel;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -28,19 +29,24 @@ import org.jspecify.annotations.Nullable;
 
 /** Draws a chick or a flier with its own marks, in its own colours, doing what it does. The one place that knows the two models. */
 final class BirdArt {
-    static final ModelLayerLocation CHICK = new ModelLayerLocation(DarkTorchMod.id("garden_fledge_chick"), "main"), FLIER = new ModelLayerLocation(DarkTorchMod.id("garden_fledge_flier"), "main");
+    static final ModelLayerLocation CHICK = new ModelLayerLocation(DarkTorchMod.id("garden_fledge_chick"), "main"), FLIER = new ModelLayerLocation(DarkTorchMod.id("garden_fledge_flier"), "main"),
+            FAR = new ModelLayerLocation(DarkTorchMod.id("garden_fledge_flock"), "main");
     /** The model's ground, in blocks below its origin; and the middle of a bird in flight, above its feet. */
     static final float GROUND = 1.501f;
     private static final float MIDDLE = 7.6f / 16;
     /** The chick hatches standing on the inside floor of the shell, this far above the egg's foot (blocks). */
     private static final float SHELL_FLOOR = 2 / 16f;
+    /** Out of the shell it's bigger, and stands this much further back in the tray, with its toes behind the rail. */
+    private static final float BACK = 2 / 16f;
 
     private final Chick chick;
     private final Flier flier;
+    private final Far far;
 
     BirdArt(EntityModelSet models) {
         chick = new Chick(models.bakeLayer(CHICK));
         flier = new Flier(models.bakeLayer(FLIER));
+        far = new Far(models.bakeLayer(FAR));
     }
 
     /** Stands it in the world: turned the way it faces, and in flight tipped along its path and over into its turns. The pose starts at its feet. */
@@ -48,6 +54,8 @@ final class BirdArt {
         float shell = s.does == Does.HATCH ? SHELL_FLOOR * (1 - ramp(s.into, Does.SHELL_FALLS, Does.SHELL_FALLEN)) : 0;
         pose.translate(0, MIDDLE + shell, 0);
         pose.rotateDegrees(Axis.YP, 180 - s.bodyRot);
+        if (s.does == Does.HATCH) pose.translate(0, 0, BACK * ramp(s.into, Does.SHELL_FALLS, Does.SHELL_FALLEN));
+        else if (s.before == Does.HATCH) pose.translate(0, 0, BACK * (1 - s.much));
         pose.rotateDegrees(Axis.XP, s.pitch);
         pose.rotateDegrees(Axis.ZP, s.bank);
         pose.scale(-1, -1, 1);
@@ -62,10 +70,9 @@ final class BirdArt {
         String kind = look.chick() ? "chick" : "flier";
         layer(model, s, pose, to, 0, kind, "down", light, look.body(), outline);
         Palette.Place place = Palette.of(look.down());
-        // An order bird's sign is a lit band over its breast; until that's painted, all of the breast is lit.
-        boolean band = look.order() && painted("garden_fledge_" + kind + "_band");
-        if (!look.stray() && place.twoTone()) layer(model, s, pose, to, 1, kind, "breast", look.order() && !band ? LightCoordsUtil.FULL_BRIGHT : light, place.breast(), 0);
-        if (band) layer(model, s, pose, to, 2, kind, "band", LightCoordsUtil.FULL_BRIGHT, -1, 0);
+        if (!look.stray() && place.twoTone()) layer(model, s, pose, to, 1, kind, "breast", light, place.breast(), 0);
+        // An order bird's sign is a lit band over its breast.
+        if (look.order()) layer(model, s, pose, to, 2, kind, "band", LightCoordsUtil.FULL_BRIGHT, -1, 0);
         layer(model, s, pose, to, 0, kind, "wings", light, look.wings(), outline);
         if (!look.chick()) layer(model, s, pose, to, 0, kind, "tips", light, look.tips(), outline);
         layer(model, s, pose, to, 0, kind, "tail", light, look.tailRoot(), outline);
@@ -76,9 +83,14 @@ final class BirdArt {
         if (halo || look.tailPart().equals("tail_feather")) layer(model, s, pose, to, 2, kind, "glow", LightCoordsUtil.FULL_BRIGHT, -1, 0);
     }
 
-    /** A flier seen from far below: its colours and nothing smaller. */
-    void far(BirdState s, PoseStack pose, SubmitNodeCollector to, int light) {
+    /** A flier overhead: its colours and nothing smaller; and further off, only the shape of one. */
+    void far(BirdState s, PoseStack pose, SubmitNodeCollector to, int light, boolean shape) {
         BirdLook look = s.look;
+        if (shape) {
+            layer(far, s, pose, to, 0, "flock", "body", light, look.body(), 0);
+            layer(far, s, pose, to, 0, "flock", "tips", light, look.tips(), 0);
+            return;
+        }
         layer(flier, s, pose, to, 0, "flier", "down", light, look.body(), 0);
         layer(flier, s, pose, to, 0, "flier", "wings", light, look.wings(), 0);
         layer(flier, s, pose, to, 0, "flier", "tips", light, look.tips(), 0);
@@ -93,12 +105,6 @@ final class BirdArt {
 
     static Identifier skin(String name) {
         return SKINS.computeIfAbsent(name, n -> DarkTorchMod.id("textures/entity/garden/fledge/" + n + ".png"));
-    }
-
-    private static final Map<String, Boolean> PAINTED = new HashMap<>();
-
-    private static boolean painted(String name) {
-        return PAINTED.computeIfAbsent(name, n -> net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(skin(n)).isPresent());
     }
 
     /** 0 before one time, 1 after another, and evenly between. */
@@ -126,7 +132,6 @@ final class BirdArt {
 
     /** What a bird of either age has: the parts its marks are, and a head to turn. */
     private static final class Parts {
-        private static final List<String> TAILS = List.of("tail_stub", "tail_crescent", "tail_fish", "tail_wheat", "tail_bob", "tail_fan", "tail_plumes", "tail_streamer", "tail_feather");
         /** The head is cocked under the shard, to see round it. */
         private static final float COCKED = -12 * Mth.DEG_TO_RAD;
         private final Function<String, @Nullable ModelPart> named;
@@ -160,12 +165,8 @@ final class BirdArt {
             show("wings1", spread);
             show("wings2", look.pairs() > 1 && spread);
             show("wings3", look.pairs() > 2 && spread);
-            String tail = named.apply(look.tailPart()) == null ? TAILS.getFirst() : look.tailPart();
-            for (String t : TAILS) show(t, t.equals(tail));
-            for (darktorch.garden.fledge.Tail t : darktorch.garden.fledge.Tail.values()) {
-                String part = "tail_" + t.name().toLowerCase(java.util.Locale.ROOT);
-                if (!TAILS.contains(part)) show(part, part.equals(tail));
-            }
+            // Both models have the same tails.
+            for (String t : FledgeFlierModel.TAILS) show(t, t.equals(look.tailPart()));
             show("tail", !s.basket);
             show("leg_left", spread);
             show("leg_right", spread);
@@ -204,7 +205,7 @@ final class BirdArt {
         private static final float SHORT = 0.65f;
         private final Parts parts;
         private final ModelPart torso;
-        private final Clip idle, sleep, stretch, bob, flap, glide, takeOff, tuck, flare, land, hop, hopLeft, hopRight, shuffle, earlyMiss, noPerch, duck, leanOut, lay, crown, down, wings, tail;
+        private final Clip idle, sleep, stretch, bob, flap, glide, takeOff, tuck, flare, land, onFist, hop, hopLeft, hopRight, shuffle, earlyMiss, noPerch, duck, leanOut, lay, crown, down, wings, tail;
         private @Nullable Object posed;
 
         Flier(ModelPart root) {
@@ -221,6 +222,7 @@ final class BirdArt {
             tuck = Clip.of(FledgeFlierAnimations.TUCK, root);
             flare = Clip.of(FledgeFlierAnimations.FLARE, root);
             land = Clip.of(FledgeFlierAnimations.LAND, root);
+            onFist = Clip.of(FledgeFlierAnimations.ON_FIST, root);
             hop = Clip.of(FledgeFlierAnimations.HOP, root);
             hopLeft = Clip.of(FledgeFlierAnimations.HOP_LEFT, root);
             hopRight = Clip.of(FledgeFlierAnimations.HOP_RIGHT, root);
@@ -268,7 +270,7 @@ final class BirdArt {
         private void play(Does does, float t, float much, BirdState s) {
             if (much <= 0) return;
             switch (does) {
-                case SIT, ON_FIST, HATCH, GLARE, COPY_TOPPLE, DANGLE -> idle.at(s.clock, much);
+                case SIT, HATCH, GLARE, COPY_TOPPLE, DANGLE -> idle.at(s.clock, much);
                 case SLEEP -> sleep.at(s.clock, much);
                 case FLY_IN, BOARD, LEAVE -> fly(much, s);
                 case SAIL -> glide.at(s.clock, much);
@@ -305,6 +307,8 @@ final class BirdArt {
                 case STOOP -> tuck.at(t, much);
                 case FLARE -> flare.at(t, much);
                 case LAND -> land.once(t, much, idle, s.clock);
+                // Near a face it keeps its beak back. The one begins as the other ends.
+                case ON_FIST -> (t < land.ticks ? land : onFist).at(t < land.ticks ? t : t - land.ticks, much);
                 case EARLY_MISS -> earlyMiss.at(t, much);
                 // The wings snap shut, it goes by, and then it climbs.
                 case LATE_MISS -> {
@@ -326,6 +330,28 @@ final class BirdArt {
         private void fly(float much, BirdState s) {
             flap.at(s.beat, much * (1 - s.glide));
             glide.at(s.clock, much * s.glide);
+        }
+    }
+
+    /** One so far off that it's only a body and two wings. It beats and glides as the near one does, but quicker. */
+    private static final class Far extends FledgeFlockModel {
+        private final Clip flap, glide;
+        private @Nullable Object posed;
+
+        Far(ModelPart root) {
+            super(root);
+            flap = Clip.of(FledgeFlockAnimations.FLAP, root);
+            glide = Clip.of(FledgeFlockAnimations.GLIDE, root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            if (posed == state) return;
+            posed = state;
+            super.setupAnim(state);
+            if (!(state instanceof BirdState s)) return;
+            flap.at(s.beat, 1 - s.glide);
+            glide.at(s.clock, s.glide);
         }
     }
 

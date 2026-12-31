@@ -3,6 +3,7 @@ package darktorch.garden.fledge;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import darktorch.garden.fledge.FledgeTests.Scene;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -14,6 +15,10 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -42,6 +47,7 @@ final class FledgeHomeTests {
         FledgeTests.add(event, "an_egg_that_waits_has_a_bird_looking_at_the_sky", FledgeHomeTests::looksOut);
         FledgeTests.add(event, "an_empty_hand_on_the_nest_box_does_nothing", FledgeHomeTests::wood);
         FledgeTests.add(event, "the_newest_way_down_comes_first_and_then_each_other", FledgeHomeTests::newest);
+        FledgeTests.add(event, "quiet_sounds_are_softer_and_fewer", FledgeHomeTests::quiet);
         FledgeTests.add(event, "every_sound_and_every_line_has_its_words", FledgeHomeTests::words);
     }
 
@@ -236,10 +242,46 @@ final class FledgeHomeTests {
         }
     }
 
+    /** The sounds that something makes for the owner, by name, and how loud each is. */
+    private static Map<String, Float> heard(Scene s, Runnable what) {
+        EmbeddedChannel to = (EmbeddedChannel) s.owner.connection.getConnection().channel();
+        to.runPendingTasks();
+        to.outboundMessages().clear();
+        what.run();
+        to.runPendingTasks();
+        Map<String, Float> out = new java.util.TreeMap<>();
+        for (Object o : to.outboundMessages()) if (o instanceof ClientboundSoundPacket p && p.getSound().value().location().getNamespace().equals(Sounds.NAMESPACE)) out.put(p.getSound().value().location().getPath(), p.getVolume());
+        return out;
+    }
+
+    /** What the switch does to each thing that's heard (spec 14). */
+    private static void quiet(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        record Heard(Runnable what, Set<String> quiet, Set<String> full) {}
+        ServerPlayer p = s.owner;
+        for (Heard h : List.of(new Heard(() -> Sounds.begun(p), Set.of(), Set.of("hum")), new Heard(() -> Sounds.peep(p), Set.of("peep"), Set.of("peep")), new Heard(() -> Sounds.tap(p), Set.of("tap"), Set.of("tap")),
+                new Heard(() -> Sounds.hatched(p, 0), Set.of("chirp"), Set.of("note")), new Heard(() -> Sounds.hatched(p, 1), Set.of(), Set.of("note")), new Heard(() -> Sounds.hatched(p, 2), Set.of(), Set.of("note")),
+                new Heard(() -> Sounds.coo(p), Set.of("coo"), Set.of("coo")), new Heard(() -> Sounds.flare(p), Set.of("rustle"), Set.of("snap")), new Heard(() -> Sounds.caught(p), Set.of("thump"), Set.of("thump", "chirp")),
+                new Heard(() -> Sounds.wings(p), Set.of("wings_soft"), Set.of("wings")), new Heard(() -> Sounds.laid(p), Set.of("lay"), Set.of("lay")), new Heard(() -> Sounds.creak(s.level, p.position()), Set.of("creak"), Set.of("creak")))) {
+            s.loft().settings = new Settings(true, true, true);
+            Map<String, Float> quiet = heard(s, h.what);
+            s.loft().settings = new Settings(false, true, true);
+            Map<String, Float> full = heard(s, h.what);
+            s.check(quiet.keySet().equals(h.quiet) && full.keySet().equals(h.full), "quiet it should be " + h.quiet + " and otherwise " + h.full + ", not " + quiet + " and " + full);
+            for (float loud : quiet.values()) for (float louder : full.values()) s.check(loud < louder || !h.quiet.equals(h.full), "quiet should be softer: " + quiet + ", " + full);
+        }
+        s.done();
+    }
+
     private static void words(GameTestHelper helper) {
         Scene s = new Scene(helper);
         JsonObject sounds = read("sounds.json"), words = read("lang/en_us.json");
         s.check(sounds.keySet().equals(Set.copyOf(Sounds.NAMES)), "the sounds are " + Sounds.NAMES + " and the file has " + sounds.keySet());
+        // Each is one of the game's own sounds, under a name of ours.
+        for (String name : Sounds.NAMES) for (var one : sounds.getAsJsonObject(name).getAsJsonArray("sounds")) {
+            JsonObject is = one.getAsJsonObject();
+            s.check(is.get("type").getAsString().equals("event") && BuiltInRegistries.SOUND_EVENT.containsKey(Identifier.parse(is.get("name").getAsString())), name + " would be silent: there's no " + is);
+        }
         for (String name : Sounds.NAMES) s.check(words.has("subtitles.darktorch_garden_fledge." + name), name + " has no subtitle");
         for (Manoeuvre m : Manoeuvre.values()) s.check(words.has("garden_fledge.darktorch.manoeuvre." + m.name().toLowerCase(java.util.Locale.ROOT)), m + " has no name");
         Object[] with = FledgePage.numbers();

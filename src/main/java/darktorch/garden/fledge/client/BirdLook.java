@@ -8,11 +8,6 @@ import org.jspecify.annotations.Nullable;
 /** What a bird looks like, apart from what it's doing. Places are kept by the name of their {@code Down}; a mark that wasn't inherited comes from the bird's own. */
 record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean crownKept, String crownFrom, int pairs, boolean wingsKept, String wingsFrom,
         String tail, boolean tailKept, String tailFrom, @Nullable String wingOuter, boolean order) {
-    /** One that isn't an order bird. */
-    BirdLook(boolean chick, boolean stray, String down, Head crown, boolean crownKept, String crownFrom, int pairs, boolean wingsKept, String wingsFrom, String tail, boolean tailKept, String tailFrom, @Nullable String wingOuter) {
-        this(chick, stray, down, crown, crownKept, crownFrom, pairs, wingsKept, wingsFrom, tail, tailKept, tailFrom, wingOuter, false);
-    }
-
     enum Head {
         BARE, HALO, CAP, SHARD, CROOKED;
 
@@ -56,7 +51,7 @@ record BirdLook(boolean chick, boolean stray, String down, Head crown, boolean c
         return tailKept ? Palette.of(tailFrom).body() : body();
     }
 
-    /** The part of the model that is its tail. Those of the Abyss go by their own names, and a model that has no such part shows the stub ({@link BirdArt}). */
+    /** The part of the model that is its tail. Those of the Abyss go by their own names. */
     String tailPart() {
         return "tail_" + switch (tail) {
             case "CRESCENT" -> "crescent";

@@ -106,6 +106,7 @@ public final class Fledge {
         modBus.addListener(FledgeTests::register);
         IEventBus gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener(FledgeCommand::register);
+        gameBus.addListener(LoftBlock::breaks);
         Deeds.listen(gameBus);
         gameBus.addListener((ServerTickEvent.Post e) -> {
             Lofts.tick(e.getServer());

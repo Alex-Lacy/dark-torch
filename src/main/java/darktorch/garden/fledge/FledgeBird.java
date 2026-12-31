@@ -463,13 +463,18 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         stop();
         leaves = true;
         put(basket, from.getYRot());
-        legs.add(new Leg(Act.LEAVE, LEAVES, Ways.through(List.of(basket, over, to), 1, 0.4), from.getYRot(), List.of(), room ? new Aim(from.getUUID(), to, LEAVES, LEAVES, Manoeuvre.STOOP, false) : null, () -> climb(level, position(), from.getYRot())));
+        legs.add(new Leg(Act.LEAVE, LEAVES, Ways.through(List.of(basket, over, to), 1, 0.4), from.getYRot(), List.of(), room ? new Aim(from.getUUID(), to, LEAVES, LEAVES, Manoeuvre.STOOP, false) : null, () -> climb(level, position(), from.getYRot(), room ? from : null)));
         next();
         Play.raise(from, LEAVES + HEAVY);
     }
 
     /** Three heavy flaps, and it climbs, the way somebody faces, or goes along the most open way if there's a roof. Then it's gone. */
     void climb(ServerLevel level, Vec3 start, float yaw) {
+        climb(level, start, yaw, null);
+    }
+
+    /** @param fist whose fist it's on, if it is on one: as long as it beats there it goes where that goes, and from there up */
+    private void climb(ServerLevel level, Vec3 start, float yaw, @Nullable Player fist) {
         // The spiral's first step is along its angle.
         double turned = Math.toRadians(yaw + 90);
         int all = HEAVY + Numbers.CLIMB_TICKS;
@@ -489,7 +494,9 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         }
         put(start, yaw);
         begin(Act.SIT, level().getGameTime());
-        legs.add(new Leg(Act.CLIMB, ticks, path, yaw));
+        // For opens it has 0: there's nothing to press for.
+        Aim on = fist == null ? null : new Aim(fist.getUUID(), start, 0, Math.min(HEAVY, ticks), Manoeuvre.STOOP, false);
+        legs.add(new Leg(Act.CLIMB, ticks, path, yaw, List.of(), on, null));
         next();
         tookOff = false;
         face(path.at(0.02).subtract(start), true);

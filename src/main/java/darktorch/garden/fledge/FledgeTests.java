@@ -132,6 +132,8 @@ final class FledgeTests {
             Life.on = false;
             level = helper.getLevel();
             server = level.getServer();
+            // Whoever a test before this left standing about would be somebody for the birds to be seen by.
+            for (ServerPlayer left : List.copyOf(server.getPlayerList().getPlayers())) server.getPlayerList().remove(left);
             home = helper.absolutePos(new BlockPos(1, 1, 1));
             running(home, ROUND_HOME, true);
             running(home.east(AWAY), ROUND_AWAY, true);

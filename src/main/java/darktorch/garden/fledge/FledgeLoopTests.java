@@ -546,15 +546,29 @@ final class FledgeLoopTests {
         Bird egg = s.egg(ONE);
         s.use(box);
         helper.runAfterDelay(60, s::goAway);
-        helper.runAfterDelay(Numbers.HATCH_TICKS + 30, () -> {
-            s.check(!egg.hatching() && s.all().isEmpty() && !s.nestBox(box).hasEgg(), "it should be over, with nobody there, not " + egg.hatching() + ", " + s.all() + ", " + s.nestBox(box).hasEgg());
-            s.goHome();
-        });
-        helper.runAfterDelay(Numbers.HATCH_TICKS + 60, () -> {
-            s.check(s.loft().birds.equals(List.of(egg)) && s.all().size() == 1, "there should be one record and one body");
-            s.done();
+        // The world lets go of a place and takes it up again in its own time when somebody comes or leaves, so neither is on the dot.
+        boolean[] back = {false};
+        int[] waited = {0};
+        helper.onEachTick(() -> {
+            if (helper.getTick() < Numbers.HATCH_TICKS + 10) return;
+            waited[0]++;
+            if (!back[0]) {
+                boolean over = !egg.hatching() && s.all().isEmpty() && !s.nestBox(box).hasEgg();
+                s.check(over || waited[0] < SOON, "it should be over, with nobody there, not " + egg.hatching() + ", " + s.all() + ", " + s.nestBox(box).hasEgg());
+                if (!over) return;
+                back[0] = true;
+                waited[0] = 0;
+                s.goHome();
+                return;
+            }
+            s.check(s.loft().birds.equals(List.of(egg)) && s.all().size() < 2, "there should be one record and one body");
+            s.check(s.all().size() == 1 || waited[0] < SOON, "it should be there again");
+            if (waited[0] >= SOON) s.done();
         });
     }
+
+    /** Something that's looked at once a second has been seen to by then (ticks). */
+    private static final int SOON = 80;
 
     private static void restarts(GameTestHelper helper) {
         Scene s = new Scene(helper);
@@ -828,12 +842,32 @@ final class FledgeLoopTests {
         Bird flier = s.add(Stage.FLIER, ONE), egg = s.lofts().lay(s.server, s.owner.getUUID(), s.loft(), flier);
         s.lofts().reconcile(s.owner);
         s.check(s.all().size() == 2, "both should be there to begin with");
-        s.level.destroyBlock(box, false, s.owner);
-        s.second();
-        s.check(s.loft().home == null && s.loft().birds.contains(flier) && s.loft().birds.contains(egg) && s.all().isEmpty(), "with no box they wait, on record");
-        BlockPos next = s.place(Fledge.NEST_BOX.get(), s.home.north(3));
-        s.second();
-        s.check(s.loft().home.pos().equals(next) && s.all().size() == 2 && egg.id.equals(s.nestBox(next).eggBird()), "with another they should all be back");
+        ServerPlayer visitor = helper.makeMockServerPlayerInLevel();
+        visitor.snapTo(s.owner.position());
+        visitor.setGameMode(GameType.SURVIVAL);
+        s.check(!visitor.gameMode.destroyBlock(box) && s.level.getBlockState(box).getBlock() instanceof NestBoxBlock, "somebody else broke it, by a tool that doesn't ask how hard it is");
+        // Its owner, somebody else in creative mode, a command, and its owner in creative mode.
+        List<java.util.function.Consumer<BlockPos>> ways = List.of(at -> {
+            s.owner.setGameMode(GameType.SURVIVAL);
+            s.check(s.owner.gameMode.destroyBlock(at), "its owner should be able to break it");
+            s.check(!s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2), e -> e.getItem().is(Fledge.NEST_BOX_ITEM.get())).isEmpty(), "and to pick it up");
+        }, at -> {
+            visitor.setGameMode(GameType.CREATIVE);
+            s.check(visitor.gameMode.destroyBlock(at), "in creative mode anybody can");
+        }, at -> s.level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL), at -> {
+            s.owner.setGameMode(GameType.CREATIVE);
+            s.check(s.owner.gameMode.destroyBlock(at), "nor does creative mode stop its owner");
+        });
+        for (java.util.function.Consumer<BlockPos> way : ways) {
+            way.accept(box);
+            s.second();
+            s.check(s.loft().home == null && s.loft().birds.contains(flier) && s.loft().birds.contains(egg) && s.loft().stray() != null && s.all().isEmpty(), "with no box they wait, on record");
+            box = s.place(Fledge.NEST_BOX.get(), box.equals(s.home) ? s.home.north(3) : s.home);
+            s.second();
+            s.check(s.loft().home.pos().equals(box) && s.all().size() == 2 && egg.id.equals(s.nestBox(box).eggBird()), "with another they should all be back");
+        }
+        s.server.getPlayerList().remove(visitor);
+        helper.killAllEntities();
         s.done();
     }
 

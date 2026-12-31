@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * /garden_fledge_show, in development only: puts birds and eggs of any look, doing anything, where a camera can see them. They are on this screen and nowhere else.
  * <pre>
- * bird [chick|flier|stray] [down] [crown] [1-3] [tail, or tail=bob] [act] [at=x,y,z] [yaw=] [from=down] [kept=crown,wings,tail] [tips=down] [path=circle|climb|catch]
+ * bird [chick|flier|stray] [order] [down] [crown] [1-3] [tail, or tail=bob] [act] [at=x,y,z] [yaw=] [from=down] [kept=crown,wings,tail] [tips=down] [path=circle|climb|catch]
  * egg [down] [filled 0-6] [crack 0-2] [askew] [mark=0-4] [at=] [yaw=] [act=hatch|peep|turn|rock]
  * basket [down] [filled] [crack] [askew] [mark=] [peep] [noegg] [rider=stray|down,crown,pairs,tail] [duck] [lean]
  * fist [as for bird]    clear
@@ -172,7 +172,7 @@ final class FledgeShow {
     }
 
     private static BirdLook bird(List<String> words, Shown s) {
-        boolean chick = false, stray = false;
+        boolean chick = false, stray = false, order = false;
         String down = "DUN", tail = "STUB", from = null, tips = null, kept = "";
         BirdLook.Head crown = BirdLook.Head.BARE;
         int pairs = 1;
@@ -187,6 +187,7 @@ final class FledgeShow {
             else if (w.contains("=")) continue;
             else if (w.equals("chick")) chick = true;
             else if (w.equals("stray")) stray = true;
+            else if (w.equals("order")) order = true;
             else if (w.equals("flier")) chick = false;
             else if (Palette.knows(up)) down = up;
             else if (BirdLook.Head.named(up) != BirdLook.Head.BARE) crown = BirdLook.Head.named(up);
@@ -195,7 +196,7 @@ final class FledgeShow {
             else tail = up;
         }
         String origin = from == null ? down : from;
-        return new BirdLook(chick, stray, down, crown, kept.contains("crown"), origin, pairs, kept.contains("wings"), origin, tail, kept.contains("tail"), origin, tips);
+        return new BirdLook(chick, stray, down, crown, kept.contains("crown"), origin, pairs, kept.contains("wings"), origin, tail, kept.contains("tail"), origin, tips, order);
     }
 
     private static EggLook egg(List<String> words, Shown s) {

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import org.jspecify.annotations.Nullable;
 
 /** What the nest box and the perch share: they belong to whoever set them down, and in survival nobody and nothing else can break them. */
@@ -65,10 +66,20 @@ abstract class LoftBlock extends BaseEntityBlock {
         return level.getBlockEntity(pos) instanceof Owned o && player.getUUID().equals(o.owner());
     }
 
+    /** It's somebody's, and not this player's. */
+    private static boolean others(BlockGetter level, BlockPos pos, Player player) {
+        return level.getBlockEntity(pos) instanceof Owned o && o.owner() != null && !o.owner().equals(player.getUUID());
+    }
+
+    /** Nor by any tool or spell that takes many blocks at once and doesn't ask how hard they are. In creative mode anybody can. */
+    static void breaks(BreakBlockEvent e) {
+        if (e.getState().getBlock() instanceof LoftBlock && !e.getPlayer().hasInfiniteMaterials() && others(e.getLevel(), e.getPos(), e.getPlayer())) e.setCanceled(true);
+    }
+
     /** Somebody else gets nowhere with it. One that was never set down by anybody is anyone's. */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof Owned o && o.owner() != null && !o.owner().equals(player.getUUID())) return 0;
+        if (others(level, pos, player)) return 0;
         return super.getDestroyProgress(state, player, level, pos);
     }
 
