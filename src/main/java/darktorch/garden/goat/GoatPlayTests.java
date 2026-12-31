@@ -39,10 +39,15 @@ final class GoatPlayTests {
             add(e, "a_stranger_changes_nothing_below", 100, GoatPlayTests::refused);
             add(e, "it_leaves_a_stranger_when_its_owner_rests", 700, GoatPlayTests::owner);
             for (Mark mark : PICKY) add(e, "style_" + mark.getSerializedName(), 60, h -> style(h, mark));
-            for (Mark mark : List.of(Mark.MAULED, Mark.THROWN, Mark.FROZEN, Mark.SCULKED, Mark.DAAT)) add(e, "style_" + mark.getSerializedName(), 900, h -> manner(h, mark));
-            add(e, "every_style_leads_a_whole_route", 1500, GoatPlayTests::whole);
+            for (Mark mark : List.of(Mark.BURNED, Mark.MAULED, Mark.THROWN, Mark.FROZEN, Mark.SCULKED, Mark.DAAT)) add(e, "style_" + mark.getSerializedName(), 900, h -> manner(h, mark));
+            add(e, "every_style_leads_a_whole_route", 3500, GoatPlayTests::whole);
             add(e, "netzach_adds_two_and_tries_again", 2400, GoatPlayTests::netzach);
-            add(e, "a_pretended_perch_is_a_miss", 40, GoatPlayTests::wrong);
+            add(e, "a_pretended_perch_is_a_miss", 2400, GoatPlayTests::wrong);
+            add(e, "chokmah_only_looks_at_later_ones", 2400, GoatPlayTests::looks);
+            add(e, "the_wheel_closes_its_ring", 900, GoatPlayTests::ring);
+            add(e, "sculked_hops_while_you_are_still", 900, GoatPlayTests::hears);
+            add(e, "routes_have_their_shapes", 40, GoatPlayTests::shapes);
+            add(e, "routes_go_over_hills", 40, GoatPlayTests::hills);
             add(e, "a_block_that_was_really_jumped_joins", 60, GoatPlayTests::joins);
             add(e, "a_flub_from_a_real_jump", 1500, GoatPlayTests::flub);
             add(e, "the_page_keeps_troubles_to_yourself", 40, GoatPlayTests::page);
@@ -219,7 +224,7 @@ final class GoatPlayTests {
         }
         Vec3 who = null;
         BlockPos first = from.offset(-2, 0, 0);
-        List<BlockPos> led = List.of();
+        HopKind again = null;
         double proven = 2;
         switch (mark) {
             case STRUCK, DIZZY, WHEEL -> {
@@ -249,9 +254,9 @@ final class GoatPlayTests {
                 s.block(bad);
             }
             case MALKUTH -> {
-                s.level.setBlockAndUpdate(side, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                good = side.below();
-                bad = on;
+                // The other's in the quarter where it is already.
+                good = on;
+                bad = side;
             }
             case YESOD -> {
                 // Whichever way the moon has it.
@@ -271,12 +276,17 @@ final class GoatPlayTests {
                 bad = on;
                 s.block(side.offset(0, 1, 1));
             }
-            case DARK, TIFERET -> {
+            case TIFERET -> {
+                good = side.above();
+                s.block(good);
+                bad = on;
+            }
+            case DARK -> {
                 // A roof over one of them.
                 for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 3; y <= 4; y++) s.block(on.offset(x, y, z));
                 for (int y = 1; y <= 2; y++) for (int z = -1; z <= 1; z++) s.block(on.offset(1, y, z));
-                good = mark == Mark.DARK ? on : side;
-                bad = mark == Mark.DARK ? side : on;
+                good = on;
+                bad = side;
             }
             case PRICKED -> {
                 good = side;
@@ -321,11 +331,11 @@ final class GoatPlayTests {
             case HOD -> {
                 good = side;
                 bad = on;
-                led = List.of(new BlockPos(0, 0, 3));
+                again = HopKind.TWIST;
             }
             default -> throw new IllegalStateException("no such style: " + mark);
         }
-        Styles.Look look = new Styles.Look(mark, first, 3, who, proven, led);
+        Styles.Look look = new Styles.Look(mark, List.of(first, from), s.post, who, proven, again);
         BlockPos start = from, one = good, other = bad;
         // The light has to settle under a roof first.
         helper.runAfterDelay(20, () -> {
@@ -362,9 +372,8 @@ final class GoatPlayTests {
         s.stands(s.p, s.post.offset(1, -1, 1));
         Follow.Game[] game = new Follow.Game[1];
         Set<Kid.Act> seen = EnumSet.noneOf(Kid.Act.class);
-        Set<BlockPos> stood = new HashSet<>();
         int[] spots = new int[1], slides = new int[1];
-        boolean[] was = new boolean[1];
+        boolean[] was = new boolean[1], low = new boolean[1];
         BlockPos[] on = new BlockPos[1];
         helper.runAfterDelay(20, () -> game[0] = Follow.starts(s.p, kid, true));
         helper.onEachTick(() -> {
@@ -378,17 +387,20 @@ final class GoatPlayTests {
                 on[0] = kid.standing();
             }
             was[0] = kid.hopping();
-            if (!kid.hopping()) stood.add(on[0] = kid.standing());
+            if (!kid.hopping()) on[0] = kid.standing();
+            low[0] |= g.wrong != null && kid.getY() < g.wrong.getY() + 0.1;
             if (g.phase == Follow.Phase.OFFERS && g.next.isEmpty() && !kid.busy()) g.accepts();
             if (g.phase != Follow.Phase.FOLLOWS) return;
             s.check(g.route.size() == 2, "it should have led two perches: " + g.route);
             switch (mark) {
+                case BURNED -> s.check(new HashSet<>(g.embers).equals(new HashSet<>(g.route)), "every perch should be lit behind it, not only " + g.embers);
                 case MAULED -> s.check(spots[0] >= 1, "it should pretend to hop before it does");
                 case THROWN -> s.check(seen.contains(Kid.Act.BUTT), "it should butt the air");
                 case FROZEN -> s.check(slides[0] >= 1, "it should slide the last block on to one of " + g.route);
                 case SCULKED -> s.check(!seen.contains(Kid.Act.INVITE) && kid.isSilent(), "it shouldn't stamp, or make a sound");
                 default -> {
-                    s.check(g.wrong != null && stood.contains(g.wrong) && !g.route.contains(g.wrong), "it should have stood on one that's not in the route, " + g.wrong);
+                    s.check(g.wrong != null && !Perches.stands(s.level, g.wrong) && !g.route.contains(g.wrong), "there should be nothing where it leaps, " + g.wrong);
+                    s.check(low[0], "it should have dropped to the ground from there");
                     s.check(seen.contains(Kid.Act.SHAKE_HEAD), "and shaken its head");
                 }
             }
@@ -434,13 +446,221 @@ final class GoatPlayTests {
     }
 
     private static void wrong(GameTestHelper helper) {
-        BlockPos a = new BlockPos(0, 0, 0), b = new BlockPos(3, 0, 0), c = new BlockPos(0, 0, 3);
-        Follow.Run run = new Follow.Run(List.of(a, b), c);
-        boolean right = run.stands(a, false, true) == Follow.Run.Step.NEXT && run.stands(c, false, false) == Follow.Run.Step.MISS;
-        run = new Follow.Run(List.of(a, b));
-        right &= run.stands(a, false, true) == Follow.Run.Step.NEXT && run.stands(c, true, true) == Follow.Run.Step.NOTHING;
-        if (!right) throw helper.assertionException(net.minecraft.network.chat.Component.literal("only the pretended one is a miss"));
-        helper.succeed();
+        // Three laps, and every time it leaps at the same place. Then somebody else does.
+        laps(helper, Mark.DAAT, 3, new HashSet<BlockPos>(), (s, game, seen, lap) -> {
+            seen.add(game.wrong);
+            s.check(game.wrong != null && seen.size() == 1 && !game.route.contains(game.wrong), "it should be the one place all game: " + seen);
+        }, (s, game) -> {
+            int size = game.route.size();
+            s.check(game.run.next == 0, "it's waiting for them to begin");
+            GoatGamesTests.jumps(s, game.run.route.getFirst());
+            helper.runAfterDelay(8, () -> {
+                BlockPos under = game.wrong;
+                while (!Perches.stands(s.level, under)) under = under.below();
+                GoatGamesTests.jumps(s, under);
+                helper.runAfterDelay(4, () -> {
+                    s.check(game.phase == Follow.Phase.LEADS && game.route.size() == size, "whoever jumps there has missed, but it's at " + game.phase);
+                    s.done();
+                });
+            });
+        });
+    }
+
+    private interface Laps<T> {
+        void lap(Scene s, Follow.Game game, T seen, int lap);
+    }
+
+    /** Follows all it leads and then leads it one hop, so many times over. Told of each lap once it waits to be followed, and at the last of them that's all. */
+    private static <T> void laps(GameTestHelper helper, Mark mark, int laps, T seen, Laps<T> each, java.util.function.BiConsumer<Scene, Follow.Game> then) {
+        Scene s = new Scene(helper);
+        s.perches();
+        Kid kid = led(s, mark);
+        s.stands(s.p, s.post.offset(1, -1, 1));
+        Follow.Game game = Follow.starts(s.p, kid, false);
+        int[] lap = new int[1];
+        boolean[] told = new boolean[1], over = new boolean[1];
+        helper.onEachTick(() -> {
+            if (over[0] || s.p.hasDisconnected() || !s.p.onGround()) return;
+            s.check(!game.over, "the game shouldn't end, in " + game.phase + " with " + game.route);
+            if (helper.getTick() < 5 || helper.getTick() % 8 != 0) return;
+            if (game.phase == Follow.Phase.FOLLOWS && game.next.isEmpty() && !kid.busy()) {
+                if (!told[0]) {
+                    told[0] = true;
+                    each.lap(s, game, seen, lap[0]);
+                    if (++lap[0] == laps) {
+                        over[0] = true;
+                        then.accept(s, game);
+                        return;
+                    }
+                }
+                if (game.run.next < game.run.route.size()) GoatGamesTests.jumps(s, game.run.route.get(game.run.next));
+            } else if (game.phase == Follow.Phase.WATCHES && game.next.isEmpty() && game.led.isEmpty()) {
+                told[0] = false;
+                BlockPos on = Follow.support(s.p);
+                for (BlockPos q : BlockPos.betweenClosed(on.offset(-2, 0, -2), on.offset(2, 0, 2)))
+                    if (HopKind.gap(on, q) == 1 && Perches.stands(s.level, q) && Perches.within(q, s.post, Follow.FOLD) && Perches.raised(s.level, q) && !game.route.contains(q)) {
+                        GoatGamesTests.jumps(s, q.immutable());
+                        return;
+                    }
+                s.check(false, "there should be a hop to lead from " + on);
+            }
+        });
+    }
+
+    /** The first time it goes, and after that it only looks. */
+    private static void looks(GameTestHelper helper) {
+        laps(helper, Mark.CHOKMAH, 3, new BlockPos[1], (s, game, seen, lap) -> {
+            if (lap == 0) {
+                s.check(game.looks == null && game.route.size() == 2, "it goes to the first two");
+                return;
+            }
+            s.check(game.looks != null && game.looks.equals(game.route.getLast()) && !game.kid.standing().equals(game.looks), "it should be looking at the new one from where it is, and that's " + game.looks);
+            Vec3 way = Vec3.atCenterOf(game.looks).subtract(game.kid.position()).multiply(1, 0, 1).normalize();
+            s.check(way.dot(GoatHabits.ahead(game.kid)) > 0.99, "it should face it");
+            s.check(Styles.sees(s.level, game.route.getFirst(), game.looks), "which can be seen from the first");
+        }, (s, game) -> s.done());
+    }
+
+    /** Round one way, and back to where it began, and that's one perch. */
+    private static void ring(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        BlockPos a = s.post.offset(-3, 0, -1), b = s.post.offset(0, 0, -2), c = s.post.offset(1, 0, 1), d = s.post.offset(-2, 0, 2);
+        for (BlockPos p : List.of(a, b, c, d)) s.block(p);
+        GoatRecord g = s.goat(s.p);
+        g.carried.add(Mark.WHEEL);
+        g.worn.put(Mark.Place.HORNS, Mark.WHEEL);
+        g.lead = Mark.Place.HORNS.ordinal();
+        g.route.addAll(List.of(a, b, c, d));
+        g.best = 3;
+        g.route.removeLast();
+        Kid kid = s.kid(g);
+        s.stands(s.p, s.post.offset(5, -1, 5));
+        Follow.Game game = Follow.starts(s.p, kid, false);
+        s.check(game != null, "it should lead");
+        game.route.add(d);
+        g.best = 0;
+        game.leads(true, false);
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || !s.p.onGround() || helper.getTick() % 8 != 0) return;
+            s.check(!game.over, "the game shouldn't end");
+            if (game.phase == Follow.Phase.FOLLOWS && game.next.isEmpty() && !kid.busy()) {
+                s.check(game.run.route.equals(List.of(a, b, c, d, a)) && game.route.equals(List.of(a, b, c, d)), "it should come round to the first again, and it's " + game.run.route);
+                // It gets out of their way there first.
+                if (game.run.next == 0 && kid.standing().equals(a)) return;
+                GoatGamesTests.jumps(s, game.run.route.get(game.run.next));
+            } else if (game.phase == Follow.Phase.WATCHES) {
+                s.check(g.best == 4, "four different perches, not " + g.best);
+                s.done();
+            }
+        });
+    }
+
+    /** It hops only while nobody's moving about. */
+    private static void hears(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        Kid kid = led(s, Mark.SCULKED);
+        BlockPos on = s.post.offset(1, -1, 1);
+        s.stands(s.p, on);
+        Follow.Game game = Follow.starts(s.p, kid, false);
+        int[] at = new int[1];
+        boolean[] was = new boolean[1];
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected()) return;
+            s.check(!game.over, "the game shouldn't end");
+            int t = ++at[0];
+            // Walks up and down for a while, and then does it sneaking.
+            if (t < 100 || t > 160) s.p.snapTo(Vec3.atBottomCenterOf(on.above()).add(0.1 * (t % 2), 0, 0));
+            s.p.setOnGround(true);
+            s.p.setPose(t > 160 ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+            s.p.setShiftKeyDown(t > 160);
+            if (kid.hopping() && !was[0]) s.check(t > 100, "it shouldn't hop while they walk, at " + t);
+            was[0] = kid.hopping();
+            if (t == 60) s.check(kid.playing() == Kid.Act.WATCH, "it should be listening");
+            if (t == 160) s.check(game.route.size() > 0 && !kid.standing().equals(s.post.below()), "it should have gone on once they stood still");
+            if (game.phase == Follow.Phase.FOLLOWS) s.done();
+        });
+    }
+
+    // ---- What a whole route comes to ----
+
+    /** As many perches as it would choose one after another, for somebody who has followed gaps of this width. */
+    private static List<BlockPos> goes(Scene s, Mark mark, BlockPos from, int many, int reach, double proven) {
+        List<BlockPos> route = new ArrayList<>(List.of(from));
+        while (route.size() < many) {
+            BlockPos at = route.getLast(), before = route.size() < 2 ? null : HopKind.way(route.get(route.size() - 2), at);
+            List<BlockPos> could = Perches.styled(s.level, at, before, s.post, Follow.FOLD, reach, route, Set.of(), new Styles.Look(mark, route, s.post, null, proven, null), s.level.getRandom());
+            s.check(!could.isEmpty(), "it should find another after " + route);
+            route.add(could.getFirst());
+        }
+        return route;
+    }
+
+    private static List<Double> turns(List<BlockPos> route) {
+        List<Double> out = new ArrayList<>();
+        for (int k = 2; k < route.size(); k++) out.add(Styles.turn(HopKind.way(route.get(k - 2), route.get(k - 1)), HopKind.way(route.get(k - 1), route.get(k))));
+        return out;
+    }
+
+    private static void shapes(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        BlockPos corner = s.post.offset(-6, 0, -6), side = s.post.offset(2, 0, 0);
+        for (int k = 0; k < 100; k++) {
+            List<BlockPos> ring = goes(s, Mark.WHEEL, side, 5, 4, 3);
+            s.check(turns(ring).stream().allMatch(t -> t > 0), "a ring turns one way: " + turns(ring) + " over " + ring);
+            List<BlockPos> zigzag = goes(s, Mark.STRUCK, corner, 5, 2, 2);
+            List<Double> t = turns(zigzag);
+            for (int n = 1; n < t.size(); n++) s.check(t.get(n) * t.get(n - 1) < 0, "left and then right: " + t + " over " + zigzag);
+            for (int n = 1; n < zigzag.size(); n++) s.check(zigzag.get(n).distSqr(corner) > zigzag.get(n - 1).distSqr(corner), "it gains ground every time: " + zigzag);
+            List<BlockPos> dizzy = goes(s, Mark.DIZZY, side, 7, 4, 3);
+            boolean crosses = false;
+            for (int n = 3; n < dizzy.size(); n++) crosses |= Styles.crosses(dizzy.subList(0, n), dizzy.get(n - 1), dizzy.get(n));
+            s.check(crosses, "it crosses its own path: " + dizzy);
+            List<BlockPos> brand = goes(s, Mark.GEVURAH, side, 5, 4, 3.2);
+            for (int n = 1; n < brand.size(); n++) {
+                double gap = HopKind.gap(brand.get(n - 1), brand.get(n));
+                s.check(gap <= 3.21 && (n == 1 || gap >= HopKind.gap(brand.get(n - 2), brand.get(n - 1)) - 0.01), "no gap's shorter than the last: " + brand);
+                if (n > 1) s.check(Math.abs(turns(brand).get(n - 2)) >= 45, "with a turn between them: " + turns(brand));
+            }
+            s.check(HopKind.gap(brand.get(3), brand.get(4)) > 2.9, "ending on the longest they've done: " + brand);
+            List<BlockPos> quarters = goes(s, Mark.MALKUTH, side, 4, 4, 3);
+            s.check(quarters.stream().map(q -> Styles.quarter(q, s.post)).distinct().count() == 4, "one in each quarter: " + quarters);
+        }
+        s.done();
+    }
+
+    /** Over a hill, and over steps. */
+    private static void hills(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        // As high as it's near the middle.
+        for (int x = -6; x <= 6; x += 2) for (int z = -6; z <= 6; z += 2) for (int y = 0; y <= 3 - Math.max(Math.abs(x), Math.abs(z)) / 2; y++) s.block(s.post.offset(x, y, z));
+        for (int k = 0; k < 20; k++) {
+            List<BlockPos> arch = goes(s, Mark.TIFERET, s.post.offset(-6, 0, 0), 6, 4, 2);
+            boolean over = false;
+            for (int n = 1; n < arch.size(); n++) {
+                int rise = arch.get(n).getY() - arch.get(n - 1).getY();
+                if (!over && rise < 0) {
+                    BlockPos top = arch.get(n - 1);
+                    s.check(Perches.next(s.level, top, null, s.post, Follow.FOLD, Perches.MOST, arch.subList(0, n), Set.of(), (Mark) null, s.level.getRandom()).stream().allMatch(q -> q.getY() <= top.getY()), "not down while there's anything higher in reach: " + arch);
+                }
+                over |= rise < 0;
+                s.check(over ? rise <= 0 : rise > 0, "up as far as it goes and then down: " + arch.stream().map(q -> q.subtract(s.post)).toList());
+            }
+            s.check(over, "it should have come down again: " + arch);
+            List<BlockPos> pops = goes(s, Mark.BLASTED, s.post.offset(-6, 0, 0), 8, 4, 2);
+            for (int n = 2; n < pops.size(); n++) s.check(pops.get(n).getY() != pops.get(n - 1).getY() || pops.get(n - 1).getY() != pops.get(n - 2).getY(), "never two level ones running: " + pops);
+        }
+        // What counts as green.
+        BlockPos at = s.post.offset(7, 0, 7);
+        s.block(at, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        s.check(!Styles.green(s.level, at), "grass by itself isn't");
+        s.block(at, net.minecraft.world.level.block.Blocks.MOSS_BLOCK);
+        s.check(Styles.green(s.level, at), "moss is");
+        s.block(at);
+        s.block(at.west(), net.minecraft.world.level.block.Blocks.OAK_LEAVES);
+        s.check(Styles.green(s.level, at), "so are leaves beside it");
+        s.done();
     }
 
     /** Follows whatever's led, and then leads one long hop. */

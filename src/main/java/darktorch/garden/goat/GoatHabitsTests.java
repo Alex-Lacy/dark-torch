@@ -45,10 +45,13 @@ final class GoatHabitsTests {
         modBus.addListener((RegisterGameTestsEvent e) -> {
             if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
             add(e, "goats_keep_their_own_time", 40, GoatHabitsTests::times);
-            for (Mark mark : EnumSet.of(Mark.BURNED, Mark.BLASTED, Mark.DROWNED, Mark.FROZEN, Mark.SCULKED, Mark.FELL, Mark.WEBBED, Mark.MAULED, Mark.SHOT, Mark.THROWN, Mark.PRICKED, Mark.DARK, Mark.DIZZY, Mark.HUNGRY,
+            for (Mark mark : EnumSet.of(Mark.BURNED, Mark.BLASTED, Mark.DROWNED, Mark.FROZEN, Mark.SCULKED, Mark.FELL, Mark.WEBBED, Mark.MAULED, Mark.STRUCK, Mark.SHOT, Mark.THROWN, Mark.PRICKED, Mark.DARK, Mark.DIZZY, Mark.HUNGRY,
                     Mark.WHEEL, Mark.CHOKMAH, Mark.BINAH, Mark.DAAT, Mark.CHESED, Mark.GEVURAH, Mark.TIFERET, Mark.NETZACH, Mark.HOD, Mark.YESOD, Mark.MALKUTH))
                 add(e, "habit_" + mark.getSerializedName(), 1500, h -> habit(h, mark));
-            add(e, "struck_waits_for_a_hand", 100, GoatHabitsTests::none);
+            add(e, "no_mark_no_habit", 100, GoatHabitsTests::none);
+            add(e, "tiferet_turns_its_head", 900, GoatHabitsTests::head);
+            add(e, "yesod_wakes_to_play", 900, GoatHabitsTests::dozes);
+            add(e, "they_set_off_again", 900, GoatHabitsTests::again);
             add(e, "a_lick_takes_her_from_a_habit", 200, GoatHabitsTests::lick);
             add(e, "a_hand_stops_a_habit", 200, GoatHabitsTests::hand);
             add(e, "hod_does_as_you_do", 400, GoatHabitsTests::echo);
@@ -286,9 +289,9 @@ final class GoatHabitsTests {
 
     private static void none(GameTestHelper helper) {
         Scene s = new Scene(helper);
-        Kid plain = s.goat(null), struck = s.goat(Mark.STRUCK);
+        Kid plain = s.goat(null);
         helper.runAfterDelay(40, () -> {
-            s.check(!Habits.now(plain) && !Habits.now(struck), "these have no habit of their own");
+            s.check(!Habits.now(plain), "it has no habit yet");
             s.done();
         });
     }
@@ -347,6 +350,42 @@ final class GoatHabitsTests {
                 s.when(40, "it sees them", () -> kid.playing() == Kid.Act.GREET, s::done);
             });
         }));
+    }
+
+    private static void head(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.stands(s.post.offset(-6, 0, 6));
+        for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
+        Kid kid = s.goat(Mark.TIFERET);
+        s.when(200, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
+            float body = kid.getYRot(), most = 0;
+            for (BlockPos at : List.of(s.post.offset(-4, 0, 6), s.post.offset(6, 0, 6), s.post.offset(-4, 0, -6))) {
+                s.stands(at);
+                Habits.tick(s.server);
+                Vec3 way = s.p.position().subtract(kid.position()).multiply(1, 0, 1).normalize();
+                float turned = net.minecraft.util.Mth.wrapDegrees(kid.getYHeadRot() - body);
+                s.check(kid.getYRot() == body && Math.abs(turned) <= 80.01f, "only its head turns, and no further than a neck does: " + turned);
+                s.check(Vec3.directionFromRotation(0, kid.getYHeadRot()).dot(way) > 0.99 || Math.abs(turned) > 79, "it should look at them, and it's turned " + turned);
+                most = Math.max(most, Math.abs(turned));
+            }
+            s.check(most > 5, "it should have turned its head");
+            s.done();
+        }));
+    }
+
+    /** Asleep in the sun, it still asks its owner to play when it's time. */
+    private static void dozes(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = s.goat(Mark.YESOD);
+        s.when(200, "it's free", () -> helper.getTick() > 20 && GoatHabits.free(kid), () -> {
+            GoatHabits.Routine.takes("yesod", List.of(kid), 800).plays(kid, Kid.Act.NAP).rests(700);
+            s.when(20, "it naps", () -> kid.playing() == Kid.Act.NAP, () -> s.when(300, "it asks", () -> {
+                s.p.snapTo(kid.position().add(3, 0, 0));
+                s.p.setOnGround(true);
+                if (kid.heldBy() instanceof GoatHabits.Routine) Follow.offers(s.p, 2400);
+                return kid.heldBy() instanceof Follow.Game;
+            }, () -> s.when(100, "it stamps", () -> kid.playing() == Kid.Act.INVITE, s::done)));
+        });
     }
 
     private static void name(GameTestHelper helper) {
@@ -424,13 +463,32 @@ final class GoatHabitsTests {
         }));
     }
 
+    /** Stopped on its way, it comes all the same. */
+    private static void again(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.stands(s.post.offset(6, 0, 6));
+        Kid kid = s.goat(null);
+        helper.runAfterDelay(20, () -> {
+            FlockLife.respawned(s.p);
+            s.when(100, "it sets off", () -> doing(kid, "pile"), () -> {
+                ((GoatHabits.Routine) kid.heldBy()).ends();
+                s.when(300, "it has greeted its owner", () -> doing(kid, "pile") && kid.playing() == Kid.Act.GREET && kid.standing().closerThan(Follow.support(s.p), 3.5), () -> {
+                    s.when(100, "it's let go", () -> !doing(kid, "pile"), () -> helper.runAfterDelay(45, () -> {
+                        s.check(!doing(kid, "pile"), "once it has been, that's all");
+                        s.done();
+                    }));
+                });
+            });
+        });
+    }
+
     private static void pile(GameTestHelper helper) {
         Scene s = new Scene(helper);
         List<Kid> all = List.of(s.goat(null), s.goat(null), s.goat(null));
         Set<Kid> came = new HashSet<>();
         helper.runAfterDelay(20, () -> {
             FlockLife.respawned(s.p);
-            s.when(500, "every goat has greeted its owner", () -> {
+            s.when(600, "every goat has greeted its owner", () -> {
                 for (Kid k : all) if (doing(k, "pile") && k.playing() == Kid.Act.GREET && k.standing().closerThan(Follow.support(s.p), 3.5)) came.add(k);
                 return came.size() == all.size();
             }, s::done);

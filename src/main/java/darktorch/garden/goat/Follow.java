@@ -32,6 +32,10 @@ final class Follow {
     private static final int FIRST = 400, BETWEEN = 2400, ANSWER = 200, NEXT = 60, GLAD = 24;
     /** Perches in a route, at most; how few are always shown from the start; and the hops an owner leads. */
     static final int LONGEST = 32, SHOWN = 3, LED = 3;
+    /** Ticks: how long somebody has to have been still for one that listens to hop. */
+    private static final int STILL = 4;
+    /** The colour of the light on a perch that's only looked at, and how many ticks one mote of it lasts. */
+    private static final int LIGHT = 0xFFF4D6, SHINES = 30;
     /** Blocks: how far off a goat looks for the first perch of a new route. */
     private static final int STARTS = 7;
     /** The hops it takes to get somewhere, at most. */
@@ -45,22 +49,27 @@ final class Follow {
         int next;
         boolean clean = true;
 
-        /** One it only pretended to go by. */
-        final @Nullable BlockPos wrong;
+        /** It ends where it began, which is one perch and not two. */
+        final boolean closes;
 
         Run(List<BlockPos> route) {
-            this(route, null);
+            this(route, false);
         }
 
-        Run(List<BlockPos> route, @Nullable BlockPos wrong) {
-            this.route = List.copyOf(route);
-            this.wrong = wrong;
+        Run(List<BlockPos> route, boolean closes) {
+            List<BlockPos> all = new ArrayList<>(route);
+            if (closes) all.add(route.getFirst());
+            this.route = List.copyOf(all);
+            this.closes = closes;
+        }
+
+        int perches() {
+            return closes ? route.size() - 1 : route.size();
         }
 
         /** They're standing on another block. One on the same level as everything round it only counts as a wrong one if they jumped onto it: they may be walking. */
         Step stands(BlockPos at, boolean jumped, boolean raised) {
             if (next >= route.size() || next > 0 && at.equals(route.get(next - 1))) return Step.NOTHING;
-            if (at.equals(wrong)) return Step.MISS;
             if (at.equals(route.get(next))) {
                 if (next > 0 && !jumped) clean = false;
                 return ++next == route.size() ? Step.DONE : Step.NEXT;
@@ -74,8 +83,8 @@ final class Follow {
 
     /** A notch, if it was done without touching the ground, by different perches, and it's longer than any before. */
     static boolean notches(GoatRecord g, Run run) {
-        if (run.next < run.route.size() || !run.clean || run.route.size() <= g.best || new HashSet<>(run.route).size() < run.route.size()) return false;
-        g.best = run.route.size();
+        if (run.next < run.route.size() || !run.clean || run.perches() <= g.best || new HashSet<>(run.route).size() < run.perches()) return false;
+        g.best = run.perches();
         return true;
     }
 
@@ -102,10 +111,19 @@ final class Follow {
         final Set<BlockPos> liked = new LinkedHashSet<>();
         /** Ones that were put in for others that had gone, which nobody has followed yet. */
         private final Set<BlockPos> mended = new HashSet<>();
-        /** The last hops its owner led, each as the way it went. */
-        final List<BlockPos> ways = new ArrayList<>();
-        /** The one it only pretends to go by. */
+        /** The hops its owner led last, and what sort the last of them was. */
+        private List<Led> theirs = List.of();
+        /** Da'at's: a place with no block in it that it leaps at, the same one all game. Whoever follows it there has missed. */
         @Nullable BlockPos wrong;
+        /** Whoever follows has gone through that place since they left the ground. */
+        private boolean through;
+        /** Chokmah's: a new perch that it only looks at. */
+        @Nullable BlockPos looks;
+        /** The wheel's: it has gone on from the last perch to the first. */
+        private boolean closes;
+        /** Ticks since whoever it plays with last moved, and where that left them. */
+        private int still;
+        private Vec3 moved = Vec3.ZERO;
         /** What it does next, one after another, each once it has finished the last. False means it couldn't. */
         final Deque<BooleanSupplier> next = new ArrayDeque<>();
         Phase phase;
@@ -183,9 +201,9 @@ final class Follow {
                 public boolean getAsBoolean() {
                     if (kid.standing().equals(to)) return true;
                     List<BlockPos> way = hops++ > FARTHEST ? null : Perches.path(kid, to);
-                    // Something hangs in the way of that hop: another that brings it nearer, and it looks again from there.
                     // The last of what it shows is with a flourish.
                     if (phase == Phase.LEADS && next.size() <= 1 && way != null && way.size() == 1) kid.flourishes();
+                    // Something hangs in the way of that hop: another that brings it nearer, and it looks again from there.
                     if (way == null || way.isEmpty() || !hops(way.getFirst(), style) && !kid.hopToBest(q -> q.distSqr(to), 4)) cannot.run();
                     else next.addFirst(this);
                     return true;
@@ -245,24 +263,46 @@ final class Follow {
             else acts(Kid.Act.INVITE);
         }
 
-        /** Da'at's: it goes up on one that's no part of the route, shakes its head, and goes back. */
+        /** Da'at's: it leaps at a place where there's nothing, drops, climbs back up, and shakes its head. */
         private boolean feints() {
-            BlockPos from = kid.standing();
-            Set<BlockPos> not = new HashSet<>(route);
-            for (BlockPos q : Perches.next(level, from, null, middle, within(), reach, not, Set.of(), null, kid.getRandom())) {
-                // Grass that anybody might walk over wouldn't be fair.
-                if (!Perches.raised(level, q)) break;
-                if (!kid.hop(q, 0)) continue;
-                wrong = q;
-                next.addFirst(way(from, () -> {}, -1));
-                next.addFirst(() -> {
-                    kid.face(p);
-                    kid.play(Kid.Act.SHAKE_HEAD);
-                    return true;
-                });
-                break;
+            if (route.isEmpty() || !kid.standing().equals(route.getFirst())) return true;
+            // The same one again, unless there's something there now.
+            if (wrong == null || !nothing(wrong) || !kid.hop(wrong, 1, Hop.UP)) {
+                wrong = null;
+                for (BlockPos q : nowhere()) if (kid.hop(q, 1, Hop.UP)) {
+                    wrong = q;
+                    break;
+                }
             }
+            if (wrong != null) next.addFirst(() -> {
+                kid.face(p);
+                kid.play(Kid.Act.SHAKE_HEAD);
+                return true;
+            });
             return true;
+        }
+
+        /** Places as far off as a perch would be, with nothing in them and somewhere to come down under them, nowhere near the route. */
+        private List<BlockPos> nowhere() {
+            List<BlockPos> out = new ArrayList<>();
+            BlockPos from = kid.standing();
+            Vec3 top = Hop.top(level, from);
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) for (int side = -1; side <= 1; side++) {
+                BlockPos q = from.relative(d, Perches.LEAST + 1).relative(d.getClockWise(), side);
+                if (top != null && Perches.within(q, middle, within()) && nothing(q) && Hop.foot(level, top, q) instanceof Vec3 down && down.y < top.y - 0.5 && route.stream().noneMatch(r -> beside(r, q))) out.add(q);
+            }
+            java.util.Collections.rotate(out, kid.getRandom().nextInt(12));
+            return out;
+        }
+
+        private boolean nothing(BlockPos q) {
+            for (int y = 0; y <= 2; y++) if (!level.getBlockState(q.above(y)).getCollisionShape(level, q.above(y)).isEmpty()) return false;
+            for (int y = 1; y <= 3; y++) if (Perches.stands(level, q.below(y))) return true;
+            return false;
+        }
+
+        private static boolean beside(BlockPos a, BlockPos b) {
+            return Math.abs(a.getX() - b.getX()) < 2 && Math.abs(a.getZ() - b.getZ()) < 2;
         }
 
         void offers() {
@@ -280,22 +320,58 @@ final class Follow {
             embers.clear();
             aside = false;
             rests = 0;
-            wrong = null;
+            looks = null;
+            closes = false;
             if (stranger && route.isEmpty()) lays();
             checks();
             int from = all || route.size() < SHOWN ? 0 : Math.max(0, Math.min(fresh, route.size()) - 1);
             int adds = old || stranger ? 0 : Math.max(more ? lead() == Mark.NETZACH ? 2 : 1 : 0, 2 - route.size());
             boolean feints = !old && lead() == Mark.DAAT;
-            for (int k = from; k < route.size(); k++) {
-                if (feints && adds == 0 && k == route.size() - 1 && k > 0) next.add(this::feints);
+            // It has been round it already: it stays where it is, and only looks at what's new.
+            boolean stays = lead() == Mark.CHOKMAH && !all && adds > 0 && route.size() > 1;
+            if (feints && from > 0) goes(route.getFirst(), () -> {});
+            if (feints && from > 0) next.add(this::feints);
+            for (int k = from; k < route.size() && !stays; k++) {
                 shows(route.get(k));
+                if (feints && k == 0) next.add(this::feints);
             }
-            if (adds > 0 && route.isEmpty() && begins()) adds--;
+            if (adds > 0 && route.isEmpty() && begins()) {
+                adds--;
+                if (feints) next.add(this::feints);
+            }
             for (int n = adds; n > 0; n--) {
-                if (feints && n == 1) next.add(this::feints);
                 next.add(this::picks);
-                next.add(this::adds);
+                next.add(stays ? this::points : this::adds);
             }
+            if (!old && lead() == Mark.WHEEL) next.add(this::closes);
+        }
+
+        /** The wheel's: from the last perch on round to the first, if that's a hop like the others. */
+        private boolean closes() {
+            closes = route.size() >= Styles.ROUND && kid.standing().equals(route.getLast()) && Perches.jumps(level, route.getLast(), route.getFirst(), reach) && kid.hop(route.getFirst(), 0);
+            return true;
+        }
+
+        /** Chokmah's: looks across at one more perch, where a light stays until it has been found. */
+        private boolean points() {
+            if (could.isEmpty()) return !route.isEmpty();
+            looks = could.getFirst();
+            route.add(looks);
+            kid.play(Kid.Act.WATCH);
+            rests = GLAD;
+            sees();
+            shines();
+            return true;
+        }
+
+        /** It doesn't flicker. Each goes on until the next is there. */
+        private void shines() {
+            if (looks != null && Hop.top(level, looks) instanceof Vec3 at) level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(at.add(0, 0.3, 0), LIGHT, SHINES + 4), at.x, at.y + 0.3, at.z, 1, 0, 0, 0, 0);
+        }
+
+        private void sees() {
+            if (looks == null) kid.face(p);
+            else turns(Vec3.atCenterOf(looks).subtract(kid.position()));
         }
 
         /** A route starts on something worth jumping onto, near it, with something else in reach to go on to. If there's nothing like that the grass will do. */
@@ -328,7 +404,7 @@ final class Follow {
             for (BlockPos q : BlockPos.betweenClosed(here.offset(-STARTS, -2, -STARTS), here.offset(STARTS, 3, STARTS)))
                 if (Perches.within(q, middle, within()) && Perches.perch(level, q, lead()) && Perches.raised(level, q) && Hop.top(level, q).y <= p.getY() + 1.2) all.add(q.immutable());
             // One that only ever goes down starts from as high as it can, and one that keeps low from as low.
-            int up = lead() == Mark.BINAH ? -100 : lead() == Mark.MALKUTH ? 100 : 0;
+            int up = lead() == Mark.BINAH ? -100 : lead() == Mark.MALKUTH || lead() == Mark.TIFERET ? 100 : 0;
             all.sort(java.util.Comparator.comparingDouble(q -> q.distSqr(here) + up * Styles.high(level, q)));
             for (BlockPos q : all.subList(0, Math.min(12, all.size()))) {
                 List<BlockPos> then = Perches.next(level, q, null, middle, within(), reach, List.of(q), liked, lead(), kid.getRandom());
@@ -383,10 +459,12 @@ final class Follow {
 
         private boolean picks() {
             Mark lead = lead();
-            BlockPos before = route.size() < 2 ? null : HopKind.way(route.get(route.size() - 2), route.getLast());
+            BlockPos before = route.size() < 2 ? null : HopKind.way(route.get(route.size() - 2), route.getLast()), from = lead == Mark.CHOKMAH && !route.isEmpty() ? route.getLast() : kid.standing();
             List<BlockPos> not = new ArrayList<>(route);
-            if (wrong != null) not.add(wrong);
-            could = route.size() >= LONGEST ? List.of() : Perches.styled(level, kid.standing(), before, middle, within(), reach, not, liked, new Styles.Look(lead, route.isEmpty() ? null : route.getFirst(), route.size(), p.position(), proven, ways), kid.getRandom());
+            // It does what they did, and not where.
+            if (lead == Mark.HOD) for (Led l : theirs) not.add(l.to);
+            could = route.size() >= LONGEST ? List.of() : new ArrayList<>(Perches.styled(level, from, before, middle, within(), reach, not, liked, new Styles.Look(lead, List.copyOf(route), middle, p.position(), proven, theirs.isEmpty() ? null : theirs.getLast().kind), kid.getRandom()));
+            if (wrong != null) could.removeIf(q -> beside(q, wrong));
             if (!could.isEmpty()) fancies(lead, could.getFirst());
             return true;
         }
@@ -421,6 +499,7 @@ final class Follow {
         /** Out of the way of whoever's coming. */
         private void steps() {
             next.add(() -> {
+                if (!run.route.contains(kid.standing()) && !kid.standing().closerThan(p.blockPosition(), 1.5)) return true;
                 for (BlockPos q : kid.perches(q -> q.distSqr(kid.standing()) + (route.contains(q) ? 100 : 0) + (q.closerThan(p.blockPosition(), 1.5) ? 50 : 0))) {
                     if (route.contains(q) || !q.closerThan(kid.standing(), 4)) return true;
                     if (!Perches.stands(level, q)) continue;
@@ -433,8 +512,7 @@ final class Follow {
         private void copies() {
             phase(Phase.COPIES);
             next.clear();
-            ways.clear();
-            for (Led l : led) ways.add(l.to.subtract(l.from));
+            theirs = List.copyOf(led);
             for (Led l : List.copyOf(led)) {
                 goes(l.from, () -> {});
                 next.add(() -> {
@@ -506,6 +584,7 @@ final class Follow {
 
         void jumps() {
             leapt = true;
+            through = false;
             tookOff = stood;
             quiet = 0;
             if (phase == Phase.OFFERS && kid.distanceTo(p) <= YES) accepts();
@@ -540,8 +619,13 @@ final class Follow {
             while (liked.size() > LONGEST) liked.remove(liked.iterator().next());
         }
 
+        /** They jumped at the place where there's nothing. */
+        private boolean fooled(BlockPos at, boolean jumped) {
+            return wrong != null && jumped && (run.next >= run.route.size() || !at.equals(run.route.get(run.next))) && (through || at.getX() == wrong.getX() && at.getZ() == wrong.getZ() && at.getY() <= wrong.getY());
+        }
+
         private void follows(BlockPos at, boolean jumped) {
-            switch (run.stands(at, jumped, Perches.raised(level, at))) {
+            switch (fooled(at, jumped) ? Run.Step.MISS : run.stands(at, jumped, Perches.raised(level, at))) {
                 case NEXT -> quiet = 0;
                 case MISS -> {
                     // The same again, from the start.
@@ -616,11 +700,23 @@ final class Follow {
             quiet++;
             // Flying or riding isn't jumping.
             if (p.getAbilities().flying || p.isFallFlying() || p.isPassenger()) leapt = false;
+            still = p.position().distanceToSqr(moved) > 1.0E-4 ? 0 : still + 1;
+            moved = p.position();
+            if (leapt && wrong != null && p.getBlockX() == wrong.getX() && p.getBlockZ() == wrong.getZ() && p.getY() > wrong.getY() + 0.2 && p.getY() < wrong.getY() + 2.6) through = true;
             BlockPos on = p.onGround() ? support(p) : null;
             if (on != null && (leapt || !on.equals(stood))) lands(on);
             if (level.getGameTime() % 5 == 0 && g.lead >= 0 && g.worn.get(Mark.Place.values()[g.lead]) == Mark.BURNED)
                 for (BlockPos e : embers) if (Hop.top(level, e) instanceof Vec3 at) level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y + 0.05, at.z, 1, 0.18, 0.02, 0.18, 0);
+            if (phase == Phase.FOLLOWS && since % SHINES == 1) shines();
             if (kid.busy() || !kid.onGround() || rests > 0 && --rests > 0) return;
+            if (!next.isEmpty() && lead() == Mark.SCULKED && still < STILL && !p.isCrouching()) {
+                // It has heard something. It won't stir until that stops.
+                if (kid.playing() == Kid.Act.IDLE) {
+                    kid.face(p);
+                    kid.play(Kid.Act.WATCH);
+                }
+                return;
+            }
             if (!next.isEmpty()) {
                 if (!next.poll().getAsBoolean()) over = true;
                 return;
@@ -632,11 +728,11 @@ final class Follow {
                         over = true;
                         return;
                     }
-                    run = new Run(route, wrong);
+                    run = new Run(route, closes);
                     phase(Phase.FOLLOWS);
                     // Whoever's standing on the first perch already is on the first perch.
                     if (p.onGround() && stood.equals(route.getFirst())) run.stands(stood, false, true);
-                    kid.face(p);
+                    sees();
                     kid.play(Kid.Act.WATCH);
                 }
                 case FOLLOWS -> {
@@ -644,10 +740,15 @@ final class Follow {
                         leads(true, false);
                         return;
                     }
-                    if (aside || run.next < route.size() - 1) return;
+                    // Out of the way before they come to where it is. One that can't stir for their steps goes at once.
+                    if (aside || lead() != Mark.SCULKED && run.next < run.route.size() - 1 && !run.route.get(Math.min(run.next, run.route.size() - 1)).equals(kid.standing())) return;
                     aside = true;
                     steps();
-                    acts(Kid.Act.WATCH);
+                    next.add(() -> {
+                        sees();
+                        kid.play(Kid.Act.WATCH);
+                        return true;
+                    });
                 }
                 case WATCHES -> {
                     if (level.getGameTime() % 10 == 0) kid.face(p);
@@ -706,6 +807,7 @@ final class Follow {
     /** It leads now, or first asks. Only for its owner at home, and for anybody below. */
     static @Nullable Game starts(ServerPlayer p, Kid kid, boolean asks) {
         GoatRecord g = kid.goat();
+        if (GoatHabits.dozes(kid)) ((GoatHabits.Routine) kid.heldBy()).ends();
         if (g == null || !(g.old ? OldGoat.leads(p, kid) : g.owner.equals(p.getUUID()) || below(kid)) || kid.heldBy() != null || game(p) != null || Lick.body(Fold.of(p.level().getServer()), g.id) != kid || loose(p, g)) return null;
         Game game = new Game(kid, p, Phase.OFFERS);
         GAMES.put(g.id, game);
@@ -797,7 +899,7 @@ final class Follow {
             if (g.waits != null || loose(p, g) || kid.level() != p.level() || kid.distanceTo(p) > ASKS) continue;
             boolean petted = PETTED.contains(g.id);
             int about = ABOUT.merge(g.id, ticks, (a, b) -> Math.min(BETWEEN * 2, a + b));
-            if (!petted && about < (ASKED.contains(g.id) ? BETWEEN : FIRST) || !p.onGround() || kid.busy() || kid.heldBy() != null || Lick.could(p, kid) || !petted && kid.getRandom().nextInt(8) != 0) continue;
+            if (!petted && about < (ASKED.contains(g.id) ? BETWEEN : FIRST) || !p.onGround() || kid.busy() || kid.heldBy() != null && !GoatHabits.dozes(kid) || Lick.could(p, kid) || !petted && kid.getRandom().nextInt(8) != 0) continue;
             ASKED.add(g.id);
             PETTED.remove(g.id);
             if (starts(p, kid, true) != null) return;

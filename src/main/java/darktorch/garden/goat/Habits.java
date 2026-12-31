@@ -39,7 +39,7 @@ final class Habits {
     /** Those at home that do as their owner does, and owners who are crouching. */
     private static final Set<Kid> ECHOES = new HashSet<>();
     private static final Set<UUID> CROUCHED = new HashSet<>();
-    /** Forked ones that somebody has just petted, and those that spark because of it, with the ticks left of that. */
+    /** Forked ones that somebody has just petted, and those that spark, because of that or by themselves, with the ticks left of it. */
     private static final Set<Kid> PETTED = new HashSet<>();
     private static final Map<Kid, Integer> SPARKS = new HashMap<>();
 
@@ -114,6 +114,7 @@ final class Habits {
             if (!p.isCrouching()) CROUCHED.remove(p.getUUID());
             else if (CROUCHED.add(p.getUUID())) echoes(p, false);
         }
+        for (GoatHabits.Routine r : GoatHabits.Routine.ALL) if (r.name.equals(Mark.TIFERET.getSerializedName())) follows(r.kids.getFirst());
         // Whoever minds a hand has had their say by now: it's a petting if that's how the goat took it.
         for (Kid kid : PETTED) if (!kid.isRemoved() && (kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD)) SPARKS.put(kid, 24);
         PETTED.clear();
@@ -121,10 +122,21 @@ final class Habits {
             Kid kid = e.getKey();
             if (kid.isRemoved()) return true;
             // One mote at a time, that glows and fades slowly.
-            if (e.getValue() % 6 == 0) ((ServerLevel) kid.level()).sendParticles(ParticleTypes.END_ROD, kid.getX(), kid.getY() + 0.65, kid.getZ(), 1, 0.2, 0.12, 0.2, 0.01);
+            boolean fleece = kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD;
+            Vec3 at = fleece ? kid.position().add(0, 0.65, 0) : kid.getEyePosition().add(0, 0.3, 0);
+            if (e.getValue() % 6 == 0) ((ServerLevel) kid.level()).sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, fleece ? 0.2 : 0.08, fleece ? 0.12 : 0.03, fleece ? 0.2 : 0.08, 0.01);
             e.setValue(e.getValue() - 1);
             return e.getValue() <= 0;
         });
+    }
+
+    /** The one that stands like a statue turns only its head, after its owner. A body faces the way it goes again every tick, so this has to be said as often. */
+    private static void follows(Kid kid) {
+        if (kid.isRemoved() || kid.hopping() || kid.playing() != Kid.Act.IDLE || !(GoatHabits.near(kid, KNOWS) instanceof ServerPlayer p)) return;
+        Vec3 way = p.position().subtract(kid.position());
+        if (way.horizontalDistanceSqr() < 0.01) return;
+        float to = (float) (net.minecraft.util.Mth.atan2(-way.x, way.z) * net.minecraft.util.Mth.RAD_TO_DEG);
+        kid.setYHeadRot(kid.getYRot() + net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(to - kid.getYRot()), -NECK, NECK));
     }
 
     /** Somebody has jumped, or crouched: any goat of theirs near them that echoes does the same a beat later. */
@@ -271,8 +283,12 @@ final class Habits {
                 r.goes(kid, to).then(() -> {
                     if (!(plant(level, to) instanceof Direction d)) return;
                     kid.setYRot(d.toYRot());
-                    Vec3 over = kid.position().add(d.getStepX() * 0.8, 1.5, d.getStepZ() * 0.8);
-                    for (int t = 4; t <= 100; t += 4) r.in(t, () -> level.sendParticles(ParticleTypes.FALLING_WATER, over.x, over.y, over.z, 1, 0.3, 0.05, 0.3, 0));
+                    // On to what's growing there, from as high as its cloud. It's none the wetter for it.
+                    Vec3 over = Vec3.atBottomCenterOf(to.above().relative(d)).add(0, 1.4, 0);
+                    for (int t = 4; t <= 100; t += 4) r.in(t, () -> {
+                        level.sendParticles(ParticleTypes.FALLING_WATER, over.x, over.y, over.z, 1, 0.28, 0.05, 0.28, 0);
+                        level.sendParticles(ParticleTypes.SPLASH, over.x, over.y - 0.9, over.z, 1, 0.25, 0.05, 0.25, 0);
+                    });
                 }).rests(100);
                 yield true;
             }
@@ -328,11 +344,16 @@ final class Habits {
                 }).rests(64);
                 yield true;
             }
-            // It waits for a hand.
-            case STRUCK -> false;
+            case STRUCK -> {
+                // Between its horns, until somebody puts a hand on it.
+                takes(kid, mark).then(() -> SPARKS.put(kid, 24)).rests(30);
+                yield true;
+            }
         };
     }
 
+    /** Degrees: how far round its head goes. */
+    private static final float NECK = 80;
     /** Ticks: one slow turn, and how long it'll stand like a statue. */
     private static final int CIRCLE = 60, STANDS = 600;
 

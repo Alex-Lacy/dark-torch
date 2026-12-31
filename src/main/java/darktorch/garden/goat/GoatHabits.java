@@ -68,7 +68,10 @@ public final class GoatHabits {
     /** Somebody wants something of it: it stops, and is free for whatever that is. */
     private static void used(PlayerInteractEvent.EntityInteract e) {
         if (!(e.getTarget() instanceof Kid kid) || !(e.getEntity() instanceof ServerPlayer p)) return;
-        if (kid.heldBy() instanceof Routine r) r.ends();
+        if (kid.heldBy() instanceof Routine r) {
+            if (r.name.equals("pile")) FlockLife.met(kid);
+            r.ends();
+        }
         if (e.getHand() == InteractionHand.MAIN_HAND && e.getItemStack().isEmpty() && !p.isSecondaryUseActive()) Habits.petted(p, kid);
     }
 
@@ -91,6 +94,11 @@ public final class GoatHabits {
         if (!free(kid)) return false;
         ServerPlayer p = near(kid, CARRIES);
         return p == null || !Lick.could(p, kid) && !(p.distanceTo(kid) < BRUSHED && (p.getMainHandItem().is(Items.BRUSH) || p.getOffhandItem().is(Items.BRUSH)));
+    }
+
+    /** Dozing by day, as the one with the moon's eye does. It's never too sleepy to play. */
+    static boolean dozes(Kid kid) {
+        return kid.heldBy() instanceof Routine r && r.name.equals(Mark.YESOD.getSerializedName()) && kid.playing() == Kid.Act.NAP;
     }
 
     static Fold fold(Kid kid) {
