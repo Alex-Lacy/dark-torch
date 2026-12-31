@@ -80,6 +80,7 @@ public final class BinahRenderers {
         event.registerEntityRenderer(BinahMobs.SKELETON.get(), Archer::new);
         event.registerEntityRenderer(BinahMobs.SHROUD.get(), Cloth::new);
         event.registerEntityRenderer(BinahMobs.FERRYMAN.get(), Boatman::new);
+        event.registerBlockEntityRenderer(AbyssBlocks.COVERED_ENTITY.get(), darktorch.client.fight.MoundLook::new);
         event.registerBlockEntityRenderer(AbyssBlocks.MOURNER_ENTITY.get(), c -> new Mourner(c.entityModelSet().bakeLayer(MOURNER)));
     }
 

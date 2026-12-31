@@ -64,9 +64,9 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> COAT_COLOUR = COMPONENTS.registerComponentType("coat_colour", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
     /** The Soot Jar's shapes that are up, as bits: 1 Wings, 2 Shell, 4 Hand, 8 Cloud. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT_SHAPES = COMPONENTS.registerComponentType("soot_shapes", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
-    /** On the Lamp while anyone is inside its room. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ISSUE = COMPONENTS.registerComponentType("issue", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Which copy of a one-of-a-kind relic this is, if it was ever recalled ({@link Recall}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ISSUE = COMPONENTS.registerComponentType("issue", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** On the Lamp while anyone is inside its room. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LIT = COMPONENTS.registerComponentType("lit", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
@@ -255,6 +255,8 @@ public final class Relics {
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<UnspentCharge.Owned>> UNSPENT_CHARGE_OWNED =
             BLOCK_ENTITIES.register("unspent_charge", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(UnspentCharge.Owned::new, UNSPENT_CHARGE_BLOCK.get()));
     public static final DeferredItem<LittleArk.Folded> LITTLE_ARK = item("little_ark", LittleArk.Folded::new, p -> p.stacksTo(1));
+    /** The Coverer's burial cloth, thrown over things and people. */
+    public static final DeferredItem<Pall.Folded> PALL = item("pall", Pall.Folded::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> DIVIDER = relic("divider", Grade.YETZIRAH, true);
     public static final DeferredItem<CrownOfTithes> CROWN_OF_TITHES = item("crown_of_tithes", CrownOfTithes::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> CANARY = relic("canary", Grade.ASSIAH, false);
@@ -388,6 +390,9 @@ public final class Relics {
     /** Whether someone is stone, under the Hiding Place: everybody near is told, so that they see two stones there. Not kept: logging out opens it. */
     public static final Supplier<AttachmentType<HidingPlace.Stone>> STONE = ATTACHMENTS.register("hiding_place", () -> AttachmentType.builder(() -> HidingPlace.Stone.OPEN)
             .sync(HidingPlace.Stone.STREAM).build());
+    /** Who is under a Pall, for everyone who can see them. */
+    public static final Supplier<AttachmentType<Pall.Over>> PALLED = ATTACHMENTS.register("palled", () -> AttachmentType.builder(() -> Pall.Over.NOTHING)
+            .serialize(Pall.Over.CODEC, o -> o.since() >= 0).sync(Pall.Over.STREAM).build());
     static final Supplier<AttachmentType<Integer>> EYES = ATTACHMENTS.register("blind_eyes", () -> AttachmentType.builder(() -> 0)
             .sync(ByteBufCodecs.VAR_INT.cast()).build());
 
@@ -398,6 +403,10 @@ public final class Relics {
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<Battery.Round>> ROUND = TYPES.register("battery_round",
             key -> net.minecraft.world.entity.EntityType.Builder.<Battery.Round>of(Battery.Round::new, net.minecraft.world.entity.MobCategory.MISC).sized(0.25f, 0.25f)
                     .clientTrackingRange(6).updateInterval(1).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<Pall.Thrown>> THROWN_PALL = TYPES.register("thrown_pall",
+            key -> net.minecraft.world.entity.EntityType.Builder.<Pall.Thrown>of(Pall.Thrown::new, net.minecraft.world.entity.MobCategory.MISC).noLootTable().sized(0.5f, 0.3f)
+                    .clientTrackingRange(6).updateInterval(3).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         ITEMS.register(modBus);

@@ -44,11 +44,21 @@ final class CovererBody {
             .on(Act.FOLDS, CovererAnimations.FOLDS_AWAY).on(Act.SPLITS, CovererAnimations.FOLDS_AWAY, Coverer.SPLIT, 1.4).on(Act.WORKS, CovererAnimations.AT_WORK).on(Act.GOES, CovererAnimations.DEATH)
             .reads((e, s) -> s.isInvisible |= e.covered());
 
+    /** One mound, turned so, and so far up out of the ground. */
+    static void mound(Mounds.Mound model, FightRenderers.PropState s, PoseStack pose, SubmitNodeCollector collector, float turn, float up, float breath, int light) {
+        pose.pushPose();
+        pose.rotate(Axis.YP.rotationDegrees(turn));
+        pose.scale(-1.1f * (1 + 0.05f * breath), -up * (1 + 0.16f * breath), 1.1f * (1 + 0.05f * breath));
+        pose.translate(0, -1.501f, 0);
+        collector.submitModel(model, s, pose, model.renderType(SKIN), light, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
+        pose.popPose();
+    }
+
     /** What a mound looks like, and a Mourner. */
     static final class Mounds {
         private static final ModelLayerLocation MOURNER = new ModelLayerLocation(DarkTorchMod.id("mourner"), "main");
 
-        private static final class Mound extends EntityModel<FightRenderers.PropState> {
+        static final class Mound extends EntityModel<FightRenderers.PropState> {
             private final KeyframeAnimation still, flinch;
 
             Mound(ModelPart root) {
@@ -86,12 +96,7 @@ final class CovererBody {
             up = Mth.clamp(up, 0, 1);
             if (up <= 0.02f) return true;
             float breath = (s.state & 1) != 0 ? 0.5f - 0.5f * Mth.cos(s.age * 0.08f) : 0;
-            pose.pushPose();
-            pose.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
-            pose.scale(-1.1f * (1 + 0.05f * breath), -up * (1 + 0.16f * breath), 1.1f * (1 + 0.05f * breath));
-            pose.translate(0, -1.501f, 0);
-            collector.submitModel(mound, s, pose, mound.renderType(SKIN), s.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
-            pose.popPose();
+            mound(mound, s, pose, collector, 180 - s.yaw, up, breath, s.lightCoords);
             return true;
         }
 

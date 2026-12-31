@@ -161,10 +161,11 @@ public final class AbyssSky {
     }
 
     static void camps(PoseStack.Pose pose, VertexConsumer out, Vec3 v, float veil) {
-        for (Vec3 l : lamps) {
+        for (Lamp camp : lamps) {
+            Vec3 l = camp.at;
             double d = l.distanceTo(v);
             float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
-            if (a <= 0) continue;
+            if (a <= 0 || !darktorch.abyss.CoveredBlock.shines(Minecraft.getInstance().level, camp.island, l)) continue;
             sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
             halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
         }
@@ -200,13 +201,15 @@ public final class AbyssSky {
             if (warm > 0 && d < NEARBY) for (int k = 0; k < yard.stones.size(); k++) {
                 net.minecraft.core.BlockPos stone = yard.stones.get(k);
                 float up = (float) (Math.clamp((rested - k * 3) / 40.0, 0, 1) * Math.clamp((NEARBY - d) / 30, 0, 1)) * veil;
-                if (up <= 0 || !level.getBlockState(stone).is(darktorch.abyss.AbyssBlocks.HEADSTONE.get())) continue;
+                if (up <= 0 || !darktorch.abyss.Graves.unmarked(yard.island) && !level.getBlockState(stone).is(darktorch.abyss.AbyssBlocks.HEADSTONE.get())) continue;
                 Vec3 s = darktorch.abyss.Slabs.virtual(Vec3.atCenterOf(stone));
                 double x = s.x - v.x, y = s.y + 0.95 - v.y, z = s.z - v.z;
                 sprite(pose, out, x, y, z, 0.07, 255, 214, 140, up);
                 halo(pose, out, x, y, z, 0.62, 255, 170, 84, up * 0.42f);
             }
             float a = (float) (Math.clamp((d - 34) / 40, 0, 1) * Math.clamp((LAMP - d) / 80, 0, 1)) * veil;
+            // Nothing gives an unmarked one away until it rests.
+            if (darktorch.abyss.Graves.unmarked(yard.island)) a *= warm;
             if (a <= 0) continue;
             long h = Double.doubleToLongBits(g.x * 31 + g.z) * 0x9E3779B97F4A7C15L;
             for (int k = 0; k < 14; k++) {
@@ -248,7 +251,9 @@ public final class AbyssSky {
 
     private static List<Yard> graves = List.of();
     private static List<AbyssMap.Star> stars = List.of();
-    private static List<Vec3> lamps = List.of();
+    private record Lamp(Vec3 at, AbyssMap.Island island) {}
+
+    private static List<Lamp> lamps = List.of();
     private static AbyssMap lookedOn;
     private static long lookedAt;
 
@@ -263,7 +268,7 @@ public final class AbyssSky {
         var near = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l);
         graves = near.stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD).map(i -> new Yard(new Vec3(i.x(), i.y(), i.z()), i, darktorch.abyss.Graves.stones(i))).toList();
         lamps = near.stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP || i.kind() == AbyssMap.Kind.DOUBT_CAMP)
-                .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + (i.kind() == AbyssMap.Kind.CAMP ? 1.5 : 3.4), Math.floor(i.z()) + 0.5)).toList();
+                .map(i -> new Lamp(new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + (i.kind() == AbyssMap.Kind.CAMP ? 1.5 : 3.4), Math.floor(i.z()) + 0.5), i)).toList();
     }
 
     // ---- Stars ----

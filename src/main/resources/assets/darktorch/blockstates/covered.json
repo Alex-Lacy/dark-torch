@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "cloth=black": {
+   "model": "darktorch:block/abyss/covered"
+  },
+  "cloth=pall": {
+   "model": "darktorch:block/abyss/pall_mound"
+  }
+ }
+}

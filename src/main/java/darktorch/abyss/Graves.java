@@ -104,7 +104,7 @@ public final class Graves extends SavedData {
             Buried who = graves.buried.get(stone);
             // What its owner failed to recover, once it has come (TheLost); and from an ordinary grave, now and then, something of the Lost.
             if (who != null) for (ItemStack s : TheLost.of(level.getServer()).dig(stone)) Block.popResource(level, bones, s);
-            else if (!plot.open() && level.getRandom().nextInt(TheLost.ONE_IN) == 0) {
+            else if (!plot.open() && level.getRandom().nextInt(plot.equals(GravePlan.covered(i)) || GravePlan.unmarked(i) ? TheLost.ONE_IN_RICH : TheLost.ONE_IN) == 0) {
                 ItemStack s = TheLost.of(level.getServer()).take(level.getRandom());
                 if (!s.isEmpty()) Block.popResource(level, bones, s);
             }
@@ -117,9 +117,9 @@ public final class Graves extends SavedData {
             } else if (plot.open() && who == null) return;
         } else if (Math.abs(Slabs.virtualX(bones.getX()) - i.x()) > 6 && Math.abs(Slabs.virtualZ(bones.getZ()) - i.z()) > 6) return;
         // About one graveyard in two is warded.
-        if (AbyssMap.unit(i.hash(), 70) > 0.5) return;
+        if (AbyssMap.unit(i.hash(), 70) > 0.5 && !GravePlan.unmarked(i)) return;
         BlockPos middle = place(i, 0, 0, 0);
-        Yard y = graves.yards.getOrDefault(middle, new Yard(0, 3 + level.getRandom().nextInt(6), false, false));
+        Yard y = graves.yards.getOrDefault(middle, new Yard(0, GravePlan.unmarked(i) ? 2 + level.getRandom().nextInt(3) : 3 + level.getRandom().nextInt(6), false, false));
         if (y.rests) return;
         int robbed = y.robbed + 1, watched = 0;
         for (GravePlan.Plot p : plots) if (p.mourned() && place(i, p.dx(), 1 + p.dy(), p.dz() - 2).distSqr(bones) < MournerBlock.WATCHES * MournerBlock.WATCHES) watched++;
@@ -174,6 +174,11 @@ public final class Graves extends SavedData {
     public static long rested(AbyssMap.Island i, long now) {
         Long since = KNOWN.get(place(i, 0, 0, 0));
         return since == null ? -1 : since == 0 ? Long.MAX_VALUE : Math.max(0, now - since);
+    }
+
+    /** Whether nobody marked this graveyard ({@link GravePlan#unmarked}). */
+    public static boolean unmarked(AbyssMap.Island i) {
+        return GravePlan.unmarked(i);
     }
 
     /** For the client: where the headstones of a graveyard are. */

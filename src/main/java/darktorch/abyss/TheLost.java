@@ -49,7 +49,7 @@ public final class TheLost extends SavedData {
     /** How often waiting deaths are looked at, in ticks. */
     private static final int LOOK = 100;
     /** Of ordinary graves robbed, how many in this many give a stack from the Lost. */
-    public static final int ONE_IN = 3;
+    public static final int ONE_IN = 3, ONE_IN_RICH = 2;
     private static final String MARK = "darktorch_death";
 
     /** A death waiting on its stacks: its grave (if one was found), when it happened, what is still out, and what has despawned. */
