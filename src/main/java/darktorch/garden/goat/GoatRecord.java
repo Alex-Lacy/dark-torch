@@ -141,12 +141,11 @@ public final class GoatRecord {
         }
     }
 
-    /** It has passed a floor's trial, or its own fold's (0). False if it had before. Each floor's is worth one bead of bone, and it gets no other for meeting the old goat there. */
+    /** It has passed a floor's trial, or its own fold's (0). False if it had before. Each floor's is worth one bead of bone, and it gets no other for meeting the old goat there. The one at home gives one too. */
     boolean passes(int floor) {
         if (passed(floor)) return false;
         family.passed |= 1 << floor;
-        if (floor == 0) return true;
-        met |= 1 << floor | 1 << floor + 16;
+        if (floor != 0) met |= 1 << floor | 1 << floor + 16;
         beads.add(-1);
         return true;
     }
@@ -161,13 +160,13 @@ public final class GoatRecord {
     static final int LEANS = 12, SURE_OWN = 31, SURE_REACH = 19;
     private static final int[] LENGTHS = {6, 12, 20, 32};
 
-    /** The shape its horns lean to: whatever kind of hop at least half of its last ones were, 0 if there's no such kind, or -1 if it's too early to say. */
+    /** The shape its horns lean to: whatever kind of hop at least half of its last ones were, 0 if there's no such kind, or -1 if it's too early to say. Of two that are half each, the one it did last. */
     public int leaning() {
         if (practised.size() < LEANS) return Family.NONE;
         int most = 0, times = 0;
         for (int k = 1; k < KINDS; k++) {
             int n = java.util.Collections.frequency(practised, k);
-            if (n * 2 < practised.size() || n < times || n == times && tries[k] <= tries[most]) continue;
+            if (n * 2 < practised.size() || n < times || n == times && practised.lastIndexOf(k) < practised.lastIndexOf(most)) continue;
             most = k;
             times = n;
         }
@@ -179,11 +178,17 @@ public final class GoatRecord {
         return !old && family.horns == Family.NONE && (grew || grown()) && practised.size() >= REMEMBERS;
     }
 
-    /** They come in, and are what they are for life. */
+    /** They come in, and are what they are for life. If it's to be seen, it's seen to. */
     public void setHorns() {
         if (family.horns != Family.NONE) return;
         family.horns = Math.max(0, leaning());
         if (family.horns > 0) family.own = family.horns;
+        if (fold == null) return;
+        fold.setDirty();
+        if (fold.views.kid(id) instanceof Kid kid) {
+            Moments.horns(kid);
+            kid.refresh();
+        }
     }
 
     /** From 0 to 4, by its longest clean route. */

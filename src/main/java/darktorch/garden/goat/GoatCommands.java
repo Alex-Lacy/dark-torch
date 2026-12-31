@@ -51,6 +51,18 @@ final class GoatCommands {
                         g.best = new int[] {0, 6, 12, 20, 32}[length];
                     });
                 }))))
+                .then(Commands.literal("lean").then(Commands.argument("shape", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(SHAPES, b)).executes(c -> {
+                    int shape = SHAPES.indexOf(StringArgumentType.getString(c, "shape"));
+                    return shape < 0 ? 0 : changes(c.getSource(), g -> {
+                        g.family.horns = g.family.own = Family.NONE;
+                        g.practised.clear();
+                        for (int k = 0; k < GoatRecord.REMEMBERS; k++) g.practised.add(shape == 0 ? k % 4 + 1 : shape);
+                    });
+                })))
+                .then(Commands.literal("comein").executes(c -> changes(c.getSource(), g -> {
+                    g.grew = true;
+                    g.setHorns();
+                })))
                 .then(Commands.literal("sure").then(Commands.argument("kind", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("up", "long", "drop", "twist"), b)).executes(c -> {
                     int kind = named(HopKind.values(), StringArgumentType.getString(c, "kind")).ordinal();
                     return changes(c.getSource(), g -> {

@@ -11,6 +11,7 @@ import darktorch.abyss.Moon;
 import darktorch.abyss.Slabs;
 import darktorch.abyss.Yesod;
 import darktorch.garden.goat.Flourish;
+import darktorch.garden.goat.GoatRecord;
 import darktorch.garden.goat.Kid;
 import darktorch.garden.goat.Mark;
 import java.util.ArrayList;
@@ -45,6 +46,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     private static final float SCALE = 0.9f;
     /** What it turns over about, in blocks off the ground. */
     private static final float MIDDLE = 0.45f;
+    /** Ticks into their coming in at which its horns are seen. */
+    private static final int THROUGH = 26;
     /** Degrees a third eye turns to either side, and up and down. */
     private static final float EYE_TURNS = 40;
     private static final String[] BANDS = {"_band_front", "_band_middle", "_band_back"};
@@ -68,7 +71,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         double sunk;
         boolean ladenHorns, ladenEyes;
         /** The shape and length of its own horns, or below nought until they've come in. */
-        int horns = -1, hornLength;
+        int horns = -1, hornLength, reach, golds;
+        /** How far its buds lean to each shape. */
+        final float[] leans = new float[GoatRecord.KINDS];
         @Nullable Flourish trick;
         /** The one mark that swells, and whether there's a light in its third eye. */
         @Nullable Mark flares;
@@ -172,6 +177,14 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.ladenEyes = e.ladenEyes();
         s.horns = e.hornsSet() ? e.horns() : -1;
         s.hornLength = Math.max(1, e.hornLength());
+        // They break through some way into that, and what's at their feet comes after.
+        if (s.act == Kid.Act.HORNS_COME_IN && s.into < THROUGH) s.horns = -1;
+        s.reach = s.golds = 0;
+        for (int k = 1; k < GoatRecord.KINDS && s.act != Kid.Act.HORNS_COME_IN; k++) {
+            if (e.canBeSure(k)) s.reach |= 1 << k - 1;
+            if (e.sure(k)) s.golds |= 1 << k - 1;
+        }
+        for (int k = 0; k < s.leans.length; k++) s.leans[k] = e.leans(k, partial);
         s.sunk = e.sunk(partial);
         s.beads = e.beads();
         s.moon = s.worn.containsValue(Mark.YESOD) ? moon(e) : 0;
@@ -228,8 +241,6 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     /** Every movement by its name, whichever of them there are. */
     static final class Body extends GoatKidModel {
         private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class), aged = new EnumMap<>(Kid.Act.class);
-        /** As {@link Kid#horns} numbers them. */
-        private static final String[] SHAPES = {"prongs", "spires", "sabres", "curls", "corkscrews"}, SIDES = {"_left", "_right"};
         private static final String[] EYES = {"mark_dizzy_left", "mark_dizzy_right"};
         private final KeyframeAnimation idle, pronk, tuck, held;
         /** The one bead it draws, or nought if it draws the goat. */
@@ -345,17 +356,6 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             boolean own = seven || horned != null && horned != Mark.SHOT && horned != Mark.WHEEL && !marks.get(horned).isEmpty();
             boolean grown = s.worn.size() == Mark.Place.values().length, hoary = s.old && named.containsKey("horns_old");
             shows("horns_old", !own && hoary);
-            // Its own, once they've come in. A mark that has horns of its own still covers them.
-            int shape = own || s.old ? -1 : s.horns;
-            for (int k = 0; k < SHAPES.length; k++) {
-                shows("horns_" + SHAPES[k], k == shape);
-                if (k != shape) continue;
-                for (int n = 1; n <= 4; n++) for (String side : SIDES) {
-                    if (n > 1) shows("horn_" + SHAPES[k] + "_" + n + side, n <= s.hornLength);
-                    shows("horn_" + SHAPES[k] + "_end_" + n + side, n == s.hornLength);
-                }
-            }
-            own |= shape >= 0;
             shows("horns_grown", !own && !hoary && (grown || s.old));
             shows("horns_buds", !own && !hoary && !grown && !s.old);
             shows("bead", grown && !s.old);
@@ -371,6 +371,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             if (named.get("wheel_rim") instanceof ModelPart w) w.zRot += s.ageInTicks * 0.025f;
             if (named.get("wheel_eye") instanceof ModelPart w) w.yRot += Mth.wrapDegrees(s.looker * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
             for (String eye : EYES) if (named.get(eye) instanceof ModelPart d) d.zRot += s.ageInTicks * 0.08f;
+            for (int k = 0; k < s.leans.length; k++) if (s.leans[k] > 0) leanBuds(k, s.leans[k]);
+            // Its own, over all that. Seven small ones win.
+            growHorns(seven || s.old ? -1 : s.horns, s.hornLength, horned == null ? null : horned.getSerializedName(), s.reach, s.golds);
         }
     }
 }

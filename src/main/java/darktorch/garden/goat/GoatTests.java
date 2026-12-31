@@ -71,6 +71,7 @@ final class GoatTests {
             add(e, "one_broken_goat_leaves_the_rest", 40, GoatTests::broken);
             add(e, "family_survives_saving", 40, GoatTests::family);
             add(e, "horns_lean_then_set", 40, GoatTests::horns);
+            add(e, "horns_come_in_once", 160, GoatTests::comeIn);
             add(e, "sure_only_within_reach", 40, GoatTests::sure);
             add(e, "marks_ripen", 40, GoatTests::ripens);
             add(e, "the_bell_and_the_kid", 60, GoatTests::bells);
@@ -587,6 +588,8 @@ final class GoatTests {
         s.check(g.leaning() == 1, "twelve aren't");
         hops(g, 10, 20, 5, 5);
         s.check(g.leaning() == 2, "half of forty is enough");
+        hops(g, 0, 20, 0, 20);
+        s.check(g.leaning() == 4, "of two halves, the last");
         hops(g, 10, 19, 6, 5);
         s.check(g.leaning() == 0 && !g.setsHorns(), "less than half is prongs, and one that isn't grown keeps its buds");
         g.grew = true;
@@ -600,6 +603,25 @@ final class GoatTests {
         g.setHorns();
         s.check(g.family.horns == 3 && g.own() == 3, "and stay curls");
         s.done();
+    }
+
+    private static void comeIn(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p.getUUID());
+        g.grew = true;
+        g.best = 5;
+        hops(g, 0, 40, 0, 0);
+        Kid kid = seen(s, g);
+        s.check(!kid.hornsSet() && kid.horns() == 2, "its buds should lean back");
+        g.setHorns();
+        s.check(g.family.horns == 2 && !kid.hornsSet(), "they've set, but nobody has seen it yet");
+        helper.runAfterDelay(70, () -> {
+            s.check(kid.hornsSet() && kid.horns() == 2 && (kid.playing() == Kid.Act.HORNS_COME_IN || kid.playing() == Kid.Act.PROUD || !Moments.is(kid)), "they should have come in: " + kid.playing());
+            helper.runAfterDelay(75, () -> {
+                s.check(!Moments.is(kid) && kid.heldBy() == null, "it should be its own goat again");
+                s.done();
+            });
+        });
     }
 
     private static void sure(GameTestHelper helper) {
@@ -698,7 +720,7 @@ final class GoatTests {
         f.stitches(kid);
         s.check(kid.family.patches.getLast().stitched(), "her patch should be stitched");
         int beads = kid.beads.size();
-        s.check(f.passes(kid, 0) && !f.passes(kid, 0) && kid.beads.size() == beads && f.passes(kid, AbyssMap.TIFERET) && !f.passes(kid, AbyssMap.TIFERET) && kid.beads.size() == beads + 1 && !kid.meets(AbyssMap.TIFERET), "a trial counts once, for one bead of bone, and home's for none");
+        s.check(f.passes(kid, 0) && !f.passes(kid, 0) && kid.beads.size() == beads + 1 && f.passes(kid, AbyssMap.TIFERET) && !f.passes(kid, AbyssMap.TIFERET) && kid.beads.size() == beads + 2 && !kid.meets(AbyssMap.TIFERET), "a trial counts once, for one bead of bone, and so does the one at home");
         s.pass();
         Kid body = f.views.kid(g.id), young = f.views.kid(kid.id);
         s.check(body != null && body.belled() && body.sure(2) && body.hornsSet() && body.horns() == 2 && body.hornLength() == 2, "her body should show it");

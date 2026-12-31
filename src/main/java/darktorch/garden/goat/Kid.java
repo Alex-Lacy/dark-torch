@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(42), BRISTLE(30), SLIDE(0), TILT(24);
+        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(42), BRISTLE(30), SLIDE(0), TILT(16), HORNS_COME_IN(60);
 
         public final int ticks;
 
@@ -65,6 +65,12 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<BlockPos> STAND = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BLOCK_POS);
 
     private static final int NOBODY = -1;
+    /** Ticks its buds take to lean another way. */
+    private static final int LEANS = 80;
+    private final float[] leans = new float[GoatRecord.KINDS], leaned = new float[GoatRecord.KINDS];
+    /** Its horns are waiting for their moment. They've grown since it was last looked at, and it hasn't tossed them yet. */
+    private boolean buds, tosses;
+    private int longest = -1;
 
     private @Nullable UUID of;
     private @Nullable Object holder;
@@ -141,7 +147,9 @@ public final class Kid extends Quiet {
     /** What its life and its mother have made of it. */
     private void raised(GoatRecord g) {
         boolean set = g.family.horns != Family.NONE;
-        int horns = (set ? g.family.horns : g.leaning()) + 1 | (set ? 8 : 0) | g.hornLength() << 4;
+        int horns = (set ? g.family.horns : g.leaning()) + 1 | (set && !buds ? 8 : 0) | g.hornLength() << 4;
+        if (set && longest >= 0 && g.hornLength() > longest) tosses = true;
+        longest = set ? g.hornLength() : -1;
         for (HopKind k : HopKind.values()) horns |= (g.canBeSure(k) ? 1 << 8 + k.ordinal() : 0) | (g.sure(k) ? 1 << 16 + k.ordinal() : 0);
         entityData.set(HORNS, g.old ? 0 : horns);
         int ripe = 0;
@@ -153,6 +161,26 @@ public final class Kid extends Quiet {
             family |= (long) (p.mark().ordinal() + 1 << 1 | (p.stitched() ? 1 : 0)) << 1 + k * 7;
         }
         entityData.set(FAMILY, family);
+    }
+
+    /** It's still seen with its buds, though its horns have set. */
+    void budsStill(boolean is) {
+        if (buds == is) return;
+        buds = is;
+        refresh();
+    }
+
+    /** How far its buds lean to a shape, 0 to 1, as whoever's looking sees it: it takes them a while to come round. */
+    public float leans(int shape, float partial) {
+        return Mth.lerp(partial, leaned[shape], leans[shape]);
+    }
+
+    private void leans() {
+        for (int k = 0; k < leans.length; k++) {
+            float to = k == horns() ? 1 : 0;
+            leaned[k] = leans[k];
+            leans[k] = tickCount < 5 ? to : Mth.approach(leans[k], to, 1f / LEANS);
+        }
     }
 
     /** The shape its horns have, or lean to while they're buds, as {@link HopKind} numbers them. 0 is prongs, and -1 no shape yet. */
@@ -562,6 +590,7 @@ public final class Kid extends Quiet {
         }
         if (level().isClientSide()) {
             hears();
+            leans();
             if (playing() != seen) {
                 was = seen;
                 wasFrom = seenFrom;
@@ -583,6 +612,11 @@ public final class Kid extends Quiet {
         if (glint > 0 && --glint == 0) entityData.set(GLINTS, false);
         if (!level().isClientSide() && tickCount % 10 == 1) entityData.set(OWNER, owner() instanceof ServerPlayer p && p.level() == level() && !p.isSpectator() ? p.getId() : NOBODY);
         if (!level().isClientSide() && tickCount % 20 == 1 && goat() instanceof GoatRecord g) raised(g);
+        // Longer than they were.
+        if (tosses && !level().isClientSide() && holder == null && !busy() && !idle.going()) {
+            tosses = false;
+            play(Act.BUTT);
+        }
         // Whatever it stood on has gone.
         if (hop == null && stands != null && !level().isClientSide() && (Hop.top(level(), stands) == null || position().distanceToSqr(Hop.top(level(), stands)) > 0.3)) stands = null;
     }
