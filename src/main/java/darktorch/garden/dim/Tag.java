@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -167,8 +168,21 @@ public final class Tag {
         if (n.taps == 2) Nooks.later(level, 6, () -> {
             if (n.taps != 2 || n.tappedAt != now) return;
             if (seek) Seek.start(level, n, p);
-            else if (cell.equals(dim.at)) start(level, n, p);
+            else if (cell.equals(dim.at) && !start(level, n, p)) noRoom(level, n, dim);
         });
+    }
+
+    /** Asked to play in fewer than three cells side by side, your Dim pats what shuts it in, as anyone does when a window is full. */
+    private static void noRoom(ServerLevel level, Nook n, Resident dim) {
+        if (n.held || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(level, n, dim).size() >= LEAST_FIELD) return;
+        List<BlockPos> run = n.reach(dim.at);
+        // Cells are in order from the west or north end.
+        boolean low = dim.at.equals(run.getFirst());
+        Direction along = n.front().getAxis() == Direction.Axis.Z ? Direction.EAST : Direction.SOUTH;
+        BlockPos end = low ? run.getFirst() : run.getLast(), wall = end.relative(low ? along.getOpposite() : along);
+        dim.body.lookAt(wall);
+        dim.body.act(Dim.PAT_WALL, n.shape().across(end, wall));
+        n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 40);
     }
 
     /** The build gift of a win, for whoever won it: the resident they tap takes your Dim's present build. */
@@ -203,7 +217,9 @@ public final class Tag {
             return;
         }
         if (n.invited != 0 || now - n.touched < IDLE_TICKS || now < n.askAgain || now < n.quietUntil) return;
-        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE) || field(level, n, dim).size() < LEAST_FIELD) return;
+        if (dim == null || dim.nook != n || dim.body() == null || dim.body.is(Dim.OUTLINE)) return;
+        // The page is held up to somebody new even where there is no room to play.
+        if (Nooks.mayFlare(level, near.getUUID()) && field(level, n, dim).size() < LEAST_FIELD) return;
         n.askAgain = now + ASK_AGAIN;
         n.quietUntil = now + 30;
         dim.body.lookAtPlayer();

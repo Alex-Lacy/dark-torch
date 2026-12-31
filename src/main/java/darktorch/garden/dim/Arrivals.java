@@ -398,7 +398,8 @@ public final class Arrivals {
             if (n.kept(c) || Nooks.livesAt(h, n, c) != null) continue;
             // One that somebody is only visiting comes last.
             int d = c.distManhattan(lure) + (mate == null ? 0 : c.distManhattan(mate)) + (Nooks.isAt(h, n, c) == null ? 0 : 2 * Nook.LONGEST);
-            if (d < near) {
+            // Your own Dim, the first to come, takes the side with more room to hop: a game needs three cells side by side.
+            if (d < near || d == near && h.yours() == null && n.reach(c).size() > n.reach(best).size()) {
                 near = d;
                 best = c;
             }
