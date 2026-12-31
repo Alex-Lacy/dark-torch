@@ -190,7 +190,10 @@ final class VisitTests {
                 }
                 default -> {
                     if (t[0] < 5) return;
-                    check(h, m.act() == darktorch.garden.makeshift.life.LifeActs.ASK && !Heads.playing(m) && !Heads.playing(with), "it should have its mitts up to be lifted, and is doing " + m.act());
+                    check(h, m.act() == darktorch.garden.makeshift.life.LifeActs.ASK && !Heads.playing(m), "it should have its mitts up to be lifted, and is doing " + m.act());
+                    // If it was the other's idea, that one is glad to the end.
+                    check(h, t[0] < 60, "the other should have stopped too");
+                    if (Heads.playing(with)) return;
                     leave(p);
                     h.succeed();
                 }
@@ -354,6 +357,8 @@ final class VisitTests {
                     Makeshift m = all.getFirst();
                     // It must come of its own accord, to somebody near who looks at it.
                     if (!Heads.playing(m)) {
+                        // Nobody answering its first would put it off for two minutes, and the visit might be over by then.
+                        m.notes.remove("heads.next");
                         Vec3 off = p.position().subtract(m.position()).multiply(1, 0, 1).normalize().scale(4);
                         Vec3 at = m.position().add(off);
                         p.setPos(at.x, m.getY(), at.z);
