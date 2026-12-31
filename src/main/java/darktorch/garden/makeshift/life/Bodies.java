@@ -106,6 +106,7 @@ public final class Bodies {
             if (whose == null || r.home == null) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(whose);
             if (p != null && leftBehind(p, r)) Hands.pocket(r, body(r.id), p);
+            else if (p != null && r.owner != null && !r.settled && r.state == Record.POCKETED) neverPutDown(p, r);
             else if (p != null && near(p, r)) keep(p, r);
             else WITHOUT.remove(r.id);
         }
@@ -116,6 +117,28 @@ public final class Bodies {
         if (r.owner == null || r.settled || !r.woken || r.state != Record.AWAKE || !p.isAlive() || p.isSpectator()) return false;
         Makeshift m = body(r.id);
         return m == null ? !near(p, r) : m.level() != p.level() || m.distanceTo(p) > OUTRUN;
+    }
+
+    /** In its new owner's pack, and still on the way to wherever it is to live. It has no home to go back to but theirs, and where it was found may be a floor of the Abyss they never see again. */
+    private static void neverPutDown(ServerPlayer p, Record r) {
+        // Someone who has just died has nothing on them until they are up again, or has all of it then.
+        if (!p.isAlive()) return;
+        if (SomebodyItem.carries(p, r)) WITHOUT.remove(r.id);
+        else if (WITHOUT.merge(r.id, 1, Integer::sum) > PATIENCE) {
+            r.home = bed(p);
+            r.settled = true;
+            bare(r);
+            // Otherwise it is there when they come.
+            if (near(p, r)) atHome(p.level(), r);
+        }
+    }
+
+    /** Where somebody lives: by their bed, or where the world begins if they have none. */
+    public static GlobalPos bed(ServerPlayer p) {
+        MinecraftServer server = p.level().getServer();
+        ServerPlayer.RespawnConfig bed = p.getRespawnConfig();
+        if (bed != null && server.getLevel(bed.respawnData().dimension()) != null) return bed.respawnData().globalPos();
+        return server.getRespawnData().globalPos();
     }
 
     public static boolean near(ServerPlayer p, Record r) {
@@ -132,12 +155,16 @@ public final class Bodies {
 
     /** The dots come home without their item, which is only an empty smudge from now on. Its blocks went to its owner when it was picked up. */
     public static void comesHome(ServerLevel level, Record r) {
+        bare(r);
+        atHome(level, r);
+    }
+
+    private static void bare(Record r) {
         WITHOUT.remove(r.id);
         r.serial++;
         r.state = Record.BARE;
         for (int i = 0; i < 3; i++) r.blocks[i] = null;
         r.changed();
-        atHome(level, r);
     }
 
     public static @Nullable Makeshift atHome(ServerLevel level, Record r) {
