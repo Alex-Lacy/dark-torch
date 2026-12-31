@@ -157,7 +157,10 @@ public final class Statues {
         ALL.add(s);
         for (Kid k : s.kids) {
             // Lining up is the time for whatever she's like. Once it's on nobody stirs but to hop.
-            List<Step> joins = new ArrayList<>(Joins.first(k.child, level, seeker.position()));
+            List<Step> joins = new ArrayList<>();
+            // Among themselves, they wait for whoever has to sit this out to come down.
+            if (seeker instanceof YardChild) joins.add(Steps.doing(Acts.CHEER, 16, seeker.position()));
+            joins.addAll(Joins.first(k.child, level, seeker.position()));
             joins.add(s.new Creeps(k));
             k.child.starts(joins, () -> s.leaves(k));
         }
@@ -329,7 +332,8 @@ public final class Statues {
             if (k.ready && !on || --k.rests > 0) return How.GOING;
             // A careful one stops well before they've come round to her. A bold one leaves it late.
             if (on && round(c) < SEES + (careful() ? 55 : c.temperament() == Temperament.BOLD ? 5 : 25)) return How.GOING;
-            if (kids.stream().filter(o -> o.child.airborne()).count() >= AT_ONCE) return How.GOING;
+            // Whoever else is about counts too: somebody may still be on her way down a slide.
+            if (level.getEntitiesOfClass(YardChild.class, AABB.ofSize(began, 48, 20, 48), YardChild::airborne).size() >= AT_ONCE) return How.GOING;
             Vec3 next = next(c, on ? seeker.position() : k.mark);
             if (next == null) {
                 k.rests = 20;

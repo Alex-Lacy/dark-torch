@@ -48,10 +48,10 @@ public final class FieldDay {
             COSTS = Map.of(Kind.PERCH, List.of(Part.LEAF_HAT), Kind.POND, List.of(Part.HORNS), Kind.CLIMB, List.of(Part.HOOP, Part.BOAT), Kind.HIDE, List.of(Part.FEATHER, Part.BELL), Kind.BELL, List.of(Part.POT, Part.SNAIL));
 
     static final int TEAM = 3, KINDS = 2;
-    /** Ticks: for them to hop in, for anybody's turn, for the rings to be shown, for a look at how it went, and to hop off home. */
-    private static final int ARRIVES = 700, TURN = 900, SHOWS = 60, LOOKS = 50, LEAVES = 400, AWAY = 200;
+    /** Ticks: for the ground to be cleared, for them to hop in, for anybody's turn, for the rings to be shown, for a look at how it went, and to hop off home. */
+    private static final int CLEARS = 50, ARRIVES = 700, TURN = 900, SHOWS = 60, LOOKS = 50, LEAVES = 400, AWAY = 200;
     /** Goes at the hoop, and how far off sets a child down at an event. */
-    private static final int MISSES = 3;
+    private static final int MISSES = 3, GIVES_UP = 3;
     private static final double AT = 3.2, FAR = 40;
 
     static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
@@ -99,6 +99,10 @@ public final class FieldDay {
     private Gate gate;
     private Phase phase = Phase.ARRIVES;
     private int since, away, cheered;
+    /** Turns that something put a stop to, which changes nothing. For tests. */
+    int stopped;
+    private @Nullable Runnable again;
+    private int againIn;
 
     // Where the turn that's on has got to.
     private List<Event> order = List.of();
@@ -310,6 +314,11 @@ public final class FieldDay {
             off();
             return;
         }
+        if (again != null && --againIn <= 0) {
+            Runnable now = again;
+            again = null;
+            now.run();
+        }
         switch (phase) {
             case ARRIVES -> {
                 if (since < ARRIVES && !visitors.stream().allMatch(c -> c.playing() == null || c.playing() != YardChild.Play.GAME)) return;
@@ -436,6 +445,8 @@ public final class FieldDay {
         order = new ArrayList<>(team.keySet().stream().sorted(Comparator.comparingInt(e -> e.theirs ? 0 : 1)).toList());
         order.add(new Event(Kind.HOOP, List.of(gate.middle()), false));
         phase(Phase.PLAYS);
+        // Everybody, whether she's in it or not: anyone left standing at a thing would be in the way of it.
+        for (YardChild c : theirs(level, owner)) c.startsSoon(List.of(Steps.doing(Acts.CHEER, 16, null), back()));
         next();
     }
 
@@ -454,6 +465,7 @@ public final class FieldDay {
 
     private void part(int to) {
         part = to;
+        again = null;
         partSince = 0;
         theirsDone = oursDone = showsDone = false;
     }
@@ -469,11 +481,12 @@ public final class FieldDay {
         }
         YardChild on = visitor(turn), our = body(team.get(e));
         waits(visitors.stream().filter(c -> part % 2 != 0 || c != on || partSince > 1).toList());
-        waits(ours().stream().filter(c -> part != 1 || c != our || partSince > 1).toList());
+        // All of the owner's come and watch, so that nobody's in the way.
+        waits(theirs(level, owner).stream().filter(c -> part != 1 || c != our || partSince > 1).toList());
         switch (part) {
             // The visitors go first.
             case 0 -> {
-                if (partSince == 1) performs(on, e, () -> theirsDone = true);
+                if (partSince == CLEARS) performs(on, e, () -> theirsDone = true);
                 if (theirsDone || partSince > TURN) part(1);
             }
             case 1 -> {
@@ -526,8 +539,12 @@ public final class FieldDay {
     }
 
     /** She goes and does it, the way she joins anything. What she's like doing it decides nothing. */
-    private void performs(YardChild c, Event e, Runnable done) {
-        List<Step> steps = new ArrayList<>(Joins.first(c, level, e.by.getFirst()));
+    void performs(YardChild c, Event e, Runnable done) {
+        performs(c, e, done, 0);
+    }
+
+    private void performs(YardChild c, Event e, Runnable done, int tried) {
+        List<Step> steps = new ArrayList<>(tried > 0 ? List.of() : Joins.first(c, level, e.by.getFirst()));
         Things t = Things.look(level, yard.at());
         List<Step> how = switch (e.kind) {
             case SLIDE, THROW -> t.first().slides().isEmpty() ? null : Plays.slides(c, level, t.first().slides().getFirst(), Plays.built(c), null);
@@ -549,13 +566,33 @@ public final class FieldDay {
             steps.add(Steps.doing(e.kind == Kind.SAND ? Acts.DRAW : Acts.CHEER, 40, e.by.getFirst()));
             steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         }
+        steps.add(back());
         steps.add(Steps.then(done));
-        if (!c.starts(steps, done)) c.startsSoon(steps);
+        // Somebody was in the way: she has another go, and after a few of those it's done with all the same.
+        if (!c.starts(steps, () -> {
+            if (tried < GIVES_UP) {
+                again = () -> performs(c, e, done, tried + 1);
+                againIn = YardChild.LOOKS + 6;
+                return;
+            }
+            stopped++;
+            done.run();
+        })) c.startsSoon(steps);
+    }
+
+    /** To somewhere round the pennant, out of the way of whoever's next. */
+    private Step back() {
+        return (x, l) -> {
+            Vec3 to = Moves.near(l, x, pennant.position(), 1, 4);
+            if (to != null) x.goes(l, to);
+            return Step.How.DONE;
+        };
     }
 
     private @Nullable List<Step> up(YardChild c, List<Playthings.Perch> all) {
-        for (Playthings.Perch p : all) for (Vec3 side : p.beside())
-            if (Hops.route(level, c.position(), side, Moves.home(c), List.of()) != null) return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.doing(Acts.LOOK, YardChild.LOOKS, null), Steps.hopTo(side));
+        // The lowest, which is the least trouble to get to, unless somebody's there.
+        for (Playthings.Perch p : all.stream().sorted(Comparator.comparingDouble(p -> p.top().y)).toList()) for (Vec3 side : p.beside())
+            if (!Moves.taken(level, p.top(), c) && !Moves.taken(level, side, c) && Hops.route(level, c.position(), side, Moves.home(c), List.of()) != null) return List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null), Steps.doing(Acts.LOOK, YardChild.LOOKS, null), Steps.hopTo(side));
         return null;
     }
 
@@ -564,7 +601,7 @@ public final class FieldDay {
         YardChild on = visitors.getFirst();
         if (part == 0) {
             waits(visitors);
-            waits(ours());
+            waits(theirs(level, owner));
             if (partSince == 1) {
                 if (!gate.stands(level)) Gate.round(level, yard.at(), Playthings.REACH - 2).stream().findFirst().ifPresent(g -> gate = g);
                 HoopGame was = HoopGame.at(level, gate);
@@ -582,7 +619,7 @@ public final class FieldDay {
             return;
         }
         waits(visitors.stream().filter(c -> c != on).toList());
-        waits(ours());
+        waits(theirs(level, owner));
         if (hoop != null && HoopGame.of(on) == hoop) {
             best = Math.max(best, hoop.rings());
             misses = Math.max(misses, hoop.missed());
@@ -597,6 +634,9 @@ public final class FieldDay {
         if (on.airborne() || partSince % 20 != 1) return;
         ServerPlayer p = you();
         if (p == null) return;
+        // Some of the children have got to it first.
+        HoopGame other = HoopGame.at(level, gate);
+        if (other != null) other.finish();
         on.wear(Part.Place.HANDS, Part.HOOP, 1);
         hoop = HoopGame.start(level, on, gate, p);
         if (hoop == null && partSince > TURN) rallied(best);

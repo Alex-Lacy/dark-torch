@@ -57,13 +57,13 @@ final class Caps {
         }
         // Whoever began first goes on.
         List<YardChild> order = here.stream().sorted(Comparator.<YardChild>comparingInt(c -> first(c) ? 0 : 1).thenComparingLong(c -> BUSY.getOrDefault(c, Long.MAX_VALUE)).thenComparingInt(YardChild::getId)).toList();
-        int moving = 0;
+        // Those with a player see to their own numbers, and whoever's in the air can't be stopped: only what's left over is anybody else's.
+        int moving = Math.min(MOVING, (int) here.stream().filter(Caps::first).count()) + (int) here.stream().filter(c -> !first(c) && c.airborne()).count();
         YardChild seen = null;
         for (int i = 0; i < order.size(); i++) {
             YardChild c = order.get(i);
             boolean room = i < AWAKE;
             if (first(c)) {
-                moving = Math.min(MOVING, moving + 1);
                 if (seen == null) seen = c;
                 continue;
             }
@@ -71,15 +71,14 @@ final class Caps {
                 WATCHING.get(c).over(room, seen);
                 continue;
             }
+            if (c.airborne()) {
+                if (seen == null) seen = c;
+                continue;
+            }
             boolean busy = c.playing() != null;
             if (busy && room && moving < MOVING) {
                 moving++;
                 if (seen == null) seen = c;
-                continue;
-            }
-            // In the air she comes down first.
-            if (c.airborne()) {
-                moving++;
                 continue;
             }
             if (!busy && room) continue;

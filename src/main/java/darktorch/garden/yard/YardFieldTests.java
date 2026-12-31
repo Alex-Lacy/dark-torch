@@ -40,9 +40,12 @@ final class YardFieldTests {
         add(event, "day_same_team_same_result", 12000, YardFieldTests::same);
         add(event, "day_won_flies_the_pennant", 6000, YardFieldTests::wins);
         add(event, "day_carried_children_are_in_it", 1200, YardFieldTests::carried);
+        add(event, "day_begins_with_a_planted_pennant", 200, YardFieldTests::pennant);
         add(event, "day_locks_what_they_wear", 1200, YardFieldTests::locked);
         add(event, "day_draws_what_is_missing", 600, YardFieldTests::missing);
         add(event, "day_hoop_is_yours_to_play", 6000, YardFieldTests::hoop);
+        add(event, "day_hoop_can_be_won", 9000, YardFieldTests::rallies);
+        add(event, "day_every_event_can_be_done", 6000, YardFieldTests::every);
         add(event, "day_mirror_copies_the_last_winners", 1200, YardFieldTests::mirror);
         add(event, "day_scores_as_written", 100, YardFieldTests::scores);
         add(event, "guest_is_copied_and_sends_them_off", 1200, YardFieldTests::guest);
@@ -51,6 +54,26 @@ final class YardFieldTests {
         add(event, "kind_pats_whoever_fell", 400, YardFieldTests::pats);
         add(event, "no_more_than_five_move", 1600, (h, at) -> caps(h, at, 9));
         add(event, "no_more_than_sixteen_play", 1200, (h, at) -> caps(h, at, 19));
+    }
+
+    private static void pennant(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        var made = level.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(new ItemStack(Items.STICK), new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("red_wool"))))), level);
+        check(helper, made.isPresent() && made.get().id().identifier().getPath().equals("garden_yard_pennant"), "a stick and wool should make one");
+        Yards y = yard(helper, at, 0);
+        y.pennant.discard();
+        y.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack held = new ItemStack(YardToys.PENNANT_ITEM.get());
+        y.p.setItemInHand(InteractionHand.MAIN_HAND, held);
+        after(helper, 5, () -> {
+            BlockPos floor = at.offset(0, 0, 4);
+            held.useOn(new net.minecraft.world.item.context.UseOnContext(y.p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false)));
+            check(helper, y.day() != null && y.day().school == School.HILL && held.isEmpty(), "planted, it should bring the first school");
+            Pennant up = y.day().pennant;
+            y.p.attack(up);
+            check(helper, up.isRemoved() && y.day() == null, "pulled up, they go home");
+            y.ends(helper);
+        });
     }
 
     /** A yard with a gate, a slide and a climb, and three children who live in it. */
@@ -250,6 +273,79 @@ final class YardFieldTests {
                 check(helper, Tricks.of(helper.getLevel().getServer()).best(d.visitors.getFirst().getUUID()) == 0, "and nothing's kept of a visitor");
                 y.ends(helper);
             });
+        });
+    }
+
+    /** Every one that comes back is hit straight through the gate. */
+    private static void rallies(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        after(helper, 5, () -> {
+            FieldDay d = FieldDay.begins(y.p, y.pennant, School.HILL, false);
+            check(helper, d != null, "they should come");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                d.picks();
+                // Clear of the plinths, on the far side of the gate.
+                y.p.snapTo(on(at, 0.5, 0, 14));
+            });
+            each(helper, () -> {
+                HoopGame g = d.phase() != FieldDay.Phase.PLAYS ? null : HoopGame.of(d.visitors.getFirst());
+                if (g == null || g.phase() != HoopGame.Phase.YOURS || g.hoop() == null) return;
+                Vec3 lies = g.hoop().position(), way = g.gate().middle().subtract(lies).multiply(1, 0, 1).normalize();
+                Vec3 by = lies.subtract(way);
+                y.p.snapTo(by.x, lies.y, by.z, 0, 0);
+                YardToysTests.looks(y.p, g.gate().middle());
+                y.p.attack(g.hoop());
+            });
+            then(helper, () -> d.phase() == FieldDay.Phase.LEAVES, () -> {
+                FieldDay.Result last = d.results.getLast();
+                check(helper, last.event().kind() == FieldDay.Kind.HOOP && last.won() && last.ours() == 4, "four rings should beat three: " + told(d));
+                y.ends(helper);
+            });
+        });
+    }
+
+    private static void every(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x < 4; x++) for (int z = 0; z < 3; z++) {
+            set(level, at, x - 9, -1, z + 2, Blocks.STONE);
+            set(level, at, x - 9, 0, z + 2, Blocks.WATER);
+            set(level, at, x + 7, 0, z + 2, Blocks.COARSE_DIRT);
+        }
+        set(level, at, -5, 1, -1, Blocks.STONE_BRICKS);
+        for (int h = 1; h <= 2; h++) set(level, at, 5, h, -1, Blocks.STONE_BRICKS);
+        set(level, at, 3, 1, -7, Blocks.BELL);
+        set(level, at, -3, 1, -8, Blocks.POPPY);
+        set(level, at, -2, 1, -8, Blocks.DANDELION);
+        set(level, at, -1, 1, -8, Blocks.CORNFLOWER);
+        after(helper, 5, () -> {
+            FieldDay d = FieldDay.begins(y.p, y.pennant, School.NIGHT, false);
+            check(helper, d != null, "they should come");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES && d.events.getFirst().theirs(), () -> {
+                // As they are once it has begun: out of the way, watching.
+                each(helper, () -> {
+                    if (d.phase() != FieldDay.Phase.CHOOSES) return;
+                    for (YardChild c : FieldDay.theirs(level, y.p.getUUID())) if (!c.airborne() && c.playing() != YardChild.Play.GAME) c.starts(List.of(Moves.beside(x -> y.pennant.position(), 1, 4), Steps.doing(Acts.SIT, 6000, null)), null);
+                });
+                after(helper, 200, () -> one(helper, y, d, 1));
+            });
+        });
+    }
+
+    private static void one(GameTestHelper helper, Yards y, FieldDay d, int n) {
+        if (n == d.events.size()) {
+            check(helper, n == 9, "there should be all eight, and theirs: " + d.events);
+            y.ends(helper);
+            return;
+        }
+        FieldDay.Event e = d.events.get(n);
+        YardChild c = d.visitors.get(n % 3);
+        boolean[] done = {false};
+        long began = helper.getTick();
+        d.performs(c, e, () -> done[0] = true);
+        then(helper, () -> done[0] || helper.getTick() - began > 900, () -> {
+            check(helper, done[0] && d.stopped == 0, "a " + c.temperament() + " one should be able to do " + e.kind() + " and be done, from " + c.position() + " " + done[0] + " " + d.stopped + " " + c.act() + " " + c.playing() + " for " + (helper.getTick() - began) + e.by());
+            after(helper, 5, () -> one(helper, y, d, n + 1));
         });
     }
 

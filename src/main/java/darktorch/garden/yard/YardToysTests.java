@@ -287,6 +287,7 @@ final class YardToysTests {
                         p.attack(g.hoop());
                         then(helper, () -> g.phase() == HoopGame.Phase.HERS, () -> {
                             check(helper, g.rings() == 0, "you missed, so they should all be off");
+                            check(helper, g.missed() == 1, "and only yours are counted: " + g.missed());
                             g.finish();
                             check(helper, c.wears(Part.HOOP), "she should have her hoop back");
                             c.discard();

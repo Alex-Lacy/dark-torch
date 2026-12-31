@@ -17,7 +17,6 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 final class FieldDays extends SavedData {
     /** How many schools have to be beaten before the mirror's comes. */
     static final int MIRROR = 3;
-    private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
 
     /**
      * Somebody just as she was when the pennant went up. Nothing done to her after that counts.
@@ -25,6 +24,8 @@ final class FieldDays extends SavedData {
      * @param by  how much she won it by, or lost it if it's under nothing
      */
     record Kid(int lean, List<Part> on, Map<Part, Integer> gifts, Set<String> tricks, Temperament temperament, String did, int by) {
+        // In here, not outside: whichever of these classes is asked for first has to be able to load.
+        private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
         static final Codec<Kid> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("lean").forGetter(Kid::lean), PART.listOf().fieldOf("on").forGetter(Kid::on), Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Kid::gifts),
                 Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).fieldOf("tricks").forGetter(Kid::tricks), Codec.STRING.xmap(s -> Temperament.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Temperament::id).fieldOf("temperament").forGetter(Kid::temperament),
                 Codec.STRING.fieldOf("did").forGetter(Kid::did), Codec.INT.fieldOf("by").forGetter(Kid::by)).apply(i, Kid::new));
