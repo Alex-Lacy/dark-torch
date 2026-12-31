@@ -32,7 +32,11 @@ final class Views {
     /** Ticks an owner has to stand still before their goats come to them. */
     static final int RESTS = 100;
 
-    enum Why { HOME, OWNER, CAMP, MET }
+    /** Bodies to a world, at most. */
+    static final int MOST = 24;
+
+    /** GOING is the end of a sending: it lives in the Abyss already, and is on its way out of sight. */
+    enum Why { HOME, OWNER, CAMP, MET, GOING }
 
     /** A body, and the spot it was put at: the post, the camp's lamp, or where its owner stood. */
     record Body(Kid kid, ServerLevel level, BlockPos anchor, Why why) {
@@ -45,19 +49,29 @@ final class Views {
     private static final class Dive {
         Vec3 at = Vec3.ZERO;
         long since;
-        boolean met;
+        /** Somebody has come at this rest. The next comes at another. */
+        boolean rested;
+        final java.util.Set<UUID> met = new java.util.HashSet<>();
     }
 
     private final Fold fold;
     private final Map<UUID, Body> bodies = new HashMap<>();
     private final Map<UUID, Dive> dives = new HashMap<>();
 
+    final Knots knots;
+
     Views(Fold fold) {
         this.fold = fold;
+        knots = new Knots(fold, this);
     }
 
     @Nullable Body body(UUID goat) {
         return bodies.get(goat);
+    }
+
+    @Nullable Kid kid(UUID goat) {
+        Body b = bodies.get(goat);
+        return b == null ? null : b.kid;
     }
 
     boolean isBody(Kid kid) {
@@ -69,6 +83,38 @@ final class Views {
     void gone(UUID goat) {
         Body b = bodies.remove(goat);
         if (b != null && !b.kid.isRemoved()) b.kid.discard();
+    }
+
+    /** It has a post now. If it's near it hops there; if not it's there when somebody is. */
+    void tied(GoatRecord g, ServerLevel level) {
+        Body b = bodies.get(g.id);
+        if (b == null || !g.home()) return;
+        if (b.level == level && b.kid.position().closerThan(Vec3.atCenterOf(g.post.pos()), STRAYS)) bodies.put(g.id, new Body(b.kid, level, g.post.pos(), Why.HOME));
+        else gone(g.id);
+    }
+
+    /** It has no post now, and goes after its owner from where it is. */
+    void untied(GoatRecord g) {
+        Body b = bodies.get(g.id);
+        if (b != null && g.home()) bodies.put(g.id, new Body(b.kid, b.level, b.anchor, Why.OWNER));
+    }
+
+    /** It pronks in from out of sight, up to its owner. */
+    void enters(GoatRecord g, ServerPlayer p) {
+        gone(g.id);
+        GlobalPos post = place(g);
+        if (post == null || post.dimension() != p.level().dimension() || !p.position().closerThan(Vec3.atCenterOf(post.pos()), STRAYS - Idle.BEHIND)) return;
+        Vec3 at = unseen(p.level(), p, Idle.BEHIND);
+        if (at != null && comes(g, p.level(), post.pos(), at, Why.HOME)) bodies.get(g.id).kid.idle.arrives();
+    }
+
+    /** It's sent. Its record is on that floor at once; its body has a last lap to do. */
+    void goes(GoatRecord g, int floor) {
+        Body b = bodies.remove(g.id);
+        fold.send(g, floor);
+        if (b == null) return;
+        bodies.put(g.id, new Body(b.kid, b.level, b.anchor, Why.GOING));
+        b.kid.idle.leaves();
     }
 
     /** One look round: who shouldn't be seen goes first, and then whoever should be comes. */
@@ -83,12 +129,14 @@ final class Views {
             } else if (server.getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level().dimension() == Level.OVERWORLD && !p.isSpectator() && p.isAlive() && unseen(p.level(), p, Idle.BEHIND) instanceof Vec3 at)
                 comes(g, p.level(), BlockPos.containing(at), at, Why.OWNER);
         }
+        knots.pass(server);
         dives.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) dives(p);
     }
 
     private boolean stays(Body b, @Nullable GoatRecord g) {
         if (g == null || !b.stands()) return false;
+        if (b.why == Why.GOING) return !g.home() && !b.kid.idle.left();
         if (b.why == Why.CAMP || b.why == Why.MET ? g.home() : !g.home()) return false;
         if (b.why == Why.OWNER) return place(g) == null && b.level.getServer().getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level() == b.level;
         if (b.why == Why.HOME && !(place(g) instanceof GlobalPos at && at.pos().equals(b.anchor) && at.dimension() == b.level.dimension())) return false;
@@ -142,26 +190,27 @@ final class Views {
         if (!p.onGround() || p.position().distanceToSqr(d.at) > 0.01) {
             d.at = p.position();
             d.since = now;
-        } else if (!d.met && now - d.since >= RESTS) meets(p, d);
+            d.rested = false;
+        } else if (!d.rested && now - d.since >= RESTS) meets(p, d);
         BlockPos lamp = Floors.lamp(level, p.position(), CAMP_COMES);
         if (lamp != null) camp(p, level, floor, lamp);
     }
 
-    /** Once in a dive, an owner's goats come to them, wherever below Keter they've stopped to rest. */
-    void meets(ServerPlayer p) {
-        meets(p, dives.computeIfAbsent(p.getUUID(), k -> new Dive()));
-    }
-
+    /** Once in a dive each of an owner's goats comes to them, one to a rest, wherever below Keter they've stopped. */
     private void meets(ServerPlayer p, Dive d) {
-        List<GoatRecord> away = fold.of(p.getUUID()).stream().filter(g -> !g.home()).toList();
-        if (d.met || away.isEmpty()) return;
-        d.met = true;
-        for (GoatRecord g : away) {
+        for (GoatRecord g : fold.of(p.getUUID())) {
+            if (g.home() || d.met.contains(g.id)) continue;
+            d.met.add(g.id);
             Body b = bodies.get(g.id);
+            // One that's here already has met them.
             if (b != null && b.level == p.level() && b.kid.distanceTo(p) <= CAMP_COMES) continue;
+            d.rested = true;
             // It leaves whoever it was with: its owner comes first.
             gone(g.id);
-            comes(g, p.level(), p.blockPosition(), Why.MET);
+            Vec3 at = unseen(p.level(), p, Idle.BEHIND - 3);
+            if (at == null) at = spot(p.level(), p.blockPosition());
+            if (comes(g, p.level(), p.blockPosition(), at, Why.MET)) bodies.get(g.id).kid.idle.arrives();
+            return;
         }
     }
 
@@ -181,7 +230,7 @@ final class Views {
     }
 
     private boolean comes(GoatRecord g, ServerLevel level, BlockPos anchor, Vec3 at, Why why) {
-        if (bodies.containsKey(g.id) || !level.isPositionEntityTicking(anchor)) return false;
+        if (bodies.containsKey(g.id) || bodies.values().stream().filter(b -> b.level == level).count() >= MOST || !level.isPositionEntityTicking(anchor)) return false;
         Kid kid = Scapegoats.KID.get().create(level, EntitySpawnReason.EVENT);
         if (kid == null) return false;
         kid.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);

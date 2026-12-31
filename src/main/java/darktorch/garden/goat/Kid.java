@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(Hop.RECOVERS), FLUB_SIT(30), TUG(0), WATCH(0), LIP_LICK(24), FLARE(30);
+        FLUB_SCRABBLE(Hop.RECOVERS), FLUB_SIT(30), TUG(0), WATCH(0), LIP_LICK(24), FLARE(30), SHAKE_HEAD(24);
 
         public final int ticks;
 
@@ -171,7 +171,7 @@ public final class Kid extends Quiet {
     }
 
     /** A game takes it: it chooses nothing for itself until it's let go. */
-    public void hold(Object by) {
+    public void hold(@Nullable Object by) {
         holder = by;
     }
 
@@ -202,7 +202,7 @@ public final class Kid extends Quiet {
     }
 
     /** Any one of its last hops, so that they mix as it practised them. */
-    private int style() {
+    int style() {
         GoatRecord g = goat();
         return g == null || g.practised.isEmpty() ? Hop.PLAIN : g.practised.get(random.nextInt(g.practised.size()));
     }
@@ -372,9 +372,13 @@ public final class Kid extends Quiet {
 
     /** Hops to the best of them that it can really reach. */
     boolean hopToBest(ToDoubleFunction<BlockPos> mark, int tries) {
+        return hopToBest(mark, tries, style());
+    }
+
+    boolean hopToBest(ToDoubleFunction<BlockPos> mark, int tries, int style) {
         for (BlockPos p : perches(mark)) {
             if (tries-- <= 0) return false;
-            if (hop(p, 0)) return true;
+            if (hop(p, 0, style)) return true;
         }
         return false;
     }

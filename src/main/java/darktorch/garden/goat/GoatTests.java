@@ -60,14 +60,19 @@ final class GoatTests {
             add(e, "restart_leaves_one_body", 100, GoatTests::restart);
             add(e, "two_to_a_camp_and_only_on_their_floor", 60, GoatTests::camp);
             add(e, "nobody_comes_in_keter", 60, GoatTests::keter);
-            add(e, "owner_is_met_once_a_dive", 700, GoatTests::met);
+            add(e, "one_comes_to_a_rest_and_once_a_dive", 900, GoatTests::met);
+            add(e, "hops_land_on_top", 260, GoatTests::lands);
+            add(e, "thread_on_a_fence_makes_a_post", 60, GoatTests::ties);
+            add(e, "only_its_owner_breaks_a_post", 60, GoatTests::breaks);
+            add(e, "only_its_own_thread_sends_it", 400, GoatTests::threads);
+            add(e, "a_kid_with_no_post_follows", 100, GoatTests::follows);
         });
     }
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
-        // An environment to each, so that they run one after another: they share one fold.
+        // An environment to each, so that they run one after another: they share one fold. Open to the sky, or there is a barrier over them to hop into.
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_goat_" + name));
-        event.registerTest(DarkTorchMod.id("garden_goat_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+        event.registerTest(DarkTorchMod.id("garden_goat_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, true, 8), name, body));
     }
 
     private static final class Instance extends GameTestInstance {
@@ -162,6 +167,7 @@ final class GoatTests {
 
         private void clear() {
             Floors.standIn = null;
+            for (GoatRecord g : fold().of(p.getUUID())) if (!goats.contains(g.id)) goats.add(g.id);
             for (UUID id : goats) {
                 fold().views.gone(id);
                 fold().forget(id);
@@ -354,26 +360,173 @@ final class GoatTests {
 
     private static void met(GameTestHelper helper) {
         Scene s = new Scene(helper);
-        // Not its own floor, and no camp.
+        // Not their own floor, and no camp.
         s.floor(AbyssMap.GEVURAH);
-        s.fold().send(s.goat(s.p.getUUID()), AbyssMap.BINAH);
+        for (int k = 0; k < 2; k++) s.fold().send(s.goat(s.p.getUUID()), AbyssMap.BINAH);
         int rested = Views.RESTS + 3 * Views.EVERY;
-        helper.runAfterDelay(Views.RESTS / 2, () -> s.expects(0, "before its owner has rested"));
-        helper.runAfterDelay(rested, () -> {
-            s.expects(1, "once its owner has rested");
+        helper.runAfterDelay(Views.RESTS / 2, () -> s.expects(0, "before their owner has rested"));
+        helper.runAfterDelay(rested, () -> s.expects(1, "once their owner has rested"));
+        helper.runAfterDelay(rested * 2, () -> {
+            s.expects(1, "still at the same rest");
+            s.p.snapTo(s.p.position().add(1, 0, 0));
+        });
+        helper.runAfterDelay(rested * 3 + 20, () -> {
+            s.expects(2, "at the next rest");
             s.leaves();
             s.pass();
-            s.expects(0, "when its owner has gone on");
+            s.expects(0, "when their owner has gone on");
             s.near();
         });
-        helper.runAfterDelay(rested * 2, () -> {
-            s.expects(0, "at a second rest in the same dive");
+        helper.runAfterDelay(rested * 4 + 40, () -> {
+            s.expects(0, "at a third rest in the same dive");
             Floors.standIn = null;
             s.pass();
             s.floor(AbyssMap.GEVURAH);
         });
-        helper.runAfterDelay(rested * 3 + 20, () -> {
+        helper.runAfterDelay(rested * 5 + 60, () -> {
             s.expects(1, "in the next dive");
+            s.done();
+        });
+    }
+
+    private static void lands(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = seen(s, s.goat(s.p.getUUID()));
+        kid.hold(s);
+        BlockPos ground = helper.absolutePos(new BlockPos(1, 0, 1)), slab = helper.absolutePos(new BlockPos(1, 1, 2)), high = helper.absolutePos(new BlockPos(0, 2, 1));
+        var level = helper.getLevel();
+        level.setBlock(slab, Blocks.STONE_SLAB.defaultBlockState(), 3);
+        level.setBlock(high, Blocks.STONE.defaultBlockState(), 3);
+        kid.putAt(Vec3.atBottomCenterOf(ground.above()));
+        s.check(!kid.hop(ground.offset(9, 0, 0), 0), "it can't go nine blocks in a hop");
+        s.check(!kid.hop(ground.above(), 0), "it can't stand on nothing");
+        BlockPos[] goes = {ground, slab, high, ground};
+        double[] tops = {ground.getY() + 1, slab.getY() + 0.5, high.getY() + 1, ground.getY() + 1};
+        helper.runAfterDelay(5, () -> next(helper, s, kid, goes, tops, 1));
+    }
+
+    private static void next(GameTestHelper helper, Scene s, Kid kid, BlockPos[] goes, double[] tops, int k) {
+        if (k == goes.length) {
+            BlockPos was = kid.standing();
+            s.check(kid.hop(goes[1], 1), "it should try, and fall short");
+            helper.runAfterDelay(70, () -> {
+                s.check(!kid.hopping() && kid.standing().equals(was) && Math.abs(kid.getY() - tops[0]) < 1.0E-6, "a hop that falls short should end where it began");
+                s.done();
+            });
+            return;
+        }
+        s.check(kid.hop(goes[k], 0), "it should hop to " + goes[k] + " from " + kid.position());
+        s.check(kid.hopping() && !kid.hop(goes[0], 0), "one hop at a time");
+        helper.runAfterDelay(42, () -> {
+            s.check(!kid.hopping() && kid.standing().equals(goes[k]) && Math.abs(kid.getY() - tops[k]) < 1.0E-6 && Math.abs(kid.getX() - goes[k].getX() - 0.5) < 1.0E-6, "it should stand on top of " + goes[k] + ", and is at " + kid.position());
+            next(helper, s, kid, goes, tops, k + 1);
+        });
+    }
+
+    /** A post of the player's, made as anybody would, with a fence beside it. */
+    private static GoatPost.Knotted post(Scene s) {
+        s.helper.setBlock(POST, Blocks.OAK_FENCE);
+        s.helper.setBlock(POST.east(), Blocks.NETHER_BRICK_FENCE);
+        ItemStack thread = new ItemStack(Scapegoats.THREAD.get(), 2);
+        s.check(s.fold().views.knots.ties(s.p, s.post, thread), "thread on a fence should tie");
+        s.check(thread.getCount() == 1, "one thread should be used");
+        return (GoatPost.Knotted) s.helper.getLevel().getBlockEntity(s.post);
+    }
+
+    private static void ties(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatPost.Knotted k = post(s);
+        List<GoatRecord> own = s.fold().of(s.p.getUUID());
+        s.check(own.size() == 1 && own.getFirst().post.pos().equals(s.post), "somebody with no goat should get one, tied there");
+        s.goats.add(own.getFirst().id);
+        s.pass();
+        s.expects(1, "at a new post");
+        var level = helper.getLevel();
+        s.check(level.getBlockState(s.post.east()).getValue(net.minecraft.world.level.block.FenceBlock.WEST) && level.getBlockState(s.post).getValue(net.minecraft.world.level.block.FenceBlock.EAST), "the fence beside it should still be joined to it");
+        s.check(k.knot(0) == GoatPost.RED && k.knot(1) == GoatPost.NONE, "it should have one red knot");
+        s.check(GoatPost.side(level.getBlockState(s.post), 1) == net.minecraft.core.Direction.SOUTH, "the second knot should pass over the side with a fence on it");
+        ItemStack more = new ItemStack(Scapegoats.THREAD.get());
+        s.check(!s.fold().views.knots.ties(s.p, s.post.east(), more) && more.getCount() == 1, "a second post should do nothing");
+        // Another comes when the first is grown, and only one.
+        for (Mark m : List.of(Mark.STRUCK, Mark.BURNED, Mark.FELL, Mark.DARK)) own.getFirst().worn.put(m.place, m);
+        s.pass();
+        s.pass();
+        s.check(s.fold().of(s.p.getUUID()).size() == 2, "a second kid should come when the first is grown, and no third");
+        s.done();
+    }
+
+    private static void breaks(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        post(s);
+        var level = helper.getLevel();
+        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        var state = level.getBlockState(s.post);
+        float theirs = state.getDestroyProgress(other, level, s.post), own = state.getDestroyProgress(s.p, level, s.post);
+        state.onDestroyedByPlayer(level, s.post, other, ItemStack.EMPTY, false, level.getFluidState(s.post));
+        s.server.getPlayerList().remove(other);
+        s.check(theirs == 0 && own > 0 && level.getBlockState(s.post).getBlock() instanceof GoatPost, "only its owner should get anywhere with it");
+        level.explode(null, s.post.getX() + 0.5, s.post.getY() + 2, s.post.getZ() + 0.5, 4, Level.ExplosionInteraction.TNT);
+        s.check(level.getBlockState(s.post).getBlock() instanceof GoatPost, "a blast shouldn't break it");
+        s.p.getInventory().clearContent();
+        state.onDestroyedByPlayer(level, s.post, s.p, ItemStack.EMPTY, false, level.getFluidState(s.post));
+        s.check(level.getBlockState(s.post).is(Blocks.OAK_FENCE), "its owner should get the fence back");
+        s.check(s.p.getInventory().countItem(Scapegoats.THREAD.get()) == 1, "and one thread");
+        s.check(s.fold().of(s.p.getUUID()).size() == 1 && s.fold().of(s.p.getUUID()).getFirst().post == null, "the goat should be theirs still, and tied to nothing");
+        s.done();
+    }
+
+    private static void threads(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.p.getInventory().clearContent();
+        GoatPost.Knotted k = post(s);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst();
+        s.goats.add(g.id);
+        Knots knots = s.fold().views.knots;
+        s.pass();
+        s.check(!knots.unties(s.p, g), "it shouldn't come undone before its owner has been to the Abyss");
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.CHOKMAH);
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.BINAH);
+        darktorch.abyss.YourBook.been(s.p, AbyssMap.DAAT);
+        s.check(!knots.sends(s.p, g), "it shouldn't go with its knot tied");
+        s.check(knots.unties(s.p, g) && g.id.equals(GoatThread.of(s.p.getMainHandItem())), "undone, its thread should be in its owner's hand");
+        k.reads();
+        s.check(k.knot(0) == GoatPost.LOOSE, "the knot should be undone");
+        // Thrown away, and it's tied again.
+        s.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        s.pass();
+        s.check(!knots.isLoose(g.id) && g.home() && !knots.sends(s.p, g), "without the thread it should be tied again, and stay");
+        s.check(knots.unties(s.p, g) && knots.sends(s.p, g), "with the thread it should go");
+        k.reads();
+        s.check(g.floor == AbyssMap.BINAH && k.knot(0) == GoatPost.WHITE && s.p.getMainHandItem().isEmpty(), "it should live on the deepest floor with lamps that its owner has stood on, and its knot be white");
+        s.check(s.bodies() <= 1, "there should never be two");
+        knots.calls(s.p, g);
+        s.pass();
+        s.expects(1, "called back before it was out of sight");
+        s.check(g.home(), "it should be home");
+        s.check(knots.unties(s.p, g) && knots.sends(s.p, g), "it should go again");
+        helper.runAfterDelay(320, () -> {
+            s.expects(0, "when it has had time to go");
+            knots.calls(s.p, g);
+            s.pass();
+            s.expects(1, "called home");
+            s.done();
+        });
+    }
+
+    private static void follows(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.fold().arrive(s.p, s.post);
+        s.goats.add(g.id);
+        s.pass();
+        s.expects(1, "waiting");
+        Kid kid = s.fold().views.kid(g.id);
+        s.check(kid.position().distanceTo(Vec3.atBottomCenterOf(s.post)) < 0.1, "it should wait where it was told to");
+        helper.runAfterDelay(30, () -> {
+            s.check(!kid.hopping() && kid.position().distanceTo(Vec3.atBottomCenterOf(s.post)) < 0.1, "it should stay there while it waits");
+            g.waits = null;
+            s.pass();
+            s.pass();
+            s.check(s.bodies() <= 1, "with no post there should be one at most");
             s.done();
         });
     }
