@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
 final class Styles {
     private Styles() {}
 
-    /** What a perch that's just right is worth, and one that's quite wrong. Being raised at all is worth less than the one and more than the other. */
-    private static final double RIGHT = 6, WRONG = -26;
+    /** What a perch that's just right is worth, one that's quite wrong, and one that turns a zigzag round, which it only does when nothing further on will do. Being raised at all is worth less than the one and more than the other. */
+    private static final double RIGHT = 6, WRONG = -26, TURNS = -22;
     /** Perches in a ring before it turns for where it began. */
     static final int ROUND = 4;
 
@@ -101,11 +101,16 @@ final class Styles {
         return n < 2 ? 0 : HopKind.gap(look.route.get(n - 2), look.route.get(n - 1));
     }
 
-    /** Left and then right, and further from the start each time. */
+    /** Left and then right, and further each time from where it set out, or from where it last turned round. With no more ground that way it turns round. */
     private static double zigzag(BlockPos from, BlockPos to, @Nullable BlockPos before, Look look) {
-        double turn = turn(before, HopKind.way(from, to)), was = turned(look), ground = look.first() == null || to.distSqr(look.first()) > from.distSqr(look.first()) ? 0 : WRONG;
-        if (Math.abs(turn) < 30 || Math.abs(turn) > 100) return ground;
-        return ground + (was * turn > 0 ? -RIGHT : RIGHT);
+        double turn = turn(before, HopKind.way(from, to)), was = turned(look), ground = 0;
+        if (!look.route.isEmpty()) {
+            BlockPos set = look.route.getFirst();
+            for (int k = 2; k < look.route.size(); k++) if (look.route.get(k).distSqr(set) <= look.route.get(k - 1).distSqr(set)) set = look.route.get(k - 1);
+            if (to.distSqr(set) <= from.distSqr(set)) ground = TURNS;
+        }
+        if (Math.abs(turn) < 30) return ground - (before == null ? 0 : 3 * RIGHT);
+        return ground + (was * turn > 0 ? -4 : Math.abs(turn) > 100 && ground == 0 ? 1 : 2) * RIGHT;
     }
 
     /** How far round it turned before this. */

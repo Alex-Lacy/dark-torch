@@ -76,6 +76,8 @@ final class Habits {
                 DUE.remove(g.id);
                 continue;
             }
+            // From when it's over, or one that takes long would begin again at once.
+            if (kid.heldBy() instanceof GoatHabits.Routine) DUE.put(g.id, now + between(g.id));
             int due = DUE.computeIfAbsent(g.id, k -> now + between(g.id));
             if (now < due || !GoatHabits.bored(kid)) continue;
             if (!begins(kid, mark, false)) DUE.put(g.id, now + AGAIN);
