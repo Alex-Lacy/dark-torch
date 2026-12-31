@@ -1,5 +1,6 @@
 package darktorch.garden.makeshift.game;
 
+import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.doing.Acts;
 import darktorch.garden.makeshift.doing.Doing;
@@ -7,6 +8,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Path;
@@ -16,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What the Ladder wants: up. With others about, onto whichever of them is standing still, and onto whoever is standing on that one. On its way
- * each belly it steps on does something about it. Alone, the highest place near home that its feet can get it to.
+ * each belly it steps on does something about it. Those who came down together go up again in the same order. Alone, the highest place near home that its feet can get it to.
  */
 public final class Climb implements Doing {
     /** Notes: the stack it's going for, that it is to start now, and the time before which it won't go looking for a high place again. */
@@ -25,7 +29,7 @@ public final class Climb implements Doing {
     private static final double SEES = 10, REACHES = 1.15, HELPED = 1.8;
     /** Ticks it hops from one to the next, and stands before the next hop. */
     private static final int HOP = 9, REST = 4;
-    private static final double HIGH = 0.4, BOINGED = 1.1;
+    private static final double HIGH = 0.4, BOINGED = 1.1, PAST = 0.8, OUT_AND_BACK = 0.9;
     private static final int LONGEST = 500, TRIES = 3;
     /** How far it looks for a high place, how many it tries, and how long it stays there. */
     private static final int LOOKS = 9, PLACES = 5, STAYS = 160, PERCHES = 700;
@@ -40,15 +44,24 @@ public final class Climb implements Doing {
     private int step;
     private int t, slips;
     private double hop = HIGH;
+    /** How far out to the side it goes on this hop, for one that was shed and is coming straight back. */
+    private double swing;
+    /** One it has had its answer from already, or that it holds on to whatever that is. */
+    private @Nullable Makeshift trusted;
 
     @Override
     public boolean wants(Makeshift m) {
-        if (Stack.of(m) != null || Stack.fallen(m) || Heads.playing(m) || m.block(Makeshift.FEET) == null) return false;
+        if (Stack.of(m) != null || Stack.fallen(m) || Heads.playing(m) || Stack.aside(m) || m.sits() || m.block(Makeshift.FEET) == null) return false;
         long time = m.level().getGameTime();
         boolean told = m.notes.containsKey(NOW);
         if (!told && m.notes.get(Stack.NEXT) instanceof Long next && time < next) return false;
-        stack = m.notes.get(Crew.KEPT) instanceof Crew c ? c.turn(m) : choose(m);
         high = null;
+        Order order = Order.of(m);
+        if (order != null) {
+            stack = order.turn(m);
+            return stack != null;
+        }
+        stack = m.notes.get(Crew.KEPT) instanceof Crew c ? c.turn(m) : choose(m);
         if (stack != null) return true;
         if (Crew.member(m) || m.stays && !told || m.notes.get(PERCHED) instanceof Long next && time < next) return false;
         // Looking takes a moment's thought, so not often.
@@ -62,18 +75,20 @@ public final class Climb implements Doing {
         Stack best = null;
         for (Stack s : Stack.ALL) {
             if (s.level != m.level() || s.crew != null || s.over() || s.parading() || s.size() + s.coming.size() >= Stack.MOST) continue;
+            // Those who have a place in it go first.
+            if (Order.of(s.members.getFirst()) != null) continue;
             if (s.members.getFirst().distanceTo(m) > SEES || Math.abs(s.members.getFirst().getY() - m.getY()) > 2) continue;
             if (best == null || s.size() > best.size()) best = s;
         }
         if (best != null) return best;
         Makeshift near = null;
         for (Makeshift o : m.level().getEntitiesOfClass(Makeshift.class, AABB.ofSize(m.position(), SEES * 2, 4, SEES * 2)))
-            if (o != m && still(o) && (near == null || o.distanceTo(m) < near.distanceTo(m))) near = o;
+            if (o != m && still(o) && Order.of(o) == null && (near == null || o.distanceTo(m) < near.distanceTo(m))) near = o;
         return near == null ? null : new Stack(near);
     }
 
-    private static boolean still(Makeshift o) {
-        return o.onGround() && !o.isInWater() && !o.headOut() && !Heads.playing(o) && Stack.of(o) == null && !Stack.fallen(o) && !o.notes.containsKey(ON) && !Crew.member(o)
+    static boolean still(Makeshift o) {
+        return o.onGround() && !o.isInWater() && !o.headOut() && !Heads.playing(o) && Stack.of(o) == null && !Stack.fallen(o) && !Stack.aside(o) && !o.sits() && !o.notes.containsKey(ON) && !Crew.member(o)
                 && o.sent == null && !o.walk().going(o) && o.getDeltaMovement().horizontalDistanceSqr() < 1e-4 && o.block(Makeshift.FEET) != null;
     }
 
@@ -81,6 +96,7 @@ public final class Climb implements Doing {
     public void start(Makeshift m) {
         m.notes.remove(NOW);
         t = 0;
+        trusted = null;
         if (stack != null) {
             m.notes.put(ON, stack);
             stack.coming.add(m);
@@ -110,7 +126,11 @@ public final class Climb implements Doing {
             stack.coming.remove(m);
             if (stack.climber == m) stack.climber = null;
         }
-        if (Stack.of(m) == null) m.setNoGravity(false);
+        if (Stack.of(m) == null) {
+            // Whatever put it down again, it wasn't a fall.
+            if (m.isNoGravity()) Stack.lands(m);
+            m.setNoGravity(false);
+        }
         if (m.act() == GameActs.CLIMB || m.act() == GameActs.PERCH) m.act(Acts.NONE);
         stack = null;
         now = Now.OVER;
@@ -165,6 +185,11 @@ public final class Climb implements Doing {
         if (near) {
             m.walk().halt(m);
             if (stack.climber != null || stack.parading() || m.notes.get(Crew.KEPT) instanceof Crew c && !c.next(m)) return;
+            if (Order.of(m) instanceof Order o && !o.next(m, stack)) return;
+            if (!room(m)) {
+                giveUp(m, 200);
+                return;
+            }
             stack.climber = m;
             step = -1;
             from = m.position();
@@ -176,6 +201,12 @@ public final class Climb implements Doing {
         if (t > LONGEST) giveUp(m, 200);
     }
 
+    /** Whether there is air for one more at the top. */
+    private boolean room(Makeshift m) {
+        Vec3 at = stack.on(stack.size() - 1);
+        return m.level().noCollision(m, m.getBoundingBox().move(at.subtract(m.position())).deflate(0.02));
+    }
+
     private Vec3 onto(int i) {
         return i < 0 ? from : stack.on(Math.min(i, stack.size() - 1));
     }
@@ -184,8 +215,10 @@ public final class Climb implements Doing {
         from = m.position();
         step = i;
         hop = high;
+        swing = 0;
         now = Now.HOPPING;
         t = 0;
+        stack.hoists(m, i);
     }
 
     private void still(Makeshift m, Vec3 at) {
@@ -199,8 +232,9 @@ public final class Climb implements Doing {
         int ticks = HOP + (hop > HIGH ? 5 : 0);
         float p = Math.min(1, t / (float) ticks);
         Vec3 to = onto(step), at = from.lerp(to, p);
-        still(m, at.add(0, hop * 4 * p * (1 - p), 0));
         Makeshift bottom = stack.members.getFirst();
+        Vec3 side = Vec3.directionFromRotation(0, bottom.getYRot() + 90).scale(swing * Mth.sin(Mth.PI * p));
+        still(m, at.add(side.x, hop * 4 * p * (1 - p), side.z));
         float yaw = Mth.approachDegrees(m.getYRot(), bottom.getYRot(), 20);
         m.setYRot(yaw);
         m.yBodyRot = m.yHeadRot = yaw;
@@ -213,7 +247,17 @@ public final class Climb implements Doing {
         Makeshift under = stack.members.get(on);
         Stack.sound(under, Stack.SoundKind.HITS, 1);
         boolean friend = Stack.friends(m, under), top = on == stack.size() - 1;
-        switch (StackRules.answer(StackRules.Built.of(under), StackRules.Built.of(m), stack.size() - on, friend)) {
+        StackRules.Answer answer = under == trusted ? StackRules.Answer.STEADY : StackRules.answer(StackRules.Built.of(under), StackRules.Built.of(m), stack.size() - on, friend);
+        // One of laurel that is shed or let through comes straight back, once. It is ready for it this time.
+        if ((answer == StackRules.Answer.SLIDES || answer == StackRules.Answer.DROPS) && m.block(Makeshift.BELLY) != null && m.family(Makeshift.BELLY) == Family.LAUREL && stack.wentBack.add(m)) {
+            trusted = under;
+            boolean past = answer == StackRules.Answer.DROPS && !top;
+            hopTo(m, past ? on + 1 : on, past ? PAST : BOINGED);
+            if (!past) swing = OUT_AND_BACK;
+            m.act(GameActs.CLIMB);
+            return;
+        }
+        switch (answer) {
             case BOINGS -> {
                 under.act(GameActs.BOING);
                 // Past the next one, onto the one after. With nobody there, up and down again, with a bump.
@@ -221,7 +265,7 @@ public final class Climb implements Doing {
                     join(m);
                     return;
                 }
-                if (top) stack.shake(1, 30, under);
+                if (top) stack.shake(StackRules.BOING_SHAKES, StackRules.BOING_SHAKES_FOR, under);
                 hopTo(m, top ? on : Math.min(on + 2, stack.size() - 1), BOINGED);
                 m.act(GameActs.CLIMB);
                 return;
@@ -239,7 +283,7 @@ public final class Climb implements Doing {
             }
             case DROPS -> {
                 Vec3 at = under.position();
-                stack.level.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK, at.x, at.y + 0.8, at.z, 12, 0.25, 0.3, 0.25, 0.02);
+                stack.level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y + 0.8, at.z, 12, 0.25, 0.3, 0.25, 0.02);
                 if (on == 0) off(m, under);
                 else {
                     stack.climber = null;
@@ -248,7 +292,22 @@ public final class Climb implements Doing {
                 }
                 return;
             }
-            case STEADY -> {}
+            case TOO_HOT -> {
+                burnt(m, under);
+                return;
+            }
+            case STEPS_OUT -> {
+                Stack.sound(under, Stack.SoundKind.STEPS, 1.3f);
+                stack.stepsOut(under);
+                if (stack.over()) return;
+                // Onto whoever has come down into its place, or, if nobody was above it, whoever was under it, who has had a foot on them already.
+                boolean above = on < stack.size();
+                if (!above) trusted = stack.members.get(on - 1);
+                hopTo(m, above ? on : on - 1, HIGH / 2);
+                m.act(GameActs.CLIMB);
+                return;
+            }
+            case STICKS, STEADY -> stack.trodden(under);
         }
         now = Now.RESTING;
         t = 0;
@@ -268,17 +327,37 @@ public final class Climb implements Doing {
         now = Now.OVER;
     }
 
+    /** Too hot to stand on. It hops off to the side, and sees to its feet. */
+    private void burnt(Makeshift m, Makeshift under) {
+        Vec3 way = Vec3.directionFromRotation(0, under.getYRot() + (m.getRandom().nextBoolean() ? 90 : -90)).scale(Stack.OUT);
+        Vec3 at = m.position();
+        stack.level.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.05, at.z, 8, 0.15, 0.05, 0.15, 0.01);
+        stack.level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 0.35f, 1.6f);
+        stack.climber = null;
+        m.setNoGravity(false);
+        Stack.lands(m);
+        m.setDeltaMovement(way.x, 0.16, way.z);
+        m.act(GameActs.HOT);
+        slipped(m);
+    }
+
     /** Off the side, and back to try again, but not for ever. */
     private void off(Makeshift m, Makeshift under) {
         Vec3 way = Vec3.directionFromRotation(0, under.getYRot() + (m.getRandom().nextBoolean() ? 90 : -90)).scale(0.17);
         stack.climber = null;
         m.setNoGravity(false);
         m.setDeltaMovement(way.x, 0.08, way.z);
-        slips++;
-        boolean enough = slips % TRIES == 0;
         m.notes.put(Stack.FALLEN, new Stack.Fall(java.util.Set.of(m, under), m.level().getGameTime() + GameActs.TUMBLES, way.normalize()));
         m.act(GameActs.TUMBLE);
-        giveUp(m, enough ? 1200 : 80);
+        slipped(m);
+    }
+
+    /** It stands aside a moment before it tries again. After a few times it leaves it for longer, and doesn't keep those who would go up after it waiting. */
+    private void slipped(Makeshift m) {
+        Stack.aside(m, Stack.ASIDE_FOR);
+        boolean enough = ++slips % TRIES == 0;
+        if (enough && Order.of(m) instanceof Order o) o.forget();
+        giveUp(m, enough ? 1200 : Stack.ASIDE_FOR);
     }
 
     // ---- Alone ----

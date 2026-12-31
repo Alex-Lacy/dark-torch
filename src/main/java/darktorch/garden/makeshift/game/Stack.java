@@ -6,7 +6,11 @@ import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
 import darktorch.garden.makeshift.doing.Acts;
 import darktorch.garden.makeshift.play.Clasps;
+import darktorch.garden.makeshift.play.Habits;
+import darktorch.garden.makeshift.play.PlayActs;
+import darktorch.garden.makeshift.walk.Held;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,10 +35,10 @@ public final class Stack {
     /** Every stack there is, on the server. Emptied when it stops. */
     public static final List<Stack> ALL = new ArrayList<>();
 
-    /** Tonight's most. */
-    public static final int MOST = 6;
-    /** This many, standing this long, are a summit. */
-    public static final int SUMMIT = 6, HOLDS = 200;
+    /** No more than this climb on. */
+    public static final int MOST = 12;
+    /** This many, standing this long, are a summit. This many who are one owner's, one from every country and floor there is, are the last. */
+    public static final int SUMMIT = 6, LAST = 12, HOLDS = 200;
     /** Ticks after the last climb before it's a height worth writing down, and before they've had enough and get down. */
     private static final int STANDS = 40, ENOUGH = 1200, LONELY = 60;
     /** The summit's three steps, and its bow. */
@@ -44,11 +48,22 @@ public final class Stack {
     /** Ticks it is seen to be in trouble before it goes over, how often that is heard, and how far over it has got by the end. */
     public static final int TROUBLE = 30;
     private static final int GROANS = 8;
+    /** How fast one goes that is sent off to the side. */
+    static final double OUT = 0.17;
     private static final float GOING = 9;
     private static final double STEP_FAR = 0.45, LEANS = 0.6;
+    /** Falling, each goes over a little faster than the one below, and none faster than this. */
+    private static final double THROWN = 0.05, THROWN_EACH = 0.035, THROWN_MOST = 0.26;
+    /** Ticks it stands there before it takes hold of the one below, between looking again who holds on to whom, and beside the stack once it is out of it. */
+    private static final int TAKES_HOLD = 8, ASKS = 20;
+    public static final int ASIDE_FOR = 100;
     /** The mark of a body that has just come down: what it came down with, and when it is up again. */
     public static final String IN = "stack.in", FALLEN = "stack.fallen";
     public static final String NEXT = "climb.next";
+    /** Out of a stack without falling, it does nothing else until this time. */
+    public static final String ASIDE = "stack.aside";
+    /** What two who are about to clasp mitts have on them, and how high a body has been since it last stood on anything. Both are play's. */
+    private static final String CLASPS = "clasp", HIGHEST = "highest";
 
     public final ServerLevel level;
     /** Bottom first. */
@@ -57,6 +72,10 @@ public final class Stack {
     @Nullable Makeshift climber;
     final Set<Makeshift> coming = new LinkedHashSet<>();
     @Nullable Crew crew;
+    /** Those of laurel who have climbed straight back once already. */
+    final Set<Makeshift> wentBack = new HashSet<>();
+    /** Which of them holds on to the one below it. */
+    private boolean[] holds = {false};
 
     /** Ticks since the last of them got on. */
     int held;
@@ -73,6 +92,8 @@ public final class Stack {
     float shoves;
     private float lean;
     private boolean over;
+    /** Whether what they are bowing for is the last summit. */
+    private boolean last;
     /** Which way it is walking, a tick. */
     Vec3 walks = Vec3.ZERO;
 
@@ -88,6 +109,23 @@ public final class Stack {
 
     public static boolean fallen(Makeshift m) {
         return m.notes.get(FALLEN) instanceof Fall;
+    }
+
+    /** Whether it has stepped, slid or hopped out of one, and is standing beside it. */
+    public static boolean aside(Makeshift m) {
+        return m.notes.get(ASIDE) instanceof Long until && m.level().getGameTime() < until;
+    }
+
+    static void aside(Makeshift m, int ticks) {
+        long until = m.level().getGameTime() + ticks;
+        m.notes.put(ASIDE, until);
+        Held.hold(m, ticks);
+    }
+
+    /** However far it comes down from a stack, that is no fall. */
+    static void lands(Makeshift m) {
+        m.notes.put(HIGHEST, m.getY());
+        m.fallDistance = 0;
     }
 
     record Fall(Set<Makeshift> with, long until, Vec3 way) {}
@@ -108,9 +146,22 @@ public final class Stack {
         return members.stream().map(StackRules.Built::of).toList();
     }
 
-    /** How much it sways, all told. */
+    /** How much it sways, all told: by itself, for whatever shook it last, and for what is shoving it. */
     public double sway() {
-        return StackRules.sway(built()) + (shaking > 0 ? shake : 0) + shoved;
+        var built = built();
+        return Math.max(0, Arrays.stream(StackRules.strains(built, holds)).sum() + (shaking > 0 ? shake : 0) + StackRules.shoved(built, shoved) - StackRules.steadied(built));
+    }
+
+    /** Whether this one, counted from the bottom, holds on to the one below it. */
+    public boolean holds(int i) {
+        return i > 0 && i < holds.length && holds[i];
+    }
+
+    /** Somebody has got on or off, or two may have got to know each other. */
+    private void asks() {
+        boolean[] now = new boolean[size()];
+        for (int i = 1; i < now.length; i++) now[i] = friends(members.get(i), members.get(i - 1));
+        holds = now;
     }
 
     void shake(double by, int ticks, Makeshift who) {
@@ -129,7 +180,7 @@ public final class Stack {
 
     /** Whichever adds most to the sway. Where only a shove from outside does, the one that carries the rest. */
     private Makeshift culprit() {
-        double[] each = StackRules.strains(built());
+        double[] each = StackRules.strains(built(), holds);
         int worst = 0;
         for (int i = 0; i < each.length; i++) {
             if (shaking > 0 && members.get(i) == shaker) each[i] += shake;
@@ -159,11 +210,13 @@ public final class Stack {
     /** Puts one in at that height, and whoever was there goes up. */
     void add(Makeshift m, int at) {
         members.add(at, m);
+        asks();
         coming.remove(m);
         m.notes.put(IN, this);
         m.walk().halt(m);
         m.act(GameActs.STACKED);
         held = 0;
+        if (Order.of(members.getFirst()) instanceof Order o && size() >= o.size()) o.forget();
         if (crew == null && size() > 1) {
             if (at > 0) Clasps.touched(m, members.get(at - 1));
             if (at < size() - 1) Clasps.touched(m, members.get(at + 1));
@@ -175,7 +228,39 @@ public final class Stack {
         m.setNoGravity(false);
         m.setXRot(0);
         m.fallDistance = 0;
-        if (m.act() >= GameActs.STACKED && m.act() <= GameActs.TROUBLED) m.act(Acts.NONE);
+        lands(m);
+        if (GameActs.stacked(m.act())) m.act(Acts.NONE);
+    }
+
+    /** One of them goes out from under the rest, to the side, and all above it come down a place. */
+    void stepsOut(Makeshift who) {
+        int at = members.indexOf(who);
+        if (at < 0 || over) return;
+        Vec3 side = heading().yRot((float) Math.toRadians(who.getRandom().nextBoolean() ? 90 : -90)).scale(OUT);
+        members.remove(at);
+        asks();
+        loose(who);
+        who.setDeltaMovement(side.x, 0.08, side.z);
+        who.act(GameActs.STEPS_OUT);
+        aside(who, ASIDE_FOR);
+        who.notes.put(NEXT, level.getGameTime() + ASIDE_FOR);
+        held = 0;
+        if (members.isEmpty()) gone();
+        // Whoever is lowest now comes down onto the ground by itself.
+        else if (at == 0) members.getFirst().setNoGravity(false);
+    }
+
+    /** There is no more of it. */
+    void gone() {
+        over = true;
+        letGo();
+    }
+
+    /** One it holds on to is coming up: it gives them both mitts. */
+    void hoists(Makeshift climber, int i) {
+        if (i < 0 || i >= size()) return;
+        Makeshift under = members.get(i);
+        if ((under.act() == GameActs.STACKED || under.act() == GameActs.GRIPS) && friends(climber, under)) under.act(GameActs.HOISTS);
     }
 
     /** They've had enough: each hops down on its own side. */
@@ -183,10 +268,12 @@ public final class Stack {
         if (over) return;
         over = true;
         long now = level.getGameTime();
+        Order.keep(members, now + 600);
         for (int i = 0; i < size(); i++) {
             Makeshift m = members.get(i);
             loose(m);
             m.notes.put(NEXT, now + 600 + i * 40L);
+            aside(m, 40);
             if (i == 0) continue;
             Vec3 off = Vec3.directionFromRotation(0, m.getYRot() + i * 137).scale(0.16);
             m.setDeltaMovement(off.x, 0.2, off.z);
@@ -213,6 +300,12 @@ public final class Stack {
         Vec3 way = heading().scale(lean < 0 ? -1 : 1);
         Set<Makeshift> with = new HashSet<>(members);
         if (climber != null) with.add(climber);
+        if (crew == null) {
+            // They get up again in the order they stood in, whoever was on the way up last of all.
+            List<Makeshift> order = new ArrayList<>(members);
+            if (climber != null) order.add(climber);
+            Order.keep(order, now + 160);
+        }
         letGo();
         for (int i = 0; i < size(); i++) {
             Makeshift m = members.get(i);
@@ -223,7 +316,7 @@ public final class Stack {
                 m.act(GameActs.CHEER);
                 continue;
             }
-            double speed = 0.05 + 0.035 * i;
+            double speed = Math.min(THROWN_MOST, THROWN + THROWN_EACH * i);
             Vec3 side = new Vec3(-way.z, 0, way.x).scale((i % 2 == 0 ? 1 : -1) * 0.035);
             m.setDeltaMovement(way.x * speed + side.x, 0.12, way.z * speed + side.z);
             m.notes.put(FALLEN, new Fall(with, now + GameActs.TUMBLES, way));
@@ -268,10 +361,12 @@ public final class Stack {
             if (!m.isRemoved() && !m.headOut()) continue;
             if (i == 0 && size() > 1) {
                 members.remove(0);
+                asks();
                 topple();
                 return;
             }
             members.remove(i);
+            asks();
             if (!m.isRemoved()) loose(m);
         }
         if (members.isEmpty()) {
@@ -282,6 +377,7 @@ public final class Stack {
         if (climber != null && (climber.isRemoved() || climber.notes.get(Climb.ON) != this)) climber = null;
         coming.removeIf(m -> m.isRemoved() || m.notes.get(Climb.ON) != this);
         held++;
+        if (level.getGameTime() % ASKS == 0) asks();
         if (shaking > 0) shaking--;
         if (size() == 1 && crew == null) {
             alone = coming.isEmpty() && climber == null ? alone + 1 : 0;
@@ -310,15 +406,42 @@ public final class Stack {
         if (crew == null && held > ENOUGH) apart();
     }
 
-    /** Six that have stood ten seconds take three steps as one and bow, and keep a star for it. */
+    /** Twelve of one owner's, and between them from every country and every floor that has one. */
+    boolean last() {
+        if (size() != LAST) return false;
+        int from = 0;
+        for (Makeshift m : members) {
+            if (Crew.member(m) || m.record == null) return false;
+            Record r = Records.of(m);
+            if (r.owner == null || !r.owner.equals(Records.of(members.getFirst()).owner) || r.from < 0 || r.from >= LAST) return false;
+            from |= 1 << r.from;
+        }
+        return from == (1 << LAST) - 1;
+    }
+
+    /** What the lowest of them does by itself, they all do, as if they were one. */
+    private void asOne() {
+        int habit = members.getFirst().habit();
+        for (Makeshift m : members) {
+            m.act(Acts.NONE);
+            // There is nobody beside it whose head it could set straight, so each sees to its own. And it can't sit down after a spin.
+            if (habit == Habits.STRAIGHTENS) m.act(PlayActs.STRAIGHTENS_ITS_OWN);
+            else if (habit == Habits.SPINS) m.act(PlayActs.HABIT + Habits.SPINS);
+            else Habits.show(m, habit);
+        }
+    }
+
+    /** Six that have stood ten seconds take three steps as one and bow, and keep a star for it. The last twelve keep another, and are for a moment one creature. */
     private void summit() {
         if (parade < 0) {
             if (size() < SUMMIT || held != HOLDS) return;
             parade = 0;
+            last = last();
             for (Makeshift m : members) {
                 if (Crew.member(m)) continue;
                 Record r = Records.of(m);
                 r.star = true;
+                r.starLast |= last;
                 r.changed();
             }
         }
@@ -330,6 +453,7 @@ public final class Stack {
             int b = parade - STEP * STEPS;
             if (b == BOW / 2) for (Makeshift m : members) {
                 m.star(true);
+                if (last) m.starLast(true);
                 level.sendParticles(ParticleTypes.WAX_OFF, m.getX(), m.getY() + 1.1, m.getZ(), 4, 0.25, 0.1, 0.25, 0.2);
             }
             if (b == BOW / 2) level.playSound(null, members.getLast().blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1.2f, 1);
@@ -337,6 +461,9 @@ public final class Stack {
             if (b >= BOW) {
                 parade = -1;
                 held = HOLDS + 1;
+                lean = 0;
+                if (last) asOne();
+                last = false;
                 return;
             }
         }
@@ -387,18 +514,28 @@ public final class Stack {
             m.setDeltaMovement(Vec3.ZERO);
             m.getNavigation().stop();
             m.setOnGround(true);
-            m.fallDistance = 0;
+            lands(m);
             m.setYRot(yaw);
             m.yBodyRot = m.yHeadRot = yaw;
             m.setXRot(leans(i));
             if (m.act() == Acts.NONE) m.act(GameActs.STACKED);
+            boolean takes = holds(i) && !clasps(i);
+            if (takes && m.act() == GameActs.STACKED && m.into(0) >= TAKES_HOLD) m.act(GameActs.GRIPS);
+            else if (!takes && m.act() == GameActs.GRIPS) m.act(GameActs.STACKED);
         }
+    }
+
+    /** Whether it is about to clasp mitts with the one above or below it, which they do standing free. */
+    private boolean clasps(int i) {
+        for (int k = Math.max(0, i - 1); k <= i + 1 && k < size(); k++) if (members.get(k).notes.get(CLASPS) instanceof Makeshift o && of(o) == this && (k == i || o == members.get(i))) return true;
+        return false;
     }
 
     // ---- What a belly does to one who steps on it ----
 
-    /** Whether one holds on to the other. */
+    /** Whether one holds on to the other. Those of a crew from the Abyss do, each to the next. */
     public static boolean friends(Makeshift a, Makeshift b) {
+        if (a.notes.get(Crew.KEPT) instanceof Crew c && c == b.notes.get(Crew.KEPT)) return c.holds(a, b);
         if (Crew.member(a) || Crew.member(b) || a.record == null || b.record == null) return false;
         return Records.grips(a, b);
     }
@@ -418,10 +555,26 @@ public final class Stack {
 
     void sneeze(Makeshift m) {
         m.act(GameActs.SNEEZE);
-        shake(2, 40, m);
+        shake(StackRules.SNEEZE_SHAKES, StackRules.SHAKES, m);
         BlockState b = m.block(Makeshift.BELLY);
         if (b != null) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), m.getX(), m.getY() + 0.7, m.getZ(), 14, 0.3, 0.15, 0.3, 0.08);
         level.playSound(null, m.getX(), m.getY() + 0.6, m.getZ(), SoundEvents.PANDA_SNEEZE, SoundSource.NEUTRAL, 0.6f, 1.5f);
+    }
+
+    /** What shows of a belly that bears it well enough: slime won't let go of a foot, ash puffs, and star sinks a little and comes up. */
+    void trodden(Makeshift m) {
+        BlockState b = m.block(Makeshift.BELLY);
+        if (b == null) return;
+        switch (m.family(Makeshift.BELLY)) {
+            case SLIME -> {
+                m.act(GameActs.STICKS);
+                shake(StackRules.SLIME_SHAKES, StackRules.SHAKES, m);
+                level.playSound(null, m.getX(), m.getY() + 0.6, m.getZ(), SoundEvents.SLIME_BLOCK_STEP, SoundSource.NEUTRAL, 0.8f, 0.9f);
+            }
+            case ASH -> level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), m.getX(), m.getY() + 0.7, m.getZ(), 10, 0.25, 0.1, 0.25, 0.03);
+            case STAR -> m.act(GameActs.DIPS);
+            default -> {}
+        }
     }
 
     /** One that has come down: it lies a moment, then it is up. What it comes down on, if that wasn't falling too, is knocked. */
@@ -437,7 +590,7 @@ public final class Stack {
             Vec3 v = m.getDeltaMovement();
             m.setDeltaMovement(v.x * 0.6, v.y, v.z * 0.6);
         }
-        m.fallDistance = 0;
+        lands(m);
         if (now < f.until) return;
         m.notes.remove(FALLEN);
         m.notes.remove("stack.landed");

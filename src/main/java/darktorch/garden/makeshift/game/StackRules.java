@@ -6,17 +6,27 @@ import java.util.Arrays;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** What holds a stack of makeshifts up: what each weighs, what each can bear, and how much the whole of it sways. */
+/**
+ * What holds a stack of makeshifts up: what each weighs, what each can bear, what each belly does to whoever steps on it, and how much the whole
+ * of it sways. {@code holds}, wherever it is asked for, says of each, bottom first, whether it holds on to the one right under it, as two do who
+ * have climbed and been knocked together often enough. The bottom one has nobody to hold on to.
+ */
 public final class StackRules {
     private StackRules() {}
 
-    /** Each bears this many times the weight of its own feet and belly. */
-    public static final int BEARS = 3;
+    /** Each bears this many times the weight of its own feet and belly, and one with a belly of kingdomstone this many. */
+    public static final int BEARS = 3, KINGDOM_BEARS = 4;
     /** Swaying more than this, it goes over. */
     public static final double TOPPLES = 6;
-    /** What a wooden belly adds while it is stood on, and how many a stone one takes on top before it comes apart. */
-    public static final double ROCKS = 1;
-    public static final int STONE_HOLDS = 2;
+    /** What a wooden belly adds while it is stood on, and what a loose one that is stood on takes off, once for the whole stack. */
+    public static final double ROCKS = 1, STEADIES = 1;
+    /** What each shake adds, and for how many ticks: hay sneezing, slime letting go of a foot, wool throwing somebody up. */
+    public static final double SNEEZE_SHAKES = 2, SLIME_SHAKES = 1, BOING_SHAKES = 1;
+    public static final int SHAKES = 40, BOING_SHAKES_FOR = 30;
+    /** How many stone and paper take on top before the one comes apart and the other slips out. */
+    public static final int HOLDS = 2;
+    /** What a belly of nightstone leaves of a rival's shove, however many there are. */
+    public static final double NIGHT_TAKES = 0.5;
 
     /** What one makeshift is, for this. Null where it has no block. */
     public record Built(@Nullable Family feet, @Nullable Family belly, @Nullable Family head) {
@@ -37,80 +47,114 @@ public final class StackRules {
         }
 
         public int bears() {
-            return BEARS * (weight(feet) + weight(belly));
+            return (belly == Family.KINGDOM ? KINGDOM_BEARS : BEARS) * (weight(feet) + weight(belly));
         }
     }
 
+    /** What it really weighs. */
     public static int weight(List<Built> stack) {
         return stack.stream().mapToInt(Built::weight).sum();
     }
 
-    /** What each of them adds to the sway, bottom first: what it carries beyond what it can bear, and one for a wooden belly that is stood on. */
-    public static double[] strains(List<Built> stack) {
+    private static boolean holds(boolean[] holds, int i) {
+        return i > 0 && i < holds.length && holds[i];
+    }
+
+    /**
+     * What each of them adds to the sway, bottom first: what it carries beyond what it can bear, and one for a wooden belly that is stood on. One
+     * that holds on to who is under it is carried so well that it counts for half, rounded up.
+     */
+    public static double[] strains(List<Built> stack, boolean... holds) {
         double[] each = new double[stack.size()];
         int above = 0;
         for (int i = stack.size() - 1; i >= 0; i--) {
             Built b = stack.get(i);
-            each[i] = Math.max(0, above - b.bears()) + (above > 0 && rocks(b.belly) ? ROCKS : 0);
-            above += b.weight();
+            each[i] = Math.max(0, above - b.bears()) + (i < stack.size() - 1 && b.belly == Family.WOOD ? ROCKS : 0);
+            above += holds(holds, i) ? (b.weight() + 1) / 2 : b.weight();
         }
         return each;
     }
 
+    /** What is taken off however much it sways, for a loose belly that settles under whoever stands on it. */
+    public static double steadied(List<Built> stack) {
+        for (int i = 0; i < stack.size() - 1; i++) if (stack.get(i).belly == Family.LOOSE) return STEADIES;
+        return 0;
+    }
+
     /** How much it sways by itself. */
-    public static double sway(List<Built> stack) {
-        return Arrays.stream(strains(stack)).sum();
+    public static double sway(List<Built> stack, boolean... holds) {
+        return Math.max(0, Arrays.stream(strains(stack, holds)).sum() - steadied(stack));
+    }
+
+    /** What is left of another stack's shove. */
+    public static double shoved(List<Built> stack, double shove) {
+        return stack.stream().anyMatch(b -> b.belly == Family.NIGHT) ? shove * NIGHT_TAKES : shove;
     }
 
     /** What a belly does to one that steps on it. */
-    enum Answer { STEADY, BOINGS, SNEEZES, FALLS_APART, SLIDES, DROPS }
+    enum Answer {
+        /** Bears it, throws it a place higher, sneezes, and lets its foot go again with a pop. */
+        STEADY, BOINGS, SNEEZES, STICKS,
+        /** It is one too many, and the whole stack comes down. */
+        FALLS_APART,
+        /** It slides off the side, falls through to the one below, or hops off with hot feet. */
+        SLIDES, DROPS, TOO_HOT,
+        /** The one stepped on goes out from under it, and all above come down a place. */
+        STEPS_OUT;
 
-    /** {@code on} is how many would be standing on it, the climber too. A friend of the climber's is always steady, unless it's too many. */
+        /** Whether everyone is still where they were, or on the way there. */
+        boolean stays() {
+            return this == STEADY || this == BOINGS || this == SNEEZES || this == STICKS;
+        }
+    }
+
+    /**
+     * Too hot comes before too many, that before whether they hold on to each other, and that before what is on the climber's feet. {@code on} is
+     * how many would be standing on it, the climber too.
+     */
     public static Answer answer(Built on, Built climber, int many, boolean friend) {
         if (on.belly == null) return Answer.STEADY;
         return switch (on.belly) {
-            case STONE -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY;
+            case WRATH -> hard(climber.feet) ? Answer.STEADY : Answer.TOO_HOT;
+            case STONE -> many > HOLDS ? Answer.FALLS_APART : Answer.STEADY;
+            case PAPER -> many > HOLDS ? Answer.STEPS_OUT : Answer.STEADY;
             case WOOL -> friend ? Answer.STEADY : Answer.BOINGS;
             case HAY -> Answer.SNEEZES;
-            case ICE -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES;
+            case SLIME -> Answer.STICKS;
+            case ICE, MERCY -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES;
             case DARK -> friend ? Answer.STEADY : Answer.DROPS;
-            case METAL, WOOD, GILT -> Answer.STEADY;
-            case SLIME -> Answer.STEADY; // borrowed for now
-            case GLASS -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES; // borrowed for now
-            case LOOSE -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
-            case ASH -> Answer.SNEEZES; // borrowed for now
-            case STAR -> friend ? Answer.STEADY : Answer.BOINGS; // borrowed for now
-            case NIGHT -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
-            case MERCY -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES; // borrowed for now
-            case WRATH -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
-            case LAUREL -> Answer.STEADY; // borrowed for now
-            case PAPER -> friend ? Answer.STEADY : Answer.BOINGS; // borrowed for now
-            case DREAM -> friend ? Answer.STEADY : Answer.BOINGS; // borrowed for now
-            case KINGDOM -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY; // borrowed for now
+            case GLASS -> !friend && hard(climber.feet) ? Answer.STEPS_OUT : Answer.STEADY;
+            case METAL, WOOD, GILT, LOOSE, ASH, STAR, NIGHT, LAUREL, DREAM, KINGDOM -> Answer.STEADY;
         };
     }
 
-    private static boolean rocks(@Nullable Family belly) {
-        return belly == Family.WOOD
-                || belly == Family.LAUREL; // borrowed for now
+    /** Feet that hold on where it is slippery. */
+    static boolean grips(@Nullable Family feet) {
+        return feet == Family.HAY || feet == Family.WOOL || feet == Family.DARK || feet == Family.SLIME || feet == Family.MERCY;
     }
 
-    private static boolean grips(@Nullable Family feet) {
-        return feet == Family.HAY || feet == Family.WOOL || feet == Family.DARK
-                || feet == Family.SLIME // borrowed for now
-                || feet == Family.ASH // borrowed for now
-                || feet == Family.STAR // borrowed for now
-                || feet == Family.PAPER // borrowed for now
-                || feet == Family.DREAM; // borrowed for now
+    /** Feet that don't mind heat, and that glass doesn't care for. */
+    static boolean hard(@Nullable Family feet) {
+        return feet == Family.METAL || feet == Family.STONE || feet == Family.NIGHT || feet == Family.WRATH || feet == Family.GILT || feet == Family.KINGDOM;
     }
 
-    /** Whether these, climbing on one after another, end up in this order without a slip and without a sway. */
-    public static boolean clean(List<Built> stack) {
-        if (sway(stack) > 0) return false;
-        for (int top = 1; top < stack.size(); top++) for (int i = 0; i < top; i++) {
-            Answer a = answer(stack.get(i), stack.get(top), top - i, false);
-            if (a == Answer.FALLS_APART || a == Answer.SLIDES || a == Answer.DROPS) return false;
-        }
+    /**
+     * Whether these, climbing on one after another, end up in this order without anyone going astray on the way. A climber passes whoever is below
+     * as a stranger, and only {@code holds} on to the one it ends up standing on.
+     */
+    public static boolean climbs(List<Built> stack, boolean... holds) {
+        for (int top = 1; top < stack.size(); top++) for (int i = 0; i < top; i++)
+            if (!answer(stack.get(i), stack.get(top), top - i, i == top - 1 && holds(holds, top)).stays()) return false;
         return true;
+    }
+
+    /** Whether they get up in that order, and stay up. */
+    public static boolean stands(List<Built> stack, boolean... holds) {
+        return sway(stack, holds) <= TOPPLES && climbs(stack, holds);
+    }
+
+    /** Whether they get up in that order without a slip, and stand there without a sway. */
+    public static boolean clean(List<Built> stack, boolean... holds) {
+        return sway(stack, holds) == 0 && climbs(stack, holds);
     }
 }
