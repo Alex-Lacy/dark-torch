@@ -63,6 +63,13 @@ record Trial(Set<HopKind> clean, Set<HopKind> sure, boolean help) {
         return TABLE.get(floor);
     }
 
+    /** What one with the bell on asks of its own kid: to be as sure as it is. */
+    static Trial of(GoatRecord elder) {
+        Set<HopKind> all = sorted(Set.of());
+        for (HopKind k : HopKind.values()) if (k != HopKind.PLAIN && elder.sure(k)) all.add(k);
+        return new Trial(Set.of(), all, true);
+    }
+
     /** Every kind it asks for at all. */
     Set<HopKind> asks() {
         Set<HopKind> all = sorted(clean);

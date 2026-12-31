@@ -29,7 +29,7 @@ final class Habits {
     /** Ticks into a sneeze that it comes out, and that a habit can take in all. */
     private static final int SNEEZES = 16, LONGEST = 600;
     /** Blocks: how near its owner has to be to be hopped up to or looked at, and to have a hand worth mouthing. */
-    private static final int KNOWS = 14, HAND = 6, HEARS = 8;
+    private static final int KNOWS = 14, HAND = 6, HEARS = 8, ADMIRES = 4;
 
     /** By goat: when it's due, and how many times it has been. */
     private static final Map<UUID, Integer> DUE = new HashMap<>(), TIMES = new HashMap<>();
@@ -83,20 +83,37 @@ final class Habits {
                 continue;
             }
             // From when it's over, or one that takes long would begin again at once.
-            if (kid.heldBy() instanceof GoatHabits.Routine) DUE.put(g.id, now + between(g.id));
-            int due = DUE.computeIfAbsent(g.id, k -> now + between(g.id));
+            if (kid.heldBy() instanceof GoatHabits.Routine) DUE.put(g.id, now + between(g, mark));
+            int due = DUE.computeIfAbsent(g.id, k -> now + between(g, mark));
             if (now < due || !GoatHabits.bored(kid)) continue;
             if (!begins(kid, mark, false)) DUE.put(g.id, now + AGAIN);
             else {
+                if (g.worn(mark) == 2) admired(kid);
                 TIMES.merge(g.id, 1, Integer::sum);
-                DUE.put(g.id, now + between(g.id));
+                DUE.put(g.id, now + between(g, mark));
             }
         }
         ALOFT.retainAll(LANDING.keySet());
     }
 
-    private static int between(UUID id) {
-        return BETWEEN + GoatHabits.own(id, TIMES.getOrDefault(id, 0), BETWEEN);
+    private static int between(GoatRecord g, Mark mark) {
+        int all = BETWEEN + GoatHabits.own(g.id, TIMES.getOrDefault(g.id, 0), BETWEEN);
+        // Twice as often once it has ripened.
+        return g.worn(mark) > 0 ? all / 2 : all;
+    }
+
+    /** One of its flock that's right by it stops to watch. */
+    static boolean admired(Kid kid) {
+        Fold fold = GoatHabits.fold(kid);
+        Kid by = null;
+        for (GoatRecord g : fold.of(kid.goat().owner)) if (g != kid.goat() && GoatHabits.home(fold, g) instanceof Kid k && k.level() == kid.level() && k.distanceTo(kid) <= ADMIRES && GoatHabits.bored(k) && (by == null || k.distanceToSqr(kid) < by.distanceToSqr(kid))) by = k;
+        if (by == null) return false;
+        Kid who = by;
+        GoatHabits.Routine.takes("admires", List.of(who), LONGEST).then(() -> {
+            who.face(kid);
+            who.play(Kid.Act.WATCH);
+        }).rests(50);
+        return true;
     }
 
     /** For the camera: at once, whoever's looking. */

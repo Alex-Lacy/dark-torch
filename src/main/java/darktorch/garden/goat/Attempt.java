@@ -68,9 +68,10 @@ final class Attempt {
         this.lands = lands;
         this.then = then;
         level = p.level();
-        missing = trial.missing(lands, certain);
-        List<BlockPos> route = List.copyOf(leader.goat().route);
-        steps = steps(route, trial);
+        steps = steps(List.copyOf(leader.goat().route), trial);
+        // In the order that they'll come to them.
+        List<HopKind> lacks = trial.missing(lands, certain);
+        missing = steps.stream().filter(s -> s.asked && lacks.contains(s.kind)).map(Step::kind).toList();
         BlockPos anchor = Fold.of(level.getServer()).views.anchor(leader);
         middle = anchor == null ? leader.standing() : anchor;
         stood = tookOff = Follow.support(p);
@@ -97,7 +98,7 @@ final class Attempt {
         GoatRecord g = kid.goat(), old = leader.goat();
         Fold fold = Fold.of(p.level().getServer());
         if (g == null || old == null || kid == leader || g.old || !g.owner.equals(p.getUUID()) || g.waits != null || kid.level() != p.level() || leader.level() != p.level() || ALL.containsKey(p.getUUID()) || Follow.game(p) != null || fold.views.knots.isLoose(g.id)
-                || Lick.body(fold, g.id) != kid || !OldGoat.leads(p, leader) || old.route.size() < 2) return null;
+                || Lick.body(fold, g.id) != kid || !(OldGoat.leads(p, leader) || old.fixed() && old.owner.equals(p.getUUID())) || old.route.size() < 2) return null;
         for (Kid k : List.of(kid, leader)) {
             if (k.heldBy() instanceof GoatHabits.Routine r) r.ends();
             if (k.heldBy() != null) return null;
@@ -109,6 +110,12 @@ final class Attempt {
         leader.hold(a);
         a.begins();
         return a;
+    }
+
+    /** The same, by what its record says it can do. */
+    static @Nullable Attempt starts(ServerPlayer p, Kid kid, Kid leader, Trial trial, Consumer<Outcome> then) {
+        GoatRecord g = kid.goat();
+        return g == null || g.fixed() ? null : starts(p, kid, leader, trial, g::clean, g::sure, then);
     }
 
     static void tick(MinecraftServer server) {
@@ -250,7 +257,7 @@ final class Attempt {
                 if (who.standing().equals(to)) return true;
                 if (hops++ > 24) return false;
                 List<BlockPos> path = Perches.path(who, to);
-                if (path == null || path.isEmpty() || !who.hop(path.getFirst(), 0) && !who.hopToBest(q -> q.distSqr(to), 4)) return false;
+                if (path == null || path.isEmpty() || !who.hop(path.getFirst(), 0) && !who.hop(path.getFirst(), 0, Hop.PLAIN) && !who.hopToBest(q -> q.distSqr(to), 4)) return false;
                 next.addFirst(this);
                 return true;
             }

@@ -135,7 +135,8 @@ final class FlockLife {
             boolean any = taught || begins(first, free) || first != Kind.HILL && begins(Kind.HILL, free) || first != Kind.CHEW && begins(Kind.CHEW, free);
             // With nothing to climb or chew here it can be sooner.
             if (!any && !shows) any = taught = begins(Kind.TEACH, free);
-            if (taught) SHOWS.put(flock, n + 3);
+            // Twice as often with one that has the bell on: after one and after two in turn, for after three.
+            if (taught) SHOWS.put(flock, n + (lessons(kids).stream().anyMatch(l -> l.shows.goat().fixed()) ? 1 + n % 2 : 3));
             if (any) {
                 TIMES.put(flock, n + 1);
                 DUE.put(flock, now + between(flock));
@@ -325,7 +326,7 @@ final class FlockLife {
     private static List<Lesson> lessons(List<Kid> free) {
         List<Lesson> all = new ArrayList<>();
         for (Kid shows : free) for (Kid learns : free) for (HopKind kind : HopKind.values())
-            if (kind != HopKind.PLAIN && shows != learns && shows.goat().tries[kind.ordinal()] >= HopKind.CLEAN && learns.goat().tries[kind.ordinal()] < HopKind.COPIES) all.add(new Lesson(shows, learns, kind, null, BlockPos.ZERO, BlockPos.ZERO, BlockPos.ZERO));
+            if (kind != HopKind.PLAIN && shows != learns && shows.goat().tries[kind.ordinal()] >= HopKind.CLEAN && !learns.goat().fixed() && learns.goat().tries[kind.ordinal()] < HopKind.COPIES) all.add(new Lesson(shows, learns, kind, null, BlockPos.ZERO, BlockPos.ZERO, BlockPos.ZERO));
         return all;
     }
 
@@ -334,6 +335,8 @@ final class FlockLife {
         if (!attended(free.getFirst())) return false;
         List<Lesson> all = lessons(free);
         java.util.Collections.shuffle(all, new java.util.Random(free.getFirst().getRandom().nextLong()));
+        // One with the bell on goes first.
+        all.sort(Comparator.comparing(l -> !l.shows.goat().fixed()));
         // Working out where costs something, and if there's no room for three of them there won't be for the rest.
         for (Lesson l : all.subList(0, Math.min(3, all.size()))) if (somewhere(l) instanceof Lesson at) {
             teaches(at);

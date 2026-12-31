@@ -10,7 +10,7 @@ enum HopKind {
     PLAIN, UP, LONG, DROP, TWIST;
 
     /** Blocks: a gap that's long, and a fall that's a drop. */
-    private static final int FAR = 3, DEEP = 2;
+    static final int FAR = 3, DEEP = 2;
 
     /**
      * What shape a hop is, from one block to another. Falling counts before climbing, and then the gap, and then the turn.
@@ -57,6 +57,8 @@ enum HopKind {
     /** One more try of this kind: its flub. The record remembers the last forty. A plain one teaches it nothing. */
     int tries(GoatRecord g) {
         if (this == PLAIN) return 0;
+        // With the bell on it has learnt all it will.
+        if (g.fixed()) return flub(g.tries[ordinal()] + 1);
         int flub = flub(++g.tries[ordinal()]);
         g.practised.add(ordinal());
         while (g.practised.size() > GoatRecord.REMEMBERS) g.practised.removeFirst();
@@ -68,7 +70,7 @@ enum HopKind {
 
     /** One more try of this kind that it copied from another goat. That goes no further than the sixth, and never into how it moves every day: the rest comes from its owner. */
     void copies(GoatRecord g) {
-        if (this != PLAIN && g.tries[ordinal()] < COPIES) g.tries[ordinal()]++;
+        if (this != PLAIN && !g.fixed() && g.tries[ordinal()] < COPIES) g.tries[ordinal()]++;
     }
 
     static @Nullable HopKind named(String name) {

@@ -27,7 +27,7 @@ final class Card {
         GoatRecord g = kid.goat();
         MinecraftServer server = p.level().getServer();
         Flourish trick = Tricks.of(server).chosen(g.id);
-        GoatNet.send(p, new GoatNet.OpenCard(kid.getId(), g.name, g.carried.stream().map(Mark::ordinal).toList(), g.packed(), g.lead, laden(g),
+        GoatNet.send(p, new GoatNet.OpenCard(kid.getId(), g.name, g.carried.stream().map(Mark::ordinal).toList(), g.carried.stream().map(m -> g.ripeness(m) | g.worn(m) << 2).toList(), g.packed(), g.lead, laden(g),
                 Tricks.bits(Fold.of(server).tricks(g)), trick == null ? -1 : trick.ordinal()));
     }
 
@@ -76,6 +76,17 @@ final class Card {
     static boolean leads(ServerPlayer p, Kid kid, int place) {
         if (!may(p, kid) || place < 0 || place >= Mark.Place.values().length || !kid.goat().worn.containsKey(Mark.Place.values()[place])) return false;
         kid.goat().lead = place;
+        return changed(p, kid);
+    }
+
+    /** A mark's seen at one of the stages it has reached. The ripest is no choice: it goes on being the ripest. */
+    static boolean shown(ServerPlayer p, Kid kid, int mark, int stage) {
+        if (!may(p, kid) || mark < 0 || mark >= Mark.values().length || stage < 0) return false;
+        GoatRecord g = kid.goat();
+        Mark m = Mark.values()[mark];
+        if (!g.carried.contains(m) || stage > g.ripeness(m)) return false;
+        if (stage == g.ripeness(m)) g.family.stage.remove(m);
+        else g.family.stage.put(m, stage);
         return changed(p, kid);
     }
 
