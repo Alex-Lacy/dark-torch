@@ -381,15 +381,18 @@ final class Works {
         String brick = "mercystone_bricks", moss = "mossy_mercystone_bricks", polished = "polished_mercystone", pillar = "mercystone_pillar[axis=y]", stair = "mercystone_brick_stairs", slab = "mercystone_brick_slab", wall = "mercystone_brick_wall", wood = "mercywood_planks", log = "mercywood_log";
         whole("chesed_open_tent", k -> {
             // Open on all four sides, so that whoever was coming could come straight in.
-            k.disc(0, 0, 13, 0, "sand|dew_moss|sandstone|sand").box(-7, 1, -7, 7, 1, 7, "white_carpet|light_blue_carpet|white_carpet").box(-7, 1, 0, 7, 1, 0, "blue_carpet").box(0, 1, -7, 0, 1, 7, "blue_carpet");
+            k.disc(0, 0, 13, 0, "sand|dew_moss|sandstone|sand").box(-7, 1, -7, 7, 1, 7, "white_carpet|light_gray_carpet|white_carpet").box(-7, 1, 0, 7, 1, 0, "brown_carpet").box(0, 1, -7, 0, 1, 7, "brown_carpet");
             for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) {
                 int m = Math.max(Math.abs(x), Math.abs(z)), y = 6 + (int) Math.round(7 * Math.pow(1 - m / 10.0, 1.6));
-                k.set(x, y, z, Math.floorMod(x + (Math.abs(x) >= Math.abs(z) ? 0 : z), 4) < 2 ? "white_wool" : "light_blue_wool");
+                // Undyed wool with a brown stripe down every side of it, and a brown hem.
+                int along = Math.abs(x) > Math.abs(z) ? z : x;
+                k.set(x, y, z, m == 10 || m > 0 && Math.floorMod(along, 4) == 2 ? "brown_wool" : "white_wool");
                 if (m > 0 && m < 8 && y > 8) k.set(x, y - 1, z, "white_wool");
-                if (m == 10 && Math.floorMod(x + z, 2) == 0) k.set(x, 5, z, "light_blue_wool");
+                if (m == 10 && Math.floorMod(x + z, 2) == 0) k.set(x, 5, z, Math.floorMod(along, 4) == 2 ? "brown_wool" : "white_wool");
             }
             for (int side = -1; side <= 1; side += 2) k.col(side * 9, 9, 1, 5, log + "[axis=y]").col(side * 9, -9, 1, 5, log + "[axis=y]");
             k.col(4, 4, 1, 9, log + "[axis=y]").col(-4, 4, 1, 9, log + "[axis=y]").col(4, -4, 1, 9, log + "[axis=y]").col(-4, -4, 1, 9, log + "[axis=y]").set(0, 12, 0, "iron_chain[axis=y]").set(0, 11, 0, "dew_lantern");
+            for (int side = -1; side <= 1; side += 2) k.set(side * 8, 5, 8, "lantern[hanging=true]").set(side * 8, 5, -8, "lantern[hanging=true]");
             // The table's always laid.
             k.box(-3, 1, -1, 3, 1, 1, "mercywood_slab[type=top]").box(-3, 1, -3, 3, 1, -3, "white_wool").box(-3, 1, 3, 3, 1, 3, "white_wool");
             for (int x = -2; x <= 2; x += 2) k.show(x, 2.06, 0, "bread", 30 + x * 40, 90, 0, 0.7).show(x + 0.6, 2.1, -0.6, "bowl", 0, 90, 0, 0.5).show(x - 0.4, 2.06, 0.7, x == 0 ? "honey_bottle" : "apple", 10, 90, 0, 0.5);

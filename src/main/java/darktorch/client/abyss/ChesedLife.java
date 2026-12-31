@@ -15,6 +15,7 @@ import darktorch.client.RainJellyModel;
 import darktorch.client.UnicornAnimations;
 import darktorch.client.UnicornModel;
 import java.util.Random;
+import net.minecraft.core.Direction;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -516,6 +517,56 @@ public final class ChesedLife {
     private static final class Petals implements BlockEntityRenderer<LotusHeartBlock.Heart, PetalState> {
         private static final int MANY = 34;
         private static final double HIGH = 6;
+        /** The outside of the heavy air, a face of a block at a time: which way it faces, and its corner. Where these are, wings fail. */
+        private static final java.util.List<int[]> SKIN = skin();
+
+        private static java.util.List<int[]> skin() {
+            java.util.List<int[]> all = new java.util.ArrayList<>();
+            int r = (int) LotusHeartBlock.REACH;
+            for (int x = -r; x <= r; x++) for (int y = -2; y <= r; y++) for (int z = -r; z <= r; z++) {
+                if (!in(x, y, z)) continue;
+                for (Direction d : Direction.values()) if (!in(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()) && (d != Direction.DOWN || y > -2)) all.add(new int[] {d.ordinal(), x, y, z});
+            }
+            return all;
+        }
+
+        private static boolean in(int x, int y, int z) {
+            return x * x + y * y + z * z <= LotusHeartBlock.REACH * LotusHeartBlock.REACH;
+        }
+
+        /** How thick it looks at a height: bands of it sink, as whatever flies into it does. */
+        private static float thick(double y, double time) {
+            double band = 0.5 + 0.5 * Math.cos((y + time * 0.035) * Math.PI * 2 / 2.6);
+            return (float) (0.18 + 0.3 * band * band);
+        }
+
+        private static void air(PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer out, double time, long seed) {
+            for (int[] f : SKIN) {
+                Direction d = Direction.values()[f[0]];
+                double x = f[1], y = f[2], z = f[3];
+                float low = thick(y, time), high = thick(y + 1, time), k = (float) (0.88 + 0.24 * ((f[1] * 31 + f[2] * 17 + f[3] * 13 & 7) / 7.0));
+                double[][] c = switch (d.getAxis()) {
+                    case X -> { double e = x + (d.getStepX() + 1) / 2; yield new double[][] {{e, y, z}, {e, y, z + 1}, {e, y + 1, z + 1}, {e, y + 1, z}}; }
+                    case Z -> { double e = z + (d.getStepZ() + 1) / 2; yield new double[][] {{x, y, e}, {x + 1, y, e}, {x + 1, y + 1, e}, {x, y + 1, e}}; }
+                    case Y -> { double e = y + (d.getStepY() + 1) / 2; yield new double[][] {{x, e, z}, {x + 1, e, z}, {x + 1, e, z + 1}, {x, e, z + 1}}; }
+                };
+                for (double[] v : c) AbyssSky.vertex(p, out, v[0], v[1], v[2], 122, 104, 232, (v[1] > y ? high : low) * k);
+            }
+            // And drops of it all through, going slowly down.
+            Random r = new Random(seed ^ 77);
+            for (int i = 0; i < 46; i++) {
+                double a = r.nextDouble() * Math.PI * 2, far = Math.sqrt(r.nextDouble()) * 5.2, tall = Math.sqrt(34 - far * far), down = (time * (0.004 + 0.003 * r.nextDouble()) + r.nextDouble()) % 1;
+                double x = 0.5 + Math.cos(a) * far, y = 0.5 + tall * (1 - down), z = 0.5 + Math.sin(a) * far, w = 0.045;
+                float alpha = (float) (Math.sin(down * Math.PI) * 0.75);
+                for (int s = 0; s < 2; s++) {
+                    double u = s == 0 ? w : 0, v = s == 0 ? 0 : w;
+                    AbyssSky.vertex(p, out, x - u, y, z - v, 142, 122, 240, alpha);
+                    AbyssSky.vertex(p, out, x + u, y, z + v, 142, 122, 240, alpha);
+                    AbyssSky.vertex(p, out, x + u, y + 0.5, z + v, 142, 122, 240, 0);
+                    AbyssSky.vertex(p, out, x - u, y + 0.5, z - v, 142, 122, 240, 0);
+                }
+            }
+        }
 
         @Override
         public PetalState createRenderState() {
@@ -532,6 +583,7 @@ public final class ChesedLife {
 
         @Override
         public void submit(PetalState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            collector.submitCustomGeometry(pose, AbyssSky.CLOUD, (p, out) -> air(p, out, state.time, state.seed));
             collector.submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {
                 Random r = new Random(state.seed);
                 for (int k = 0; k < MANY; k++) {
@@ -553,7 +605,7 @@ public final class ChesedLife {
 
         @Override
         public AABB getRenderBoundingBox(LotusHeartBlock.Heart heart) {
-            return new AABB(heart.getBlockPos()).inflate(4, 0, 4).expandTowards(0, HIGH + 2, 0);
+            return new AABB(heart.getBlockPos()).inflate(7, 3, 7).expandTowards(0, HIGH + 2, 0);
         }
     }
 }
