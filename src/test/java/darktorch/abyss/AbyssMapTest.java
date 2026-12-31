@@ -282,7 +282,7 @@ class AbyssMapTest {
         assertTrue(fell > 20 && stopped > 0, "Oil fell " + fell + " times and stopped " + stopped);
     }
 
-    /** Da'at: about one island in twenty a grove, three groves in ten with a tree that's there, both trees, and the middle the emptiest. */
+    /** Da'at: about one island in nine a grove, three groves in ten with a tree that's there, both trees, and the middle the emptiest. */
     @Test
     void daatHasItsGrovesAndItsDepths() {
         int[] depth = new int[3];
@@ -291,12 +291,16 @@ class AbyssMapTest {
         for (AbyssMap.Island i : all(MAP, AbyssMap.DAAT, 6000)) {
             n++;
             depth[Math.clamp((int) ((Slabs.LAND_MAX_Y - i.y()) / 200), 0, 2)]++;
-            if (i.find() >= 0 && Finds.ALL.get(i.find()).slab() != AbyssMap.DAAT) borrowed++;
+            if (i.kind() == AbyssMap.Kind.BORROWED) {
+                borrowed++;
+                assertTrue(i.country() != null && i.find() < 0 && i.r() <= 18, "a borrowed island with a find or too big: " + i);
+            }
+            assertTrue(i.find() < 0 || Finds.ALL.get(i.find()).slab() == AbyssMap.DAAT, "another floor's find in Da'at: " + i);
             if (i.kind() == AbyssMap.Kind.DOUBT_GROVE) groves++;
             if (AbyssMap.tree(i) > 0) real.merge(AbyssMap.tree(i), 1, Integer::sum);
         }
         System.out.println("Da'at in 12,000 across: " + n + " islands, " + java.util.Arrays.toString(depth) + " by depth, " + groves + " groves, " + borrowed + " borrowed, " + real);
-        assertTrue(groves > n * 0.03 && groves < n * 0.08, groves + " groves of " + n);
+        assertTrue(groves > n * 0.09 && groves < n * 0.16, groves + " groves of " + n);
         assertTrue(real.size() == 2, "only " + real);
         assertTrue(depth[1] < depth[0] && depth[1] < depth[2], "the middle isn't the emptiest: " + java.util.Arrays.toString(depth));
     }
@@ -324,5 +328,25 @@ class AbyssMapTest {
             }
         }
         assertTrue(found > 0, "no storm's eye in ten thousand blocks");
+    }
+
+    /** A Warden's fall quiets its own graveyard and about seventeen round it, none further than 250 blocks off in any direction. */
+    @Test
+    void aFallenWardenQuietsTheCountryRoundIt() {
+        int yards = 0, quiet = 0;
+        for (AbyssMap.Island i : all(MAP, AbyssMap.BINAH, 600)) {
+            if (i.kind() != AbyssMap.Kind.GRAVEYARD) continue;
+            List<AbyssMap.Island> round = GravePlan.quieted(MAP, i);
+            assertTrue(round.contains(i), "its own is left out");
+            for (AbyssMap.Island q : round) {
+                assertEquals(AbyssMap.Kind.GRAVEYARD, q.kind());
+                assertTrue(Math.sqrt(Math.pow(q.x() - i.x(), 2) + Math.pow(q.y() - i.y(), 2) + Math.pow(q.z() - i.z(), 2)) <= GravePlan.QUIETS);
+            }
+            yards++;
+            quiet += round.size() - 1;
+        }
+        double each = (double) quiet / yards;
+        System.out.println("A Warden quiets " + each + " other graveyards");
+        assertTrue(each > 8 && each < 28, "it quiets " + each);
     }
 }

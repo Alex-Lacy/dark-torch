@@ -7,7 +7,6 @@
   ],
   "ground": "nightstone",
   "do": [
-    ["set", 0, 0, 0, "marahstone"],
     ["loose", 0, 1.311, -0.117, "polished_diorite", 0, 16, 0, 0.358, 0.518, 0.285],
     ["loose", 0, 1.153, -0.088, "calcite", 0, 0, 0, 0.404, 0.255, 0.342],
     ["loose", 0, 1.748, 0.034, "smooth_quartz", 0, 29, 0, 0.418, 0.416, 0.431],

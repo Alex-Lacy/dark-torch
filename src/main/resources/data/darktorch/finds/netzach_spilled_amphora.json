@@ -2,11 +2,6 @@
   "size": 2,
   "look": [0, 1.24, 0],
   "do": [
-    ["set", -1, 0, 0, "travertine"],
-    ["set", 0, 0, 0, "travertine"],
-    ["set", 1, 0, 0, "travertine"],
-    ["set", 1, 0, 1, "travertine"],
-    ["set", 2, 0, 1, "travertine"],
     ["loose", -1.66, 1.4924, 0, "brown_terracotta", 0, 0, -9.3, 0.201, 0.301, 0.301],
     ["loose", -1.402, 1.4501, 0, "terracotta", 0, 0, -9.3, 0.351, 0.507, 0.507],
     ["loose", -0.951, 1.3762, 0, "terracotta", 0, 0, -9.3, 0.596, 0.775, 0.775],

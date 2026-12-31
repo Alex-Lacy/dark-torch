@@ -95,6 +95,8 @@ public final class Abyss {
         gameBus.addListener(darktorch.abyss.mob.AbyssSpawner::helped);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);
+        gameBus.addListener(Daat::slows);
+        gameBus.addListener(Daat::forget);
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
         gameBus.addListener(Hod::tick);

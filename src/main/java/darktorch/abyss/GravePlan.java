@@ -17,6 +17,16 @@ final class GravePlan {
     /** One plot, before the graveyard is turned: its headstone's place and height, whether it's dug and empty, and whether a Mourner kneels at it. */
     record Plot(int dx, int dy, int dz, boolean open, boolean mourned, int shape) {}
 
+    /** How far round a beaten Warden's graveyard the others are laid to rest with it, up and down as well as across (AL, 31 December). */
+    static final double QUIETS = 250;
+
+    /** The graveyards that a Warden's fall lays to rest: its own, and every one within {@link #QUIETS} of it. */
+    static List<AbyssMap.Island> quieted(AbyssMap map, AbyssMap.Island own) {
+        double r = QUIETS;
+        return map.islands(AbyssMap.BINAH, own.x() - r, own.z() - r, own.x() + r, own.z() + r, own.y() - r, own.y() + r).stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD
+                && Math.sqrt(Math.pow(i.x() - own.x(), 2) + Math.pow(i.y() - own.y(), 2) + Math.pow(i.z() - own.z(), 2)) <= r).toList();
+    }
+
     static int layout(AbyssMap.Island i) {
         return (int) (AbyssMap.unit(i.hash(), 73) * 4);
     }

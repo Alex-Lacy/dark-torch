@@ -2,7 +2,6 @@
   "size": 2,
   "look": [0, 1.4, 0],
   "do": [
-    ["set", 0, 0, 0, "cracked_nightstone_bricks"],
     ["loose", 0, 1.39, 0, "andesite", 0, 0, 0, 0.83, 0.78, 0.32],
     ["loose", -0.18, 1.85, 0, "andesite", 0, 0, 0, 0.47, 0.15, 0.32],
     ["loose", -0.13, 1.96, 0, "polished_nightstone", 0, 0, 0, 0.31, 0.08, 0.32],

@@ -6,8 +6,6 @@
     ["set", -1, 1, 0, "marahstone"],
     ["set", -1, 2, 0, "marahstone_bricks"],
     ["set", 0, 2, 0, "marahstone"],
-    ["set", 0, 0, 0, "polished_nightstone"],
-    ["set", -1, 0, -1, "marahstone"],
     ["loose", 0, 1.91, 0, "marahstone", 0, 0, 0, 0.19, 0.23, 0.21],
     ["loose", 0, 1.72, 0, "light_blue_stained_glass", 0, 0, 0, 0.056, 0.104, 0.056],
     ["loose", 0, 1.46, 0, "light_blue_stained_glass", 0, 0, 0, 0.056, 0.104, 0.056],

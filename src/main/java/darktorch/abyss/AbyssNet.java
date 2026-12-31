@@ -41,11 +41,27 @@ public final class AbyssNet {
                 .playToClient(YourBook.Pages.TYPE, YourBook.Pages.CODEC, (payload, context) -> YourBook.show.accept(payload.pages()))
                 .playToClient(Ripple.TYPE, Ripple.CODEC, (payload, context) -> ripple.accept(payload))
                 .playToClient(Dark.TYPE, Dark.CODEC, (payload, context) -> Tiferet.darkens(true, payload))
+                .playToClient(Rests.TYPE, Rests.CODEC, (payload, context) -> Graves.known(payload.yards(), context.player().level().getGameTime(), payload.joined()))
                 .playToClient(Echoes.Shown.TYPE, Echoes.Shown.CODEC, (payload, context) -> Echoes.shown.accept(payload))
                 .playToClient(Eden.Hunters.TYPE, Eden.Hunters.CODEC, (payload, context) -> Eden.hunters = java.util.Set.copyOf(payload.ids()))
                 .playToServer(Echoes.Swung.TYPE, Echoes.Swung.CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer p) Echoes.swung(p);
                 });
+    }
+
+    /** Binah's graveyards at rest, by the middle of each. */
+    record Rests(java.util.List<net.minecraft.core.BlockPos> yards, boolean joined) implements CustomPacketPayload {
+        static final Type<Rests> TYPE = new Type<>(DarkTorchMod.id("graves_at_rest"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Rests> CODEC = StreamCodec.composite(net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), Rests::yards, ByteBufCodecs.BOOL, Rests::joined, Rests::new);
+
+        @Override
+        public Type<Rests> type() {
+            return TYPE;
+        }
+    }
+
+    static void rests(ServerPlayer p, java.util.List<net.minecraft.core.BlockPos> yards, boolean joined) {
+        if (p.connection.hasChannel(Rests.TYPE)) PacketDistributor.sendToPlayer(p, new Rests(yards, joined));
     }
 
     /** How far on from the world's clock the Moon's is. */
@@ -226,6 +242,7 @@ public final class AbyssNet {
         if (event.getEntity() instanceof ServerPlayer p) {
             lashes(p, Lashes.suit(p).lashes());
             blank(p, AbyssRules.blankUntil(p));
+            Graves.tell(p, true);
             moon(p);
             stars(p, StarRules.set(p.level().getServer().getLevel(Abyss.LEVEL)));
         }

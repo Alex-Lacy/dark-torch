@@ -147,16 +147,61 @@ public final class Graves extends SavedData {
         return type == darktorch.warden.GraveWardens.GRAVE_WARDEN.get();
     }
 
-    /** A Warden killed in its own graveyard lays the place to rest for good. */
+    /** Those at rest, by the middle of each. */
+    private java.util.Set<BlockPos> resting() {
+        java.util.Set<BlockPos> all = new java.util.HashSet<>();
+        yards.forEach((at, y) -> {
+            if (y.rests) all.add(at);
+        });
+        return all;
+    }
+
+    /** Tells someone which graveyards are at rest. */
+    static void tell(ServerPlayer p, boolean joined) {
+        AbyssNet.rests(p, List.copyOf(of(p.level()).resting()), joined);
+    }
+
+    /** Those the client knows are at rest, and the tick of its world it learned each by: 0 for those that were when it joined. */
+    private static final Map<BlockPos, Long> KNOWN = new HashMap<>();
+
+    /** Told by the server. Whatever is new since the last time has only just come to rest. */
+    static void known(List<BlockPos> resting, long now, boolean joined) {
+        if (joined) KNOWN.clear();
+        for (BlockPos at : resting) KNOWN.putIfAbsent(at, joined ? 0 : now);
+    }
+
+    /** For the client: how long this graveyard has been at rest, in ticks, or below nothing if it isn't. */
+    public static long rested(AbyssMap.Island i, long now) {
+        Long since = KNOWN.get(place(i, 0, 0, 0));
+        return since == null ? -1 : since == 0 ? Long.MAX_VALUE : Math.max(0, now - since);
+    }
+
+    /** For the client: where the headstones of a graveyard are. */
+    public static List<BlockPos> stones(AbyssMap.Island i) {
+        return GravePlan.plots(i).stream().map(p -> place(i, p.dx(), 1 + p.dy(), p.dz())).toList();
+    }
+
+    /** For the client: the graveyard somebody is in, or within so many blocks of, or null. */
+    public static AbyssMap.@org.jspecify.annotations.Nullable Island near(AbyssMap map, Vec3 v, double round) {
+        double r = GravePlan.YARD + round;
+        for (AbyssMap.Island i : map.islands(AbyssMap.BINAH, v.x - r, v.z - r, v.x + r, v.z + r, v.y - 30, v.y + 30))
+            if (i.kind() == AbyssMap.Kind.GRAVEYARD && Math.abs(v.x - i.x()) <= r && Math.abs(v.z - i.z()) <= r && v.y > i.y() - 6 && v.y < i.y() + 24) return i;
+        return null;
+    }
+
+    /** A Warden killed in its own graveyard lays the place to rest for good, and the country round it. */
     static void died(LivingEntity e) {
         if (!(e.level() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
         if (isWarden(e.getType())) {
             AbyssMap.Island i = yard(AbyssLight.map(level), e.blockPosition());
             if (i == null) return;
             Graves g = of(level);
-            Yard y = g.yards.getOrDefault(place(i, 0, 0, 0), new Yard(0, 3, true, false));
-            g.yards.put(place(i, 0, 0, 0), new Yard(y.robbed, y.limit, true, true));
+            for (AbyssMap.Island q : GravePlan.quieted(AbyssLight.map(level), i)) {
+                Yard y = g.yards.getOrDefault(place(q, 0, 0, 0), new Yard(0, 3, q.hash() == i.hash(), false));
+                g.yards.put(place(q, 0, 0, 0), new Yard(y.robbed, y.limit, y.woken || q.hash() == i.hash(), true));
+            }
             g.setDirty();
+            for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) tell(p, false);
         } else if (e instanceof ServerPlayer p) of(level).bury(level, p);
     }
 

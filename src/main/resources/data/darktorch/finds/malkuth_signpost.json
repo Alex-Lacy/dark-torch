@@ -1,11 +1,6 @@
 {
   "size": 2, "look": [0, 2.18, 0], "ground": "black_earth",
   "do": [
-    ["set", 0, 0, 0, "coarse_dirt"],
-    ["set", 0, 0, 1, "coarse_dirt"],
-    ["set", -1, 0, 1, "coarse_dirt"],
-    ["set", 1, 0, 1, "coarse_dirt"],
-    ["set", 2, 0, 0, "coarse_dirt"],
     ["col", 0, 0, 1, 2, "spruce_fence"],
     ["loose", 0.385, 1.74, 0.177, "stripped_oak_wood", 0, 0, 0, 1.29, 0.235, 0.105],
     ["loose", 1.0, 1.655, 0.18, "stripped_oak_wood", 0, 0, 43.3634, 0.2476, 0.1, 0.11],

@@ -3,7 +3,6 @@
   "look": [0, 1.4, 0],
   "ground": "nightstone",
   "do": [
-    ["set", 0, 0, 0, "marahstone"],
     ["loose", -0.5, 1.055, 0, "stripped_dark_oak_wood", 0, 0, 0, 0.1, 0.11, 0.48],
     ["loose", -0.5, 1.115, -0.394, "stripped_dark_oak_wood", 0, 20, 0, 0.1, 0.11, 0.37],
     ["loose", -0.5, 1.115, 0.394, "stripped_dark_oak_wood", 0, -20, 0, 0.1, 0.11, 0.37],

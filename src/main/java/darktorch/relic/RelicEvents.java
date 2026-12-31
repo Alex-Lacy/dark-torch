@@ -68,6 +68,7 @@ final class RelicEvents {
         bus.addListener(GevurahRelics::harvests);
         bus.addListener(GevurahRelics::broke);
         bus.addListener(GevurahRelics::strikes);
+        Recall.register(bus);
         bus.addListener(RelicEvents::tick);
         bus.addListener(RelicEvents::hurt);
         bus.addListener(Rings::hurt);
@@ -258,6 +259,7 @@ final class RelicEvents {
         CarpsTail.tick(p);
         GoldenChain.tick(p);
         if (p.tickCount % 10 != 0) return;
+        Recall.sweep(p);
         scarab(p);
         Rings.tick(p);
         PolycratesRing.tick(p);
@@ -393,6 +395,18 @@ final class RelicEvents {
                     var item = ItemArgument.getItem(c, "relic").item().value();
                     RelicRegister.of(c.getSource().getLevel()).lost(item);
                     c.getSource().sendSuccess(() -> Component.translatable("message.darktorch.relic.released", item.getDefaultInstance().getHoverName()), true);
+                    return 1;
+                })))
+                // Strips it from wherever it is as well. Only relics there's one of can be named.
+                .then(Commands.literal("recall").then(Commands.argument("relic", ItemArgument.item(event.getBuildContext())).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(i -> i instanceof RelicItem r && r.unique).map(net.minecraft.core.registries.BuiltInRegistries.ITEM::getKey), b)).executes(c -> {
+                    var item = ItemArgument.getItem(c, "relic").item().value();
+                    Component name = item.getDefaultInstance().getHoverName();
+                    if (!Recall.recall(c.getSource().getServer(), item)) {
+                        c.getSource().sendFailure(Component.translatable("message.darktorch.relic.not_unique", name));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.translatable("message.darktorch.relic.recalled", name), true);
                     return 1;
                 })))));
     }

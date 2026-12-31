@@ -119,6 +119,11 @@ public final class Eden {
         p.removeData(EATEN.get());
     }
 
+    /** What an eater had is gone, if the fruit was taken back since they ate it. It's on its tree again already. */
+    public static void stripped(ServerPlayer p) {
+        for (Tree t : Tree.values()) if (ate(p, t) && RelicRegister.of(p.level()).uneaten(t.fruit(), p)) p.removeData(EATEN.get());
+    }
+
     // ---- Where they stand ----
 
     /** The tree that's really there in the middle of a grove, or null if it's a Doubt like the rest. */
@@ -150,7 +155,7 @@ public final class Eden {
         BlockState leaf = real == null ? AbyssSites.block(glows ? "doubt_glow" : "doubt_crown") : (glows ? AbyssBlocks.LIFE_LEAVES : AbyssBlocks.KNOWLEDGE_LEAVES).get().defaultBlockState();
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
             double d = AbyssMap.hypot(x - 0.5, z - 0.5) + s.roll(x, z, 422) * 0.8;
-            for (int y = 1; y <= 2; y++) if (d < (y == 1 ? 6.6 : 4.2)) s.set(x, y, z, AbyssSites.block("doubt_earth"));
+            for (int y = 1; y <= 2; y++) if (d < (y == 1 ? 6.6 : 4.2)) s.set(x, y, z, AbyssSites.block(real == null ? "doubt_earth" : "sure_earth"));
         }
         // Its crown first, in flat clouds one over another like an old cedar's, so that the wood goes through it.
         plate(s, 0.5, 12, 0.5, 5.6, leaf);
@@ -238,6 +243,7 @@ public final class Eden {
 
     private static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
+        stripped(p);
         var hearts = p.getAttribute(Attributes.MAX_HEALTH);
         var id = DarkTorchMod.id("fruit_of_life");
         if (ate(p, Tree.LIFE)) {
@@ -363,6 +369,7 @@ public final class Eden {
             ItemStack left = super.finishUsingItem(stack, level, eater);
             if (eater instanceof ServerPlayer p) {
                 eat(p, tree);
+                RelicRegister.of(p.level()).eaten(this, p);
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(20, 100, 40));
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.translatable("message.darktorch.fruit." + tree.name().toLowerCase(java.util.Locale.ROOT))));
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.empty()));
