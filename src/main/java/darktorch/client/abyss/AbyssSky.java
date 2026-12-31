@@ -185,22 +185,49 @@ public final class AbyssSky {
 
     // ---- Binah ----
 
-    /** The asphodels of a graveyard, too far off to make out: a low patch of cold points, so that the dead can be found from across the sea. */
+    /**
+     * The asphodels of a graveyard, too far off to make out: a low patch of cold points, so that the dead can be found from across the sea.
+     * Laid to rest, they are warm and don't stir, and close by there is a small light over every headstone.
+     */
     private static void graves(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
-        for (Vec3 g : graves) {
+        var level = Minecraft.getInstance().level;
+        for (Yard yard : graves) {
+            Vec3 g = yard.at;
             double d = g.distanceTo(v);
+            long rested = darktorch.abyss.Graves.rested(yard.island, level.getGameTime());
+            // They come up one after another, over five seconds or so.
+            float warm = rested < 0 ? 0 : (float) Math.clamp(rested / 100.0, 0, 1);
+            if (warm > 0 && d < NEARBY) for (int k = 0; k < yard.stones.size(); k++) {
+                net.minecraft.core.BlockPos stone = yard.stones.get(k);
+                float up = (float) (Math.clamp((rested - k * 3) / 40.0, 0, 1) * Math.clamp((NEARBY - d) / 30, 0, 1)) * veil;
+                if (up <= 0 || !level.getBlockState(stone).is(darktorch.abyss.AbyssBlocks.HEADSTONE.get())) continue;
+                Vec3 s = darktorch.abyss.Slabs.virtual(Vec3.atCenterOf(stone));
+                double x = s.x - v.x, y = s.y + 0.95 - v.y, z = s.z - v.z;
+                sprite(pose, out, x, y, z, 0.07, 255, 214, 140, up);
+                halo(pose, out, x, y, z, 0.62, 255, 170, 84, up * 0.42f);
+            }
             float a = (float) (Math.clamp((d - 34) / 40, 0, 1) * Math.clamp((LAMP - d) / 80, 0, 1)) * veil;
             if (a <= 0) continue;
             long h = Double.doubleToLongBits(g.x * 31 + g.z) * 0x9E3779B97F4A7C15L;
             for (int k = 0; k < 14; k++) {
                 double t = k * 2.4 + (h >>> 20 & 63), r = 3 + k * 0.95;
-                double x = g.x + Math.cos(t) * r - v.x, y = g.y + 0.6 - v.y, z = g.z + Math.sin(t) * r - v.z;
-                float own = (float) (a * (0.55 + 0.25 * Math.sin(time * 0.03 + k * 1.9)));
-                sprite(pose, out, x, y, z, Math.max(0.12, d * 0.0014), 196, 226, 214, own);
-                halo(pose, out, x, y, z, Math.max(0.8, d * 0.01), 120, 170, 156, own * 0.22f);
+                double x = g.x + Math.cos(t) * r - v.x, y = g.y + 0.6 + 1.6 * warm - v.y, z = g.z + Math.sin(t) * r - v.z;
+                float own = (float) (a * (0.55 + 0.25 * (1 - warm) * Math.sin(time * 0.03 + k * 1.9) + 0.25 * warm));
+                sprite(pose, out, x, y, z, Math.max(0.12, d * 0.0014) * (1 + 0.7 * warm), mix(196, 255, warm), mix(226, 208, warm), mix(214, 130, warm), own);
+                halo(pose, out, x, y, z, Math.max(0.8, d * 0.01) * (1 + warm), mix(120, 255, warm), mix(170, 160, warm), mix(156, 76, warm), own * (0.22f + 0.12f * warm));
             }
         }
     }
+
+    private static int mix(int a, int b, float t) {
+        return Math.round(a + (b - a) * t);
+    }
+
+    /** How far off the lights over the headstones of a graveyard at rest are still drawn, each by itself. */
+    private static final double NEARBY = 110;
+
+    /** A graveyard that can be seen from here. */
+    private record Yard(Vec3 at, AbyssMap.Island island, List<net.minecraft.core.BlockPos> stones) {}
 
     /** Slow banks of mist lying on the Great Sea. They thin out as you walk into them. */
     private static void mist(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
@@ -219,7 +246,7 @@ public final class AbyssSky {
             }
     }
 
-    private static List<Vec3> graves = List.of();
+    private static List<Yard> graves = List.of();
     private static List<AbyssMap.Star> stars = List.of();
     private static List<Vec3> lamps = List.of();
     private static AbyssMap lookedOn;
@@ -234,7 +261,7 @@ public final class AbyssSky {
         double r = SEEN + 32, l = LAMP + 32;
         stars = map.stars(slab, v.x - r, v.y - r, v.z - r, v.x + r, v.y + r, v.z + r);
         var near = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l);
-        graves = near.stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD).map(i -> new Vec3(i.x(), i.y(), i.z())).toList();
+        graves = near.stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD).map(i -> new Yard(new Vec3(i.x(), i.y(), i.z()), i, darktorch.abyss.Graves.stones(i))).toList();
         lamps = near.stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP || i.kind() == AbyssMap.Kind.DOUBT_CAMP)
                 .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + (i.kind() == AbyssMap.Kind.CAMP ? 1.5 : 3.4), Math.floor(i.z()) + 0.5)).toList();
     }

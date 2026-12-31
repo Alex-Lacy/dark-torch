@@ -60,6 +60,8 @@ SONGS = {
     'music.abyss.binah.2': ('binah', 'ddddd.. dgggd.. bbbhbkk bmmmb.k bbbbb..', 'd=8a5a3c g=ffd35a b=c79a62 m=7a4c30 k=eef4ee h=0b1413'),
     # Jesus, Lover of My Soul: a heart
     'music.abyss.binah.3': ('binah', '.ll.ll. lllllmm .llhmm. ..lmm.. ...m...', 'l=eef4ee m=a9c2ba h=0b1413'),
+    # Wayfaring Stranger, at rest: a scythe laid by, and a light over it
+    'music.abyss.binah.rest': ('binah', '...y... ..yyy.. ...h... sssss.. ....pss', 'y=ffcf7a s=eef4ee p=8a5a3c h=0b1413'),
     # Pange Lingua: the bread and the cup
     'music.daat.tree': ('daat', '..www.. .ccwcc. .crhrc. ..ccc.. ..ddd..', 'w=fffdf2 c=e6b94c d=a87424 r=c02a3c h=2a0a10'),
     # Showers of Blessing

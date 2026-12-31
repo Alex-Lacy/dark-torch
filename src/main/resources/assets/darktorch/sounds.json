@@ -179,6 +179,14 @@
       }
     ]
   },
+  "music.rest": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_rest",
+        "stream": true
+      }
+    ]
+  },
   "music.tree": {
     "sounds": [
       {
@@ -1190,6 +1198,14 @@
     "sounds": [
       {
         "name": "darktorch:music_disc/binah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.binah_rest": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/binah_rest",
         "stream": true
       }
     ]
