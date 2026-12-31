@@ -59,6 +59,7 @@ final class YardToysTests {
         add(event, "statues_among_themselves", 3000, YardToysTests::among);
         add(event, "statues_start_with_your_face_to_a_post", 200, YardToysTests::crouch);
         YardPlaysTests.register(event);
+        YardFieldTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {

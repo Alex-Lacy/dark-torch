@@ -81,13 +81,15 @@ public final class YardToys {
             HoopGame.tick(level);
             Statues.tick(level);
             FieldDay.tick(level);
-            // Everybody there is, from wherever a player is.
-            java.util.List<YardChild> all = level.getEntities(Yard.CHILD.get(), c -> c.isAlive() && c.awake()).stream().map(c -> (YardChild) c).toList();
-            if (!all.isEmpty()) {
-                Caps.tick(level, all);
-                if (level.getGameTime() % 10 == 0) Joins.tick(level, all);
-            }
             if (level == level.getServer().overworld()) Plays.tick();
+        });
+        // Before any of them stirs, whatever she's been set on since.
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre e) -> {
+            if (!(e.getLevel() instanceof ServerLevel level)) return;
+            java.util.List<? extends YardChild> all = level.getEntities(Yard.CHILD.get(), c -> c.isAlive() && c.awake());
+            if (all.isEmpty()) return;
+            Caps.tick(level, java.util.List.copyOf(all));
+            if (level.getGameTime() % 10 == 0) Joins.tick(level, java.util.List.copyOf(all));
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Statues.crouches(p);

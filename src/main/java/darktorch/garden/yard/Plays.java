@@ -252,6 +252,8 @@ final class Plays {
     private static void gathers(ServerLevel level, YardChild c, double within) {
         for (YardChild o : friends(c, level, within)) {
             List<Step> comes = new ArrayList<>();
+            // Not all in the one tick, so that no more than may be about at once set off.
+            comes.add(Steps.doing(Acts.LOOK, 4, c.position()));
             comes.addAll(Joins.first(o, level, c.position()));
             comes.add(Moves.beside(x -> c.position(), 1.2, 3.2));
             comes.add(Steps.doing(Acts.CHEER, 16, c.position()));

@@ -1,0 +1,409 @@
+package darktorch.garden.yard;
+
+import static darktorch.garden.yard.YardToysTests.add;
+import static darktorch.garden.yard.YardToysTests.after;
+import static darktorch.garden.yard.YardToysTests.check;
+import static darktorch.garden.yard.YardToysTests.child;
+import static darktorch.garden.yard.YardToysTests.each;
+import static darktorch.garden.yard.YardToysTests.gate;
+import static darktorch.garden.yard.YardToysTests.gone;
+import static darktorch.garden.yard.YardToysTests.on;
+import static darktorch.garden.yard.YardToysTests.player;
+import static darktorch.garden.yard.YardToysTests.set;
+import static darktorch.garden.yard.YardToysTests.then;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.jspecify.annotations.Nullable;
+
+/** Field Day, the guest of honour, teaching, temperaments and how many may play at once. Registered with {@link YardToysTests}. */
+final class YardFieldTests {
+    private YardFieldTests() {}
+
+    static void register(RegisterGameTestsEvent event) {
+        add(event, "day_same_team_same_result", 12000, YardFieldTests::same);
+        add(event, "day_won_flies_the_pennant", 6000, YardFieldTests::wins);
+        add(event, "day_carried_children_are_in_it", 1200, YardFieldTests::carried);
+        add(event, "day_locks_what_they_wear", 1200, YardFieldTests::locked);
+        add(event, "day_draws_what_is_missing", 600, YardFieldTests::missing);
+        add(event, "day_hoop_is_yours_to_play", 6000, YardFieldTests::hoop);
+        add(event, "day_mirror_copies_the_last_winners", 1200, YardFieldTests::mirror);
+        add(event, "day_scores_as_written", 100, YardFieldTests::scores);
+        add(event, "guest_is_copied_and_sends_them_off", 1200, YardFieldTests::guest);
+        add(event, "a_part_trick_is_learned_by_watching", 600, YardFieldTests::teaches);
+        add(event, "each_joins_in_her_own_way", 600, YardFieldTests::joins);
+        add(event, "kind_pats_whoever_fell", 400, YardFieldTests::pats);
+        add(event, "no_more_than_five_move", 1600, (h, at) -> caps(h, at, 9));
+        add(event, "no_more_than_sixteen_play", 1200, (h, at) -> caps(h, at, 19));
+    }
+
+    /** A yard with a gate, a slide and a climb, and three children who live in it. */
+    private record Yards(ServerPlayer p, List<Life> all, Pennant pennant) {
+        void ends(GameTestHelper helper) {
+            FieldDay d = FieldDay.of(p.getUUID());
+            if (d != null) d.off();
+            pennant.discard();
+            all.forEach(l -> Lives.of(helper.getLevel().getServer()).forget(l));
+            gone(p);
+            helper.succeed();
+        }
+
+        FieldDay day() {
+            return FieldDay.of(p.getUUID());
+        }
+    }
+
+    private static Yards yard(GameTestHelper helper, BlockPos at, int lean) {
+        ServerLevel level = helper.getLevel();
+        gate(level, at.offset(0, 0, 9));
+        for (int x = 1; x <= 3; x++) for (int y = 1; y <= x; y++) set(level, at, x - 10, y, -6, Blocks.STONE_BRICKS);
+        for (int y = 1; y <= 3; y++) {
+            set(level, at, 8, y, -5, Blocks.STONE_BRICKS);
+            level.setBlock(at.offset(8, y, -4), Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.SOUTH), 3);
+        }
+        ServerPlayer p = player(helper, on(at, 0, 0, -2));
+        Lives lives = Lives.of(level.getServer());
+        List<Life> all = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Life l = lives.found(level, on(at, i * 2 - 2, 0, 0), p.getUUID(), true);
+            l.lean = lean;
+            l.temperament = Temperament.KIND;
+            l.gifts.put(Part.LEAF_HAT, 3);
+            l.on.put(Part.Place.HEAD, Part.LEAF_HAT);
+            lives.look(l);
+            all.add(l);
+        }
+        return new Yards(p, all, Pennant.put(level, p, on(at, 0, 0, 4)));
+    }
+
+    /** Through a whole day, with that many rings got at the hoop. */
+    private static void day(GameTestHelper helper, Yards y, School school, int rings, java.util.function.Consumer<FieldDay> then) {
+        FieldDay d = FieldDay.begins(y.p, y.pennant, school, false);
+        check(helper, d != null, "they should come");
+        boolean[] done = {false};
+        then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> check(helper, d.picks(), "three should do"));
+        each(helper, () -> {
+            if (done[0]) return;
+            for (YardChild c : d.visitors) check(helper, c.isRemoved() || !c.inside(), "a visitor's in a block");
+            d.rallied(rings);
+            if (d.phase() != FieldDay.Phase.LEAVES) return;
+            done[0] = true;
+            then.accept(d);
+        });
+    }
+
+    private static String told(FieldDay d) {
+        return d.results.stream().map(r -> r.event().kind() + " " + r.child() + " " + r.ours() + ":" + r.theirs() + " " + r.won()).toList().toString();
+    }
+
+    private static void same(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        after(helper, 5, () -> day(helper, y, School.POND, 2, d -> {
+            String first = told(d);
+            check(helper, d.results.size() == 4, "there should be four events, not " + first);
+            check(helper, !d.won(), "they shouldn't have won: " + first);
+            check(helper, FieldDays.of(helper.getLevel().getServer()).sheet(y.p.getUUID()).won() == 0, "and nothing's won");
+            for (FieldDay.Result r : d.results) if (!r.won() && r.child() != null) check(helper, Lives.of(helper.getLevel().getServer()).get(r.child()).tricks().contains("school_pond"), "whoever lost should know how it's done");
+            then(helper, () -> y.day() == null, () -> {
+                // They've learned it, which counts. Without that it's all just as it was.
+                y.all.forEach(l -> l.tricks.clear());
+                after(helper, 40, () -> day(helper, y, School.POND, 2, again -> {
+                    check(helper, told(again).equals(first), "the same three should do the same again: " + first + " but " + told(again));
+                    y.ends(helper);
+                }));
+            });
+        }));
+    }
+
+    private static void wins(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 3);
+        Set<Integer> theirs = new HashSet<>(), ours = new HashSet<>();
+        each(helper, () -> {
+            if (y.day() == null || y.day().phase() != FieldDay.Phase.PLAYS) return;
+            y.day().visitors.forEach(c -> theirs.add(c.act()));
+            y.all.forEach(l -> ours.add(Lives.of(helper.getLevel().getServer()).body(l).act()));
+        });
+        after(helper, 5, () -> day(helper, y, School.HILL, 4, d -> {
+            check(helper, d.won(), "they should have won: " + told(d));
+            check(helper, theirs.contains(Acts.SLIDE) && ours.contains(Acts.SLIDE), "and both have gone down the slide: " + theirs + ", " + ours);
+            FieldDays.Sheet s = FieldDays.of(helper.getLevel().getServer()).sheet(y.p.getUUID());
+            check(helper, s.won() == 1 && y.pennant.won() == 1, "one pennant on the pole, not " + y.pennant.won());
+            check(helper, s.best().size() == 3 && s.best().stream().allMatch(k -> k.lean() == 3), "and who won it is remembered");
+            then(helper, () -> y.day() == null, () -> {
+                check(helper, d.visitors.stream().allMatch(YardChild::isRemoved), "they should have gone home");
+                FieldDay next = FieldDay.begins(y.p, y.pennant, null, false);
+                check(helper, next != null && next.school == School.POND, "and the next school's next");
+                y.ends(helper);
+            });
+        }));
+    }
+
+    private static void carried(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        Lives lives = Lives.of(helper.getLevel().getServer());
+        after(helper, 5, () -> {
+            FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, d != null, "they should come");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                FieldDay.Event slide = d.events.stream().filter(e -> e.kind() == FieldDay.Kind.SLIDE && !e.theirs()).findFirst().orElseThrow();
+                carries(helper, y, d, 0, slide, () -> {
+                    check(helper, y.all.get(0).id.equals(d.team.get(slide)), "she should be in for the slide");
+                    // Lifted again she's out of it.
+                    check(helper, Carry.lift(lives, y.p, y.all.get(0), false), "she should come up");
+                    after(helper, 2, () -> {
+                        check(helper, d.team.isEmpty(), "and be out of it");
+                        FieldDay.Event theirs = d.events.getFirst();
+                        check(helper, theirs.theirs(), "the first should be theirs");
+                        check(helper, Carry.down(y.p, theirs.by().getFirst()), "down she goes");
+                        after(helper, 2, () -> {
+                            check(helper, d.team.containsKey(theirs), "she should be in for theirs");
+                            carries(helper, y, d, 1, slide, () -> carries(helper, y, d, 2, d.events.stream().filter(e -> e.kind() == FieldDay.Kind.CLIMB).findFirst().orElseThrow(), () -> {
+                                check(helper, d.phase() == FieldDay.Phase.PLAYS && d.team.size() == 3, "and with three they begin");
+                                y.ends(helper);
+                            }));
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    private static void carries(GameTestHelper helper, Yards y, FieldDay d, int n, FieldDay.Event to, Runnable then) {
+        check(helper, Carry.lift(Lives.of(helper.getLevel().getServer()), y.p, y.all.get(n), false), "she should be lifted");
+        after(helper, 2, () -> {
+            check(helper, Carry.down(y.p, to.by().getFirst()), "she should get down by " + to.kind());
+            after(helper, 2, then);
+        });
+    }
+
+    private static void locked(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        ServerLevel level = helper.getLevel();
+        Lives lives = Lives.of(level.getServer());
+        after(helper, 5, () -> {
+            Life l = y.all.getFirst();
+            BlockPos plinth = l.home.pos();
+            FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, d != null && FieldDay.locks(y.p.getUUID()), "they should come, and nobody changes");
+            var top = new BlockHitResult(Vec3.atCenterOf(plinth), Direction.UP, plinth, false);
+            var use = new PlayerInteractEvent.RightClickBlock(y.p, InteractionHand.MAIN_HAND, plinth, top);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(use);
+            check(helper, use.isCanceled(), "her plinth shouldn't change her");
+            y.p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+            var give = new PlayerInteractEvent.EntityInteract(y.p, InteractionHand.MAIN_HAND, lives.body(l), Vec3.ZERO);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(give);
+            check(helper, give.isCanceled(), "nor should a gift");
+            // However she's changed, it's how she was that counts.
+            Gifts.given(level, null, l, Part.BUCKET, 4);
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                d.off();
+                check(helper, !FieldDay.locks(y.p.getUUID()), "and when it's over she may");
+                y.ends(helper);
+            });
+        });
+    }
+
+    private static void missing(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        set(helper.getLevel(), at, -1, 1, 9, Blocks.AIR);
+        after(helper, 5, () -> {
+            check(helper, FieldDay.begins(y.p, y.pennant, null, false) == null, "nobody comes without a gate");
+            then(helper, () -> helper.getLevel().getEntitiesOfClass(Scratch.class, new net.minecraft.world.phys.AABB(at).inflate(16)).stream().anyMatch(s -> s.of() == Scratch.Of.POSTS), () -> y.ends(helper));
+        });
+    }
+
+    /** With nothing done to it but what a player does. */
+    private static void hoop(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        after(helper, 5, () -> {
+            FieldDay d = FieldDay.begins(y.p, y.pennant, School.HILL, false);
+            check(helper, d != null, "they should come");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, d::picks);
+            boolean[] seen = {false};
+            each(helper, () -> {
+                HoopGame g = d.visitors.isEmpty() || d.phase() == FieldDay.Phase.OVER ? null : HoopGame.of(d.visitors.getFirst());
+                if (g == null) return;
+                seen[0] = true;
+                check(helper, g.played(), "it should be with the owner");
+                // They let it lie, so it's theirs that they lose.
+                if (g.phase() == HoopGame.Phase.YOURS) g.finish();
+            });
+            then(helper, () -> d.phase() == FieldDay.Phase.LEAVES, () -> {
+                FieldDay.Result last = d.results.getLast();
+                check(helper, seen[0] && last.event().kind() == FieldDay.Kind.HOOP && !last.won() && last.theirs() == 3, "the hoop comes last and is lost if it's let lie: " + told(d));
+                check(helper, Tricks.of(helper.getLevel().getServer()).best(d.visitors.getFirst().getUUID()) == 0, "and nothing's kept of a visitor");
+                y.ends(helper);
+            });
+        });
+    }
+
+    private static void mirror(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 2);
+        FieldDays all = FieldDays.of(helper.getLevel().getServer());
+        List<FieldDays.Kid> best = new ArrayList<>();
+        for (int i = 0; i < 3; i++) best.add(new FieldDays.Kid(i - 1, List.of(List.of(Part.HORNS, Part.SCARF, Part.BOAT).get(i)), Map.of(List.of(Part.HORNS, Part.SCARF, Part.BOAT).get(i), 5), Set.of(), Temperament.values()[i], List.of("PERCH", "HIDE", "SLIDE").get(i), i == 1 ? 1 : 9));
+        after(helper, 5, () -> {
+            check(helper, FieldDay.begins(y.p, y.pennant, null, true) == null, "there's nobody to copy yet");
+            all.set(y.p.getUUID(), new FieldDays.Sheet(3, false, best, 6));
+            String saved = FieldDays.Sheet.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, all.sheet(y.p.getUUID())).getOrThrow().toString();
+            check(helper, FieldDays.Sheet.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(saved)).getOrThrow().equals(all.sheet(y.p.getUUID())), "it should be kept as it is");
+            FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, d != null && d.school == null, "after the third school it's the mirror's");
+            for (int i = 0; i < 3; i++) {
+                YardChild c = d.visitors.get(i);
+                Part p = best.get(i).on().getFirst();
+                check(helper, c.leaning() == i - 1 && c.wears(p) && c.size(p.place) == 3, "she should be built and dressed as the last who won: " + c.leaning() + " " + c.worn(p.place));
+            }
+            check(helper, d.theirKind() == FieldDay.Kind.HIDE && d.rally() == 6, "at what was won most narrowly, not " + d.theirKind());
+            d.off();
+            all.abyss(y.p.getUUID());
+            FieldDay next = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, next != null && next.school == School.RAIN, "and once they've been down, the fourth");
+            y.ends(helper);
+        });
+    }
+
+    private static void scores(GameTestHelper helper, BlockPos at) {
+        FieldDays.Kid light = kid(2, Part.LEAF_HAT, 1), middle = kid(0, Part.SCARF, 12), heavy = kid(-3, null, 0), sinks = kid(-1, Part.HORNS, 4);
+        check(helper, FieldDay.score(FieldDay.Kind.SLIDE, light, null, null) == 18, "a leaf hat and two steps light is 18");
+        check(helper, FieldDay.score(FieldDay.Kind.HIDE, middle, null, null) == 26, "a mastered scarf in the middle is 26");
+        check(helper, FieldDay.score(FieldDay.Kind.POND, heavy, null, null) == 16, "the heaviest in the pond is 16");
+        check(helper, FieldDay.score(FieldDay.Kind.SLIDE, heavy, null, null) == 4, "and on the slide 4");
+        check(helper, FieldDay.score(FieldDay.Kind.POND, sinks, null, null) == 6, "mastered horns in the pond cost 6");
+        FieldDays.Kid knows = new FieldDays.Kid(0, List.of(), Map.of(), Set.of("school_hill"), Temperament.KIND, "", 0);
+        check(helper, FieldDay.score(FieldDay.Kind.SAND, knows, null, "school_hill") == 18, "and knowing their trick's worth 2");
+        helper.succeed();
+    }
+
+    private static FieldDays.Kid kid(int lean, @Nullable Part p, int gifts) {
+        return new FieldDays.Kid(lean, p == null ? List.of() : List.of(p), p == null ? Map.of() : Map.of(p, gifts), Set.of(), Temperament.KIND, "", 0);
+    }
+
+    private static void guest(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 1; x <= 3; x++) for (int y = 1; y <= x; y++) set(level, at, x + 5, y, 0, Blocks.STONE_BRICKS);
+        List<YardChild> all = new ArrayList<>();
+        for (int i = 0; i < 4; i++) all.add(child(level, on(at, i * 2 - 3, 0, -4), Temperament.values()[i]));
+        Guest g = Guest.put(level, on(at, 0, 0, 0), 180);
+        Set<Integer> copied = new HashSet<>();
+        int[] began = {0};
+        each(helper, () -> {
+            if (g.does() == Guest.Does.GLAD && began[0] == 0) {
+                began[0] = 1;
+                check(helper, g.company().size() == 4, "all four should have come, not " + g.company().size());
+                for (YardChild c : all) check(helper, c.distanceTo(g) < 6 && c.act() != Acts.GLAD, "by her, and not glad before she is");
+            }
+            if (g.isRemoved()) return;
+            for (YardChild c : g.company()) copied.add(c.act());
+        });
+        then(helper, () -> all.stream().filter(c -> c.act() == Acts.SLIDE).count() > 0, () -> {
+            check(helper, copied.contains(Acts.GLAD) && copied.contains(Acts.SIT), "they should have done as she did: " + copied);
+            g.discard();
+            all.forEach(YardChild::discard);
+            helper.succeed();
+        });
+    }
+
+    private static void teaches(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild does = child(level, on(at, 0, 0, 0), Temperament.BOLD), sees = child(level, on(at, 3, 0, 0), Temperament.BOLD), hidden = child(level, on(at, -5, 0, 0), Temperament.BOLD);
+        for (int z = -4; z <= 4; z++) for (int y = 1; y <= 3; y++) set(level, at, -3, y, z, Blocks.STONE_BRICKS);
+        int lean = sees.leaning();
+        boolean[] fell = {false};
+        each(helper, () -> fell[0] |= sees.act() == Acts.TUMBLE);
+        after(helper, 3, () -> {
+            for (int i = 0; i < 3; i++) {
+                check(helper, !Tricks.known(level, sees, "glide"), "not till she's seen it three times");
+                Teach.seen(level, does, "glide", does.position(), Acts.FEEL);
+            }
+            then(helper, () -> Tricks.known(level, sees, "glide"), () -> {
+                check(helper, fell[0] && sees.leaning() == lean, "she should have fallen over first, and be built as she was");
+                check(helper, !Tricks.known(level, hidden, "glide"), "nobody learns through a wall");
+                for (YardChild c : List.of(does, sees, hidden)) c.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void joins(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Map<Temperament, YardChild> all = new java.util.EnumMap<>(Temperament.class);
+        Map<Temperament, Set<Integer>> did = new java.util.EnumMap<>(Temperament.class);
+        List<Temperament> order = new ArrayList<>();
+        for (Temperament t : Temperament.values()) {
+            // Too far apart to see to each other.
+            YardChild c = child(level, on(at, t.ordinal() * 3 - 6, 0, t == Temperament.KIND ? 14 : 0), t);
+            all.put(t, c);
+            did.put(t, new HashSet<>());
+        }
+        after(helper, 3, () -> {
+            all.forEach((t, c) -> {
+                List<Step> steps = new ArrayList<>(Joins.first(c, level, c.position().add(0, 0, 3)));
+                steps.add(Steps.then(() -> order.add(t)));
+                check(helper, c.starts(steps, null), "she should start");
+            });
+            each(helper, () -> all.forEach((t, c) -> {
+                if (!order.contains(t)) did.get(t).add(c.act());
+            }));
+            then(helper, () -> order.size() == 5, () -> {
+                check(helper, order.subList(0, 2).contains(Temperament.BOLD) && order.getLast() == Temperament.SHY, "bold first and shy last, not " + order);
+                check(helper, did.get(Temperament.SHY).contains(Acts.PEEK) && did.get(Temperament.CAREFUL).contains(Acts.AIM) && did.get(Temperament.SILLY).contains(Acts.TUMBLE), "each in her own way: " + did);
+                all.values().forEach(YardChild::discard);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void pats(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardChild falls = child(level, on(at, 0, 0, 0), Temperament.BOLD), kind = child(level, on(at, 5, 0, 0), Temperament.KIND);
+        after(helper, 3, () -> falls.starts(List.of(Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null)), null));
+        then(helper, () -> kind.act() == Acts.PAT, () -> {
+            check(helper, kind.distanceTo(falls) < 2.2, "beside her");
+            falls.discard();
+            kind.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void caps(GameTestHelper helper, BlockPos at, int many) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 1; x <= 3; x++) for (int y = 1; y <= x; y++) set(level, at, x + 5, y, 0, Blocks.STONE_BRICKS);
+        List<YardChild> all = new ArrayList<>();
+        for (int i = 0; i < many; i++) all.add(child(level, on(at, i % 5 * 2 - 5, 0, i / 5 * 2 - 3), Temperament.BOLD));
+        int[] sat = {0};
+        Set<YardChild> moved = new HashSet<>();
+        after(helper, 5, () -> {
+            for (YardChild c : all) c.play(level, YardChild.Play.WANDER);
+            each(helper, () -> {
+                long air = all.stream().filter(YardChild::airborne).count(), sits = all.stream().filter(Caps::sits).count();
+                all.stream().filter(YardChild::airborne).forEach(moved::add);
+                check(helper, air <= Caps.MOVING, air + " are in the air at once");
+                if (many > Caps.AWAKE) check(helper, helper.getTick() < 12 || sits >= many - Caps.AWAKE, "only " + sits + " are sitting out");
+                sat[0] = Math.max(sat[0], (int) sits);
+            });
+            after(helper, 900, () -> {
+                check(helper, sat[0] >= (many > Caps.AWAKE ? many - Caps.AWAKE : 1), "the rest should sit and watch");
+                check(helper, moved.size() > Caps.MOVING, "and have their turns: " + moved.size());
+                all.forEach(YardChild::discard);
+                helper.succeed();
+            });
+        });
+    }
+}

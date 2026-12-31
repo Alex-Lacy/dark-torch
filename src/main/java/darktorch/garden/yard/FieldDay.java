@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * to each of three events, theirs and any two there's something here for, and plays the hoop themself. There's no luck in it: the same three in the same
  * yard always do as well. Whatever's lost, the visitors show how they did it, and that's never forgotten.
  */
-final class FieldDay {
+public final class FieldDay {
     /** What there can be an event at, and which build it favours: under nothing is heavy, over it light, and nothing's the middle. The last two are only ever a school's own. */
     enum Kind {SLIDE(1), PERCH(-1), POND(-1), SAND(0), HIDE(0), CLIMB(1), BELL(0), FLOWERS(0), HOOP(0), OVER(1), THROW(1);
 
@@ -59,7 +59,7 @@ final class FieldDay {
     static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> STONE = ATTACHMENTS.register("garden_yard_stone", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
 
     /** The end of the name of her skin, as binah, or nothing for field stone. */
-    static String stone(YardChild c) {
+    public static String stone(YardChild c) {
         Integer n = c.getExistingDataOrNull(STONE);
         School s = n == null ? null : School.of(n - 1);
         return s == null ? "" : s.stone;
