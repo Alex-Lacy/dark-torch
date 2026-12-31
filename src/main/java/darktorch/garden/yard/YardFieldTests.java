@@ -502,6 +502,13 @@ final class YardFieldTests {
                 kind.starts(List.of(Steps.doing(Acts.SIT, 20, null)), null);
                 p.attack(g.hoop());
             });
+            // She'd only fetch it if she's nearer and has nothing else on, so she isn't to wander off meanwhile.
+            Vec3 stays = kind.position();
+            each(helper, () -> {
+                if (g.phase() != HoopGame.Phase.YOURS_ROLLS || kind.playing() != YardChild.Play.WANDER && kind.position().distanceTo(stays) < 0.5) return;
+                kind.starts(List.of(Steps.doing(Acts.SIT, 1, null)), null);
+                kind.snapTo(stays.x, stays.y, stays.z);
+            });
             kind.wear(Part.Place.HANDS, Part.FEATHER, 2);
             boolean[] had = {false};
             each(helper, () -> had[0] |= kind.wears(Part.HOOP));
