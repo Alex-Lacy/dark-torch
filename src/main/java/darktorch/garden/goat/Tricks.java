@@ -23,8 +23,6 @@ final class Tricks extends SavedData {
         return t;
     }, t -> Map.copyOf(t.chosen));
     private static final SavedDataType<Tricks> TYPE = new SavedDataType<>(DarkTorchMod.id("garden_goat_tricks"), Tricks::new, CODEC);
-    /** More than enough to draw any one of nine. */
-    private static final int DRAWS = 400;
 
     static Tricks of(MinecraftServer server) {
         return server.getDataStorage().computeIfAbsent(TYPE);
@@ -46,10 +44,8 @@ final class Tricks extends SavedData {
     static void ends(Kid kid) {
         MinecraftServer server = ((ServerLevel) kid.level()).getServer();
         GoatRecord g = kid.goat();
-        kid.flourishes();
-        if (g == null || !(of(server).chosen(g.id) instanceof Flourish f) || !Fold.of(server).tricks(g).contains(f)) return;
-        // It draws from all it knows until it has the one.
-        for (int k = 0; k < DRAWS && kid.next() != f; k++) kid.flourishes();
+        if (g == null || !(of(server).chosen(g.id) instanceof Flourish f) || !Fold.of(server).tricks(g).contains(f)) kid.flourishes();
+        else kid.flourishesNext(f);
     }
 
     /** Those there are to choose from, one bit to each. */

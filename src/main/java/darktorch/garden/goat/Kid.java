@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(40);
+        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(42);
 
         public final int ticks;
 
@@ -50,13 +50,14 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<String> RECORD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> WORN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEAD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             FRONT = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), MIDDLE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), BACK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
-            HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+            HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
+            FLARES = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
     /** The colours of its beads, the last so many of them, each as a hexadecimal number. */
     private static final EntityDataAccessor<String> BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     /** As many beads as there's room for on its thread, and what bone looks like. */
     public static final int THREAD = 7;
     private static final int BONE = 0xECE2CC;
-    private static final EntityDataAccessor<Boolean> OLD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> OLD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN), GLINTS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BOOLEAN);
     /** The block a hop ends on. Its {@link #HOP} says the rest. A position of floats would be half a block out in the Abyss. */
     private static final EntityDataAccessor<BlockPos> STAND = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.BLOCK_POS);
 
@@ -69,6 +70,8 @@ public final class Kid extends Quiet {
     /** What it does on its next hop, and how often it still hops on the spot after this one. */
     private @Nullable Flourish trick;
     private int again;
+    /** Ticks for which the light it has seen is still in its third eye. */
+    private int glint;
     /** Ticks until it does the same hop over again, and the hop. */
     private int echo;
     private @Nullable Hop echoes;
@@ -98,6 +101,8 @@ public final class Kid extends Quiet {
         builder.define(HOP, 0);
         builder.define(TRICK, 0);
         builder.define(LADEN, 0);
+        builder.define(FLARES, 0);
+        builder.define(GLINTS, false);
         builder.define(STAND, BlockPos.ZERO);
     }
 
@@ -194,6 +199,28 @@ public final class Kid extends Quiet {
         return Act.values()[Mth.clamp(act(), 0, Act.values().length - 1)];
     }
 
+    /** One of its marks swells, and no other. */
+    void flares(Mark mark) {
+        entityData.set(FLARES, mark.ordinal() + 1);
+        play(Act.FLARE);
+    }
+
+    /** The mark that swells, or null for all it wears. */
+    public @Nullable Mark flaring() {
+        int k = entityData.get(FLARES);
+        return k < 1 || k > Mark.values().length ? null : Mark.values()[k - 1];
+    }
+
+    /** For so many ticks a light it's looking at is seen in its third eye. */
+    void glints(int ticks) {
+        glint = ticks;
+        entityData.set(GLINTS, ticks > 0);
+    }
+
+    public boolean glints() {
+        return entityData.get(GLINTS);
+    }
+
     public Act before() {
         return was;
     }
@@ -264,6 +291,11 @@ public final class Kid extends Quiet {
         GoatRecord g = goat();
         List<Flourish> knows = g == null ? List.of() : Fold.of(((ServerLevel) level()).getServer()).tricks(g);
         trick = knows.isEmpty() ? null : knows.get(random.nextInt(knows.size()));
+    }
+
+    /** Its next hop is this one, whether it knows it or not. Null for none. */
+    void flourishesNext(@Nullable Flourish f) {
+        trick = f;
     }
 
     @Nullable Flourish next() {
@@ -479,7 +511,10 @@ public final class Kid extends Quiet {
         }
         super.tick();
         if (hop != null) hops();
-        yBodyRot = yHeadRot = getYRot();
+        yBodyRot = getYRot();
+        // A client hears which way its head is turned, and nothing turns it while it does something else.
+        if (!level().isClientSide() || hop != null || playing().ticks > 0) yHeadRot = getYRot();
+        if (glint > 0 && --glint == 0) entityData.set(GLINTS, false);
         // Whatever it stood on has gone.
         if (hop == null && stands != null && !level().isClientSide() && (Hop.top(level(), stands) == null || position().distanceToSqr(Hop.top(level(), stands)) > 0.3)) stands = null;
     }
@@ -511,6 +546,7 @@ public final class Kid extends Quiet {
             return;
         }
         Act now = playing();
+        if (now == Act.PAW && hop == null && (at == 7 || at == 15 || at == 22)) scrapes(level);
         if (hop == null && now.ticks > 0 && at >= now.ticks) {
             act(Act.IDLE.ordinal());
             // It has turned its back.
@@ -524,6 +560,14 @@ public final class Kid extends Quiet {
             return;
         }
         if (holder == null) idle.step(level);
+    }
+
+    /** One hoof, over the ground in front of it. */
+    private void scrapes(ServerLevel level) {
+        Vec3 at = position().add(Vec3.directionFromRotation(0, getYRot()).scale(0.4));
+        BlockState on = level.getBlockState(standing());
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, on), at.x, at.y + 0.05, at.z, 6, 0.1, 0.02, 0.1, 0.03);
+        if (!isSilent()) level.playSound(null, blockPosition(), on.getSoundType().getHitSound(), getSoundSource(), 0.5f, 1.2f);
     }
 
     // ---- Where it could go ----

@@ -335,13 +335,7 @@ final class Habits {
                 BlockPos to = GoatHabits.seek(kid, Idle.FOLD, p -> level.getBlockState(p).is(BlockTags.DIRT) && !Perches.raised(level, p), p -> p.distSqr(kid.standing()));
                 if (to == null) yield false;
                 GoatHabits.Routine r = takes(kid, mark);
-                r.goes(kid, to).then(() -> {
-                    kid.play(Kid.Act.PAW);
-                    for (int t = 6; t <= 34; t += 7) r.in(t, () -> {
-                        Vec3 at = kid.position().add(GoatHabits.ahead(kid).scale(0.45));
-                        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(to)), at.x, at.y + 0.05, at.z, 3, 0.1, 0.02, 0.1, 0.02);
-                    });
-                });
+                r.goes(kid, to).plays(kid, Kid.Act.PAW);
                 yield true;
             }
             case STRUCK -> {

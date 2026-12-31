@@ -63,6 +63,9 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         double sunk;
         boolean ladenHorns, ladenEyes;
         @Nullable Flourish trick;
+        /** The one mark that swells, and whether there's a light in its third eye. */
+        @Nullable Mark flares;
+        boolean glints;
         /** The colours of its beads, and the phase of the Moon it's under. */
         int[] beads = {};
         int moon;
@@ -150,6 +153,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.style = e.hopStyle();
         s.flub = e.flub();
         s.trick = e.trick();
+        s.flares = e.flaring();
+        s.glints = e.glints();
         s.ladenHorns = e.ladenHorns();
         s.ladenEyes = e.ladenEyes();
         s.sunk = e.sunk(partial);
@@ -223,7 +228,6 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             held = find("HELD_POSE") instanceof AnimationDefinition d ? d.bake(root) : pronk;
             for (Kid.Act a : Kid.Act.values()) if (a != Kid.Act.IDLE && find(a.name()) instanceof AnimationDefinition d) acts.put(a, d.bake(root));
             for (Kid.Act a : Kid.Act.values()) if (find(a.name() + "_OLD") instanceof AnimationDefinition d) aged.put(a, d.bake(root));
-            if (acts.get(Kid.Act.MUNCH) instanceof KeyframeAnimation m) acts.putIfAbsent(Kid.Act.PAW, m);
             var parts = root.createPartLookup();
             root.visit(new PoseStack(), (pose, path, index, cube) -> {
                 for (String n : path.split("/")) if (parts.apply(n) instanceof ModelPart p) named.put(n, p);
@@ -275,6 +279,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
                 }
                 return;
             }
+            if (named.get("head") instanceof ModelPart head) head.yRot += s.yRot * Mth.DEG_TO_RAD;
             KeyframeAnimation does = s.act == Kid.Act.IDLE ? null : does(s, s.act);
             // What goes on and on comes in gently. The rest begin and end as it stands.
             KeyframeAnimation did = s.before == s.act ? null : does(s, s.before);
@@ -287,7 +292,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             if (s.act == Kid.Act.SHAKE_HEAD && named.get("head") instanceof ModelPart head) head.yRot += Mth.sin(s.into * 0.8f) * 0.6f * Mth.clamp((Kid.Act.SHAKE_HEAD.ticks - s.into) / 8, 0, 1);
             if (s.act == Kid.Act.FLARE) {
                 float swell = 1 + 0.3f * Mth.sin(Mth.PI * Mth.clamp(s.into / Kid.Act.FLARE.ticks, 0, 1));
-                for (Mark m : s.worn.values()) for (ModelPart p : marks.get(m)) {
+                for (Mark m : s.worn.values()) if (s.flares == null || s.flares == m) for (ModelPart p : marks.get(m)) {
                     p.xScale *= swell;
                     p.yScale *= swell;
                     p.zScale *= swell;
@@ -315,6 +320,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             shows("thread", !s.old);
             shows("beard_old", s.old);
             shows("brows_old", s.old);
+            shows("chokmah_speck", s.glints && s.worn.containsValue(Mark.CHOKMAH));
             shows("cloud", s.worn.containsValue(Mark.CHESED));
             if (named.get("cloud") instanceof ModelPart c) c.y += Mth.sin(s.ageInTicks * 0.07f) * 0.8f;
             if (named.get("wheel_rim") instanceof ModelPart w) w.zRot += s.ageInTicks * 0.025f;

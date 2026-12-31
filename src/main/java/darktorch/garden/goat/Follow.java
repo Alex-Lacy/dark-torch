@@ -394,6 +394,7 @@ final class Follow {
 
         /** It doesn't flicker. Each goes on until the next is there. */
         private void shines() {
+            if (looks != null) kid.glints(SHINES + 4);
             if (looks != null && Hop.top(level, looks) instanceof Vec3 at) level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(at.add(0, 0.3, 0), LIGHT, SHINES + 4), at.x, at.y + 0.3, at.z, 1, 0, 0, 0, 0);
         }
 

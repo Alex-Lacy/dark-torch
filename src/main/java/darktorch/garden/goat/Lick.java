@@ -68,7 +68,8 @@ final class Lick {
             step = s;
             at = 0;
             if (s == Step.LICK) kid.face(owner);
-            kid.play(s.act);
+            if (s == Step.FLARE) kid.flares(mark);
+            else kid.play(s.act);
         }
 
         /** False once it's over. */
