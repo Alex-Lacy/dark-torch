@@ -90,7 +90,7 @@ public final class Heads implements Doing {
 
     @Override
     public boolean wants(Makeshift m) {
-        if (m.block(Makeshift.HEAD) == null || m.block(Makeshift.FEET) == null || m.headOut() || !m.onGround() || Stack.of(m) != null) return false;
+        if (m.block(Makeshift.HEAD) == null || m.block(Makeshift.FEET) == null || m.headOut() || !m.onGround() || Stack.of(m) != null || m.notes.containsKey("crew")) return false;
         if (asked) {
             Player p = m.notes.remove(NOW) instanceof UUID id ? m.level().getPlayerByUUID(id) : null;
             return take(p);
@@ -168,6 +168,8 @@ public final class Heads implements Doing {
             now = Now.OVER;
             return;
         }
+        // Given a new one while it is off, that is the one in the air.
+        if (head != null) head.of(m);
         t++;
         switch (now) {
             case TURNING -> {
@@ -264,6 +266,7 @@ public final class Heads implements Doing {
             return;
         }
         if (h.doing() == ThrownHead.FLYING) {
+            if (p != null) h.turn(p.position());
             if (h.last == null) run(m, mine, 0.7);
             else chase(m, h);
             return;
@@ -410,6 +413,7 @@ public final class Heads implements Doing {
             look(m, h.position(), 20);
             return;
         }
+        if (m.act() == Acts.NONE) m.act(GameActs.BLIND);
         if (t < 10) return;
         if (t == HOPS && h.onGround()) h.setDeltaMovement(0, 0.24, 0);
         if (t >= HOMES) {

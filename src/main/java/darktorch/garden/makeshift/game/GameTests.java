@@ -42,6 +42,8 @@ public final class GameTests {
         add(event, "heads_points_both_ways", 900, GameTests::points);
         add(event, "heads_rally_goes_back_and_forth", 500, GameTests::rally);
         add(event, "heads_head_always_comes_back", 400, GameTests::back);
+        add(event, "heads_skids_on_ice_dies_in_sand", 200, GameTests::skids);
+        add(event, "ladder_alone_goes_up", 900, GameTests::alone);
         add(event, "stack_rules", 60, GameTests::rules);
         add(event, "stack_of_six_bows", 3200, GameTests::six);
         add(event, "stack_too_heavy_topples", 300, GameTests::heavy);
@@ -174,7 +176,7 @@ public final class GameTests {
             Vec3 look = new Vec3(0, 0.05, -1).normalize();
             lookAt(p, p.getEyePosition().add(look.scale(5)));
             check(h, head.batted(look).horizontalDistance() > early[0] + 0.1, "the later it's hit, the harder it should go");
-            head.skipAttackInteraction(p);
+            p.attack(head);
             Vec3 v = head.getDeltaMovement();
             check(h, v.normalize().dot(p.getLookAngle()) > 0.9 && Math.abs(v.x) < 0.02, "it should go where they look, and goes " + v);
             hit[0] = head;
@@ -257,6 +259,45 @@ public final class GameTests {
         });
     }
 
+    private static void skids(GameTestHelper h) {
+        floor(h);
+        for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 2, z), z < 3 ? Blocks.PACKED_ICE : z < 6 ? Blocks.STONE : Blocks.SAND);
+        List<ThrownHead> all = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Makeshift m = put(h, 1.5, 1.5 + 3 * i, COPPER, COPPER, Blocks.STONE);
+            ThrownHead head = new ThrownHead(darktorch.garden.makeshift.parts.GameParts.HEAD.get(), h.getLevel());
+            head.of(m);
+            head.setPos(m.position().add(1, 1, 0));
+            Vec3 to = m.position().add(5, 0, 0);
+            head.lob(to, 14);
+            h.getLevel().addFreshEntity(head);
+            all.add(head);
+        }
+        h.runAfterDelay(120, () -> {
+            double[] on = new double[3];
+            for (int i = 0; i < 3; i++) {
+                ThrownHead head = all.get(i);
+                check(h, head.fell != null, "each head should have come down");
+                on[i] = head.position().subtract(head.fell).horizontalDistance();
+                head.discard();
+            }
+            check(h, on[2] < 0.05 && on[1] > 0.1 && on[0] > on[1] * 2, "after it landed a head went " + on[0] + " on ice, " + on[1] + " on stone and " + on[2] + " on sand");
+            h.succeed();
+        });
+    }
+
+    /** A block two high and nothing else about: wool can get up it. */
+    private static void alone(GameTestHelper h) {
+        floor(h);
+        for (int x = 10; x < 13; x++) for (int z = 3; z < 6; z++) for (int y = 3; y < 5; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        Makeshift m = put(h, 6.5, 4.5, Blocks.WOOL.white(), Blocks.HAY_BLOCK, Blocks.PUMPKIN);
+        m.stays = false;
+        m.home = m.position();
+        m.mark(Mark.LADDER);
+        m.notes.put(Climb.NOW, true);
+        h.succeedWhen(() -> check(h, h.relativeVec(m.position()).y > 4.9 && m.act() == GameActs.PERCH, "alone, it should have gone up, and is at " + h.relativeVec(m.position())));
+    }
+
     // ---- The Stack ----
 
     /** Every clean stack from tonight's families, by the lightest there is of each height. */
@@ -300,7 +341,7 @@ public final class GameTests {
     private static void six(GameTestHelper h) {
         floor(h);
         Block w = Blocks.WOOL.white();
-        List<Makeshift> all = List.of(put(h, 8.5, 4.5, COPPER, COPPER, w), put(h, 6.5, 2.5, Blocks.STONE, COPPER, w), put(h, 6.5, 6.5, w, COPPER, w),
+        List<Makeshift> all = List.of(put(h, 8.5, 4.5, COPPER, COPPER, w), put(h, 7, 4.5, Blocks.STONE, COPPER, w), put(h, 6.5, 6.5, w, COPPER, w),
                 put(h, 10.5, 2.5, Blocks.HAY_BLOCK, COPPER, w), put(h, 10.5, 6.5, w, COPPER, w), put(h, 8.5, 1.5, w, w, w));
         inOrder(h, all);
         double from = all.getFirst().getX();
@@ -377,7 +418,7 @@ public final class GameTests {
 
     /** Four of stone and copper, near them. */
     private static void against(GameTestHelper h, Crew c, Runnable then) {
-        List<Makeshift> ours = List.of(put(h, 11, 4.5, COPPER, COPPER, Blocks.STONE), put(h, 10, 7.5, Blocks.STONE, COPPER, Blocks.STONE), put(h, 11.5, 7.5, Blocks.STONE, COPPER, Blocks.STONE), put(h, 13, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()));
+        List<Makeshift> ours = List.of(put(h, 11, 4.5, COPPER, COPPER, Blocks.STONE), put(h, 10, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()), put(h, 11.5, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()), put(h, 13, 7.5, Blocks.STONE, COPPER, Blocks.WOOL.white()));
         boolean[] begun = {false};
         h.onEachTick(() -> {
             if (begun[0] || !c.stands()) return;

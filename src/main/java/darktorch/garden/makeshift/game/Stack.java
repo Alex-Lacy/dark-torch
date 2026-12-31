@@ -37,6 +37,8 @@ public final class Stack {
     private static final int STANDS = 40, ENOUGH = 1200, LONELY = 60;
     /** The summit's three steps, and its bow. */
     static final int STEP = 16, STEPS = 3, BOW = 44;
+    /** Pushed faster than this, one of them shakes the rest, by so much. */
+    private static final double PUSHED = 0.1, PUSH_SHAKES = 2.5;
     private static final double STEP_FAR = 0.45, LEANS = 0.6;
     /** The mark of a body that has just come down: what it came down with, and when it is up again. */
     static final String IN = "stack.in", FALLEN = "stack.fallen";
@@ -313,6 +315,8 @@ public final class Stack {
     /** Everyone where they belong. */
     private void stand() {
         Makeshift bottom = members.getFirst();
+        // A knock moves none of them off their feet, but they all feel it.
+        for (Makeshift m : members) if (m.getDeltaMovement().horizontalDistance() > PUSHED && held > 2) shake(PUSH_SHAKES, 40);
         bottom.getNavigation().stop();
         bottom.setDeltaMovement(walks.x, bottom.getDeltaMovement().y, walks.z);
         if (bottom.act() == Acts.NONE) bottom.act(GameActs.STACKED);

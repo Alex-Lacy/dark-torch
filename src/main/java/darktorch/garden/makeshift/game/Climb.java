@@ -284,6 +284,8 @@ public final class Climb implements Doing {
 
     /** The highest place round home that its feet can find a way to, if that's higher than where it is. */
     private static @Nullable Vec3 highest(Makeshift m) {
+        // Feet that can't get up a step have no use for a high place.
+        if (m.walk().climbs < 0.5f) return null;
         Vec3 home = m.home == null ? m.position() : m.home;
         BlockPos at = BlockPos.containing(home);
         List<BlockPos> tops = new ArrayList<>();
