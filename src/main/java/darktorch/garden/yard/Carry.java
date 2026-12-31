@@ -19,9 +19,11 @@ import net.minecraft.util.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -211,5 +213,33 @@ public final class Carry {
         Direction face = event.getFace();
         Vec3 at = face == null || face == Direction.UP ? new Vec3(on.getX() + 0.5, event.getHitVec().getLocation().y, on.getZ() + 0.5) : Vec3.atBottomCenterOf(on.relative(face));
         down(owner, at);
+    }
+
+    /** A tuft of grass is bigger than she is, so whatever's done to one that she's standing in or behind is done to her. */
+    static void through(PlayerInteractEvent.RightClickBlock event) {
+        Player p = event.getEntity();
+        if (p.isSpectator() || looks(p) != null) return;
+        YardChild c = behind(p, event.getPos());
+        if (c == null) return;
+        InteractionResult did = p.interactOn(c, event.getHand(), Vec3.ZERO);
+        if (!did.consumesAction()) return;
+        event.setCanceled(true);
+        event.setCancellationResult(did);
+    }
+
+    /** The child they'd be looking at but for the plant at that place. */
+    static @Nullable YardChild behind(Player p, BlockPos plant) {
+        Level level = p.level();
+        if (!level.getBlockState(plant).getCollisionShape(level, plant).isEmpty()) return null;
+        Vec3 eye = p.getEyePosition(), to = eye.add(p.getLookAngle().scale(p.entityInteractionRange()));
+        to = level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+        YardChild found = null;
+        for (YardChild c : level.getEntitiesOfClass(YardChild.class, new AABB(eye, to).inflate(1), YardChild::isPickable)) {
+            Vec3 hit = c.getBoundingBox().clip(eye, to).orElse(null);
+            if (hit == null) continue;
+            to = hit;
+            found = c;
+        }
+        return found;
     }
 }
