@@ -249,6 +249,10 @@ def legs(front, back=None, out=0):
     return {'leg_front_left': (front, 0, -out), 'leg_front_right': (front, 0, out), 'leg_back_left': (back, 0, -out), 'leg_back_right': (back, 0, out)}
 
 
+def legs_back(rx):
+    return {'leg_back_left': (rx, 0, 0), 'leg_back_right': (rx, 0, 0)}
+
+
 def body(p=None, s=None, r=None):
     return {'body': {k: v for k, v in (('p', p), ('s', s), ('r', r)) if v}}
 
@@ -423,7 +427,74 @@ def moves(g):
         # Has everyone gone?
         (1.7, {'eye_left': {'s': (1, 0.1, 1, 1)}, 'lid_left': {'p': (0.4, 0, -1.25, 1)}}), (1.8, {'eye_left': {'s': (1.15, 1.15, 1, 1)}, 'lid_left': {'p': (0, 0, 0, 1)}}), (2.3, dead), (2.5, {'head': (-14, 26, -10)}), (2.75, {**dead, 'eye_left': {'s': (1.15, 1.15, 1, 1)}}),
         (2.95, {'body': {'r': (0, 0, -30), 'p': (3, 5, 0)}, **ears(-30), 'head': (0, 0, 0)}), (3.1, {'body': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1.12, 0.8, 1.1)}, **legs(0), **ears(30)}), (3.4, {**rest, 'body': {'r': (0, 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}})])
-    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'thread', 'horns', 'struck', 'lid', 'eye')))
+    # Short of the edge in front of it: hooves over, back legs going like anything, and down the side of it on to its tail. It doesn't mind.
+    still = {**body((0, 0, 0), (1, 1, 1), (0, 0, 0)), 'trunk': (0, 0, 0), 'head': {'r': (0, 0, 0), 'p': (0, 0, 0)}, **ears(0), 'tail': (0, 0, 0), **legs(0)}
+    sat = {'trunk': (-26, 0, 0), 'leg_front_left': (24, 0, -8), 'leg_front_right': (24, 0, 8), 'leg_back_left': (-78, -16, 0), 'leg_back_right': (-78, 16, 0)}
+    ks = []
+    for i in range(9):
+        k = 1 if i % 2 else -1
+        ks.append((0.16 + 0.09 * i, {'leg_back_left': (-10 + 52 * k, 0, 0), 'leg_back_right': (-10 - 52 * k, 0, 0), **ears(18 + 14 * k)}))
+    g.move('FLUB_SCRABBLE', 2.7, ks + wag(0.1, 2.6, 34, 0.17) + eyes((0.1, 'wide'), (1.24, 'shut'), (1.4, 'open'), (1.55, 'shut'), (2.1, 'open')) + [
+        (0.12, {**body((0, 6.5, 0), (0.95, 1.1, 1), (0, 0, 0)), 'trunk': (-58, 0, 0), 'leg_front_left': (-30, 0, -10), 'leg_front_right': (-30, 0, 10), 'head': {'r': (34, 0, 0), 'p': (0, 0, 0)}}),
+        (0.4, {**body((0, 7, 0), (1, 1, 1), (0, 0, 4)), 'trunk': (-54, 0, 0)}), (0.66, body((0, 7, 0), (1, 1, 1), (0, 0, -4))),
+        (0.9, {**body((0, 6, 0), (0.98, 1.05, 1), (0, 0, 0)), 'trunk': (-60, 0, 0), 'head': {'r': (16, 0, 0), 'p': (0, 0, 0)}, 'leg_front_left': (-24, 0, -10), 'leg_front_right': (-24, 0, 10), **legs_back(0), **ears(-10)}),
+        (1.16, {**body((0, 0.5, 1), (0.92, 1.14, 0.96)), 'trunk': (-52, 0, 0), 'leg_front_left': (-70, 0, -10), 'leg_front_right': (-70, 0, 10), 'head': {'r': (-10, 0, 0), 'p': (0, 0, 0)}, **ears(62, tip=56), 'leg_back_left': (-40, -8, 0), 'leg_back_right': (-40, 8, 0)}),
+        (1.28, {**sat, **body((0, -4.2, 2), (1.18, 0.74, 1.14)), 'head': {'r': (26, 0, 0), 'p': (0, 0, 0)}, **ears(-20)}), (1.4, {**sat, **body((0, -4.2, 2), (0.98, 1.05, 0.98)), 'head': {'r': (4, 0, 0), 'p': (0, 0, 0)}, **ears(14)}),
+        (1.5, {**sat, **body((0, -4.2, 2), (1, 1, 1))}),
+        *[(1.6 + 0.09 * i, {'head': (8, 26 * k, -10 * k), 'ear_left': (0, 0, -44 * k), 'ear_right': (0, 0, -44 * k), 'ear_tip_left': (0, 0, 36 * k), 'ear_tip_right': (0, 0, 36 * k)}) for i, k in enumerate((1, -1, 1, -1, 0.5, 0))],
+        (2.2, {**sat, **body((0, -4.2, 2), (1.1, 0.88, 1.08)), **ears(-10)}), (2.36, {**still, **body((0, 3, 0.8), (0.94, 1.12, 0.95)), **legs(0, 0, 8), 'trunk': (-6, 0, 0), 'head': (-8, 0, 0), **ears(-26)}),
+        (2.5, {**body((0, 0, 0), (1.13, 0.8, 1.1)), **legs(0), 'trunk': (0, 0, 0), 'head': (12, 0, 0), **ears(34)}), (2.7, still)])
+    # Down on it, but not for long: ears going round like oars, and then down hard on its tail. And up again as if it had meant to.
+    ks = []
+    for i in range(9):
+        t, a = 0.18 + 0.08 * i, math.pi / 2 * i
+        ks.append((t, {'ear_left': (0, 40 * math.cos(a), -55 * math.sin(a)), 'ear_right': (0, 40 * math.cos(a), -55 * math.sin(a)), 'ear_tip_left': (0, 0, -20), 'ear_tip_right': (0, 0, 20)}))
+    g.move('FLUB_SIT', 2.5, ks + wag(0.1, 2.3, 34, 0.17) + eyes((0.14, 'wide'), (1.0, 'shut'), (1.14, 'open'), (1.62, 'half'), (2.3, 'open')) + [
+        (0.08, {**body((0, 0, 0), (1.15, 0.76, 1.12), (0, 0, 0)), 'head': (14, 0, 0), 'trunk': (0, 0, 0)}), (0.2, {**body((0, 0, 0), (1, 1.04, 1), (0, 0, 10)), 'head': (-10, 0, -14), **legs(0, 0, 4)}),
+        (0.38, {**body((0, 0, 0), (1, 1, 1), (-9, 0, -13)), 'head': (6, 0, 18)}), (0.56, {**body((0, 0, 0), (1, 1, 1), (8, 0, 14)), 'head': (-14, 0, -18)}), (0.74, {**body((0, 0, 0), (1, 1, 1), (-13, 0, -7)), 'trunk': (-8, 0, 0), 'head': (12, 0, 12)}),
+        (0.88, {**body((0, 0.4, 1), (0.96, 1.08, 0.97), (-10, 0, 0)), 'trunk': (-20, 0, 0), 'head': (-10, 0, 0), **ears(50), 'leg_back_left': (-30, 0, 0), 'leg_back_right': (-30, 0, 0)}),
+        (1.0, {**sat, **body((0, -4.2, 1.6), (1.2, 0.7, 1.16), (0, 0, 0)), 'head': (28, 0, 0), **ears(56, tip=50)}), (1.1, {**sat, **body((0, -4.2, 1.6), (0.97, 1.06, 0.98), (0, 0, 0)), 'head': (0, 0, 0), **ears(-30)}), (1.28, {**sat, **body((0, -4.2, 1.6), (1, 1, 1)), 'head': (2, 0, 14), **ears(0)}),
+        (1.4, {**sat, **body((0, -4.2, 1.6), (1.1, 0.86, 1.08)), 'head': (14, 0, 0)}), (1.54, {**still, **body((0, 4, 0.6), (0.92, 1.14, 0.94)), **legs(0, 0, 10), 'head': (-10, 0, 0), **ears(-30)}),
+        (1.68, {**body((0, 0, 0), (1.12, 0.82, 1.1)), **legs(0), 'head': (8, 0, 0), **ears(36)}), (1.84, {**body((0, 0, 0), (1, 1, 1)), 'trunk': {'r': (-12, 0, 0), 's': (1.08, 1.05, 1)}, 'head': {'r': (-10, 0, 0), 'p': (0, 1, 0)}, 'leg_front_left': {'r': (12, 0, -7), 's': (1, 1.33, 1)}, 'leg_front_right': {'r': (12, 0, 7), 's': (1, 1.33, 1)}, **ears(16)}),
+        (1.68, {'leg_front_left': {'s': (1, 1, 1)}, 'leg_front_right': {'s': (1, 1, 1)}, 'trunk': {'r': (0, 0, 0), 's': (1, 1, 1)}}),
+        (2.2, {'trunk': {'r': (-12, 0, 0), 's': (1.08, 1.05, 1)}, 'head': {'r': (-10, 12, 5), 'p': (0, 1, 0)}, 'leg_front_left': {'r': (12, 0, -7), 's': (1, 1.33, 1)}, 'leg_front_right': {'r': (12, 0, 7), 's': (1, 1.33, 1)}, **ears(12)}),
+        (2.5, {**still, 'trunk': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'leg_front_left': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'leg_front_right': {'r': (0, 0, 0), 's': (1, 1, 1)}})])
+    # All its weight against its own thread, which goes off in front of it. Are you coming? Are you? Hop, hop.
+    pull = lambda n: {**body((0, 0, 1 + n), (0.98, 0.97, 1.04 + 0.03 * n), (-10 - 4 * n, 0, 0)), 'head': {'r': (24, 0, 0), 'p': (0, 0, -0.8 * n)}, **ears(-26), 'thread_end': {'r': (-86, 0, 14), 's': (1, 1.5 + 0.35 * n, 1)}, **legs(-14, -14, 4)}
+    slack = {'thread_end': {'r': (0, 0, 0), 's': (1, 1, 1)}}
+    g.move('TUG', 2.8, eyes((0.28, 'shut'), (0.52, 'open'), (0.7, 'shut'), (1.0, 'open'), (1.5, 'shut'), (1.62, 'open')) + wag(1.0, 2.7, 44, 0.13) + [
+        (0.0, slack), (0.12, {**body((0, 0, 0), (1.05, 0.92, 1.04), (4, 0, 0)), 'head': (10, 0, 0), **slack}), (0.3, pull(1)), (0.52, pull(0)), (0.74, pull(2)), (0.96, pull(1.6)),
+        (1.12, {**still, **body((0, 0, 0), (1.06, 0.9, 1.04), (0, 0, 0)), **slack, **ears(30)}), (1.32, {**body((0, 0, 0), (1, 1, 1)), 'head': {'r': (-12, 80, 6), 'p': (-1.4, 0.7, -0.8)}, 'trunk': (0, 8, 0), **ears(14, 28)}),
+        (1.8, {'head': {'r': (-8, 76, 14), 'p': (-1.4, 0.6, -0.8)}, 'trunk': (0, 8, 0), **ears(24, 10), **body((0, 0, 0), (1, 1, 1))}),
+        (1.98, {**still, **body((0, 0, 0), (1.1, 0.84, 1.08)), 'head': {'r': (10, 0, 0), 'p': (0, 0, 0)}}), (2.1, {**body((0, 3, 0), (0.94, 1.1, 0.95)), **legs(0, 0, 6), 'head': (-10, 0, 6), **ears(-24)}), (2.24, {**body((0, 0, 0), (1.12, 0.82, 1.1)), **legs(0), 'head': (12, 0, 0), **ears(38)}),
+        (2.38, {**body((0, 3.4, 0), (0.94, 1.1, 0.95)), **legs(0, 0, 6), 'head': (-10, 0, -6), **ears(-24)}), (2.54, {**body((0, 0, 0), (1.12, 0.82, 1.1)), **legs(0), 'head': (10, 0, 0), **ears(34)}), (2.8, {**still, **slack})])
+    # Chin nearly on the ground, tail end up, and not a movement of yours missed.
+    low = {**body(None, (1.05, 0.9, 1.03)), 'trunk': (13, 0, 0), 'head': {'r': (-16, 0, 0), 'p': (0, -2.2, -0.8)}, 'leg_front_left': (-30, 0, -6), 'leg_front_right': (-30, 0, 6)}
+    g.move('WATCH', 2.4, eyes((1.5, 'shut'), (1.6, 'open')) + [(0, {**low, **ears(16, tip=26, fwd=26), 'tail': (-8, 0, 34)}),
+        (0.5, {'tail': (-8, 0, 34)}), (0.6, {'tail': (-8, 0, -34)}), (1.1, {'tail': (-8, 0, -34)}), (1.2, {'tail': (-8, 0, 34)}), (1.7, {'tail': (-8, 0, 34)}), (1.8, {'tail': (-8, 0, -34)}), (2.3, {'tail': (-8, 0, -34)}),
+        (0.7, {'head': {'r': (-16, 9, 4), 'p': (0, -2.2, -0.8)}, 'trunk': (13, 0, 0), **ears(16, 24, tip=26, fwd=26)}), (1.4, {'head': {'r': (-16, -9, -4), 'p': (0, -2.2, -0.8)}, 'trunk': (13, 0, 0), **ears(24, 16, tip=26, fwd=26)}),
+        (1.9, {'trunk': (13, 5, 3)}), (2.0, {'trunk': (13, -5, -3)}), (2.1, {'trunk': (13, 5, 3)}), (2.2, {'trunk': (13, -5, -3)}), (2.4, {**low, **ears(16, tip=26, fwd=26), 'tail': (-8, 0, 34)})], loop=True)
+    # What's that on you? Three sniffs, and all the way round its mouth.
+    ks = []
+    for i in range(3):
+        t = 0.24 + 0.2 * i
+        ks += [(t, {'head': {'r': (-14, 0, 0), 'p': (0, 0.4, -1 - 0.4 * i)}, **ears(20)}), (t + 0.1, {'head': {'r': (-4, 0, 0), 'p': (0, 0, -1.4 - 0.4 * i)}, **ears(8)})]
+    tongue = lambda x, y, tilt, rx=0: {'tongue': {'p': (x, y, -2.0), 'r': (rx, 0, tilt)}}
+    g.move('LIP_LICK', 2.1, ks + wag(0.2, 2.0, 34, 0.16) + eyes((0.9, 'half'), (1.55, 'shut'), (1.85, 'open')) + [
+        (0.14, {'trunk': (4, 0, 0)}), (0.8, {'trunk': (4, 0, 0), 'tongue': {'p': (0, 0, 0), 'r': (0, 0, 0)}, 'jaw': (0, 0, 0)}),
+        (0.94, {**tongue(1.4, 0, -20), 'jaw': (18, 0, 0), 'head': {'r': (-4, 0, 6), 'p': (0, 0, -1)}}), (1.06, tongue(1.7, 1.4, -70, -20)), (1.18, {**tongue(0, 2.2, 0, -40), 'head': {'r': (-10, 0, 0), 'p': (0, 0, -1)}}), (1.3, tongue(-1.7, 1.4, 70, -20)), (1.42, {**tongue(-1.4, 0, 20), 'jaw': (18, 0, 0), 'head': {'r': (-4, 0, -6), 'p': (0, 0, -1)}}),
+        (1.55, {'tongue': {'p': (0, 0, 0), 'r': (0, 0, 0)}, 'jaw': (0, 0, 0)}), (1.66, {'jaw': (12, 0, 0), 'head': {'r': (6, 0, 0), 'p': (0, 0, 0)}, 'trunk': (0, 0, 0), **ears(-12)}), (1.78, {'jaw': (0, 0, 0)}), (2.1, still | {'trunk': (0, 0, 0)})])
+    # The mark it wears comes up bright, at 0.35 to 1.2, and it can feel it.
+    ks = []
+    for i in range(1, 12):
+        k = (1 if i % 2 else -1) * (1 - 0.05 * i)
+        ks.append((0.3 + 0.08 * i, {'body': {'r': (0, 15 * k, 5 * k)}, 'head': (-12, -10 * k, 6 * k), 'ear_left': (0, 0, -34 - 16 * k), 'ear_right': (0, 0, 34 - 16 * k)}))
+    tall = {'trunk': (-9, 0, 0), 'leg_front_left': {'r': (9, 0, -5), 's': (1, 1.26, 1)}, 'leg_front_right': {'r': (9, 0, 5), 's': (1, 1.26, 1)}}
+    level = {'trunk': (0, 0, 0), 'leg_front_left': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'leg_front_right': {'r': (0, 0, 0), 's': (1, 1, 1)}}
+    g.move('FLARE', 1.7, ks + wag(0.25, 1.5, 46, 0.12, -20) + eyes((0.3, 'wide'), (0.55, 'half'), (1.45, 'open')) + [
+        (0.14, {'body': {'s': (1.1, 0.82, 1.08), 'r': (0, 0, 0)}, 'head': (14, 0, 0), **ears(-20), **level}), (0.32, {'body': {'s': (0.93, 1.16, 0.95), 'r': (0, 0, 0)}, 'head': (-14, 0, 0), **ears(40), **tall}),
+        (1.24, {'body': {'s': (0.97, 1.08, 0.98)}, **tall, 'ear_tip_left': (0, 0, -20), 'ear_tip_right': (0, 0, 20)}), (1.42, {'body': {'s': (1.08, 0.9, 1.06), 'r': (0, 0, 0)}, 'head': (8, 0, 0), **ears(16), **level}), (1.7, {**still, **level})])
+    limp = tuple(n for n in g.parts if n in HIDDEN or n.startswith(('ear', 'fell', 'thread', 'horns', 'struck', 'lid', 'eye')))
     g.settle(leave=limp, but=('PRONK',))
 
 
