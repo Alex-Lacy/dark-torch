@@ -72,7 +72,10 @@ public final class Gifts {
     }
 
     /** The next of what she has for a place, or nothing there, and round again. */
-    static void changes(Lives lives, ServerPlayer owner, Life l, Part.Place place) {
+    static void changes(Lives lives, ServerPlayer owner, Life l, Part.Place at) {
+        // Where there's nothing to change, it's the next place that has something.
+        Part.Place place = at;
+        for (int i = 0; i < Part.Place.values().length && l.kept(place).isEmpty(); i++) place = Part.Place.values()[(at.ordinal() + i) % Part.Place.values().length];
         List<Part> has = l.kept(place);
         if (has.isEmpty()) {
             says(owner, "nothing_kept");

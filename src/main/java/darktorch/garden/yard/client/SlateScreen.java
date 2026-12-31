@@ -4,6 +4,7 @@ import darktorch.DarkTorchMod;
 import darktorch.garden.yard.Keeper;
 import darktorch.garden.yard.Slate;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,6 +29,8 @@ final class SlateScreen extends Screen {
 
     SlateScreen() {
         super(Component.translatable("item.darktorch.garden_yard_slate"));
+        var player = Minecraft.getInstance().player;
+        still = player != null && Keeper.of(player).still();
     }
 
     @Override
@@ -49,7 +52,6 @@ final class SlateScreen extends Screen {
 
     @Override
     protected void init() {
-        if (minecraft.player != null) still = Keeper.of(minecraft.player).still();
         int x = left() + MARGIN, w = WIDE - 2 * MARGIN, foot = top() + HIGH - 28;
         switch (face) {
             case PICTURE -> button(text("turn"), x + w / 2 - 60, foot, 120, () -> {

@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jspecify.annotations.Nullable;
 
-/** Asking a child to play, by using a slide or a perch with an empty hand: the nearest who can comes to it. A bell brings home every one who's on a visit. Gates are the hoop's: see {@link YardToys}. */
+/** Asking a child to play, by using a slide or a perch with an empty hand: the nearest who can comes to it. A bell brings every one of them home. Gates are the hoop's: see {@link YardToys}. */
 final class Asks {
     private Asks() {}
 
@@ -24,7 +24,11 @@ final class Asks {
         ServerLevel level = p.level();
         if (level.getBlockState(e.getPos()).getBlock() instanceof BellBlock) {
             Lives lives = Lives.of(level.getServer());
-            for (Life l : lives.ofOwner(p.getUUID())) if (l.where() == Life.Where.GUEST) lives.goesHome(l);
+            for (Life l : lives.ofOwner(p.getUUID())) {
+                YardChild c = lives.body(l);
+                if (l.where() == Life.Where.GUEST) lives.goesHome(l);
+                else if (l.where() == Life.Where.HOME && c != null && c.awake()) c.play(level, YardChild.Play.HOME);
+            }
             return;
         }
         if (!e.getItemStack().isEmpty() || p.isSecondaryUseActive() || level.getBlockState(e.getPos()).getMenuProvider(level, e.getPos()) != null || !asked(level, p, e.getPos())) return;
