@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Heads implements Doing {
     /** Notes: whom to play with now, and the world's time before which it won't start by itself. */
-    static final String NOW = "heads.now", NEXT = "heads.next";
+    public static final String NOW = "heads.now", NEXT = "heads.next";
 
     /** How near a player must be to be lobbed to, and to go on playing. */
     private static final double NEAR = 6, STILL_NEAR = 10;
@@ -40,7 +40,7 @@ public final class Heads implements Doing {
     private static final double SEES = 0.93;
 
     /** A flight's ticks at first and at its fastest, for a head of middling weight. */
-    static final int FIRST = 18, FASTEST = 10;
+    public static final int FIRST = 18, FASTEST = 10;
     /** Ticks before its body, which has no eyes just now, sets off after a head. */
     private static final int LISTENS = 4;
     /** Ice: what it keeps of the way it was going each tick, and how hard it pushes the way it wants to. */
@@ -97,11 +97,11 @@ public final class Heads implements Doing {
         this.asked = asked;
     }
 
-    static @Nullable ThrownHead of(Makeshift m) {
+    public static @Nullable ThrownHead of(Makeshift m) {
         return m.notes.get("heads.head") instanceof ThrownHead h && !h.isRemoved() ? h : null;
     }
 
-    static boolean playing(Makeshift m) {
+    public static boolean playing(Makeshift m) {
         return m.notes.containsKey("heads.on");
     }
 
@@ -371,7 +371,7 @@ public final class Heads implements Doing {
     }
 
     /** Blocks a tick its feet can run when they must. Metal hardly can, so it stands and makes you place your shots. */
-    static double runs(Family feet) {
+    public static double runs(Family feet) {
         return switch (feet) {
             case WOOL -> 0.24;
             case DARK -> 0.25;
@@ -495,7 +495,7 @@ public final class Heads implements Doing {
     }
 
     /** It is on the ground. Nearer the player than halfway, it is the makeshift's point; past the makeshift, it is the player's; between, it is still to be played. */
-    static Whose whose(Vec3 fell, Vec3 body, Vec3 mine, Vec3 theirs) {
+    public static Whose whose(Vec3 fell, Vec3 body, Vec3 mine, Vec3 theirs) {
         Vec3 along = mine.subtract(theirs).multiply(1, 0, 1);
         if (fell.subtract(theirs.lerp(mine, 0.5)).dot(along) <= 0) return Whose.ITS;
         return fell.subtract(body).dot(along) > 0 ? Whose.PLAYERS : Whose.NOBODYS;

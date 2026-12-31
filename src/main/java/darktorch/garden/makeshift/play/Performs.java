@@ -4,13 +4,13 @@ import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.doing.Doing;
 
 /** Plays its signature moves and what it has learned, in turn, each after a moment's warning. {@link Learning} says when one is due. */
-final class Performs implements Doing {
-    static boolean ready(Makeshift m) {
+public final class Performs implements Doing {
+    public static boolean ready(Makeshift m) {
         return PlayActs.idle(m) && m.onGround() && !Knocked.sliding(m) && Learning.due(m);
     }
 
     /** What its mark wants can go on for minutes. Then it plays one in the middle of that, whatever it is standing there doing. */
-    static void within(Makeshift m) {
+    public static void within(Makeshift m) {
         if (m.act() != 0 && m.act() != PlayActs.STARE && m.act() != PlayActs.PEEK) return;
         if (m.onGround() && !Knocked.sliding(m) && !Learning.performing(m) && Learning.due(m)) Learning.tell(m, Learning.next(m));
     }

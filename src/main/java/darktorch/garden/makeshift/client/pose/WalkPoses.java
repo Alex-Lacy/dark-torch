@@ -25,6 +25,8 @@ public final class WalkPoses {
             case ASH -> of(Family.HAY); // borrowed for now
             case STAR -> of(Family.WOOL); // borrowed for now
             case NIGHT -> of(Family.STONE); // borrowed for now
+            // -
+            // -
             case MERCY -> of(Family.ICE); // borrowed for now
             case WRATH -> of(Family.STONE); // borrowed for now
             case LAUREL -> of(Family.WOOD); // borrowed for now

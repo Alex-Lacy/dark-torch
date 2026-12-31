@@ -7,9 +7,14 @@ import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.client.Body;
 import darktorch.garden.makeshift.client.pose.ActPose;
+import darktorch.garden.makeshift.client.pose.GamePoses;
 import darktorch.garden.makeshift.play.Move;
 import darktorch.garden.makeshift.play.PlayActs;
 import darktorch.garden.makeshift.walk.WoolBounce;
+import darktorch.garden.makeshift.play.client.more.FamiliesOnePoses;
+import darktorch.garden.makeshift.play.client.more.FamiliesTwoPoses;
+import darktorch.garden.makeshift.play.client.more.MarksOnePoses;
+import darktorch.garden.makeshift.play.client.more.MarksTwoPoses;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.util.Mth;
@@ -97,6 +102,8 @@ public final class PlayPose {
             int habit = i;
             all.put(PlayActs.HABIT + i, (b, t, m) -> HabitPoses.pose(habit, b, t, m));
         }
+        all.put(PlayActs.CLASP, PlayPose::clasps);
+        for (var more : java.util.List.of(FamiliesOnePoses.ALL, FamiliesTwoPoses.ALL, MarksOnePoses.ALL, MarksTwoPoses.ALL)) all.putAll(more);
         return Map.copyOf(all);
     }
 
@@ -107,16 +114,35 @@ public final class PlayPose {
         Family feet = m.family(FEET);
         boolean springy = feet == Family.WOOL
                 || feet == Family.STAR // borrowed for now
+                // -
+                // -
                 || feet == Family.PAPER // borrowed for now
-                || feet == Family.DREAM; // borrowed for now
+                || feet == Family.DREAM // borrowed for now
+                ;
         if (springy && !m.stilts()) springs(b, m, partial);
         // Shoved along, it isn't walking.
         if ((act == PlayActs.KNOCKED || act == PlayActs.KNOCKED_ON) && !m.stilts()) still(b);
         else if (m.family(FEET) == Family.GILT && !m.stilts()) parades(b, m, partial);
+        FamiliesOnePoses.always(b, m, partial);
+        FamiliesTwoPoses.always(b, m, partial);
+        MarksOnePoses.always(b, m, partial);
+        MarksTwoPoses.always(b, m, partial);
+    }
+
+    /** Both mitts out to the other's, they meet, and it gives a small hop. */
+    private static void clasps(Body b, float t, Makeshift m) {
+        boolean stacked = m.isNoGravity();
+        if (stacked) GamePoses.stacked(b, t, m);
+        float on = held(t, 0, 8, 32, 39), hop = bump(part(t, 14, 24));
+        mitts(b, on, 2.2f, 2 + 2 * hop, 6.5f);
+        b.lean += 4 * on;
+        if (!stacked) b.up += 3 * hop;
+        b.squash(1 - 0.1f * bump(part(t, 23, 29)));
+        b.lookY = Math.max(b.lookY, 0.4f * on);
     }
 
     /** Pleased with itself: a hop this many pixels high, right round, with its mitts up. */
-    static void flourish(Body b, float t, float high) {
+    public static void flourish(Body b, float t, float high) {
         float on = held(t, 2, 6, 20, 27), hop = bump(part(t, 3, 14));
         b.squash(1 - 0.18f * bump(part(t, 0, 5)));
         mitts(b, on, 6, 9, 0);

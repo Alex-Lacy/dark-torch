@@ -5,10 +5,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 /** What a head sings with: what a note block over that block would play, or for a block of the Abyss that has nothing of its own, its family's. */
-final class Voice {
+public final class Voice {
     private Voice() {}
 
-    static NoteBlockInstrument of(BlockState head) {
+    public static NoteBlockInstrument of(BlockState head) {
         NoteBlockInstrument own = head.instrument();
         if (own != NoteBlockInstrument.HARP) return own;
         return switch (Family.of(head)) {

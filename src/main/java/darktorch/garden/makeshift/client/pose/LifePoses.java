@@ -48,8 +48,11 @@ public final class LifePoses {
                 boolean apart = belly == Family.STONE
                         || belly == Family.LOOSE // borrowed for now
                         || belly == Family.NIGHT // borrowed for now
+                        // -
+                        // -
                         || belly == Family.WRATH // borrowed for now
-                        || belly == Family.KINGDOM; // borrowed for now
+                        || belly == Family.KINGDOM // borrowed for now
+                        ;
                 if (apart) fallApart(b, t);
                 else trip(b, t);
             }),
@@ -95,6 +98,7 @@ public final class LifePoses {
         for (int i = 0; i < 3; i++) {
             b.tall[i] = Mth.lerp(by, b.tall[i], 1);
             b.wide[i] = Mth.lerp(by, b.wide[i], 1);
+            b.deep[i] = Mth.lerp(by, b.deep[i], 1);
         }
     }
 

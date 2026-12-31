@@ -37,10 +37,15 @@ public final class Record {
     public int state = AWAKE;
     /** How much play it has shared with each other somebody. Never goes down. */
     public final Map<UUID, Integer> friends = new HashMap<>();
+    /** How many climbs and knocks it has shared with each. Never goes down. */
+    public final Map<UUID, Integer> grips = new HashMap<>();
     /** Heads: points its owner has won from it, points it has won, and the longest rally. */
     public int headsWon, headsLost, longestRally;
     public int tallestStack;
-    public boolean star;
+    /** Has stood in a summit, and in the last one. */
+    public boolean star, starLast;
+    /** Has been told to sit where it is. */
+    public boolean sits;
     /** One bit for each family it has worn, in each place, and one for each mark. */
     public final long[] worn = new long[3];
     public long marksWorn;
@@ -92,11 +97,14 @@ public final class Record {
         t.storeNullable("home", GlobalPos.CODEC, home);
         t.putInt("state", state);
         t.store("friends", FRIENDS, friends);
+        t.store("grips", FRIENDS, grips);
         t.putInt("heads_won", headsWon);
         t.putInt("heads_lost", headsLost);
         t.putInt("longest_rally", longestRally);
         t.putInt("tallest_stack", tallestStack);
         t.putBoolean("star", star);
+        t.putBoolean("star_last", starLast);
+        t.putBoolean("sits", sits);
         t.putLongArray("worn", worn);
         t.putLong("marks_worn", marksWorn);
         if (name != null) t.putString("name", name);
@@ -122,11 +130,14 @@ public final class Record {
         r.home = t.read("home", GlobalPos.CODEC).orElse(null);
         r.state = t.getIntOr("state", AWAKE);
         t.read("friends", FRIENDS).ifPresent(r.friends::putAll);
+        t.read("grips", FRIENDS).ifPresent(r.grips::putAll);
         r.headsWon = t.getIntOr("heads_won", 0);
         r.headsLost = t.getIntOr("heads_lost", 0);
         r.longestRally = t.getIntOr("longest_rally", 0);
         r.tallestStack = t.getIntOr("tallest_stack", 0);
         r.star = t.getBooleanOr("star", false);
+        r.starLast = t.getBooleanOr("star_last", false);
+        r.sits = t.getBooleanOr("sits", false);
         t.getLongArray("worn").ifPresent(a -> System.arraycopy(a, 0, r.worn, 0, Math.min(a.length, 3)));
         r.marksWorn = t.getLongOr("marks_worn", 0);
         r.name = t.getString("name").orElse(null);

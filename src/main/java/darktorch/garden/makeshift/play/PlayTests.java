@@ -10,6 +10,7 @@ import darktorch.garden.makeshift.MakeshiftGarden;
 import darktorch.garden.makeshift.Mark;
 import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
+import darktorch.garden.makeshift.life.Living;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -47,10 +48,10 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /** That knocks carry as the bellies and the ground say, that marks want what they should, that what is learned stays, and that none of it touches the world. */
-final class PlayTests {
+public final class PlayTests {
     private PlayTests() {}
 
-    static void onRegister(RegisterGameTestsEvent event) {
+    public static void onRegister(RegisterGameTestsEvent event) {
         if (!FMLEnvironment.getDist().isDedicatedServer()) return;
         add(event, "the_yard_changes_the_same_knock", 160, PlayTests::yard);
         add(event, "bellies_answer_a_chain", 160, PlayTests::chain);
@@ -74,9 +75,10 @@ final class PlayTests {
         add(event, "a_crowd_does_not_cram", 100, PlayTests::crowd);
         add(event, "a_shining_block_worn_gives_no_light", 60, PlayTests::light);
         PlayMoreTests.addAll(event);
+        HoldTests.addAll(event);
     }
 
-    static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+    public static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         String id = "garden_makeshift_play_" + name;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
         event.registerTest(DarkTorchMod.id(id), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("garden_makeshift_yard"), ticks, 0, true, Rotation.NONE, false, 1, 1, true, 8), id, body));
@@ -113,18 +115,18 @@ final class PlayTests {
 
     // ---- Setting out the yard, which is 18 long, 8 high and 9 wide, with its floor's top at 3 ----
 
-    static final Block WOOL = Blocks.WOOL.white(), COPPER = Blocks.COPPER_BLOCK.weathering().unaffected(), STONE = Blocks.STONE, HAY = Blocks.HAY_BLOCK, WOOD = Blocks.OAK_PLANKS, ICE = Blocks.PACKED_ICE;
+    public static final Block WOOL = Blocks.WOOL.white(), COPPER = Blocks.COPPER_BLOCK.weathering().unaffected(), STONE = Blocks.STONE, HAY = Blocks.HAY_BLOCK, WOOD = Blocks.OAK_PLANKS, ICE = Blocks.PACKED_ICE;
 
-    static Block dark() {
+    public static Block dark() {
         return ModBlocks.DARK_WOOL.get();
     }
 
-    static void check(GameTestHelper h, boolean ok, String otherwise) {
+    public static void check(GameTestHelper h, boolean ok, String otherwise) {
         if (!ok) throw h.assertionException(Component.literal(otherwise));
     }
 
     /** A floor with a wall round it, so that nothing slides out into another test. */
-    static void yard(GameTestHelper h, Block floor) {
+    public static void yard(GameTestHelper h, Block floor) {
         for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) {
             for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, z), y == 2 ? floor : Blocks.STONE);
             boolean edge = x == 0 || x == 17 || z == 0 || z == 8;
@@ -133,11 +135,11 @@ final class PlayTests {
     }
 
     /** Zombies burn by day. */
-    static void roof(GameTestHelper h) {
+    public static void roof(GameTestHelper h) {
         for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 7, z), Blocks.STONE);
     }
 
-    static Makeshift put(GameTestHelper h, double x, double y, double z, Block feet, Block belly, Block head) {
+    public static Makeshift put(GameTestHelper h, double x, double y, double z, Block feet, Block belly, Block head) {
         Makeshift m = MakeshiftGarden.MAKESHIFT.get().create(h.getLevel(), EntitySpawnReason.COMMAND);
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         m.snapTo(at.x, at.y, at.z, -90, 0);
@@ -152,20 +154,29 @@ final class PlayTests {
         return m;
     }
 
-    static Makeshift put(GameTestHelper h, double x, double z, Block of) {
+    public static Makeshift put(GameTestHelper h, double x, double z, Block of) {
         return put(h, x, 3, z, of, of, of);
     }
 
-    static Vec3 at(GameTestHelper h, Makeshift m) {
+    /** Makes them somebody's, who isn't here, and keeps them from sleeping for it. */
+    public static void owned(Makeshift... all) {
+        java.util.UUID who = java.util.UUID.randomUUID();
+        for (Makeshift m : all) {
+            Records.of(m).owner = m.owner = who;
+            Living.of(m).awakeUntil = Long.MAX_VALUE;
+        }
+    }
+
+    public static Vec3 at(GameTestHelper h, Makeshift m) {
         return h.relativeVec(m.position());
     }
 
     /** The way from low x to high, in the world. */
-    static Vec3 along(GameTestHelper h) {
+    public static Vec3 along(GameTestHelper h) {
         return h.absoluteVec(new Vec3(1, 0, 0)).subtract(h.absoluteVec(Vec3.ZERO));
     }
 
-    static Player player(GameTestHelper h, double x, double z, GameType as) {
+    public static Player player(GameTestHelper h, double x, double z, GameType as) {
         Player p = h.makeMockPlayer(as);
         Vec3 at = h.absoluteVec(new Vec3(x, 3, z));
         p.snapTo(at.x, at.y, at.z);
@@ -227,6 +238,7 @@ final class PlayTests {
             hit.add(put(h, 5.8, 3, z, WOOD, bellies[i], WOOD));
             behind.add(put(h, 7, z, WOOD));
         }
+        owned(hitters.get(0), hit.get(0));
         boolean[] answered = new boolean[bellies.length];
         h.runAfterDelay(4, () -> {
             for (int i = 0; i < bellies.length; i++) Knocked.knock(hit.get(i), along(h), 7, hitters.get(i));
@@ -356,6 +368,7 @@ final class PlayTests {
         yard(h, Blocks.GRASS_BLOCK);
         Makeshift low = put(h, 4.5, 3, 3.5, WOOD, WOOD, WOOD), high = put(h, 7.5, 3, 4.5, WOOD, WOOD, Blocks.GOLD_BLOCK), hears = put(h, 6, 5.5, HAY);
         check(h, BellWant.voice(low) < BellWant.voice(high), "planks should sing lower than gold");
+        owned(low, high);
         Stamps.mark(low, Mark.BELL);
         Stamps.mark(high, Mark.BELL);
         // Real things that would hear a real note.
@@ -373,6 +386,7 @@ final class PlayTests {
         h.runAfterDelay(190, () -> {
             check(h, did[0] && did[1] && did[2] && !did[3], "both should have sung, by turns, and the other bobbed: " + java.util.Arrays.toString(did));
             check(h, Records.of(low).friends.containsKey(Records.of(high).id), "a duet is something shared");
+            check(h, Records.of(low).grips.isEmpty(), "but not what makes one hold on to another");
             h.succeed();
         });
     }
@@ -393,6 +407,7 @@ final class PlayTests {
             if (!hid[0] && DarkWant.hiding(hider)) {
                 hid[0] = true;
                 eye[0] = put(h, 9.5, 4.5, HAY);
+                owned(hider, eye[0]);
                 // Dark from another yard may reach into this one.
                 BlockPos hut = h.absolutePos(new BlockPos(14, 3, 4));
                 check(h, DarkWant.dark(hider, hider.blockPosition()) <= DarkWant.dark(hider, hut), "it should hide where it's as dark as the hut, and is at " + at(h, hider));
@@ -539,6 +554,7 @@ final class PlayTests {
     private static void watches(GameTestHelper h) {
         yard(h, Blocks.GRASS_BLOCK);
         Makeshift does = put(h, 6.5, 4.5, WOOL), sees = put(h, 8.5, 4.5, STONE);
+        owned(does, sees);
         for (int i = 0; i < 5; i++) Records.shared(does, sees);
         for (int i = 0; i < Learning.WATCHES; i++) h.runAfterDelay(5 + i * 40, () -> {
             check(h, !Learning.knows(sees, Move.HOP), "it shouldn't have learned the hop yet");

@@ -8,7 +8,7 @@ import darktorch.garden.makeshift.client.Body;
 import darktorch.garden.makeshift.play.PlayActs;
 
 /** The twelve born habits, by number. */
-final class HabitPoses {
+public final class HabitPoses {
     private HabitPoses() {}
 
     /** How far off, in blocks, the nearest one is whose head is being straightened. */
@@ -19,7 +19,7 @@ final class HabitPoses {
     }
 
     /** Its head is knocked straight in two nudges, stays so for a while, and eases back to how it was. */
-    static void straightened(Body b, float t) {
+    public static void straightened(Body b, float t) {
         // Further out than it ever is by itself, so that there's something to see.
         float crooked = smooth(part(t, 0, 6)) * (1 - 0.5f * out(part(t, 7, 10)) - 0.5f * out(part(t, 12, 15))), square = part(t, 7, 15) * (1 - smooth(part(t, 52, 82)));
         b.turned[HEAD] += 16 * crooked;
@@ -31,14 +31,14 @@ final class HabitPoses {
         b.shut = Math.max(b.shut, held(t, 16, 18, 21, 24));
     }
 
-    static void straightensItsOwn(Body b, float t) {
+    public static void straightensItsOwn(Body b, float t) {
         straightened(b, t);
         float on = held(t, 0, 5, 18, 24), nudge = bump(part(t, 7, 11)) + bump(part(t, 12, 16));
         mitts(b, on, 6.4f - nudge, 7, 0);
         b.lookY = 0;
     }
 
-    static void pose(int habit, Body b, float t, Makeshift m) {
+    public static void pose(int habit, Body b, float t, Makeshift m) {
         switch (habit) {
             // Looks back over its shoulder.
             case 0 -> {

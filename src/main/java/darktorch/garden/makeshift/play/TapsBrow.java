@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** With nothing on its brow, and something near with a want in it, it looks at that, taps its brow, and looks at its owner. */
-final class TapsBrow implements Doing {
+public final class TapsBrow implements Doing {
     private static final int NEAR = 4, REST = 500, LOOKS = 14;
 
     private @Nullable BlockPos at;
@@ -22,7 +22,7 @@ final class TapsBrow implements Doing {
         next = now + 60;
         BlockPos here = m.blockPosition();
         at = null;
-        for (BlockPos p : BlockPos.withinManhattan(here, NEAR)) if (Stamps.in(m.level().getBlockState(p)) != null) {
+        for (BlockPos p : BlockPos.withinManhattan(here, NEAR)) if (Stamps.in(m.level(), p, m.level().getBlockState(p)) != null || Stamps.inFluid(m.level(), p) != null) {
             at = p.immutable();
             break;
         }

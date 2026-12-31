@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Climb implements Doing {
     /** Notes: the stack it's going for, that it is to start now, and the time before which it won't go looking for a high place again. */
-    static final String ON = "climb.on", NOW = "climb.now", PERCHED = "climb.perched";
+    public static final String ON = "climb.on", NOW = "climb.now", PERCHED = "climb.perched";
 
     private static final double SEES = 10, REACHES = 1.15, HELPED = 1.8;
     /** Ticks it hops from one to the next, and stands before the next hop. */

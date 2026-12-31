@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * The bell: sings its head block's note, in time with the world. Others near it bob. Bells near each other take turns, low voices first, so what
  * their heads are made of is the band. It is only a sound: no note block plays and no sculk stirs.
  */
-final class BellWant implements Doing {
+public final class BellWant implements Doing {
     private static final double HEARS = 10;
     /** Ticks to a beat, and beats to each one's turn. */
     private static final int BEAT = 6, TURN = 4, ROUNDS = 3;
@@ -36,13 +36,13 @@ final class BellWant implements Doing {
     }
 
     /** Every bell near it that is singing now, low voices first. */
-    static List<Makeshift> band(Makeshift m) {
+    public static List<Makeshift> band(Makeshift m) {
         return m.level().getEntitiesOfClass(Makeshift.class, m.getBoundingBox().inflate(HEARS), o -> o.mark() == Mark.BELL && o.notes.containsKey(SINGING)).stream()
                 .sorted(Comparator.comparingInt((Makeshift o) -> voice(o)).thenComparingInt(o -> o.getId())).toList();
     }
 
     /** How high its head sings. */
-    static int voice(Makeshift m) {
+    public static int voice(Makeshift m) {
         BlockState b = m.block(Makeshift.HEAD);
         if (b == null) return 0;
         return switch (Voice.of(b)) {
@@ -109,7 +109,7 @@ final class BellWant implements Doing {
     }
 
     /** Once nobody near is singing, it's ready to join in again. */
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (m.tickCount % 20 == 0 && m.mark() == Mark.BELL && m.notes.containsKey("sung") && !m.notes.containsKey(SINGING) && band(m).isEmpty()) m.notes.remove("sung");
     }
 }

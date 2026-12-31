@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * guesses from that where the head is by now, turns no faster than a wrist, is off by a few degrees, and a click only counts if the head really is
  * under its crosshair and within its reach. It hits up and away from the body, as far as it can while the head is still under the crosshair.
  */
-final class HeadsBot {
+public final class HeadsBot {
     /** Ticks late it sees things: this, or up to so many more, afresh for each flight. */
     private static final int LATE = 6, LATER = 2;
     /** Degrees: how far out its aim is, one swing in three further, and how fast it turns. */

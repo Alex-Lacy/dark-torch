@@ -14,17 +14,17 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The one small act each makeshift was born with, kept whatever it wears. It comes at its own moments, and now and then besides. */
-final class Habits {
+public final class Habits {
     private Habits() {}
 
-    static final int LOOKS_BACK = 0, SNEEZES = 1, PATS_ITS_HEAD = 2, COUNTS = 3, SPINS = 4, HUMS = 5, WAVES = 6, TRIPS = 7, STANDS_ON_ONE = 8, HIDES_ITS_DOTS = 9, DAWDLES = 10, STRAIGHTENS = 11;
+    public static final int LOOKS_BACK = 0, SNEEZES = 1, PATS_ITS_HEAD = 2, COUNTS = 3, SPINS = 4, HUMS = 5, WAVES = 6, TRIPS = 7, STANDS_ON_ONE = 8, HIDES_ITS_DOTS = 9, DAWDLES = 10, STRAIGHTENS = 11;
     /** Ticks between one and the next: at a moment that calls for it, and by itself. */
     private static final int SOON = 60, NOW_AND_THEN = 130, AND_UP_TO = 110;
 
     /** How near its friend is when it's beside it. */
     private static final double BESIDE = 1.6;
     /** Ticks into a sneeze that it is out. */
-    static final int SNEEZED = 8;
+    public static final int SNEEZED = 8;
 
     /** What it was doing a tick ago, to tell when a moment has come. */
     private static final class Was {
@@ -35,7 +35,7 @@ final class Habits {
         boolean sits;
     }
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         Was was = (Was) m.notes.computeIfAbsent("habit", k -> new Was());
         long now = m.level().getGameTime();
         boolean going = m.walk().going(m), living = m.act() >= 10 && !PlayActs.ours(m.act()), sets = going && !was.going, stops = !going && was.going, rises = was.living && !living;
@@ -81,7 +81,7 @@ final class Habits {
         show(m, m.habit());
     }
 
-    static void show(Makeshift m, int habit) {
+    public static void show(Makeshift m, int habit) {
         if (habit == STRAIGHTENS) {
             straightens(m, friend(m, BESIDE));
             return;
@@ -117,7 +117,7 @@ final class Habits {
     }
 
     /** Beside its friend, having come over to be there: some see to their friend's head before anything else, or as soon as they've said hello. */
-    static void settlesBeside(Makeshift m, boolean greets) {
+    public static void settlesBeside(Makeshift m, boolean greets) {
         if (m.habit() != STRAIGHTENS) return;
         Was was = (Was) m.notes.computeIfAbsent("habit", k -> new Was());
         was.last = 0;
@@ -126,7 +126,7 @@ final class Habits {
     }
 
     /** What some do before they settle down to sleep, and how many ticks it takes them. */
-    static int beforeSitting(Makeshift m) {
+    public static int beforeSitting(Makeshift m) {
         if (!PlayActs.free(m) || m.act() == PlayActs.SIT || m.headOut() || Knocked.sliding(m) || m.block(Makeshift.HEAD) == null) return 0;
         if (m.habit() == SPINS) {
             PlayActs.play(m, PlayActs.HABIT + SPINS);
@@ -138,7 +138,7 @@ final class Habits {
     }
 
     /** What is heard partway through: the second of two notes, the sneeze itself, and a head being set straight. */
-    static void beats(Makeshift m) {
+    public static void beats(Makeshift m) {
         int t = (int) m.into(0);
         if (m.act() == PlayActs.HABIT + HUMS && t == 12) Noise.sing(m, 13, 0.45f);
         if (m.act() == PlayActs.HABIT + SNEEZES && t == SNEEZED) {
@@ -153,7 +153,7 @@ final class Habits {
         return all.isEmpty() ? null : all.getFirst();
     }
 
-    static @Nullable Player owner(Makeshift m) {
+    public static @Nullable Player owner(Makeshift m) {
         return m.owner == null ? null : m.level().getPlayerByUUID(m.owner);
     }
 
@@ -165,7 +165,7 @@ final class Habits {
     }
 
     /** Its best friend, if that one is up and about this near. */
-    static @Nullable Makeshift friend(Makeshift m, double within) {
+    public static @Nullable Makeshift friend(Makeshift m, double within) {
         Record r = Records.of(m);
         var best = r.bestFriend();
         if (best == null) return null;

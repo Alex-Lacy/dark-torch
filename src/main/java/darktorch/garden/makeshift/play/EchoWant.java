@@ -6,9 +6,9 @@ import java.util.ArrayDeque;
 import org.jspecify.annotations.Nullable;
 
 /** The echo: whatever the nearest makeshift does, it does too, two seconds late. */
-final class EchoWant implements Doing {
+public final class EchoWant implements Doing {
     private static final double HEARS = 8;
-    static final int LATE = 40;
+    public static final int LATE = 40;
     private static final int LONGEST = 600, REST = 120;
 
     private record Heard(int act, float yaw, long at) {}
@@ -69,6 +69,7 @@ final class EchoWant implements Doing {
     public void stop(Makeshift m) {
         // Room for a nap, or a game of its own.
         next = m.level().getGameTime() + REST;
-        if (m.act() == PlayActs.PEEK || m.act() == PlayActs.STARE || m.act() == PlayActs.STATUE) m.act(0);
+        // What lasts until something ends it ends here.
+        if (PlayActs.echoes(m.act()) && PlayActs.length(m.act()) == 0) m.act(0);
     }
 }

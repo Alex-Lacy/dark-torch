@@ -69,7 +69,7 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         Mark mark = Mark.NONE;
         int dots;
         float yaw, wet, twinkle;
-        boolean star;
+        boolean star, starLast;
     }
 
     private final BlockModelResolver resolver;
@@ -109,6 +109,7 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         s.mark = drawn.contains(m.mark()) ? m.mark() : Mark.NONE;
         s.yaw = Mth.rotLerp(partial, m.yBodyRotO, m.yBodyRot);
         s.star = m.star();
+        s.starLast = m.starLast();
         s.twinkle = s.ageInTicks + m.getId() * 13;
         Wet wet = Wet.of(m);
         s.wet = wet.run(partial);
@@ -158,14 +159,15 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
         int top = -1, low = -1;
         for (int i = 0; i < 3; i++) {
             if (!s.has[i]) continue;
-            if (low < 0) low = i;
             top = i;
+            if (b.hidden[i]) continue;
+            if (low < 0) low = i;
             pose.pushPose();
             place(pose, b, i);
             float wide = Body.SIZE[i] * b.wide[i], tall = Body.SIZE[i] * b.tall[i];
             float big = b.size[i];
             pose.translate(0, b.offUp[i] + tall / 2 * (1 - big), b.offOn[i]);
-            stretch(pose, new Matrix4f().scaling(wide * big, tall * big, wide * big));
+            stretch(pose, new Matrix4f().scaling(wide * big, tall * big, Body.SIZE[i] * b.through(i) * big));
             // A block with a front faces north, and it goes the way its face does.
             pose.rotate(Axis.YP.rotationDegrees(180));
             pose.translate(-0.5f, 0, -0.5f);
@@ -188,13 +190,14 @@ public final class MakeshiftRenderer extends EntityRenderer<Makeshift, Makeshift
             pose.popPose();
         }
         // Someone is home only where its head is.
-        if (!s.has[Makeshift.HEAD] && top < 0) Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet, s.star, s.twinkle);
+        if (!s.has[Makeshift.HEAD] && top < 0) Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet, s.star, s.starLast, s.twinkle);
         if (s.has[Makeshift.HEAD]) {
             pose.pushPose();
             place(pose, b, Body.HEAD);
-            stretch(pose, new Matrix4f().scaling(b.wide[Body.HEAD], b.tall[Body.HEAD], b.wide[Body.HEAD]));
-            Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet, s.star, s.twinkle);
+            stretch(pose, new Matrix4f().scaling(b.wide[Body.HEAD], b.tall[Body.HEAD], b.through(Body.HEAD)));
+            Soot.dots(pose, to, soot, s.dots, Body.SIZE[Body.HEAD], b, s.wet, s.star, s.starLast, s.twinkle);
             Soot.mark(pose, to, soot, s.mark, Body.SIZE[Body.HEAD]);
+            if (b.sprout > 0) Soot.sprout(pose, to, soot, b.sprout, Body.SIZE[Body.HEAD]);
             pose.popPose();
         }
         if (s.has[Makeshift.BELLY]) {

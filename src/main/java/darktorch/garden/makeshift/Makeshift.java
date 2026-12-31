@@ -82,6 +82,10 @@ public final class Makeshift extends PathfinderMob {
     /** Drawn all in one grey, to judge its walk by. */
     private static final EntityDataAccessor<Boolean> GREY = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.BOOLEAN);
 
+    /** Has stood in the last summit, and has been told to sit where it is. */
+    private static final EntityDataAccessor<Boolean> STAR_LAST = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SITS = SynchedEntityData.defineId(Makeshift.class, EntityDataSerializers.BOOLEAN);
+
     /** Only the side that draws it keeps this. */
     public final Stride stride = new Stride();
     /** Only for drawing: what it wore in each place before the last change, and what it wears. */
@@ -126,6 +130,8 @@ public final class Makeshift extends PathfinderMob {
         builder.define(RIDE, new Vector3f());
         builder.define(AGAINST, 0);
         builder.define(GREY, false);
+        builder.define(STAR_LAST, false);
+        builder.define(SITS, false);
     }
 
     @Override
@@ -237,6 +243,23 @@ public final class Makeshift extends PathfinderMob {
 
     public void star(boolean has) {
         entityData.set(STAR, has);
+    }
+
+    public boolean starLast() {
+        return entityData.get(STAR_LAST);
+    }
+
+    public void starLast(boolean has) {
+        entityData.set(STAR_LAST, has);
+    }
+
+    /** Whether it sits where it was told to. Kept in its record, which says so to each new body. */
+    public boolean sits() {
+        return entityData.get(SITS);
+    }
+
+    public void sits(boolean on) {
+        entityData.set(SITS, on);
     }
 
     public Vector3fc ride() {

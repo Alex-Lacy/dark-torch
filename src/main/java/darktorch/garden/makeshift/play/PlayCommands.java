@@ -21,12 +21,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * More of {@code /darktorch garden_makeshift}, for operators, each for the makeshift nearest to where the command is run: {@code mark}, {@code knock},
  * {@code pat}, {@code perform}, {@code learn}, {@code habit}, {@code befriend} and {@code own}; and {@code stamp}, which gives one.
  */
-final class PlayCommands {
+public final class PlayCommands {
     private PlayCommands() {}
 
     private static final double NEAR = 16;
 
-    static void register(RegisterCommandsEvent event) {
+    public static void register(RegisterCommandsEvent event) {
         var root = Commands.literal("garden_makeshift").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         LiteralArgumentBuilder<CommandSourceStack> mark = Commands.literal("mark"), stamp = Commands.literal("stamp"), perform = Commands.literal("perform"), learn = Commands.literal("learn");
         for (Mark m : Mark.values()) {
@@ -69,12 +69,13 @@ final class PlayCommands {
                     Habits.show(n, r.habit);
                     return 1;
                 }))))
-                // The two nearest, as if they had played together often.
+                // The two nearest, as if they had played together often. Both must be somebody's.
                 .then(Commands.literal("befriend").executes(c -> nearest(c.getSource(), (n, s) -> {
                     var all = n.level().getEntitiesOfClass(Makeshift.class, n.getBoundingBox().inflate(NEAR), o -> o != n);
                     all.sort(Comparator.comparingDouble(o -> o.distanceToSqr(n)));
                     if (all.isEmpty()) return 0;
-                    for (int i = 0; i < 5; i++) Records.shared(n, all.getFirst());
+                    if (Records.of(n).owner == null || Records.of(all.getFirst()).owner == null) return 0;
+                    for (int i = 0; i < Records.GRIPS; i++) Clasps.touched(n, all.getFirst());
                     return 1;
                 })))
                 .then(Commands.literal("own").executes(c -> {

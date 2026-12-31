@@ -5,6 +5,7 @@ import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.Record;
 import darktorch.garden.makeshift.Records;
 import darktorch.garden.makeshift.doing.Acts;
+import darktorch.garden.makeshift.play.Clasps;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -28,26 +29,26 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Stack {
     /** Every stack there is, on the server. Emptied when it stops. */
-    static final List<Stack> ALL = new ArrayList<>();
+    public static final List<Stack> ALL = new ArrayList<>();
 
     /** Tonight's most. */
     public static final int MOST = 6;
     /** This many, standing this long, are a summit. */
-    static final int SUMMIT = 6, HOLDS = 200;
+    public static final int SUMMIT = 6, HOLDS = 200;
     /** Ticks after the last climb before it's a height worth writing down, and before they've had enough and get down. */
     private static final int STANDS = 40, ENOUGH = 1200, LONELY = 60;
     /** The summit's three steps, and its bow. */
-    static final int STEP = 16, STEPS = 3, BOW = 44;
+    public static final int STEP = 16, STEPS = 3, BOW = 44;
     /** Pushed faster than this, one of them shakes the rest, by so much. */
     private static final double PUSHED = 0.1, PUSH_SHAKES = 2.5;
     /** Ticks it is seen to be in trouble before it goes over, how often that is heard, and how far over it has got by the end. */
-    static final int TROUBLE = 30;
+    public static final int TROUBLE = 30;
     private static final int GROANS = 8;
     private static final float GOING = 9;
     private static final double STEP_FAR = 0.45, LEANS = 0.6;
     /** The mark of a body that has just come down: what it came down with, and when it is up again. */
-    static final String IN = "stack.in", FALLEN = "stack.fallen";
-    static final String NEXT = "climb.next";
+    public static final String IN = "stack.in", FALLEN = "stack.fallen";
+    public static final String NEXT = "climb.next";
 
     public final ServerLevel level;
     /** Bottom first. */
@@ -81,11 +82,11 @@ public final class Stack {
         add(bottom, 0);
     }
 
-    static @Nullable Stack of(Makeshift m) {
+    public static @Nullable Stack of(Makeshift m) {
         return m.notes.get(IN) instanceof Stack s ? s : null;
     }
 
-    static boolean fallen(Makeshift m) {
+    public static boolean fallen(Makeshift m) {
         return m.notes.get(FALLEN) instanceof Fall;
     }
 
@@ -164,8 +165,8 @@ public final class Stack {
         m.act(GameActs.STACKED);
         held = 0;
         if (crew == null && size() > 1) {
-            if (at > 0) Records.shared(m, members.get(at - 1));
-            if (at < size() - 1) Records.shared(m, members.get(at + 1));
+            if (at > 0) Clasps.touched(m, members.get(at - 1));
+            if (at < size() - 1) Clasps.touched(m, members.get(at + 1));
         }
     }
 
@@ -239,7 +240,7 @@ public final class Stack {
     /** Pixels: as it is drawn, how tall its head is, each block below that, and its feet. */
     private static final int HEAD_TALL = 8, EACH_TALL = 6, STUBS = 2;
 
-    static double tall(Makeshift m) {
+    public static double tall(Makeshift m) {
         double px = STUBS;
         for (int i = 0; i < 3; i++) if (m.block(i) != null) px += i == Makeshift.HEAD ? HEAD_TALL : EACH_TALL;
         return px / 16;
@@ -396,14 +397,15 @@ public final class Stack {
 
     // ---- What a belly does to one who steps on it ----
 
-    static boolean friends(Makeshift a, Makeshift b) {
+    /** Whether one holds on to the other. */
+    public static boolean friends(Makeshift a, Makeshift b) {
         if (Crew.member(a) || Crew.member(b) || a.record == null || b.record == null) return false;
-        return b.record.equals(Records.of(a).bestFriend());
+        return Records.grips(a, b);
     }
 
     enum SoundKind { FALLS, STEPS, HITS }
 
-    static void sound(Makeshift m, SoundKind kind, float pitch) {
+    public static void sound(Makeshift m, SoundKind kind, float pitch) {
         BlockState b = m.block(kind == SoundKind.STEPS ? Makeshift.FEET : Makeshift.BELLY);
         if (b == null) return;
         SoundEvent s = switch (kind) {
@@ -423,7 +425,7 @@ public final class Stack {
     }
 
     /** One that has come down: it lies a moment, then it is up. What it comes down on, if that wasn't falling too, is knocked. */
-    static void falling(Makeshift m, Fall f, long now) {
+    public static void falling(Makeshift m, Fall f, long now) {
         boolean landed = m.notes.containsKey("stack.landed");
         if (m.onGround() && !landed && now > f.until - GameActs.TUMBLES + 2) {
             m.notes.put("stack.landed", true);
@@ -444,7 +446,7 @@ public final class Stack {
 
     // ---- All of them ----
 
-    static void tick(ServerLevel level) {
+    public static void tick(ServerLevel level) {
         for (Stack s : List.copyOf(ALL)) if (s.level == level) {
             s.tick();
             if (s.over) ALL.remove(s);

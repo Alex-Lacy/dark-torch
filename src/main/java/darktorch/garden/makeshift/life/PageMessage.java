@@ -19,8 +19,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** All that a player has found of the makeshifts, sent to them when they open the page. */
 public record PageMessage(CompoundTag found) implements CustomPacketPayload {
-    static final Type<PageMessage> TYPE = new Type<>(DarkTorchMod.id("garden_makeshift_page"));
-    static final StreamCodec<RegistryFriendlyByteBuf, PageMessage> CODEC = StreamCodec.composite(ByteBufCodecs.TRUSTED_COMPOUND_TAG, PageMessage::found, PageMessage::new);
+    public static final Type<PageMessage> TYPE = new Type<>(DarkTorchMod.id("garden_makeshift_page"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, PageMessage> CODEC = StreamCodec.composite(ByteBufCodecs.TRUSTED_COMPOUND_TAG, PageMessage::found, PageMessage::new);
 
     /** Set by the client. */
     public static Consumer<CompoundTag> opens = t -> {};
@@ -30,11 +30,11 @@ public record PageMessage(CompoundTag found) implements CustomPacketPayload {
         return TYPE;
     }
 
-    static void open(ServerPlayer p) {
+    public static void open(ServerPlayer p) {
         if (p.connection.hasChannel(TYPE)) PacketDistributor.sendToPlayer(p, new PageMessage(found(p)));
     }
 
-    static CompoundTag found(ServerPlayer p) {
+    public static CompoundTag found(ServerPlayer p) {
         UUID me = p.getUUID();
         List<Record> mine = new ArrayList<>();
         for (Record r : Records.book(p.level().getServer()).everybody()) if (me.equals(r.owner) || r.owner == null && me.equals(r.meant) && r.woken) mine.add(r);

@@ -11,9 +11,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** How it goes to sleep, whatever for: over to its best friend, if they are asleep close by, then turned to its owner, a small hop, and down. Beside a friend, each leans on the other. */
-abstract class Settling implements Doing {
+public abstract class Settling implements Doing {
     /** Blocks: how near a sleeping friend must be to be lain down beside, how far apart two that lean on each other stand, and the most they can be and still reach. */
-    static final double NEAR = 2, CLOSE = 0.95, REACH = 1.15;
+    public static final double NEAR = 2, CLOSE = 0.95, REACH = 1.15;
     /** How much of the way it leaves for its hop, and how much higher or lower than its friend it can be. */
     private static final double HOPS = 0.45, LEVEL = 0.4;
     /** It walks over for no longer than this. */
@@ -65,7 +65,7 @@ abstract class Settling implements Doing {
     }
 
     /** Every tick, for every makeshift. */
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (m.act() != LifeActs.SLEEP) {
             if (m.against() != 0) m.against(0);
             return;

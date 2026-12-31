@@ -66,7 +66,7 @@ public final class StackRules {
     enum Answer { STEADY, BOINGS, SNEEZES, FALLS_APART, SLIDES, DROPS }
 
     /** {@code on} is how many would be standing on it, the climber too. A friend of the climber's is always steady, unless it's too many. */
-    static Answer answer(Built on, Built climber, int many, boolean friend) {
+    public static Answer answer(Built on, Built climber, int many, boolean friend) {
         if (on.belly == null) return Answer.STEADY;
         return switch (on.belly) {
             case STONE -> many > STONE_HOLDS ? Answer.FALLS_APART : Answer.STEADY;

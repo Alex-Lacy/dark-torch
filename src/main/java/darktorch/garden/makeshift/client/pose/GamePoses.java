@@ -5,17 +5,16 @@ import static darktorch.garden.makeshift.client.Body.*;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.client.Body;
 import darktorch.garden.makeshift.game.GameActs;
+import darktorch.garden.makeshift.game.client.VisitPoses;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 
 /** How a makeshift is held in its games: lobbing its head, catching it, feeling about for it, and climbing, standing in and falling off a stack. */
 public final class GamePoses {
     private GamePoses() {}
 
-    /** How much taller than usual its dots are when they go wide. */
-    private static final float WIDE = 0.4f;
-
-    public static final Map<Integer, ActPose> ALL = Map.ofEntries(
+    private static final Map<Integer, ActPose> BUILT = Map.ofEntries(
             Map.entry(GameActs.SERVE, (b, t, m) -> serve(b, t)),
             Map.entry(GameActs.CATCH, (b, t, m) -> caught(b, t)),
             Map.entry(GameActs.BLIND, (b, t, m) -> blind(b, t, m)),
@@ -56,10 +55,19 @@ public final class GamePoses {
                 b.mittZ[0] = 4.4f;
             }));
 
+    public static final Map<Integer, ActPose> ALL = all();
+
+    private static Map<Integer, ActPose> all() {
+        Map<Integer, ActPose> all = new HashMap<>(BUILT);
+        all.putAll(VisitPoses.ALL);
+        return Map.copyOf(all);
+    }
+
     /** Run every frame for every makeshift, after its walk and before its act: for what shows whatever it is doing. */
     public static void always(Body b, Makeshift m, float partial) {
         // With no head on, its mitts are out for balance as it runs.
         if (m.headOut()) mitts(b, 1, 4.2f, 1.5f, 1.5f);
+        VisitPoses.always(b, m, partial);
     }
 
     private static void mitts(Body b, float out, float x, float y, float z) {
@@ -148,12 +156,14 @@ public final class GamePoses {
         for (float[] none : new float[][] {b.gap, b.x, b.z, b.stubZ, b.stubUp, b.pitched}) Arrays.fill(none, 0);
         Arrays.fill(b.tall, 1);
         Arrays.fill(b.wide, 1);
+        Arrays.fill(b.deep, 1);
+        Arrays.fill(b.hidden, false);
         b.apart = false;
         b.stub = STUB;
     }
 
     /** Leaning as far as the stack does, which comes as the way it is pitched, and minding its balance. */
-    private static void stacked(Body b, float t, Makeshift m) {
+    public static void stacked(Body b, float t, Makeshift m) {
         still(b);
         b.lookY = 0;
         float lean = m.getXRot(t % 1), worry = Math.min(1, Math.abs(lean) / 5);
@@ -178,8 +188,8 @@ public final class GamePoses {
             b.rolled[i] += 3 * worse * wave(t / 4.3f + i * 0.29f);
             b.squash(i, 1 - 0.05f * on - 0.04f * worse * Math.abs(wave(t / 5 + i * 0.2f)));
         }
-        // Less than open is wider than open.
-        b.shut = -WIDE * on;
+        b.shut = 0;
+        b.dotsWide = on;
         b.lookY = on;
         mitts(b, on, 4.4f, 8.5f + 0.8f * worse * wave(t / 3), 0.5f);
     }

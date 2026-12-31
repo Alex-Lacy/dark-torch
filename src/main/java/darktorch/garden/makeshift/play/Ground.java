@@ -22,7 +22,7 @@ public final class Ground {
         return ORDINARY;
     }
 
-    static float keepsOnIce(float keeps) {
+    public static float keepsOnIce(float keeps) {
         return keeps >= ICE ? 0.992f : keeps <= SOFT ? SLIPPERY_SOFT : SLIPPERY;
     }
 

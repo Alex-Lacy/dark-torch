@@ -63,7 +63,7 @@ public final class Hands implements Touch {
     }
 
     /** Its owner may. So may whoever a wild one came to find. One put there by a command came for nobody, and only an operator may; a crew's body is nobody's to take. */
-    static boolean mayRebuild(Makeshift m, Record r, ServerPlayer p) {
+    public static boolean mayRebuild(Makeshift m, Record r, ServerPlayer p) {
         if (crew(m)) return false;
         if (r.owner != null) return r.owner.equals(p.getUUID());
         if (r.meant != null) return r.meant.equals(p.getUUID());
@@ -80,7 +80,7 @@ public final class Hands implements Touch {
     }
 
     /** One block for another, in the same moment, so that there is never one too many or too few. */
-    static void swap(Makeshift m, Record r, ServerPlayer p, ItemStack held, int place) {
+    public static void swap(Makeshift m, Record r, ServerPlayer p, ItemStack held, int place) {
         BlockState now = from(held), was = r.blocks[place];
         if (was != null && was.getBlock() == now.getBlock()) return;
         held.consume(1, p);
@@ -94,7 +94,7 @@ public final class Hands implements Touch {
     }
 
     /** The next block goes under what there is of it. */
-    static void add(Makeshift m, Record r, ServerPlayer p, ItemStack held) {
+    public static void add(Makeshift m, Record r, ServerPlayer p, ItemStack held) {
         int place = r.blocks[Makeshift.HEAD] == null ? Makeshift.HEAD : r.blocks[Makeshift.BELLY] == null ? Makeshift.BELLY : Makeshift.FEET;
         BlockState b = from(held);
         held.consume(1, p);
@@ -108,14 +108,14 @@ public final class Hands implements Touch {
     }
 
     /** A wild one is theirs from now on. */
-    static void mine(Makeshift m, Record r, ServerPlayer p) {
+    public static void mine(Makeshift m, Record r, ServerPlayer p) {
         r.owner = m.owner = p.getUUID();
         r.home = Bodies.here(m);
         r.changed();
         met(p, r);
     }
 
-    static void met(ServerPlayer p, Record r) {
+    public static void met(ServerPlayer p, Record r) {
         if (r.from < 0) return;
         var finds = Records.finds(p.level(), p.getUUID());
         finds.met |= 1 << r.from;
@@ -125,7 +125,7 @@ public final class Hands implements Touch {
     }
 
     /** It yawns, shuts its dots and hops in. Until it has, it is still where it was. */
-    static void goesIn(Makeshift m, ServerPlayer p) {
+    public static void goesIn(Makeshift m, ServerPlayer p) {
         Living l = Living.of(m);
         if (l.leaving) return;
         l.leaving = true;
@@ -136,12 +136,12 @@ public final class Hands implements Touch {
     }
 
     /** Into the pack as an item, and its blocks beside it. */
-    static void pocket(Makeshift m, ServerPlayer p) {
+    public static void pocket(Makeshift m, ServerPlayer p) {
         pocket(Records.of(m), m, p);
     }
 
     /** The same for one whose body may be out of reach, or gone. */
-    static void pocket(Record r, @Nullable Makeshift m, ServerPlayer p) {
+    public static void pocket(Record r, @Nullable Makeshift m, ServerPlayer p) {
         if (r.state == Record.POCKETED || !p.getUUID().equals(r.owner)) return;
         BlockState[] had = r.blocks.clone();
         for (int i = 0; i < 3; i++) r.blocks[i] = null;
@@ -155,7 +155,7 @@ public final class Hands implements Touch {
     }
 
     /** Into the pack, or at their feet. A full creative pack would swallow it. */
-    static void give(ServerPlayer p, ItemStack s) {
+    public static void give(ServerPlayer p, ItemStack s) {
         boolean full = p.getInventory().getFreeSlot() < 0 && p.getInventory().getSlotWithRemainingSpace(s) < 0;
         if (full || !p.getInventory().add(s)) p.drop(s, false, net.minecraft.util.Prediction.SERVER_ONLY);
     }

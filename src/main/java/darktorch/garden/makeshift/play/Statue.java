@@ -5,7 +5,7 @@ import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.doing.Doing;
 
 /** On gilt marble feet, with too little light to be admired in, it stands quite still where it was, and goes on when the light comes back. */
-final class Statue implements Doing {
+public final class Statue implements Doing {
     private static final int DIM = 3;
 
     private static boolean dim(Makeshift m) {

@@ -33,17 +33,17 @@ import org.jspecify.annotations.Nullable;
  * the taller. It costs nothing to lose, and they build again and wait.
  */
 public final class Crew {
-    static final List<Crew> ALL = new ArrayList<>();
+    public static final List<Crew> ALL = new ArrayList<>();
     public static final int CREWS = 3;
     /** The note on each of its bodies that says whose it is. */
-    static final String KEPT = "crew";
+    public static final String KEPT = "crew";
 
     /** How near another stack must be, and how close the two get. */
     private static final double NEAR = 6, TOUCH = 1.5, SHUFFLES = 0.045;
-    static final int SHOVES = 200;
+    public static final int SHOVES = 200;
     private static final int PULSE = 20, READY = 70, AGAIN = 300, GETS_UP = 80;
     /** What a full shove adds to the other's sway for each time over that it is outweighed, and how long shoving takes to get to its worst. */
-    static final double SHOVE = 3.5;
+    public static final double SHOVE = 3.5;
     private static final float WORST = 0.8f;
     private static final float LEAN_IN = 7;
 
@@ -87,7 +87,7 @@ public final class Crew {
         }
     };
 
-    static List<StackRules.Built> built(int which) {
+    public static List<StackRules.Built> built(int which) {
         List<StackRules.Built> all = new ArrayList<>();
         for (Block[] b : BODIES[which - 1]) all.add(new StackRules.Built(family(b[0]), family(b[1]), family(b[2])));
         return all;
@@ -98,7 +98,7 @@ public final class Crew {
     }
 
     /** Puts one in the world. Null if it couldn't be made. */
-    static @Nullable Makeshift put(ServerLevel level, Vec3 at, float yaw, Block feet, Block belly, Block head) {
+    public static @Nullable Makeshift put(ServerLevel level, Vec3 at, float yaw, Block feet, Block belly, Block head) {
         Makeshift m = MakeshiftGarden.MAKESHIFT.get().create(level, EntitySpawnReason.COMMAND);
         if (m == null) return null;
         m.snapTo(at.x, at.y, at.z, yaw, 0);
@@ -182,7 +182,7 @@ public final class Crew {
     }
 
     /** What one does to the other's sway at its worst. */
-    static double shoved(int by, int weighs) {
+    public static double shoved(int by, int weighs) {
         return SHOVE * by / Math.max(1, weighs);
     }
 
@@ -259,7 +259,7 @@ public final class Crew {
         level.playSound(null, by.members.getFirst().blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1.5f, 1.2f);
     }
 
-    static void tick(ServerLevel level) {
+    public static void tick(ServerLevel level) {
         for (Crew c : List.copyOf(ALL)) if (c.level == level) {
             c.tick();
             if (c.members.isEmpty()) ALL.remove(c);

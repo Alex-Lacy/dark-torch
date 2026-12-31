@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import org.jspecify.annotations.Nullable;
 
 /** The first morning: three blocks with two shut dots, standing by the bed where there was nothing the night before. Then one for each other kind of country. */
-final class Arrivals {
+public final class Arrivals {
     private Arrivals() {}
 
     /** How far from the bed, in blocks, and how much room the stack needs. */
@@ -25,7 +25,7 @@ final class Arrivals {
     /** Any nearer, and it would be awake before they had looked round. So only if there is nowhere else. */
     private static final double BETTER = 3.2;
 
-    static void morning(PlayerWakeUpEvent e) {
+    public static void morning(PlayerWakeUpEvent e) {
         // Only a night slept through, and not getting up from one that wasn't.
         if (!(e.getEntity() instanceof ServerPlayer p) || e.wakeImmediately() || e.updateLevel() || p.level().dimension() != Level.OVERWORLD) return;
         BlockPos bed = p.getSleepingPos().orElse(p.blockPosition());
@@ -35,7 +35,7 @@ final class Arrivals {
         else if (!came(p, here)) comes(p, here, here, bed);
     }
 
-    static @Nullable Record from(ServerPlayer p, Country c) {
+    public static @Nullable Record from(ServerPlayer p, Country c) {
         for (Record r : Records.book(p.level().getServer()).everybody()) if (r.from == c.ordinal() && p.getUUID().equals(r.meant)) return r;
         return null;
     }
@@ -45,7 +45,7 @@ final class Arrivals {
     }
 
     /** Null, and there is another chance next time, if there's no room for it. */
-    static @Nullable Makeshift comes(ServerPlayer p, Country who, Country wears, BlockPos by) {
+    public static @Nullable Makeshift comes(ServerPlayer p, Country who, Country wears, BlockPos by) {
         ServerLevel level = p.level();
         BlockPos at = spot(level, by);
         if (at == null) return null;
@@ -64,7 +64,7 @@ final class Arrivals {
     }
 
     /** Each player's twelve have the twelve habits among them, dealt differently for each player. */
-    static int habit(UUID player, int who) {
+    public static int habit(UUID player, int who) {
         List<Integer> all = new ArrayList<>();
         for (int i = 0; i < Makeshift.HABITS; i++) all.add(i);
         java.util.Collections.shuffle(all, new java.util.Random(player.getMostSignificantBits() ^ player.getLeastSignificantBits()));

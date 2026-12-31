@@ -7,9 +7,9 @@ package darktorch.garden.makeshift.game;
  */
 record Shot(double side, double deep, int ticks) {
     /** Every third bump. */
-    static final int OFTEN = 3;
+    public static final int OFTEN = 3;
 
-    static final Shot[] BY_HABIT = {
+    public static final Shot[] BY_HABIT = {
             // Looks back over its shoulder: over yours.
             new Shot(0.4, 2.2, 2),
             // Sneezes: a short one that drops.
@@ -35,7 +35,7 @@ record Shot(double side, double deep, int ticks) {
             // Straightens things: exactly the middle.
             new Shot(0, -0.5, 1)};
 
-    static Shot of(int habit) {
+    public static Shot of(int habit) {
         return BY_HABIT[Math.floorMod(habit, BY_HABIT.length)];
     }
 }

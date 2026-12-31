@@ -15,7 +15,7 @@ public final class HeadSoot {
         b.shut = shut;
         b.lookX = lookX;
         b.lookY = lookY;
-        Soot.dots(pose, to, light, dots, Body.SIZE[Body.HEAD], b, 0, false, 0);
+        Soot.dots(pose, to, light, dots, Body.SIZE[Body.HEAD], b, 0, false, false, 0);
         Soot.mark(pose, to, light, mark, Body.SIZE[Body.HEAD]);
     }
 

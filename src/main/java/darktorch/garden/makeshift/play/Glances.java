@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Standing about, it turns its head after the nearest thing that moves. Only its head and its dots go: it stays where it is. */
-final class Glances {
+public final class Glances {
     private Glances() {}
 
     private static final double SEES = 8;
@@ -24,17 +24,17 @@ final class Glances {
     private record Glance(Entity at, long until) {}
 
     /** What it is looking after, if anything. */
-    static @Nullable Entity at(Makeshift m) {
+    public static @Nullable Entity at(Makeshift m) {
         return m.notes.get(AT) instanceof Glance g ? g.at : null;
     }
 
-    static boolean moves(Entity e) {
+    public static boolean moves(Entity e) {
         // How far it really went last tick. Where it was says nothing of what is moved between ticks, as players are.
         return e.getKnownSpeed().lengthSqr() > 1.0e-4 || !(e instanceof Player) && e.getDeltaMovement().horizontalDistance() > 0.01;
     }
 
     /** What a makeshift takes any notice of: whoever is alive, and a head in the air. Never a thing lying about. */
-    static boolean minds(Entity e) {
+    public static boolean minds(Entity e) {
         return (e instanceof LivingEntity || e instanceof ThrownHead) && !e.isSpectator() && !e.isInvisible();
     }
 
@@ -42,7 +42,7 @@ final class Glances {
         return Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(m.getX() - to.x, to.z - m.getZ())) - m.yBodyRot);
     }
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (!PlayActs.idle(m) || Knocked.sliding(m) || m.walk().going(m)) {
             m.notes.remove(AT);
             return;
@@ -63,7 +63,7 @@ final class Glances {
     }
 
     /** Turns its head that way, and no further round than this. */
-    static void look(Makeshift m, Vec3 to, float most) {
+    public static void look(Makeshift m, Vec3 to, float most) {
         float yaw = (m.yBodyRot + Math.clamp(round(m, to), -most, most)) * Mth.DEG_TO_RAD;
         double far = Math.max(0.5, to.subtract(m.position()).horizontalDistance());
         m.getLookControl().setLookAt(m.getX() - Mth.sin(yaw) * far, to.y, m.getZ() + Mth.cos(yaw) * far, QUICK, UP);

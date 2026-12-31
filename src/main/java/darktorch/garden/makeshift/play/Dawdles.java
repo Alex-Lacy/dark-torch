@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** One born to dawdle, called somewhere: it sets off after the others, stops halfway to look at something, and gets there last. */
-final class Dawdles {
+public final class Dawdles {
     private Dawdles() {}
 
     /** Ticks it sets off late, and how long it looks at least. */
@@ -33,14 +33,14 @@ final class Dawdles {
     }
 
     /** Where it has been called to: wherever it was sent, or its owner. */
-    static @Nullable Vec3 errand(Makeshift m) {
+    public static @Nullable Vec3 errand(Makeshift m) {
         if (m.sent != null) return m.sent;
         Vec3 to = m.walk().bound(m);
         Player p = to == null ? null : Habits.owner(m);
         return p != null && to.distanceTo(p.position()) < TO_OWNER ? to : null;
     }
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (m.habit() != Habits.DAWDLES) return;
         long now = m.level().getGameTime();
         Vec3 to = m.headOut() || !PlayActs.free(m) ? null : errand(m);

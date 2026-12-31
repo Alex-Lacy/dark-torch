@@ -32,6 +32,9 @@ final class Soot {
     /** A mark: how wide and tall, and how high up the face it starts. */
     private static final float MARK_WIDE = 5, MARK_TALL = 3.5f, MARK_LOW = 4.45f;
 
+    /** A sprout: how tall, and how long its leaves are. */
+    private static final float SPROUT = 2, LEAF = 1;
+
     /** Its dots: the air between their rims, how wide and tall each is (left, then right), and how much higher the left one sits. */
     private static final float[][] SHAPES = {
             // A plain pair, two beads, two tall ones, two wide ones.
@@ -51,13 +54,13 @@ final class Soot {
             {1, 1.9f, 1.9f, 1.9f, 1.9f, 0.75f}};
 
     /** On the front of a block this big, whose bottom middle the pose is at. */
-    static void dots(PoseStack pose, SubmitNodeCollector to, int light, int shape, float size, Body b, float wet, boolean star, float twinkle) {
+    static void dots(PoseStack pose, SubmitNodeCollector to, int light, int shape, float size, Body b, float wet, boolean star, boolean starLast, float twinkle) {
         float[] s = SHAPES[Math.floorMod(shape, SHAPES.length)];
-        float face = size / 2, across = s[1] + s[3] + 4 * RIM + s[0];
+        float face = size / 2, room = Math.max(1, (size - 4 * RIM - s[0]) / (s[1] + s[3])), swell = Math.min(1 + b.dotsWide / 2, room), across = (s[1] + s[3]) * swell + 4 * RIM + s[0];
         to.submitCustomGeometry(pose, RenderTypes.entityCutout(SOOT), (p, out) -> {
             float left = across / 2;
             for (int k = 0; k < 2; k++) {
-                float w = s[1 + k * 2], open = s[2 + k * 2] * (1 - b.shut), cx = left - RIM - w / 2 + b.lookX * LOOKS, cy = LOW + (k == 0 ? s[5] : 0) - s[5] / 2 + b.lookY * LOOKS;
+                float w = s[1 + k * 2] * swell, open = s[2 + k * 2] * (1 - b.shut - b.shutEach[k]), cx = left - RIM - w / 2 + b.lookX * LOOKS, cy = LOW + (k == 0 ? s[5] : 0) - s[5] / 2 + b.lookY * LOOKS;
                 left -= w + 2 * RIM + s[0];
                 // Shut, it is a line on a bar.
                 float h = Math.max(open, LINE), front = face + RAISED;
@@ -67,8 +70,8 @@ final class Soot {
                     float x = cx + (i == 0 ? 1 : -1) * (w / 2 - 0.25f), low = cy - h / 2 - RUNS[(i + k) % 2] * wet;
                     box(p, out, light, DARK, x - 0.25f, low, face, x + 0.25f, cy - h / 2, front + 0.08f);
                 }
-                // Somebody who has stood in a summit.
-                if (star && k == 1 && open > 0.8f) {
+                // Somebody who has stood in a summit, and in the other dot, in the last.
+                if ((k == 1 ? star : starLast) && open > 0.8f) {
                     // Up in its corner, where light would catch it, and clear of the middle so that it's never a pupil.
                     float far = POINTS * (0.8f + 0.2f * Body.wave(twinkle / TWINKLE)), thin = GLINT / 2, x = cx - w / 2 + POINTS * 0.8f, y = cy + h / 2 - POINTS * 0.8f;
                     box(p, out, light, CREAM, x - far, y - thin, front, x + far, y + thin, front + 0.12f);
@@ -76,6 +79,15 @@ final class Soot {
                 }
             }
         });
+    }
+
+    // First draft by Opus: needs Astra review
+    /** A stalk with a leaf to each side, that far up out of the top of a block this big. */
+    static void sprout(PoseStack pose, SubmitNodeCollector to, int light, float up, float size) {
+        float top = size + SPROUT * up, leaf = LEAF * up;
+        nub(pose, to, light, -0.25f, size, -0.25f, 0.25f, top, 0.25f);
+        nub(pose, to, light, 0.25f, top - 0.5f * up, -0.4f, 0.25f + leaf, top, 0.4f);
+        nub(pose, to, light, -0.25f - leaf, top - 0.8f * up, -0.4f, -0.25f, top - 0.3f * up, 0.4f);
     }
 
     // First draft by Opus: needs Astra review

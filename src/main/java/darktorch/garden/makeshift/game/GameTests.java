@@ -69,7 +69,7 @@ public final class GameTests {
         add(event, "crew_third_falls_to_a_good_six", 3000, GameTests::goodSix);
     }
 
-    private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+    public static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         String id = "garden_makeshift_" + name;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
         event.registerTest(DarkTorchMod.id(id), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("garden_makeshift_yard"), ticks, 0, true, Rotation.NONE, false, 1, 1, true, 8), id, body));
@@ -104,29 +104,34 @@ public final class GameTests {
         }
     }
 
-    private static void check(GameTestHelper h, boolean ok, String otherwise) {
+    public static void check(GameTestHelper h, boolean ok, String otherwise) {
         if (!ok) throw h.assertionException(Component.literal(otherwise));
     }
 
-    private static void floor(GameTestHelper h) {
+    public static void floor(GameTestHelper h) {
         for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
     }
 
-    private static Makeshift put(GameTestHelper h, double x, double z, Block feet, Block belly, Block head) {
+    public static Makeshift put(GameTestHelper h, double x, double z, Block feet, Block belly, Block head) {
         Makeshift m = Crew.put(h.getLevel(), h.absoluteVec(new Vec3(x, 3, z)), -90, feet, belly, head);
         check(h, m != null, "it should have been put down");
         m.stays = true;
         return m;
     }
 
-    private static ServerPlayer player(GameTestHelper h, double x, double z) {
+    public static ServerPlayer player(GameTestHelper h, double x, double z) {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         Vec3 at = h.absoluteVec(new Vec3(x, 3, z));
         p.snapTo(at.x, at.y, at.z, 90, 0);
         return p;
     }
 
-    private static void leave(ServerPlayer p) {
+    /** The second stood on the first. */
+    public static void stacked(Makeshift under, Makeshift over) {
+        new Stack(under).add(over, 1);
+    }
+
+    public static void leave(ServerPlayer p) {
         p.level().getServer().getPlayerList().remove(p);
     }
 
@@ -134,7 +139,7 @@ public final class GameTests {
         m.notes.put(Heads.NOW, p.getUUID());
     }
 
-    private static void lookAt(ServerPlayer p, Vec3 at) {
+    public static void lookAt(ServerPlayer p, Vec3 at) {
         p.lookAt(EntityAnchorArgument.Anchor.EYES, at);
     }
 
@@ -583,13 +588,13 @@ public final class GameTests {
         });
     }
 
-    /** On a belly that would throw, shed or let through anyone else with feet like its own, one's best friend just stands. */
+    /** On a belly that would throw, shed or let through anyone else with feet like its own, one who holds on to it just stands. */
     private static void friend(GameTestHelper h, Block belly) {
         floor(h);
         Makeshift under = put(h, 8.5, 4.5, COPPER, belly, COPPER), climber = put(h, 6.5, 4.5, Blocks.OAK_PLANKS, Blocks.OAK_PLANKS, Blocks.WOOL.white());
         Stack s = new Stack(under);
         check(h, StackRules.answer(StackRules.Built.of(under), StackRules.Built.of(climber), 1, false) != StackRules.Answer.STEADY, "anyone else should have trouble there");
-        Records.of(climber).friends.put(Records.of(under).id, 5);
+        Records.of(climber).grips.put(Records.of(under).id, Records.GRIPS);
         climber.mark(Mark.LADDER);
         climber.notes.put(Climb.NOW, true);
         h.onEachTick(() -> check(h, !Stack.fallen(climber) && under.act() != GameActs.BOING, "a friend should be neither shed nor thrown"));

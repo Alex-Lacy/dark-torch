@@ -54,7 +54,7 @@ public final class SomebodyItem extends Item {
         super(p);
     }
 
-    static ItemStack of(Record r) {
+    public static ItemStack of(Record r) {
         ItemStack s = new ItemStack(Life.ITEM.get());
         s.set(Life.WHO.get(), new Who(r.id, r.serial));
         if (r.name != null) s.set(DataComponents.ITEM_NAME, Component.literal(r.name));
@@ -67,7 +67,7 @@ public final class SomebodyItem extends Item {
     }
 
     /** Whether a player has the one item that this somebody is in. */
-    static boolean carries(ServerPlayer p, Record r) {
+    public static boolean carries(ServerPlayer p, Record r) {
         if (p.getInventory().contains(s -> holds(s, r)) || holds(p.containerMenu.getCarried(), r)) return true;
         for (var slot : p.inventoryMenu.getCraftSlots().getItems()) if (holds(slot, r)) return true;
         return false;
@@ -112,7 +112,7 @@ public final class SomebodyItem extends Item {
     }
 
     /** The dots go on to a stack, or sit where they are put. Null, and nothing has changed, if they can't. */
-    static @Nullable Makeshift putDown(ServerLevel level, ServerPlayer p, Record r, BlockPos on, Direction face) {
+    public static @Nullable Makeshift putDown(ServerLevel level, ServerPlayer p, Record r, BlockPos on, Direction face) {
         List<BlockPos> stack = new ArrayList<>();
         for (BlockPos at = on; stack.size() < 3 && fits(level, at); at = at.below()) stack.add(at);
         for (BlockPos at : stack) if (!mayTake(level, p, at)) return null;

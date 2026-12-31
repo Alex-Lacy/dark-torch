@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * watches round a corner and it leans out to look, and if that's no good it goes, by its own feet, to where it can see the place it last saw it. It finds what hides, and two of them stare at
  * each other until one blinks.
  */
-final class EyeWant implements Doing {
+public final class EyeWant implements Doing {
     private static final double SEES = 16, STARES = 5, FINDS = 1.7;
     private static final int LONGEST = 600, REST = 60, KEEPS = 200, WANDERS = 5;
     /** Ticks after losing sight of a thing that it leans, how long it looks and sees nothing, and how long it stays there if it does see it. */
@@ -43,7 +43,7 @@ final class EyeWant implements Doing {
     }
 
     /** What is in plain sight: a rival eye, then somebody hiding, then whatever moves. */
-    static @Nullable Entity nearest(Makeshift m) {
+    public static @Nullable Entity nearest(Makeshift m) {
         Entity best = null;
         double least = Double.MAX_VALUE;
         for (Entity e : m.level().getEntities(m, m.getBoundingBox().inflate(SEES), Glances::minds)) {
@@ -155,7 +155,7 @@ final class EyeWant implements Doing {
     }
 
     /** Whether it could see that spot by leaning that way. Its dots go no further than its body can. */
-    static boolean leansTo(Makeshift m, int side, Vec3 spot) {
+    public static boolean leansTo(Makeshift m, int side, Vec3 spot) {
         Vec3 from = m.getEyePosition(), out = from.add(left(m).scale(OUT * side)).subtract(0, LOWER, 0);
         return clear(m, from, out) && clear(m, out, spot);
     }
@@ -165,7 +165,7 @@ final class EyeWant implements Doing {
     }
 
     /** The nearest place it could stand and see that spot from. It knows where it last saw the thing, not where the thing is now. */
-    static @Nullable Vec3 from(Makeshift m, Vec3 spot) {
+    public static @Nullable Vec3 from(Makeshift m, Vec3 spot) {
         Vec3 best = null;
         double least = Double.MAX_VALUE;
         BlockPos here = m.blockPosition();
@@ -220,7 +220,7 @@ final class EyeWant implements Doing {
     }
 
     /** It will stare again in a while. */
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (m.notes.get("stared") instanceof Long at && m.level().getGameTime() > at + 600) m.notes.remove("stared");
     }
 }

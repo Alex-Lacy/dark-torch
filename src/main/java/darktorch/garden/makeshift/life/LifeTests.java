@@ -38,10 +38,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /** That a makeshift is put together, taken apart and picked up without a block too many or too few, and that there is only ever one of it. Only on a test server. */
-final class LifeTests {
+public final class LifeTests {
     private LifeTests() {}
 
-    static void onRegister(RegisterGameTestsEvent event) {
+    public static void onRegister(RegisterGameTestsEvent event) {
         if (!FMLEnvironment.getDist().isDedicatedServer()) return;
         add(event, "one_two_three", 100, LifeTests::oneTwoThree);
         add(event, "swap_hands_the_old_block_back", 60, LifeTests::swaps);
@@ -56,7 +56,7 @@ final class LifeTests {
         LivingTests.register(event);
     }
 
-    static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+    public static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         String id = "garden_makeshift_" + name;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
         event.registerTest(DarkTorchMod.id(id), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("garden_makeshift_yard"), ticks, 0, true, Rotation.NONE, false, 1, 1, true, 8), id, body));
@@ -91,23 +91,23 @@ final class LifeTests {
         }
     }
 
-    static void check(GameTestHelper h, boolean ok, String otherwise) {
+    public static void check(GameTestHelper h, boolean ok, String otherwise) {
         if (!ok) throw h.assertionException(Component.literal(otherwise));
     }
 
-    static final Block WOOL = Blocks.WOOL.white(), COPPER = Blocks.COPPER_BLOCK.weathering().unaffected();
+    public static final Block WOOL = Blocks.WOOL.white(), COPPER = Blocks.COPPER_BLOCK.weathering().unaffected();
 
     /** The top of the floor is at 3. */
-    static void floor(GameTestHelper h) {
+    public static void floor(GameTestHelper h) {
         floor(h, Blocks.STONE);
     }
 
-    static void floor(GameTestHelper h, Block of) {
+    public static void floor(GameTestHelper h, Block of) {
         for (int x = 0; x < 18; x++) for (int z = 0; z < 9; z++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, z), of);
     }
 
     @SuppressWarnings("removal")
-    static ServerPlayer player(GameTestHelper h, double x, double z) {
+    public static ServerPlayer player(GameTestHelper h, double x, double z) {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         Vec3 at = h.absoluteVec(new Vec3(x, 3, z));
         p.snapTo(at.x, at.y, at.z, 0, 0);
@@ -117,14 +117,14 @@ final class LifeTests {
         return p;
     }
 
-    static void done(GameTestHelper h, ServerPlayer p) {
+    public static void done(GameTestHelper h, ServerPlayer p) {
         for (Makeshift m : Bodies.all()) if (p.getUUID().equals(m.owner)) m.discard();
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 
     /** One in a player's hand. */
-    static Record held(GameTestHelper h, ServerPlayer p) {
+    public static Record held(GameTestHelper h, ServerPlayer p) {
         Record r = new Record();
         r.owner = p.getUUID();
         r.state = Record.POCKETED;
@@ -135,13 +135,13 @@ final class LifeTests {
         return r;
     }
 
-    static void use(GameTestHelper h, ServerPlayer p, BlockPos on) {
+    public static void use(GameTestHelper h, ServerPlayer p, BlockPos on) {
         BlockPos at = h.absolutePos(on);
         ItemStack s = p.getMainHandItem();
         s.useOn(new UseOnContext(h.getLevel(), p, InteractionHand.MAIN_HAND, s, new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false)));
     }
 
-    static Makeshift standing(GameTestHelper h, ServerPlayer p, double x, double z, Block feet, Block belly, Block head) {
+    public static Makeshift standing(GameTestHelper h, ServerPlayer p, double x, double z, Block feet, Block belly, Block head) {
         Record r = new Record();
         r.owner = p.getUUID();
         r.settled = true;
@@ -157,13 +157,13 @@ final class LifeTests {
         return m;
     }
 
-    static int bodies(GameTestHelper h, Record r) {
+    public static int bodies(GameTestHelper h, Record r) {
         int n = 0;
         for (var e : h.getLevel().getAllEntities()) if (e instanceof Makeshift m && !m.isRemoved() && r.id.equals(m.record)) n++;
         return n;
     }
 
-    static int count(ServerPlayer p, Block b) {
+    public static int count(ServerPlayer p, Block b) {
         return p.getInventory().countItem(b.asItem());
     }
 

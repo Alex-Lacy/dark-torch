@@ -38,10 +38,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** Whose a makeshift is and who can change it, that it keeps up with its owner, how it sleeps, where the others come from, and that they are all there after a restart. Only on a test server. */
-final class LivingTests {
+public final class LivingTests {
     private LivingTests() {}
 
-    static void register(RegisterGameTestsEvent event) {
+    public static void register(RegisterGameTestsEvent event) {
         add(event, "page_for_everyone", 40, LivingTests::page);
         add(event, "takes_the_block_it_is_used_on", 60, LivingTests::takesWhatItIsUsedOn);
         add(event, "taken_blocks_stay_taken", 60, LivingTests::staysTaken);
@@ -295,6 +295,7 @@ final class LivingTests {
             check(h, far <= Settling.REACH && far > 0.6, "friends should lie down side by side, and are " + far + " apart");
             check(h, a.against() == b.getId() && b.against() == a.getId(), "each should lean on the other");
             check(h, c.against() == 0 && d.against() == 0, "two who aren't friends shouldn't");
+            check(h, Records.of(a).grips.isEmpty(), "and a nap shouldn't make them hold on to each other");
             Living.rouse(a);
         });
         h.runAfterDelay(200, () -> {

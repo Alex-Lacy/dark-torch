@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The dark: goes to the darkest place it can get to near home, tucks itself in with its back to the wall, and peeks out until it is found. */
-final class DarkWant implements Doing {
+public final class DarkWant implements Doing {
     private static final int RANGE = 12, HIDES = 500, LONGEST = 400, REST = 100;
     /** How many places it finds shut off before it gives up, and how far apart they are. */
     private static final int LOOKS = 10, APART = 3;
@@ -22,12 +22,12 @@ final class DarkWant implements Doing {
     private long next;
     private int hidden, tries;
 
-    static boolean hiding(Makeshift m) {
+    public static boolean hiding(Makeshift m) {
         return m.notes.containsKey(HIDING);
     }
 
     /** An eye has found it: it jumps up, and goes to hide again somewhere. */
-    static void found(Makeshift m) {
+    public static void found(Makeshift m) {
         m.notes.remove(HIDING);
         PlayActs.play(m, PlayActs.FOUND);
     }
@@ -42,7 +42,7 @@ final class DarkWant implements Doing {
     }
 
     /** Lower is darker: what light there is, less what darkness there is. */
-    static int dark(Makeshift m, BlockPos p) {
+    public static int dark(Makeshift m, BlockPos p) {
         return m.level().getMaxLocalRawBrightness(p) - darktorch.darkness.DarknessField.of(m.level()).at(p);
     }
 
@@ -66,7 +66,10 @@ final class DarkWant implements Doing {
             Family feet = m.family(Makeshift.FEET);
             boolean sure = each.at.equals(m.blockPosition()) || feet == Family.ICE
                     || feet == Family.GLASS // borrowed for now
-                    || feet == Family.MERCY; // borrowed for now
+                    // -
+                    // -
+                    || feet == Family.MERCY // borrowed for now
+                    ;
             var path = sure ? null : m.getNavigation().createPath(each.at, 0);
             if (!sure && (path == null || !path.canReach())) {
                 shut.add(each.at);

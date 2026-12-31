@@ -8,7 +8,7 @@ import darktorch.garden.makeshift.walk.Walk;
 import darktorch.garden.makeshift.walk.Walks;
 
 /** Up on long thin legs of soot, striding: one swings through while the other stays where it is, and then both are still. */
-final class StiltPose {
+public final class StiltPose {
     private StiltPose() {}
 
     private static final Walk WALK = Walks.stilts();
@@ -19,7 +19,7 @@ final class StiltPose {
         float much, at;
     }
 
-    static void always(Body b, Makeshift m, float partial) {
+    public static void always(Body b, Makeshift m, float partial) {
         Grown g = (Grown) m.notes.computeIfAbsent(GROWN, k -> new Grown());
         float now = m.tickCount + partial, since = Math.clamp(now - g.at, 0, GROWS);
         g.at = now;

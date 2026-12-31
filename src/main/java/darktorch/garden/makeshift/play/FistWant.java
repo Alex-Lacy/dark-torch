@@ -13,11 +13,11 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The fist: headbutts the nearest makeshift, or a wall, to hear what it's made of. With neither, it shadow-boxes, which is its signature move. */
-final class FistWant implements Doing {
+public final class FistWant implements Doing {
     /** What a headbutt is worth before the head's own weight. */
-    static final float STRENGTH = 4;
+    public static final float STRENGTH = 4;
     /** Ticks into the act that it lands. */
-    static final int LANDS = 9;
+    public static final int LANDS = 9;
     private static final double SEES = 9, REACH = 1.0;
     private static final int LONGEST = 260, REST = 70, RANGE = 120;
 

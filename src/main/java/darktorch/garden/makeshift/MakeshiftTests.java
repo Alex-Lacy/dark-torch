@@ -256,8 +256,11 @@ final class MakeshiftTests {
         Record r = Records.of(m);
         r.pats[35] = 3;
         r.watched[36] = 7;
+        r.starLast = r.sits = true;
+        r.grips.put(r.id, 4);
         Record back = Record.load(r.save());
         check(h, back.learned == (late.bit | top.bit) && back.pats[35] == 3 && back.watched[36] == 7, "it should have been kept, and what was is " + Long.toBinaryString(back.learned));
+        check(h, back.starLast && back.sits && back.grips.equals(r.grips), "its second star, its sitting and who it holds on to should be kept");
         h.succeed();
     }
 

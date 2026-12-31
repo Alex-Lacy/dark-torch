@@ -1,6 +1,7 @@
 package darktorch.garden.makeshift.life;
 
 import darktorch.DarkTorchMod;
+import darktorch.garden.makeshift.life.abyss.Floors;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -27,13 +28,14 @@ public final class Life {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<SomebodyItem.Who>> WHO = COMPONENTS.registerComponentType("garden_makeshift_who",
             b -> b.persistent(SomebodyItem.Who.CODEC).networkSynchronized(SomebodyItem.Who.STREAM));
     /** How a blank stamp is made, if there is such a recipe. */
-    static final ResourceKey<Recipe<?>> STAMP = ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("garden_makeshift_blank_stamp"));
+    public static final ResourceKey<Recipe<?>> STAMP = ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("garden_makeshift_blank_stamp"));
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(PageMessage.TYPE, PageMessage.CODEC, (m, c) -> PageMessage.opens.accept(m.found())));
         modBus.addListener(LifeTests::onRegister);
+        Floors.register(modBus);
         NeoForge.EVENT_BUS.addListener((PlayerWakeUpEvent e) -> Arrivals.morning(e));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (e.getServer().getTickCount() % 20 == 0) Bodies.keep(e.getServer());

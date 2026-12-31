@@ -6,12 +6,16 @@ import static darktorch.garden.makeshift.play.client.Hold.*;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.client.Body;
 import darktorch.garden.makeshift.play.Move;
+import darktorch.garden.makeshift.play.client.more.FamiliesOnePoses;
+import darktorch.garden.makeshift.play.client.more.FamiliesTwoPoses;
+import darktorch.garden.makeshift.play.client.more.MarksOnePoses;
+import darktorch.garden.makeshift.play.client.more.MarksTwoPoses;
 
 /** The signature moves. Each is done with the weight of whatever body is doing it: what wool throws itself into, copper barely lifts for. */
-final class MovePoses {
+public final class MovePoses {
     private MovePoses() {}
 
-    static void pose(Move move, Body b, float t, Makeshift m) {
+    public static void pose(Move move, Body b, float t, Makeshift m) {
         float weight = 0;
         for (int i = 0; i < 3; i++) weight += m.family(i).weight / 3f;
         // From 1 in wool to a tenth in copper.
@@ -84,29 +88,10 @@ final class MovePoses {
                 if (t < 20) mitt(b, 0, held(t, 2, 6, 13, 18), 6, 5, 1);
                 else mitt(b, 1, held(t, 22, 26, 33, 38), 6, 5, 1);
             }
-            case WOBBLE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case TIPTOE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case HEAP -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case DUST -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case ORBIT -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case VIGIL -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case SHAKE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case FUME -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case LAP -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case FILE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case DOZE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case STAND -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case SPLASH -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case WARM -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case REGAL -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case CARTWHEEL -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case ROW -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case DRIZZLE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case PUFF -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case STRUT -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case POSE -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case LEAP -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
-            case PLANT -> PlayPose.flourish(b, t, 1 + 3 * light); // borrowed for now
+            case WOBBLE, TIPTOE, HEAP, DUST, ORBIT, VIGIL -> FamiliesOnePoses.move(move, b, t, m, light);
+            case SHAKE, FUME, LAP, FILE, DOZE, STAND -> FamiliesTwoPoses.move(move, b, t, m, light);
+            case SPLASH, WARM, REGAL, CARTWHEEL, ROW, DRIZZLE -> MarksOnePoses.move(move, b, t, m, light);
+            case PUFF, STRUT, POSE, LEAP, PLANT -> MarksTwoPoses.move(move, b, t, m, light);
         }
     }
 

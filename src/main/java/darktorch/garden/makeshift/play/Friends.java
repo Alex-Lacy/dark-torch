@@ -5,7 +5,7 @@ import darktorch.garden.makeshift.doing.Doing;
 import org.jspecify.annotations.Nullable;
 
 /** Goes over to its best friend: to greet it when they've been apart, and otherwise, now and then, to stand beside it. */
-final class Friends implements Doing {
+public final class Friends implements Doing {
     private static final double SEES = 20, APART = 9, BESIDE = 1.1;
     private static final int LONGEST = 300, REST = 600, SOON = 40;
 

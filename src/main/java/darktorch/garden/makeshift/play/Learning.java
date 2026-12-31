@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 public final class Learning {
     private Learning() {}
 
-    static final int PATS = 3, WATCHES = 10;
+    public static final int PATS = 3, WATCHES = 10;
     private static final double WATCHES_FROM = 8;
     /**
      * Ticks from the start of one performance to the start of the next, with one move to play and with many; and how long since it last played one
@@ -57,7 +57,7 @@ public final class Learning {
     }
 
     /** Says that it's about to, to whoever is by, and then does. */
-    static boolean tell(Makeshift m, Move move) {
+    public static boolean tell(Makeshift m, Move move) {
         if (m.block(Makeshift.FEET) == null || !PlayActs.play(m, PlayActs.TELL)) return false;
         m.walk().halt(m);
         Performance p = new Performance(move, m.level().getGameTime());
@@ -88,14 +88,14 @@ public final class Learning {
     }
 
     /** Whether something its feet or its mark know has been left longer than it should be already. */
-    static boolean late(Makeshift m) {
+    public static boolean late(Makeshift m) {
         long[] played = played(m);
         for (Move move : Move.values()) if (move.ownedBy(m) && m.level().getGameTime() - played[move.ordinal()] > OVERDUE + LATE) return true;
         return false;
     }
 
     /** Whether it is time for another. */
-    static boolean due(Makeshift m) {
+    public static boolean due(Makeshift m) {
         long last = 0;
         for (long each : played(m)) last = Math.max(last, each);
         return m.level().getGameTime() - last >= (late(m) ? LATE : gap(m));
@@ -106,7 +106,7 @@ public final class Learning {
     }
 
     /** Of all it can do, whichever it has left longest; but nothing its feet or its mark know by themselves is left too long. */
-    static Move next(Makeshift m) {
+    public static Move next(Makeshift m) {
         long[] played = played(m);
         long now = m.level().getGameTime();
         Move next = null, own = null;
@@ -118,7 +118,7 @@ public final class Learning {
     }
 
     /** A pat in the act, or as it says it is about to, counts once for each performance, and is answered when the act is over. True if this was one. */
-    static boolean pat(Makeshift m, Player by) {
+    public static boolean pat(Makeshift m, Player by) {
         if (!(m.notes.get(NOW) instanceof Performance p) || m.act() != (p.telling ? PlayActs.TELL : p.move.act)) return false;
         if (p.patted == null) {
             p.patted = by;
@@ -130,7 +130,7 @@ public final class Learning {
         return true;
     }
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (!(m.notes.get(NOW) instanceof Performance p)) return;
         int t = (int) (m.level().getGameTime() - p.began);
         if (p.telling) {

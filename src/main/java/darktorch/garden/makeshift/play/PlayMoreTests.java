@@ -48,10 +48,10 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /** That each habit comes at its moment, that it looks about, that its moves come round often enough to be learned, and that its mark gives way to what matters more. */
-final class PlayMoreTests {
+public final class PlayMoreTests {
     private PlayMoreTests() {}
 
-    static void addAll(RegisterGameTestsEvent event) {
+    public static void addAll(RegisterGameTestsEvent event) {
         add(event, "sneezes_in_its_heads_voice", 60, PlayMoreTests::sneezes);
         add(event, "spins_before_it_sits_and_not_when_it_stops", 700, PlayMoreTests::spins);
         add(event, "a_dawdler_sent_with_others_arrives_last", 900, PlayMoreTests::dawdles);
@@ -95,20 +95,18 @@ final class PlayMoreTests {
         });
     }
 
-    private static void done(GameTestHelper h, ServerPlayer... all) {
+    public static void done(GameTestHelper h, ServerPlayer... all) {
         for (ServerPlayer p : all) h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 
-    private static Body stood() {
+    public static Body stood() {
         Body b = new Body();
-        for (float[] one : new float[][] {b.tall, b.wide, b.size}) Arrays.fill(one, 1);
-        b.askew = 1;
-        b.stub = Body.STUB;
+        b.stand();
         return b;
     }
 
-    private static Body posed(Makeshift m, int act, float t) {
+    public static Body posed(Makeshift m, int act, float t) {
         Body b = stood();
         ActPoses.of(act).pose(b, t, m);
         return b;
@@ -225,6 +223,7 @@ final class PlayMoreTests {
     private static void straightens(GameTestHelper h) {
         yard(h, Blocks.GRASS_BLOCK);
         Makeshift m = put(h, 4.5, 4.5, WOOL), friend = put(h, 9.5, 4.5, STONE);
+        owned(m, friend);
         for (int i = 0; i < 5; i++) Records.shared(m, friend);
         m.born(0, Habits.STRAIGHTENS);
         m.stays = false;

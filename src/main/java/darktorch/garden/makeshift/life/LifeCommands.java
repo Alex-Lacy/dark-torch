@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** Under {@code /darktorch garden_makeshift}: the page, for anyone, and for operators a wild one as on the first morning, one of your own, and sending them to sleep. */
-final class LifeCommands {
+public final class LifeCommands {
     private LifeCommands() {}
 
     private static final double NEAR = 32;
@@ -48,7 +48,7 @@ final class LifeCommands {
         }
     }
 
-    static void register(RegisterCommandsEvent event) {
+    public static void register(RegisterCommandsEvent event) {
         CommandBuildContext with = event.getBuildContext();
         var wild = Commands.literal("wild").executes(c -> wild(c, null));
         for (Country k : Country.values()) wild.then(Commands.literal(k.name().toLowerCase(Locale.ROOT)).executes(c -> wild(c, k)));

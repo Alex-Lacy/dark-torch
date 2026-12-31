@@ -24,7 +24,7 @@ public final class Living {
 
     private static final String KEPT = "life";
     /** Ticks it stays up once a hand has woken it. */
-    static final int STAYS_UP = 600;
+    public static final int STAYS_UP = 600;
     /** Blocks: how near a hand must be to lift it, how near anyone must come to wake a wild one, how far its new owner gets before it runs after them. */
     private static final double LIFTED = 3, WOKEN = 3, LEFT = 6;
     /** How far its owner goes to have been away, and how near they come to be home again. */
@@ -32,7 +32,7 @@ public final class Living {
     /** Degrees a tick it turns to somebody. */
     private static final float TURNS = 15;
     /** How many of one owner's are up at once. */
-    static final int UP = 12;
+    public static final int UP = 12;
     /** However busy it is, it is on its way into its new owner's pack once they have been gone this many ticks, and once they have been gone this many more even with its head off. */
     private static final int LEFT_BUSY = 160, LEFT_HEADLESS = 200;
 
@@ -48,11 +48,11 @@ public final class Living {
     boolean leaving;
     /** Told to sleep by an operator. */
     boolean told;
-    long awakeUntil;
+    public long awakeUntil;
     /** Who a wild one that has just woken toddles over to. */
     private @Nullable UUID toddles;
 
-    static Living of(Makeshift m) {
+    public static Living of(Makeshift m) {
         return (Living) m.notes.computeIfAbsent(KEPT, k -> new Living());
     }
 
@@ -68,7 +68,7 @@ public final class Living {
     }
 
     /** It stands still and does this to the end, looking at somebody. */
-    static void scene(Makeshift m, int act, int ticks, @Nullable ServerPlayer with, @Nullable Runnable then) {
+    public static void scene(Makeshift m, int act, int ticks, @Nullable ServerPlayer with, @Nullable Runnable then) {
         Living l = of(m);
         l.scene = act;
         l.until = m.level().getGameTime() + ticks;
@@ -84,32 +84,32 @@ public final class Living {
         return m.level().getGameTime() < awakeUntil;
     }
 
-    static void rouse(Makeshift m) {
+    public static void rouse(Makeshift m) {
         of(m).awakeUntil = m.level().getGameTime() + STAYS_UP;
         scene(m, LifeActs.ROUSE, LifeActs.ROUSE_TICKS, null, null);
     }
 
-    static @Nullable ServerPlayer owner(Makeshift m) {
+    public static @Nullable ServerPlayer owner(Makeshift m) {
         return m.owner != null && m.level().getPlayerByUUID(m.owner) instanceof ServerPlayer p ? p : null;
     }
 
-    static float towards(Vec3 from, Vec3 to) {
+    public static float towards(Vec3 from, Vec3 to) {
         return (float) Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z));
     }
 
     /** The same, but square with the world, as whole blocks stand. */
-    static float squarely(Vec3 from, Vec3 to) {
+    public static float squarely(Vec3 from, Vec3 to) {
         return Math.round(towards(from, to) / 90) * 90f;
     }
 
-    static void turn(Makeshift m, Vec3 to, float most) {
+    public static void turn(Makeshift m, Vec3 to, float most) {
         float yaw = Mth.approachDegrees(m.getYRot(), towards(m.position(), to), most);
         m.setYRot(yaw);
         m.yBodyRot = m.yHeadRot = yaw;
     }
 
     /** Whether its owner is crouching over it to lift it. */
-    static boolean asks(Makeshift m, ServerPlayer p) {
+    public static boolean asks(Makeshift m, ServerPlayer p) {
         if (!p.isShiftKeyDown() || m.headOut() || p.distanceTo(m) > LIFTED || Family.fits(p.getMainHandItem())) return false;
         Vec3 from = p.getEyePosition();
         return m.getBoundingBox().inflate(0.3).clip(from, from.add(p.getViewVector(1).scale(LIFTED + 2))).isPresent();
@@ -117,7 +117,7 @@ public final class Living {
 
     // ---- Every tick ----
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if (!Bodies.stands(m)) return;
         Living l = of(m);
         long now = m.level().getGameTime();
@@ -171,7 +171,7 @@ public final class Living {
     }
 
     /** Somebody has come near a wild one. */
-    static void wakes(Makeshift m, Record r, ServerPlayer p) {
+    public static void wakes(Makeshift m, Record r, ServerPlayer p) {
         r.woken = true;
         r.changed();
         Hands.met(p, r);
@@ -184,7 +184,7 @@ public final class Living {
     // ---- What it does ----
 
     /** Nothing else, while it sees something through. */
-    static final class Busy implements Doing {
+    public static final class Busy implements Doing {
         @Override
         public boolean wants(Makeshift m) {
             return busy(m) || m.act() == LifeActs.STACK;
@@ -202,7 +202,7 @@ public final class Living {
     }
 
     /** With fewer than three blocks it can't get up. */
-    static final class Unmade implements Doing {
+    public static final class Unmade implements Doing {
         private static int size(Makeshift m) {
             int n = 0;
             for (int i = 0; i < 3; i++) if (m.block(i) != null) n++;
@@ -247,7 +247,7 @@ public final class Living {
     }
 
     /** One that has just been given its first owner runs after them and hops in. */
-    static final class GoesAlong implements Doing {
+    public static final class GoesAlong implements Doing {
         private static final int LONGEST = 100;
         private static final double THERE = 2.5;
 
@@ -292,7 +292,7 @@ public final class Living {
     }
 
     /** Sleeps while its owner does, while they're away, and while twelve others of theirs are up. */
-    static final class Sleeps extends Settling {
+    public static final class Sleeps extends Settling {
         @Override
         public boolean wants(Makeshift m) {
             Living l = of(m);
@@ -333,7 +333,7 @@ public final class Living {
     }
 
     /** Newly woken, a wild one goes to whoever woke it, and falls over. */
-    static final class Toddles implements Doing {
+    public static final class Toddles implements Doing {
         private static final int LONGEST = 160;
         private static final double THERE = 2;
 
@@ -369,7 +369,7 @@ public final class Living {
     }
 
     /** Its owner is home again. Each comes by its own walk, so wool is first and metal last. */
-    static final class Greets implements Doing {
+    public static final class Greets implements Doing {
         private static final int LONGEST = 400;
         private static final double THERE = 2.5;
 
@@ -401,7 +401,7 @@ public final class Living {
     }
 
     /** A block in its owner's hand is worth a bounce, once each time it is held out. */
-    static final class Sees implements Doing {
+    public static final class Sees implements Doing {
         private static final double SIGHT = 5;
         private @Nullable Object seen;
 
@@ -429,7 +429,7 @@ public final class Living {
     }
 
     /** A minute's sleep, for no reason. */
-    static final class Naps extends Settling {
+    public static final class Naps extends Settling {
         private static final int LONG = 1200, SELDOM = 90;
         private static final double BESIDE = 2;
 

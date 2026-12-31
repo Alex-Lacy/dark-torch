@@ -5,16 +5,16 @@ import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 
 /** In drunk light a makeshift's soot grows, and it stands up on long thin legs. It only reads the darkness, and changes nothing about it. */
-final class Stilts {
+public final class Stilts {
     private Stilts() {}
 
     private static final int EVERY = 10, RISES = 2;
 
-    static int drunk(Makeshift m) {
+    public static int drunk(Makeshift m) {
         return DarknessField.of(m.level()).at(m.blockPosition());
     }
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         if ((m.tickCount + m.getId()) % EVERY != 0) return;
         int dark = drunk(m);
         // Gilt marble stands still in the dark instead.

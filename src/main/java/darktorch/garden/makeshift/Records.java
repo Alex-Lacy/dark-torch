@@ -107,6 +107,8 @@ public final class Records {
         r.learned = m.learned();
         r.mark = m.mark().ordinal();
         r.star = m.star();
+        r.starLast = m.starLast();
+        r.sits = m.sits();
         for (int i = 0; i < 3; i++) r.wear(i, m.block(i));
         m.record = r.id;
         return book.add(r);
@@ -137,13 +139,36 @@ public final class Records {
         });
     }
 
-    /** Two makeshifts have shared something: a knock passed on, a climb, a duet, a nap side by side, a game. */
+    /** Two makeshifts have shared something: a knock passed on, a climb, a duet, a nap side by side, a game. Only two that are somebody's can. */
     public static void shared(Makeshift a, Makeshift b) {
-        if (a == b || a.level().isClientSide()) return;
+        if (!owned(a, b)) return;
         Record ra = of(a), rb = of(b);
         ra.friends.merge(rb.id, 1, Integer::sum);
         rb.friends.merge(ra.id, 1, Integer::sum);
         ra.changed();
         rb.changed();
+    }
+
+    /** How many climbs and knocks two must share before one will hold on to the other. */
+    public static final int GRIPS = 5;
+
+    /** Two have shared a climb or a knock, which counts for this besides. True when that makes them, just now, two who hold on to each other. */
+    public static boolean gripped(Makeshift a, Makeshift b) {
+        if (!owned(a, b)) return false;
+        Record ra = of(a), rb = of(b);
+        int now = ra.grips.merge(rb.id, 1, Integer::sum);
+        rb.grips.put(ra.id, now);
+        ra.changed();
+        rb.changed();
+        return now == GRIPS;
+    }
+
+    /** Whether the two would hold on to each other. */
+    public static boolean grips(Makeshift a, Makeshift b) {
+        return a != b && !a.level().isClientSide() && of(a).grips.getOrDefault(of(b).id, 0) >= GRIPS;
+    }
+
+    private static boolean owned(Makeshift a, Makeshift b) {
+        return a != b && !a.level().isClientSide() && of(a).owner != null && of(b).owner != null;
     }
 }

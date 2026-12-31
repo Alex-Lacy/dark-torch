@@ -4,7 +4,6 @@ import darktorch.ModParticles;
 import darktorch.garden.makeshift.Family;
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.MakeshiftParticles;
-import darktorch.garden.makeshift.Records;
 import darktorch.garden.makeshift.walk.Held;
 import java.util.HashSet;
 import java.util.List;
@@ -94,7 +93,7 @@ public final class Knocked {
         if (!(m.level() instanceof ServerLevel level) || strength < FELT) return;
         Vec3 way = along.multiply(1, 0, 1);
         way = way.lengthSqr() < 1.0e-6 ? Vec3.directionFromRotation(0, m.yBodyRot) : way.normalize();
-        if (hitter != null) Records.shared(hitter, m);
+        if (hitter != null) Clasps.touched(hitter, m);
         m.walk().halt(m);
         Held.hold(m, 30);
         // It turns to be pushed straight back, or straight on: from behind, a heavy head goes over first.
@@ -116,6 +115,8 @@ public final class Knocked {
             case ASH -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
             case STAR -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
             case NIGHT -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
+            // -
+            // -
             case MERCY -> launch(m, way, strength, true, hitter, by); // borrowed for now
             case WRATH -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
             case LAUREL -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
@@ -136,7 +137,10 @@ public final class Knocked {
         Family f = m.family(Makeshift.BELLY);
         return f == Family.ICE
                 || f == Family.GLASS // borrowed for now
-                || f == Family.MERCY; // borrowed for now
+                // -
+                // -
+                || f == Family.MERCY // borrowed for now
+                ;
     }
 
     private static void launch(Makeshift m, Vec3 way, float strength, boolean ice, @Nullable Makeshift off, @Nullable Entity by) {
@@ -152,7 +156,7 @@ public final class Knocked {
     private static void through(ServerLevel level, Makeshift m, Vec3 way, float strength, @Nullable Entity by) {
         Makeshift next = first(level, m, way, THROUGH, Set.of());
         if (next != null) {
-            Records.shared(m, next);
+            Clasps.touched(m, next);
             answer(next, way, strength, null, by);
         }
     }
@@ -177,7 +181,7 @@ public final class Knocked {
 
     // ---- Every tick ----
 
-    static void tick(Makeshift m) {
+    public static void tick(Makeshift m) {
         ServerLevel level = (ServerLevel) m.level();
         fall(m);
         sneezes(m);
@@ -199,7 +203,7 @@ public final class Knocked {
             Makeshift next = first(level, m, way, far, met);
             if (next == null) continue;
             met.add(next);
-            Records.shared(m, next);
+            Clasps.touched(m, next);
             answer(next, way, s.each, null, s.by);
         }
     }
@@ -261,7 +265,7 @@ public final class Knocked {
         return all;
     }
 
-    static void turn(Makeshift m, Vec3 way) {
+    public static void turn(Makeshift m, Vec3 way) {
         float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
         m.setYRot(yaw);
         m.yBodyRot = m.yHeadRot = yaw;
@@ -269,7 +273,7 @@ public final class Knocked {
 
     // ---- A hand ----
 
-    static void pat(Makeshift m, Player p) {
+    public static void pat(Makeshift m, Player p) {
         turn(m, p.position().subtract(m.position()));
         if (!PlayActs.play(m, PlayActs.PAT)) return;
         ServerLevel level = (ServerLevel) m.level();
@@ -283,7 +287,10 @@ public final class Knocked {
         Family belly = m.family(Makeshift.BELLY);
         boolean sneezes = belly == Family.HAY
                 || belly == Family.SLIME // borrowed for now
-                || belly == Family.ASH; // borrowed for now
+                || belly == Family.ASH // borrowed for now
+                // -
+                // -
+                ;
         if (!sneezes) return;
         int out = m.act() == PlayActs.PAT ? PATTED : m.act() == PlayActs.KNOCKED || m.act() == PlayActs.KNOCKED_ON ? STAGGERED : -1;
         if ((int) m.into(0) != out) return;
@@ -293,7 +300,7 @@ public final class Knocked {
     }
 
     /** Broken straw, out in front of its face. */
-    static void straw(Makeshift m) {
+    public static void straw(Makeshift m) {
         puff(m, MakeshiftParticles.STRAW);
     }
 
@@ -335,6 +342,8 @@ public final class Knocked {
             case ASH -> sound(level, m, Family.HAY, strength); // borrowed for now
             case STAR -> sound(level, m, Family.WOOL, strength); // borrowed for now
             case NIGHT -> sound(level, m, Family.STONE, strength); // borrowed for now
+            // -
+            // -
             case MERCY -> sound(level, m, Family.ICE, strength); // borrowed for now
             case WRATH -> sound(level, m, Family.STONE, strength); // borrowed for now
             case LAUREL -> sound(level, m, Family.WOOD, strength); // borrowed for now

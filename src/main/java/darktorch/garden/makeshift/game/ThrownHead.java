@@ -174,7 +174,7 @@ public final class ThrownHead extends Entity {
     }
 
     /** How it must leave one place to come to another this many ticks later. */
-    static Vec3 arc(Vec3 from, Vec3 to, int ticks, double falls) {
+    public static Vec3 arc(Vec3 from, Vec3 to, int ticks, double falls) {
         return new Vec3((to.x - from.x) / ticks, (to.y - from.y + falls * ticks * (ticks - 1) / 2) / ticks, (to.z - from.z) / ticks);
     }
 

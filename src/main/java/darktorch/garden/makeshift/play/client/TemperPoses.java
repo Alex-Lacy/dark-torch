@@ -9,13 +9,13 @@ import darktorch.garden.makeshift.client.Body;
 import darktorch.garden.makeshift.play.Ground;
 
 /** How each belly answers a hand, softly, and a knock. */
-final class TemperPoses {
+public final class TemperPoses {
     private TemperPoses() {}
 
     /** A head this heavy goes first when it's hit from behind. */
     private static final int HEAVY = 5;
 
-    static void pat(Body b, float t, Makeshift m) {
+    public static void pat(Body b, float t, Makeshift m) {
         pat(b, t, m, m.family(BELLY));
         // It's pleased.
         b.lookY = Math.max(b.lookY, 0.8f * held(t, 0, 3, 20, 28));
@@ -58,6 +58,8 @@ final class TemperPoses {
             case ASH -> pat(b, t, m, Family.HAY); // borrowed for now
             case STAR -> pat(b, t, m, Family.WOOL); // borrowed for now
             case NIGHT -> pat(b, t, m, Family.STONE); // borrowed for now
+            // -
+            // -
             case MERCY -> pat(b, t, m, Family.ICE); // borrowed for now
             case WRATH -> pat(b, t, m, Family.STONE); // borrowed for now
             case LAUREL -> pat(b, t, m, Family.WOOD); // borrowed for now
@@ -67,7 +69,7 @@ final class TemperPoses {
         }
     }
 
-    static void knocked(Body b, float t, Makeshift m, boolean on) {
+    public static void knocked(Body b, float t, Makeshift m, boolean on) {
         knocked(b, t, m, on, m.family(BELLY));
     }
 
@@ -76,9 +78,15 @@ final class TemperPoses {
         boolean splits = belly == Family.STONE
                 || belly == Family.LOOSE // borrowed for now
                 || belly == Family.NIGHT // borrowed for now
+                // -
+                // -
                 || belly == Family.WRATH // borrowed for now
-                || belly == Family.KINGDOM; // borrowed for now
-        boolean stands = belly == Family.METAL || belly == Family.DARK || belly == Family.GILT;
+                || belly == Family.KINGDOM // borrowed for now
+                ;
+        boolean stands = belly == Family.METAL || belly == Family.DARK || belly == Family.GILT
+                // -
+                // -
+                ;
         if (on && !splits && !stands && m.family(HEAD).weight >= HEAVY) {
             // Flat on its face, and up again.
             float over = part(t, 0, 7);
@@ -133,6 +141,8 @@ final class TemperPoses {
             case ASH -> knocked(b, t, m, on, Family.HAY); // borrowed for now
             case STAR -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
             case NIGHT -> knocked(b, t, m, on, Family.STONE); // borrowed for now
+            // -
+            // -
             case MERCY -> knocked(b, t, m, on, Family.ICE); // borrowed for now
             case WRATH -> knocked(b, t, m, on, Family.STONE); // borrowed for now
             case LAUREL -> knocked(b, t, m, on, Family.WOOD); // borrowed for now
@@ -143,7 +153,7 @@ final class TemperPoses {
     }
 
     /** Back, and out with it. */
-    static void sneeze(Body b, float t, float much) {
+    public static void sneeze(Body b, float t, float much) {
         if (t <= 0) return;
         float in = held(t, 0, 6, 7, 9), out = held(t, 7, 9, 10, 17);
         b.pitched[HEAD] += much * (-14 * in + 22 * out);
@@ -167,7 +177,7 @@ final class TemperPoses {
     }
 
     /** Bolt upright, its head turned to be admired and one mitt out. */
-    static void posed(Body b, float much, float side) {
+    public static void posed(Body b, float much, float side) {
         b.turned[HEAD] += 30 * side * much;
         mitt(b, side > 0 ? 0 : 1, much, 7, 2.5f, 1);
         b.pitched[HEAD] -= 6 * much;

@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Noise {
     private Noise() {}
 
-    static void make(Makeshift m, SoundEvent sound, float volume, float pitch) {
+    public static void make(Makeshift m, SoundEvent sound, float volume, float pitch) {
         m.level().playSound(null, m.getX(), m.getY(), m.getZ(), sound, SoundSource.NEUTRAL, volume, pitch);
     }
 
@@ -26,7 +26,7 @@ public final class Noise {
     }
 
     /** A sneeze in its head's voice: up on the breath, or right down and out with it. */
-    static void sneeze(Makeshift m, boolean out) {
+    public static void sneeze(Makeshift m, boolean out) {
         if (!out) {
             sing(m, 14, 0.4f);
             return;
@@ -37,7 +37,7 @@ public final class Noise {
     }
 
     /** Its head's voice, saying one note, 0 to 24, as {@link Voice} has it. */
-    static void sing(Makeshift m, int note, float volume) {
+    public static void sing(Makeshift m, int note, float volume) {
         BlockState b = m.block(Makeshift.HEAD);
         if (b == null) return;
         make(m, Voice.of(b).getSoundEvent().value(), volume, (float) Math.pow(2, (note - 12) / 12.0));

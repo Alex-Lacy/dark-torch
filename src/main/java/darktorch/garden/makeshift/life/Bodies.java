@@ -29,14 +29,14 @@ public final class Bodies {
     /** How near its home its owner must be for it to be up and about, in blocks. */
     public static final double NEAR = 48;
     /** Seconds its owner can be without its item, near its home, before the dots come home by themselves. */
-    static final int PATIENCE = 5;
+    public static final int PATIENCE = 5;
     /** How far its new owner can get, in blocks, before one that goes along with them is in their pack without having run there. */
-    static final double OUTRUN = 32;
+    public static final double OUTRUN = 32;
 
     private static final Map<UUID, Makeshift> LIVE = new HashMap<>();
     private static final Map<UUID, Integer> WITHOUT = new HashMap<>();
 
-    static void clear() {
+    public static void clear() {
         LIVE.clear();
         WITHOUT.clear();
     }
@@ -47,12 +47,12 @@ public final class Bodies {
         return m == null || m.isRemoved() ? null : m;
     }
 
-    static List<Makeshift> all() {
+    public static List<Makeshift> all() {
         return LIVE.values().stream().filter(m -> !m.isRemoved()).toList();
     }
 
     /** False, and the body is gone, if the somebody in it is somewhere else already. */
-    static boolean stands(Makeshift m) {
+    public static boolean stands(Makeshift m) {
         if (m.record == null) return true;
         Makeshift other = body(m.record);
         if (other == m) return true;
@@ -85,12 +85,14 @@ public final class Bodies {
     }
 
     /** Makes a body look like its record. */
-    static void show(Makeshift m, Record r) {
+    public static void show(Makeshift m, Record r) {
         for (int i = 0; i < 3; i++) if (m.block(i) != r.blocks[i]) m.wear(i, r.blocks[i]);
         m.born(r.dots, r.habit);
         m.mark(darktorch.garden.makeshift.Mark.of(r.mark));
         m.learned(r.learned);
         m.star(r.star);
+        m.starLast(r.starLast);
+        m.sits(r.sits);
         m.owner = r.owner;
         m.setCustomName(r.name == null ? null : Component.literal(r.name));
     }
@@ -98,7 +100,7 @@ public final class Bodies {
     // ---- Nobody is lost ----
 
     /** Once a second. */
-    static void keep(MinecraftServer server) {
+    public static void keep(MinecraftServer server) {
         for (Record r : new ArrayList<>(Records.book(server).everybody())) {
             UUID whose = r.owner != null ? r.owner : r.meant;
             if (whose == null || r.home == null) continue;
@@ -116,7 +118,7 @@ public final class Bodies {
         return m == null ? !near(p, r) : m.level() != p.level() || m.distanceTo(p) > OUTRUN;
     }
 
-    static boolean near(ServerPlayer p, Record r) {
+    public static boolean near(ServerPlayer p, Record r) {
         return r.home != null && p.level().dimension() == r.home.dimension() && Vec3.atCenterOf(r.home.pos()).distanceTo(p.position()) <= NEAR;
     }
 
@@ -129,7 +131,7 @@ public final class Bodies {
     }
 
     /** The dots come home without their item, which is only an empty smudge from now on. Its blocks went to its owner when it was picked up. */
-    static void comesHome(ServerLevel level, Record r) {
+    public static void comesHome(ServerLevel level, Record r) {
         WITHOUT.remove(r.id);
         r.serial++;
         r.state = Record.BARE;
@@ -138,7 +140,7 @@ public final class Bodies {
         atHome(level, r);
     }
 
-    static @Nullable Makeshift atHome(ServerLevel level, Record r) {
+    public static @Nullable Makeshift atHome(ServerLevel level, Record r) {
         BlockPos home = r.home.pos();
         if (!level.isPositionEntityTicking(home)) return null;
         // Somebody may have built over it since.
@@ -157,11 +159,11 @@ public final class Bodies {
         return open(level, p) && open(level, p.above()) && !open(level, p.below());
     }
 
-    static boolean open(ServerLevel level, BlockPos p) {
+    public static boolean open(ServerLevel level, BlockPos p) {
         return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
-    static GlobalPos here(Makeshift m) {
+    public static GlobalPos here(Makeshift m) {
         return GlobalPos.of(m.level().dimension(), m.blockPosition());
     }
 }
