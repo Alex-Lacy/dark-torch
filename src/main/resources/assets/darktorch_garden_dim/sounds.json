@@ -70,5 +70,23 @@
         "type": "event"
       }
     ]
+  },
+  "ring": {
+    "subtitle": "subtitles.darktorch.garden_dim.ring",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "warn": {
+    "subtitle": "subtitles.darktorch.garden_dim.warn",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
   }
 }

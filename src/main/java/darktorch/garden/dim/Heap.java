@@ -54,7 +54,7 @@ final class Heap {
         // The bottom row first, from the viewer's left; whoever lives in these cells anyway comes before the rest.
         all.sort(Comparator.comparing((Resident r) -> !cells.contains(r.at)).thenComparing(r -> r.arrival));
         List<Resident> in = all.subList(0, Math.min(all.size(), room(cells.size())));
-        int each = h.size() >= Kind.values().length ? ONE_SLEEPER : 0, wide = cells.size();
+        int each = h.kinds() >= Kind.values().length ? ONE_SLEEPER : 0, wide = cells.size();
         List<Place> places = new ArrayList<>();
         for (int i = 0; i < in.size(); i++) {
             int layer = i < wide ? 0 : i < 2 * wide - 1 ? 1 : 2, at = layer == 0 ? i : layer == 1 ? i - wide : i - (2 * wide - 1);

@@ -48,6 +48,8 @@ public final class Roost extends SavedData {
     /** Places to look at again soon, by level and position. */
     final Map<ResourceKey<Level>, Map<BlockPos, Nooks.Look>> looks = new LinkedHashMap<>();
     final List<Nooks.Later> later = new ArrayList<>();
+    /** The last torch or lantern somebody set down by hand ({@link Show}). */
+    Show.@Nullable SetDown setDown;
     /** First-night meetings going on, by player. */
     final Map<UUID, FirstNight> meetings = new HashMap<>();
 

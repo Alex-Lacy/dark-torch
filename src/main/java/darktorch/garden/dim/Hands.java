@@ -62,6 +62,8 @@ public final class Hands {
     private static final int REPEAT_LEAST = 4, REPEAT_MOST = 5;
     /** A held left button starts again as often as every tick, and in creative every six. */
     private static final int KNOCK_GAP = 8;
+    /** Two knocks begun within this many ticks of each other choose whose pane it is ({@link Line#chooses}). */
+    static final int TWO_KNOCKS = 16;
     /** The colour of a tap's ring. */
     static final int RING_COLOUR = 0xFFF0D8;
 
@@ -119,6 +121,8 @@ public final class Hands {
         Item with = Items.AIR;
         long began, last = Long.MIN_VALUE / 2;
         boolean fed;
+        /** When the press before this one began, for two knocks in a row. */
+        long before = Long.MIN_VALUE / 2;
         /** Whether it began on an empty cell, with something that a click sets down there. */
         boolean sets;
     }
@@ -179,16 +183,44 @@ public final class Hands {
         if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
         Press press = LEFT.computeIfAbsent(p.getUUID(), k -> new Press());
         long now = p.level().getGameTime();
-        boolean held = press.pane.equals(pane) && now - press.last <= KNOCK_GAP;
+        boolean same = press.pane.equals(pane);
+        long gap = now - press.last;
+        boolean held = same && gap <= KNOCK_GAP;
+        // While the button is down it knocks again every tick, or in creative every six: anything slower than that is another knock.
+        boolean twice = same && gap > (p.getAbilities().instabuild ? KNOCK_GAP : 2) && now - press.began <= TWO_KNOCKS;
         press.pane = pane;
         press.last = now;
-        if (!held) {
-            // Where the look meets the glass; the event doesn't say.
-            Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), face = Vec3.atCenterOf(pane).add(Vec3.atLowerCornerOf(n.front().getUnitVec3i()).scale(0.5));
-            Vec3 in = Vec3.atLowerCornerOf(n.front().getOpposite().getUnitVec3i());
-            double ahead = look.dot(in);
-            knock(p, n, ahead < 0.05 ? cell : seen(p, n, n.shape(), cell, eye.add(look.scale(face.subtract(eye).dot(in) / ahead)), false));
+        if (!held || twice) press.began = now;
+        if (twice && Line.chooses(p, p.level(), n, Nooks.isAt(Roost.of(p.level().getServer()).household(n.owner), n, cell) != null ? cell : aimed(p, n, pane, cell))) {
+            sound(p.level(), pane, DimSounds.KNOCK.get(), 1);
+            press.began = Long.MIN_VALUE / 2;
+            return;
         }
+        if (!held) {
+            knock(p, n, aimed(p, n, pane, cell));
+        }
+    }
+
+    /** The cell a knock on a pane is for, by where the look meets the glass; the event doesn't say. */
+    private static BlockPos aimed(ServerPlayer p, Nook n, BlockPos pane, BlockPos cell) {
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), face = Vec3.atCenterOf(pane).add(Vec3.atLowerCornerOf(n.front().getUnitVec3i()).scale(0.5));
+        Vec3 in = Vec3.atLowerCornerOf(n.front().getOpposite().getUnitVec3i());
+        double ahead = look.dot(in);
+        return ahead < 0.05 ? cell : seen(p, n, n.shape(), cell, eye.add(look.scale(face.subtract(eye).dot(in) / ahead)), false);
+    }
+
+    /** Does something once a player lets go of the right button, unless holding it on the glass came to something. Whoever can hold as well as tap is only answered then. */
+    static void whenLetGo(ServerLevel level, ServerPlayer p, Runnable what) {
+        Press press = RIGHT.computeIfAbsent(p.getUUID(), k -> new Press());
+        letGo(level, press, press.began, what);
+    }
+
+    private static void letGo(ServerLevel level, Press press, long began, Runnable what) {
+        Nooks.later(level, 4, () -> {
+            if (press.began != began && press.fed) return;
+            if (press.began == began && level.getGameTime() - press.last <= HOLD_GAP) letGo(level, press, began, what);
+            else if (!press.fed) what.run();
+        });
     }
 
     /** Whether a player may feed, put in, take out and break here: the owner, and those they trust. */
@@ -262,6 +294,14 @@ public final class Hands {
             if (!held) offer(p, level, n, cell);
             else if (!press.fed && now - press.began >= HOLD_TICKS && mine) press.fed = feed(p, level, roost, n, cell, hit, stack);
             return;
+        }
+        // An empty hand held on a pane is a palm on it, or lights the candle there.
+        if (sort == Sort.EMPTY && held && n != null && !p.isShiftKeyDown()) {
+            if (press.fed) return;
+            if (now - press.began >= HOLD_TICKS) {
+                press.fed = Line.kindles(p, level, n, touched) || Bond.palm(p, level, n, cell);
+                if (press.fed) return;
+            }
         }
         // A held button's repeats do nothing more; two quick taps are still two.
         if (same && gap >= REPEAT_LEAST && gap <= REPEAT_MOST) {
@@ -392,13 +432,13 @@ public final class Hands {
 
     private static void tap(ServerPlayer p, ServerLevel level, @Nullable Nook n, Nook.Shape shape, BlockPos touched, BlockPos cell, Vec3 hit) {
         ring(level, shape, touched, hit, 0);
-        if (n == null || !n.live()) return;
+        if (n == null || !n.live() || Run.ring(p, level, n, touched)) return;
         Household h = Roost.of(level.getServer()).household(n.owner);
         // A game has its own answers, and counts them itself.
-        if (n.round == null && n.seek == null) Drinking.answered(level, n, cell, 1);
+        if (n.round == null && n.seek == null && n.run == null) Drinking.answered(level, n, cell, 1, p.getUUID());
         // In a game the pane that was touched counts as well as the one seen through it, so a catch is never lost to where you stand.
         BlockPos sought = n.round != null ? n.round.flaring() : n.seek != null ? n.seek.hiding() : null;
-        if (Tag.tapped(p, level, n, touched.equals(sought) ? touched : cell, hit)) return;
+        if (Tag.tapped(p, level, n, touched.equals(sought) || n.run != null ? touched : cell, hit)) return;
         if (p.isShiftKeyDown() && greet(p, n, cell, -1)) return;
         follow(level, n, h, cell);
         if (h.met(p.getUUID())) {
@@ -451,7 +491,7 @@ public final class Hands {
         comes(level, n, r, cell);
     }
 
-    private static void comes(ServerLevel level, Nook n, Resident r, BlockPos cell) {
+    static void comes(ServerLevel level, Nook n, Resident r, BlockPos cell) {
         r.awayUntil = level.getGameTime() + Nooks.CALLED_TICKS;
         if (!n.open().contains(cell)) {
             // There's a thing in that cell: the nearest one only looks.
@@ -518,7 +558,7 @@ public final class Hands {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Heap.wake(level, n);
         if (n.held) return;
-        Drinking.answered(level, n, cell, 1);
+        Drinking.answered(level, n, cell, 1, p.getUUID());
         boolean greeted = greet(p, n, cell, 1);
         List<Resident> all = new ArrayList<>(h.each());
         all.addAll(n.guests);
@@ -534,6 +574,8 @@ public final class Hands {
         // Only the first lure finishes a window.
         boolean first = n == null && shape.cells().stream().allMatch(c -> Arrivals.lure(level.getBlockState(c)) == null);
         BlockState s = facing(level, ((BlockItem) stack.getItem()).getBlock().defaultBlockState(), shape, cell, hit);
+        // One set down beside a Dim that is ready to pass its flame on is for it to light.
+        if (s.is(Blocks.CANDLE) && Line.awaits(p, level, n, cell)) s = s.setValue(BlockStateProperties.LIT, false);
         if (!s.canSurvive(level, cell)) return false;
         if (n != null) makeRoom(level, n, cell, null);
         Drinking.forget(level, cell);
@@ -546,7 +588,12 @@ public final class Hands {
         }
         s.getBlock().setPlacedBy(level, cell, s, p, stack);
         if (first) Nooks.finishes(level, cell, p.getUUID());
-        if (n != null) Drinking.found(level, n);
+        if (n != null) {
+            Drinking.found(level, n);
+            int wanted = s.is(Blocks.NOTE_BLOCK) ? Bond.NOTE_BLOCK : s.is(Blocks.LECTERN) ? Bond.LECTERN : light(stack) && !Line.candle(s) ? Bond.DRINK : Bond.PASS;
+            // The candle is only half of an answer: it is one once it has been lit.
+            if (wanted != Bond.PASS) Bond.answered(level, Roost.of(level.getServer()).household(n.owner), p.getUUID(), wanted);
+        }
         sound(level, cell, s.getSoundType(level, cell, p).getPlaceSound(), 1);
         stack.consume(1, p);
         Nooks.changed(level, cell, p.getUUID());
@@ -584,6 +631,8 @@ public final class Hands {
     }
 
     private static void takeOut(ServerPlayer p, ServerLevel level, BlockPos cell, BlockState in) {
+        Nook window = Roost.of(level.getServer()).withCell(level.dimension(), cell);
+        if (window != null && cell.equals(window.kindling)) return;
         ItemStack out;
         BlockState left = Blocks.AIR.defaultBlockState();
         if (in.getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR) {
@@ -597,6 +646,12 @@ public final class Hands {
         }
         sound(level, cell, in.getSoundType(level, cell, p).getBreakSound(), 1);
         Lantern.takenDown(p, level, cell, out);
+        // A lectern set up before the glass may have a book on it.
+        if (level.getBlockEntity(cell) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity l && l.hasBook()) {
+            ItemStack book = l.getBook().copy();
+            l.clearContent();
+            if (!p.getInventory().add(book)) p.drop(book, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
         level.setBlock(cell, left, 3);
         if (!out.isEmpty()) {
             if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, out);
@@ -669,7 +724,7 @@ public final class Hands {
         n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
         fx(level, DimNet.Fx.STREAM, n.shape(), cell, hit, colour, r.body.getId());
         sound(level, n.pane(cell), DimSounds.FEED.get(), 1.2f);
-        Drinking.answered(level, n, r.at, Drinking.MOST);
+        Drinking.answered(level, n, r.at, Drinking.MOST, p.getUUID());
         return true;
     }
 

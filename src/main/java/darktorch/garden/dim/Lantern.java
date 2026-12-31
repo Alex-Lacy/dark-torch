@@ -92,13 +92,14 @@ final class Lantern {
     /** A dark lantern held to your own Dim's pane: it hops in. False if it can't. */
     static boolean enters(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell, ItemStack stack) {
         Household h = Roost.of(level.getServer()).household(p.getUUID());
-        Resident r = h.yours();
+        Resident r = h.travels();
         if (!isLantern(stack) || !p.getUUID().equals(n.owner) || r == null || r.nook != n || !cell.equals(r.at) || r.body() == null || r.body.is(Dim.OUTLINE) || r.body.hopping() || n.held) return false;
         ItemStack one = stack.split(1), rest = stack.copy();
         mark(one, p.getUUID());
         p.setItemInHand(InteractionHand.MAIN_HAND, one);
         if (!rest.isEmpty() && !p.getInventory().add(rest)) p.drop(rest, false, net.minecraft.util.Prediction.SERVER_ONLY);
         Dim d = r.body;
+        Bond.answered(level, h, p.getUUID(), Bond.RIDE);
         out(r, Resident.Out.CARRIED);
         hopsIn(level, d);
         Roost.of(level.getServer()).setDirty();
@@ -125,7 +126,7 @@ final class Lantern {
     static boolean leaves(ServerPlayer p, ServerLevel level, Nook n, BlockPos cell, ItemStack stack) {
         Roost roost = Roost.of(level.getServer());
         Household h = roost.household(p.getUUID());
-        Resident r = h.yours();
+        Resident r = h.travels();
         if (r == null || r.out != Resident.Out.CARRIED || !p.getUUID().equals(n.owner) || !marked(stack, p.getUUID()) || !n.live() || n.held) return false;
         BlockPos to = n.open().contains(cell) && !n.kept(cell) && Nooks.isAt(h, n, cell) == null ? cell : Arrivals.free(n, h, cell);
         mark(stack, null);
@@ -154,7 +155,7 @@ final class Lantern {
     static void hung(ServerPlayer p, ServerLevel level, Nook n, BlockPos lantern) {
         Roost roost = Roost.of(level.getServer());
         Household host = roost.household(n.owner), h = roost.household(p.getUUID());
-        Resident r = h.yours();
+        Resident r = h.travels();
         if (r == null || r.out != Resident.Out.CARRIED) return;
         Dim outside = r.body();
         if (outside != null) hopsIn(level, outside);
@@ -183,7 +184,7 @@ final class Lantern {
     /** Its owner takes the lantern out again: their Dim comes with it. */
     static void takenDown(ServerPlayer p, ServerLevel level, BlockPos cell, ItemStack lantern) {
         Roost roost = Roost.of(level.getServer());
-        Resident r = roost.household(p.getUUID()).yours();
+        Resident r = roost.household(p.getUUID()).travels();
         if (r == null || r.out != Resident.Out.GUEST || !cell.equals(r.lantern) || r.nook == null || r.nook.level != level.dimension()) return;
         Dim d = r.body();
         out(r, Resident.Out.CARRIED);
@@ -212,7 +213,7 @@ final class Lantern {
         ServerLevel level = p.level();
         Roost roost = Roost.of(level.getServer());
         Household h = roost.known(p.getUUID());
-        Resident r = h == null ? null : h.yours();
+        Resident r = h == null ? null : h.travels();
         if (r == null) {
             send(p, null);
             return;
@@ -250,7 +251,7 @@ final class Lantern {
         PRESSES.remove(p.getUUID());
         Roost roost = Roost.of(p.level().getServer());
         Household h = roost.known(p.getUUID());
-        Resident r = h == null ? null : h.yours();
+        Resident r = h == null ? null : h.travels();
         if (r == null) return;
         if (r.out == Resident.Out.GUEST) goesHome(p.level(), roost, h, r);
         else if (r.out == Resident.Out.CARRIED && r.body() != null) r.body.discard();
@@ -293,6 +294,9 @@ final class Lantern {
         Company.tell(level, p.position(), h);
         level.addFreshEntity(r.body);
         r.body.act(Dim.LANTERN, 1);
+        Firsts.first(h, r, Firsts.RIDE);
+        Growing.refresh(h);
+        Roost.of(level.getServer()).setDirty();
     }
 
     /** A body that is behind no glass. */
@@ -389,7 +393,7 @@ final class Lantern {
     /** As at the glass: a click shows it the thing, and holding on feeds one. */
     static void holds(ServerPlayer p, Dim d) {
         Household h = Roost.of(p.level().getServer()).household(p.getUUID());
-        Resident r = h.yours();
+        Resident r = h.travels();
         if (r == null || r.body() != d) return;
         Press press = PRESSES.computeIfAbsent(p.getUUID(), k -> new Press());
         long now = p.level().getGameTime();

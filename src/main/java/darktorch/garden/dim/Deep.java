@@ -67,6 +67,9 @@ final class Deep {
         } else if (r.kind == Kind.STUB && r.guestOf == null && !h.learned.isEmpty() && level.getRandom().nextInt(3) == 0) {
             // What it learned from a friend's, now and then.
             r.body.act(List.copyOf(h.learned).get(level.getRandom().nextInt(h.learned.size())), 0);
+        } else if (r.guestOf == null && !r.learnt.isEmpty() && level.getRandom().nextInt(4) == 0) {
+            // What an elder taught it.
+            r.body.act(List.copyOf(r.learnt).get(level.getRandom().nextInt(r.learnt.size())), 0);
         } else signature(level, r);
     }
 

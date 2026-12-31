@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -119,6 +120,16 @@ public final class Nook {
     @Nullable Seek seek;
     boolean asksSeek;
     int raps;
+    /** The Run (section 17.2) that is on; the course the cells make, the lectern among them, or null; and who has been told of the pennants here. */
+    @Nullable Run run;
+    @Nullable Course course;
+    @Nullable BlockPos lectern;
+    final java.util.Set<UUID> flagged = new java.util.HashSet<>();
+    /** When the next lesson, play, chase and look out through the panes are due; and how often something other than a game has been asked for. */
+    long lessonAt, playAt, rompAt, lookedOut;
+    int others;
+    /** The candle that is just being lit, which nobody takes out now. */
+    @Nullable BlockPos kindling;
     /** The pane two taps are being counted on, and whether nobody was behind it at the first. */
     @Nullable BlockPos tappedCell;
     boolean tappedEmpty;
@@ -205,11 +216,11 @@ public final class Nook {
         return s.isSolidRender() && !(s.getBlock() instanceof DarkSource);
     }
 
-    /** What may stand in a cell: a dark light, a cauldron, a flower pot, a skull or head, an amethyst cluster, one of the Abyss's light-things, or an ordinary light to be drunk. */
+    /** What may stand in a cell: a dark light, a cauldron, a flower pot, a skull or head, an amethyst cluster, one of the Abyss's light-things, an ordinary light to be drunk, or what gives a window a purpose (section 17): a note block, a lectern, an unlit candle. */
     public static boolean isCellThing(BlockState s) {
         var b = s.getBlock();
         if (b instanceof LiquidBlock || b instanceof BaseFireBlock || b instanceof SingularityBlock) return false;
-        return b instanceof DarkSource || b instanceof AbstractCauldronBlock || b instanceof FlowerPotBlock || b instanceof AbstractSkullBlock || b instanceof AmethystClusterBlock || b instanceof FloorThingBlock || Drinking.ordinary(b);
+        return b instanceof DarkSource || b instanceof AbstractCauldronBlock || b instanceof FlowerPotBlock || b instanceof AbstractSkullBlock || b instanceof AmethystClusterBlock || b instanceof FloorThingBlock || Drinking.ordinary(b) || s.is(Blocks.NOTE_BLOCK) || s.is(Blocks.LECTERN) || Line.candle(s);
     }
 
     private static boolean isPane(BlockState s) {

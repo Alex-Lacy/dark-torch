@@ -23,6 +23,8 @@ public final class Seek {
     /** From going dark to being hidden, and from being found to going dark again. */
     static final int GOES_DARK = 12, FOUND_TICKS = 36;
     private static final double GONE = 16;
+    /** From how much Slip it picks its hiding places. */
+    static final int SLY = 5;
 
     private final Nook nook;
     private final Resident dim;
@@ -40,6 +42,11 @@ public final class Seek {
         this.dim = dim;
         this.player = player;
         this.field = field;
+    }
+
+    /** Finds from which it won't sit still: one sooner with a good Slip, two with a great one. */
+    private int restless() {
+        return RESTLESS_FROM - (dim.knacks[Dim.SLIP] >= Knacks.GREAT ? 2 : dim.knacks[Dim.SLIP] >= Knacks.GOOD ? 1 : 0);
     }
 
     public static boolean playing(Nook n) {
@@ -63,6 +70,7 @@ public final class Seek {
         Heap.wake(level, n);
         if (n.show != null) n.show.stop(level);
         n.held = true;
+        Bond.answered(level, h, p.getUUID(), Bond.GAME);
         n.seek = new Seek(n, dim, p.getUUID(), field);
         Tag.makeWay(n, h, dim, false);
         dim.body.lookAtPlayer();
@@ -85,16 +93,21 @@ public final class Seek {
             d.set(Dim.HIDING, true);
             d.act(Dim.IDLE, 0);
             at = now + GOES_DARK;
-        } else if (!hidden || found >= RESTLESS_FROM) {
+        } else if (!hidden || found >= restless()) {
             List<BlockPos> others = new ArrayList<>(field);
             others.remove(dim.at);
+            // One with some Slip hides well away from where it was.
+            if (dim.knacks[Dim.SLIP] >= SLY && others.size() > 2) {
+                others.sort(java.util.Comparator.comparingInt(c -> c.distManhattan(dim.at)));
+                others = others.subList(others.size() / 2, others.size());
+            }
             // It is put there with no hop, since a hop could be followed.
             dim.at = others.get(level.getRandom().nextInt(others.size()));
             d.seat(dim.at);
             d.lookAhead();
             hidden = true;
             for (Dim other : Nooks.bodies(level, nook)) if (other != d) other.lookAt(dim.at);
-            at = found >= RESTLESS_FROM ? now + RESTLESS_TICKS : Long.MAX_VALUE;
+            at = found >= restless() ? now + RESTLESS_TICKS : Long.MAX_VALUE;
         }
     }
 
@@ -114,12 +127,14 @@ public final class Seek {
         dim.body.lookAtPlayer();
         dim.body.act(Dim.TUMBLE, 0);
         Hands.fx(level, DimNet.Fx.PRINT, nook.shape(), cell, hit, dim.belly, prints.add(cell) ? 0 : 1);
-        Drinking.answered(level, nook, dim.at, Drinking.MOST);
+        Drinking.answered(level, nook, dim.at, Drinking.MOST, player);
         at = level.getGameTime() + FOUND_TICKS;
         if (found < TO_FIND) return;
         end(level);
         nook.quietUntil = level.getGameTime() + 70;
         Household h = Roost.of(level.getServer()).household(nook.owner);
+        if (player.equals(nook.owner)) Firsts.first(h, dim, Firsts.SEEK);
+        Knacks.finished(level, nook, dim, player, Dim.SLIP, Nooks.awake(level, nook));
         Nooks.later(level, 24, () -> {
             for (Resident r : h.each()) if (r.nook == nook && r.body() != null && !r.body.is(Dim.OUTLINE)) r.body.act(r == dim ? Dim.BOW : h.hello(), 0);
         });

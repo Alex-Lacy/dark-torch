@@ -65,6 +65,8 @@ public final class Drinking {
         final long order;
         /** When its last sip has gone down and it goes dark with a pop, or 0. Not saved: after a restart it goes quietly. */
         long emptyAt;
+        /** Who of the household has drunk from it for something its owner did, by number. */
+        final java.util.Set<Integer> by = new java.util.TreeSet<>();
 
         Light(int left, long order) {
             this.left = left;
@@ -230,6 +232,7 @@ public final class Drinking {
                 one.putLong("at", pos.asLong());
                 one.putInt("left", l.left);
                 one.putLong("order", l.order);
+                one.putIntArray("by", l.by.stream().mapToInt(i -> i).toArray());
                 list.add(one);
             });
             if (!list.isEmpty()) t.put(level.identifier().toString(), list);
@@ -247,7 +250,9 @@ public final class Drinking {
                 CompoundTag one = list.getCompoundOrEmpty(i);
                 long order = one.getLongOr("order", i);
                 roost.poured = Math.max(roost.poured, order);
-                one.getLong("at").ifPresent(at -> in.put(BlockPos.of(at), new Light(Math.clamp(one.getIntOr("left", SIPS), 0, SIPS), order)));
+                Light l = new Light(Math.clamp(one.getIntOr("left", SIPS), 0, SIPS), order);
+                for (int who : one.getIntArray("by").orElse(new int[0])) l.by.add(who);
+                one.getLong("at").ifPresent(at -> in.put(BlockPos.of(at), l));
             }
         }
     }
@@ -302,28 +307,32 @@ public final class Drinking {
         return out;
     }
 
-    /** A Dim here has answered something a player did at a cell: the nearest to it takes a sip, or up to so many of them one each. */
-    static void answered(ServerLevel level, Nook n, BlockPos cell, int sips) {
+    /** A Dim here has answered something a player ({@code by}, if it is known who) did at a cell: the nearest to it takes a sip, or up to so many of them one each. */
+    static void answered(ServerLevel level, Nook n, BlockPos cell, int sips, java.util.@Nullable UUID by) {
         if (!ON || !n.live() || full(level, n).isEmpty() || !home(level, n)) return;
         Nooks.later(level, AFTER, () -> {
             if (!n.live() || !Roost.of(level.getServer()).nooks.contains(n)) return;
             List<Resident> in = drinkers(level, n);
             in.sort(java.util.Comparator.comparingInt(r -> r.at.distManhattan(cell)));
             boolean heard = false;
-            for (Resident r : in.subList(0, Math.min(sips, in.size()))) heard |= sip(level, n, r, !heard);
+            for (Resident r : in.subList(0, Math.min(sips, in.size()))) heard |= sip(level, n, r, !heard, by);
         });
     }
 
     /** One Dim drinks from the light that was put in first of those with anything in them. False if there is none. */
-    private static boolean sip(ServerLevel level, Nook n, Resident r, boolean aloud) {
+    private static boolean sip(ServerLevel level, Nook n, Resident r, boolean aloud, java.util.@Nullable UUID by) {
         List<BlockPos> full = full(level, n);
         if (full.isEmpty()) return false;
         BlockPos from = full.getFirst();
         Light l = at(level, from);
         BlockState s = level.getBlockState(from);
         long now = level.getGameTime();
-        l.left--;
-        if (l.left == 0) l.emptyAt = now + EMPTIES;
+        l.left -= Math.min(l.left, Knacks.sip(r));
+        if (n.owner.equals(by)) l.by.add(r.id);
+        if (l.left == 0) {
+            l.emptyAt = now + EMPTIES;
+            emptied(level, n, l, s);
+        }
         Roost.of(level.getServer()).setDirty();
         DimNet.show(level, new DimNet.Fx(DimNet.Fx.TORCH_STREAM, from, n.front().get2DDataValue(), 0.5f, 0.5f, colour(s), r.body.getId()));
         if (l.left > 0) shows(level, n, from, l.left, s);
@@ -334,6 +343,21 @@ public final class Drinking {
         if (lands > 0) Nooks.later(level, lands + AFTER, () -> swallows(level, n, r, from));
         else swallows(level, n, r, from);
         return true;
+    }
+
+    /** A light has been drunk dark: it counts for everyone who drank from it for something their owner did. */
+    private static void emptied(ServerLevel level, Nook n, Light l, BlockState s) {
+        Household h = Roost.of(level.getServer()).household(n.owner);
+        List<Resident> had = new ArrayList<>();
+        for (Resident r : h.each()) if (l.by.contains(r.id)) had.add(r);
+        Resident yours = h.yours();
+        if (yours != null && had.contains(yours) && !yours.elder) {
+            Kind family = Arrivals.family(s.getBlock());
+            yours.drankLast = Growing.flameOf(family == null ? Kind.STUB : family);
+            yours.drank[yours.drankLast]++;
+            Firsts.first(h, yours, Firsts.DRINK);
+        }
+        if (!had.isEmpty()) Knacks.finished(level, n, had.contains(yours) ? yours : null, n.owner, Dim.THIRST, had);
     }
 
     /** It turns to the light, and its belly swells and glows for a moment. */
@@ -408,6 +432,7 @@ public final class Drinking {
         Resident r = who;
         BlockPos cell = to;
         Dim d = r.body;
+        Bond.asked(level, h, n, r, Bond.DRINK, ASKS_EVERY);
         d.lookAtPlayer();
         d.act(Dim.IDLE, 0);
         int[] began = {d.actTick()};

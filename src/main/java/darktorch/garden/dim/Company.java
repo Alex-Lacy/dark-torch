@@ -113,7 +113,7 @@ final class Company {
 
     /** Two players' own Dims in one nook. The first time ever, each shows the other a trick, and each keeps it. True if they have just begun. */
     static boolean meet(ServerLevel level, Nook n, Household host, Household guest) {
-        Resident a = host.yours(), b = guest.yours();
+        Resident a = host.yours(), b = guest.travels();
         if (a == null || b == null || a.nook != n || b.nook != n || a.body() == null || b.body() == null || a.body.is(Dim.OUTLINE) || b.body.steppedBack() || !host.acquainted.add(guest.owner)) return false;
         guest.acquainted.add(host.owner);
         int fromHost = trick(host.owner), fromGuest = trick(guest.owner);

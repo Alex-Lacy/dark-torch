@@ -35,7 +35,7 @@ final class Neighbours {
     }
 
     private static boolean settled(Resident r) {
-        return r.body() != null && r.at.equals(r.home) && !r.body.hopping() && !r.body.is(Dim.OUTLINE) && !r.body.is(Dim.EYES_ONLY) && !r.body.is(Dim.ASLEEP);
+        return r.body() != null && r.at.equals(r.home) && !r.body.hopping() && !r.body.is(Dim.OUTLINE) && !r.body.is(Dim.EYES_ONLY) && !r.body.is(Dim.ASLEEP) && r.body.act() != Dim.ASK;
     }
 
     /** Called every ten ticks while a nook is quiet. True if two of them have just begun something. */
