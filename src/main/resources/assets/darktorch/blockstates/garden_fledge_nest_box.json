@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/garden_fledge_nest_box"
+  },
+  "facing=east": {
+   "model": "darktorch:block/garden_fledge_nest_box",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/garden_fledge_nest_box",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/garden_fledge_nest_box",
+   "y": 270
+  }
+ }
+}
