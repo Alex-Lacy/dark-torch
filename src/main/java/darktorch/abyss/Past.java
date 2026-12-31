@@ -294,6 +294,11 @@ final class Past {
             return line.what == What.WALL ? off * line.town.side : off;
         }
 
+        /** Which way it goes at one step: x and z. */
+        double[] way(int n) {
+            return line.what == What.ROAD ? new double[] {one[n], slope[n] * one[n]} : new double[] {slope[n] * one[n], one[n]};
+        }
+
         /** The nearest place on it to a place that's so far off it, and which way it goes there. */
         double[] foot(double x, double z, double off) {
             int n = step(x, z);

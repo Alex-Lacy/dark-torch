@@ -30,7 +30,7 @@ final class KingdomStones {
             double cx = x + 0.5, cz = z + 0.5;
             double far = i.r() * 1.3 + 10;
             if ((cx - i.x()) * (cx - i.x()) + (cz - i.z()) * (cz - i.z()) > far * far) continue;
-            boolean taken = false;
+            boolean taken = p.keep() > 0 && AbyssMap.hypot(cx - i.x(), cz - i.z()) < p.keep();
             for (Spots.Spot s : spots) taken |= s.to(cx, cz) < s.level();
             if (taken) continue;
             double river = 999, road = 999;
@@ -55,7 +55,6 @@ final class KingdomStones {
             if (c != null && ploughed) b.put(x, c[0], z, Stone.SOIL[0]);
             if (water != null && river < Past.BED) river(b, i, p, water, c, x, z, river, ice, roll);
             if (way != null && road < 0) way(b, i, p, way, c, x, z, road + OldKingdom.half(way.line.what()), river, roll);
-            else if (way != null && way.line.what() == What.ROAD && road < 1 && c != null && river > Past.BED + 2) posts(b, i, p, way, c, x, z);
             if (c == null) continue;
             for (Past.Town t : p.towns()) if (road >= 0 && Past.square(t, cx, cz, 0) && noise(t.hash() + 7, x / 5.0, z / 5.0) > 0.36) b.put(x, c[0], z, pick((x + z) % 4 == 0 ? Stone.CROWN : Stone.WORN, roll));
             for (Track l : p.lines()) if (l.line.what() == What.WALL && road > 4) wall(b, p, l, c, x, z, l.off(cx, cz), roll);
@@ -64,6 +63,8 @@ final class KingdomStones {
             case WELL -> well(b, i, l);
             case LANTERN -> lantern(b, i, l);
             case POST -> post(b, i, p, l);
+            case TANK -> under(b, i, l, 5, 5);
+            case HALL -> under(b, i, l, l.turn() % 2 == 0 ? 8 : 4, l.turn() % 2 == 0 ? 4 : 8);
             default -> {}
         }
     }
@@ -73,7 +74,7 @@ final class KingdomStones {
             // Over the edge it goes, as far as the next land under it.
             if (a > 1.6) return;
             int[] from = null;
-            for (int d = 1; d <= 2 && from == null; d++) from = AbyssMap.column(i, x + 0.5, z + 0.5 - d);
+            for (int d = 1; d <= 4 && from == null; d++) from = AbyssMap.column(i, x + 0.5, z + 0.5 - d);
             if (from == null) return;
             if (ice) {
                 for (int y = from[0], n = 0; n < 5 + roll * 12; y--, n++) if (b.get(x, y, z).isAir()) b.put(x, y, z, Blocks.PACKED_ICE.defaultBlockState());
@@ -82,7 +83,7 @@ final class KingdomStones {
             int y = from[0], n = 0;
             while (n < 70 && b.get(x, y - n, z).isAir()) n++;
             if (n < 3 || n >= 70) return;
-            for (int d = 0; d < n; d++) b.put(x, y - d, z, Stone.FALLS);
+            for (int d = 0; d < n; d++) b.put(x, y - d, z, d == 0 ? Stone.WATER : Stone.FALLS);
             return;
         }
         b.put(x, c[0], z, pick(Stone.PEBBLE, roll));
@@ -91,9 +92,13 @@ final class KingdomStones {
         long step = Math.floorDiv(z, 11L);
         int level = OldKingdom.bed(i, l, step) + 1;
         if (Math.floorMod(z, 11L) == 0 || c[0] != level - 1) return;
-        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {0, 2}, {2, 0}, {-2, 0}, {0, -2}}) {
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
             int[] n = AbyssMap.column(i, x + d[0] + 0.5, z + d[1] + 0.5);
-            if (n == null || n[0] < level - 1) return;
+            // Where the next column wouldn't hold it there's a stone, so that it stays when somebody digs beside it.
+            if (n == null || n[0] < level - 1) {
+                b.put(x, level, z, pick(Stone.KERB, roll));
+                return;
+            }
         }
         b.put(x, level, z, ice ? Stone.ICE : Stone.WATER);
     }
@@ -148,16 +153,19 @@ final class KingdomStones {
         // Level from bank to bank, a step up over the middle.
         double side = p.past().toRiver(p.sheet(), x + 0.5, z + 0.5);
         int y = -9999;
+        boolean lost = false;
         for (int e = -1; e <= 1; e += 2) {
             double at = x + 0.5 + (e * (Past.BED + 4) - side);
             int[] n = AbyssMap.column(i, at, p.past().road(l.line.j(), p.sheet(), at));
             if (n != null) y = Math.max(y, n[0]);
+            // Where the far bank went, so did that half of the bridge.
+            else lost |= side * e > -1 + noise(x * 7 + z, 3.5, 0.5) * 3;
         }
         if (y == -9999) return;
         y += river < 4 ? 2 : river < 7 ? 1 : 0;
-        long h = l.line.j() * 131 + p.sheet();
+        long h = AbyssMap.mix(i.world(), l.line.j(), p.past().riverNear(x), p.sheet());
         double out = (AbyssMap.unit(h, 3) - 0.5) * 8, gap = 1.2 + 2.4 * AbyssMap.unit(h, 4) + (noise(h, x / 1.7, z / 1.7) - 0.5) * 2.5;
-        boolean gone = Math.abs(side - out) < gap, rail = a > wide - 1;
+        boolean gone = lost || Math.abs(side - out) < gap, rail = a > wide - 1;
         if (!gone) {
             b.put(x, y, z, pick(rail ? Stone.KERB : a < 0.8 ? Stone.CROWN : Stone.WORN, roll));
             b.put(x, y - 1, z, pick(Stone.BRICK, roll));
@@ -167,17 +175,41 @@ final class KingdomStones {
         if (c != null && Math.abs(river - 4.6) < 0.8) for (int d = y - 2; d > c[0]; d--) b.put(x, d, z, pick(Stone.BRICK, roll * (d & 3) % 1));
     }
 
+    /** The posts at the road's ends go up last, on whatever the ground is by then: a house by the road brings its own earth. */
+    static void posts(AbyssGenerator.Builder b, Island i) {
+        Piece p = OldKingdom.of(i);
+        if (p == OldKingdom.NOTHING || !b.near(i, 9)) return;
+        for (Track l : p.lines()) if (l.line.what() == What.ROAD) for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {
+            double off = l.off(x + 0.5, z + 0.5);
+            if (Math.abs(off) < Past.ROAD || Math.abs(off) > Past.ROAD + 0.95 || Math.abs(p.past().toRiver(p.sheet(), x + 0.5, z + 0.5)) < Past.BED + 2) continue;
+            if (p.keep() > 0 && AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z()) < p.keep()) continue;
+            boolean taken = false;
+            for (Spots.Spot s : Spots.of(i)) taken |= s.to(x + 0.5, z + 0.5) < s.level();
+            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
+            if (c != null && !taken) posts(b, i, l, off, c[0], x, z);
+        }
+    }
+
     /** A pair of posts wherever the road was cut, so that its end can be seen from the next piece of it. */
-    private static void posts(AbyssGenerator.Builder b, Island i, Piece p, Track l, int[] c, long x, long z) {
-        double off = l.off(x + 0.5, z + 0.5);
+    private static void posts(AbyssGenerator.Builder b, Island i, Track l, double off, int ground, long x, long z) {
         double[] f = l.foot(x + 0.5, z + 0.5, off);
         for (int e = -1; e <= 1; e += 2) {
             // The one column where the land ends three steps on, in the row just outside the kerb.
             if (AbyssMap.column(i, x + 0.5 + f[2] * e * 3, z + 0.5 + f[3] * e * 3) != null || AbyssMap.column(i, x + 0.5 + f[2] * e * 2, z + 0.5 + f[3] * e * 2) == null) continue;
-            if (Math.abs(off) > Past.ROAD + 0.95) continue;
-            int high = 7 + (int) (b.hash(x, 5, z, 622) * 2);
-            for (int up = 1; up <= high; up++) b.put(x, c[0] + up, z, Stone.POST[0]);
-            b.put(x, c[0] + high + 1, z, Stone.SLAB[0]);
+            // Only where it's really cut: not where the next island carries it on at much the same height.
+            for (Island o : b.map.islands(i.slab(), x - 14, z - 14, x + 14, z + 14, ground - 9, ground + 9)) if (o != i) for (int d = 4; d <= 13; d += 3) {
+                int[] n = AbyssMap.column(o, x + 0.5 + f[2] * e * d, z + 0.5 + f[3] * e * d);
+                if (n != null && Math.abs(n[0] - ground) < 9) return;
+            }
+            // Of most pairs only one is whole.
+            long h = AbyssMap.mix(i.hash(), l.line.j(), e, 632);
+            boolean broken = AbyssMap.unit(h, 0) < 0.7 && off > 0 == AbyssMap.unit(h, 1) < 0.5;
+            int high = broken ? 1 + (int) (AbyssMap.unit(h, 2) * 4) : 7 + (int) (b.hash(x, 5, z, 622) * 2);
+            int foot = ground;
+            while (foot > ground - 12 && !b.get(x, foot, z).isSolid()) foot--;
+            if (foot == ground - 12) return;
+            for (int y = foot + 1; y <= ground + high; y++) b.put(x, y, z, y < ground + 2 ? pick(Stone.KERB, b.hash(x, y, z, 633)) : Stone.POST[0]);
+            if (!broken) b.put(x, ground + high + 1, z, Stone.SLAB[0]);
             return;
         }
     }
@@ -209,7 +241,7 @@ final class KingdomStones {
             long dx = Math.abs(x - mx), dz = Math.abs(z - mz);
             if (dx == 2 && dz == 2) {
                 // Two of the four posts that held its roof.
-                if (AbyssMap.column(i, x + 0.5, z + 0.5) != null && (x < mx) == (AbyssMap.unit(l.hash(), 4) < 0.5)) for (int y = 1; y <= 8; y++) b.put(x, mid[0] + y, z, Stone.POST[0]);
+                if (AbyssMap.column(i, x + 0.5, z + 0.5) != null && (x < mx) == (AbyssMap.unit(l.hash(), 4) < 0.5)) for (int y = AbyssMap.column(i, x + 0.5, z + 0.5)[0] + 1; y <= mid[0] + 8; y++) b.put(x, y, z, Stone.POST[0]);
                 continue;
             }
             boolean in = dx < 2 && dz < 2;
@@ -245,15 +277,37 @@ final class KingdomStones {
         }
     }
 
-    /** They marked the water on it every time it rose: once at the bottom of the country, and twenty-five times at the top, where they had to stand a second stone on the first. */
+    /** What was dug deep enough comes out underneath: the bowl of a tank, or the vault under a hall. It's what a town looks like from below. */
+    private static void under(AbyssGenerator.Builder b, Island i, Past.Lot l, int u, int v) {
+        long mx = (long) l.x(), mz = (long) l.z();
+        int[] mid = AbyssMap.column(i, mx + 0.5, mz + 0.5);
+        if (mid == null || mid[0] - mid[1] > 26) return;
+        boolean bowl = u == v;
+        for (long x = Math.max(b.vx, mx - u); x <= Math.min(b.vx + 15, mx + u); x++) for (long z = Math.max(b.vz, mz - v); z <= Math.min(b.vz + 15, mz + v); z++) {
+            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
+            if (c == null) continue;
+            double out = bowl ? AbyssMap.hypot(x - mx, z - mz) / (u + 0.6) : Math.max(Math.abs(x - mx) / (u + 0.5), Math.abs(z - mz) / (v + 0.5));
+            if (out > 1) continue;
+            int deep = bowl ? (int) (6 * Math.sqrt(1 - out * out)) : 4;
+            // Some of it has come away.
+            deep -= (int) (noise(l.hash() + 3, Math.floorDiv(x, 2) / 1.6, Math.floorDiv(z, 2) / 1.6) * 9 - 4.6 > 0 ? noise(l.hash() + 3, Math.floorDiv(x, 2) / 1.6, Math.floorDiv(z, 2) / 1.6) * 9 - 4.6 : 0);
+            for (int y = Math.min(c[1] - 1, mid[1] + 2); y >= mid[1] - deep; y--) b.put(x, y, z, pick(!bowl && Math.floorMod(x - mx + z - mz, 4L) == 0 ? Stone.KERB : Stone.BRICK, b.hash(x, y, z, 629)));
+        }
+    }
+
+    /** They set a pale stone in it every time they had to raise the bridge: one at the bottom of the country, and five at the top. */
     private static void post(AbyssGenerator.Builder b, Island i, Piece p, Past.Lot l) {
         long x = (long) l.x(), z = (long) l.z();
         int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
         if (c == null) return;
-        int cuts = Past.SHEETS - p.sheet(), high = cuts > 13 ? 27 : 14;
-        for (int y = 0; y < high; y++) b.put(x, c[0] + 1 + y, z, y > 0 && y <= cuts ? Stone.CUT[0] : Stone.BLANK[0]);
-        b.put(x, c[0] + 1 + high, z, Stone.SLAB[0]);
-        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) b.put(x + d[0], c[0] + 1, z + d[1], pick(Stone.KERB, b.hash(x + d[0], 1, z + d[1], 628)));
+        int cuts = Past.age(p.sheet()) + 1, high = 3 + cuts * 3;
+        for (int y = 1; y <= high; y++) for (int dx = 0; dx < 2; dx++) b.put(x + dx, c[0] + y, z, y > 3 && y % 3 == 1 ? Stone.BLANK[0] : pick(Stone.WORN, b.hash(x + dx, y, z, 630)));
+        // The later stones are smaller than the first, and the last was never finished.
+        b.put(x, c[0] + high + 1, z, Stone.HEAP[3]);
+        for (int dx = -1; dx <= 2; dx++) for (int dz = -1; dz <= 1; dz++) if (b.hash(x + dx, 1, z + dz, 628) < 0.75 && (dz != 0 || dx < 0 || dx > 1)) {
+            int[] g = AbyssMap.column(i, x + dx + 0.5, z + dz + 0.5);
+            if (g != null && Math.abs(g[0] - c[0]) < 2) b.put(x + dx, g[0] + 1, z + dz, pick(Stone.HEAP, b.hash(x + dx, 1, z + dz, 631)));
+        }
     }
 
     private static BlockState pick(BlockState[] of, double roll) {

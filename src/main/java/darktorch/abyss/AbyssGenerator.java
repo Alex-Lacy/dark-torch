@@ -345,6 +345,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (Island i : islands) if (near(i, 20)) {
                 KingdomStones.pave(this, i);
                 Ruins.build(this, i);
+                KingdomStones.posts(this, i);
             }
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);

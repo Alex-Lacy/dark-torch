@@ -203,15 +203,20 @@ final class Ruins {
         Laid laid = LAID.once(r, () -> new Laid(new Work(r, k).all()));
         Map<Long, BlockState[]> land = new HashMap<>();
         List<Spots.Spot> spots = SHOWN.isEmpty() || !SHOWN.containsKey(i) ? Spots.of(i) : List.of();
+        List<int[]> nodes = switch (i.kind()) { case LOAM, RAIN, THUNDER, SCAR -> AbyssSites.nodes(i); default -> List.of(); };
+        long mx = (long) Math.floor(i.x()), mz = (long) Math.floor(i.z());
         for (int n = 0; n < laid.at.length; n++) {
             long wx = k.s.wx(laid.x(n), laid.z(n)), wz = k.s.wz(laid.x(n), laid.z(n));
             if (!b.inside(wx, wz)) continue;
             // It keeps off the ground of whatever has been put there since.
             boolean taken = false;
             for (Spots.Spot s : spots) taken |= s.to(wx + 0.5, wz + 0.5) < s.level() + 0.3;
+            for (int[] node : nodes) taken |= Math.abs(node[0] + mx - wx) < 2 && Math.abs(node[1] + mz - wz) < 2;
             if (taken) continue;
             BlockPos p = new BlockPos(laid.x(n), laid.y(n), laid.z(n));
             String of = laid.of[n];
+            // Nor does it bury anything that has something in it.
+            if (b.get(wx, r.y + p.getY(), wz).hasBlockEntity()) continue;
             if (of.charAt(0) != '@') {
                 k.set(p.getX(), p.getY(), p.getZ(), of);
                 continue;
@@ -445,16 +450,17 @@ final class Ruins {
 
         /** Houses in a row, wall against wall, with their doors to the street. */
         private void terrace() {
-            int n = r.along >= 20 ? 3 : 2, x0 = -r.along / 2, last = x0;
+            int n = r.along >= 20 ? 3 : 2, kept = 1 + (int) (r.roll(30) * n), x0 = -r.along / 2, last = x0;
             for (int h = 1; h <= n; h++) {
                 int x1 = x0 + (int) Math.round((r.along - 1) * h / (double) n);
-                house(last, x1, r.range(60 + h, 4, 6), r.age > 1 && r.roll(h, 0, 23) < 0.55, h);
+                house(last, x1, r.range(60 + h, 4, 6), r.age > 1 && (r.roll(h, 0, 23) < 0.55 || h == kept), h == kept ? -h : h);
                 last = x1;
             }
         }
 
         /** One house, front to the north. Its chimney was the best built part of it. Where the water had come up, the old door was walled up in other stone and a new one cut over it, with steps to that. */
-        private void house(int x0, int x1, int high, boolean raised, int nth) {
+        private void house(int x0, int x1, int high, boolean raised, int which) {
+            int nth = Math.abs(which);
             int b = 4, door = (x0 + x1) / 2 - (nth % 2), side = r.roll(nth, 1, 23) < 0.5 ? -1 : 1;
             box(x0, 0, -b, x1, 0, b, BARE);
             for (int x = x0 + 1; x < x1; x++) for (int z = -b + 1; z < b; z++) put(x, 0, z, (x * 5 + z * 3 & 7) < 3 ? SMOOTH : BARE);
@@ -480,10 +486,14 @@ final class Ruins {
             // The hearth is against one side wall, and the stack goes up over it.
             int cx = side < 0 ? x0 + 1 : x1 - 2, top = high + r.range(64 + nth, 4, 6);
             box(cx, 1, 1, cx + 1, top, 2, BRICK);
-            box(cx, top, 1, cx + 1, top, 2, SMOOTH);
+            box(cx, top, 1, cx + 1, top, 2, PALE);
             box(cx, 1, 0, cx + 1, 1, 0, SMOOTH);
             take(side < 0 ? cx + 1 : cx, 1, 1, side < 0 ? cx + 1 : cx, 2, 2);
             for (int c = 0; c < 4; c++) posts.add(new int[] {cx + c % 2 + ox, 1 + c / 2 + oz, 3, 2});
+            if (which <= 0) {
+                posts.add(new int[] {door + ox, -b + oz, 3, 3});
+                posts.add(new int[] {(side < 0 ? x0 : x1) + ox, 1 + oz, 3, 3});
+            }
         }
 
         private void barn() {
@@ -759,6 +769,11 @@ final class Ruins {
             for (int n = 0; n < posts.size(); n++) {
                 int[] p = posts.get(n);
                 boolean chimney = p[3] == 2;
+                // One house in every row has kept its front, or the end of it that the hearth was on.
+                if (p[3] == 3) {
+                    if (land(p[0], p[1]) && r.roll(n, 5, 22) < (r.size == Size.TRACE ? 0.4 : 0.85)) strong.add(new double[] {p[0], p[1], 2.2 + 1.2 * r.roll(n, 6, 22)});
+                    continue;
+                }
                 double keep = chimney ? r.size == Size.TRACE ? 0.45 : 0.88 : r.size == Size.WHOLE ? 0.62 : r.size == Size.PART ? 0.28 : 0.08;
                 if (land(p[0], p[1]) && (r.roll(n, 3, 22) < keep || n == posts.size() - 1 && strong.size() < least)) strong.add(new double[] {p[0], p[1], chimney ? 0.9 : r.size == Size.WHOLE ? 1.6 + 2.4 * r.roll(n, 4, 22) : 0.8 + 1.4 * r.roll(n, 4, 22)});
             }
@@ -776,7 +791,11 @@ final class Ruins {
                 BlockPos p = e.getKey();
                 int x = p.getX(), z = p.getZ(), up = over.get(p);
                 double rough = AbyssMap.noise(r.hash + 6, x / 2.1, z / 2.1) - 0.5, wide = AbyssMap.noise(r.hash + 7, x / 6.0, z / 6.0), high = -9, out = Math.hypot(x, z);
-                for (double[] s : strong) high = Math.max(high, 17 - Math.max(0, Math.hypot(x - s[0], z - s[1]) - s[2]) * (2.4 + 2 * r.roll(48)) + rough * 5);
+                if (r.along > 0) {
+                    // Laid in courses, so it comes apart by whole stones, two wide and set over each other's joints: long steps, and level between them.
+                    double bx = Math.floorDiv(x + (up / 2 & 1), 2) * 2 + 0.5 - (up / 2 & 1), bz = Math.floorDiv(z + (up / 2 & 1), 2) * 2 + 0.5 - (up / 2 & 1), grain = (AbyssMap.noise(r.hash + 6, bx / 3.7, bz / 3.7) - 0.5) * 3;
+                    for (double[] s : strong) high = Math.max(high, 19 - Math.max(0, Math.hypot(bx - s[0], bz - s[1]) - s[2]) * (1.7 + 1.6 * r.roll(48)) + grain);
+                } else for (double[] s : strong) high = Math.max(high, 17 - Math.max(0, Math.hypot(x - s[0], z - s[1]) - s[2]) * (2.4 + 2 * r.roll(48)) + rough * 5);
                 if (out < r.reach) high = Math.max(high, r.along > 0 ? Math.min(1.4, wide * 3.4 - 0.9 + rough * 2) : wide * 5 - 1.4 + rough * 2.5 - out / r.reach * 1.5);
                 if (r.fall == Fall.SPLIT) {
                     double d = split(x, z);

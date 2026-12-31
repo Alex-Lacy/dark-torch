@@ -15,7 +15,7 @@ import java.util.List;
 final class OldKingdom {
     private OldKingdom() {}
 
-    record Piece(Past past, int sheet, List<Track> lines, List<Past.Lot> lots, List<Ruins.Ruin> ruins, List<Floor> floors, boolean fields, List<Past.Town> towns, List<Floor> squares) {
+    record Piece(Past past, int sheet, List<Track> lines, List<Past.Lot> lots, List<Ruins.Ruin> ruins, List<Floor> floors, boolean fields, List<Past.Town> towns, List<Floor> squares, double keep) {
         boolean has(What w) {
             for (Track l : lines) if (l.line.what() == w) return true;
             return false;
@@ -25,7 +25,7 @@ final class OldKingdom {
     /** Ground that was made level: its middle, half its size, and how high. */
     record Floor(double x, double z, double u, double v, double y, long hash) {}
 
-    static final Piece NOTHING = new Piece(null, 0, List.of(), List.of(), List.of(), List.of(), false, List.of(), List.of());
+    static final Piece NOTHING = new Piece(null, 0, List.of(), List.of(), List.of(), List.of(), false, List.of(), List.of(), 0);
 
     private record Last(@org.jspecify.annotations.Nullable Island of, Piece is) {}
 
@@ -45,18 +45,22 @@ final class OldKingdom {
 
     private static Piece work(Island i) {
         boolean plain = switch (i.kind()) { case LOAM, RAIN, SCAR, ICE, MEADOW, THUNDER, FIND -> true; default -> false; };
-        if (!plain || i.scorched() || i.country() == null || i.form().odd() || AbyssMap.court(i)) return NOTHING;
+        // A hospice or a shrine has the middle of its island, and the road goes by.
+        double keep = plain && i.kind() != AbyssMap.Kind.ICE ? 0 : AbyssMap.flat(i.kind()) + 2;
+        if (i.kind() == AbyssMap.Kind.PALACE || !plain && keep <= 2 || i.scorched() || i.country() == null || i.form().odd() || AbyssMap.court(i)) return NOTHING;
         Past past = PASTS.get(i.world(), () -> new AbyssMap(i.world()).past);
         int row = (int) Math.floor((Slabs.LAND_MAX_Y - 24 - i.y()) / AbyssMap.cellHeight(i.slab())), sheet = Past.sheet(row);
-        // Whatever was built here stands on its own ground, and only the country round it was theirs.
-        boolean built = i.find() >= 0 && Finds.ALL.get(i.find()).share() > 0;
+        // Whatever was built here stands on its own ground. The road still goes by, but nothing else of theirs is here.
+        boolean built = !plain || i.find() >= 0 && Finds.ALL.get(i.find()).share() > 0;
         double r = i.r() * 1.3;
-        List<Track> lines = built ? List.of() : List.copyOf(past.lines(sheet, i.x(), i.z(), r));
+        List<Track> lines = List.copyOf(past.lines(sheet, i.x(), i.z(), r));
         List<Past.Lot> lots = new ArrayList<>();
         List<Ruins.Ruin> ruins = new ArrayList<>();
         if (!built) for (Past.Lot l : past.within(sheet, i.x() - r, i.z() - r, i.x() + r, i.z() + r)) {
             Past.Site s = past.owner(sheet, l.x(), l.z());
             if (s == null || s.x() != i.x() || s.z() != i.z() || s.row() != row) continue;
+            // A frozen lake is older than any house.
+            if (keep > 0 && AbyssMap.hypot(l.x() - i.x(), l.z() - i.z()) < keep + Math.max(l.along(), l.across()) / 2.0) continue;
             lots.add(l);
             Ruins.Ruin ruin = Ruins.of(i, l, Past.age(sheet));
             if (ruin != null) ruins.add(ruin);
@@ -77,7 +81,7 @@ final class OldKingdom {
             int[] c = AbyssMap.base(i, t.x(), t.z());
             if (c != null) squares.add(new Floor(t.x(), t.z(), 16, 14, c[0], 0));
         }
-        return new Piece(past, sheet, lines, List.copyOf(lots), List.copyOf(ruins), floors, fields && !built, towns, squares);
+        return new Piece(past, sheet, lines, List.copyOf(lots), List.copyOf(ruins), floors, fields && !built, towns, built ? List.of() : squares, keep);
     }
 
     // ---- The land ----
@@ -88,10 +92,12 @@ final class OldKingdom {
         int step = l.step(f[0], f[1]);
         if (l.ground[step] != Integer.MIN_VALUE) return l.ground[step];
         boolean road = l.line.what() == What.ROAD;
+        // Which way it goes at that step, whichever column asked first.
+        double[] way = l.way(step);
         int sum = 0, n = 0;
         for (int d = -5; d <= 5; d += 5) {
             double t = l.from + step + 0.5, at = l.at(step);
-            int[] c = AbyssMap.base(i, (road ? t : at) + f[2] * d, (road ? at : t) + f[3] * d);
+            int[] c = AbyssMap.base(i, (road ? t : at) + way[0] * d, (road ? at : t) + way[1] * d);
             if (c == null) continue;
             sum += c[0];
             n++;
@@ -163,6 +169,7 @@ final class OldKingdom {
         }
         // What stands on ground of its own keeps it.
         for (Spots.Spot s : spots) y = land[0] + (y - land[0]) * Math.clamp((s.to(x, z) - s.level() - 1) / 5, 0, 1);
+        if (p.keep > 0) y = land[0] + (y - land[0]) * Math.clamp((AbyssMap.hypot(x - i.x(), z - i.z()) - p.keep) / 6, 0, 1);
         int hi = Math.max(bottom + 1, (int) Math.round(y));
         return hi == land[0] && bottom == land[1] ? land : new int[] {hi, bottom};
     }
