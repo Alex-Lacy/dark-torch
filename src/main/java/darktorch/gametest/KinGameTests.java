@@ -1089,6 +1089,11 @@ final class KinGameTests {
         helper.succeed();
     }
 
+    /** A glass box over a floor four blocks each way: bees left to it fly off the plot, onto ground that never ticks. */
+    private static void shut(GameTestHelper helper) {
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-4, 1, -4), new BlockPos(4, 5, 4))) if (Math.abs(p.getX()) == 4 || Math.abs(p.getZ()) == 4 || p.getY() == 5) helper.setBlock(p, Blocks.GLASS);
+    }
+
     /** It drinks from a flower of Chesed's own, and takes that home to a nest. */
     private static void honey(GameTestHelper helper) {
         floor(helper, 4);
@@ -1098,7 +1103,7 @@ final class KinGameTests {
         helper.setBlock(flower, AbyssBlocks.MERCY_BLOSSOM.get());
         check(helper, net.minecraft.world.entity.animal.bee.Bee.attractsBees(helper.getBlockState(flower)) && net.minecraft.world.entity.animal.bee.Bee.attractsBees(AbyssBlocks.BLUE_LOTUS.get().defaultBlockState()), "bees should come to Chesed's flowers");
         // Shut in, and there to stay: a wild one may fly off, or be gone with nobody near.
-        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-4, 1, -4), new BlockPos(4, 5, 4))) if (Math.abs(p.getX()) == 4 || Math.abs(p.getZ()) == 4 || p.getY() == 5) helper.setBlock(p, Blocks.GLASS);
+        shut(helper);
         var it = helper.spawn(UpperMobs.BEE.get(), new BlockPos(0, 2, 0));
         it.setPersistenceRequired();
         boolean[] full = new boolean[1];
@@ -1107,7 +1112,7 @@ final class KinGameTests {
         });
         helper.succeedWhen(() -> {
             check(helper, full[0], "it never drank from the flower");
-// The nest makes the honey, two minutes after a bee goes in with nectar.
+            // The nest makes the honey, two minutes after a bee goes in with nectar.
             var home = (net.minecraft.world.level.block.entity.BeehiveBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(nest));
             check(helper, !home.isEmpty() || helper.getBlockState(nest).getValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL) > 0, "it never took it home");
         });
@@ -1115,6 +1120,7 @@ final class KinGameTests {
 
     private static void bees(GameTestHelper helper) {
         floor(helper, 4);
+        shut(helper);
         ServerPlayer p = player(helper, 0, 3);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.MERCY_BLOSSOM.get(), 2));
         var dew = helper.spawn(UpperMobs.BEE.get(), new BlockPos(-1, 2, 0));
