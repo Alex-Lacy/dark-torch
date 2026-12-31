@@ -170,7 +170,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         // What being fed adds is turned down as the flashes are.
         s.bright = (e.bright() > 1 ? 1 + (e.bright() - 1) * o.flash : e.bright()) * s.p.light;
         // Full to the brim, but still its own colour.
-        if (o.act == Dim.DRINK && s.bright > BRIM) s.bright = Math.max(BRIM, e.bright());
+        if (o.act == Dim.DRINK && o.arg != 1 && s.bright > BRIM) s.bright = Math.max(BRIM, e.bright());
         s.iris = 1;
         s.halo = 1;
         s.socket = 0;
@@ -227,7 +227,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         o.sparks = 0;
         s.counted = -1;
         // A sip is taken facing the light it's from.
-        BlockPos from = o.act == Dim.DRINK ? DimDrunk.SIPS.get(e.getId()) : null;
+        BlockPos from = o.act == Dim.DRINK && o.arg != 1 ? DimDrunk.SIPS.get(e.getId()) : null;
         if (from != null) o.spot = (float) Vec3.atCenterOf(from).subtract(Vec3.atCenterOf(cell(e))).dot(right);
         boolean counter = o.kind == Kind.STAR_COUNTER && o.act == Dim.SIGNATURE, copies = o.act == Dim.COPY, yours = e.is(Dim.YOURS) && e.sparks() != 0;
         if (!counter && !copies && !yours) return;

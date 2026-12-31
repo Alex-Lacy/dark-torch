@@ -433,6 +433,29 @@ final class DimPose {
                 high *= 1 + 0.05f * k * Math.abs(wave(t, 16));
             }
             case Dim.DRINK -> {
+                if (o.arg == 1) {
+                    // Only a mime, for the light in your hand: a cup that isn't there held out to you, tipped up and drained in two gulps, and held out again.
+                    float cup = during(t, 0, 200, 5), sip = during(t, 9, 25, 4), gulp = Math.max(0, wave(t - 11, 7)) * during(t, 11, 25, 2), ask = during(t, 26, 200, 4);
+                    // Both paws in and up, round a cup before its chest and then at its mouth.
+                    paws(Mth.lerp(cup, raise[L], -0.2f - 0.19f * sip), (0.6f - 0.35f * sip) * cup);
+                    longer[L] += (0.5f - 0.1f * sip) * cup;
+                    longer[R] += (0.5f - 0.1f * sip) * cup;
+                    bow += 7 * cup * (1 - sip) - 15 * sip;
+                    out += 0.06f * cup * (1 - sip);
+                    headUp += 0.03f * sip;
+                    mouth = 0.5f * sip;
+                    lid = Math.min(lid, 1 - 0.75f * sip);
+                    high *= 1 + 0.07f * sip - 0.07f * gulp;
+                    // There was nothing in it.
+                    belly -= 0.12f * gulp;
+                    light -= 0.25f * sip;
+                    eyeX = Mth.lerp(cup, eyeX, o.lookX);
+                    eyeY = Mth.lerp(cup, eyeY, o.lookY);
+                    eyeWide += 0.4f * ask;
+                    headRoll += 9 * ask;
+                    wickHigh += 0.25f * ask;
+                    break;
+                }
                 // Round to the light, a straw of it to the lips, and down it goes: each gulp shows in the belly.
                 float k = during(t, 0, 26, 4), gulp = Math.max(0, wave(t - 7, 6)) * during(t, 6, 24, 3), full = during(t, 8, 34, 6);
                 float to = Math.abs(o.spot) > 0.3f ? Math.signum(o.spot) : 0;
