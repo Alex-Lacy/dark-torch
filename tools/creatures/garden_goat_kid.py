@@ -64,11 +64,12 @@ HALO = (112, 126, 172)
 SHAFT = hexes('5a4128 7c5c38 9c7a4c')
 
 HORNS = ('horns_buds', 'horns_grown', 'horns_old', 'mark_struck', 'mark_thrown', 'mark_pricked', 'mark_tiferet', 'mark_netzach')  # one of these at a time
+SHAPES = ('prongs', 'spires', 'sabres', 'curls', 'corkscrews')
 LEGS = ('front_left', 'front_right', 'back_left', 'back_right')
 HIDDEN = ('horns_grown', 'mark_struck', 'mark_shot', 'mark_blasted', 'mark_blasted_head', 'mark_blasted_tail', *(f'mark_fell_{n}' for n in LEGS),
           'mark_dark_left', 'mark_dark_right', 'mark_dizzy_left', 'mark_dizzy_right', 'mark_webbed', *(f'mark_webbed_{n}' for n in LEGS), *(f'mark_binah_{n}' for n in LEGS), 'chokmah_speck', 'bead',
           'mark_drowned', 'mark_frozen', 'mark_frozen_beard', *(f'mark_mauled_{n}' for n in LEGS), 'mark_thrown', 'mark_pricked', 'mark_hungry_left', 'mark_hungry_right', 'mark_wheel',
-          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old')
+          'mark_chokmah', 'mark_chesed', 'cloud', 'mark_tiferet', 'mark_netzach', 'mark_hod', 'mark_yesod', 'laden_horns', 'laden_eyes', *(f'bead_{n}' for n in range(1, 8)), 'horns_old', 'bell', 'beard_old', 'brows_old', *(f'horns_{n}' for n in ('prongs', 'spires', 'sabres', 'curls', 'corkscrews')))
 OVERLAYS = ('burned', 'drowned', 'frozen', 'sculked', 'webbed', 'chesed', 'gevurah', 'binah', 'daat', 'malkuth', *(f'yesod_{n}' for n in range(8)), 'old', 'band_front', 'band_middle', 'band_back')
 
 
@@ -97,6 +98,12 @@ class Marked(Sculpt):
             if not Image.open(glow).getbbox(): glow.unlink()
         for b, m in zip(boxes, own): b['mat'] = m
         self.path, self.decals = path, decals
+
+    def model(self):
+        """Her own horns are out of sight from the start, so that nobody has to hide them."""
+        lines = ''.join(f'        head.getChild("horns_{n}").visible = false;\n' for n in SHAPES if f'horns_{n}' in self.parts)
+        made = '        super(root);\n'
+        return super().model().replace(made, made + '        // Her own horns, until somebody says which she has.\n        ModelPart head = root.getChild("body").getChild("trunk").getChild("head");\n' + lines, 1)
 
     def animations(self):
         """Each movement in a method of its own: together they are more than Java takes in one go."""
@@ -394,6 +401,7 @@ def make():
     more_fleece(g)
     laden(g)
     old_age(g)
+    own_horns(g)
     moves(g)
     return g
 
@@ -551,6 +559,51 @@ def laden(g):
         n = f'laden_eye_{i + 1}'
         g.part(n, 'laden_eyes', (x, y, z), (-1.5, -1.5, -0.5, 3, 3, 4, fluff, {'grow': -0.3}), (-1, -1, -0.6, 2, 2, 1, lit(flat((255, 232, 140))), {'grow': -0.12}), rot=(0, -turn, tilt))
         g.paint(n, 1, 'front', 0, 0, ['yW', 'dy'] if x < 0 else ['Wy', 'yd'], {'y': (255, 232, 140), 'W': (255, 255, 255), 'd': (18, 14, 20)}, 'yW')
+
+
+# Her own horns: where the left one goes, in units from the crown of her head, x out, y down and z back. Each row is what one more length adds.
+GROWS = {
+    'prongs': ((1.7, 0.4, 0), [(2.6, -2, -1.5)], [(3.2, -3.5, -2.5)], [(3.8, -5, -3.5)], [(4.4, -6.5, -4.5)]),
+    'spires': ((1.8, 0.4, 0), [(1.8, -2.8, 0)], [(1.8, -5.8, 0)], [(1.8, -9.8, 0)], [(1.8, -14.8, 0)]),
+    'sabres': ((1.6, 0.4, 0), [(2.4, -2.2, 1.3)], [(3.5, -3.9, 3.5)], [(5.1, -4.8, 7)], [(6.4, -4.6, 9.5), (7.8, -3.6, 11.9)]),
+    'curls': ((1.6, 0.4, 0), [(4.4, -1.3, -0.2)], [(7.2, 0.3, -0.6)], [(8.4, 3, -0.6), (8.5, 5.2, -1.9)], [(8.6, 5.7, -4.4), (8.6, 4.2, -6.3), (8.6, 2.2, -6.4)]),
+    'corkscrews': ((1.6, 0.3, 0), [(4.6, -0.3, 0.2)], [(5.4, -3.1, 0.9)], [(8.6, -3.3, 0.2), (9, -4.6, -0.3)], [(9.4, -6.4, -0.6), (13, -6.8, 0.2)]),
+}
+
+
+def turned(was, to):
+    """The least turn that takes one direction to another, as a matrix."""
+    x, y, z = (was[1] * to[2] - was[2] * to[1], was[2] * to[0] - was[0] * to[2], was[0] * to[1] - was[1] * to[0])
+    c = sum(a * b for a, b in zip(was, to))
+    k = 1 / (1 + c)
+    return ((c + x * x * k, x * y * k - z, x * z * k + y), (x * y * k + z, c + y * y * k, y * z * k - x), (x * z * k - y, y * z * k + x, c + z * z * k))
+
+
+def own_horns(g):
+    """The horns she grew, by how she was taught to hop. horns_<shape> holds horn_<shape>_1 to _4, left and right, each hung from the one
+    before; show as many as she has earned, and the horn_<shape>_end of the last of them only."""
+    times = lambda a, b: tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+    keep = horn(HORN, ring=2, base=3.1)
+    for shape, (at, *rows) in GROWS.items():
+        g.part(f'horns_{shape}', 'head', (0, -5, -2.4))
+        up, here, facing, face = f'horns_{shape}', at, (0, -1, 0), ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        hung = at
+        for n, row in enumerate(rows, 1):
+            for i, to in enumerate(row):
+                step = [b - a for a, b in zip(here, to)]
+                long = math.sqrt(sum(v * v for v in step))
+                way = tuple(v / long for v in step)
+                was, face = face, times(turned(facing, way), face)
+                m = times(tuple(zip(*was)), face)
+                spin = tuple(math.degrees(a) for a in (math.atan2(m[2][1], m[2][2]), -math.asin(max(-1, min(1, m[2][0]))), math.atan2(m[1][0], m[0][0])))
+                name = f'horn_{shape}_{n}' + 'abc'[i - 1] * (i > 0)
+                w = 3 if shape == 'prongs' and n < 3 else 2
+                fat = {'prongs': (0, -0.15, 0.15, 0), 'spires': (0.1, 0.1, 0, -0.1)}.get(shape, (0.3, 0.15, 0, -0.15))[n - 1]
+                h = max(1, round(long + 0.4))
+                g.both(name, up if up == f'horns_{shape}' else up + '_{}', hung, (-w / 2, -h + 0.3, -w / 2, w, h, w, keep, {'grow': fat, 'share': f'horn{w}{h}'}), rot=spin)
+                up, hung, here, facing = name, (0, -long, 0), to, way
+            blunt = shape == 'prongs'
+            g.both(f'horn_{shape}_end_{n}', up + '_{}', hung, (-1, -0.8, -1, 2, 1, 2, flat(HORN[4], 5), {'grow': -0.1, 'share': 'horn_end'}) if blunt else (-0.5, -1.2, -0.5, 1, 2, 1, flat(HORN[4], 5), {'grow': 0.15, 'share': 'horn_tip'}))
 
 
 def old_age(g):
