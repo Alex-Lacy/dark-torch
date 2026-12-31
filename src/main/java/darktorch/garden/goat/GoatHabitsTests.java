@@ -68,7 +68,7 @@ final class GoatHabitsTests {
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_goat_habits_" + name));
-        event.registerTest(DarkTorchMod.id("garden_goat_habits_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+        event.registerTest(DarkTorchMod.id("garden_goat_habits_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 20), name, body));
     }
 
     private static final class Instance extends GameTestInstance {
@@ -120,9 +120,10 @@ final class GoatHabitsTests {
             // In the middle of its chunk, which is the only one that's sure to be running.
             BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
             post = new BlockPos((at.getX() & ~15) + 8, at.getY(), (at.getZ() & ~15) + 8);
+            // The test's own glass box, wherever that is from here: somewhere to stand, and a roof.
+            for (int x = -2; x <= 4; x++) for (int y = -2; y <= 4; y++) for (int z = -2; z <= 4; z++) level.setBlockAndUpdate(helper.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState());
             for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) {
                 block(post.offset(x, -1, z), Blocks.STONE);
-                // The test's own walls would be in the way.
                 for (int y = 0; y < 6; y++) level.setBlockAndUpdate(post.offset(x, y, z), Blocks.AIR.defaultBlockState());
             }
             // Two steps up, a fence, and a wall.
@@ -243,7 +244,8 @@ final class GoatHabitsTests {
         boolean[] was = new boolean[1];
         s.when(700, "the habit begins", () -> {
             if (mark == Mark.HOD) beside(s, kid);
-            return Habits.now(kid);
+            // The light may not have found out yet what's here.
+            return s.level.canSeeSky(s.top.above()) && Habits.now(kid);
         }, () -> {
             from[0] = kid.standing();
             turned[1] = kid.getYRot();
@@ -344,7 +346,7 @@ final class GoatHabitsTests {
         // Nothing higher than the steps.
         for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(500, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
+        s.when(500, "it sets off", () -> s.level.canSeeSky(s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), () -> {
             float turn = kid.getYRot();
             helper.runAfterDelay(60, () -> {
                 s.check(kid.standing().equals(s.top) && kid.playing() == Kid.Act.IDLE && kid.getYRot() == turn, "it should stand quite still, and it's at " + kid.playing() + " on " + kid.standing().subtract(s.top) + ", held by " + kid.heldBy() + ", turned " + (kid.getYRot() - turn));
@@ -359,7 +361,7 @@ final class GoatHabitsTests {
         Scene s = new Scene(helper);
         for (BlockPos p : List.of(s.post.offset(-6, 0, -6), s.post.offset(6, 0, -6), s.post.offset(-6, 0, 6), s.post.offset(6, 0, 6), s.post.offset(0, 0, 7))) for (int y = 0; y < 5; y++) s.block(p.above(y), Blocks.STONE);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(500, "it sets off", () -> Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), s::done));
+        s.when(500, "it sets off", () -> s.level.canSeeSky(s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping(), s::done));
     }
 
     private static void head(GameTestHelper helper) {
@@ -367,7 +369,7 @@ final class GoatHabitsTests {
         s.stands(s.post.offset(-6, 0, 6));
         for (int y = 0; y < 4; y++) s.block(s.post.offset(0, y, -5), Blocks.AIR);
         Kid kid = s.goat(Mark.TIFERET);
-        s.when(500, "it sets off", () -> Habits.now(kid), () -> s.when(200, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
+        s.when(500, "it sets off", () -> s.level.canSeeSky(s.top.above()) && Habits.now(kid), () -> s.when(400, "it's up there", () -> kid.standing().equals(s.top) && !kid.hopping() && kid.playing() == Kid.Act.IDLE, () -> {
             float body = kid.getYRot(), most = 0;
             for (BlockPos at : List.of(s.post.offset(-4, 0, 6), s.post.offset(6, 0, 6), s.post.offset(-4, 0, -6))) {
                 s.stands(at);

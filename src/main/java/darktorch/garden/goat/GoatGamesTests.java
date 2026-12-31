@@ -91,6 +91,7 @@ final class GoatGamesTests {
             add(e, "it_comes_across_the_fold_to_ask", 700, GoatGamesTests::asks);
             add(e, "a_repeat_is_seen_where_it_belongs", LICKED + 60, GoatGamesTests::repeats);
             add(e, "standing_still_is_all", 900, GoatGamesTests::still);
+            add(e, "what_is_held_and_what_using_does", 200, GoatGamesTests::held);
             add(e, "a_trick_is_chosen_on_the_card", 200, GoatGamesTests::chooses);
             add(e, "a_laden_goat_has_carried_every_floor", 20, GoatGamesTests::laden);
             add(e, "a_goat_leaves_a_stranger_for_its_owner", 500, GoatGamesTests::bounds);
@@ -100,7 +101,7 @@ final class GoatGamesTests {
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_goat_games_" + name));
-        event.registerTest(DarkTorchMod.id("garden_goat_games_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+        event.registerTest(DarkTorchMod.id("garden_goat_games_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 20), name, body));
     }
 
     static final class Instance extends GameTestInstance {
@@ -152,9 +153,10 @@ final class GoatGamesTests {
             // In the middle of its chunk, which is the only one that's sure to be running.
             BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
             post = new BlockPos((at.getX() & ~15) + 8, at.getY(), (at.getZ() & ~15) + 8);
+            // The test's own glass box, wherever that is from here: somewhere to stand, and a roof.
+            for (int x = -2; x <= 4; x++) for (int y = -2; y <= 4; y++) for (int z = -2; z <= 4; z++) level.setBlockAndUpdate(helper.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState());
             for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) {
                 block(post.offset(x, -1, z));
-                // The test's own walls would be in the way.
                 for (int y = 0; y < 6; y++) level.setBlockAndUpdate(post.offset(x, y, z), Blocks.AIR.defaultBlockState());
             }
             p = player();
@@ -169,6 +171,21 @@ final class GoatGamesTests {
         void block(BlockPos at, net.minecraft.world.level.block.Block what) {
             level.setBlockAndUpdate(at, what.defaultBlockState());
             set.add(at);
+        }
+
+        /** Then, once this is so. */
+        void when(int longest, String what, java.util.function.BooleanSupplier so, Runnable then) {
+            if (so.getAsBoolean()) {
+                then.run();
+                return;
+            }
+            check(longest > 0, "waited too long until " + what);
+            helper.runAfterDelay(1, () -> when(longest - 1, what, so, then));
+        }
+
+        /** Once the light has found out what's built here, which is as soon as it gets round to it and no sooner. Of these blocks the first can see the sky and the second, if there is one, can't. */
+        void lit(BlockPos open, @org.jspecify.annotations.Nullable BlockPos under, Runnable then) {
+            when(1000, "the light comes round", () -> level.canSeeSky(open.above()) && (under == null || !level.canSeeSky(under.above())), then);
         }
 
         /** Somewhere to jump about on: a block at every other place, but for the middle. */
@@ -1081,6 +1098,55 @@ final class GoatGamesTests {
         s.check(!Card.wears(other, kid, horns, GoatNet.LADEN), "nobody else can");
         s.check(g.carried.size() == 11 && Mark.values().length == 26, "nothing's counted for it");
         s.done();
+    }
+
+    private static void uses(ServerPlayer p, Kid kid, ItemStack held, boolean sneaks) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+        p.setShiftKeyDown(sneaks);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND, kid, Vec3.ZERO));
+        p.setShiftKeyDown(false);
+    }
+
+    /** The brush, a written name tag, its own thread and sneaking keep their own jobs. With anything else in hand it licks if it may, says yes to a game it's asking for, and only munches if there's neither (goat spec, R149). */
+    private static void held(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.perches();
+        GoatRecord g = s.goat(s.p);
+        g.name = "Goat 1";
+        Kid kid = s.kid(g);
+        kid.hold(s);
+        ItemStack tag = new ItemStack(net.minecraft.world.item.Items.NAME_TAG);
+        tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Biscuit"));
+        ItemStack thread = new ItemStack(Scapegoats.THREAD.get());
+        thread.set(Scapegoats.OF.get(), g.id);
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || helper.getTick() < 10 || kid.busy() || !kid.onGround()) return;
+            s.p.snapTo(kid.position().add(1, 0, 0));
+            kid.release(s);
+            Follow.Game game = Follow.starts(s.p, kid, true);
+            s.check(game != null && game.phase == Follow.Phase.OFFERS, "it should be asking");
+            for (ItemStack own : List.of(new ItemStack(net.minecraft.world.item.Items.BRUSH), thread)) {
+                uses(s.p, kid, own, false);
+                s.check(game.phase == Follow.Phase.OFFERS && Follow.game(kid) == game, own + " has its own job");
+            }
+            uses(s.p, kid, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD), true);
+            s.check(game.phase == Follow.Phase.OFFERS && Follow.game(kid) == game, "sneaking opens the page, and no more");
+            uses(s.p, kid, tag, false);
+            s.check(g.name.equals("Biscuit") && game.phase == Follow.Phase.OFFERS, "a name tag names it, and no more");
+            uses(s.p, kid, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD), false);
+            s.check(game.phase == Follow.Phase.LEADS, "with a sword in hand it's a yes");
+            Follow.stops(kid);
+            game = Follow.starts(s.p, kid, true);
+            uses(s.p, kid, ItemStack.EMPTY, false);
+            s.check(game != null && game.phase == Follow.Phase.LEADS, "and so with nothing in it");
+            Follow.stops(kid);
+            // A trouble waiting comes before the asking, whatever is in hand.
+            s.waits(Mark.FELL, true, 0);
+            game = Follow.starts(s.p, kid, true);
+            uses(s.p, kid, new ItemStack(net.minecraft.world.item.Items.TORCH), false);
+            s.check(game != null && Lick.licking(kid) && Follow.game(kid) == null, "it licks before it plays");
+            s.done();
+        });
     }
 
     private static void chooses(GameTestHelper helper) {
