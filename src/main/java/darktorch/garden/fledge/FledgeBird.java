@@ -1919,16 +1919,21 @@ public final class FledgeBird extends Mob implements OwnableEntity {
      * @param others how many are going round already
      * @param shown once it's on its perch
      */
-    void comesHome(@Nullable Vec3 start, Loft loft, int others, Manoeuvre m, Grade g, Down ribbon, Runnable shown) {
+    void comesHome(@Nullable Vec3 from0, Loft loft, int others, Manoeuvre m, Grade g, Down ribbon, Runnable shown) {
         ServerLevel level = (ServerLevel) level();
-        Vec3 middle = loft.middle(), side = (start == null ? position() : start).subtract(middle);
-        // It comes to it from one side, already turning.
-        double from = Math.atan2(side.z, side.x) + 0.9;
-        Path round = null;
-        for (double wide : CIRCLE_WIDE) for (double high : CIRCLE_HIGH) {
-            Path p = circle(middle, high + others % 3 * CIRCLE_APART, wide, from);
-            if (round == null && clear(level, p, CIRCLE_LOOKS)) round = p;
+        Vec3 middle = loft.middle();
+        // Its own side first. Where something stands in the way there, it comes round from the nearest side that's open, sooner than be all at once over the loft.
+        Vec3 start = from0;
+        if (from0 != null) for (double turn : SIDES) {
+            Vec3 tried = middle.add(from0.subtract(middle).yRot((float) Math.toRadians(turn)));
+            if (turn != 0 && !level.isPositionEntityTicking(BlockPos.containing(tried))) continue;
+            Path over = over(level, middle, tried, others);
+            if (over != null && wayIn(level, tried, over) != null) {
+                start = tried;
+                break;
+            }
         }
+        Path round = over(level, middle, start == null ? position() : start, others);
         homeward = true;
         if (round == null) {
             // Under a roof, or among trees.
@@ -1945,23 +1950,44 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         }
         Path loose = round;
         Vec3 first = loose.at(0), on = loose.at(0.01).subtract(first).normalize();
-        Path in = null;
-        if (start != null) for (double up : new double[] {0, 3, 7}) {
-            Path p = Ways.through(List.of(start, start.lerp(first, 0.6).add(on.scale(-3)).add(0, up, 0), first), 1, 1);
-            if (in == null && clear(level, p)) in = p;
-        }
+        Path in = start == null ? null : wayIn(level, start, loose);
+        Vec3 began = start;
         Runnable then = () -> {
             arriving = false;
             circles(loose, 0, 0, loft, m, g, ribbon, shown);
         };
-        put(in == null ? first : start, 0);
+        put(in == null ? first : began, 0);
         if (in == null) then.run();
-        else legs.add(new Leg(Act.FLY_IN, Math.max(LEAST_FLIGHT, (int) (start.distanceTo(first) / COMES)), in, 0, then));
+        else legs.add(new Leg(Act.FLY_IN, Math.max(LEAST_FLIGHT, (int) (began.distanceTo(first) / COMES)), in, 0, then));
         if (in != null) arriving = true;
         next();
         pastime = true;
-        face(in == null ? on : first.subtract(start), true);
+        face(in == null ? on : first.subtract(began), true);
         setOldPosAndRot();
+    }
+
+    /** The sides it's tried from, its own first (degrees round the loft). */
+    private static final double[] SIDES = {0, 45, -45, 90, -90, 135, -135, 180};
+
+    /** The first way round over the loft that goes through nothing, for one that comes to it from this side, already turning. Or null. */
+    private @Nullable Path over(ServerLevel level, Vec3 middle, Vec3 comesFrom, int others) {
+        Vec3 side = comesFrom.subtract(middle);
+        double from = Math.atan2(side.z, side.x) + 0.9;
+        for (double wide : CIRCLE_WIDE) for (double high : CIRCLE_HIGH) {
+            Path p = circle(middle, high + others % 3 * CIRCLE_APART, wide, from);
+            if (clear(level, p, CIRCLE_LOOKS)) return p;
+        }
+        return null;
+    }
+
+    /** The first way in from far out onto that round that goes through nothing. Or null. */
+    private @Nullable Path wayIn(ServerLevel level, Vec3 start, Path loose) {
+        Vec3 first = loose.at(0), on = loose.at(0.01).subtract(first).normalize();
+        for (double up : new double[] {0, 3, 7}) {
+            Path p = Ways.through(List.of(start, start.lerp(first, 0.6).add(on.scale(-3)).add(0, up, 0), first), 1, 1);
+            if (clear(level, p)) return p;
+        }
+        return null;
     }
 
     /** Once more round, or down. Only what its owner could have seen counts, and nothing while they're busy with another. */
