@@ -178,7 +178,7 @@ final class BirdArt {
             float nibble = Mth.sin(t * 1.5f) * (Mth.sin(t * 0.16f) > -0.4f ? 0.13f : 0);
             if (s.looks > 0.05f) {
                 head.xRot += (0.35f + nibble) * in;
-                head.zRot += Mth.sin(t * 0.09f) * 0.35f * in;
+                head.zRot += Mth.sin(t * 0.09f) * 0.16f * in;
                 return;
             }
             float side = Mth.clamp(Mth.sin(t * 0.075f) * 3, -1, 1);
