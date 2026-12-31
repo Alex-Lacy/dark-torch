@@ -58,9 +58,10 @@ final class YardToysTests {
         add(event, "statues_caught_in_the_air_sit_out", 1600, YardToysTests::caught);
         add(event, "statues_among_themselves", 3000, YardToysTests::among);
         add(event, "statues_start_with_your_face_to_a_post", 200, YardToysTests::crouch);
+        YardPlaysTests.register(event);
     }
 
-    private static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
+    static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
         BlockPos at = new BlockPos(X + APART * n++, Y, Z);
         String id = "garden_yard_toys_" + name;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id(id));
@@ -116,31 +117,31 @@ final class YardToysTests {
         level.getEntities((net.minecraft.world.entity.Entity) null, AABB.encapsulatingFullBlocks(at.offset(-24, -4, -24), at.offset(24, 12, 24)), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
     }
 
-    private static void set(ServerLevel level, BlockPos at, int x, int y, int z, Block block) {
+    static void set(ServerLevel level, BlockPos at, int x, int y, int z, Block block) {
         level.setBlock(at.offset(x, y, z), block.defaultBlockState(), 3);
     }
 
-    private static void check(GameTestHelper helper, boolean right, String wrong) {
+    static void check(GameTestHelper helper, boolean right, String wrong) {
         if (!right) throw helper.assertionException(Component.literal(wrong));
     }
 
-    private static Vec3 on(BlockPos at, double x, double y, double z) {
+    static Vec3 on(BlockPos at, double x, double y, double z) {
         return new Vec3(at.getX() + 0.5 + x, at.getY() + 1 + y, at.getZ() + 0.5 + z);
     }
 
     /** What each test does every tick. The game's own list can't be added to while it's being gone through. */
     private static final Map<GameTestHelper, List<Runnable>> EACH = new HashMap<>();
 
-    private static void each(GameTestHelper helper, Runnable what) {
+    static void each(GameTestHelper helper, Runnable what) {
         EACH.get(helper).add(what);
     }
 
-    private static void after(GameTestHelper helper, int ticks, Runnable what) {
+    static void after(GameTestHelper helper, int ticks, Runnable what) {
         int[] t = {0};
         then(helper, () -> ++t[0] >= ticks, what);
     }
 
-    private static void then(GameTestHelper helper, BooleanSupplier when, Runnable what) {
+    static void then(GameTestHelper helper, BooleanSupplier when, Runnable what) {
         boolean[] done = {false};
         each(helper, () -> {
             if (done[0] || !when.getAsBoolean()) return;
@@ -150,31 +151,31 @@ final class YardToysTests {
     }
 
     /** Two fences with a gap of two between them, east to west: at x -1 and 2, so that its middle is at half. */
-    private static Gate gate(ServerLevel level, BlockPos at) {
+    static Gate gate(ServerLevel level, BlockPos at) {
         set(level, at, -1, 1, 0, Blocks.OAK_FENCE);
         set(level, at, 2, 1, 0, Blocks.OAK_FENCE);
         return Gate.at(level, at.offset(-1, 1, 0));
     }
 
     @SuppressWarnings("removal")
-    private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer player(GameTestHelper helper, Vec3 at) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.snapTo(at.x, at.y, at.z, 0, 0);
         return p;
     }
 
-    private static void looks(ServerPlayer p, Vec3 at) {
+    static void looks(ServerPlayer p, Vec3 at) {
         Vec3 way = at.subtract(p.position());
         p.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
         p.setYHeadRot(p.getYRot());
         p.setXRot(0);
     }
 
-    private static void gone(ServerPlayer p) {
+    static void gone(ServerPlayer p) {
         p.level().getServer().getPlayerList().remove(p);
     }
 
-    private static YardChild child(ServerLevel level, Vec3 at, Temperament is) {
+    static YardChild child(ServerLevel level, Vec3 at, Temperament is) {
         YardChild c = Yard.child(level, at, 0, true, null);
         c.temperament(is);
         return c;

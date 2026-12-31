@@ -40,6 +40,13 @@ public final class YardToys {
             key -> EntityType.Builder.<GateRing>of(GateRing::new, MobCategory.MISC).sized(0.5f, 0.1f).fireImmune().noSave().noSummon().clientTrackingRange(6).updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Scratch>> SCRATCH = TYPES.register("garden_yard_scratch",
+            key -> EntityType.Builder.<Scratch>of(Scratch::new, MobCategory.MISC).sized(0.9f, 0.05f).fireImmune().noSave().noSummon().clientTrackingRange(6)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<Toy>> TOY = TYPES.register("garden_yard_toy",
+            key -> EntityType.Builder.<Toy>of(Toy::new, MobCategory.MISC).sized(0.4f, 0.4f).fireImmune().noSave().noSummon().clientTrackingRange(6).updateInterval(1)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     public YardToys(IEventBus modBus) {
         TYPES.register(modBus);
         Activities.add((child, level) -> {
@@ -49,10 +56,12 @@ public final class YardToys {
             return null;
         }, 4, Part.HOOP);
         Activities.add(Statues::choose, 1);
+        Plays.register();
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (!(e.getLevel() instanceof ServerLevel level)) return;
             HoopGame.tick(level);
             Statues.tick(level);
+            if (level == level.getServer().overworld()) Plays.tick();
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Statues.crouches(p);
@@ -61,6 +70,7 @@ public final class YardToys {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             HoopGame.clear();
             Statues.clear();
+            Plays.clear();
         });
         NeoForge.EVENT_BUS.addListener(YardToys::taps);
         NeoForge.EVENT_BUS.addListener(YardToys::commands);
@@ -77,8 +87,10 @@ public final class YardToys {
     // ---- /darktorch garden_yard, for trying things out and for filming ----
 
     private static void commands(RegisterCommandsEvent event) {
+        var does = Commands.literal("does");
+        Plays.ALL.keySet().forEach(name -> does.then(Commands.literal(name).executes(c -> does(c.getSource(), name))));
         event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("garden_yard").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("hoop").executes(c -> hoop(c.getSource()))).then(Commands.literal("statues").executes(c -> statues(c.getSource())))));
+                .then(Commands.literal("hoop").executes(c -> hoop(c.getSource()))).then(Commands.literal("statues").executes(c -> statues(c.getSource()))).then(does)));
     }
 
     /** Gives the nearest child a hoop, and off she goes with it. */
@@ -94,6 +106,16 @@ public final class YardToys {
     private static int statues(CommandSourceStack from) {
         if (from.getPlayer() == null || Statues.start(from.getPlayer()) == null) return fails(from, Component.translatable("command.darktorch.garden_yard.nobody"));
         return off(from);
+    }
+
+    /** Sets the nearest child who can on one of {@link Plays}. */
+    private static int does(CommandSourceStack from, String what) {
+        for (YardChild c : from.getLevel().getEntitiesOfClass(YardChild.class, AABB.ofSize(from.getPosition(), 64, 64, 64), x -> x.awake() && !x.airborne()).stream()
+                .sorted(Comparator.comparingDouble(x -> x.distanceToSqr(from.getPosition()))).toList()) {
+            var steps = Plays.ALL.get(what).choose(c, from.getLevel());
+            if (steps != null && c.starts(steps, null)) return off(from);
+        }
+        return fails(from, Component.translatable("command.darktorch.garden_yard.nothing", what));
     }
 
     private static int fails(CommandSourceStack from, Component why) {
