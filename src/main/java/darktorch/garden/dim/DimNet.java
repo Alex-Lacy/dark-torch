@@ -38,6 +38,8 @@ public final class DimNet {
         public static final int STREAM = 6;
         /** Light streams from the block at pane (a torch in the room, not a pane) to the Dim whose entity id is arg, for 16 ticks. */
         public static final int TORCH_STREAM = 7;
+        /** How much an ordinary light in a cell has left to be drunk (spec 16.3): pane is that cell's pane, arg the sips left, 12 full to 0 gone dark. The client remembers it and draws the level on the light. */
+        public static final int LEVEL = 8;
 
         static final Type<Fx> TYPE = new Type<>(DarkTorchMod.id("garden_dim_fx"));
         static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Fx::kind, BlockPos.STREAM_CODEC, Fx::pane,
