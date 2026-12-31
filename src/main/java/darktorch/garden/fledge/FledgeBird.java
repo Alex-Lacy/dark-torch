@@ -1255,6 +1255,8 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         }
         if (toLay()) return;
         if (position().distanceTo(place.at()) > THERE) {
+            // No more than two are up at once at home: one that only wants its own place back sits where it is until there's room.
+            if (waitsForSky()) return;
             knowsWay();
             return;
         }
@@ -1282,6 +1284,12 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         // Onto an arm that isn't there any more it always flies, however near it is, or it would hop up into thin air.
         legs.addAll(to(to, wrong && knows.at().distanceTo(place().at()) > THERE));
         next();
+    }
+
+    /** Whether a grown bird that sits or stands somewhere, and has nothing to do but go back to its place, must wait for one of two others to come down first. */
+    private boolean waitsForSky() {
+        if (stage() != Stage.FLIER || act().flies() || act() == Act.ON_FIST || act() == Act.FLARE || homeward) return false;
+        return Lofts.bodies(owner).stream().filter(b -> b != this && b.inTheAir()).count() >= Life.IN_THE_AIR;
     }
 
     /** It can leave what it's doing to show something. */
