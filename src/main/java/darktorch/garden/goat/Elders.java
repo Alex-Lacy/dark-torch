@@ -58,6 +58,8 @@ final class Elders {
     static boolean lays(Fold fold, GoatRecord g, ServerLevel level, BlockPos lamp) {
         long now = level.getGameTime();
         if (BARE.getOrDefault(lamp, 0L) > now) return false;
+        // It can't tell yet what there is, for the land round it is still coming.
+        for (int x = -Follow.FOLD; x <= Follow.FOLD; x += Follow.FOLD) for (int z = -Follow.FOLD; z <= Follow.FOLD; z += Follow.FOLD) if (!level.isPositionEntityTicking(lamp.offset(x, 0, z))) return false;
         // Thought of in the same order every time, so that it's the same one.
         List<BlockPos> route = OldGoat.route(level, lamp, length(Flourish.of(g.floor)), RandomSource.create(lamp.asLong() * 31 + g.floor));
         if (route == null) {
