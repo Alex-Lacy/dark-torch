@@ -2,6 +2,9 @@ package darktorch.garden.makeshift.parts;
 
 import darktorch.garden.makeshift.Makeshift;
 import darktorch.garden.makeshift.doing.Doing;
+import darktorch.garden.makeshift.life.Hands;
+import darktorch.garden.makeshift.life.Life;
+import darktorch.garden.makeshift.life.Living;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -15,14 +18,16 @@ public final class LifeParts {
     private LifeParts() {}
 
     /** Registers, events and messages. Called once, when the mod is made. */
-    public static void register(IEventBus modBus) {}
+    public static void register(IEventBus modBus) {
+        Life.register(modBus);
+    }
 
     /** Things it does that break into its mark's want and its wandering. */
-    public static final List<Supplier<Doing>> URGENT = List.of();
+    public static final List<Supplier<Doing>> URGENT = Living.URGENT;
     /** Things it does when nothing presses. */
-    public static final List<Supplier<Doing>> IDLE = List.of();
+    public static final List<Supplier<Doing>> IDLE = Living.IDLE;
     /** What a hand can do to it. */
-    public static final List<Touch> TOUCHES = List.of();
+    public static final List<Touch> TOUCHES = List.of(new Hands());
     /** Run for every makeshift, every tick, on the server. */
-    public static final List<Consumer<Makeshift>> TICKS = List.of();
+    public static final List<Consumer<Makeshift>> TICKS = Living.TICKS;
 }
