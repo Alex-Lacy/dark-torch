@@ -20,6 +20,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -42,16 +43,26 @@ public final class Yard {
     public static final DeferredBlock<Plinth> PLINTH = BLOCKS.registerBlock("garden_yard_plinth", Plinth::new, p -> p.mapColor(MapColor.STONE).strength(-1, 3600000).noLootTable().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.STONE).noOcclusion());
 
     public static final DeferredItem<Item> HOOP = ITEMS.registerSimpleItem("garden_yard_hoop"), HORNS = ITEMS.registerSimpleItem("garden_yard_horns");
+    public static final DeferredItem<Slate> SLATE = ITEMS.registerItem("garden_yard_slate", Slate::new, p -> p.stacksTo(1));
 
     public Yard(IEventBus modBus) {
         TYPES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        Keeper.init();
         Carry.ATTACHMENTS.register(modBus);
+        modBus.addListener(Slate::payloads);
+        Statues.wanted = p -> !Keeper.of(p).still();
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(CHILD.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0).build()));
         NeoForge.EVENT_BUS.addListener(YardCommands::register);
         NeoForge.EVENT_BUS.addListener(Plinth::broken);
         NeoForge.EVENT_BUS.addListener(Carry::used);
+        NeoForge.EVENT_BUS.addListener(Asks::used);
+        NeoForge.EVENT_BUS.addListener(Arrival::slept);
+        NeoForge.EVENT_BUS.addListener(Arrival::placed);
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Arrival.tick(p);
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> Lives.of(e.getServer()).tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Carry.joined(p);

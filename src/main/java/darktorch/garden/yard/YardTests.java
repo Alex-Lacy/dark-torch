@@ -57,6 +57,7 @@ final class YardTests {
         add(event, "a_game_runs_its_steps_and_is_told_if_its_cut_short", 300, YardTests::game);
         add(event, "nothing_hurts_or_moves_her", 100, YardTests::safe);
         LivesTests.register(event);
+        ArrivalTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, int ticks, BiConsumer<GameTestHelper, BlockPos> body) {
@@ -117,11 +118,11 @@ final class YardTests {
             level.setBlock(p, (p.getY() == at.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
     }
 
-    private static void set(ServerLevel level, BlockPos at, int x, int y, int z, Block b) {
+    static void set(ServerLevel level, BlockPos at, int x, int y, int z, Block b) {
         level.setBlock(at.offset(x, y, z), b.defaultBlockState(), 3);
     }
 
-    private static int slabs(ServerLevel level, BlockPos at) {
+    static int slabs(ServerLevel level, BlockPos at) {
         set(level, at, 1, 1, 0, Blocks.STONE_BRICK_SLAB);
         set(level, at, 2, 1, 0, Blocks.STONE_BRICKS);
         set(level, at, 3, 1, 0, Blocks.STONE_BRICKS);

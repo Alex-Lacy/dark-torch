@@ -123,6 +123,9 @@ public final class Carry {
             Gifts.says(owner, "one_at_a_time");
             return false;
         }
+        if (l.asleep > 0) return false;
+        YardChild body = lives.body(l);
+        if (body != null) lives.leaves(owner.level(), l, body.position());
         lives.gone(l);
         if (plinth && l.freed && l.home != null) {
             ServerLevel at = owner.level().getServer().getLevel(l.home.dimension());

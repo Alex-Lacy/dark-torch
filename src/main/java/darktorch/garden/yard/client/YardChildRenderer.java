@@ -8,6 +8,7 @@ import darktorch.client.YardChildModel;
 import darktorch.garden.yard.Hops;
 import darktorch.garden.yard.Acts;
 import darktorch.garden.yard.Part;
+import darktorch.garden.yard.Yard;
 import darktorch.garden.yard.YardChild;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -21,6 +22,11 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -45,11 +51,16 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         boolean freed;
         /** On her owner's back, where she has her empty block under her if that's being carried too. How far she's ducked, how far she's hidden her face, and how long she's been shaking her head (or -1). */
         boolean rides, seat;
+        final ItemStackRenderState slate = new ItemStackRenderState();
         float duck, hide, shake = -1;
     }
 
+    private final ItemModelResolver items;
+
     YardChildRenderer(EntityRendererProvider.Context context) {
         super(context, new Body(context.bakeLayer(LAYER), false), 0.3f);
+        items = context.getItemModelResolver();
+        addLayer(new Leaning(this));
         addLayer(new Smock(this, new Body(context.bakeLayer(LAYER), true)));
     }
 
@@ -79,6 +90,8 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             s.worn[p.ordinal()] = c.shown(p);
             s.size[p.ordinal()] = c.shownSize(p);
         }
+        s.slate.clear();
+        if (c.slate()) items.updateForNonLiving(s.slate, SLATE.get(), ItemDisplayContext.FIXED, c);
         s.face = c.face();
         s.build = c.shownLean();
         s.bodyRot = Mth.rotLerp(partial, c.yRotO, c.getYRot());
@@ -90,6 +103,27 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         if (s.lean > 0) pose.translate(0, -Math.tan(s.lean) * Hops.WIDE / 2, 0);
         super.setupRotations(s, pose, bodyRot, scale);
         if (s.lean > 0) pose.rotate(Axis.XP.rotation(-s.lean));
+    }
+
+    private static final java.util.function.Supplier<ItemStack> SLATE = com.google.common.base.Suppliers.memoize(() -> new ItemStack(Yard.SLATE.get()));
+
+    /** The slate, against the front of her block. */
+    private static final class Leaning extends RenderLayer<State, Body> {
+        Leaning(RenderLayerParent<State, Body> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State s, float yRot, float xRot) {
+            if (s.slate.isEmpty()) return;
+            pose.pushPose();
+            pose.translate(0.22f, 19.8f / 16, -8 / 16f);
+            pose.rotate(Axis.ZP.rotationDegrees(174));
+            pose.rotate(Axis.XP.rotationDegrees(-16));
+            pose.scale(0.55f, 0.55f, 0.55f);
+            s.slate.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, s.outlineColor);
+            pose.popPose();
+        }
     }
 
     static int tone(State s) {

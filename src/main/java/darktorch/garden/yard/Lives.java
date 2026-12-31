@@ -16,6 +16,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,7 +29,7 @@ import org.jspecify.annotations.Nullable;
 /** Every yard child in the world, saved with it, and the bodies of those that somebody's near enough to see. A body is never saved: it's made again from here. */
 public final class Lives extends SavedData {
     /** Blocks: how near anybody has to be for her to be seen, how far round the first plinth its owner has to be for them to play, and how far off sends a visitor home. */
-    static final int SEEN = 48, YARD = 16, BELOW = 1, ABOVE = 7, VISITS = 32, STAYS = 16;
+    static final int SEEN = 48, YARD = 16, BELOW = 1, ABOVE = 7, VISITS = 32, STAYS = 16, WAKES = 4;
     /** Ticks between one look round and the next. */
     static final int EVERY = 10;
 
@@ -72,11 +74,11 @@ public final class Lives extends SavedData {
     }
 
     public Life found(ServerLevel level, Vec3 at, UUID owner, boolean freed) {
-        return found(level, at, Direction.NORTH, owner, freed);
+        return found(level, at, Direction.NORTH, owner, freed, 0);
     }
 
-    /** Somebody new, whose home is where she's put, facing that way. */
-    public Life found(ServerLevel level, Vec3 at, Direction faces, UUID owner, boolean freed) {
+    /** Somebody new, whose home is where she's put, facing that way. asleep: 2 if there's only a block to be seen yet, 1 if she's asleep in it. */
+    public Life found(ServerLevel level, Vec3 at, Direction faces, UUID owner, boolean freed, int asleep) {
         Life l = new Life(UUID.randomUUID(), owner);
         // None twice till they've had one of each.
         List<Temperament> kinds = new java.util.ArrayList<>(List.of(Temperament.values()));
@@ -85,6 +87,7 @@ public final class Lives extends SavedData {
         kinds.removeIf(k -> had.getOrDefault(k, 0L) > least);
         l.temperament = kinds.get(level.getRandom().nextInt(kinds.size()));
         l.freed = freed;
+        l.asleep = asleep;
         l.faces = faces;
         Vec3 to = Hops.nearest(level, at, 2, v -> true);
         l.home = new Life.Spot(level.dimension(), to == null ? at : to);
@@ -132,8 +135,45 @@ public final class Lives extends SavedData {
         if (!level.isLoaded(at.pos())) return;
         if (l.freed && l.where == Life.Where.HOME) plinth(level, l);
         if (body == null || body.level() != level) body = appears(level, l, null, l.faces.toYRot());
+        if (l.asleep > 0) {
+            sleeps(level, owner, l, body);
+            return;
+        }
         body.wakes(level, l.where == Life.Where.GUEST ? within(owner, l.visit, STAYS) : plays(owner, l));
         if (l.where == Life.Where.GUEST && l.freed && body.awake()) Camps.plays(level, body, l);
+    }
+
+    /** Only a block till dawn, then asleep in it till her owner's by her. */
+    private void sleeps(ServerLevel level, @Nullable ServerPlayer owner, Life l, YardChild body) {
+        if (l.asleep == 2 && Arrival.day(level)) {
+            l.asleep = 1;
+            look(l);
+        }
+        if (l.asleep == 2 || !within(owner, l.home, WAKES)) {
+            body.wakes(level, false);
+            return;
+        }
+        l.asleep = 0;
+        look(l);
+        body.wakes(level, true);
+        body.starts(List.of(Steps.doing(Acts.WAKE, 30, null), Steps.doing(Acts.WAVE, 24, owner.position())), null);
+    }
+
+    /** Her body shows whatever's changed of her. */
+    void look(Life l) {
+        YardChild body = body(l);
+        if (body != null) body.dress(l);
+        setDirty();
+    }
+
+    /** The slate's left where it was leaning. */
+    void leaves(ServerLevel level, Life l, Vec3 at) {
+        if (!l.slate) return;
+        l.slate = false;
+        ItemEntity slate = new ItemEntity(level, at.x + 0.6 * l.faces.getStepX(), at.y + 0.2, at.z + 0.6 * l.faces.getStepZ(), new ItemStack(Yard.SLATE.get()), 0, 0, 0);
+        slate.setUnlimitedLifetime();
+        level.addFreshEntity(slate);
+        look(l);
     }
 
     /** They play while their owner's in the yard, which is round the first plinth there was. */
@@ -270,6 +310,7 @@ public final class Lives extends SavedData {
         Life l = get(c.life());
         if (l == null) return;
         l.freed = true;
+        leaves(level, l, c.position());
         l.faces = c.getDirection();
         homeAt(level, l, left == null ? l.home.pos() : left);
         plinth(level, l);

@@ -61,6 +61,8 @@ public final class YardChild extends Quiet {
     private static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LEAN = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TEMPERAMENT = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
+    /** The slate's still leaning on her block. */
+    private static final EntityDataAccessor<Boolean> SLATE = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.BOOLEAN);
     /** What she's holding up to see how it would be, as its number from 1. */
     private static final EntityDataAccessor<Integer> PREVIEW = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HOP_TICKS = SynchedEntityData.defineId(YardChild.class, EntityDataSerializers.INT);
@@ -72,6 +74,10 @@ public final class YardChild extends Quiet {
     /** Awake, she plays. If not she's a statue on her plinth. */
     private boolean awake = true;
     private int previewed;
+    /** What she does while she isn't awake, and what she was doing before she had to hold still (or -1). */
+    private int rests = Acts.STILL, held = -1;
+    /** Where somebody has asked her to play. */
+    private @Nullable Vec3 wanted;
     private @Nullable List<Step> soon;
     /** Told if the game she was set on is cut short, by a refusal or anything else. */
     private @Nullable Runnable cut;
@@ -105,6 +111,7 @@ public final class YardChild extends Quiet {
         builder.define(FACE, 0);
         builder.define(LEAN, 0);
         builder.define(TEMPERAMENT, 0);
+        builder.define(SLATE, false);
         builder.define(PREVIEW, 0);
         builder.define(HOP_TICKS, CROUCH << 8 | Hops.LEAST);
     }
@@ -223,6 +230,21 @@ public final class YardChild extends Quiet {
         entityData.set(LEAN, l.lean);
         entityData.set(TEMPERAMENT, l.temperament.ordinal());
         setCustomName(l.name);
+        entityData.set(SLATE, l.slate);
+        rests = l.asleep == 2 ? Acts.HIDDEN : l.asleep == 1 ? Acts.ASLEEP : Acts.STILL;
+    }
+
+    public boolean slate() {
+        return entityData.get(SLATE);
+    }
+
+    /** Asks her onto something in particular. She may watch for a while first. */
+    boolean asked(ServerLevel level, Play what, Vec3 at, int watches) {
+        wanted = at;
+        boolean comes = play(level, what);
+        wanted = null;
+        if (comes && watches > 0) steps.push(new Doing(Acts.PEEK, watches, at));
+        return comes;
     }
 
     void livesAt(Vec3 at) {
@@ -312,9 +334,19 @@ public final class YardChild extends Quiet {
         ItemStack held = player.getItemInHand(hand);
         Part part = Gifts.part(held);
         boolean lifts = hand == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive(), names = held.is(Items.NAME_TAG);
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && slate()) {
+            if (level().isClientSide()) return InteractionResult.SUCCESS;
+            Life l = lived();
+            if (l == null || !l.owner.equals(player.getUUID())) return InteractionResult.CONSUME;
+            keep(x -> x.slate = false);
+            entityData.set(SLATE, false);
+            player.setItemInHand(hand, new ItemStack(Yard.SLATE.get()));
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (part == null && !lifts && !names) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p) || !(level() instanceof ServerLevel level)) return names ? InteractionResult.PASS : InteractionResult.SUCCESS;
         Life l = lived();
+        if (l != null && l.asleep > 0) return InteractionResult.CONSUME;
         if (l == null || !l.owner.equals(p.getUUID())) return Gifts.says(p, "not_yours");
         if (names) return InteractionResult.PASS;
         if (lifts) Carry.lift(Lives.of(level.getServer()), p, l, false);
@@ -428,8 +460,20 @@ public final class YardChild extends Quiet {
         if (!awake && steps.isEmpty()) {
             // A statue, till her owner's back.
             progress = tickCount;
-            if (act() != Acts.STILL) act(Acts.STILL);
+            if (act() != rests) act(rests);
             return;
+        }
+        if (!airborne() && Slate.holds(this, owner)) {
+            progress = tickCount;
+            if (held < 0) {
+                held = act();
+                act(Acts.STILL);
+            }
+            return;
+        }
+        if (held >= 0) {
+            act(held);
+            held = -1;
         }
         if (steps.isEmpty()) {
             if (play != null) finished();
@@ -664,7 +708,7 @@ public final class YardChild extends Quiet {
         List<Vec3> taken = others(level);
         switch (what) {
             case SLIDE -> {
-                for (Playthings.Slide s : near(Playthings.round(level, home).slides(), Playthings.Slide::base)) {
+                for (Playthings.Slide s : near(Playthings.round(level, home).slides(), wanted == null ? Playthings.Slide::base : Playthings.Slide::head)) {
                     if (claimed(level, s.head())) continue;
                     // Already on it, she goes on up from there.
                     int on = -1;
@@ -727,7 +771,7 @@ public final class YardChild extends Quiet {
     }
 
     private <T> List<T> near(List<T> of, java.util.function.Function<T, Vec3> where) {
-        return of.stream().sorted(Comparator.comparingDouble(t -> where.apply(t).distanceToSqr(position()))).toList();
+        return of.stream().sorted(Comparator.comparingDouble(t -> where.apply(t).distanceToSqr(wanted == null || !(t instanceof Playthings.Slide || t instanceof Playthings.Perch) ? position() : wanted))).toList();
     }
 
     private List<YardChild> near(ServerLevel level) {

@@ -34,7 +34,7 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
 final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
     private static final ContextKey<YardChildRenderer.State> CHILD = new ContextKey<>(DarkTorchMod.id("garden_yard_carried"));
     /** How big she is there, how far down the back her feet are and how far behind it her middle is, in units; and further if there's something on their chest. */
-    private static final float SIZE = 0.62f, FEET = 11.5f, BEHIND = 4.4f, CLEAR = 1;
+    private static final float SIZE = 0.62f, FEET = 10.5f, BEHIND = 8.6f, CLEAR = 1;
     /** Ticks a shake of the head lasts, and block light it's too dark for her under. */
     private static final int SHAKES = 20, DARK = 4;
 

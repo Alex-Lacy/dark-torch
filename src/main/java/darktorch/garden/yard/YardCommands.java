@@ -62,7 +62,7 @@ final class YardCommands {
             return Command.SINGLE_SUCCESS;
         }
         Lives lives = Lives.of(from.getServer());
-        Life l = lives.found(from.getLevel(), from.getPosition(), Direction.fromYRot(from.getRotation().y), owner.getUUID(), freed);
+        Life l = lives.found(from.getLevel(), from.getPosition(), Direction.fromYRot(from.getRotation().y), owner.getUUID(), freed, 0);
         YardChild c = lives.body(l);
         if (c != null && head != null) c.wear(head.place, head, 1);
         return Command.SINGLE_SUCCESS;

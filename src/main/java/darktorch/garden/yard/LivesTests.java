@@ -44,21 +44,21 @@ final class LivesTests {
         YardTests.add(event, "she_changes_at_her_plinth", 100, LivesTests::changes);
     }
 
-    private static final int SOON = Lives.EVERY + 2;
+    static final int SOON = Lives.EVERY + 2;
 
     @SuppressWarnings("removal")
-    private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer player(GameTestHelper helper, Vec3 at) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         p.snapTo(at);
         return p;
     }
 
-    private static Lives lives(GameTestHelper helper) {
+    static Lives lives(GameTestHelper helper) {
         return Lives.of(helper.getLevel().getServer());
     }
 
-    private static void ends(GameTestHelper helper, Life l, ServerPlayer... all) {
+    static void ends(GameTestHelper helper, Life l, ServerPlayer... all) {
         ServerLevel level = helper.getLevel();
         lives(helper).forget(l);
         for (ServerPlayer p : all) level.getServer().getPlayerList().remove(p);
