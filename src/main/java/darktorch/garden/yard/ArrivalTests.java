@@ -44,8 +44,6 @@ final class ArrivalTests {
     private static void first(GameTestHelper helper, BlockPos at) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = player(helper, on(at, 0, 0, 0));
-        // All of it in sight but what's behind them.
-        looks(p, on(at, 10, 0, 0));
         check(helper, Arrival.first(p, 12500) == null, "nothing has brought her");
         var slag = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("darktorch:slag")));
         var bench = net.minecraft.world.item.crafting.CraftingInput.of(3, 1, java.util.List.of(slag.copy(), slag.copy(), slag.copy()));
@@ -57,16 +55,18 @@ final class ArrivalTests {
         Arrival.begins(p, on(at, 9, 0, 0));
         check(helper, Keeper.of(p).near().get().at().equals(on(at, 0, 0, 0)), "only the first bed or torch counts");
         check(helper, Arrival.first(p, 6000) == null, "not by day");
+        // Too far off to wake her, with all of it in sight, and then none.
+        p.snapTo(on(at, 11, 0, 0));
+        looks(p, on(at, 0, 0, 0));
+        check(helper, Arrival.first(p, 12010) == null, "not where they're looking");
+        looks(p, on(at, 20, 0, 0));
         Life l = Arrival.first(p, 12010);
-        // It's dusk only to her: if it's day in the world she may be up already, when it came down by them.
-        check(helper, l != null && (l.asleep == 2 || Arrival.day(level)) && l.slate && !l.freed, "at dusk there should be a block");
+        check(helper, l != null && l.asleep == (Arrival.day(level) ? 1 : 2) && l.slate && !l.freed, "at dusk there should be a block");
         double far = l.home.at().distanceTo(on(at, 0, 0, 0));
-        check(helper, far >= 3 && far <= 7 && l.home.at().x < at.getX(), "a little way off, and not where they're looking, but it's at " + l.home.at());
+        check(helper, far >= 3 && far <= 7 && !Arrival.sees(p, l.home.at()), "a little way off, and not where they're looking, but it's at " + l.home.at());
         check(helper, Arrival.first(p, 12010) == null && Keeper.of(p).came(), "and never another");
         YardChild c = lives(helper).body(l);
         check(helper, c.slate(), "with the slate on it");
-        p.snapTo(on(at, 11, 0, 0));
-        if (l.asleep == 0) l.asleep = 1;
         after(helper, SOON, () -> {
             check(helper, !c.awake() && (Arrival.day(level) ? l.asleep == 1 && c.act() == Acts.ASLEEP : l.asleep == 2 && c.act() == Acts.HIDDEN), "she shouldn't be up yet, but does " + c.act());
             p.setShiftKeyDown(true);
