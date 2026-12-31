@@ -12,6 +12,7 @@ import darktorch.garden.dim.Dim;
 import darktorch.garden.dim.DimNet.Fx;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,11 +149,10 @@ final class DimDrunk {
                 everything = ObfuscationReflectionHelper.findField(ParticleEngine.class, "particles");
                 group = ObfuscationReflectionHelper.findField(ParticleGroup.class, "particles");
             }
-            for (Object g : ((Map<?, ?>) everything.get(mc.particleEngine)).values()) for (Object p : (Iterable<?>) group.get(g)) {
-                Vec3 at = ((Particle) p).getBoundingBox().getCenter();
-                Light l = LIGHTS.get(BlockPos.containing(at));
-                if (l != null && l.shown < FULL - 1) ((Particle) p).remove();
-            }
+            for (Object g : ((Map<?, ?>) everything.get(mc.particleEngine)).values()) ((Collection<?>) group.get(g)).removeIf(p -> {
+                Light l = LIGHTS.get(BlockPos.containing(((Particle) p).getBoundingBox().getCenter()));
+                return l != null && l.shown < FULL - 1;
+            });
         } catch (ReflectiveOperationException | RuntimeException e) {
             // Then the flame burns on: it's only a picture.
         }

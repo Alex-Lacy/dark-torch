@@ -295,7 +295,7 @@ public final class DimFx {
         Vec3 a = from.add(0, DimDrunk.height(level, cell), 0).add(out.scale(0.24)).subtract(right.scale(way * 0.06)), b = to.add(0, 0.37, 0).add(out.scale(0.46)).add(right.scale(way * 0.27));
         // Over the heads of whoever sits between, under the ceiling.
         Vec3 mid = a.lerp(b, far > 1.5 ? 0.5 : 0.35).add(0, Math.min(0.95, 0.12 + 0.3 * far), 0).add(out.scale(0.08));
-        mid = new Vec3(mid.x, Math.min(mid.y, cell.getY() + (far > 1.5 ? 1.45 : 1.15)), mid.z);
+        if (far > 1.5) mid = new Vec3(mid.x, 2 * (cell.getY() + 0.93) - (a.y + b.y) / 2, mid.z);
         Vec3 view = b.add(a).scale(0.5).subtract(ink.eye).normalize(), side = view.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(view);
         // Out from the light to the lips in four ticks, and the end of it is swallowed.
         float tip = Math.clamp(age / 4, 0, 1), tail = Math.clamp((age - 12) / 5, 0, 1), flash = DimPage.flash();

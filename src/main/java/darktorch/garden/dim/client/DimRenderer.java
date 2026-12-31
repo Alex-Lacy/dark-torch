@@ -32,6 +32,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("garden_dim_dim"), "main");
     /** The body is lit at least this much, or it is a hole in the dark. */
     private static final int LEAST = 7;
+    /** How bright a belly gets from a sip: more than this and it would be white. */
+    private static final float BRIM = 1.45f;
     /** How long an outline takes to fill with colour, and when in that its tuft lights. */
     static final int FILLS = 36, TUFT_LIGHTS = 30;
     /** How far behind the middle of the body its halo hangs, and its slices. */
@@ -167,6 +169,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.sparks = e.sparks();
         // What being fed adds is turned down as the flashes are.
         s.bright = (e.bright() > 1 ? 1 + (e.bright() - 1) * o.flash : e.bright()) * s.p.light;
+        // Full to the brim, but still its own colour.
+        if (o.act == Dim.DRINK && s.bright > BRIM) s.bright = Math.max(BRIM, e.bright());
         s.iris = 1;
         s.halo = 1;
         s.socket = 0;
