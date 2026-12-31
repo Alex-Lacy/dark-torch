@@ -329,4 +329,24 @@ class AbyssMapTest {
         }
         assertTrue(found > 0, "no storm's eye in ten thousand blocks");
     }
+
+    /** A Warden's fall quiets its own graveyard and about seventeen round it, none further than 250 blocks off in any direction. */
+    @Test
+    void aFallenWardenQuietsTheCountryRoundIt() {
+        int yards = 0, quiet = 0;
+        for (AbyssMap.Island i : all(MAP, AbyssMap.BINAH, 600)) {
+            if (i.kind() != AbyssMap.Kind.GRAVEYARD) continue;
+            List<AbyssMap.Island> round = GravePlan.quieted(MAP, i);
+            assertTrue(round.contains(i), "its own is left out");
+            for (AbyssMap.Island q : round) {
+                assertEquals(AbyssMap.Kind.GRAVEYARD, q.kind());
+                assertTrue(Math.sqrt(Math.pow(q.x() - i.x(), 2) + Math.pow(q.y() - i.y(), 2) + Math.pow(q.z() - i.z(), 2)) <= GravePlan.QUIETS);
+            }
+            yards++;
+            quiet += round.size() - 1;
+        }
+        double each = (double) quiet / yards;
+        System.out.println("A Warden quiets " + each + " other graveyards");
+        assertTrue(each > 8 && each < 28, "it quiets " + each);
+    }
 }
