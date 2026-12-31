@@ -110,6 +110,10 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     private Map<BlockPos, BlockState> shape = COVERED;
     private @Nullable Child lastAt;
     private Vec3 drop = Vec3.ZERO;
+    /** Her Tear, for as long as nobody has it: too large to lift, and less so for each child that's home (AL, 30 December). */
+    private @Nullable Prop tear;
+    /** How many children have to be home before it can be lifted, and how long it takes to come up into her lap once they are. */
+    private static final int ENOUGH = 7, COMES_UP = 40;
 
     public WeepingMother(EntityType<? extends WeepingMother> type, Level level) {
         super(type, level, "weeping_mother", Act.class, BossEvent.BossBarColor.WHITE);
@@ -350,6 +354,30 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         return null;
     }
 
+    /** It hangs at the foot of her stair, or over the water there. */
+    private void tears(ServerLevel level) {
+        if (act() == Act.SWEET) return;
+        if (darktorch.relic.RelicRegister.of(level).isOut(darktorch.relic.Relics.MOTHERS_TEAR.get())) {
+            if (tear != null) tear.discard();
+            tear = null;
+            return;
+        }
+        Vec3 at = home.add(6.5, Math.max(-4, water - 6) + 0.9, 14.5);
+        if (tear == null || tear.isRemoved()) tear = Prop.put(level, this, "tear", at, 0, 1.9, 3.4);
+        int homes = Math.min(ENOUGH, homes());
+        double of = 1 - 0.7 * homes / ENOUGH;
+        tear.state(homes);
+        tear.sized(1.9 * of, 3.4 * of);
+        tear.setPos(at);
+    }
+
+    /** Who first brought all fourteen home in this world, or null. What that earns them is the Relics thread's to settle. */
+    public static @Nullable UUID first(ServerLevel level) {
+        return Lairs.Ledger.of(level).keys(FIRST).stream().findFirst().map(k -> UUID.fromString(k.substring(FIRST.length()))).orElse(null);
+    }
+
+    private static final String FIRST = "weeping_mother_first/";
+
     private long open(Predicate<Child> which) {
         return children.stream().filter(c -> c.open() && which.test(c)).count();
     }
@@ -369,6 +397,10 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
 
     @Override
     protected boolean used(ServerLevel level, Prop what, ServerPlayer by, int held) {
+        if (what == tear) {
+            if (held == 0) by.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.weeping_mother.tear"), true);
+            return true;
+        }
         if (held > 0 || !Blows.fair(by) || !by.getMainHandItem().isEmpty()) return true;
         for (Child c : children) if (c.body == what && c.open() && c.by == null && carriedBy(by) == null) {
             if (c.index == YOUNGEST && act() != Act.YOUNGEST) return true;
@@ -433,6 +465,8 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     private void home(ServerLevel level, Child c) {
         int k = c.index == YOUNGEST ? 13 : c.index;
         c.hollow = k;
+        // It's whoever sets the last of them down who has brought them all.
+        if (homes() == SONS + DAUGHTERS + 1 && c.by != null && first(level) == null) Lairs.Ledger.of(level).gone(FIRST + c.by, System.currentTimeMillis());
         // The youngest goes in the middle, between her hands.
         puts(level, c, c.index == YOUNGEST ? home.add(0, 1, 3.2) : hollow(k));
         hushed = ticks("hush", 160);
@@ -650,6 +684,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         if (home != null && position().distanceToSqr(home) > 1) teleportTo(home.x, home.y, home.z);
         setDeltaMovement(Vec3.ZERO);
         sets(level);
+        tears(level);
         old.removeIf(p -> --p.until <= 0 && discards(p));
         // Tears, between her fingers.
         if (act().ordinal() < Act.VEILS.ordinal() && act() != Act.SILENCE && act() != Act.HUSH && act() != Act.YOUNGEST && tickCount % 3 == 0) level.sendParticles(ParticleTypes.FALLING_WATER, home.x + random.nextGaussian(), home.y + 11, home.z + 3.8, 3, 0.8, 0.3, 0.2, 0);
@@ -712,6 +747,10 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
                 if (since >= 100) ends(level);
             }
             case SWEET -> {
+                if (since == COMES_UP && tear != null) {
+                    tear.discard();
+                    if (darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.MOTHERS_TEAR.get())) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, falls().x, falls().y, falls().z, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.MOTHERS_TEAR.get())));
+                }
                 if (since >= 100) {
                     beaten(level);
                     discard();
@@ -852,7 +891,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
 
     /** No child stands in the open any longer. */
     private void ends(ServerLevel level) {
-        if (homes() < 7) {
+        if (homes() < ENOUGH) {
             // She weeps on. What was broken will stand again tomorrow, and look it.
             long broken = 0;
             for (Child c : children) if (c.broken && c.index != YOUNGEST) broken |= 1L << c.index;
@@ -864,10 +903,9 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             return;
         }
         given = true;
-        // One last drop, small and pale: the Tear itself, if it's still to be found in this world, and what others have left her if it isn't.
-        Vec3 falls = home.add(0, 1, 5);
-        if (darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.MOTHERS_TEAR.get())) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, falls.x, falls.y, falls.z, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.MOTHERS_TEAR.get()), 0, 0, 0));
-        else spills(level, "binah_mausoleum", falls, 2);
+        // Small and pale now, it comes up to her lap where it can be lifted. If it's somebody's already, there's what others have left her.
+        if (tear != null) tear.fly(falls(), COMES_UP, 3);
+        else spills(level, "binah_mausoleum", falls(), 2);
         cry(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 4, 0.7f);
         level.sendParticles(ParticleTypes.END_ROD, home.x, home.y + 6, home.z + 5, 40, 0.1, 3, 0.1, 0.01);
         if (homes() == 14 && children.stream().noneMatch(c -> c.mended)) {
@@ -880,6 +918,14 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         remember(level, "mended", 0);
         remember(level, "broken", 0);
         act(Act.SWEET);
+    }
+
+    private Vec3 falls() {
+        return home.add(0, 1, 5);
+    }
+
+    public @Nullable Prop tear() {
+        return tear;
     }
 
     public boolean given() {
@@ -947,13 +993,19 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     @Override
     public void does(String what) {
         ServerLevel level = (ServerLevel) level();
-        if (what.startsWith("HOME_")) for (int k = 0; k < Integer.parseInt(what.substring(5)); k++) home(level, children.get(k));
+        if (what.equals("HOME_LAST")) home(level, children.getLast());
+        else if (what.startsWith("HOME_")) for (int k = 0; k < Integer.parseInt(what.substring(5)); k++) home(level, children.get(k));
         else if (what.equals("SHOOT")) next = 0;
         else if (what.equals("RISE")) rises(level, water + 1);
         else if (what.equals("BREAK_REST")) {
             for (Child c : List.copyOf(children)) if (c.open()) breaks(level, c);
         } else if (what.equals("BRING")) brings(level, BlockPos.containing(home.add(0, 0, 27)));
         else super.does(what);
+    }
+
+    /** Puts one on somebody's shoulder. */
+    public void lifts(ServerPlayer p, int k) {
+        children.get(k).by = p.getUUID();
     }
 
     /** Holds off the archers, for a test that has one of its own to loose. */

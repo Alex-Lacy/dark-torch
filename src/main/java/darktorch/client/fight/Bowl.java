@@ -24,9 +24,39 @@ final class Bowl {
                 double w = heavy ? 0.12 : 0.05, high = heavy ? 3.4 : 2;
                 r.push().nod(s.pitch).tint(heavy || s.state == 0 || s.state == 5 ? 0xFFE8C888 : 0xFFD0D8E4).box("birch_planks", -w, -0.2, -w, w, high, w).move(0, high - 0.5, 0).sheet("white_wool", w * 6, 0.6).turn(90).sheet("white_wool", w * 6, 0.6).pop().plain();
             }
+            case "tear" -> tear(r, s);
             default -> {}
         }
     }
+
+    /** Her Tear, on its end, with something kind in the middle of it. It runs for as long as it's too large to lift. */
+    private static void tear(Rig r, FightRenderers.PropState s) {
+        float of = 1 - 0.7f * Math.min(7, s.state) / 7, beat = (float) Math.sin(s.age * 0.06f);
+        r.push().size(of, of, of).move(0, 0.05 + 0.05 * beat, 0).turn(s.age * 0.6f).bright(true);
+        int rows = 22;
+        for (int k = 0; k < rows; k++) {
+            // Round below, and drawn out to a point above.
+            double t = (k + 0.5) / rows, w = wide(t), y = 3.4 * t;
+            int g = (int) (128 + 90 * t);
+            r.push().move(0, y, 0);
+            for (int n = 0; n < 2; n++) r.turn(45).tint(0x78000000 | g - 62 << 16 | g << 8 | g + 30).round(LIGHT, w * 1.7, 3.4 / rows, w * 1.7);
+            r.pop();
+        }
+        r.tint(0xFFFFE0C4).push().move(0, 1.05, 0).turn(45).round(LIGHT, 0.34 + 0.06 * beat, 0.5, 0.34 + 0.06 * beat).pop();
+        // A glint down one side.
+        r.tint(0xFFF1FBFA).push().move(0.6, 1.5, 0.6).turn(45).round(LIGHT, 0.16, 0.62, 0.05).pop();
+        if (s.state < 7) for (int k = 0; k < 8; k++) {
+            float t = (s.age * 0.02f + k * 0.37f) % 1, a = k * 2.399f, out = 0.92f * (float) wide(1 - t);
+            r.push().move(out * Math.cos(a), 3.4 * (1 - t), out * Math.sin(a)).tint(0xFFCDE8EE).round(LIGHT, 0.06, 0.16, 0.06).pop();
+        }
+        r.plain().bright(false).pop();
+    }
+
+    private static double wide(double t) {
+        return t < 0.34 ? Math.sqrt(1 - Math.pow((0.34 - t) / 0.36, 2)) : Math.pow(1 - (t - 0.34) / 0.66, 1.25) * (1 - 0.25 * Math.sin(Math.PI * (t - 0.34) / 0.66));
+    }
+
+    private static final String LIGHT = "darktorch:fight/light";
 
     /** Gold in what was broken and has been mended. */
     static void mended(Rig r) {

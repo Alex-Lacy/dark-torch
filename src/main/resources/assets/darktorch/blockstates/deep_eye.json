@@ -1,6 +1,6 @@
 {
  "variants": {
-  "lit=false": [
+  "": [
    {
     "model": "darktorch:block/abyss/deep_eye",
     "y": 0
@@ -17,9 +17,6 @@
     "model": "darktorch:block/abyss/deep_eye",
     "y": 270
    }
-  ],
-  "lit=true": {
-   "model": "darktorch:block/abyss/deep_eye_lit"
-  }
+  ]
  }
 }

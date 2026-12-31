@@ -2,6 +2,7 @@ package darktorch.client.fight;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import darktorch.client.abyss.AbyssSky;
 import darktorch.fight.Countenance;
 import darktorch.fight.FaceOfTheDeep;
 import darktorch.fight.FightMobs;
@@ -23,12 +24,13 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The skin of the Face of the Deep, as it was sculpted. No light falls on anything in Da'at, so this draws what a lamp would show of it: a grey
- * pool round whoever has one in their hands, and from higher up more and more of the whole of it.
+ * pool round whoever has one in their hands. Awake, all of it can be seen a little by anybody and whatever light there is (AL, 30 December), and from
+ * higher up more and more of it.
  */
 final class FaceSkin {
     private FaceSkin() {}
 
-    private static final int ACROSS = Countenance.ACROSS + 1, DOWN = Countenance.DOWN, AWAKE = 0x200, LIT = 0x400, WEST = 8, BEADING = 0x1000, WET = 0x2000, NONE = -9;
+    private static final int ACROSS = Countenance.ACROSS + 1, DOWN = Countenance.DOWN, AWAKE = 0x200, SINKING = 0x400, WEST = 8, BEADING = 0x1000, WET = 0x2000, NONE = -9;
     private static final double POOL = 10;
     /** How far in front of the sides of its blocks theirs are drawn. */
     private static final float OUT = 0.03f;
@@ -42,6 +44,11 @@ final class FaceSkin {
 
     private static int cell(int x, int z) {
         return (z + DOWN / 2) * ACROSS + x + ACROSS / 2;
+    }
+
+    /** How bright all of it is, from so high over it. */
+    static float shows(double high) {
+        return 0.55f + 0.4f * (float) Math.clamp((high - 6) / 34, 0, 1);
     }
 
     /** Where its skin is now, from its blocks. */
@@ -72,16 +79,17 @@ final class FaceSkin {
         float slow = fresh ? 1 : Mth.clamp((s.age - last) * 0.09f, 0, 1);
         of = s.seed;
         last = s.age;
-        boolean awake = (s.state & AWAKE) != 0, lit = (s.state & LIT) != 0;
-        int mood = awake ? s.state & 7 : lit ? 0 : Countenance.ASLEEP, side = (s.state & WEST) != 0 ? -1 : 1;
+        boolean awake = (s.state & AWAKE) != 0, sinks = (s.state & SINKING) != 0;
+        int mood = awake ? s.state & 7 : Countenance.ASLEEP, side = (s.state & WEST) != 0 ? -1 : 1;
         Vec3 eye = mc.gameRenderer.mainCamera().position().subtract(s.at);
-        float all = awake || lit ? 0.07f + 0.8f * (float) Math.clamp((eye.y - 6) / 34, 0, 1) : 0;
+        // It goes back down into the dark from its edges in.
+        float gone = sinks ? Mth.clamp(s.since / (FaceOfTheDeep.SINK - 10), 0, 1) : 0, all = awake || sinks ? shows(eye.y) : 0;
         List<float[]> pools = new ArrayList<>();
         for (Player p : mc.level.players()) {
             Vec3 at = p.getPosition(1).subtract(s.at);
             int lamp = FaceOfTheDeep.lamp(p);
             FaceOfTheDeep face = lamp == 0 || p.isSpectator() || at.y > POOL || at.y < -5 ? null : FaceOfTheDeep.under(p, 40);
-            if (face != null && !face.dark(p)) pools.add(new float[] {(float) at.x, (float) at.y, (float) at.z, lamp / 15f * (awake || lit ? 1 : 0.55f)});
+            if (face != null && !face.dark(p)) pools.add(new float[] {(float) at.x, (float) at.y, (float) at.z, lamp / 15f * (awake ? 1 : 0)});
         }
         FaceOfTheDeep whole = FaceOfTheDeep.under(mc.gameRenderer.mainCamera().entity(), 90);
         float blench = whole == null ? 0 : whole.blench(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
@@ -101,8 +109,9 @@ final class FaceSkin {
                 float d = Mth.sqrt(Mth.square(x - p[0]) + Mth.square(z - p[2]) + Mth.square(HIGH[c] - p[1]));
                 if (d < POOL) b += p[3] * Mth.square(1 - d / (float) POOL) * 1.15f;
             }
+            if (sinks) b *= Mth.clamp(1.6f - 2.6f * gone + 1.6f * gone * (1 - Mth.sqrt(Mth.square(x / 36f) + Mth.square(z / 48f))), 0, 1) * (1 - Mth.square(gone));
             // The ball of an eye is wet, and is seen sooner than anything else.
-            BRIGHT[c] = BALL[c] ? Math.min(1, Math.min(1, 0.2f + b) * 0.75f + 0.6f * blench) : Math.min(1, b) * PALE[c];
+            BRIGHT[c] = BALL[c] && !sinks ? Math.min(1, Math.min(1, 0.2f + b) * 0.75f + 0.6f * blench) : Math.min(1, b) * PALE[c];
             if (BALL[c]) {
                 float own = Mth.sin(x * 91.7f + z * 47.3f) * 43.7f;
                 if (own - Mth.floor(own) < clouded) BRIGHT[c] *= 0.34f;
@@ -118,6 +127,19 @@ final class FaceSkin {
         if (!any) return;
         TextureAtlasSprite skin = Rig.sprite("darktorch:abyss/deep_skin"), ball = Rig.sprite("darktorch:abyss/deep_eye");
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (at, out) -> faces(at, out, skin, ball));
+        // From far off the haze would hide it, so it has a little light of its own there, as it has when it comes.
+        float far = (float) Math.clamp((eye.length() - 28) / 45, 0, 1) * 0.4f;
+        if (far > 0.01f && (awake || sinks)) collector.order(1).submitCustomGeometry(pose, AbyssSky.GLOW, (at, out) -> {
+            for (int z = -DOWN / 2; z < DOWN / 2; z++) for (int x = -ACROSS / 2; x <= ACROSS / 2; x++) {
+                int c = cell(x, z);
+                if (BRIGHT[c] < 0.08f || HIGH[c] == NONE) continue;
+                float y = HIGH[c] + 0.02f, b = BRIGHT[c] * far;
+                AbyssSky.vertex(at, out, x - 0.5, y, z + 0.5, 225, 228, 235, b);
+                AbyssSky.vertex(at, out, x + 0.5, y, z + 0.5, 225, 228, 235, b);
+                AbyssSky.vertex(at, out, x + 0.5, y, z - 0.5, 225, 228, 235, b);
+                AbyssSky.vertex(at, out, x - 0.5, y, z - 0.5, 225, 228, 235, b);
+            }
+        });
     }
 
     private static int high(int x, int z) {
@@ -140,7 +162,7 @@ final class FaceSkin {
         }
     }
 
-    private static void quad(PoseStack.Pose at, VertexConsumer out, TextureAtlasSprite of, float b, int turned, float... p) {
+    static void quad(PoseStack.Pose at, VertexConsumer out, TextureAtlasSprite of, float b, int turned, float... p) {
         int g = Mth.clamp((int) (b * 255), 0, 255), colour = 0xFF000000 | g << 16 | g << 8 | Math.min(255, g + 2);
         for (int k = 0; k < 4; k++) {
             int n = k + turned & 3;

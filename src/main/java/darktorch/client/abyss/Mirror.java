@@ -6,9 +6,6 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Daat;
 import darktorch.abyss.Faces;
 import darktorch.fight.FaceOfTheDeep;
-import darktorch.fight.FightMobs;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -17,93 +14,47 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The lamps in the Deep, which come up to meet whoever comes down. Near its Face one lags behind whoever has it, and over its lids and lips
- * there's none. Once it's awake one splits where an eye is about to open, and has a dimmer twin that sinks a block for each twentieth of itself
+ * The lamps in the Deep, which come up to meet whoever comes down. Nothing in them says that the Deep has a Face. Once it's awake one
+ * splits where an eye is about to open, and has a dimmer twin that sinks a block for each twentieth of itself
  * the Face has lost.
  */
 final class Mirror {
     private Mirror() {}
 
-    /** How near its Face a lamp begins to lag, and from how high its features can be made out. */
-    private static final double LAGS = 100, PLAIN = 50;
-    private static final Map<Integer, Vec3> LATE = new HashMap<>();
-    private static double lastTime;
-
     static void draw(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
         Minecraft mc = Minecraft.getInstance();
-        double high = v.y - Daat.DEEP_Y - 1, passed = Math.clamp(time - lastTime, 0, 10);
-        lastTime = time;
+        double high = v.y - Daat.DEEP_Y - 1;
         if (high * 2 > 380) return;
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        seams(pose, out, mc, v, high, veil);
         for (Player p : mc.level.players()) {
             boolean me = p == mc.player;
-            if (FaceOfTheDeep.lamp(p) == 0 || p.isSpectator() || !me && p.distanceToSqr(cam) > 64 * 64) {
-                LATE.remove(p.getId());
-                continue;
-            }
+            if (FaceOfTheDeep.lamp(p) == 0 || p.isSpectator() || !me && p.distanceToSqr(cam) > 64 * 64) continue;
             // Out in front of whoever's looking, where their hand is.
             Vec3 at = me && mc.options.getCameraType().isFirstPerson() ? Vec3.directionFromRotation(0, p.getViewYRot(part)).scale(0.7).add(0, -0.4, 0) : p.getPosition(part).add(0, 1.2, 0).subtract(cam);
-            one(pose, out, mc.level, p, cam, at, high, time, passed, veil, part);
+            one(pose, out, mc.level, p, cam, at, high, time, me, veil, part);
         }
     }
 
-    /** From high enough over it the edges of its lids, its lips, its nose and its brows are pale and can be told for what they are. */
-    private static void seams(PoseStack.Pose pose, VertexConsumer out, Minecraft mc, Vec3 v, double high, float veil) {
-        var map = darktorch.abyss.AbyssLight.client();
-        float a = (float) (Math.clamp((high - PLAIN + 12) / 24, 0, 1) * Math.clamp((190 - high) / 60, 0, 1)) * veil * 0.5f;
-        if (a <= 0.01f || map == null) return;
-        for (Faces.Face f : Faces.near(map, v.x, v.z, 160)) {
-            double x = f.x() + 0.5 - v.x, z = f.z() + 0.5 - v.z, y = -high + 0.05, size = Math.max(0.09, high * 0.0016);
-            for (int side = -1; side <= 1; side += 2) {
-                for (int k = 0; k < 36; k++) {
-                    double t = Math.PI * 2 * k / 36;
-                    point(pose, out, x + side * FaceOfTheDeep.EYES + Math.cos(t) * 6.5, y, z + FaceOfTheDeep.EYE_Z + Math.sin(t) * 3.5, size, a);
-                }
-                for (int k = -6; k <= 6; k++) point(pose, out, x + side * FaceOfTheDeep.EYES + k, y, z + FaceOfTheDeep.EYE_Z + 0.5 - k * k / 90.0, size, a);
-                for (int k = -10; k <= 10; k++) point(pose, out, x + side * FaceOfTheDeep.EYES + k, y, z + FaceOfTheDeep.EYE_Z - 8 + 2.4 * k * k / 100.0, size, a * 0.7f);
-                for (int k = -17; k <= 1; k++) point(pose, out, x + side * (k >= -2 ? 4 : 2), y, z + k, size, a * 0.6f);
-            }
-            for (int k = -25; k <= 25; k++) for (int side = -1; side <= 1; side++) {
-                double t = k / 26.0;
-                point(pose, out, x + t * 14, y, z + FaceOfTheDeep.MOUTH_Z + side * 2.6 * Math.sqrt(1 - t * t), size, a);
-            }
-        }
-    }
-
-    private static void point(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double size, float a) {
-        AbyssSky.sprite(pose, out, x, y, z, size, 190, 190, 190, a);
-    }
-
-    private static void one(PoseStack.Pose pose, VertexConsumer out, ClientLevel level, Player p, Vec3 cam, Vec3 at, double high, double time, double passed, float veil, float part) {
-        FaceOfTheDeep face = FaceOfTheDeep.under(p, 400), near = FaceOfTheDeep.near(p, LAGS);
+    private static void one(PoseStack.Pose pose, VertexConsumer out, ClientLevel level, Player p, Vec3 cam, Vec3 at, double high, double time, boolean me, float veil, float part) {
+        FaceOfTheDeep face = FaceOfTheDeep.under(p, 400);
         boolean awake = face != null && face.awake();
         if (awake && face.dark(p)) return;
         // Water gives nothing back.
         if (awake && face.wet() && p.getZ() > face.getZ() + FaceOfTheDeep.WET_Z) return;
-        Vec3 real = cam.add(at), to = real;
-        if (near != null && near.act() == FaceOfTheDeep.Act.SLEEPS) {
-            // It comes after whoever has it, by more the nearer they are.
-            double far = near.position().subtract(real).horizontalDistance(), slow = 2 + 34 * Math.clamp(1 - far / LAGS, 0, 1);
-            Vec3 was = LATE.getOrDefault(p.getId(), real);
-            if (was.distanceToSqr(real) > 40 * 40) was = real;
-            to = was.lerp(real, 1 - Math.exp(-passed / slow));
-            LATE.put(p.getId(), to);
-        } else LATE.remove(p.getId());
+        Vec3 to = cam.add(at);
         double up = high + at.y, foot = -high, x = to.x - cam.x, z = to.z - cam.z;
         if (up < -1.5) return;
         up = Math.max(up, 0.4);
         BlockState under = level.getBlockState(BlockPos.containing(to.x, Daat.DEEP_Y + 0.5, to.z));
-        boolean lid = under.is(FightMobs.DEEP_LID.get());
-        // Lids and lips give nothing back until they're awake. Nor does anything that isn't the Deep.
-        if (lid && !awake || !awake && !under.is(AbyssBlocks.DEEP.get()) && up < 120) return;
+        // Nothing but the Deep gives anything back until its Face is awake.
+        if (!awake && !under.is(AbyssBlocks.DEEP.get()) && up < 120) return;
         double y = foot - up, d = Math.sqrt(x * x + y * y + z * z);
         float a = (float) Math.clamp((380 - d) / 160, 0, 1) * veil;
         double split = awake ? split(face, to.x, to.z, part) : 0;
         for (int side = split > 0 ? -1 : 0; side <= (split > 0 ? 1 : 0); side += 2) lamp(pose, out, high, x, y, z + side * split, d, a, split > 0 ? 0.6 : 1);
-        if (awake || face != null && Faces.known(p)) {
-            double sunk = awake ? 20 * (1 - face.left()) : 0;
+        if (awake) {
+            double sunk = 20 * (1 - face.left());
             // A bead for every block of the way down, so that it can be counted, and the twin at the end of them.
             for (int k = 1; k < sunk; k++) deep(pose, out, false, high, x, y - k, z + 0.01, k % 5 == 0 ? 0.05 : 0.025, 200, 200, 200, a * (k % 5 == 0 ? 0.8f : 0.45f));
             if (sunk > 0.05) lamp(pose, out, high, x, y - sunk, z, Math.sqrt(x * x + (y - sunk) * (y - sunk) + z * z), a * 0.45f, 0.8);
@@ -117,7 +68,8 @@ final class Mirror {
                 deep(pose, out, false, high, x + Math.cos(t) * wide, y, z + Math.sin(t) * wide, Math.max(0.03, d * (called < 1 ? 0.002 : 0.003)), 215, 215, 215, a * (called < 1 ? 0.35f + 0.5f * called : 0.9f));
             }
         }
-        if (Faces.known(p) && !awake) for (int k = 0; k < 40; k++) {
+        // Whoever has beaten it has a ring round theirs from then on, and nobody else sees it.
+        if (me && Faces.known(p) && !awake) for (int k = 0; k < 40; k++) {
             double t = Math.PI * 2 * k / 40 + time * 0.01, wide = Math.max(0.6, d * 0.02);
             deep(pose, out, false, high, x + Math.cos(t) * wide, y, z + Math.sin(t) * wide, Math.max(0.03, d * 0.0012), 200, 200, 200, a * 0.7f);
         }
