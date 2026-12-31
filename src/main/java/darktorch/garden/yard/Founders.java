@@ -214,16 +214,19 @@ final class Founders {
                 default -> null;
             };
             if (all == null) return Step.How.REFUSED;
+            // The cheering's for when she's done them both.
+            all = new ArrayList<>(all.subList(0, all.size() - 1));
             // Hand in hand: she's led to it, and comes over after.
             if (follows && friend != null) {
-                List<Step> after = Callings.skips(friend, l, false);
-                if (after != null) {
-                    after.addFirst(Steps.doing(Acts.HOLD, 2 * Callings.TOUCHES * STILL, x.position()));
-                    friend.startsSoon(after);
-                }
+                boolean[] over = {false};
+                friend.startsSoon(List.of(Moves.until(Acts.HOLD, () -> over[0] || x.playing() != YardChild.Play.GAME, 600), (o, w) -> {
+                    List<Step> after = over[0] ? Callings.skips(o, w, false) : null;
+                    if (after != null) o.next(after);
+                    return Step.How.DONE;
+                }));
+                all.add(Steps.then(() -> over[0] = true));
             }
-            // The cheering's for when she's done them both.
-            x.next(all.subList(0, all.size() - 1));
+            x.next(all);
             return Step.How.DONE;
         });
     }
