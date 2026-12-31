@@ -137,7 +137,7 @@ final class OldGoat {
     static List<BlockPos> led(Kid kid) {
         GoatRecord g = kid.goat();
         ServerLevel level = (ServerLevel) kid.level();
-        if (!g.fixed() || g.home() && g.route.stream().allMatch(q -> Perches.stands(level, q))) return List.copyOf(g.route);
+        if (!g.fixed() || g.home() && g.route.stream().allMatch(q -> !level.isPositionEntityTicking(q) || Perches.stands(level, q))) return List.copyOf(g.route);
         BlockPos anchor = Fold.of(level.getServer()).views.anchor(kid);
         // The same every time, on the same blocks.
         return again(level, g.route, anchor == null ? kid.standing() : anchor, RandomSource.create(g.id.getLeastSignificantBits()));

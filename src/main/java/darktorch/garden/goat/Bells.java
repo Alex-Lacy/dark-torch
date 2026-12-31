@@ -58,7 +58,7 @@ final class Bells {
             kid.face(p);
             kid.play(Kid.Act.TILT);
             rings(kid);
-            p.sendOverlayMessage(Component.translatable("garden_goat.bell"));
+            p.sendSystemMessage(Component.translatable("garden_goat.bell"));
             return true;
         }
         if (fold.standing(p.getUUID()) >= Fold.STAND) picks(p, g);

@@ -78,7 +78,7 @@ final class GoatTests {
             add(e, "a_bell_asks_and_then_is_taken", 420, GoatTests::rings);
             add(e, "a_fourth_elder_is_picked", 60, GoatTests::fourth);
             add(e, "an_elder_goes_to_its_own_floor", 60, GoatTests::guest);
-            add(e, "an_elder_keeps_its_route", 140, GoatTests::keeps);
+            add(e, "an_elder_keeps_its_route", 420, GoatTests::keeps);
             add(e, "one_try_a_dive", 40, GoatTests::tries);
             add(e, "elders_come_after_the_young", 60, GoatTests::elders);
             add(e, "a_slide_goes_on_in_the_air", 60, GoatTests::slides);
@@ -841,6 +841,12 @@ final class GoatTests {
         s.done();
     }
 
+    /** As soon as something's so, or when it's too late for it. */
+    private static void once(GameTestHelper helper, int ticks, java.util.function.BooleanSupplier is, Runnable then) {
+        if (ticks <= 0 || is.getAsBoolean()) then.run();
+        else helper.runAfterDelay(5, () -> once(helper, ticks - 5, is, then));
+    }
+
     private static void keeps(GameTestHelper helper) {
         Scene s = new Scene(helper);
         var level = helper.getLevel();
@@ -857,7 +863,7 @@ final class GoatTests {
         g.route.addAll(put.subList(0, 4));
         g.best = 4;
         // The land round here may not be running yet.
-        helper.runAfterDelay(100, () -> {
+        once(helper, 380, () -> put.stream().allMatch(level::isPositionEntityTicking), () -> {
             Kid kid = seen(s, g);
             List<BlockPos> was = List.copyOf(g.route), led = OldGoat.led(kid);
             level.setBlockAndUpdate(put.get(1), Blocks.AIR.defaultBlockState());
