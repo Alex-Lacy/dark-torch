@@ -315,6 +315,9 @@ final class PlayTests {
                 h.setBlock(at, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST));
             }
             BlockPos on = h.absolutePos(at);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(sources[i] == Blocks.LADDER ? on.east() : on));
+            Stamps.BLANK.get().inventoryTick(blank, h.getLevel(), p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            check(h, blank.hasFoil(), "a blank stamp should glint at " + sources[i]);
             Stamps.BLANK.get().onItemUseFirst(blank, new UseOnContext(h.getLevel(), p, InteractionHand.MAIN_HAND, blank, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false)));
             check(h, p.getMainHandItem().is(Stamps.CARVED.get(marks[i]).get()), sources[i] + " should carve " + marks[i] + ", and it's " + p.getMainHandItem());
         }
@@ -582,6 +585,8 @@ final class PlayTests {
     private static void zombie(GameTestHelper h) {
         yard(h, Blocks.GRASS_BLOCK);
         roof(h);
+        // Zombies push each other.
+        for (int z = 1; z < 8; z++) for (int y = 3; y < 6; y++) h.setBlock(new BlockPos(9, y, z), Blocks.GLASS);
         Zombie still = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new Vec3(6.5, 3, 4.5)), free = h.spawn(EntityTypes.ZOMBIE, new BlockPos(11, 3, 4));
         Makeshift m = put(h, 6.7, 4.5, COPPER), bait = put(h, 12.5, 4.5, WOOL);
         Vec3[] stood = new Vec3[1];

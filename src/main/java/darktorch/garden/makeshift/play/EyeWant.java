@@ -68,7 +68,7 @@ final class EyeWant implements Doing {
         if (rival(m, watched)) {
             m.walk().halt(m);
             m.notes.put(AGAINST, watched);
-            // Only the one that began it says who blinks first.
+            // How long it can go without blinking.
             blinks = 70 + m.getRandom().nextInt(90);
         }
     }

@@ -36,9 +36,9 @@ final class Hold {
         mitt(b, 1, out, x, y, z);
     }
 
-    /** Both mitts over its dots. */
+    /** Both mitts over its dots, however squashed it is already. */
     static void covers(Body b, float out) {
-        mitts(b, out, 1.7f, 6.4f, 5);
+        mitts(b, out, 1.7f, 3 * b.tall[BELLY] + 2.6f * b.tall[HEAD], 5);
     }
 
     /** Tipped over by this many degrees, on its face if more than none and its back if less, without going into the ground. */

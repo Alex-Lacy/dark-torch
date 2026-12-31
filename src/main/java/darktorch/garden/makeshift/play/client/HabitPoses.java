@@ -22,7 +22,7 @@ final class HabitPoses {
             // Pats the top of its own head, twice.
             case 2 -> {
                 float on = held(t, 0, 5, 18, 23), down = bump(part(t, 6, 11)) + bump(part(t, 12, 17));
-                mitt(b, 0, on, 1, 15 - 3 * down, 0);
+                mitt(b, 0, on, 1, 14.4f - 1.8f * down, 0);
                 b.squash(HEAD, 1 - 0.13f * down);
                 b.lookY = Math.max(b.lookY, on);
             }
@@ -73,10 +73,10 @@ final class HabitPoses {
             // Covers its dots, and peeks.
             case 9 -> {
                 float on = held(t, 0, 4, 29, 35), peek = held(t, 13, 15, 20, 23);
+                b.squash(1 - 0.1f * on);
                 covers(b, on);
                 b.mittX[0] += 2.6f * peek;
                 b.mittY[0] -= 2 * peek;
-                b.squash(1 - 0.1f * on);
                 b.pitched[HEAD] += 8 * on * (1 - peek);
             }
             // Stops to look at something.
