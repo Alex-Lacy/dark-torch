@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/garden_fledge_landing_board"
+  },
+  "facing=east": {
+   "model": "darktorch:block/garden_fledge_landing_board",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/garden_fledge_landing_board",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/garden_fledge_landing_board",
+   "y": 270
+  }
+ }
+}

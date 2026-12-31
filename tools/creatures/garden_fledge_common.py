@@ -21,6 +21,10 @@ GOLD, GOLD_IN, GOLD_UNDER = (255, 216, 74), (240, 184, 44), (185, 120, 15)
 CREAM, CREAM_IN, CREAM_UNDER = (237, 230, 210), (214, 204, 178), (150, 138, 112)
 
 
+# Only a stormbird and a whole bird show them, so until somebody asks for them nothing does.
+HIDES_HACKLES = '        root.getChild("bird").getChild("body").getChild("neck").getChild("hackles").visible = false;\n'
+
+
 class Bird(Sculpt):
     """A creature whose painters give {skin: colour} for each pixel, and which has one texture for each skin."""
 
@@ -67,7 +71,7 @@ class Bird(Sculpt):
         super(root);
         ModelPart tail = root.getChild("bird").getChild("body").getChild("tail");
         for (String t : TAILS) tail.getChild(t).visible = t.equals("tail_stub");
-""", 1)
+{HIDES_HACKLES if 'hackles' in self.parts else ''}""", 1)
         assert 'List<String> TAILS' in out
         return out
 

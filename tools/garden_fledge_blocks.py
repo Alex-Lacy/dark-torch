@@ -1,4 +1,5 @@
-"""Draws the loft's nest box and perch: their textures, their models with everything that names them, the egg's sprite, and the icon of the loft's page. Run from the
+"""Draws what stands about the loft, the nest box, the perch, the crate, the landing board and the pennant: their textures, their models with everything
+that names them, the egg's sprite, the flecks of down, and the icons of the loft's page. Run from the
 repository root with Python and Pillow. First-draft art by Opus: needs Astra review."""
 import json
 import math
@@ -20,6 +21,11 @@ STRAW = hexes('7d5f28 a5833c c6a553 dfc278 efdca0')
 POST = hexes('3a2d22 54422f 6d573e 85704f 9b8663 b19d79')
 CORD = hexes('6a5636 96794c bb9c66 d8bd86')
 IRON = hexes('1f2225 34393d 4c5257 6a7177 8d959a')
+CANE = hexes('3f2a18 6b4726 946838 b98a4c d8ad69 efcd8e')
+HIDE = hexes('2c1a14 4a2a1d 6c3e28 8b5636 a9724a')
+LIME = hexes('8f8468 b9ad8c d9cfae ece4c8 f8f3df')
+CLOTH = hexes('6e1512 9c2119 c8331f e24f2a f27a45')
+GOLD = hexes('7a5312 b9841f e8b93a ffe27a')
 
 
 def save(where, name, cells):
@@ -126,6 +132,123 @@ def cord_and_iron():
     save('block', 'iron', {(x, y): pick(IRON, 2 + (1.5 if y % 4 == 0 else -1 if y % 4 == 3 else 0) + (0.7 if (x * 5 + y * 3) % 11 == 0 else 0)) for x in range(16) for y in range(16)})
 
 
+def weave(x, y, tone=0.0):
+    """Canes going over and under stakes that stand four apart."""
+    stake, row = x % 4, y % 2
+    over = ((x + 2) // 4 + y // 2) % 2
+    t = 2.9 + tone + (0.5 if row == 0 else -0.7)
+    if stake == 0: t = 3.6 + tone if not over and row == 0 else t - 1.0 if not over else t + 0.2
+    elif stake in (1, 3) and not over: t -= 0.5
+    return pick(CANE, t)
+
+
+def wicker():
+    r = random.Random(12)
+    save('block', 'wicker', {(x, y): weave(x, y, 0.5 * math.sin((x // 4) * 2.1 + y // 2) + r.choice((0, 0, 0, -0.5, 0.4))) for x in range(16) for y in range(16)})
+    # The thick plait round an edge: strands lying aslant, light on their upper side.
+    save('block', 'plait', {(x, y): pick(CANE, (4.4, 3.8, 2.9, 1.7)[(x + y) % 4] + (0.4 if y % 4 == 0 else -0.5 if y % 4 == 3 else 0)) for x in range(16) for y in range(16)})
+
+
+def crate_front():
+    """The side the birds look out of: two arched doors, dark, with straw at the foot of each and three bars, and round each a pale rim."""
+    cells = {(x, y): weave(x, y) for x in range(16) for y in range(16)}
+    arch = ['..rrr..', '.r###r.', 'r#####r', 'r#####r', 'r#####r', 'r#####r']
+    for x0 in (1, 8):
+        for j, row in enumerate(arch):
+            for i, ch in enumerate(row):
+                x, y = x0 + i, 9 + j
+                if ch == 'r': cells[x, y] = LIME[3 if j < 2 or i == 0 else 2]
+                if ch == '#': cells[x, y] = CANE[3 if j > 1 else 2] if i == 3 else (20, 14, 11) if j < 4 else STRAW[2] if (i + j) % 3 else STRAW[1]
+    save('block', 'crate_front', cells)
+
+
+def crate_lid():
+    """Weave, with a flying bird on it in limewash, as the owner's sign, and two straps across."""
+    r = random.Random(4)
+    cells = {(x, y): weave(y, x, r.choice((0, 0, 0.4))) for x in range(16) for y in range(16)}
+    for y in range(16):
+        for x in (2, 13): cells[x, y] = pick(HIDE, 2.4 + (0.9 if y % 4 == 1 else 0))
+    bird = ['....##....', '#...##...#', '##..##..##', '##########', '.########.', '...####...', '....##....', '...####...']
+    for j, row in enumerate(bird):
+        for i, ch in enumerate(row):
+            if ch == '#': cells[3 + i, 4 + j] = LIME[4 if j < 4 else 3]
+            elif (3 + i, 4 + j) in cells and any(0 <= j + b < 8 and 0 <= i + a < 10 and bird[j + b][i + a] == '#' for a, b in ((0, -1),)): cells[3 + i, 4 + j] = CANE[0]
+    save('block', 'crate_lid', cells)
+
+
+def strap():
+    save('block', 'strap', {(x, y): pick(HIDE, 2.6 + (1.2 if y % 4 == 1 else -1.2 if y % 4 == 3 else 0) - (0.8 if (x + y // 4) % 5 == 0 else 0)) for x in range(16) for y in range(16)})
+
+
+# Where the six markers go on a landing board that faces north: the middle of each socket, x and y, first home first, clockwise as you look at it.
+MARKERS = ((8, 13), (4, 11), (4, 7), (8, 5), (12, 7), (12, 11))
+
+
+def dial():
+    """A limewashed round, cracked with weather, in a dark rim, and six sockets in it, the first with a gold edge."""
+    r, cells = random.Random(8), {}
+    for x in range(16):
+        for y in range(16):
+            d = math.hypot(x + .5 - 8, y + .5 - 7)
+            if d > 6.35: continue
+            t = 3.2 + r.choice((0, 0, 0.4, -0.4)) - 0.7 * (y > 10) - 0.4 * (x > 11)
+            cells[x, y] = POST[1 if (x + y) % 5 else 2] if d > 5.6 else pick(LIME, t)
+    for x, y in ((5, 6), (6, 7), (9, 8), (10, 8), (6, 10)): cells[x, y] = LIME[1]
+    for x, y in ((7, 6), (8, 6), (7, 7), (8, 7)): cells[x, y] = IRON[1 if y == 7 else 3]
+    for n, (mx, my) in enumerate(MARKERS):
+        u, v = 16 - mx, 16 - my
+        for i in range(-1, 1):
+            for j in range(-1, 1): cells[u + i, v + j] = (30, 22, 18) if j < 0 else (52, 39, 30)
+        if n == 0:
+            for i, j in ((-2, -1), (-2, 0), (1, -1), (1, 0), (-1, 1), (0, 1)): cells[u + i, v + j] = GOLD[2 if j < 1 else 1]
+    save('block', 'dial', cells)
+    # What stands in a socket: a turned peg, in greys for its bird's colour.
+    c = dict(zip('abcd', hexes('8a8a8a c8c8c8 eeeeee ffffff')))
+    save('block', 'marker', {(6 + x, 6 + y): c[ch] for y, row in enumerate(('cddc', 'dccb', 'cbbb', 'baab')) for x, ch in enumerate(row)} | {(x, y): c['b'] for x in range(6, 10) for y in range(10, 12)})
+
+
+def pennant_textures():
+    """The cloth, whole: red with a broad pale band, a hem along its edge, and two points at its end. It's sixteen long and ten high, at the top of the picture."""
+    cells = {}
+    for x in range(16):
+        top, foot = 0.13 * x, 10 - 0.13 * x
+        for y in range(10):
+            if y + .5 < top or y + .5 > foot: continue
+            if x > 10 and abs(y + .5 - 5) < (x - 10) * .5: continue
+            fold = 0.7 * math.sin(x * 1.15 + 0.6 + y * 0.12)
+            band = abs(y + .5 - 5) < 1.6
+            hem = y + .5 < top + 1 or y + .5 > foot - 1
+            cells[x, y] = pick(LIME, 3.4 + fold) if band else pick(CLOTH, (1.1 if hem and y > 5 else 2.5) + fold)
+    for y in range(10): cells[0, y] = CORD[2 if y % 3 else 3]
+    save('block', 'pennant', cells)
+    # The pole: limed and red by turns at its top, so that from any side there's something to see.
+    bands = {}
+    for x in range(16):
+        for y in range(16):
+            red = (y // 4) % 2 == 0
+            t = (0.6 if x % 2 == 0 else -0.5) - (0.9 if y % 4 == 3 else 0)
+            bands[x, y] = pick(CLOTH, 2.5 + t) if red else pick(LIME, 3.2 + t)
+    save('block', 'pennant_pole', bands)
+    save('block', 'gilt', {(x, y): pick(GOLD, 2.2 - 0.12 * (y % 8) + (0.8 if (x + y) % 7 == 0 else 0) - (0.9 if y % 8 == 7 else 0)) for x in range(16) for y in range(16)})
+
+
+def down_flecks():
+    """Four tufts of shed down, in greys for the bird's own colour: two curled feathers and two puffs."""
+    c = dict(zip('abcd', hexes('9a9a9a c4c4c4 e6e6e6 ffffff')))
+    drawn = [['......c.', '....cdc.', '...cdcb.', '..cdcb..', '.cdcb...', '.dcb....', 'ac......', 'a.......'],
+             ['........', '.ccc....', 'cdddcc..', 'b.bcddc.', '....bcdc', '......cb', '......a.', '........'],
+             ['........', '..c.c...', '...dcc..', '.cdddc..', '..cddcb.', '..bcb...', '...a....', '........'],
+             ['........', '........', '...c....', '..cdc...', '...dcb..', '..b.a...', '........', '........']]
+    for n, rows in enumerate(drawn):
+        im = Image.new('RGBA', (8, 8))
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != '.': im.putpixel((x, y), (*c[ch], 255))
+        (ROOT / 'textures/particle').mkdir(parents=True, exist_ok=True)
+        im.save(ROOT / f'textures/particle/garden_fledge_down_{n}.png')
+    tell('particles/garden_fledge_down', {'textures': [f'darktorch:garden_fledge_down_{n}' for n in range(4)]})
+
+
 def egg_sprite():
     """Cream above and, from the bottom, the colour of where it has been; on a wisp of straw."""
     c = dict(zip('kabcdeEFGHstuv', hexes('4b3d2e a89a7c cfc3a6 e5dcc5 f3ecdb fffaf0 6b2410 a83c14 d2511d e97a42 6b4f20 a5833c d0b060 efdca0')))
@@ -168,6 +291,62 @@ def page_icon():
             '...kDDyyyyDDk...',
             '....kbbkkbbk....']
     save('gui', 'page', {(x, y): c[ch] for y, row in enumerate(rows) for x, ch in enumerate(row) if ch != '.'})
+
+
+SIGNS = {
+    # You were hit, or out in a storm, or somewhere dark: a cloud and its lightning.
+    'outing_stormbird': ('khgdwyoY', '1d2027 3a404c 5c6675 87919f b9c2cc ffd84a d99a1e fff0a8', [
+        '......kkk.......', '.....kwwwkk.....', '...kkwwwwddk....', '..kwwkwwdddkkk..', '..kwwwdddddwwdk.', '.kkwddddddwddggk', 'kwwdddggddddgggk', 'kwddggggggggghhk', 'kdgggghhggghhhhk', '.khhhkkhhhkkhhk.',
+        '..kkkykkkkykkk..', '....kyyk.kyk....', '...kyyyykkyok...', '...kkkyok.kok...', '.....kok..kk....', '.....kk.........']),
+    # Let go far off: a bird high over the last of the hills, and the way back.
+    'outing_racer': ('kbBgGlwp', '24303a f3ead2 c9b88f 4f7a4a 38593a 79a565 ffffff e8a33a', [
+        '................', '..kk........kk..', '.kbbkk....kkbbk.', '.kbbbbkkkkbbbbk.', '..kkbbbbbbbbkk..', '....kkbbbBkk....', '......kBBk......', '.......kk.......', '...........kkk..', '......kkk.kllgk.',
+        '....kkllgklggGGk', '.kkkllggggkgGGGk', 'kllllggwgGGGGGGk', 'klggwgggGGwGGGGk', 'kgGGGGwGGGGGGGk.', '.kkkkkkkkkkkkk..']),
+    # Let go near by, and caught: it drops to a gloved fist.
+    'outing_stooper': ('kbBrRhHw', '2a1a14 f3ead2 c9b88f 8b5636 6c3e28 b98a5c 4a2a1d ffffff', [
+        'kk............kk', 'kbk....kk....kbk', '.kbkk.kbbk.kkbk.', '.kbbbkbbbbkbbbk.', '..kBbbbbbbbbBk..', '...kkBbbbbBkk...', '.....kBbbBk.....', '......kBBk......', '.......kk.......', '...kkkkkkkk.....',
+        '..khhkhhkhhkkk..', '..krrkrrkrrkhhk.', '..krrkrrkrrkrrk.', '..kRRkRRkRRkrRk.', '...krrrrrrrrRk..', '....kHHHHHHHk...']),
+    # It rode home with you: in its basket, looking over the rim.
+    'outing_hearthbird': ('kbBdeoOwWcC', '3a2415 cfa873 b08a5a 8c6a40 181214 e8a33a b5741f ffffff d8ad69 b98a4c 7a5128', [
+        '................', '......kkkk......', '.....kbbbbk.....', '....kbbbbBBk....', '....kwebbweBk...', '....keebbeeBk...', '....kbbooBBBk...', '...kkBBOOBBdkk..', '.kkkkkkkkkkkkkk.', 'kWcWcWcWcWcWcWck',
+        'kkkkkkkkkkkkkkkk', '.kWWccWWccWWcCk.', '.kccCCccCCccCCk.', '.kWWccWWccWWcCk.', '..kcCCccCCccCk..', '...kkkkkkkkkk...']),
+    # None yet: an empty place.
+    'outing_none': ('kd', '6b6459 8f877a', [
+        '................', '................', '................', '......kddk......', '....k......k....', '................', '...k........k...', '...d........d...', '...d........d...', '...k........k...',
+        '................', '....k......k....', '......kddk......', '................', '................', '................']),
+}
+FORMS = {
+    'plain': ['................', '................', '...kkkkk........', '..kbbbbbk.......', '..kbebbbk.......', 'kkoobbbbkk......', '..kbbbbbbbkk....', '..kbbbbsbbbbkk..', '..kbbbbsssbbbbk.', '...kbbbbssssbbkk',
+              '...kbbbbbsssskbk', '....kkbbbbbbk.k.', '......kkkbkk....', '.......kok......', '.......kok......', '......kook......'],
+    'racer': ['................', '................', '................', '................', '..kkkk..........', '.kbbbbk.........', 'kkebbbk......kk.', 'oobbbbkkkkkkkbk.', '.kbbbbbbbbbbbbkk', '..kbbbssssssssbk',
+              '..kbbbbsssssssss', '...kkbbbbbbbkkkk', '.....kkkkkkk....', '.......ko.......', '.......ko.......', '......koo.......'],
+    'stooper': ['.....kkkkk......', '....kbbbbbk.....', '..kkebbbbbk.....', '..oobbbbbbk.....', '...kbbbbbk......', '..kbbbbbbbk.....', '..kbbbbsbbbk....', '..kbbbbssbbbk...', '..kbbbbbssbbk...', '...kbbbbbssbbk..',
+                '....kbbbbbssbbk.', '.....kkbbbkkbbk.', '......kokokkkk..', '......ko.ko.....', '......ko.ko.....', '.....koo.koo....'],
+    'stormbird': ['................', '................', '................', '................', '................', '.........kk.....', '......kkkhkkkkk.', '..kkkkhhkhhkbbbk', '.kbbbbkhhhkbbbbk', 'kkebbbbbbbssssbk',
+                  'oobbbbbbbsssssbk', '.kbbbbbbbbssssk.', '..kkkbbbbbbbbk..', '.....kkkkkkkk...', '.......ko.ko....', '......koo.koo...'],
+    'hearthbird': ['................', '................', '....kkkkk.......', '...kbbbbbk......', '..kkebbbbkkk....', '..oobbbbbbbbkk..', '...kbbbbbbbbbbk.', '..kbbbbbbbbbbbk.', '.kbbbbbbbssbbbbk', '.kbbbbbbbsssbbkk',
+                   '.kbbbbbbbbssbbbk', '.kbbbbbbbbbbbbk.', '..kbbbbbbbbbbk..', '...kkbbbbbbkk...', '.....kokkok.....', '....koo.koo.....'],
+    'whole': ['...kkkk.........', '..kbbbbk........', 'kkebbbbk........', 'oobbbbbkh.......', '..kbbbkhh.......', '...kbbkh........', '..kbbbbkk.......', '.kbbbbbsbkk.....', '.kbbbbbsssbkk...', '.kbbbbbbssssbkk.',
+              '..kbbbbbbssssssk', '...kkbbbbbkksssk', '.....kokokk.kkk.', '.....ko.ko......', '.....ko.ko......', '....koo.koo.....'],
+}
+
+
+def signs():
+    """What the page puts for each outing, and for each build. The builds are told apart by their outlines, all in the same two tones."""
+    for name, (keys, colours, rows) in SIGNS.items():
+        c = dict(zip(keys, hexes(colours)))
+        save('gui', name, {(x, y): c[ch] for y, row in enumerate(rows) for x, ch in enumerate(row) if ch != '.'})
+    c = dict(zip('kbsohe', hexes('3a2a1c f2dfb4 cfa873 e8a33a 7a5a38 181214')))
+    for name, rows in FORMS.items():
+        assert len(rows) == 16 and all(len(r) == 16 for r in rows), name
+        save('gui', f'build_{name}', {(x, y): c[ch] for y, row in enumerate(rows) for x, ch in enumerate(row) if ch != '.'})
+    # The fifth, until it's found: a bare place on the page, with corners like those that hold a picture, and nothing in it.
+    paper, mount = hexes('b9ab8d a4967a'), hexes('6f6048 8c7b5e')
+    blank = {(x, y): paper[(x * 3 + y * 5) % 11 == 0] for x in range(2, 14) for y in range(2, 14)}
+    for a in range(5):
+        for b in range(5 - a):
+            for x, y in ((1 + a, 1 + b), (14 - a, 1 + b), (1 + a, 14 - b), (14 - a, 14 - b)): blank[x, y] = mount[a + b < 4]
+    save('gui', 'build_blank', blank)
 
 
 # ---- Models ----
@@ -243,7 +422,90 @@ def perch_arm():
             el((4.25, 13.5, -8.25), (11.75, 16.5, -5.25), 'cord', across=('north', 'south', 'up', 'down'))]
 
 
+def handle(put, turn=None):
+    """A bent cane over the lid, to carry it by. put: where that is."""
+    return [el(*put(lo, hi), 'plait', turn, across=k) for lo, hi, k in (((3.6, 10.6, 7.2), (5, 13.2, 8.8), False), ((11, 10.6, 7.2), (12.4, 13.2, 8.8), False), ((4.3, 13, 7.1), (11.7, 14.4, 8.9), ('north', 'south', 'up', 'down')))]
+
+
+def crate(opened):
+    """It faces north: a low basket of canes with two doors in its front, straw on its floor, a rope at each end, and a lid that's strapped down or thrown back."""
+    out = [el((1, 0.5, 3), (15, 1.5, 13), 'wicker')]
+    for x in (1, 13):
+        for z in (3, 11): out.append(el((x - .3, 0, z - .3 if z == 3 else z), (x + 2.3, 1, z + 2 if z == 3 else z + 2.3), 'plait', skip=('up',)))
+    out += [el((1, 1.5, 3), (15, 8, 4), 'wicker', skip=('down',), north='crate_front'), el((1, 1.5, 12), (15, 8, 13), 'wicker', skip=('down',)),
+            el((1, 1.5, 4), (2, 8, 12), 'wicker', skip=('down', 'north', 'south')), el((14, 1.5, 4), (15, 8, 12), 'wicker', skip=('down', 'north', 'south'))]
+    # The plait round its mouth stands out a little.
+    out += [el((.6, 7.4, 2.6), (15.4, 8.6, 4.2), 'plait'), el((.6, 7.4, 11.8), (15.4, 8.6, 13.4), 'plait'), el((.6, 7.42, 4.2), (2.2, 8.58, 11.8), 'plait', across=True, skip=('north', 'south')), el((13.8, 7.42, 4.2), (15.4, 8.58, 11.8), 'plait', across=True, skip=('north', 'south'))]
+    out.append(el((2, 1.5, 4), (14, 3.2, 12), 'straw', skip=('down',)))
+    # A rope at each end to carry it by.
+    for x in (-.4, 15): out += [el((x, 4.6, 5.6), (x + 1.4, 7.6, 6.8), 'cord'), el((x, 4.6, 9.2), (x + 1.4, 7.6, 10.4), 'cord'), el((x + .01, 3.8, 6), (x + 1.39, 5, 10), 'cord', across=True)]
+    if opened:
+        # Thrown back past upright, so that its sign faces the back and its lining, with the straps hanging, faces you.
+        turn = ('x', -22.5, (8, 8.6, 13.4))
+        out += [el((.6, 8.6, 12.8), (15.4, 18.6, 14.2), 'wicker', turn, north='wicker', south='crate_lid'), el((.2, 17.6, 12.4), (15.8, 19, 14.6), 'plait', turn),
+                el((.2, 8.7, 12.5), (1.4, 17.6, 14.5), 'plait', turn, across=True), el((14.6, 8.7, 12.5), (15.8, 17.6, 14.5), 'plait', turn, across=True)]
+        for x in (2, 12.4): out.append(el((x, 13.6, 11.9), (x + 1.6, 18.4, 12.7), 'strap', turn))
+        out += handle(lambda lo, hi: ((lo[0], 13.6 + lo[2] - 8, 14.2 + lo[1] - 10.8), (hi[0], 13.6 + hi[2] - 8, 14.2 + hi[1] - 10.8)), turn)
+        # Straw comes up over its front.
+        out.append(el((3, 3.6, 2.5), (11, 8.6, 2.5), 'wisps', skip=('east', 'west', 'up', 'down', 'south'), shift=(0, -7.4 + 1e-6)))
+        out.append(el((3, 3.2, 5), (7, 4.6, 8.5), 'straw', ('y', 22.5, (5, 4, 7)), skip=('down',)))
+        out.append(el((9.4, 3.2, 7.6), (13, 4.9, 11), 'straw', ('y', -22.5, (11, 4, 9)), skip=('down',)))
+    else:
+        out += [el((.6, 8.6, 2.6), (15.4, 9.8, 13.4), 'plait', up='crate_lid'), el((1.8, 9.8, 3.8), (14.2, 10.8, 12.2), 'wicker', skip=('down',), up='crate_lid')]
+        # Two straps over it and down its front, each with a buckle.
+        for x in (2, 12.4): out += [el((x, 5.4, 2.1), (x + 1.6, 10, 2.7), 'strap'), el((x, 9.7, 2.1), (x + 1.6, 10.2, 4), 'strap'), el((x - .4, 6.6, 1.6), (x + 2, 7.6, 2.4), 'post', across=('north',))]
+        out += handle(lambda lo, hi: (lo, hi))
+    return out
+
+
+def landing_board():
+    """It faces north and hangs on what's behind it: a round dial in a frame, and along its top a ledge to come down on, bound with cord where feet go."""
+    out = [el((2, 5, 13), (14, 13, 15), 'boards', skip=(), north='dial', south='boards'), el((4, 3, 13.02), (12, 15, 14.98), 'boards', north='dial'), el((3, 4, 13.01), (13, 14, 14.99), 'boards', north='dial')]
+    # Two uprights behind it, and the irons that reach the wall of a nest box, which stands back a little from its block.
+    for x in (3.5, 10.5): out.append(el((x, 1.5, 14.6), (x + 2, 16, 16), 'post', down='post_end'))
+    for x in (3.9, 10.9):
+        for y in (4, 12): out.append(el((x, y, 15.6), (x + 1.2, y + 1.2, 18.2), 'iron'))
+    out += [el((1, 15.4, 8), (15, 16.6, 16), 'boards', across=('up', 'down')), el((.5, 15.2, 6.8), (15.5, 17, 8.6), 'post', across=('north', 'south', 'up', 'down'), east='post_end', west='post_end'),
+            el((3, 15, 6.6), (13, 17.2, 8.8), 'cord', across=('north', 'south', 'up', 'down'))]
+    for x in (.7, 13.9): out.append(el((x, 13.9, 10.4), (x + 1.4, 15.3, 16), 'post', ('x', 45, (8, 15.3, 10.4)), across=('up', 'down')))
+    out += [el((.9, 10.4, 13.6), (3, 12, 15.4), 'iron'), el((13, 10.4, 13.6), (15.1, 12, 15.4), 'iron')]
+    # A gold bead over the first.
+    out.append(el((7, 14.9, 12.3), (9, 15.5, 14), 'gilt'))
+    return out
+
+
+def marker():
+    """A peg for one socket: its middle is the block's, and it stands out to the north. Its colour is tint 0."""
+    e = el((6.6, 6.6, 7), (9.4, 9.4, 8.4), 'marker')
+    for side, f in e['faces'].items(): f.update(uv=[6, 6, 10, 10] if side in ('north', 'south') else [6, 10, 10, 12], tintindex=0)
+    return [e]
+
+
+CLOTH_AT = {1: (9, 6, 30, 20), 2: (15, 5, 30, 20), 3: (20, 5, 30, 20)}
+
+
+def pennant_cloth(n):
+    """One length of the cloth: seen from both sides, with nothing for its edge."""
+    x, long, top, foot = CLOTH_AT[n]
+    u = x - 9
+    face = lambda a, b: {'texture': '#pennant', 'uv': [a, 0, b, 10]}
+    return [{'from': [x, foot, 8], 'to': [x + long, top, 8], 'shade': False, 'faces': {'south': face(u, u + long), 'north': face(u + long, u)}}]
+
+
+def pennant_pole():
+    """Slim, on an iron shoe driven into the ground, wrapped with cord at a hand's height, red and white above, with a gilded cap."""
+    out = [el((5.5, 0, 5.5), (10.5, 1, 10.5), 'iron', skip=()), el((6.4, 1, 6.4), (9.6, 3, 9.6), 'iron', skip=('down',)), el((7, 3, 7), (9, 14, 9), 'post', skip=('down', 'up')),
+           el((6.7, 9.5, 6.7), (9.3, 12.5, 9.3), 'cord'), el((6.8, 14, 6.8), (9.2, 30.5, 9.2), 'pennant_pole', skip=('up',)), el((6.4, 13.4, 6.4), (9.6, 14.4, 9.6), 'gilt')]
+    for y in (20.4, 28.8): out.append(el((6.5, y, 6.5), (9.5, y + .8, 9.5), 'cord'))
+    out += [el((6.2, 30.2, 6.2), (9.8, 31.2, 9.8), 'gilt'), el((6.8, 31.2, 6.8), (9.2, 32, 9.2), 'gilt', skip=('down',))]
+    return out
+
+
 NEST = {n: f'darktorch:block/garden_fledge_{n}' for n in ('boards', 'shingles', 'straw', 'wisps', 'hole', 'post', 'post_end')}
+of = lambda *names: {n: f'darktorch:block/garden_fledge_{n}' for n in names}
+CRATE = of('wicker', 'plait', 'crate_front', 'crate_lid', 'strap', 'straw', 'wisps', 'cord', 'post')
+BOARDED = of('boards', 'dial', 'post', 'post_end', 'cord', 'iron', 'gilt')
+FLAG = of('pennant', 'pennant_pole', 'post', 'cord', 'iron', 'gilt')
 PERCH = {n: f'darktorch:block/garden_fledge_{n}' for n in ('boards', 'post', 'post_end', 'cord', 'iron')}
 
 
@@ -268,10 +530,24 @@ def models():
     tell('models/item/garden_fledge_nest_box', {'parent': 'darktorch:block/garden_fledge_nest_box', 'display': shown([24, 205, 0], [0, -1.5, 0], 0.56)})
     tell('models/item/garden_fledge_perch', {**block(PERCH, 'post', perch_post() + perch_arm()), 'display': shown([24, 240, 0], [-2.6, -0.8, 0], 0.58)})
     tell('models/item/garden_fledge_egg', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'darktorch:item/garden_fledge_egg'}})
-    for n in ('nest_box', 'perch', 'egg'): tell(f'items/garden_fledge_{n}', {'model': {'type': 'minecraft:model', 'model': f'darktorch:item/garden_fledge_{n}'}})
+    cut = lambda tex, main, parts: {**block(tex, main, parts), 'render_type': 'minecraft:cutout'}
+    tell('models/block/garden_fledge_crate', cut(CRATE, 'wicker', crate(False)))
+    tell('models/block/garden_fledge_crate_open', cut(CRATE, 'wicker', crate(True)))
+    tell('models/block/garden_fledge_landing_board', block(BOARDED, 'boards', landing_board()))
+    tell('models/block/garden_fledge_board_marker', block(of('marker'), 'marker', marker()))
+    tell('models/block/garden_fledge_pennant', cut(FLAG, 'post', pennant_pole() + [e for n in CLOTH_AT for e in pennant_cloth(n)]))
+    tell('models/block/garden_fledge_pennant_pole', block(FLAG, 'post', pennant_pole()))
+    for n in CLOTH_AT: tell(f'models/block/garden_fledge_pennant_cloth_{n}', cut(of('pennant'), 'pennant', pennant_cloth(n)))
+    tell('models/item/garden_fledge_crate', {'parent': 'darktorch:block/garden_fledge_crate', 'display': shown([28, 205, 0], [0, 1.6, 0], 0.62)})
+    tell('models/item/garden_fledge_landing_board', {'parent': 'darktorch:block/garden_fledge_landing_board', 'display': shown([18, 200, 0], [0.4, -0.6, 0], 0.68)})
+    tell('models/item/garden_fledge_pennant', {'parent': 'darktorch:block/garden_fledge_pennant', 'display': shown([12, -14, 0], [-3.2, -3.7, 0], 0.46)})
+    for n in ('nest_box', 'perch', 'egg', 'crate', 'landing_board', 'pennant'): tell(f'items/garden_fledge_{n}', {'model': {'type': 'minecraft:model', 'model': f'darktorch:item/garden_fledge_{n}'}})
     ways = ('north', 0), ('east', 90), ('south', 180), ('west', 270)
     turned = lambda m, y: {'model': m, **({'y': y} if y else {})}
     tell('blockstates/garden_fledge_nest_box', {'variants': {f'facing={w}': turned('darktorch:block/garden_fledge_nest_box', y) for w, y in ways}})
+    tell('blockstates/garden_fledge_crate', {'variants': {f'facing={w},open={str(o).lower()}': turned('darktorch:block/garden_fledge_crate' + '_open' * o, y) for w, y in ways for o in (False, True)}})
+    tell('blockstates/garden_fledge_landing_board', {'variants': {f'facing={w}': turned('darktorch:block/garden_fledge_landing_board', y) for w, y in ways}})
+    tell('blockstates/garden_fledge_pennant', {'variants': {'': {'model': 'darktorch:block/garden_fledge_pennant'}}})
     tell('blockstates/garden_fledge_perch', {'multipart': [{'apply': {'model': 'darktorch:block/garden_fledge_perch_post'}}] + [{'when': {'arm': w}, 'apply': turned('darktorch:block/garden_fledge_perch_arm', y)} for w, y in ways]})
 
 
@@ -283,6 +559,14 @@ if __name__ == '__main__':
     hole()
     post()
     cord_and_iron()
+    wicker()
+    crate_front()
+    crate_lid()
+    strap()
+    dial()
+    pennant_textures()
     egg_sprite()
+    down_flecks()
     page_icon()
+    signs()
     models()

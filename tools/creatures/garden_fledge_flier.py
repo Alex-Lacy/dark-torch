@@ -34,6 +34,12 @@ def outer(p):
     return {'tips': grey(p, .84 if line else 1)}
 
 
+def hackle(p):
+    """A stiff feather in a dark shade of its down, with a paler quill."""
+    quill = p.face in ('back', 'front') and abs(p.X) < .6
+    return {'down': grey(p, .76 if quill else .56 if p.face in ('left', 'right') else .66)}
+
+
 def on_body(at):
     """A place in the world, from between its feet, as its body has it when it sits."""
     a = math.radians(SIT)
@@ -70,6 +76,14 @@ def make():
     # A broad middle, a full breast, and a rump that narrows to the tail.
     g.part('torso', 'body', (0, 0, 0), (-4.5, -3, -4.5, 9, 6, 7, down), (-3.5, -4, -4.5, 7, 8, 7, down), (-3.5, -2.6, -6.5, 7, 6, 3, down), (-2.5, -1.4, -7.4, 5, 4, 2, down), (-3.5, -3.4, 1.5, 7, 6, 3, down), (-2.5, -3, 3.5, 5, 4, 3, down))
     g.part('neck', 'body', (0, -2, -5), (-2.5, -1.6, -2.5, 5, 4, 5, tinted('down'), {'grow': -.03}), rot=(SIT, 0, 0))
+    # Inside its neck, and drawn down out of it by a whole bird, whose neck is long.
+    g.part('throat', 'neck', (0, 0, 0), (-2, -1.4, -1.9, 4, 4, 4, tinted('down'), {'grow': -.1}))
+    # Three plates on the nape, raked back, for a stormbird and a whole bird only. They grow from behind the skull and end below the top of it.
+    g.part('hackles', 'neck', (0, -.6, 1.7))
+    blade = lambda w, long: ((-w / 2, -long + 2, -.5, w, long - 2, 1, hackle, {'share': f'hackle{w}'}), (-w / 2 + 1, -long, -.5, w - 2, 2, 1, hackle, {'share': f'hackle_tip{w}'}))
+    g.part('hackle_middle', 'hackles', (0, -.35, .25), *blade(4, 8), rot=(-56, 0, 0))
+    for q, j in (('left', 1), ('right', -1)):
+        g.part(f'hackle_{q}', 'hackles', (1.6 * j, .5, -.1), *blade(4, 7), rot=(-58, 0, 34 * j))
     g.part('head', 'neck', (0, 0, -.5))
     g.part('skull', 'head', (0, 0, 0), (-3.5, -4.5, -3, 7, 5, 5, tinted('down'), {'grow': .04}), (-2.5, -5.5, -3, 5, 7, 5, tinted('down'), {'grow': .06}), (-2.5, -4.5, -4, 5, 5, 7, tinted('down'), {'grow': .02}), (-1, -2.7, -7, 2, 2, 3, beak))
     for q, j in (('left', 1), ('right', -1)):
@@ -204,6 +218,31 @@ def beat(t):
     return -34 + ((56 if t < BEAT else 8) + 34) * ease
 
 
+def wrapped(ahead, dip, lean=0):
+    """The turn of a board that stands on edge with its trailing side down, runs forward (ahead: 0 straight out, 90 straight ahead) and dips to its end."""
+    a, d, l = (math.radians(v) for v in (ahead, dip, lean))
+    tip = lambda v: (v[0], v[1] * math.cos(d) - v[2] * math.sin(d), v[1] * math.sin(d) + v[2] * math.cos(d))
+    x = tip((math.cos(a), 0, -math.sin(a)))
+    z = tip((math.sin(l) * math.sin(a), math.cos(l), math.sin(l) * math.cos(a)))
+    y = (z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0])
+    return tuple(math.degrees(v) for v in (math.atan2(y[2], z[2]), -math.asin(x[2]), math.atan2(x[1], x[0])))
+
+
+def cloaked(dip=26, bend=100, only=None):
+    """Its wings shut over its front as a cloak: the inner boards stand on edge along its sides and the outer ones cross before its breast."""
+    out = {}
+    for n, (at, rot, slide, turn) in REST.items():
+        if only and n not in only: continue
+        # The other pairs lie outside the first, one shutting higher and one lower.
+        (x, y, z), want = ((4.6, -2.4, -1.4), wrapped(66, dip)) if n == 1 else ((5.4, -3.6, .8), wrapped(62, dip - 8, 14)) if n == 2 else ((5.8, .4, .6), wrapped(60, dip - 4, -8))
+        for q, j in (('left', 1), ('right', -1)):
+            r = [a - c for a, c in zip(want, rot)]
+            # One side a little ahead of the other, so that where they cross neither goes through the other.
+            out[f'wings{n}_{q}'] = {'r': (r[0], r[1] * j, r[2] * j), 'p': ((x - at[0]) * j, -(y - at[1]), z - at[2] - 1.1 * (j > 0))}
+            out[f'wings{n}_{q}_outer'] = {'r': (-turn[0], -turn[1] * j, (bend - 4 * n - turn[2]) * j), 'p': ((slide - .1) * j, 0, 0)}
+    return out
+
+
 def moves(g):
     rest = {**sitting(), **PUFF()}
     n = 2 * BEAT + GLIDES
@@ -293,6 +332,35 @@ def moves(g):
     g.move('SHOW_WINGS', 30 * T, keyed((0, {**rest, **folded()}), (3, spread(28, 48, 20, 8, fold=.7, apart=.6)), (8, {**spread(20, 92, 10, 6), **HEAD(-6, 0, 0, 2)}), *held(9, 20, {**spread(17, 90, 10, 2), **HEAD(-6, 0, 0, 2)}), (25, spread(26, 50, 20, 6, fold=.6)), (30, {**rest, **folded()})))
     raised = lambda yaw: {'tail': {'r': (26, yaw, 0), 's': (1.12, 1.12, 1.12)}}
     g.move('SHOW_TAIL', 28 * T, keyed((0, {**rest, 'tail': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'bird': (0, 0, 0)}), (5, {**sitting(0, 0, 0, 40, 0, 12), 'bird': (0, 28, 0), **raised(0)}), (8, raised(14)), (11, raised(-14)), (14, raised(12)), (17, raised(-8)), (20, {**sitting(0, 0, 0, 40, 0, 12), 'bird': (0, 28, 0), **raised(0)}), (28, {**rest, 'tail': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'bird': (0, 0, 0)})))
+    # ---- The moult: a grown bird sheds one build and comes out in another. Whoever draws it eases the old build out at 54 to 57 and the new one in at 61 to 65, so that
+    # the wings shut over the same plain shape whichever it was, and the new one comes with the burst. ----
+    half_shut = {f'eyelid_{q}': {'p': (1.4 * j, 1.05, -1.2)} for q, j in (('left', 1), ('right', -1))}
+    fluffed = lambda k=1, y=-.8: {**sitting(y, -1.6, 10), **PUFF(1 + .2 * k, 1 + .17 * k, 1 + .1 * k)}
+    def ruffle(t, much):
+        """One shake, which goes from its head through its body to its tail, with its wings loose."""
+        out = []
+        for i, k in enumerate((1, -1, .8, -.6, .3, 0)):
+            a = much * k
+            out += [(t + 1.5 * i, {'head': {'r': (10, -a * 1.7, a * 1.3), 'p': (0, -.8, 0)}}), (t + 1.5 * i + 1, {'bird': (0, a * .7, a * .45)}), (t + 1.5 * i + 2, {'tail': (0, -a * 1.5, 0)}),
+                    (t + 1.5 * i + 1, {f'wings{n}_{q}': {'r': (0, 0, -(5 + abs(a) * 1.1) * j * (k != 0)), 'p': (0, 0, 0)} for n in REST for q, j in (('left', 1), ('right', -1))})]
+        return out
+    shut_in = {**sitting(-1.2, -2.6, 26, 0, 0, 10), **PUFF(1.08, 1, 1), 'head': {'r': (26, 0, 0), 'p': (0, -1.3, 2.3)}, **cloaked()}
+    burst = {**sitting(2.2, 4, -16, 0, 0, -16), **PUFF(.94, 1.1, .97), **spread(38, 92, 14, 14, apart=.8)}
+    g.move('MOULT', 100 * T, keyed((0, {**rest, **OPEN, **folded(), 'bird': {'r': (0, 0, 0), 'p': (0, 0, 0)}}), (4, OPEN), (7, half_shut), (6, sitting(.3, .6, -3)), (15, fluffed()), (19, fluffed(1.05)), (20, {'tail': (0, 0, 0), 'bird': (0, 0, 0), **folded()}),
+        *ruffle(20, 9), *ruffle(32, 13), *ruffle(44, 18), (31, PUFF(1.16, 1.12, 1.08)), (43, PUFF(1.22, 1.2, 1.12)), (53, {**fluffed(.9), 'bird': (0, 0, 0)}), (52, half_shut), (54, SHUT), (53.5, folded()), (55.5, spread(26, 84, -20, -8, apart=.5)),
+        # Over it like a cloak, shut and quite still; and then all at once.
+        (58, {**shut_in, 'tail': (0, 0, 0)}), (61.5, {**shut_in, **SHUT, 'body': {'r': (12, 0, 0), 'p': (0, -1.6, 0)}, 'neck': {'r': (-12, 0, 0), 'p': (0, -1.4, .4)}}), (62.5, SHUT), (65.5, {**burst, **OPEN}), (68, {**sitting(1.6, 3.4, -12, 0, 0, -12), **PUFF(1.05, .97, 1.02), **spread(24, 94, 8, 0, apart=.9)}), (71, spread(30, 90, 10, 6, apart=.8)),
+        (75, {**sitting(-.8, .4, 4), **PUFF(1.07, .95, 1.03), **spread(26, 52, 18, 6, fold=.5, apart=.6)}), (79, {**sitting(.3, .8, -3), **PUFF(.98, 1.02, 1), **folded()}), (83, {**rest, **lift(5)}), (86, lift(0)), (100, {**rest, **folded(), **OPEN, 'bird': (0, 0, 0)}), *blink(88)))
+
+    # On its owner's shoulder, by the ear: upright, so that its tail goes down behind, its neck drawn in, and riding each step. It sits on the left one; its head comes round to the right.
+    h, b = hips(-20)
+    ride = {'body': {'r': (-20, 0, 0), 'p': (0, -h, -b)}, 'neck': {'r': (20, 0, 0), 'p': (0, 1.2, 1.2)}, 'tail': (-14, 0, 0)}
+    near = lambda nod=2, yaw=0, tilt=0, roll=0: {'head': {'r': (nod, yaw, tilt), 'p': (0, 0, .9)}, 'body': {'r': (-20, 0, roll), 'p': (0, -h, -b)}}
+    g.move('ON_SHOULDER', 160 * T, keyed((0, {**rest, **ride, **near(), **lift(0), **OPEN}), *[(t, PUFF(1, 1, 1) if t % 40 == 0 else PUFF(1.03, 1.04, 1.02)) for t in range(0, 161, 20)],
+        (16, near()), (20, near(4, 34, -10, 2)), *held(21, 52, near(4, 34, -12, 3)), (56, near(0, -30, 0)), *held(57, 74, near(0, -30, 0)), (78, near()),
+        # It shifts its feet, puts out a wing to keep its balance, and settles.
+        (96, near()), (99, near(6, 0, 8, -6)), (99, lift(16)), (102, near(0, 0, -5, 4)), (102, lift(5)), (105, near()), (105, lift(9)), (109, lift(0)), (118, near()), (122, near(10, 46, -16, 4)), *held(123, 138, near(10, 46, -18, 5)), (143, near()), (160, {**rest, **ride, **near(), **lift(0), **OPEN}),
+        *blink(30), *blink(76), *blink(128), *[(t, streaming(t * T, 4, 5)) for t in range(0, 161, 10)]), loop=True)
     g.move('BLINK', 5 * T, keyed(*blink(0), (5, OPEN)))
 
 
