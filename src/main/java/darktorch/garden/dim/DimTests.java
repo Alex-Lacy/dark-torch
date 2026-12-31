@@ -146,14 +146,19 @@ final class DimTests {
         add(event, "tag_goes_to_fresh_panes", 1500, DimTests::fresh);
         add(event, "the_page_tells_what_drew_an_odd_one", 300, DimTests::oddPage);
         if (Drinking.ON) {
-            add(event, "one_dim_drinks_a_light_in_twelve_taps", 1200, h -> drinks(h, 1, 12));
-            add(event, "six_dims_drink_a_light_in_two_taps", 700, h -> drinks(h, 6, 2));
+            add(event, "one_dim_drinks_a_light_in_twelve_taps", 1200, DimTests::drinks);
+            add(event, "play_is_worth_up_to_three_sips", 700, DimTests::worth);
+            add(event, "the_first_light_in_is_drunk_first", 500, DimTests::firstIn);
+            add(event, "drunk_dark_holds_only_in_a_shut_window", 700, DimTests::shutOnly);
+            add(event, "no_dark_light_can_be_got_out", 900, DimTests::heist);
+            add(event, "one_windows_light_may_be_anothers_floor", 300, DimTests::stacked);
+            add(event, "they_ask_for_the_light_in_your_hand", 500, DimTests::asksLight);
             add(event, "every_ordinary_light_can_be_drunk", 60, DimTests::ordinary);
-            add(event, "a_drunk_light_comes_out_ordinary", 1200, DimTests::comesOut);
-            add(event, "nothing_is_drunk_while_the_owner_is_away", 900, DimTests::away);
+            add(event, "nothing_is_drunk_by_the_clock_or_with_the_owner_away", 900, DimTests::away);
             add(event, "only_a_window_with_somebody_in_it_takes_a_light", 500, DimTests::taken);
         }
         add(event, "a_light_for_somebody_out_is_answered", 700, DimTests::answersMore);
+        add(event, "its_sounds_are_a_friendly_creatures", 300, DimTests::soundGroup);
         add(event, "they_look_at_a_light_in_the_room", 500, DimTests::roomLight);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
@@ -2006,6 +2011,8 @@ final class DimTests {
                     r.level.setBlock(lamp, Blocks.GLOWSTONE.defaultBlockState(), 3);
                     r.stand(3);
                     n.litAt = 0;
+                    // Two neighbours who happened to begin something together would look at each other instead.
+                    n.neighbourAt = n.idleAt = Long.MAX_VALUE;
                     r.after(80, () -> {
                         BlockPos sun = r.dim(Kind.LITTLE_SUN).at();
                         r.check(stub.is(Dim.LOOKS_AT_SPOT) && stub.look().equals(sun), "the others should face the little sun, whoever is near");
@@ -2418,9 +2425,12 @@ final class DimTests {
                 if (g.flaring() == null) return;
                 if (g.left() != null && dodged[1]++ == 0) {
                     lit.add(d.flareTick());
-                    int misses = g.misses;
+                    int misses = g.misses, catches = g.catches;
+                    // Straight in front of it: from the side the Dim is seen through its neighbour's pane, and a tap there is a catch.
+                    r.face(r.nook().cells().indexOf(g.left()));
                     r.click(r.nook().cells().indexOf(g.left()));
-                    r.check(g.misses == misses, "nor one meant for the pane it has just left");
+                    r.stand(3);
+                    r.check(g.misses == misses && g.catches == catches, "nor one meant for the pane it has just left");
                     // This looks a tick after it lands.
                     int rest = d.flareTick() + d.flareLength() - d.now();
                     r.check(rest == g.flareTicks || rest == g.flareTicks - 1, "its belly should have the whole flare left as it lands, not " + rest);
@@ -2579,32 +2589,25 @@ final class DimTests {
         });
     }
 
-    /** So many residents drink a light dark in so many taps, and it draws its kind. */
-    private static void drinks(GameTestHelper helper, int many, int taps) {
+    /** Section 16.4: one Dim drinks a light dark in twelve taps, a sip a tap, and it draws its kind. */
+    private static void drinks(GameTestHelper helper) {
         Room r = new Room(helper, 12);
         r.set(0, ModBlocks.DARK_TORCH.get());
-        r.after(SETTLED, () -> {
-            for (Kind k : List.of(Kind.CROWN, Kind.STAIR, Kind.GRIN, Kind.CROAK, Kind.PLUME)) if (r.home().size() < many) r.home().join(k);
-            Nooks.seat(r.level, r.roost(), r.home());
-            r.after(30, () -> {
-                r.check(r.home().all().stream().filter(d -> d.body() != null).count() == many, many + " should live here");
-                offers(r, 11, Items.COPPER_TORCH, () -> {
-                    r.check(Drinking.at(r.level, r.cell(11)).left == Drinking.SIPS && r.nook().live(), "a light should go in full, and the window stay live");
-                    r.nook().sipAt = r.nook().askAgain = Long.MAX_VALUE;
-                    r.nook().invited = 0;
-                    r.after(12, () -> {
-                        r.check(r.nook().told.contains(r.p.getUUID()), "whoever is near should have been told how much is in it");
-                        taps(r, many, taps, taps);
-                    });
-                });
+        r.after(SETTLED, () -> offers(r, 11, Items.COPPER_TORCH, () -> {
+            r.check(Drinking.at(r.level, r.cell(11)).left == Drinking.SIPS && r.nook().live(), "a light should go in full, and the window stay live");
+            r.nook().askAgain = Long.MAX_VALUE;
+            r.nook().invited = 0;
+            r.after(12, () -> {
+                r.check(r.nook().told.contains(r.p.getUUID()), "whoever is near should have been told how much is in it");
+                taps(r, Drinking.SIPS);
             });
-        });
+        }));
     }
 
-    private static void taps(Room r, int many, int taps, int left) {
+    private static void taps(Room r, int left) {
         if (left == 0) {
             r.after(Drinking.EMPTIES + 4, () -> {
-                r.check(r.level.getBlockState(r.cell(11)).is(ModBlocks.DARK_COPPER_TORCH.get()) && Drinking.drunk(r.level, r.cell(11)), "after " + taps + " taps it should have gone dark, not " + r.level.getBlockState(r.cell(11)));
+                r.check(r.level.getBlockState(r.cell(11)).is(ModBlocks.DARK_COPPER_TORCH.get()) && Drinking.drunk(r.level, r.cell(11)), "after twelve taps it should have gone dark, not " + r.level.getBlockState(r.cell(11)));
                 r.when(() -> r.dim(Kind.FAN) != null, () -> {
                     r.check(r.dim(Kind.FAN) != null, "and it should draw the Fan");
                     r.done();
@@ -2614,12 +2617,12 @@ final class DimTests {
         }
         r.click(5);
         r.after(Drinking.AFTER + 8, () -> {
-            int sips = Drinking.at(r.level, r.cell(11)).left;
-            r.check(sips == Drinking.SIPS - many * (taps - left + 1), "each of them should take one sip a tap: " + sips + " left after " + (taps - left + 1));
+            r.check(Drinking.at(r.level, r.cell(11)).left == left - 1, "one tap should be one sip: " + Drinking.at(r.level, r.cell(11)).left + " left, not " + (left - 1));
             r.check(r.level.getBlockState(r.cell(11)).is(Blocks.COPPER_TORCH), "it should be lit until the last");
-            r.when(() -> r.home().all().stream().anyMatch(d -> d.body() != null && d.body().act() == Dim.DRINK), () -> {
-                r.check(r.home().all().stream().anyMatch(d -> d.body() != null && d.body().act() == Dim.DRINK), "somebody should be seen to drink");
-                taps(r, many, taps, left - 1);
+            Dim d = r.dim(Kind.STUB).body();
+            r.when(() -> d.act() == Dim.DRINK, () -> {
+                r.check(d.act() == Dim.DRINK, "it should be seen to drink");
+                taps(r, left - 1);
             });
         });
     }
@@ -2640,6 +2643,7 @@ final class DimTests {
         r.check(drawn.size() == 15, "that should be all fifteen: " + drawn);
         BlockState hangs = Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true);
         r.check(Arrivals.lure(Drinking.dark(hangs)) == Kind.HOOP && Drinking.dark(hangs).getValue(net.minecraft.world.level.block.LanternBlock.HANGING), "a hanging lantern should go on hanging");
+        r.check(Drinking.colour(Blocks.VERDANT_FROGLIGHT.defaultBlockState()) == 0x80E080 && Drinking.colour(Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState()) == 0xF0A0D8, "a froglight's light should be its own colour");
         r.check(!Drinking.ordinary(Blocks.REDSTONE_LAMP) && !Drinking.ordinary(ModBlocks.DARK_TORCH.get()) && !Drinking.ordinary(Blocks.STONE), "nothing else should be one");
         r.done();
     }
@@ -2662,66 +2666,268 @@ final class DimTests {
         return out;
     }
 
-    /** Whatever way a drunk light leaves, it is the ordinary one again: out through the glass, mined, with the floor gone, blown up, and left when the window is broken. And it lasts through a save. */
-    private static void comesOut(GameTestHelper helper) {
-        Room r = new Room(helper, 8);
+    /** With four home, a tap and a knock are one sip, and a feeding and a catch three. */
+    private static void worth(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
         r.set(0, ModBlocks.DARK_TORCH.get());
         r.after(SETTLED, () -> {
-            lying(r);
-            drunk(r, 3, Blocks.CANDLE);
-            drunk(r, 4, Blocks.GLOWSTONE);
-            drunk(r, 5, Blocks.TORCH);
-            drunk(r, 6, Blocks.SEA_LANTERN);
-            drunk(r, 7, Blocks.CAMPFIRE);
-            r.after(30, () -> {
-                for (int i = 3; i < 8; i++) r.check(Drinking.drunk(r.level, r.cell(i)), "cell " + i + " should be drunk dark: " + r.level.getBlockState(r.cell(i)));
-                Roost again = Roost.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, Roost.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, r.roost()).getOrThrow()).getOrThrow();
-                r.check(again.lights.get(r.level.dimension()).get(r.cell(4)).left == 0, "it should last through a save");
-                // Out through the glass.
-                r.hold(ItemStack.EMPTY);
-                r.p.setShiftKeyDown(true);
+            for (Kind k : List.of(Kind.CROWN, Kind.STAIR, Kind.GRIN)) r.home().join(k);
+            Nooks.seat(r.level, r.roost(), r.home());
+            r.after(30, () -> offers(r, 8, Items.TORCH, () -> {
+                r.nook().askAgain = Long.MAX_VALUE;
+                r.nook().invited = 0;
+                Drinking.Light light = Drinking.at(r.level, r.cell(8));
                 r.face(3);
                 r.click(3);
+                r.after(30, () -> {
+                    r.check(light.left == 11, "a tap should be one sip, though four are home: " + light.left);
+                    r.punch(3);
+                    r.after(30, () -> {
+                        r.check(light.left == 10, "so should a knock: " + light.left);
+                        r.hold(new ItemStack(Items.GLOW_BERRIES, 2));
+                        holdOn(r, 3, 24);
+                        r.after(56, () -> {
+                            r.hold(ItemStack.EMPTY);
+                            r.check(light.left == 7, "a feeding should be three: " + light.left);
+                            r.stand(3);
+                            r.when(() -> Tag.start(r.level, r.nook(), r.p), () -> catchOne(r, light));
+                        });
+                    });
+                });
+            }));
+        });
+    }
+
+    private static void catchOne(Room r, Drinking.Light light) {
+        r.when(() -> r.nook().round == null || r.nook().round.flaring() != null, () -> {
+            r.check(r.nook().round != null, "the round should be on");
+            r.click(r.nook().cells().indexOf(r.nook().round.flaring()));
+            r.check(r.nook().round.catches == 1, "it should be caught");
+            r.after(Drinking.AFTER + 2, () -> {
+                r.check(light.left == 4, "and a catch three: " + light.left);
+                r.done();
+            });
+        });
+    }
+
+    /** Two lights, the further one put in first. And how much is left, and which came first, last through a save. */
+    private static void firstIn(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> offers(r, 6, Items.TORCH, () -> offers(r, 3, Items.LANTERN, () -> {
+            r.nook().askAgain = Long.MAX_VALUE;
+            r.nook().invited = 0;
+            r.face(1);
+            r.click(1);
+            r.after(30, () -> {
+                r.check(Drinking.at(r.level, r.cell(6)).left == 11 && Drinking.at(r.level, r.cell(3)).left == 12, "the one put in first should be drunk first, though the other is nearer");
+                var lights = Roost.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, Roost.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, r.roost()).getOrThrow()).getOrThrow().lights.get(r.level.dimension());
+                r.check(lights.get(r.cell(6)).left == 11 && lights.get(r.cell(6)).order < lights.get(r.cell(3)).order, "it should all come back from a save");
+                r.p.setShiftKeyDown(true);
+                r.face(6);
+                r.click(6);
                 r.p.setShiftKeyDown(false);
-                r.check(r.p.getMainHandItem().is(Items.CANDLE) && r.p.getMainHandItem().getCount() == 3 && r.level.getBlockState(r.cell(3)).isAir(), "three candles should come out as three candles, not " + r.p.getMainHandItem());
-                // Pushed and blown at, it stays where it is.
-                BlockPos piston = r.cell(4).above(2);
-                r.level.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.DOWN), 3);
-                r.level.setBlock(piston.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-                BlockPos out = r.pane(5).south(2);
-                r.level.explode(null, out.getX() + 0.5, out.getY() + 0.5, out.getZ() + 0.5, 5, Level.ExplosionInteraction.TNT);
-                r.after(8, () -> {
-                    r.level.setBlock(piston.above(), Blocks.AIR.defaultBlockState(), 2);
-                    r.level.setBlock(piston, Blocks.AIR.defaultBlockState(), 2);
-                    r.check(r.level.getBlockState(r.cell(4)).is(ModBlocks.DARK_GLOWSTONE.get()), "no piston or explosion should reach it");
-                    lying(r);
-                    // Mined, through a wall that has been opened.
-                    r.p.gameMode.destroyBlock(r.cell(4));
-                    List<ItemStack> mined = lying(r);
-                    r.check(mined.size() == 1 && mined.getFirst().is(Items.GLOWSTONE) && mined.getFirst().getCount() == 1, "mined, it should be glowstone, not " + mined);
-                    // The floor goes from under the torch.
-                    r.level.setBlock(r.cell(5).below(), Blocks.AIR.defaultBlockState(), 3);
-                    List<ItemStack> fell = lying(r);
-                    r.check(fell.size() == 1 && fell.getFirst().is(Items.TORCH), "with no floor it should drop as a torch, not " + fell);
-                    r.level.setBlock(r.cell(5).below(), Blocks.STONE.defaultBlockState(), 3);
-                    // The window broken: what is left there is ordinary again, and so blows up as that.
-                    for (int i = 0; i < 8; i++) r.level.setBlock(r.pane(i), Blocks.AIR.defaultBlockState(), 3);
-                    r.when(() -> r.level.getBlockState(r.cell(6)).is(Blocks.SEA_LANTERN) && r.level.getBlockState(r.cell(7)).is(Blocks.CAMPFIRE), () -> {
-                        r.check(r.level.getBlockState(r.cell(6)).is(Blocks.SEA_LANTERN) && r.level.getBlockState(r.cell(7)).is(Blocks.CAMPFIRE), "left in a broken window they should be ordinary again");
-                        r.check(r.level.getBlockState(r.cell(0)).is(ModBlocks.DARK_TORCH.get()), "and a dark light that was put in stay dark");
-                        r.check(Drinking.at(r.level, r.cell(6)) == null, "and be forgotten");
-                        lying(r);
-                        r.level.explode(null, r.cell(6).getX() + 0.5, r.cell(6).getY() + 0.5, r.cell(6).getZ() + 1.5, 4, Level.ExplosionInteraction.TNT);
-                        r.check(r.level.getBlockState(r.cell(6)).isAir(), "with no window it should blow up");
-                        r.check(lying(r).stream().noneMatch(s -> s.is(ModBlocks.DARK_SEA_LANTERN.get().asItem()) || s.is(ModBlocks.DARK_CAMPFIRE.get().asItem())), "and nothing dark come of it");
-                        r.done();
+                r.check(r.p.getMainHandItem().is(Items.TORCH) && Drinking.at(r.level, r.cell(6)) == null, "taken out half drunk it should be a whole torch, its sips forgotten");
+                r.done();
+            });
+        })));
+    }
+
+    /** What a drunk light in each of some cells is just now: "dark", "lit" or something else. */
+    private static String states(Room r, int... cells) {
+        StringBuilder out = new StringBuilder();
+        for (int i : cells) {
+            BlockState s = r.level.getBlockState(r.cell(i));
+            out.append(Drinking.ordinary(s.getBlock()) ? "lit " : Drinking.drunk(r.level, r.cell(i)) ? "dark " : s.getBlock() + " ");
+        }
+        return out.toString().trim();
+    }
+
+    /** Section 16.4 item 1: whatever part of the window goes, its drunk lights are lit in that very tick, and dark again as soon as it is back. The room never loses light to them. */
+    private static void shutOnly(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            drunk(r, 2, Blocks.GLOWSTONE);
+            drunk(r, 4, Blocks.TORCH);
+            r.after(20, () -> {
+                r.check(states(r, 2, 4).equals("dark dark"), "both should be drunk dark: " + states(r, 2, 4));
+                record Part(String what, BlockPos at) {}
+                for (Part w : List.of(new Part("ceiling", r.cell(3).above()), new Part("floor", r.cell(1).below()), new Part("back", r.cell(5).north()), new Part("pane", r.pane(3)),
+                        new Part("west end", r.cell(0).west()), new Part("east end", r.cell(5).east()), new Part("lamp's pane", r.pane(4)), new Part("lamp's back", r.cell(2).north()))) {
+                    BlockState was = r.level.getBlockState(w.at);
+                    for (Block instead : List.of(Blocks.AIR, Blocks.GLASS, Blocks.WATER, Blocks.FIRE)) {
+                        r.level.setBlock(w.at, instead.defaultBlockState(), 3);
+                        r.check(states(r, 2, 4).equals("lit lit"), "with " + instead + " for its " + w.what + " they should be lit at once: " + states(r, 2, 4));
+                        r.level.setBlock(w.at, was, 3);
+                        r.check(states(r, 2, 4).equals("dark dark"), "with its " + w.what + " back they should be dark at once: " + states(r, 2, 4));
+                    }
+                }
+                // A change nothing is told of, as some commands make.
+                r.level.setBlock(r.cell(3).above(), Blocks.AIR.defaultBlockState(), 2);
+                r.after(1, () -> {
+                    r.check(states(r, 2, 4).equals("lit lit"), "a silent change should be seen to by the end of its tick: " + states(r, 2, 4));
+                    r.level.setBlock(r.cell(3).above(), Blocks.STONE.defaultBlockState(), 2);
+                    r.after(1, () -> {
+                        r.check(states(r, 2, 4).equals("dark dark"), "and a silent mending too: " + states(r, 2, 4));
+                        // Only drunk lights left, and the glass open to the room.
+                        r.set(0, Blocks.AIR);
+                        r.after(20, () -> {
+                            DarknessField field = DarknessField.of(r.level);
+                            r.check(field.at(r.cell(3)) > 0, "they should darken their window");
+                            r.level.setBlock(r.pane(3), Blocks.AIR.defaultBlockState(), 3);
+                            darkOut(r, field, 12, () -> {
+                                // All of its glass gone, and the window with it; and then glazed again.
+                                for (int i = 0; i < 6; i++) r.level.setBlock(r.pane(i), Blocks.AIR.defaultBlockState(), 3);
+                                r.when(() -> r.nook() == null, () -> r.after(50, () -> {
+                                    r.check(r.nook() == null && states(r, 2, 4).equals("lit lit"), "the window should be forgotten, and its lights lit");
+                                    for (int i = 0; i < 6; i++) r.level.setBlock(r.pane(i), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
+                                    r.check(states(r, 2, 4).equals("dark dark"), "glazed again they should be dark with no new sips: " + states(r, 2, 4));
+                                    r.when(() -> r.nook() != null && r.nook().live(), () -> {
+                                        r.check(r.nook() != null && r.nook().live(), "and make it a window again");
+                                        r.done();
+                                    });
+                                }));
+                            });
+                        });
                     });
                 });
             });
         });
     }
 
-    /** One of them sips by itself while the owner is within 32 blocks, and nobody does while they are further off, whoever taps. */
+    /** For some ticks, no darkness anywhere before the glass. */
+    private static void darkOut(Room r, DarknessField field, int left, Runnable then) {
+        for (BlockPos q : BlockPos.betweenClosed(r.pane(0).south(), r.pane(5).south(4))) r.check(field.at(q) == 0, "an open window should lend the room no darkness, " + left + " ticks before the end at " + q);
+        if (left == 0) then.run();
+        else r.after(1, () -> darkOut(r, field, left - 1, then));
+    }
+
+    /** Everything a player might try to come away with a dark light their Dims have drunk. */
+    private static void heist(GameTestHelper helper) {
+        Room r = new Room(helper, 12);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            lying(r);
+            Block[] in = {Blocks.CANDLE, Blocks.GLOWSTONE, Blocks.TORCH, Blocks.SEA_LANTERN, Blocks.CAMPFIRE, Blocks.JACK_O_LANTERN, Blocks.REDSTONE_TORCH, Blocks.SHROOMLIGHT, Blocks.OCHRE_FROGLIGHT};
+            for (int i = 0; i < in.length; i++) drunk(r, 3 + i, in[i]);
+            r.after(20, () -> {
+                r.check(states(r, 3, 4, 5, 6, 7, 8, 9, 10, 11).equals("dark dark dark dark dark dark dark dark dark"), "all should be drunk dark: " + states(r, 3, 4, 5, 6, 7, 8, 9, 10, 11));
+                List<ItemStack> got = new ArrayList<>();
+                // Through the glass.
+                r.p.setShiftKeyDown(true);
+                r.face(3);
+                r.click(3);
+                r.p.setShiftKeyDown(false);
+                r.check(r.p.getMainHandItem().is(Items.CANDLE) && r.p.getMainHandItem().getCount() == 3 && r.level.getBlockState(r.cell(3)).isAir(), "three candles should come out as three candles, not " + r.p.getMainHandItem());
+                // Reached through a shut window, as only a cheat can; and broken by the game itself.
+                r.hold(new ItemStack(Items.NETHERITE_PICKAXE));
+                r.p.gameMode.destroyBlock(r.cell(4));
+                List<ItemStack> one = lying(r);
+                r.check(one.size() == 1 && one.getFirst().is(Items.GLOWSTONE), "broken while dark it should drop as itself, not " + one);
+                r.level.destroyBlock(r.cell(6), true);
+                one = lying(r);
+                r.check(one.size() == 1 && one.getFirst().is(Items.SEA_LANTERN), "whoever breaks it, not " + one);
+                // Its floor broken from outside: it falls as a torch.
+                r.p.gameMode.destroyBlock(r.cell(5).below());
+                one = lying(r);
+                r.check(one.stream().anyMatch(s -> s.is(Items.TORCH)) && r.level.getBlockState(r.cell(5)).isAir(), "with no floor it should fall as a torch, not " + one);
+                got.addAll(one);
+                r.level.setBlock(r.cell(5).below(), Blocks.STONE.defaultBlockState(), 3);
+                // A wall broken and the light behind it in the same tick.
+                r.p.gameMode.destroyBlock(r.cell(8).north());
+                r.check(states(r, 7, 8, 9, 10, 11).equals("lit lit lit lit lit"), "one wall gone and all should be lit: " + states(r, 7, 8, 9, 10, 11));
+                r.p.gameMode.destroyBlock(r.cell(8));
+                one = lying(r);
+                r.check(one.stream().anyMatch(s -> s.is(Items.JACK_O_LANTERN)), "mined, it should be a jack o'lantern: " + one);
+                got.addAll(one);
+                // The place of one that is gone is nobody's: a real dark light set there is the player's own.
+                r.set(8, ModBlocks.DARK_JACK_O_LANTERN.get());
+                r.level.setBlock(r.cell(8).north(), Blocks.STONE.defaultBlockState(), 3);
+                r.p.setShiftKeyDown(true);
+                r.hold(ItemStack.EMPTY);
+                r.face(8);
+                r.click(8);
+                r.p.setShiftKeyDown(false);
+                r.check(r.p.getMainHandItem().is(ModBlocks.DARK_JACK_O_LANTERN.get().asItem()), "a dark light that was put in should come out dark, not " + r.p.getMainHandItem());
+                r.hold(ItemStack.EMPTY);
+                // A piston and TNT at a shut window.
+                BlockPos piston = r.cell(10).above(2), boom = r.pane(9).south(2);
+                r.level.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.DOWN), 3);
+                r.level.setBlock(piston.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                r.level.explode(null, boom.getX() + 0.5, boom.getY() + 0.5, boom.getZ() + 0.5, 5, Level.ExplosionInteraction.TNT);
+                r.after(8, () -> {
+                    r.check(states(r, 7, 9, 10, 11).equals("dark dark dark dark"), "neither should reach them: " + states(r, 7, 9, 10, 11));
+                    r.level.setBlock(piston.above(), Blocks.AIR.defaultBlockState(), 3);
+                    // The last pane gone, and at once a piston and TNT again.
+                    for (int i = 0; i < 12; i++) r.level.setBlock(r.pane(i), Blocks.AIR.defaultBlockState(), 3);
+                    r.when(() -> r.nook() == null, () -> {
+                        r.check(r.nook() == null && states(r, 7, 9, 10, 11).equals("lit lit lit lit"), "with its glass gone they should be lit: " + states(r, 7, 9, 10, 11));
+                        BlockPos side = r.cell(12);
+                        r.level.setBlock(r.cell(8), Blocks.AIR.defaultBlockState(), 3);
+                        r.level.setBlock(side, Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.WEST), 3);
+                        r.level.setBlock(side.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                        r.after(8, () -> {
+                            r.check(r.level.getBlockState(r.cell(10)).is(Blocks.OCHRE_FROGLIGHT), "in no window it should be pushed like any light, not " + states(r, 9, 10, 11));
+                            r.level.explode(null, r.cell(10).getX() + 0.5, r.cell(10).getY() + 0.5, r.cell(10).getZ() + 1.5, 5, Level.ExplosionInteraction.TNT);
+                            got.addAll(lying(r));
+                            r.check(r.level.getBlockState(r.cell(10)).isAir(), "and blown up like any");
+                            // The candles, and what is still standing.
+                            for (ItemStack s : got) r.check(!(s.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof darktorch.block.DarkSource) || s.is(ModBlocks.DARK_TORCH.get().asItem()), "a dark light got out: " + s);
+                            r.after(25, () -> {
+                                r.check(Drinking.at(r.level, r.cell(9)) == null && Drinking.at(r.level, r.cell(10)) == null, "the marks should go with the lights");
+                                r.level.setBlock(side.above(), Blocks.AIR.defaultBlockState(), 2);
+                                r.level.setBlock(side, Blocks.AIR.defaultBlockState(), 2);
+                                r.level.setBlock(piston, Blocks.AIR.defaultBlockState(), 2);
+                                r.done();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** A lit block shuts a window in and a dark one doesn't: where one window's light is another's floor only one of them can be dark, and they settle on it at once. */
+    private static void stacked(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        // The second one's west cell is over the first one's east cell.
+        for (int i = 2; i < 5; i++) {
+            for (BlockPos q : List.of(r.cell(i).above(2), r.cell(i).above().north(), i == 2 ? r.cell(2).above() : r.cell(i))) r.level.setBlock(q, Blocks.STONE.defaultBlockState(), 3);
+            r.level.setBlock(r.pane(i).above(), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
+            r.level.setBlock(r.cell(i).above(), Blocks.AIR.defaultBlockState(), 3);
+        }
+        r.level.setBlock(r.cell(5).above(), Blocks.STONE.defaultBlockState(), 3);
+        r.level.setBlock(r.cell(1).above(), Blocks.STONE.defaultBlockState(), 3);
+        BlockPos low = r.cell(2), high = low.above();
+        r.level.setBlock(low, Blocks.GLOWSTONE.defaultBlockState(), 3);
+        r.level.setBlock(high, Blocks.GLOWSTONE.defaultBlockState(), 3);
+        r.check(Nook.find(r.level, low) != null && Nook.find(r.level, high) != null, "both should be shut to begin with");
+        var lights = r.roost().lights.computeIfAbsent(r.level.dimension(), k -> new java.util.HashMap<>());
+        lights.put(low, new Drinking.Light(0, 1));
+        lights.put(high, new Drinking.Light(0, 2));
+        r.after(2, () -> {
+            boolean first = Drinking.drunk(r.level, low), second = Drinking.drunk(r.level, high);
+            r.check(first != second, "one of them, and one only, should be dark: " + first + second);
+            steady(r, low, high, first, 20);
+        });
+    }
+
+    private static void steady(Room r, BlockPos low, BlockPos high, boolean first, int left) {
+        r.check(Drinking.drunk(r.level, low) == first && Drinking.drunk(r.level, high) != first, "and it should stay so");
+        if (left > 0) {
+            r.after(1, () -> steady(r, low, high, first, left - 1));
+            return;
+        }
+        r.level.setBlock(first ? low : high, Blocks.STONE.defaultBlockState(), 3);
+        r.check(Drinking.drunk(r.level, first ? high : low), "with stone in its place the other should go dark");
+        for (BlockPos q : BlockPos.betweenClosed(r.cell(-1), r.pane(6).above(2))) r.level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        Drinking.forget(r.level, low);
+        Drinking.forget(r.level, high);
+        r.done();
+    }
+
+    /** Standing by drinks nothing, and nor does a visitor's tap while the owner is further off than 32 blocks. */
     private static void away(GameTestHelper helper) {
         Room r = new Room(helper, 5);
         r.set(0, ModBlocks.DARK_TORCH.get());
@@ -2729,23 +2935,78 @@ final class DimTests {
             ServerPlayer other = helper.makeMockServerPlayerInLevel();
             other.connection.markClientLoaded();
             other.setGameMode(GameType.SURVIVAL);
-            r.after(20, () -> {
+            r.nook().askAgain = Long.MAX_VALUE;
+            r.after(230, () -> {
+                int still = Drinking.at(r.level, r.cell(4)).left;
                 r.stand(Drinking.HOME + 4);
                 clickAs(r, other, 2);
-                r.after(Drinking.EVERY + 30, () -> {
+                r.after(40, () -> {
                     int left = Drinking.at(r.level, r.cell(4)).left;
-                    r.level.getServer().getPlayerList().remove(other);
-                    r.check(left == Drinking.SIPS, "nothing should be drunk with its owner away, not " + (Drinking.SIPS - left) + " sips");
                     r.stand(20);
-                    r.nook().askAgain = Long.MAX_VALUE;
-                    r.after(Drinking.EVERY + 25, () -> {
+                    clickAs(r, other, 2);
+                    r.after(40, () -> {
                         int now = Drinking.at(r.level, r.cell(4)).left;
-                        r.check(now == Drinking.SIPS - 1, "with them back, one sip in ten seconds, not " + (Drinking.SIPS - now));
+                        r.level.getServer().getPlayerList().remove(other);
+                        r.check(still == Drinking.SIPS, "nothing should be drunk by the clock");
+                        r.check(left == Drinking.SIPS, "nor with its owner away");
+                        r.check(now == Drinking.SIPS - 1, "with them back a tap should be a sip again, whoever taps: " + now);
                         r.done();
                     });
                 });
             });
         }));
+    }
+
+    /** Section 16.4 item 6: with a light in their owner's hand and a cell for it, the nearest pats that cell's floor and drinks from nothing, and again a while later. */
+    private static void asksLight(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Dim d = r.dim(Kind.STUB).body();
+            r.hold(new ItemStack(Items.STICK));
+            r.nook().quietUntil = 0;
+            r.after(12, () -> {
+                r.check(d.act() != Dim.PAT_FLOOR && r.nook().asksAt == 0, "a stick is nothing to ask for");
+                r.hold(new ItemStack(Items.GLOWSTONE));
+                r.when(() -> d.act() == Dim.PAT_FLOOR, () -> {
+                    int first = d.actTick();
+                    r.check(d.act() == Dim.PAT_FLOOR && d.actArg() == 1 && d.look().equals(r.cell(2)), "it should pat the floor of the empty cell beside it: " + d.act() + ", " + d.actArg());
+                    r.when(() -> d.act() == Dim.DRINK, () -> {
+                        r.check(d.act() == Dim.DRINK && d.actArg() == 1 && d.is(Dim.LOOKS_AT_PLAYER), "and mime drinking");
+                        r.when(() -> d.act() == Dim.PAT_FLOOR, () -> {
+                            int apart = d.actTick() - first;
+                            r.check(apart >= Drinking.ASKS_EVERY && apart <= Drinking.ASKS_EVERY + 40, "and ask again in about eight seconds, not " + apart + " ticks");
+                            r.hold(ItemStack.EMPTY);
+                            r.done();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Section 16.4 item 4: what the garden plays is among the friendly creatures' sounds; and the Crown chimes at its own idle. */
+    private static void soundGroup(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_GLOWSTONE.get());
+        r.home().join(Kind.STUB);
+        r.after(SETTLED, () -> {
+            java.util.Map<String, net.minecraft.sounds.SoundSource> heard = new java.util.HashMap<>();
+            Consumer<net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition> ear = e -> {
+                if (e.getLevel() == r.level && e.getSound() != null && e.getPosition().closerThan(Vec3.atCenterOf(r.cell(1)), 10)) heard.put(e.getSound().value().location().toString(), e.getSource());
+            };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ear);
+            try {
+                r.face(1);
+                r.click(1);
+                r.punch(1);
+                Deep.signature(r.level, r.dim(Kind.CROWN));
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(ear);
+            }
+            for (String s : List.of("tap", "knock", "chime")) r.check(heard.get(DimSounds.NAMESPACE + ":" + s) == net.minecraft.sounds.SoundSource.NEUTRAL, s + " should be a friendly creature's sound: " + heard);
+            r.done();
+        });
     }
 
     /** With nobody in the window a light stays in the hand; one that has a Dim at the pane is only shown it; held, it is food. */

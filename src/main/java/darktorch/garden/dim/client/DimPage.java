@@ -51,50 +51,53 @@ import org.jspecify.annotations.Nullable;
 public final class DimPage extends Screen {
     private static final String KEY = "page.darktorch.garden_dim.";
     /** What can and can't happen; and, over the five shapes, how they come about. */
-    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry", "drink"), SHAPING = List.of("steer", "greet", "only");
+    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "carry", "drink", "sips"), SHAPING = List.of("steer", "greet", "only");
     /** Ink on paper, the same paper your Dim holds up to the glass. */
     private static final int PAPER = 0xFFF1E6CB, SHEET = 0xFFE3D3B0, RIM = 0xFF6E5648, INK = 0xFF43324A, HEAD = 0xFF9A4A1C, FAINT = 0xFF8F7C78, RULE = 0x40705850, KNOB = 0xFFD6543C, LINE = 9, GAP = 5;
 
     // ---- The two settings ----
 
     private static final Path FILE = FMLPaths.CONFIGDIR.get().resolve("darktorch-garden-dim.properties");
-    private static float sound = 1, flash = 1;
+    private static float sound = 1;
+    /** Less than 0 until the player has set it. */
+    private static float flash = -1;
 
     static {
         if (Files.exists(FILE)) {
             Properties p = new Properties();
             try (Reader in = Files.newBufferedReader(FILE)) {
                 p.load(in);
-                sound = read(p, "sound");
-                flash = read(p, "flash");
+                sound = read(p, "sound", 1);
+                flash = read(p, "flash", -1);
             } catch (IOException | IllegalArgumentException e) {
                 DarkTorchMod.LOGGER.warn("Couldn't read {}; Dims are at full sound and flash", FILE, e);
             }
         }
     }
 
-    private static float read(Properties p, String what) {
-        float v = Float.parseFloat(p.getProperty(what, "1"));
-        return v >= 0 && v <= 1 ? v : 1;
+    private static float read(Properties p, String what, float unset) {
+        String at = p.getProperty(what);
+        float v = at == null ? unset : Float.parseFloat(at);
+        return v >= 0 && v <= 1 ? v : unset;
     }
 
-    /** Both, for somebody who hasn't seen the page yet (section 16.2). */
+    /** Where the flash slider starts for a player who has Minecraft's own "Hide Lightning Flashes" on (section 16.4). */
     private static final float GENTLE = 0.6f;
 
-    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. Until they have had these sliders before them, no more than {@link #GENTLE}. */
+    /** How much brighter than usual a flare burns for this player: 1 all of it, 0 none, so that the belly only closes. All of it until they turn it down. */
     public static float flash() {
-        return PageNet.seen ? flash : Math.min(flash, GENTLE);
+        return flash >= 0 ? flash : Minecraft.getInstance().options.hideLightningFlash().get() ? GENTLE : 1;
     }
 
-    /** How loud the Dims are for this player, from 0 to 1. Until they have had these sliders before them, no more than {@link #GENTLE}. */
+    /** How loud the Dims are for this player, from 0 to 1. The game's own slider for friendly creatures counts too. */
     public static float sound() {
-        return PageNet.seen ? sound : Math.min(sound, GENTLE);
+        return sound;
     }
 
     private static void keep() {
         Properties p = new Properties();
         p.setProperty("sound", Float.toString(sound));
-        p.setProperty("flash", Float.toString(flash));
+        if (flash >= 0) p.setProperty("flash", Float.toString(flash));
         try (Writer out = Files.newBufferedWriter(FILE)) {
             p.store(out, "Dark Torch, the Dark Room: how loud Dims are and how brightly they flash, from 0 to 1");
         } catch (IOException e) {
@@ -152,13 +155,13 @@ public final class DimPage extends Screen {
                 write();
             }));
         }
-        addRenderableWidget(new Slide(left, height - 34, half - 26, "sound", sound) {
+        addRenderableWidget(new Slide(left, height - 34, half - 26, "sound", sound()) {
             @Override
             protected void applyValue() {
                 sound = (float) value;
             }
         });
-        addRenderableWidget(new Slide(left + half - 16, height - 34, half - 26, "flash", flash) {
+        addRenderableWidget(new Slide(left + half - 16, height - 34, half - 26, "flash", flash()) {
             @Override
             protected void applyValue() {
                 flash = (float) value;
@@ -178,7 +181,7 @@ public final class DimPage extends Screen {
         long_ = 2;
         shapesAt = -1;
         for (var w : List.copyOf(children())) if (w instanceof Count) removeWidget(w);
-        if (tab == HOW) for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink")) line(Component.translatable(KEY + s), INK);
+        if (tab == HOW) for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink") && !s.equals("sips")) line(Component.translatable(KEY + s), INK);
         if (tab == SHAPE) {
             shapesAt = long_;
             long_ += SHAPES_HIGH;
@@ -364,7 +367,7 @@ public final class DimPage extends Screen {
     @Override
     public Component getNarrationMessage() {
         List<Component> all = new ArrayList<>(List.of(title));
-        for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink")) all.add(Component.translatable(KEY + s));
+        for (String s : SENTENCES) if (Drinking.ON || !s.equals("drink") && !s.equals("sips")) all.add(Component.translatable(KEY + s));
         for (String s : SHAPING) all.add(Component.translatable(KEY + s));
         return CommonComponents.joinForNarration(all.toArray(Component[]::new));
     }
@@ -463,7 +466,7 @@ public final class DimPage extends Screen {
         private static boolean ours(SoundInstance s) {
             if (s.getIdentifier().getNamespace().equals(DimSounds.NAMESPACE)) return true;
             var level = Minecraft.getInstance().level;
-            return level != null && s.getSource() == SoundSource.BLOCKS && !s.isRelative() && darktorch.garden.dim.Nook.front(level, net.minecraft.core.BlockPos.containing(s.getX(), s.getY(), s.getZ())) != null;
+            return level != null && (s.getSource() == SoundSource.BLOCKS || s.getSource() == SoundSource.NEUTRAL) && !s.isRelative() && darktorch.garden.dim.Nook.front(level, net.minecraft.core.BlockPos.containing(s.getX(), s.getY(), s.getZ())) != null;
         }
 
         /** Every sound of a window is turned down by the slider, or left out at nothing. */

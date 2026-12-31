@@ -109,7 +109,8 @@ public final class Nooks {
     private static boolean whole(ServerLevel level, Nook.Shape s) {
         boolean lure = false, empty = false;
         for (BlockPos c : s.cells()) {
-            lure |= Arrivals.lure(level.getBlockState(c)) != null;
+            // A light drunk in an earlier window here goes dark as soon as it is shut in.
+            lure |= Arrivals.lure(level.getBlockState(c)) != null || Drinking.at(level, c) instanceof Drinking.Light l && l.left == 0;
             empty |= level.getBlockState(c).isAir();
         }
         return lure && empty;
@@ -119,6 +120,7 @@ public final class Nooks {
     static void onChange(BlockEvent.NeighborNotifyEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !allowed(level.dimension())) return;
         BlockPos at = event.getPos();
+        Drinking.changed(level, at);
         BlockState s = event.getState();
         if (Show.light(s)) Show.lit(level, Roost.of(level.getServer()), at);
         else if (s.getBlock() instanceof DuskGlassBlock) changed(level, at, null);
@@ -640,6 +642,7 @@ public final class Nooks {
             return;
         }
         if (n.touched == 0) n.touched = now;
+        if (!quiet && Drinking.asks(level, n)) return;
         Tag.invite(level, n, h, near);
         // It may just have begun something.
         if (quiet || now < n.quietUntil) return;

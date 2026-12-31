@@ -395,7 +395,7 @@ public final class Hands {
         if (n == null || !n.live()) return;
         Household h = Roost.of(level.getServer()).household(n.owner);
         // A game has its own answers, and counts them itself.
-        if (n.round == null && n.seek == null) Drinking.answered(level, n);
+        if (n.round == null && n.seek == null) Drinking.answered(level, n, cell, 1);
         // In a game the pane that was touched counts as well as the one seen through it, so a catch is never lost to where you stand.
         BlockPos sought = n.round != null ? n.round.flaring() : n.seek != null ? n.seek.hiding() : null;
         if (Tag.tapped(p, level, n, touched.equals(sought) ? touched : cell, hit)) return;
@@ -518,7 +518,7 @@ public final class Hands {
         Household h = Roost.of(level.getServer()).household(n.owner);
         Heap.wake(level, n);
         if (n.held) return;
-        Drinking.answered(level, n);
+        Drinking.answered(level, n, cell, 1);
         boolean greeted = greet(p, n, cell, 1);
         List<Resident> all = new ArrayList<>(h.each());
         all.addAll(n.guests);
@@ -669,7 +669,7 @@ public final class Hands {
         n.quietUntil = Math.max(n.quietUntil, level.getGameTime() + 24);
         fx(level, DimNet.Fx.STREAM, n.shape(), cell, hit, colour, r.body.getId());
         sound(level, n.pane(cell), DimSounds.FEED.get(), 1.2f);
-        Drinking.answered(level, n);
+        Drinking.answered(level, n, r.at, Drinking.MOST);
         return true;
     }
 
@@ -684,7 +684,8 @@ public final class Hands {
         r.body.act(Dim.DRINK, 0);
     }
 
+    /** Heard among the friendly creatures' sounds, so that the game's own slider for those turns the garden down too. */
     static void sound(ServerLevel level, BlockPos at, SoundEvent s, float pitch) {
-        level.playSound(null, at, s, SoundSource.BLOCKS, 0.6f, pitch);
+        level.playSound(null, at, s, SoundSource.NEUTRAL, 0.6f, pitch);
     }
 }
