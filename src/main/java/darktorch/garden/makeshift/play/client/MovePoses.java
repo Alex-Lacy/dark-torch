@@ -1,0 +1,160 @@
+package darktorch.garden.makeshift.play.client;
+
+import static darktorch.garden.makeshift.client.Body.*;
+import static darktorch.garden.makeshift.play.client.Hold.*;
+
+import darktorch.garden.makeshift.Makeshift;
+import darktorch.garden.makeshift.client.Body;
+import darktorch.garden.makeshift.play.Move;
+
+/** The signature moves. Each is done with the weight of whatever body is doing it: what wool throws itself into, copper barely lifts for. */
+final class MovePoses {
+    private MovePoses() {}
+
+    static void pose(Move move, Body b, float t, Makeshift m) {
+        float weight = 0;
+        for (int i = 0; i < 3; i++) weight += m.family(i).weight / 3f;
+        // From 1 in wool to a tenth in copper.
+        float light = (float) Math.pow(Math.max(1, weight), -1.3);
+        switch (move) {
+            case HOP -> hop(b, t, light);
+            case WIGGLE -> wiggle(b, t, light);
+            case STOMP -> stomp(b, t, light);
+            case TUMBLE -> tumble(b, t, light);
+            case ROCK -> {
+                b.tip += (7 + 13 * light) * shake(t, 20, 38);
+                b.edge = b.tip > 0 ? 3 : -3;
+                b.turned[HEAD] += 10 * wave(t / 20) * held(t, 2, 6, 32, 38);
+            }
+            case SPIN -> {
+                b.squash(1 - 0.14f * held(t, 0, 3, 4, 7));
+                b.turn += 720 * smooth(part(t, 3, 28));
+                mitts(b, held(t, 4, 8, 22, 29), 7, 0.5f, 0);
+                b.lean -= 5 * held(t, 4, 8, 22, 29);
+            }
+            case SLINK -> slink(b, t, light);
+            case PARADE -> {
+                TemperPoses.posed(b, held(t, 4, 8, 16, 20), 1);
+                if (t > 20) TemperPoses.posed(b, held(t, 22, 26, 38, 43), -1);
+                b.up += 1.2f * (bump(part(t, 0, 8)) + bump(part(t, 18, 26)));
+            }
+            case SHADOWBOX -> shadowbox(b, t);
+            case NOTE -> {
+                float on = held(t, 0, 4, 26, 32);
+                b.tip += 7 * wave(t / 16) * on;
+                b.pitched[HEAD] -= 14 * on;
+                mitts(b, on, 5, 2, 2);
+                b.squash(HEAD, 1 + 0.08f * Math.abs(wave(t / 16)) * on);
+            }
+            case CLIMB -> climbs(b, t);
+            case HIDE -> {
+                float on = held(t, 0, 5, 33, 40);
+                b.squash(1 - 0.28f * on);
+                covers(b, on);
+                // One mitt comes away for a look.
+                float peek = held(t, 14, 17, 25, 28);
+                b.mittX[0] += 3 * peek;
+                b.mittY[0] -= 1.5f * peek;
+                b.turned[HEAD] += 12 * peek;
+            }
+            case STARE -> {
+                float left = held(t, 2, 6, 17, 21), right = held(t, 21, 25, 36, 42);
+                b.tip += 13 * (left - right);
+                b.edge = b.tip > 0 ? 3 : -3;
+                b.lean += 6 * (left + right);
+                b.shut = 0;
+                b.lookY = 0;
+            }
+            case REPEAT -> {
+                // Something, and then the same thing again, smaller.
+                hop(b, t < 20 ? t * 1.2f : 0, 0.6f);
+                hop(b, t >= 20 ? (t - 20) * 1.2f : 0, 0.25f);
+                if (t < 20) mitt(b, 0, held(t, 2, 6, 13, 18), 6, 5, 1);
+                else mitt(b, 1, held(t, 22, 26, 33, 38), 6, 5, 1);
+            }
+        }
+    }
+
+    private static void hop(Body b, float t, float light) {
+        for (int k = 0; k < 2; k++) {
+            float s = t - k * 14;
+            if (s <= 0 || s >= 18) continue;
+            float air = part(s, 4, 13), hop = 4 * air * (1 - air);
+            b.squash(1 - (0.08f + 0.2f * light) * held(s, 0, 3, 3, 5));
+            b.up += 10 * light * hop;
+            b.gap[BELLY] += 1.5f * light * hop;
+            b.gap[HEAD] += 3 * light * hop;
+            for (int i = 0; i < 3; i++) b.squash(i, 1 - 0.3f * light * bump(part(s, 13 + i * 0.8f, 17 + i * 0.5f)));
+            mitts(b, Math.max(b.mittOut[0], hop), 6, 3, 0);
+        }
+    }
+
+    private static void wiggle(Body b, float t, float light) {
+        float on = held(t, 0, 4, 28, 35), big = 0.5f + light;
+        b.turned[FEET] += 16 * big * wave(t / 9) * on;
+        b.turned[BELLY] -= 13 * big * wave(t / 9) * on;
+        b.rolled[HEAD] += 9 * big * wave(t / 9 - 0.25f) * on;
+        b.squash(1 - 0.08f * on);
+        mitts(b, on, 5.5f, 1 + wave(t / 9), 1);
+    }
+
+    private static void stomp(Body b, float t, float light) {
+        for (int k = 0; k < 2; k++) {
+            float s = t - k * 16, up = Body.out(part(s, 0, 7)), down = part(s, 8, 10);
+            if (s <= 0 || s >= 18) continue;
+            b.up += (4 + 3 * light) * (up - (s > 8 ? down * down : 0));
+            b.tip += (k == 0 ? 4 : -4) * up * (1 - down);
+            b.gap[HEAD] += 1.6f * bump(part(s, 10, 14));
+            b.gap[BELLY] += 0.6f * bump(part(s, 10, 13));
+        }
+    }
+
+    /** Its feet shoot out to one side, the rest comes down where they were, and they shoot back in under it. */
+    private static void tumble(Body b, float t, float light) {
+        if (t >= 38) return;
+        float gone = Body.out(part(t, 2, 8)) * (1 - part(t, 24, 29)), drop = part(t, 4, 8), lift = part(t, 26, 30), down = drop * drop * (1 - Body.out(lift));
+        b.apart = true;
+        float stubs = STUB * (1 - part(t, 0, 2) + part(t, 34, 37));
+        b.stub = stubs;
+        b.x[FEET] = 13 * gone;
+        b.turned[FEET] = 90 * gone;
+        b.bottom[FEET] = stubs + 2 * bump(part(t, 2, 8));
+        float pop = (3 + 4 * light) * bump(part(t, 27, 35));
+        b.bottom[BELLY] = stubs + SIZE[FEET] * (1 - down) + pop + bump(part(t, 8, 12));
+        b.bottom[HEAD] = b.bottom[BELLY] + SIZE[BELLY] + 1.3f * bump(part(t, 9, 14)) + pop * 0.6f;
+        b.turned[HEAD] = -14 * held(t, 8, 12, 22, 27);
+    }
+
+    private static void slink(Body b, float t, float light) {
+        float on = held(t, 0, 5, 28, 35);
+        for (int i = 0; i < 3; i++) {
+            b.squash(i, 1 - 0.45f * on * (0.6f + 0.4f * light));
+            b.x[i] += 5 * wave(t / 18 - i * 0.14f) * on;
+        }
+        b.stub *= 1 - on;
+        b.turned[HEAD] += 20 * wave(t / 18 - 0.4f) * on;
+    }
+
+    private static void shadowbox(Body b, float t) {
+        float up = held(t, 0, 4, 31, 36);
+        float left = bump(part(t, 4, 8)) + bump(part(t, 16, 20)), right = bump(part(t, 10, 14)) + 1.4f * bump(part(t, 23, 29));
+        mitt(b, 0, up, 3, 2.5f, 4.5f + 5 * left);
+        mitt(b, 1, up, 3, 2.5f, 4.5f + 5 * right);
+        b.turned[BELLY] += -12 * left + 12 * right;
+        b.lean += 4 * (left + right);
+        b.x[HEAD] += 1.2f * wave(t / 12) * up;
+        b.up += 0.8f * Math.abs(wave(t / 12)) * up;
+    }
+
+    private static void climbs(Body b, float t) {
+        float on = held(t, 0, 4, 33, 40), left = 0.5f + 0.5f * wave(t / 16), right = 1 - left;
+        mitt(b, 0, on, 3, 1 + 9 * left, 5);
+        mitt(b, 1, on, 3, 1 + 9 * right, 5);
+        b.tip += 5 * (left - right) * on;
+        b.stubUp[0] += 1.5f * right * on;
+        b.stubUp[1] += 1.5f * left * on;
+        b.squash(1 + 0.07f * on);
+        b.lookY = Math.max(b.lookY, on);
+        b.pitched[HEAD] -= 10 * on;
+    }
+}

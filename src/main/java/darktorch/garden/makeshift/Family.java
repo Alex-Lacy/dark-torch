@@ -33,6 +33,8 @@ public enum Family {
     SLIME(3),
     GLASS(3),
     LOOSE(3),
+    /** Gilt marble, from the Abyss. */
+    GILT(5),
     STONE(5);
 
     /** Blocks that never make a body, whatever they're like. */

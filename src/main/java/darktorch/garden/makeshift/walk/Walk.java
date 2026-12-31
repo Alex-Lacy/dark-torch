@@ -65,6 +65,7 @@ public class Walk {
 
     /** One tick towards the next place on its way. */
     protected void step(Makeshift m, Vec3 to) {
+        if (Held.still(m)) return;
         double dx = to.x - m.getX(), dz = to.z - m.getZ(), far = Math.sqrt(dx * dx + dz * dz);
         Vec3 v = m.getDeltaMovement();
         // Knocked, it goes where it was knocked until that's spent.

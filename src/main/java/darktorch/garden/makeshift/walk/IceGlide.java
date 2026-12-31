@@ -14,7 +14,7 @@ final class IceGlide extends Walk {
     private static final int PUSH = 8, KICK = 6;
     private static final int LONGEST = 80, REST = 10;
     /** Blocks a tick as it pushes off. The ground takes it from there. */
-    private static final double SPEED = 0.1, SPENT = 0.022;
+    private static final double SPEED = 0.15, SPENT = 0.022;
     /** How much of the ground's and the air's drag it feels. A knock carries it as far as a push does. */
     private static final double DRAG = 0.04, AIR = 0.05;
     private static final int[] TURNS = {0, 30, -30, 60, -60, 95, -95, 140, -140};
@@ -59,7 +59,7 @@ final class IceGlide extends Walk {
 
     @Override
     public void tick(Makeshift m) {
-        if (goal == null) return;
+        if (goal == null || Held.still(m)) return;
         Vec3 left = goal.subtract(m.position()).multiply(1, 0, 1), v = m.getDeltaMovement();
         if (pushing > 0) {
             face(m, way.x, way.z, 30);

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B",
+    "S"
+  ],
+  "key": {
+    "B": "#minecraft:wooden_buttons",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "darktorch:garden_makeshift_blank_stamp",
+    "count": 1
+  }
+}

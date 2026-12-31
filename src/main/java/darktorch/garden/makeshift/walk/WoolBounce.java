@@ -14,7 +14,7 @@ final class WoolBounce extends Walk {
     private int crouch;
 
     WoolBounce() {
-        super(12, 14, 0.99f);
+        super(12, 14.4f, 0.99f);
         climbs = 2.1f;
         floats(0.3);
     }
