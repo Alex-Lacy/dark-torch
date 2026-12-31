@@ -6,6 +6,7 @@ import darktorch.garden.makeshift.doing.Doing;
 import darktorch.garden.makeshift.game.Crew;
 import darktorch.garden.makeshift.life.Living;
 import darktorch.garden.makeshift.play.Knocked;
+import darktorch.garden.makeshift.play.Move;
 import darktorch.garden.makeshift.play.Noise;
 import darktorch.garden.makeshift.play.PlayActs;
 import java.util.ArrayList;
@@ -26,6 +27,11 @@ abstract class MarksTwoWant implements Doing {
     /** Ticks before its first, at most, and between one and the next. */
     private static final int FIRST = 80, REST = 200, RANGE = 160;
 
+    /** When it last did each of its moves, as {@code Learning} keeps it. */
+    private static final String PERFORMED = "performed";
+    /** Ticks after one of its own moves, and after the last of any it has learned, in which there is still time for something else first. */
+    private static final int OWN_WAITS = 300, LEARNED_WAITS = 700;
+
     private long next;
     boolean over;
     /** Whoever it is leading, each with its part. */
@@ -40,8 +46,25 @@ abstract class MarksTwoWant implements Doing {
             next = now;
             m.notes.remove(ENOUGH);
             MarksTwoLooking.afresh(m);
+        } else if (moves(m)) return false;
+        return now >= next && !(m.notes.get(ENOUGH) instanceof Long until && now < until) && MarksTwoLooking.round(m);
+    }
+
+    /** Whether what it can do has waited long enough: one of its own moves nearly too long, or everything it has learned for a good while. */
+    private static boolean moves(Makeshift m) {
+        if (!(m.notes.get(PERFORMED) instanceof long[] played)) return false;
+        long now = m.level().getGameTime(), learned = now - m.tickCount;
+        boolean any = false;
+        for (Move move : Move.values()) {
+            long at = played[move.ordinal()];
+            if (move.ownedBy(m)) {
+                if (at != 0 && now - at > OWN_WAITS) return true;
+            } else if ((m.learned() & move.bit) != 0) {
+                any = true;
+                learned = Math.max(learned, at);
+            }
         }
-        return now >= next && !(m.notes.get(ENOUGH) instanceof Long until && now < until) && MarksTwoLooking.looks(m);
+        return any && now - learned > LEARNED_WAITS;
     }
 
     /** One that has had its turn in another's doesn't want its own straight after. */

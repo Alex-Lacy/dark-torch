@@ -75,7 +75,7 @@ final class MarksTwoTests {
         add(event, "two_fans_take_turns", 900, MarksTwoTests::twoFans);
         for (LaurelFeats.Kind kind : LaurelFeats.Kind.values()) add(event, "laurel_runs_to_cheer_a_" + kind.name().toLowerCase(java.util.Locale.ROOT), 400, h -> cheers(h, kind));
         add(event, "laurel_never_cheers_itself", 300, MarksTwoTests::notItself);
-        add(event, "laurel_claps_for_its_owner", 500, MarksTwoTests::claps);
+        add(event, "laurel_claps_for_its_owner", 640, MarksTwoTests::claps);
         add(event, "moon_leaps_to_the_highest_place", 700, MarksTwoTests::moonUp);
         add(event, "moon_walks_where_it_cannot_leap", 700, MarksTwoTests::moonWalks);
         add(event, "moon_leaps_over_the_others", 700, MarksTwoTests::moonFrogs);
@@ -478,27 +478,28 @@ final class MarksTwoTests {
         quiet(m);
         Stamps.mark(m, Mark.LAUREL);
         int[] clapped = new int[1];
+        List<String> did = traced(h, m);
         h.onEachTick(() -> {
             if (m.act() == MarksTwoActs.CLAPS && m.into(0) == 0) clapped[0]++;
         });
-        h.runAfterDelay(100, () -> {
+        h.runAfterDelay(200, () -> {
             // It has said hello by now, which is its owner come home.
-            check(h, clapped[0] == 1, "it should have clapped once for its owner coming home, and did " + clapped[0] + " times");
+            check(h, clapped[0] == 1, "it should have clapped once for its owner coming home, and did " + clapped[0] + " times: " + did);
             m.notes.remove("marktwo.clapped");
             p.jumpFromGround();
         });
-        h.runAfterDelay(200, () -> {
+        h.runAfterDelay(360, () -> {
             check(h, clapped[0] == 2, "it should clap for a jump, and has " + clapped[0] + " times");
             p.jumpFromGround();
         });
-        h.runAfterDelay(260, () -> {
+        h.runAfterDelay(430, () -> {
             check(h, clapped[0] == 2, "but not for every jump");
             m.notes.remove("marktwo.clapped");
             // What a player does to a head in the air.
             var head = new darktorch.garden.makeshift.game.ThrownHead(darktorch.garden.makeshift.parts.GameParts.HEAD.get(), h.getLevel());
             NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p, head));
         });
-        h.runAfterDelay(340, () -> {
+        h.runAfterDelay(590, () -> {
             check(h, clapped[0] == 3, "it should clap for a bat, and has " + clapped[0] + " times");
             leaves(h, p);
             h.succeed();
@@ -736,7 +737,7 @@ final class MarksTwoTests {
         int[] looks = new int[1], asks = new int[1];
         h.onEachTick(() -> {
             if (h.getTick() > 200) return;
-            if (MarksTwoLooking.looks(m)) looks[0]++;
+            if (MarksTwoLooking.round(m)) looks[0]++;
             if (MarksTwoLooking.asks(m)) asks[0]++;
         });
         h.runAfterDelay(210, () -> {
@@ -857,8 +858,8 @@ final class MarksTwoTests {
         h.runAfterDelay(2180, () -> {
             for (int i = 0; i < 3; i++) most[i] = (int) Math.max(most[i], h.getTick() - last[i]);
             org.slf4j.LoggerFactory.getLogger("makeshift").info("Marked {}, it left at most {} ticks between its {}, did {} things its mark wants and {} of its habit", mark, Arrays.toString(most), all, wanted[0], habits[0]);
-            check(h, most[0] <= 900 && most[1] <= 900, "its own moves should come round, and took " + Arrays.toString(most) + ": " + did);
-            check(h, most[2] < 2180, "it should find room for what it has learned too: " + did);
+            check(h, most[0] <= 760 && most[1] <= 760, "its own moves should come round, and took " + Arrays.toString(most) + ": " + did);
+            check(h, most[2] < 1700, "it should find room for what it has learned too: " + did);
             check(h, wanted[0] > 0 && habits[0] > 0, "and for its mark and its habit: " + did);
             leaves(h, p);
             h.succeed();
