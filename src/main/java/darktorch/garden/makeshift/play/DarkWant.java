@@ -67,7 +67,6 @@ public final class DarkWant implements Doing {
             boolean sure = each.at.equals(m.blockPosition()) || feet == Family.ICE
                     // -
                     // -
-                    || feet == Family.MERCY // borrowed for now
                     ;
             var path = sure ? null : m.getNavigation().createPath(each.at, 0);
             if (!sure && (path == null || !path.canReach())) {

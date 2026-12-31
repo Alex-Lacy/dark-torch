@@ -115,8 +115,6 @@ public final class PlayPose {
         boolean springy = feet == Family.WOOL
                 // -
                 // -
-                || feet == Family.PAPER // borrowed for now
-                || feet == Family.DREAM // borrowed for now
                 ;
         if (springy && !m.stilts()) springs(b, m, partial);
         // Shoved along, it isn't walking.

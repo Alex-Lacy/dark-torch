@@ -33,12 +33,12 @@ public final class Walks {
             case NIGHT -> new darktorch.garden.makeshift.walk.more.NightTread();
             // -
             // -
-            case MERCY -> of(Family.ICE); // borrowed for now
-            case WRATH -> of(Family.STONE); // borrowed for now
-            case LAUREL -> of(Family.WOOD); // borrowed for now
-            case PAPER -> of(Family.WOOL); // borrowed for now
-            case DREAM -> of(Family.WOOL); // borrowed for now
-            case KINGDOM -> of(Family.STONE); // borrowed for now
+            case MERCY -> new darktorch.garden.makeshift.walk.more.MercySlosh();
+            case WRATH -> new darktorch.garden.makeshift.walk.more.WrathMarch();
+            case LAUREL -> new darktorch.garden.makeshift.walk.more.LaurelJog();
+            case PAPER -> new darktorch.garden.makeshift.walk.more.PaperSlip();
+            case DREAM -> new darktorch.garden.makeshift.walk.more.DreamSleepwalk();
+            case KINGDOM -> new darktorch.garden.makeshift.walk.more.KingdomPlod();
         };
     }
 }

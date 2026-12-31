@@ -60,12 +60,12 @@ public final class TemperPoses {
             case NIGHT -> darktorch.garden.makeshift.play.client.more.NightPoses.pat(b, t);
             // -
             // -
-            case MERCY -> pat(b, t, m, Family.ICE); // borrowed for now
-            case WRATH -> pat(b, t, m, Family.STONE); // borrowed for now
-            case LAUREL -> pat(b, t, m, Family.WOOD); // borrowed for now
-            case PAPER -> pat(b, t, m, Family.WOOL); // borrowed for now
-            case DREAM -> pat(b, t, m, Family.WOOL); // borrowed for now
-            case KINGDOM -> pat(b, t, m, Family.STONE); // borrowed for now
+            case MERCY -> darktorch.garden.makeshift.play.client.more.MercyPoses.pat(b, t);
+            case WRATH -> darktorch.garden.makeshift.play.client.more.WrathPoses.pat(b, t);
+            case LAUREL -> darktorch.garden.makeshift.play.client.more.LaurelPoses.pat(b, t);
+            case PAPER -> darktorch.garden.makeshift.play.client.more.PaperPoses.pat(b, t);
+            case DREAM -> darktorch.garden.makeshift.play.client.more.DreamPoses.pat(b, t);
+            case KINGDOM -> darktorch.garden.makeshift.play.client.more.KingdomPoses.pat(b, t);
         }
     }
 
@@ -79,8 +79,8 @@ public final class TemperPoses {
                 || darktorch.garden.makeshift.play.client.more.FamiliesOnePoses.keepsItsFeet(belly)
                 // -
                 // -
-                || belly == Family.WRATH // borrowed for now
-                || belly == Family.KINGDOM // borrowed for now
+                || belly == Family.WRATH
+                || darktorch.garden.makeshift.play.client.more.FamiliesTwoPoses.upright(belly)
                 ;
         boolean stands = belly == Family.METAL || belly == Family.DARK || belly == Family.GILT
                 // -
@@ -142,12 +142,12 @@ public final class TemperPoses {
             case NIGHT -> darktorch.garden.makeshift.play.client.more.NightPoses.knocked(b, t);
             // -
             // -
-            case MERCY -> knocked(b, t, m, on, Family.ICE); // borrowed for now
-            case WRATH -> knocked(b, t, m, on, Family.STONE); // borrowed for now
-            case LAUREL -> knocked(b, t, m, on, Family.WOOD); // borrowed for now
-            case PAPER -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
-            case DREAM -> knocked(b, t, m, on, Family.WOOL); // borrowed for now
-            case KINGDOM -> knocked(b, t, m, on, Family.STONE); // borrowed for now
+            case MERCY -> darktorch.garden.makeshift.play.client.more.MercyPoses.knocked(b, t);
+            case WRATH -> splits(b, t, m, way);
+            case LAUREL -> darktorch.garden.makeshift.play.client.more.LaurelPoses.knocked(b, t, way);
+            case PAPER -> darktorch.garden.makeshift.play.client.more.PaperPoses.knocked(b, t);
+            case DREAM -> darktorch.garden.makeshift.play.client.more.DreamPoses.knocked(b, t);
+            case KINGDOM -> darktorch.garden.makeshift.play.client.more.KingdomPoses.knocked(b, t);
         }
     }
 

@@ -27,12 +27,12 @@ public final class WalkPoses {
             case NIGHT -> darktorch.garden.makeshift.play.client.more.NightPoses.WALK;
             // -
             // -
-            case MERCY -> of(Family.ICE); // borrowed for now
-            case WRATH -> of(Family.STONE); // borrowed for now
-            case LAUREL -> of(Family.WOOD); // borrowed for now
-            case PAPER -> of(Family.WOOL); // borrowed for now
-            case DREAM -> of(Family.WOOL); // borrowed for now
-            case KINGDOM -> of(Family.STONE); // borrowed for now
+            case MERCY -> darktorch.garden.makeshift.play.client.more.MercyPoses.WALK;
+            case WRATH -> darktorch.garden.makeshift.play.client.more.WrathPoses.WALK;
+            case LAUREL -> darktorch.garden.makeshift.play.client.more.LaurelPoses.WALK;
+            case PAPER -> darktorch.garden.makeshift.play.client.more.PaperPoses.WALK;
+            case DREAM -> darktorch.garden.makeshift.play.client.more.DreamPoses.WALK;
+            case KINGDOM -> darktorch.garden.makeshift.play.client.more.KingdomPoses.WALK;
         };
     }
 }

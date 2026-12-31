@@ -117,12 +117,12 @@ public final class Knocked {
             case NIGHT -> darktorch.garden.makeshift.play.more.NightStore.knocked(m, way, strength, hitter);
             // -
             // -
-            case MERCY -> launch(m, way, strength, true, hitter, by); // borrowed for now
-            case WRATH -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
-            case LAUREL -> launch(m, way, strength * HALF, false, hitter, by); // borrowed for now
-            case PAPER -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
-            case DREAM -> back(hitter, m, way, strength * PASSES, by); // borrowed for now
-            case KINGDOM -> m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); // borrowed for now
+            case MERCY -> darktorch.garden.makeshift.play.more.MercyForgives.knocked(m, way, hitter, by, o -> sound(level, o, o.family(Makeshift.BELLY), 1));
+            case WRATH -> { if (!darktorch.garden.makeshift.play.more.WrathAnswers.knocked(m, way, hitter, by)) m.notes.put(SPLIT, new Split(way, strength / 3, level.getGameTime() + SKITTER, by)); }
+            case LAUREL -> { darktorch.garden.makeshift.play.more.LaurelReturns.knocked(m); launch(m, way, strength * HALF, false, hitter, by); }
+            case PAPER -> darktorch.garden.makeshift.play.more.PaperCarried.blown(m, way, strength, hitter, by, Knocked::answer);
+            case DREAM -> darktorch.garden.makeshift.play.more.PaperCarried.asleep(m, way, strength, hitter, by, Knocked::answer);
+            case KINGDOM -> darktorch.garden.makeshift.play.more.KingdomStands.knocked(m, way);
         }
     }
 
@@ -139,7 +139,6 @@ public final class Knocked {
                 || f == Family.GLASS
                 // -
                 // -
-                || f == Family.MERCY // borrowed for now
                 ;
     }
 
@@ -342,12 +341,12 @@ public final class Knocked {
             case NIGHT -> darktorch.garden.makeshift.play.more.FamiliesOneSounds.touched(m, belly, loud);
             // -
             // -
-            case MERCY -> sound(level, m, Family.ICE, strength); // borrowed for now
-            case WRATH -> sound(level, m, Family.STONE, strength); // borrowed for now
-            case LAUREL -> sound(level, m, Family.WOOD, strength); // borrowed for now
-            case PAPER -> sound(level, m, Family.WOOL, strength); // borrowed for now
-            case DREAM -> sound(level, m, Family.WOOL, strength); // borrowed for now
-            case KINGDOM -> sound(level, m, Family.STONE, strength); // borrowed for now
+            case MERCY -> darktorch.garden.makeshift.play.more.FamiliesTwoBeats.sound(m, belly, loud);
+            case WRATH -> darktorch.garden.makeshift.play.more.FamiliesTwoBeats.sound(m, belly, loud);
+            case LAUREL -> darktorch.garden.makeshift.play.more.FamiliesTwoBeats.sound(m, belly, loud);
+            case PAPER -> darktorch.garden.makeshift.play.more.FamiliesTwoBeats.sound(m, belly, loud);
+            case DREAM -> darktorch.garden.makeshift.play.more.FamiliesTwoBeats.sound(m, belly, loud);
+            case KINGDOM -> darktorch.garden.makeshift.play.more.FamiliesTwoBeats.sound(m, belly, loud);
         }
     }
 }
