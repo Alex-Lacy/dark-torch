@@ -824,7 +824,7 @@ final class Plays {
     }
 
     /** On somebody's back, till she's let down. */
-    private static final class Rides implements Step {
+    static final class Rides implements Step {
         private static final double UP = 0.6, BACK = 0.34;
         private static final int CLIMBS = 8;
         private final YardChild on;

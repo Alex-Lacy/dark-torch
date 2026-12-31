@@ -66,6 +66,8 @@ final class YardToysTests {
         YardFieldTests.register(event);
         YardFloorTests.register(event);
         YardDayTests.register(event);
+        YardSchoolTests.register(event);
+        YardFoundersTests.register(event);
         YardJobsTests.register(event);
         YardTwoTests.register(event);
         YardLongDayTests.register(event);

@@ -314,6 +314,14 @@ public final class YardChild extends Quiet {
     }
 
     /** Makes her look as she should. */
+    /** Somebody else who looks just like her, and is nobody. */
+    void looksLike(Life l) {
+        dress(l);
+        life = owner = null;
+        entityData.set(SLATE, false);
+        rests = Acts.STILL;
+    }
+
     void dress(Life l) {
         life = l.id;
         owner = l.owner;
@@ -533,7 +541,7 @@ public final class YardChild extends Quiet {
         boolean lifts = hand == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive(), names = held.is(Items.NAME_TAG);
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && awake && !slate()) {
             if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-            patted(p);
+            if (!FieldDay.sendsOff(p, this)) patted(p);
             return InteractionResult.SUCCESS_SERVER;
         }
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && slate()) {
@@ -957,18 +965,27 @@ public final class YardChild extends Quiet {
 
     /** Puts in the hops that take her there, right after the step she's on. False if there's no way. */
     public boolean goes(ServerLevel level, Vec3 to) {
-        List<Vec3> way = Hops.route(level, position(), to, home == null ? position() : home, others(level), hops(), lit(level));
+        List<Vec3> way = way(level, to);
         if (way == null) return false;
         next(way.stream().map(Steps::hopTo).toList());
         return true;
     }
 
-    /** In the middle of a hop, a slide or a fall. */
+    /** Whether there's a way there for her just now, past whoever's about. */
+    boolean gets(ServerLevel level, Vec3 to) {
+        return way(level, to) != null;
+    }
+
+    private @Nullable List<Vec3> way(ServerLevel level, Vec3 to) {
+        return Hops.route(level, position(), to, home == null ? position() : home, others(level), hops(), lit(level));
+    }
+
     /** Whether that's still to come in what she's doing: if she has been called away to something else, it isn't. */
     boolean means(Step what) {
         return steps.contains(what);
     }
 
+    /** In the middle of a hop, a slide or a fall. */
     public boolean airborne() {
         return !steps.isEmpty() && steps.peek().moving();
     }

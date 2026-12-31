@@ -2,6 +2,7 @@ package darktorch.garden.yard;
 
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.darkness.DarknessField;
 import darktorch.garden.yard.Raising.Tally;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,7 +59,7 @@ final class Callings {
     static @Nullable List<Step> glides(YardChild c, ServerLevel level, double far) {
         for (Playthings.Perch p : Plays.things(c, level).first().perches().stream().filter(p -> !Moves.taken(level, p.top(), c) && !Floors.kept(c, p.top())).sorted(Comparator.comparingDouble(p -> p.top().distanceToSqr(c.position()))).limit(4).toList()) {
             for (Vec3 side : p.beside().stream().sorted(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()))).toList()) {
-                if (p.top().y - side.y < 0.95 || !Moves.reaches(level, c, side)) continue;
+                if (p.top().y - side.y < 0.95 || !c.gets(level, side)) continue;
                 Vec3 to = off(c, level, p.top(), new Vec3(p.top().x, side.y, p.top().z), far);
                 if (to == null) break;
                 return new ArrayList<>(List.of(Steps.goTo(side), Steps.hopTo(p.top()), Steps.doing(Acts.FEEL, 24, to), Moves.flies(x -> Moves.glide(x.position(), to), Acts.FEEL), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null)));
@@ -82,14 +83,14 @@ final class Callings {
     /** Over the top of the water from one bank to the other, touching it on the way. */
     static @Nullable List<Step> skips(YardChild c, ServerLevel level, boolean further) {
         for (Things.Pond p : Plays.things(c, level).ponds()) {
-            Vec3[] way = across(c, level, p, further ? FURTHER : SKIPS);
+            Vec3[] way = across(c, level, p, further ? FURTHER : SKIPS, further ? MORE_TOUCHES : TOUCHES);
             if (way != null) return new ArrayList<>(List.of(Steps.goTo(way[0]), Steps.doing(Acts.AIM, 20, way[1]), new Skims(way[0], way[1], p.water().getFirst().getY() + 0.9, further ? MORE_TOUCHES : TOUCHES), Steps.doing(Acts.CHEER, 32, null)));
         }
         return null;
     }
 
     /** From where to where, with nothing but water between: the widest she can manage. */
-    static Vec3 @Nullable [] across(YardChild c, ServerLevel level, Things.Pond p, double far) {
+    static Vec3 @Nullable [] across(YardChild c, ServerLevel level, Things.Pond p, double far, int touches) {
         Vec3[] best = null;
         for (Vec3 from : p.bank().stream().sorted(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()))).toList()) {
             for (Vec3 to : p.bank()) {
@@ -98,11 +99,30 @@ final class Callings {
                 if (d < 2.4 || d > far + 1.05 || best != null && d <= best[1].subtract(best[0]).horizontalDistance() + 0.1 || Moves.taken(level, to, c)) continue;
                 boolean wet = true;
                 for (double k = 0.8; k < d - 0.7 && wet; k += 0.25) wet = p.holds(from.lerp(to, k / d));
-                if (wet && Hops.stands(level, to) && Moves.reaches(level, c, from)) best = new Vec3[] {from, to};
+                // Aslant, she'd catch on the corner of the bank.
+                if (wet && Hops.stands(level, to) && Moves.clear(level, over(from, to, p.water().getFirst().getY() + 0.9, touches)) && c.gets(level, from)) best = new Vec3[] {from, to};
             }
             if (best != null) return best;
         }
         return null;
+    }
+
+    /** Where she touches the water, from 1; the banks are at either end. */
+    private static Vec3 touch(Vec3 from, Vec3 to, double top, int touches, int i) {
+        if (i <= 0) return from;
+        if (i > touches) return to;
+        // Out from under the banks, where there's room for her on the water.
+        double d = to.subtract(from).horizontalDistance(), at = 1 + (d - 2) * (touches == 1 ? 0.5 : (i - 1) / (double) (touches - 1));
+        return from.lerp(to, at / d).multiply(1, 0, 1).add(0, top, 0);
+    }
+
+    private static Vec3[] over(Vec3 from, Vec3 to, double top, int touches) {
+        List<Vec3> way = new ArrayList<>(List.of(from));
+        for (int i = 0; i <= touches; i++) {
+            Vec3[] hop = Moves.arc(touch(from, to, top, touches, i), touch(from, to, top, touches, i + 1), i == 0 ? 0.7 : 0.45, SKIP_TICKS);
+            for (int k = 1; k < hop.length; k++) way.add(hop[k]);
+        }
+        return way.toArray(Vec3[]::new);
     }
 
     private static final class Skims implements Step {
@@ -117,21 +137,11 @@ final class Callings {
             this.to = to;
             this.top = top;
             this.touches = touches;
-            List<Vec3> way = new ArrayList<>(List.of(from));
-            for (int i = 0; i <= touches; i++) {
-                Vec3[] hop = Moves.arc(touch(i), touch(i + 1), i == 0 ? 0.7 : 0.45, SKIP_TICKS);
-                for (int k = 1; k < hop.length; k++) way.add(hop[k]);
-            }
-            flies = Moves.flies(way.toArray(Vec3[]::new), Acts.HOP, SKIP_TICKS);
+            flies = Moves.flies(over(from, to, top, touches), Acts.HOP, SKIP_TICKS);
         }
 
-        /** Where she touches the water, from 1; the banks are at either end. */
         private Vec3 touch(int i) {
-            if (i <= 0) return from;
-            if (i > touches) return to;
-            // Out from under the banks, where there's room for her on the water.
-            double d = to.subtract(from).horizontalDistance(), at = 1 + (d - 2) * (touches == 1 ? 0.5 : (i - 1) / (double) (touches - 1));
-            return from.lerp(to, at / d).multiply(1, 0, 1).add(0, top, 0);
+            return Callings.touch(from, to, top, touches, i);
         }
 
         @Override
@@ -178,6 +188,16 @@ final class Callings {
         // Nobody's taken further from home than she goes.
         friends = friends.stream().filter(o -> Moves.inYard(o, way[0]) && Moves.inYard(o, way[1])).toList();
         if (friends.isEmpty()) return null;
+        return leads(c, friends, way);
+    }
+
+    /** These ones, whatever they're at, or null if there's no dark to be had. */
+    static @Nullable List<Step> leads(YardChild c, ServerLevel level, List<YardChild> friends) {
+        Vec3[] way = through(c, level);
+        return way == null ? null : leads(c, friends, way);
+    }
+
+    private static List<Step> leads(YardChild c, List<YardChild> friends, Vec3[] way) {
         List<Step> steps = new ArrayList<>();
         List<Vec3> trail = new ArrayList<>();
         List<YardChild> all = friends;
@@ -301,9 +321,12 @@ final class Callings {
             else if (Direction.Plane.HORIZONTAL.stream().noneMatch(d -> black(level, v.add(2.5 * d.getStepX(), 0, 2.5 * d.getStepZ())))) light.add(v);
         }
         if (dark.isEmpty()) return null;
+        // At night it's all dark: then it's into what a torch makes, if there is one, and out of that.
+        java.util.function.ToIntFunction<Vec3> made = v -> DarknessField.of(level).at(BlockPos.containing(v.x, v.y + 0.1, v.z)) > 0 ? 0 : 1;
+        if (light.isEmpty()) dark.stream().filter(v -> made.applyAsInt(v) == 1).forEach(light::add);
         // Well into it, if there's enough of it, and not just round the edge.
-        dark.sort(Comparator.comparingDouble(v -> v.distanceToSqr(c.position()) + (Direction.Plane.HORIZONTAL.stream().allMatch(d -> black(level, v.add(2.5 * d.getStepX(), 0, 2.5 * d.getStepZ()))) ? 0 : 1000)));
-        for (Vec3 in : dark.subList(0, Math.min(4, dark.size()))) {
+        dark.sort(Comparator.comparingInt(made).thenComparingDouble(v -> v.distanceToSqr(c.position()) + (Direction.Plane.HORIZONTAL.stream().allMatch(d -> black(level, v.add(2.5 * d.getStepX(), 0, 2.5 * d.getStepZ()))) ? 0 : 1000)));
+        for (Vec3 in : dark.subList(0, Math.min(8, dark.size()))) {
             Vec3 way = in.subtract(c.position()).multiply(1, 0, 1).normalize();
             Vec3 out = light.stream().filter(v -> v.subtract(in).multiply(1, 0, 1).normalize().dot(way) > 0.7).min(Comparator.comparingDouble(v -> v.distanceToSqr(in))).orElse(null);
             // All dark beyond, as in a yard with one lamp: she brings them back round.

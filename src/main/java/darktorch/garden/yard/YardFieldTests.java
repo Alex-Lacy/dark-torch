@@ -41,6 +41,9 @@ final class YardFieldTests {
         add(event, "day_won_flies_the_pennant", 6000, YardFieldTests::wins);
         add(event, "day_carried_children_are_in_it", 1200, YardFieldTests::carried);
         add(event, "day_begins_with_a_planted_pennant", 200, YardFieldTests::pennant);
+        add(event, "day_a_won_pennant_brings_its_school_back", 200, YardFieldTests::back);
+        add(event, "day_a_player_holds_two_events_and_not_three", 1200, YardFieldTests::two);
+        add(event, "day_two_children_do_if_one_is_a_player", 1200, YardFieldTests::pair);
         add(event, "day_locks_what_they_wear", 1200, YardFieldTests::locked);
         add(event, "day_draws_what_is_missing", 600, YardFieldTests::missing);
         add(event, "day_hoop_is_yours_to_play", 6000, YardFieldTests::hoop);
@@ -48,7 +51,6 @@ final class YardFieldTests {
         add(event, "day_every_event_can_be_done", 6000, YardFieldTests::every);
         add(event, "day_mirror_copies_the_last_winners", 1200, YardFieldTests::mirror);
         add(event, "day_scores_as_written", 100, YardFieldTests::scores);
-        add(event, "day_each_school_can_be_beaten", 100, YardFieldTests::beaten);
         add(event, "day_schools_wear_their_own", 3000, YardFieldTests::dressed);
         add(event, "day_summit_makes_friends_who_drop_in", 9000, YardFieldTests::summit);
         add(event, "best_rally_is_round_her_plinth", 200, YardFieldTests::bands);
@@ -80,6 +82,119 @@ final class YardFieldTests {
             y.p.attack(up);
             check(helper, up.isRemoved() && y.day() == null, "pulled up, they go home");
             y.ends(helper);
+        });
+    }
+
+    /** Each cloth, from both sides, square on and aslant, whichever way the pole was put up. */
+    private static void back(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        FieldDays all = FieldDays.of(helper.getLevel().getServer());
+        after(helper, 5, () -> {
+            y.pennant.shows();
+            check(helper, y.pennant.getBoundingBox().getXsize() < 0.5, "with nothing won there's only the pole to hit");
+            all.set(y.p.getUUID(), new FieldDays.Sheet(5, true, List.of(), 4));
+            y.pennant.shows();
+            for (int turn = 0; turn < 4; turn++) {
+                y.pennant.setYRot(turn * 90);
+                Vec3 out = new Vec3(Math.round(Math.cos(Math.toRadians(turn * 90))), 0, Math.round(Math.sin(Math.toRadians(turn * 90)))), through = new Vec3(-out.z, 0, out.x);
+                for (int i = 0; i < 8; i++) for (double[] from : new double[][] {{0, 2.5}, {0, -2.5}, {1.6, 1.8}, {-1.6, -1.8}}) {
+                    Vec3 to = y.pennant.position().add(out.scale(i == 7 ? 0 : (i % 2 == 0 ? 1 : -1) * 0.33)).add(0, i == 7 ? 1.3 : Pennant.FIRST - Pennant.DOWN * (i / 2) - Pennant.HIGH / 2, 0);
+                    Vec3 eye = y.pennant.position().add(out.scale(from[0])).add(through.scale(from[1])).add(0, 1.62, 0);
+                    Vec3 hit = y.pennant.getBoundingBox().clip(eye, eye.add(to.subtract(eye).scale(1.5))).orElse(null);
+                    check(helper, hit != null, "cloth " + i + " can't be hit from there, turned " + turn);
+                    check(helper, y.pennant.aimed(eye, hit) == (i < 5 ? School.of(i) : null), "that's " + i + ", not " + y.pennant.aimed(eye, hit) + ", turned " + turn + " from " + from[0] + " " + from[1]);
+                }
+            }
+            y.pennant.setYRot(0);
+            y.p.snapTo(y.pennant.position().add(0, 0, -2.5));
+            Vec3 night = new Vec3(0.33, Pennant.FIRST - Pennant.DOWN - Pennant.HIGH / 2, 0), hit = y.pennant.getBoundingBox().clip(y.p.getEyePosition(), y.pennant.position().add(night)).orElseThrow();
+            y.p.interactOn(y.pennant, InteractionHand.MAIN_HAND, hit.subtract(y.pennant.position()));
+            check(helper, y.day() != null && y.day().school == School.NIGHT, "theirs should bring the Night school");
+            y.day().off();
+            all.won(y.p.getUUID(), School.NIGHT, List.of(), 6);
+            check(helper, all.sheet(y.p.getUUID()).won() == 5, "beaten again it moves nothing on");
+            y.p.interactOn(y.pennant, InteractionHand.MAIN_HAND, new Vec3(0, 0.2, -0.1));
+            check(helper, y.day() != null && y.day().school == School.PAPER, "and the pole itself whoever's next");
+            y.ends(helper);
+        });
+    }
+
+    /** As good as signed. */
+    private static void signs(FieldDay d, Life l) {
+        d.is(l.id, new FieldDays.Raised(Map.of(), "", List.of(), true, true));
+    }
+
+    private static void two(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        Lives lives = Lives.of(helper.getLevel().getServer());
+        after(helper, 5, () -> {
+            FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, d != null, "they should come");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                FieldDay.Event theirs = d.events.getFirst(), slide = d.events.stream().filter(e -> e.kind() == FieldDay.Kind.SLIDE && !e.theirs()).findFirst().orElseThrow(), climb = d.events.stream().filter(e -> e.kind() == FieldDay.Kind.CLIMB).findFirst().orElseThrow();
+                Life one = y.all.get(0), other = y.all.get(1), plain = y.all.get(2);
+                signs(d, one);
+                signs(d, other);
+                carries(helper, y, d, 0, slide, () -> {
+                    check(helper, Carry.lift(lives, y.p, one, false), "she should come up");
+                    after(helper, 3, () -> {
+                        check(helper, one.id.equals(d.team.get(slide)), "she's still in for the slide while she's carried to another");
+                        check(helper, Carry.down(y.p, climb.by().getFirst()), "down she goes");
+                        after(helper, 2, () -> {
+                            check(helper, one.id.equals(d.team.get(slide)) && java.util.Collections.frequency(d.team.values(), one.id) == 2, "she should be in both: " + d.team);
+                            check(helper, d.puts(theirs, one.id) && d.team.size() == 2 && !d.team.containsKey(slide), "never three: whichever was first makes way, not " + d.team);
+                            check(helper, d.phase() == FieldDay.Phase.CHOOSES, "two events aren't a team");
+                            FieldDay.Event her = d.team.keySet().stream().filter(e -> !e.theirs()).findFirst().orElseThrow();
+                            check(helper, d.puts(slide, plain.id) && d.phase() == FieldDay.Phase.PLAYS && FieldDay.dressed(y.p.getUUID()), "a third makes one of two children, and then nobody changes");
+                            signs(d, one);
+                            check(helper, d.score(her, one.id) == FieldDay.score(her.kind(), d.kid(one.id), null, School.HILL.trick()) + 2 && d.score(theirs, one.id) == FieldDay.score(theirs.kind(), d.kid(one.id), School.HILL.suits, School.HILL.trick()), "and she does better in her second");
+                            y.day().off();
+                            FieldDay again = FieldDay.begins(y.p, y.pennant, null, false);
+                            then(helper, () -> again.phase() == FieldDay.Phase.CHOOSES, () -> {
+                                signs(again, one);
+                                signs(again, other);
+                                FieldDay.Event t = again.events.getFirst();
+                                List<FieldDay.Event> rest = again.events.stream().filter(e -> !e.theirs()).toList();
+                                again.puts(rest.get(0), plain.id);
+                                again.puts(rest.get(1), plain.id);
+                                check(helper, again.team.size() == 1 && plain.id.equals(again.team.get(rest.get(1))), "anybody else is in one: " + again.team);
+                                again.puts(rest.get(0), one.id);
+                                check(helper, !again.puts(rest.get(2), one.id) && one.id.equals(again.team.get(rest.get(0))), "one has to be in theirs, and she keeps what she had: " + again.team);
+                                // Two who might be in two: only one of them is.
+                                again.team.clear();
+                                again.puts(rest.get(0), one.id);
+                                again.puts(rest.get(1), one.id);
+                                again.team.remove(rest.get(1));
+                                again.team.put(t, one.id);
+                                again.team.put(rest.get(1), other.id);
+                                check(helper, again.puts(rest.get(2), other.id) && java.util.Collections.frequency(again.team.values(), other.id) == 1, "only one such child: " + again.team);
+                                y.ends(helper);
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    private static void pair(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        Life one = y.all.get(0), other = y.all.get(1);
+        after(helper, 5, () -> {
+            Lives.of(helper.getLevel().getServer()).forget(y.all.get(2));
+            check(helper, FieldDay.begins(y.p, y.pennant, null, false) == null, "two plain children aren't enough");
+            one.raised.stage = Raising.Stage.SIGNED;
+            one.raised.calling = Raising.Tally.GAMES;
+            one.raised.adds(Raising.Tally.AIR, Raising.RANKS[4]);
+            one.raised.above.add(new Raising.Mark(other.id, Raising.Tally.GAMES, Temperament.KIND, 0, java.util.Optional.of(Part.SCARF)));
+            FieldDays.Raised r = FieldDays.Kid.of(one).raised();
+            check(helper, r.twice() && r.further() && r.rank("air") == 5 && r.rank("water") == 0 && r.handed().equals(List.of(Part.SCARF)), "what she is comes from how she was raised: " + r);
+            FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, d != null, "with a player they are");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                check(helper, d.picks() && java.util.Collections.frequency(d.team.values(), one.id) == 2 && d.team.containsValue(other.id), "she's in two and her friend's in one: " + d.team);
+                y.ends(helper);
+            });
         });
     }
 
@@ -123,7 +238,7 @@ final class YardFieldTests {
     }
 
     /** Through a whole day, with that many rings got at the hoop. */
-    private static void day(GameTestHelper helper, Yards y, School school, int rings, java.util.function.Consumer<FieldDay> then) {
+    static void day(GameTestHelper helper, Yards y, School school, int rings, java.util.function.Consumer<FieldDay> then) {
         FieldDay d = FieldDay.begins(y.p, y.pennant, school, false);
         check(helper, d != null, "they should come");
         boolean[] done = {false};
@@ -409,6 +524,23 @@ final class YardFieldTests {
         check(helper, FieldDay.score(FieldDay.Kind.POND, sinks, null, null) == 6, "mastered horns in the pond cost 6");
         FieldDays.Kid knows = new FieldDays.Kid(0, List.of(), Map.of(), Set.of("school_hill"), Temperament.KIND, "", 0);
         check(helper, FieldDay.score(FieldDay.Kind.SAND, knows, null, "school_hill") == 18, "and knowing their trick's worth 2");
+        FieldDays.Kid none = new FieldDays.Kid(0, List.of(), Map.of(), Set.of(), Temperament.KIND, "", 0), scarf = kid(0, Part.SCARF, 1);
+        Map<String, Integer> ranks = Map.of("air", 1, "water", 2, "games", 3, "company", 4, "away", 5);
+        FieldDays.Kid ranked = none.raised(new FieldDays.Raised(ranks, "", List.of(), false, false));
+        Map<FieldDay.Kind, Integer> worth = Map.of(FieldDay.Kind.SLIDE, 1, FieldDay.Kind.CLIMB, 1, FieldDay.Kind.THROW, 1, FieldDay.Kind.OVER, 2, FieldDay.Kind.POND, 2, FieldDay.Kind.PERCH, 3, FieldDay.Kind.SAND, 3, FieldDay.Kind.BELL, 4, FieldDay.Kind.FLOWERS, 4, FieldDay.Kind.HIDE, 5);
+        worth.forEach((k, n) -> check(helper, FieldDay.score(k, ranked, null, null) - FieldDay.score(k, none, null, null) == n, "her rank should count for " + n + " at " + k));
+        Map<FieldDay.Kind, String> stones = Map.of(FieldDay.Kind.SLIDE, "chokmah", FieldDay.Kind.HIDE, "binah", FieldDay.Kind.OVER, "chesed", FieldDay.Kind.PERCH, "gevurah", FieldDay.Kind.CLIMB, "tiferet", FieldDay.Kind.FLOWERS, "netzach", FieldDay.Kind.THROW, "hod", FieldDay.Kind.POND, "yesod", FieldDay.Kind.SAND, "malkuth");
+        stones.forEach((k, s) -> {
+            for (FieldDay.Kind other : FieldDay.Kind.values()) check(helper, FieldDay.score(other, none.raised(new FieldDays.Raised(Map.of(), s, List.of(), false, false)), null, null) - FieldDay.score(other, none, null, null) == (other == k ? 2 : 0), s + " is good at " + k + " and nothing else, " + other);
+        });
+        check(helper, FieldDay.score(FieldDay.Kind.HIDE, none.raised(new FieldDays.Raised(Map.of(), "granite", List.of(), false, false)), null, null) == 16, "a plain stone's worth nothing");
+        FieldDays.Raised handed = new FieldDays.Raised(Map.of(), "", List.of(Part.SCARF), false, false);
+        check(helper, FieldDay.score(FieldDay.Kind.HIDE, none.raised(handed), null, null) == 20, "a scarf she only heard of is worth 4");
+        check(helper, FieldDay.score(FieldDay.Kind.HIDE, scarf.raised(handed), null, null) == FieldDay.score(FieldDay.Kind.HIDE, scarf, null, null), "and nothing if she has one on");
+        FieldDays.Raised horns = new FieldDays.Raised(Map.of(), "", List.of(Part.HORNS), false, false);
+        check(helper, FieldDay.score(FieldDay.Kind.POND, none.raised(horns), null, null) == FieldDay.score(FieldDay.Kind.POND, none, null, null) - 3, "horns sink her even so");
+        var saved = FieldDays.Kid.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, none.raised(new FieldDays.Raised(ranks, "hod", List.of(Part.SCARF), true, true))).getOrThrow();
+        check(helper, FieldDays.Kid.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow().equals(none.raised(new FieldDays.Raised(ranks, "hod", List.of(Part.SCARF), true, true))), "and it's all kept");
         helper.succeed();
     }
 
@@ -417,18 +549,6 @@ final class YardFieldTests {
     }
 
     /** By whoever the spec says beats them, and not by anybody plain. */
-    private static void beaten(GameTestHelper helper, BlockPos at) {
-        Map<School, FieldDays.Kid> by = Map.of(School.HILL, kid(2, Map.of(Part.LEAF_HAT, 1), null), School.POND, kid(-3, Map.of(Part.BUCKET, 1), null), School.NIGHT, kid(0, Map.of(Part.SCARF, 3), School.NIGHT),
-                School.RAIN, kid(3, Map.of(Part.FROG, 3, Part.LEAF_HAT, 3), null), School.FORGE, kid(-3, Map.of(Part.SHELL_HAT, 3, Part.RAVEN, 3), School.FORGE), School.PAPER, kid(3, Map.of(Part.PAPER_BIRD, 12, Part.LEAF_HAT, 3), School.PAPER),
-                School.OLD, kid(0, Map.of(Part.SCARF, 12, Part.SMALL_SERPENT, 12), null));
-        for (School s : School.values()) {
-            int does = FieldDay.score(s.best, by.get(s), s.suits, s.trick()), plain = FieldDay.score(s.best, kid(0, Map.of(), null), s.suits, s.trick());
-            check(helper, does > s.score, s + " should be beaten by that, not " + does + " to " + s.score);
-            check(helper, plain <= s.score, s + " shouldn't be beaten by just anybody: " + plain);
-        }
-        helper.succeed();
-    }
-
     private static void dressed(GameTestHelper helper, BlockPos at) {
         Yards y = yard(helper, at, 0);
         for (int x = 0; x < 6; x++) for (int z = 0; z < 3; z++) {
@@ -471,6 +591,9 @@ final class YardFieldTests {
                 l.gifts.put(p, 12);
                 l.on.put(p.place, p);
             }
+            // As good at it as she can be without having practised.
+            l.stone = "binah";
+            l.tricks.add(School.OLD.trick());
         }
         check(helper, !OldFriends.comes(y.p), "they aren't friends yet");
         after(helper, 5, () -> day(helper, y, null, 10, d -> {

@@ -10,6 +10,8 @@ public final class Poses {
     public static final int POUR = Acts.OTHERS + 10, PEER = Acts.OTHERS + 11, STRIKE = Acts.OTHERS + 12, STAMP_LEFT = Acts.OTHERS + 13, STAMP_RIGHT = Acts.OTHERS + 14, RING = Acts.OTHERS + 15, WAVE_LEFT = Acts.OTHERS + 16, PAT_SAND = Acts.OTHERS + 17;
     /** Flat on her front onto something, and lying there on it; and for how long. */
     public static final int FLOP = Acts.OTHERS + 18, FLOPPED = Acts.OTHERS + 19, LIES = 28;
+    /** Yes. */
+    public static final int NOD = Acts.OTHERS + 20;
     /** Ticks into a flick or a throw that it leaves her hand, how long either takes, and one turn of the vine. */
     public static final int LETS_GO = 8, THROWS = 18, TURN = 16;
 }

@@ -104,6 +104,7 @@ public final class YardToys {
             Callings.tick(level);
             if (level == level.getServer().overworld()) Plays.tick();
             if (level.getGameTime() % 40 == 0) Bands.tick(level);
+            if (level.getGameTime() % 10 == 5) for (ServerPlayer p : java.util.List.copyOf(level.players())) Founders.tick(p);
             if (level.getGameTime() % OldFriends.EVERY == 0) OldFriends.tick(level);
         });
         // Before any of them stirs, whatever she's been set on since.
@@ -145,6 +146,7 @@ public final class YardToys {
             Deeds.clear();
             Callings.clear();
             Dressing.clear();
+            Founders.clear();
         });
         NeoForge.EVENT_BUS.addListener(YardToys::taps);
         // After slides and perches have been asked for.
@@ -173,6 +175,9 @@ public final class YardToys {
     /** What a child wears is as it was from when the third's set down for a Field Day, and where her plinth stands is for the whole of it. */
     static void dresses(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level().getBlockState(e.getPos()).getBlock() instanceof Plinth) || !(p.isSecondaryUseActive() ? FieldDay.locks(p.getUUID()) : FieldDay.dressed(p.getUUID()))) return;
+        // Whoever's at school may always be told she's wanted.
+        Life l = Lives.of(p.level().getServer()).at(p.level(), e.getPos());
+        if (l != null && l.where() == Life.Where.SCHOOL) return;
         Gifts.says(p, "day_locked");
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.CONSUME);
@@ -191,6 +196,25 @@ public final class YardToys {
         var does = Commands.literal("does");
         Plays.ALL.keySet().forEach(name -> does.then(Commands.literal(name).executes(c -> does(c.getSource(), name))));
         var day = Commands.literal("field_day").executes(c -> day(c.getSource(), null, false)).then(Commands.literal("mirror").executes(c -> day(c.getSource(), null, true)));
+        // Their own day, as if they'd beaten every school and the first child here had signed: she's signed if she hasn't.
+        day.then(Commands.literal("founders").executes(c -> {
+            ServerPlayer p = c.getSource().getPlayerOrException();
+            FieldDays all = FieldDays.of(c.getSource().getServer());
+            FieldDays.Sheet s = all.sheet(p.getUUID());
+            Life l = Founders.first(c.getSource().getServer(), p.getUUID());
+            if (l == null) return fails(c.getSource(), Component.translatable("command.darktorch.garden_yard.nobody"));
+            if (!s.founding().fixed()) {
+                if (!l.raised.signed()) {
+                    if (l.raised.calling == null) l.raised.calling = l.raised.most();
+                    l.raised.stage = Raising.Stage.SIGNED;
+                    Lives.of(c.getSource().getServer()).look(l);
+                }
+            }
+            all.set(p.getUUID(), new FieldDays.Sheet(School.values().length, true, s.best(), s.rally(), s.mirror(), s.founding()));
+            // The first time they've to be chalked before anybody can come.
+            Founders.tick(p);
+            return Founders.chalked(p.getUUID()).isEmpty() ? off(c.getSource()) : day(c.getSource(), null, false);
+        }));
         for (School s : School.values()) day.then(Commands.literal(s.id()).executes(c -> day(c.getSource(), s, false)));
         day.then(Commands.literal("team").executes(c -> dayOn(c.getSource(), FieldDay::picks))).then(Commands.literal("rings").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> dayOn(c.getSource(), d -> {
             d.rallied(IntegerArgumentType.getInteger(c, "n"));
@@ -199,7 +223,7 @@ public final class YardToys {
             ServerPlayer p = c.getSource().getPlayerOrException();
             FieldDays all = FieldDays.of(c.getSource().getServer());
             FieldDays.Sheet s = all.sheet(p.getUUID());
-            all.set(p.getUUID(), new FieldDays.Sheet(IntegerArgumentType.getInteger(c, "n"), s.abyss(), s.best(), s.rally()));
+            all.set(p.getUUID(), new FieldDays.Sheet(IntegerArgumentType.getInteger(c, "n"), s.abyss(), s.best(), s.rally(), s.mirror(), s.founding()));
             return off(c.getSource());
         }))).then(Commands.literal("off").executes(c -> dayOn(c.getSource(), d -> {
             d.off();
