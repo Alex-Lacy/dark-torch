@@ -2,6 +2,7 @@ package darktorch.garden.yard;
 
 import com.mojang.serialization.JsonOps;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +35,7 @@ final class LivesTests {
         YardTests.add(event, "a_body_is_made_again_with_everything", 200, LivesTests::remade);
         YardTests.add(event, "she_plays_only_while_her_owners_in_the_yard", 200, LivesTests::statue);
         YardTests.add(event, "a_carried_child_outlives_a_death", 200, LivesTests::died);
-        YardTests.add(event, "a_visitor_goes_home_when_shes_left", 200, LivesTests::visits);
+        YardTests.add(event, "a_visitor_learns_at_a_camp_and_goes_home_when_shes_left", 900, LivesTests::visits);
         YardTests.add(event, "a_plinth_is_lifted_with_her_and_set_down", 200, LivesTests::moved);
         YardTests.add(event, "she_holds_on_where_she_cant_get_down", 100, LivesTests::holds);
         YardTests.add(event, "only_her_owner_lifts_or_gives", 100, LivesTests::others);
@@ -97,7 +98,7 @@ final class LivesTests {
                     YardChild again = lives.body(l);
                     check(helper, again != null && again != c && saved(l).equals(was), "she should be back and the same");
                     check(helper, again.freed() && again.wears(Part.HORNS) && again.size(Part.Place.HEAD) == 1 && again.wears(Part.HOOP) && again.size(Part.Place.HANDS) == 3 && again.wears(Part.SNAIL), "with all she had on");
-                    check(helper, again.face() == 2 && again.leaning() == -2 && again.temperament() == Temperament.SILLY && again.hasCustomName() && again.knows("roll") && again.gifts(Part.BUCKET) == 2, "and all she was, but she leans " + again.leaning());
+                    check(helper, again.face() == 2 && again.leaning() == 1 && again.temperament() == Temperament.SILLY && again.hasCustomName() && again.knows("roll") && again.gifts(Part.BUCKET) == 2, "and all she was, but she leans " + again.leaning());
                     ends(helper, l, p);
                 });
             });
@@ -156,6 +157,7 @@ final class LivesTests {
         ServerPlayer p = player(helper, on(at, 1, 0, 1));
         Lives lives = lives(helper);
         Life l = lives.found(level, on(at, -10, 0, 0), p.getUUID(), true);
+        level.setBlock(at.offset(11, 1, 3), Blocks.CAMPFIRE.defaultBlockState(), 3);
         check(helper, Carry.lift(lives, p, l, false) && !Carry.lift(lives, p, l, false), "she should come, once");
         p.setShiftKeyDown(true);
         p.snapTo(on(at, 9, 0, 1));
@@ -165,11 +167,14 @@ final class LivesTests {
         check(helper, l.where() == Life.Where.GUEST && Carry.looks(p) == null && c.position().distanceTo(on(at, 10, 0, 0)) < 0.01, "as a visitor, at " + c.position());
         after(helper, SOON, () -> {
             check(helper, lives.body(l) == c && c.awake(), "who plays while they're there");
+            then(helper, () -> c.knows("camp_fire"), () -> {
+            check(helper, l.done().contains("trick_camp_fire"), "and has done something new");
             p.snapTo(on(at, 10, 0, 34));
             after(helper, SOON, () -> {
                 check(helper, l.where() == Life.Where.HOME && c.isRemoved(), "and goes home when they've gone");
                 check(helper, lives.body(l) != null && lives.body(l).position().distanceTo(on(at, -10, 0.5, 0)) < 0.01, "to her plinth");
                 ends(helper, l, p);
+            });
             });
         });
     }
@@ -185,10 +190,20 @@ final class LivesTests {
         check(helper, Carry.down(p, on(at, 6, 0, 2)), "and be set down");
         BlockPos to = at.offset(6, 1, 2);
         check(helper, l.where() == Life.Where.HOME && lives.at(level, to) == l && level.getBlockState(to).is(Yard.PLINTH.get()) && lives.body(l).position().distanceTo(on(at, 6, 0.5, 2)) < 0.01, "at a new home");
+        // Dead or gone, whoever has a plinth on their back hasn't any more, and it's where it was.
+        Carry.lift(lives, p, l, true);
+        Carry.dropped(p);
+        check(helper, l.where() == Life.Where.HOME && l.home.pos().equals(to) && Carry.looks(p) == null, "a dropped plinth should be where it was");
+        check(helper, lives.inYard(p.getUUID(), level, to.offset(16, 7, -16)) && lives.inYard(p.getUUID(), level, to.below()) && !lives.inYard(p.getUUID(), level, to.below(2)) && !lives.inYard(p.getUUID(), level, to.above(8)), "the yard is one below and seven above");
         // One still in her block has it with her.
         Life in = lives.found(level, on(at, -4, 0, 0), p.getUUID(), false);
         check(helper, Carry.lift(lives, p, in, false) && Carry.down(p, on(at, -8, 0, 4)), "she can be moved too");
         check(helper, in.where() == Life.Where.HOME && !lives.body(in).freed() && lives.body(in).home().distanceTo(on(at, -8, 0, 4)) < 0.01 && !level.getBlockState(at.offset(-8, 1, 4)).is(Yard.PLINTH.get()), "and that's home now");
+        Life far = lives.found(level, on(at, 4, 0, -3), p.getUUID(), true);
+        Carry.lift(lives, p, l, true);
+        Carry.down(p, on(at, 4, 0, 4));
+        check(helper, far.home.pos().equals(at.offset(2, 1, -1)) && level.getBlockState(at.offset(2, 1, -1)).is(Yard.PLINTH.get()) && !level.getBlockState(at.offset(4, 1, -3)).is(Yard.PLINTH.get()), "the rest should follow the first plinth, not be at " + far.home.pos());
+        lives.forget(far);
         lives.forget(in);
         ends(helper, l, p);
     }
@@ -202,9 +217,14 @@ final class LivesTests {
         // A wall where she'd go, and nowhere near it.
         for (BlockPos b : BlockPos.betweenClosed(at.offset(4, 1, -4), at.offset(10, 5, 4))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
         check(helper, !Carry.down(p, on(at, 7, 0, 0)) && l.where() == Life.Where.CARRIED && Carry.looks(p).refused() == level.getGameTime(), "she should hold on, and show it");
-        // There's no Abyss in these tests, so only the lamp's asked about.
+        check(helper, !Carry.down(p, on(at, 0, 0, 30)) && l.where() == Life.Where.CARRIED, "nor anywhere that's neither home nor a camp");
+        // There's no Abyss in these tests, so the floors are asked about here.
         level.setBlock(at.offset(0, 1, 9), AbyssBlocks.VIGIL_LAMP.get().defaultBlockState(), 2);
-        check(helper, Carry.lit(level, on(at, 0, 0, -6)) && !Carry.lit(level, on(at, 0, 0, -8)), "a Vigil Lamp should do for 16 blocks round it");
+        BlockPos near = at.offset(0, 1, -6);
+        check(helper, Camps.floor(level, near, AbyssMap.BINAH) != null && Camps.trick(Camps.floor(level, near, AbyssMap.BINAH)).equals("camp_binah") && Camps.floor(level, at.offset(0, 1, -8), AbyssMap.BINAH) == null, "a Vigil Lamp should do for 16 blocks round it");
+        check(helper, Camps.floor(level, near, AbyssMap.KETER) == null && Camps.floor(level, near, AbyssMap.DAAT) == null, "but never in Keter or Da'at");
+        level.setBlock(at.offset(0, 1, 9), AbyssBlocks.FIRE_BOWL.get().defaultBlockState(), 2);
+        check(helper, Camps.floor(level, near, AbyssMap.MALKUTH) != null && Camps.floor(level, near, AbyssMap.HOD) == null, "and a fire bowl only in Malkuth");
         ends(helper, l, p);
     }
 
@@ -274,8 +294,10 @@ final class LivesTests {
                     YardTests.each(helper, () -> felt[0] |= c.act() == Acts.FEEL);
                     then(helper, () -> felt[0], () -> {
                         for (int i = 0; i < 2 * Part.MOST; i++) uses.run();
-                        left.accept(16 - Part.MOST);
+                        left.accept(3);
                         check(helper, l.gifts(Part.BUCKET) == Part.MOST && c.size(Part.Place.HEAD) == Part.LARGEST && c.leaning() == -3, "and it should grow, but not for ever");
+                        Gifts.given(level, c, l, Part.BELL, 2);
+                        check(helper, c.leaning() == -1, "and what leans neither way brings her back toward the middle, not to " + c.leaning());
                         ends(helper, l, p);
                     });
                 });

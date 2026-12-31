@@ -56,6 +56,12 @@ public final class Yard {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Carry.joined(p);
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Carry.dropped(p);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Carry.dropped(p);
+        });
     }
 
     /** A child of nobody's, who isn't remembered, for trying things out. Her home is where she's put. {@link Lives#found} makes one that's kept. */

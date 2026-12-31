@@ -1,5 +1,7 @@
 {
  "entity.darktorch.garden_yard_child": "Yard Child",
+ "entity.darktorch.garden_yard_hoop_rolling": "Hoop",
+ "entity.darktorch.garden_yard_ring": "Ring",
  "block.darktorch.garden_yard_plinth": "Yard Child's Block",
  "item.darktorch.garden_yard_hoop": "Wooden Hoop",
  "item.darktorch.garden_yard_horns": "Small Horns",
@@ -16,7 +18,6 @@
  "garden_yard.darktorch.part.feather": "a feather",
  "garden_yard.darktorch.part.snail": "a snail",
  "message.darktorch.garden_yard.again": "This is how she'd look with %s. Use it again to give it to her.",
- "message.darktorch.garden_yard.has_enough": "She has had as much as she wants of %s.",
  "message.darktorch.garden_yard.holds_on": "She holds on tight. She won't get down here.",
  "message.darktorch.garden_yard.not_yours": "She belongs to somebody else.",
  "message.darktorch.garden_yard.nothing_kept": "She has nothing to change into yet.",

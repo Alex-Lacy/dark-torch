@@ -49,7 +49,7 @@ public final class YardChild extends Quiet {
     public enum Play {SLIDE, PERCH, BUTT, WANDER, HOME, GAME}
 
     /** Ticks: crouched before a hop and squashed after, getting nowhere before she's put back home, for her empty block to show, and how long a movement lasts. */
-    static final int CROUCH = 3, SQUASH = 3, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, STAYS = 100, BORED = 100;
+    static final int CROUCH = 3, SQUASH = 2, STUCK = 200, SHOWS = 3, FREES = 24, BUTTS = 12, LANDS = 6, TUMBLES = 32, GLADDENS = 18, LOOKS = 24, SITS = 8, STAYS = 100, BORED = 100;
     /** Degrees a tick, and how many times she looks for another way before she gives it up. */
     private static final float TURNS = 45;
     private static final int GIVES_UP = 3;
@@ -106,7 +106,7 @@ public final class YardChild extends Quiet {
         builder.define(LEAN, 0);
         builder.define(TEMPERAMENT, 0);
         builder.define(PREVIEW, 0);
-        builder.define(HOP_TICKS, CROUCH + Hops.LEAST + SQUASH);
+        builder.define(HOP_TICKS, CROUCH << 8 | Hops.LEAST);
     }
 
     /** Out of her block, for good. */
@@ -142,6 +142,11 @@ public final class YardChild extends Quiet {
                 l.gifts.merge(part, size, Math::max);
             }
         });
+    }
+
+    /** What's drawn in a place for as long as a game lasts. What she has is left as it was, and she's back in it when she's next dressed. */
+    public void shows(Part.Place place, @Nullable Part part, int size) {
+        entityData.set(WORN.get(place.ordinal()), Carry.packed(part, size));
     }
 
     /** 0 has two dents for eyes, 1 has eyes and a mouth, 2 has hair as well. */
@@ -227,7 +232,12 @@ public final class YardChild extends Quiet {
     /** Remembers that she's done something, by any name. True if it's the first time. */
     public boolean did(String what) {
         boolean[] first = {false};
-        keep(l -> first[0] = l.done.add(what));
+        keep(l -> {
+            first[0] = l.done.add(what);
+            // Her face comes in with the number of different things she's done.
+            l.face = Math.max(l.face, l.done.size() >= Life.HAIR ? 2 : l.freed && l.done.size() >= Life.SMILES ? 1 : 0);
+            entityData.set(FACE, l.face);
+        });
         return first[0];
     }
 
@@ -235,6 +245,7 @@ public final class YardChild extends Quiet {
     public boolean learns(String trick) {
         boolean[] first = {false};
         keep(l -> first[0] = l.tricks.add(trick));
+        if (first[0]) did("trick_" + trick);
         return first[0];
     }
 
@@ -292,7 +303,7 @@ public final class YardChild extends Quiet {
 
     public int shownLean() {
         Part p = previewing();
-        return Mth.clamp(leaning() + (p == null ? 0 : p.leans), -3, 3);
+        return p == null ? leaning() : Life.leans(leaning(), p);
     }
 
     /** Lifting her and giving her things. Both are only for her owner. */
@@ -672,6 +683,7 @@ public final class YardChild extends Quiet {
                         if (!go(level, from, side, home, taken)) continue;
                         steps.add(new Hop(p.top()));
                         steps.add(new Doing(Acts.LOOK, LOOKS, null));
+                        steps.add(Steps.then(() -> did("perch")));
                         steps.add(new Doing(Acts.IDLE, STAYS, null));
                         steps.add(new Hop(side));
                         playsAt = p.top();
@@ -813,7 +825,7 @@ public final class YardChild extends Quiet {
                 }
                 float round = way.horizontalDistanceSqr() < 1.0E-4 ? 0 : Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-way.x, way.z)) - child.getYRot()));
                 crouch = Math.max(CROUCH, Mth.ceil(round / TURNS));
-                child.entityData.set(HOP_TICKS, crouch + arc.ticks() + SQUASH);
+                child.entityData.set(HOP_TICKS, crouch << 8 | arc.ticks());
                 child.act(Acts.HOP);
             }
             if (t < crouch) {
@@ -881,6 +893,7 @@ public final class YardChild extends Quiet {
             put(path.at()[++i]);
             if (i % 5 == 1) playSound(SoundEvents.STONE_STEP, 0.25f, 0.7f);
             if (i < path.ticks()) return How.GOING;
+            did("slide");
             steps.add(freed() ? new Doing(Acts.GLAD, GLADDENS, null) : new Frees(slide.down()));
             return How.DONE;
         }
@@ -1008,6 +1021,8 @@ public final class YardChild extends Quiet {
                 Hops.Arc off = perch.off(level, position());
                 if (off == null) return How.REFUSED;
                 on.tumble(off, position());
+                did("butt");
+                on.did("tumble");
                 playSound(SoundEvents.STONE_HIT, 1, 0.8f);
             }
             return ++t < BUTTS ? How.GOING : How.DONE;
@@ -1075,9 +1090,13 @@ public final class YardChild extends Quiet {
         return wasSince;
     }
 
-    /** How long this hop takes, crouch and squash and all. */
-    public int hopTicks() {
-        return entityData.get(HOP_TICKS);
+    /** Ticks she leans back for before this hop, and then how long she's in the air. */
+    public int crouches() {
+        return entityData.get(HOP_TICKS) >> 8;
+    }
+
+    public int flies() {
+        return entityData.get(HOP_TICKS) & 255;
     }
 
     /** How steep it is where she's sliding, in radians. */

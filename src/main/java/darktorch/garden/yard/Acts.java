@@ -12,6 +12,8 @@ public final class Acts {
     public static final int STILL = 9;
     public static final int PAT = 10, FEEL = 11, ROLL = 12, AIM = 13, DRAW = 14, WAVE = 15, CLAP = 16, HOLD = 17, WOBBLE = 18, SPLASH = 19, PEEK = 20, SHAKE = 21, TEACH = 22, REACH = 23;
     public static final int WAKE = 24, ASLEEP = 25, TICKLE = 26, LAUGH = 27, COUNT = 28, CHEER = 29;
+    /** Nothing to be seen of her but her block. */
+    public static final int HIDDEN = 30;
     /** The first number that's free for another class. */
     public static final int OTHERS = 64;
 }

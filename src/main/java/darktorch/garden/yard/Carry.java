@@ -3,10 +3,6 @@ package darktorch.garden.yard;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
-import darktorch.abyss.Abyss;
-import darktorch.abyss.AbyssBlocks;
-import darktorch.abyss.AbyssMap;
-import darktorch.abyss.Slabs;
 import darktorch.compat.Claims;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +19,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -36,9 +33,6 @@ import org.jspecify.annotations.Nullable;
 /** A child on her owner's back: one at a time, through death and doors. {@link Lives} is right about who's carried, and what's kept on the player is only for looking at. */
 public final class Carry {
     private Carry() {}
-
-    /** Blocks from her plinth that are still home, and from a Vigil Lamp that she'll get down at in the Abyss. */
-    private static final int NEAR = 16, LAMP = 16;
 
     /**
      * How she looks from behind.
@@ -109,7 +103,14 @@ public final class Carry {
             Life l = lives.get(has.id());
             if (l == null || l.where != Life.Where.CARRIED || !l.owner.equals(player.getUUID())) player.setData(CARRIED, Carried.NOBODY);
         }
+        for (Life l : lives.ofOwner(player.getUUID())) lives.putBack(player.level().getServer(), l);
         for (Life l : lives.ofOwner(player.getUUID())) if (l.where == Life.Where.CARRIED) matches(lives, player, l);
+    }
+
+    /** Dead or gone, they aren't carrying a plinth any more. A child by herself stays with them. */
+    static void dropped(ServerPlayer player) {
+        Lives lives = Lives.of(player.level().getServer());
+        for (Life l : lives.ofOwner(player.getUUID())) lives.putBack(player.level().getServer(), l);
     }
 
     /** Onto her owner's back. A child in her block brings it along, and one whose plinth is lifted brings that. */
@@ -127,6 +128,7 @@ public final class Carry {
             ServerLevel at = owner.level().getServer().getLevel(l.home.dimension());
             if (at != null && at.getBlockState(l.home.pos()).is(Yard.PLINTH.get())) at.setBlock(l.home.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
+        l.was = plinth && l.freed ? l.home : null;
         if (plinth || !l.freed) l.home = null;
         l.where = Life.Where.CARRIED;
         l.visit = null;
@@ -144,7 +146,7 @@ public final class Carry {
         ServerLevel level = owner.level();
         boolean plinth = l.freed && l.home == null;
         Vec3 to = Hops.nearest(level, at, 1, v -> !plinth || v.y == Math.floor(v.y) && level.getBlockState(BlockPos.containing(v)).canBeReplaced() && level.getFluidState(BlockPos.containing(v)).isEmpty());
-        if (to == null || !safe(level, to) || !Claims.mayTake(level, BlockPos.containing(to), owner.getUUID())) {
+        if (to == null || !suits(lives, level, l, to) || !Claims.mayTake(level, BlockPos.containing(to), owner.getUUID())) {
             owner.setData(CARRIED, Carried.of(l, level.getGameTime()));
             Gifts.says(owner, "holds_on");
             return false;
@@ -154,9 +156,11 @@ public final class Carry {
             l.faces = owner.getDirection().getOpposite();
             lives.homeAt(level, l, BlockPos.containing(to));
             lives.plinth(level, l);
+            if (l.was != null) lives.follow(level, l, l.was);
+            l.was = null;
             to = null;
         } else if (!l.freed) l.home = new Life.Spot(level.dimension(), to);
-        else if (l.home.dimension() != level.dimension() || l.home.at().distanceTo(to) > NEAR) {
+        else if (!lives.inYard(l.owner, level, BlockPos.containing(to))) {
             l.where = Life.Where.GUEST;
             l.visit = new Life.Spot(level.dimension(), to);
         }
@@ -166,18 +170,11 @@ public final class Carry {
         return true;
     }
 
-    /** In the Abyss only by a Vigil Lamp, and at the top and in the dark between, nowhere. */
-    private static boolean safe(ServerLevel level, Vec3 at) {
-        if (level.dimension() != Abyss.LEVEL) return true;
-        int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
-        return slab != AbyssMap.KETER && slab != AbyssMap.DAAT && lit(level, at);
-    }
-
-    static boolean lit(ServerLevel level, Vec3 at) {
-        BlockPos here = BlockPos.containing(at);
-        for (BlockPos p : BlockPos.betweenClosed(here.offset(-LAMP, -LAMP, -LAMP), here.offset(LAMP, LAMP, LAMP)))
-            if (p.distSqr(here) <= LAMP * LAMP && level.isLoaded(p) && level.getBlockState(p).is(AbyssBlocks.VIGIL_LAMP.get())) return true;
-        return false;
+    /** Whether she'll get down there: at home, in anybody's yard, or by a camp. A new home has to be in the overworld, and any but the first in her owner's yard. */
+    private static boolean suits(Lives lives, ServerLevel level, Life l, Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        if (l.home == null) return level.dimension() == Level.OVERWORLD && (lives.first(l.owner) == l || lives.inYard(l.owner, level, pos));
+        return lives.inAnyYard(level, pos) || Camps.near(level, pos) != null;
     }
 
     /** Sneaking with an empty hand on the ground sets her down there. */
