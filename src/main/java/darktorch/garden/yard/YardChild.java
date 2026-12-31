@@ -675,10 +675,12 @@ public final class YardChild extends Quiet {
     private static final Activities.Entry OWN = new Activities.Entry((child, level) -> null, 4, null);
 
     /** Something of her own choosing. */
-    private void choose(ServerLevel level) {
+    void choose(ServerLevel level) {
         bored = BORED + random.nextInt(BORED);
         // Night has come while she was out.
         if (dark(level, position()) && home != null && position().distanceTo(home) > 1.5 && play(level, Play.HOME)) return;
+        // The only way out of her block is down a slide: nothing else comes first.
+        if (!freed() && play(level, Play.SLIDE)) return;
         if (wears(Part.HORNS) && play(level, Play.BUTT)) return;
         List<Activities.Entry> what = new ArrayList<>(Activities.ALL);
         what.add(OWN);
