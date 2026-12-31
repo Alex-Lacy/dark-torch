@@ -91,7 +91,7 @@ final class Elders {
     /** Somebody's goat and the old one are at the same camp. It'll come home with a bead of bone, once for each of them. */
     static void meets(Fold fold, Kid kid, Kid elder) {
         GoatRecord g = kid.goat(), old = elder.goat();
-        if (g == null || old == null || g.old || !g.meets(old.floor)) return;
+        if (g == null || old == null || g.old || g.fixed() || !g.meets(old.floor)) return;
         fold.setDirty();
         for (Kid k : List.of(kid, elder)) {
             if (k.busy() || k.heldBy() != null || k.idle.going()) continue;

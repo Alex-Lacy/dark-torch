@@ -30,7 +30,7 @@ final class GoatCommands {
     static void register(CommandDispatcher<CommandSourceStack> to) {
         to.register(Commands.literal("darktorch").then(Commands.literal("garden_goat").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("new").executes(c -> make(c.getSource())))
-                .then(Commands.literal("pick").then(Commands.argument("n", IntegerArgumentType.integer(0, 3)).executes(c -> pick = IntegerArgumentType.getInteger(c, "n"))))
+                .then(Commands.literal("pick").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> pick = IntegerArgumentType.getInteger(c, "n"))))
                 .then(Commands.literal("stage").then(Commands.argument("n", IntegerArgumentType.integer(1, 3)).then(Commands.argument("marks", StringArgumentType.greedyString()).executes(c -> stage(c.getSource(), IntegerArgumentType.getInteger(c, "n"), StringArgumentType.getString(c, "marks"))))))
                 .then(Commands.literal("old").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
@@ -42,6 +42,43 @@ final class GoatCommands {
                 .then(Commands.literal("send").executes(c -> send(c.getSource(), AbyssMap.BINAH))
                         .then(Commands.argument("floor", IntegerArgumentType.integer(0, AbyssMap.MALKUTH)).executes(c -> send(c.getSource(), IntegerArgumentType.getInteger(c, "floor")))))
                 .then(Commands.literal("call").executes(c -> call(c.getSource())))
+                .then(Commands.literal("ripen").then(Commands.literal("on").executes(c -> ripens(c.getSource(), true))).then(Commands.literal("off").executes(c -> ripens(c.getSource(), false))))
+                .then(Commands.literal("horns").then(Commands.argument("shape", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(SHAPES, b)).then(Commands.argument("length", IntegerArgumentType.integer(0, 4)).executes(c -> {
+                    int shape = SHAPES.indexOf(StringArgumentType.getString(c, "shape")), length = IntegerArgumentType.getInteger(c, "length");
+                    return shape < 0 ? 0 : changes(c.getSource(), g -> {
+                        g.family.horns = shape;
+                        g.family.own = shape == 0 ? Family.NONE : shape;
+                        g.best = new int[] {0, 6, 12, 20, 32}[length];
+                    });
+                }))))
+                .then(Commands.literal("sure").then(Commands.argument("kind", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("up", "long", "drop", "twist"), b)).executes(c -> {
+                    int kind = named(HopKind.values(), StringArgumentType.getString(c, "kind")).ordinal();
+                    return changes(c.getSource(), g -> {
+                        if (g.own() != kind) g.family.reach |= 1 << kind;
+                        g.tries[kind] = Math.max(g.tries[kind], GoatRecord.SURE_OWN);
+                    });
+                })))
+                .then(Commands.literal("ripe").then(Commands.argument("mark", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Mark.values()).map(Mark::getSerializedName), b)).then(Commands.argument("stage", IntegerArgumentType.integer(0, 2)).executes(c -> {
+                    Mark m = named(Mark.values(), StringArgumentType.getString(c, "mark"));
+                    int stage = IntegerArgumentType.getInteger(c, "stage");
+                    return changes(c.getSource(), g -> {
+                        g.carried.add(m);
+                        g.worn.put(m.place, m);
+                        g.family.stage.remove(m);
+                        int n = 1;
+                        do g.family.licks.put(m, n++); while (g.ripeness(m) < stage && n <= 12);
+                    });
+                }))))
+                .then(Commands.literal("bell").executes(c -> {
+                    GoatRecord g = nearest(c.getSource()).goat();
+                    if (g.family.horns == Family.NONE) g.setHorns();
+                    if (g.own() < 1) g.family.own = 1;
+                    g.tries[g.own()] = Math.max(g.tries[g.own()], GoatRecord.SURE_OWN);
+                    g.best = Math.max(g.best, Fold.BELLED_AT);
+                    if (Fold.of(c.getSource().getServer()).bells(c.getSource().getPlayerOrException(), g) != null) return 1;
+                    c.getSource().sendFailure(Component.literal("It has the bell already, or it isn't at home at a post"));
+                    return 0;
+                }))
                 .then(Commands.literal("list").executes(c -> list(c.getSource())))
                 .then(Commands.literal("wear").then(Commands.argument("mark", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Mark.values()).map(Mark::getSerializedName), b)).executes(c -> {
                     Mark m = named(Mark.values(), StringArgumentType.getString(c, "mark"));
@@ -93,6 +130,14 @@ final class GoatCommands {
 
     /** What holds a goat that's told what to do here, until "free". */
     private static final Object STAGED = new Object();
+    private static final List<String> SHAPES = List.of("prongs", "spires", "sabres", "curls", "corkscrews");
+
+    private static int ripens(CommandSourceStack source, boolean is) {
+        Fold.of(source.getServer()).ripens(is);
+        source.sendSuccess(() -> Component.literal(is ? "Marks ripen" : "Marks don't ripen"), true);
+        return 1;
+    }
+
     private static final SimpleCommandExceptionType NO_GOAT = new SimpleCommandExceptionType(Component.literal("No goat of yours is near")), NOTHING = new SimpleCommandExceptionType(Component.literal("There's nothing of that name"));
 
     private static <E extends Enum<E>> E named(E[] all, String name) throws CommandSyntaxException {

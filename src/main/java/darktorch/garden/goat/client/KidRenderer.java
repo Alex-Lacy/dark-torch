@@ -67,6 +67,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         int style, flub;
         double sunk;
         boolean ladenHorns, ladenEyes;
+        /** The shape and length of its own horns, or below nought until they've come in. */
+        int horns = -1, hornLength;
         @Nullable Flourish trick;
         /** The one mark that swells, and whether there's a light in its third eye. */
         @Nullable Mark flares;
@@ -168,6 +170,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.glints = e.glints();
         s.ladenHorns = e.ladenHorns();
         s.ladenEyes = e.ladenEyes();
+        s.horns = e.hornsSet() ? e.horns() : -1;
+        s.hornLength = Math.max(1, e.hornLength());
         s.sunk = e.sunk(partial);
         s.beads = e.beads();
         s.moon = s.worn.containsValue(Mark.YESOD) ? moon(e) : 0;
@@ -224,6 +228,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
     /** Every movement by its name, whichever of them there are. */
     static final class Body extends GoatKidModel {
         private final Map<Kid.Act, KeyframeAnimation> acts = new EnumMap<>(Kid.Act.class), aged = new EnumMap<>(Kid.Act.class);
+        /** As {@link Kid#horns} numbers them. */
+        private static final String[] SHAPES = {"prongs", "spires", "sabres", "curls", "corkscrews"}, SIDES = {"_left", "_right"};
         private static final String[] EYES = {"mark_dizzy_left", "mark_dizzy_right"};
         private final KeyframeAnimation idle, pronk, tuck, held;
         /** The one bead it draws, or nought if it draws the goat. */
@@ -298,7 +304,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
 
         private void moves(State s) {
             wears(s);
-            if (s.hop >= 0 && s.hop < 1) {
+            if (s.hop >= 0 && s.hop < 1 && s.act != Kid.Act.SLIDE) {
                 (s.trick == Flourish.BACKFLIP || s.trick == Flourish.DIVE ? tuck : s.trick == Flourish.POSE ? held : pronk).apply((long) (s.hop * 1000), 1);
                 // Its head stays as it was, on whoever's looking, while the rest of it goes round.
                 if (s.trick == Flourish.SPIN && named.get("head") instanceof ModelPart head) {
@@ -317,7 +323,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             if (much < 1 && cut) did.apply((long) (s.beforeInto * 50), 1 - much);
             else if (much < 1) (s.old && aged.get(Kid.Act.IDLE) instanceof KeyframeAnimation a ? a : idle).apply((long) (s.ageInTicks * 50), 1 - much);
             if (much > 0) does.apply((long) (s.into * 50), much);
-            if (s.act == Kid.Act.SHAKE_HEAD && named.get("head") instanceof ModelPart head) head.yRot += Mth.sin(s.into * 0.8f) * 0.6f * Mth.clamp((Kid.Act.SHAKE_HEAD.ticks - s.into) / 8, 0, 1);
+            if ((s.act == Kid.Act.SHAKE_HEAD || s.act == Kid.Act.TILT && does == null) && named.get("head") instanceof ModelPart head) head.yRot += Mth.sin(s.into * 0.8f) * 0.6f * Mth.clamp((Kid.Act.SHAKE_HEAD.ticks - s.into) / 8, 0, 1);
             if (s.act == Kid.Act.FLARE) {
                 float swell = 1 + 0.3f * Mth.sin(Mth.PI * Mth.clamp(s.into / Kid.Act.FLARE.ticks, 0, 1));
                 for (Mark m : s.worn.values()) if (s.flares == null || s.flares == m) for (ModelPart p : marks.get(m)) {
@@ -339,6 +345,17 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             boolean own = seven || horned != null && horned != Mark.SHOT && horned != Mark.WHEEL && !marks.get(horned).isEmpty();
             boolean grown = s.worn.size() == Mark.Place.values().length, hoary = s.old && named.containsKey("horns_old");
             shows("horns_old", !own && hoary);
+            // Its own, once they've come in. A mark that has horns of its own still covers them.
+            int shape = own || s.old ? -1 : s.horns;
+            for (int k = 0; k < SHAPES.length; k++) {
+                shows("horns_" + SHAPES[k], k == shape);
+                if (k != shape) continue;
+                for (int n = 1; n <= 4; n++) for (String side : SIDES) {
+                    if (n > 1) shows("horn_" + SHAPES[k] + "_" + n + side, n <= s.hornLength);
+                    shows("horn_" + SHAPES[k] + "_end_" + n + side, n == s.hornLength);
+                }
+            }
+            own |= shape >= 0;
             shows("horns_grown", !own && !hoary && (grown || s.old));
             shows("horns_buds", !own && !hoary && !grown && !s.old);
             shows("bead", grown && !s.old);
