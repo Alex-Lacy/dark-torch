@@ -153,6 +153,9 @@ public final class RelicShows {
                 case SWARM -> soft(pose, out, (l, v) -> swarm(l, v, at, p.yaw, p.high, time, left));
                 case RIVER -> soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 case WORKS -> {}
+                case GULP -> soft(pose, out, (l, v) -> gulp(l, v, at, to.subtract(cam), p.show.with() / 100.0, age));
+                case SPIT -> soft(pose, out, (l, v) -> spit(l, v, at, to, age));
+                case BREATH -> soft(pose, out, (l, v) -> breath(l, v, at, to, p.show.with(), age));
                 case LANDING -> soft(pose, out, (l, v) -> landing(l, v, at, to, age));
             }
         }
@@ -733,6 +736,93 @@ public final class RelicShows {
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) {
             Vec3 c = at.add(r.scale(0.15 * s)).add(f.scale(-0.2 + 0.08 * i)).add(0, 0.045, 0), u = r.scale(i == 2 ? 0.08 : 0.11), w = f.scale(0.026);
             quad(l, out, c.subtract(u).subtract(w), c.add(u).subtract(w), c.add(u).add(w), c.subtract(u).add(w), argb(0x6B707C, a), argb(0x6B707C, a));
+        }
+    }
+
+    // ---- The Devourer ----
+
+    private record Block(Vec3 at, Vec3 x, Vec3 y, Vec3 z, int rgb) {}
+
+    /** Its own steel jaws, as big as what they shut on. They chew twice, and go back down the wearer's throat. */
+    private static void gulp(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 mouth, double high, double age) {
+        double back = Math.clamp((age - 17) / 8, 0, 1);
+        if (back >= 1) return;
+        double bite = age < 1.5 ? 1 : age < 3.5 ? 1 - (age - 1.5) / 2 : age < 6 ? 0 : age < 16 ? 0.32 * Math.max(0, Math.sin((age - 6) * Math.PI / 5)) : 0;
+        Vec3 f = at.subtract(mouth).multiply(1, 0, 1);
+        f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
+        double shut = age < 3.5 ? 0 : Math.exp(-(age - 3.5) * 0.7) * 0.14;
+        maw(l, out, at.lerp(mouth, back * back), f, high * 0.62 * (1 - 0.88 * back) * (1 + shut), bite);
+        // What is left over.
+        if (age > 3) for (int i = 0; i < 26; i++) {
+            double t = (age - 3 - (i % 3) * 5) / 13;
+            if (t <= 0 || t >= 1) continue;
+            double w = noise(i, 1) * Math.PI * 2, r = high * 0.5 + t * (0.5 + noise(i, 2)), big = 0.03 + 0.035 * noise(i, 3);
+            box(l, out, at.add(Math.cos(w) * r, (1 + noise(i, 4)) * t - 2.4 * t * t, Math.sin(w) * r), big, big, big, i, i % 4 == 0 ? 0x2B7BB4 : 0xE6D9BD, (float) Math.min(1, (1 - t) * 3));
+        }
+    }
+
+    /** Wide open before the wearer's face, and shut again behind what flew out of it. */
+    private static void spit(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age) {
+        double big = 0.42 * Math.min(1, age / 2) * Math.clamp((15 - age) / 4, 0, 1);
+        if (big > 0) maw(l, out, at.add(way.scale(0.55)), way.normalize(), big, age < 6 ? Math.min(1, age / 1.5) : Math.max(0, 1 - (age - 6) / 2));
+        Vec3 s = side(way), u = s.cross(way);
+        for (int i = 0; i < 24; i++) {
+            double t = age / (12 + 10 * noise(i, 1)), a = i * 2.39996;
+            if (t >= 1) continue;
+            double r = 0.7 * noise(i, 2) * t;
+            box(l, out, at.add(way.scale(0.7 + 3.4 * t * (0.4 + noise(i, 3)))).add(s.scale(Math.cos(a) * r)).add(u.scale(Math.sin(a) * r)).add(0, -1.5 * t * t, 0), 0.04, 0.04, 0.04, i, i % 3 == 0 ? 0xBFE3F2 : 0x3E93C6, (float) Math.min(1, (1 - t) * 2));
+        }
+    }
+
+    /** Two jaws hung at the back, open by so much, with a tongue between them. way: where they open to. */
+    private static void maw(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double big, double open) {
+        Vec3 r = side(way), up = r.cross(way), hinge = at.subtract(way.scale(big));
+        List<Block> all = new ArrayList<>();
+        for (int j = -1; j <= 1; j += 2) {
+            double t = open * (j > 0 ? 0.95 : 0.6);
+            Vec3 d = way.scale(Math.cos(t)).add(up.scale(j * Math.sin(t))), n = up.scale(j * Math.cos(t)).subtract(way.scale(Math.sin(t)));
+            Vec3 plate = hinge.add(n.scale(big * 0.42));
+            all.add(new Block(plate.add(d.scale(big)), r.scale(big * 0.95), n.scale(big * 0.13), d.scale(big), 0x7E95AE));
+            all.add(new Block(plate.add(d.scale(big * 0.9)).add(n.scale(big * 0.2)), r.scale(big * 0.6), n.scale(big * 0.1), d.scale(big * 0.7), 0xA9BDD0));
+            all.add(new Block(plate.add(d.scale(big)).subtract(n.scale(big * 0.15)), r.scale(big * 0.82), n.scale(big * 0.04), d.scale(big * 0.88), 0x1B2A3F));
+            for (int i = 0; i < 13; i++) {
+                // Three down each side, seven across the front; the two jaws' teeth go between each other's.
+                double x = i < 6 ? (i % 2 == 0 ? -0.84 : 0.84) : (i - 9) * 0.27 + (j > 0 ? 0 : 0.1), z = i < 6 ? 0.55 + 0.42 * (i / 2) + (j > 0 ? 0 : 0.18) : 1.86;
+                double tall = i == 7 || i == 11 ? 0.3 : 0.19 + 0.06 * noise(i, j + 3);
+                all.add(new Block(plate.add(d.scale(big * z)).add(r.scale(big * x)).subtract(n.scale(big * (0.13 + tall))), r.scale(big * 0.1), n.scale(big * tall), d.scale(big * 0.1), i % 3 == 0 ? 0xD8C7A2 : 0xF1E7CF));
+            }
+        }
+        double lies = open * 0.3;
+        Vec3 d = way.scale(Math.cos(lies)).subtract(up.scale(Math.sin(lies)));
+        all.add(new Block(hinge.add(d.scale(big * 0.85)).subtract(up.scale(big * 0.1)), r.scale(big * 0.4), up.scale(big * 0.07), d.scale(big * 0.75), 0x2B7BB4));
+        all.sort(java.util.Comparator.comparingDouble(b -> -b.at.lengthSqr()));
+        for (Block b : all) {
+            sideOf(l, out, b.at, b.y, b.x, b.z, b.rgb, 1);
+            sideOf(l, out, b.at, b.z, b.x, b.y, b.rgb, 0.82);
+            sideOf(l, out, b.at, b.x, b.z, b.y, b.rgb, 0.66);
+        }
+    }
+
+    /** Whichever of a block's two sides that way faces the eye. */
+    private static void sideOf(PoseStack.Pose l, VertexConsumer out, Vec3 c, Vec3 n, Vec3 u, Vec3 w, int rgb, double lit) {
+        Vec3 near = c.add(n).dot(n) < 0 ? c.add(n) : c.subtract(n).dot(n) > 0 ? c.subtract(n) : null;
+        if (near == null) return;
+        if (near.y < c.y - 1e-3 && lit == 1) lit = 0.6;
+        int colour = argb(shade(rgb, lit), 1);
+        quad(l, out, near.subtract(u).subtract(w), near.add(u).subtract(w), near.add(u).add(w), near.subtract(u).add(w), colour, colour);
+    }
+
+    // ---- The Beak ----
+
+    /** The breath it kept, in the colour of the cloud it came from, as far as it reaches. */
+    private static void breath(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, int rgb, double age) {
+        Vec3 s = side(way), u = s.cross(way);
+        for (int i = 0; i < 90; i++) {
+            double t = (age - 9 * noise(i, 1)) / 26;
+            if (t <= 0 || t >= 1) continue;
+            double far = 8 * (1 - Math.pow(1 - t, 2.4)) * (0.55 + 0.45 * noise(i, 2)), a = i * 2.39996 + t, r = far * 0.5 * Math.sqrt(noise(i, 3));
+            double big = 0.05 + (0.1 + 0.2 * noise(i, 4)) * Math.sqrt(t);
+            box(l, out, at.add(way.scale(far)).add(s.scale(Math.cos(a) * r)).add(u.scale(Math.sin(a) * r)).add(0, 0.5 * t * t, 0), big, big * 0.75, big, i + t, shade(rgb, 0.8 + 0.45 * noise(i, 5)), (float) (0.5 * Math.min(1, (1 - t) * 2)));
         }
     }
 
