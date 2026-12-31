@@ -107,6 +107,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.atY = seated ? Mth.lerp(k, a.getY(), b.getY()) : s.y;
         s.atZ = seated ? Mth.lerp(k, a.getZ(), b.getZ()) + 0.5 : s.z;
 
+        if (e.level().isClientSide()) DimChalk.see(e.level(), seated ? b : e.blockPosition(), front);
+
         // What it looks at. The player is whoever is watching.
         Vec3 eye = new Vec3(s.atX, s.atY + 0.5, s.atZ);
         o.looksAtSpot = e.is(Dim.LOOKS_AT_SPOT);
@@ -140,8 +142,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
             float up = Math.min(1, t / 4), shut = Mth.clamp((t / length - 0.35f) / 0.65f, 0, 1), open = t < length ? 1 - 0.86f * shut : Mth.lerp((t - length) / 5, 0.14f, 1);
             s.iris = open;
             s.socket = 1;
-            s.bright = Mth.lerp(up, s.bright, t < length ? 1.45f : 1);
-            s.halo = 1 + 0.45f * up * open;
+            s.bright = Mth.lerp(up, s.bright, t < length ? 1.5f + 0.75f * open : 1);
+            s.halo = 1 + 0.9f * up * open;
             if (t >= length) s.halo = open;
         }
         if (s.filling) {
@@ -167,7 +169,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
 
     /** The belly's light: a soft disc behind it that always faces the camera, and a pool on its floor. */
     private static void light(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        float much = Math.min(1.5f, s.bright) * s.halo;
+        float much = Math.min(1.7f, s.bright) * s.halo;
         if (much < 0.03f) return;
         int r = s.belly >> 16 & 255, g = s.belly >> 8 & 255, b = s.belly & 255;
         double turn = Math.toRadians(s.yaw);
@@ -184,7 +186,7 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         ux = -ny * nx / flat;
         uz = -ny * nz / flat;
         float cx = mx + nx * BEHIND, cy = my + ny * BEHIND, cz = mz + nz * BEHIND;
-        float wide = 0.42f + 0.055f * Math.abs(s.stage) * (s.stage > 0 ? 1 : 0.2f), tall = 0.5f, grow = 0.75f + 0.25f * Math.min(1.45f, much);
+        float wide = 0.42f + 0.055f * Math.abs(s.stage) * (s.stage > 0 ? 1 : 0.2f), tall = 0.5f, grow = 0.75f + 0.25f * Math.min(2.4f, much);
         float[] at = {0, 0.55f, 0.8f, 1.12f};
         int[] glow = {alpha(150 * much), alpha(118 * much), alpha(48 * much), 0}, pool = {alpha(96 * much), alpha(60 * much), alpha(24 * much), 0};
         float fux = ux, fuz = uz;

@@ -1,0 +1,149 @@
+package darktorch.garden.dim.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
+import darktorch.garden.dim.Nook;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/**
+ * Chalk lines round the lamps, cauldrons and pots that stand in a dark cell, which would be black on black without them (the Dark Room
+ * spec, section 8.2), and a coloured line where a cauldron is full. First draft art; needs Astra review.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+final class DimChalk {
+    private DimChalk() {}
+
+    /** The chalk an outline Dim is drawn in, and what a full cauldron holds. */
+    private static final int CHALK = 0xFFE2B2, WATER = 0x40E8D8, LAVA = 0xFF7A20, SNOW = 0xF4F8FF;
+    /** How often a row is looked along again, and how long it is kept after its last Dim was drawn. */
+    private static final int LOOK_EVERY = 10, KEPT = 100;
+    private static final double THIN = 0.011;
+
+    /** One line, in the world. */
+    private record Line(Vec3 a, Vec3 b, int rgb, float alpha, double half) {}
+
+    private static final class Row {
+        Direction front;
+        List<BlockPos> cells = List.of();
+        List<Line> lines = List.of();
+        long looked = Long.MIN_VALUE / 2, seen;
+    }
+
+    /** Rows by their first cell, and which row each cell is in. */
+    private static final Map<BlockPos, Row> ROWS = new HashMap<>();
+    private static Level in;
+
+    /** Called for each Dim that is drawn. */
+    static void see(Level level, BlockPos cell, Direction front) {
+        if (in != level) {
+            ROWS.clear();
+            in = level;
+        }
+        long now = level.getGameTime();
+        Row row = ROWS.get(cell);
+        if (row == null || row.front != front) {
+            row = new Row();
+            row.front = front;
+            ROWS.put(cell.immutable(), row);
+        }
+        row.seen = now;
+        if (now - row.looked < LOOK_EVERY && now >= row.looked) return;
+        look(level, row, cell, now);
+        for (BlockPos c : row.cells) ROWS.put(c, row);
+    }
+
+    private static boolean cell(Level level, BlockPos p, BlockState s) {
+        return s.isAir() || Nook.isCellThing(s);
+    }
+
+    private static void look(Level level, Row row, BlockPos from, long now) {
+        row.looked = now;
+        Direction right = row.front.getCounterClockWise();
+        List<BlockPos> cells = new ArrayList<>();
+        List<Line> lines = new ArrayList<>();
+        for (int way = -1; way <= 1; way += 2) {
+            for (int i = way < 0 ? 0 : 1; i < Nook.LONGEST; i++) {
+                BlockPos p = from.relative(right, way * i);
+                BlockState s = level.getBlockState(p);
+                if (!cell(level, p, s)) break;
+                cells.add(p);
+                if (!s.isAir()) draw(level, row.front, p, s, lines);
+            }
+        }
+        row.cells = cells;
+        row.lines = lines;
+    }
+
+    /** The edges of a thing's shape, drawn in a little and brought toward the glass, so that they lie just off its faces. */
+    private static void draw(BlockGetter level, Direction front, BlockPos p, BlockState s, List<Line> to) {
+        Vec3 out = Vec3.atLowerCornerOf(front.getUnitVec3i());
+        s.getShape(level, p).forAllEdges((x, y, z, u, v, w) -> to.add(new Line(put(p, out, x, y, z), put(p, out, u, v, w), CHALK, 0.62f, THIN)));
+        int rgb = s.is(Blocks.WATER_CAULDRON) ? WATER : s.is(Blocks.LAVA_CAULDRON) ? LAVA : s.is(Blocks.POWDER_SNOW_CAULDRON) ? SNOW : 0;
+        if (rgb == 0) return;
+        double high = (6 + 3 * s.getValueOrElse(LayeredCauldronBlock.LEVEL, 3)) / 16.0 - 0.06;
+        // On the front of the cauldron, since nobody sees into it from outside: the level, and the depth under it.
+        Vec3 right = Vec3.atLowerCornerOf(front.getCounterClockWise().getUnitVec3i());
+        Vec3 mid = Vec3.atBottomCenterOf(p).add(out.scale(0.525));
+        to.add(new Line(mid.add(right.scale(-0.44)).add(0, high, 0), mid.add(right.scale(0.44)).add(0, high, 0), rgb, 1, 0.026));
+        double low = 3.5 / 16, deep = (high - low) / 2;
+        to.add(new Line(mid.add(right.scale(-0.44)).add(0, low + deep, 0), mid.add(right.scale(0.44)).add(0, low + deep, 0), rgb, 0.3f, deep));
+    }
+
+    private static Vec3 put(BlockPos p, Vec3 out, double x, double y, double z) {
+        return new Vec3(p.getX() + 0.5 + (x - 0.5) * 0.97, p.getY() + 0.5 + (y - 0.5) * 0.97, p.getZ() + 0.5 + (z - 0.5) * 0.97).add(out.scale(0.03));
+    }
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null || level != in) {
+            ROWS.clear();
+            in = level;
+            return;
+        }
+        long now = level.getGameTime();
+        if (now % LOOK_EVERY == 0) ROWS.values().removeIf(r -> now - r.seen > KEPT);
+    }
+
+    @SubscribeEvent
+    static void submit(SubmitCustomGeometryEvent event) {
+        if (ROWS.isEmpty()) return;
+        List<Line> lines = new ArrayList<>();
+        for (Row r : new java.util.HashSet<>(ROWS.values())) lines.addAll(r.lines);
+        if (lines.isEmpty()) return;
+        Vec3 eye = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        Shaders.light(event.getSubmitNodeCollector().order(DimFx.LAST - 1), event.getPoseStack(), (pose, vc) -> {
+            for (Line l : lines) ribbon(pose, vc, l, eye);
+        });
+    }
+
+    /** A flat ribbon that faces whoever is looking, in both windings, since only one side of a shape made of light is drawn. */
+    private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Line l, Vec3 eye) {
+        Vec3 a = l.a.subtract(eye), b = l.b.subtract(eye), side = b.subtract(a).cross(a.add(b)).normalize().scale(l.half);
+        Vec3[] q = {a.subtract(side), b.subtract(side), b.add(side), a.add(side)};
+        int alpha = (int) (l.alpha * 255);
+        for (int v = 0; v < 8; v++) {
+            Vec3 c = q[v < 4 ? v : 7 - v];
+            vc.addVertex(pose, (float) c.x, (float) c.y, (float) c.z).setColor(l.rgb >> 16 & 255, l.rgb >> 8 & 255, l.rgb & 255, alpha);
+        }
+    }
+}

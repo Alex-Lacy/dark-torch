@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 final class DimPose {
     static final int L = 0, R = 1;
     /** One turn of a want's acting: eyes, lean, two pats, the mime, a look at the player, back, and a rest. */
-    static final float MIME = 136;
+    static final float MIME = 110;
     private static final float PAT = 14, OWN = 30, OWN_ENDS = 74, ASK = 78, ASK_ENDS = 94;
 
     /** Height against its usual one; the width answers it. */

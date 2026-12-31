@@ -19,6 +19,8 @@ public final class Show {
     private static final int REACH = 2;
     /** Each one's flare: 0.8 seconds. Between hops: half a second. Then all hold, lit, for three. */
     static final int FLARE_TICKS = 16, HOP_APART = 10, HOLD_TICKS = 60;
+    /** The torch's light is on its way this long before the belly it goes to flares. */
+    private static final int STREAM_TICKS = 8;
     private static final int TORCH_COLOUR = 0xFFB040;
 
     static boolean light(BlockState s) {
@@ -66,11 +68,14 @@ public final class Show {
             Nooks.later(level, wait, () -> {
                 if (r.body() == null || r.nook != n) return;
                 r.body.lookAt(torch);
-                r.body.flare(FLARE_TICKS);
+                Nooks.later(level, STREAM_TICKS, () -> {
+                    if (r.body() != null) r.body.flare(FLARE_TICKS);
+                });
                 DimNet.show(level, new DimNet.Fx(DimNet.Fx.TORCH_STREAM, torch, n.front().get2DDataValue(), 0.5f, 0.5f, TORCH_COLOUR, r.body.getId()));
             });
             wait += FLARE_TICKS;
         }
+        wait += STREAM_TICKS;
         Nooks.later(level, wait, () -> {
             for (Resident r : all) {
                 if (r.body() == null || r.nook != n) continue;

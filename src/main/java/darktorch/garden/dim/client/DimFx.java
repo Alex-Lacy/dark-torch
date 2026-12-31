@@ -32,6 +32,9 @@ public final class DimFx {
     private DimFx() {}
 
     private static final int PIXELS = 32, RING = 14, STREAM = 16, FAINT = 40, FLASH = 16, WIPED = 6;
+    /** Drawn after every Dim: light keeps whatever is drawn later from showing behind it. */
+    static final int LAST = 60;
+    private static final double NOSE_HIGH = 0.83;
     private static final float OFF = 0.504f;
     /** A nose pressed on glass, and the corners of the mouth under it. */
     private static final String[] NOSE = {
@@ -118,10 +121,10 @@ public final class DimFx {
         float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         PoseStack pose = event.getPoseStack();
         List<Mark> now = List.copyOf(MARKS);
-        event.getSubmitNodeCollector().submitCustomGeometry(pose, AbyssSky.CLOUD, (p, out) -> {
+        event.getSubmitNodeCollector().order(LAST).submitCustomGeometry(pose, AbyssSky.CLOUD, (p, out) -> {
             for (Mark m : now) solid(new Ink(p, out, eye, true), level, m, m.age + part);
         });
-        Shaders.light(event.getSubmitNodeCollector(), pose, (p, out) -> {
+        Shaders.light(event.getSubmitNodeCollector().order(LAST), pose, (p, out) -> {
             for (Mark m : now) glow(new Ink(p, out, eye, false), level, m, m.age + part);
         });
     }
@@ -163,7 +166,7 @@ public final class DimFx {
             case Fx.PRINT, Fx.FAINT_PRINT -> {
                 boolean faint = f.kind() == Fx.FAINT_PRINT;
                 // It lands large and draws in.
-                float size = faint ? 1 : DimPose.keys(age, 0, 1.6f, 3, 0.9f, 5, 1);
+                float size = 0.8f * (faint ? 1 : DimPose.keys(age, 0, 1.6f, 3, 0.9f, 5, 1));
                 if (m.brighter >= 0) size *= 1 + 0.25f * Math.max(0, 1 - (age - m.brighter) / 5);
                 if (m.flashed >= 0) size *= 1 + 0.35f * DimPose.during(age - m.flashed, 0, FLASH, 4);
                 float a = faint ? 0.42f * Math.clamp((FAINT - age) / 18, 0, 1) : 0.95f;
@@ -182,7 +185,7 @@ public final class DimFx {
         if (f.kind() == Fx.PRINT) {
             float going = m.wiped < 0 ? 1 : Math.clamp(1 - (age - m.wiped) / WIPED, 0, 1);
             float flash = m.flashed >= 0 ? DimPose.during(age - m.flashed, 0, FLASH, 4) : 0, much = (0.2f + 0.07f * Math.min(4, m.times) + 0.5f * Math.max(0, 1 - age / 7) + 0.5f * flash) * going;
-            disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(-0.002)), across(m), new Vec3(0, 1, 0), 0.34f + 0.2f * flash, f.colour(), much);
+            disc(ink, corner(m).add(across(m).scale(f.u())).add(0, NOSE_HIGH, 0).add(Vec3.atLowerCornerOf(m.face.getUnitVec3i()).scale(-0.002)), across(m), new Vec3(0, 1, 0), 0.24f + 0.2f * flash, f.colour(), much);
         } else if (f.kind() == Fx.STREAM || f.kind() == Fx.TORCH_STREAM) stream(ink, level, m, age);
         else if (f.kind() == Fx.RING && age < 6)
             disc(ink, corner(m).add(across(m).scale(f.u())).add(0, f.v(), 0), across(m), new Vec3(0, 1, 0), 0.16f + 0.03f * age, f.colour(), 0.6f * (1 - age / 6));
@@ -193,8 +196,8 @@ public final class DimFx {
         Vec3 across = across(m), up = new Vec3(0, 1, 0);
         int w = picture[0].length(), h = picture.length;
         double px = size / PIXELS;
-        // Kept wholly on its pane, and on the pane's own pixels.
-        double u = Math.round(Math.clamp(m.fx.u(), 0.26, 0.74) * PIXELS) / (double) PIXELS, v = Math.round(Math.clamp(m.fx.v(), 0.22, 0.78) * PIXELS) / (double) PIXELS;
+        // Kept wholly on its pane, and on the pane's own pixels. A nose-print goes above the face, or it would cover the next Dim to sit there.
+        double u = Math.round(Math.clamp(m.fx.u(), 0.26, 0.74) * PIXELS) / (double) PIXELS, v = Math.round((picture == NOSE ? NOSE_HIGH : Math.clamp(m.fx.v(), 0.22, 0.78)) * PIXELS) / (double) PIXELS;
         Vec3 from = corner(m).add(across.scale(u - w / 2 * px)).add(0, v + h * px / 2, 0);
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             if (picture[j].charAt(i) == '.') continue;

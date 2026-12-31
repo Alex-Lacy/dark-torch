@@ -113,9 +113,9 @@ final class DimLook {
         return v;
     }
 
-    /** A colour at a brightness. Past 1 it goes a little toward white, never all the way. */
+    /** A colour at a brightness. Past 1 it goes a little toward white, and in a flare halfway, never all the way. */
     static int lit(int rgb, float much) {
-        float pale = Math.clamp((much - 1) * 0.25f, 0, 0.16f), k = Math.min(1, much);
+        float pale = Math.clamp((much - 1) * 0.25f, 0, 0.16f) + Math.clamp((much - 1.5f) * 0.6f, 0, 0.4f), k = Math.min(1, much);
         int out = 0xFF;
         for (int i = 16; i >= 0; i -= 8) {
             float c = (rgb >> i & 255) * k;
