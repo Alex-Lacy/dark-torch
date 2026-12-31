@@ -24,10 +24,18 @@ public final class PageNet {
         static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Row::kind, ByteBufCodecs.STRING_UTF8, Row::name, Row::new);
     }
 
-    /** Opens the page, with the reader's own residents in the order they arrived. */
-    public record Open(List<Row> residents) implements CustomPacketPayload {
+    /** Two families of dark light tried together, and the kind that came of it, or -1 for nobody. */
+    public record Pair(int a, int b, int came) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Pair> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Pair::a, ByteBufCodecs.VAR_INT, Pair::b, ByteBufCodecs.VAR_INT, Pair::came, Pair::new);
+    }
+
+    /** {@link Open#stage()} while the reader has no Dim of their own. */
+    public static final int NO_STAGE = 9;
+
+    /** Opens the page, with the reader's own residents in the order they arrived, their own Dim's stage, and the pairs they have tried. */
+    public record Open(List<Row> residents, int stage, List<Pair> tried) implements CustomPacketPayload {
         static final Type<Open> TYPE = new Type<>(DarkTorchMod.id("garden_dim_page"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(Row.CODEC.apply(ByteBufCodecs.list(64)), Open::residents, Open::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(Row.CODEC.apply(ByteBufCodecs.list(64)), Open::residents, ByteBufCodecs.VAR_INT, Open::stage, Pair.CODEC.apply(ByteBufCodecs.list(256)), Open::tried, Open::new);
 
         @Override
         public Type<Open> type() {
@@ -80,8 +88,21 @@ public final class PageNet {
 
     /** Opens the page for a player. */
     static void open(ServerPlayer p) {
+        if (p.connection.hasChannel(Open.TYPE)) PacketDistributor.sendToPlayer(p, write(Roost.of(p.level().getServer()).household(p.getUUID())));
+    }
+
+    static Open write(Household h) {
         List<Row> rows = new ArrayList<>();
-        for (Resident r : Roost.of(p.level().getServer()).household(p.getUUID()).all()) rows.add(new Row(r.kind.ordinal(), r.name));
-        if (p.connection.hasChannel(Open.TYPE)) PacketDistributor.sendToPlayer(p, new Open(rows));
+        for (Resident r : h.all()) rows.add(new Row(r.kind.ordinal(), r.name));
+        List<Pair> tried = new ArrayList<>();
+        h.tried.forEach((pair, came) -> {
+            String[] two = pair.split("\\+");
+            try {
+                tried.add(new Pair(Kind.valueOf(two[0]).ordinal(), Kind.valueOf(two[1]).ordinal(), came.isEmpty() ? -1 : Kind.valueOf(came).ordinal()));
+            } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+                // Written by another version; it can't be shown.
+            }
+        });
+        return new Open(rows, h.yours() == null ? NO_STAGE : h.yours().stage(), tried);
     }
 }

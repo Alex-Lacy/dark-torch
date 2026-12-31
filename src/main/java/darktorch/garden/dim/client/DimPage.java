@@ -18,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.AudioStream;
@@ -46,7 +47,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DimPage extends Screen {
     private static final String KEY = "page.darktorch.garden_dim.";
-    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "steer", "greet");
+    private static final List<String> SENTENCES = List.of("safe", "stays", "waits", "away", "closed", "play", "steer", "greet");
     private static final int TEXT = 0xFFECE4F6, HEAD = 0xFFFFC870, LINE = 10, GAP = 5;
 
     // ---- The two settings ----
@@ -95,10 +96,20 @@ public final class DimPage extends Screen {
 
     // ---- The screen ----
 
-    private record Line(FormattedCharSequence text, int colour, int y) {}
+    private record Line(FormattedCharSequence text, int colour, int x, int y) {}
+
+    private record Picture(Identifier of, int y) {}
+
+    /** The five shapes, longest first: torso and belly, wide by high, as the Dims themselves are built (section 2). */
+    private static final int[][] SHAPES = {{6, 12, 3, 8}, {7, 12, 3, 7}, {10, 9, 6, 4}, {13, 9, 9, 5}, {14, 10, 10, 6}};
+    private static final int SHAPES_HIGH = 52, PORTRAIT = 16, TORSO = 0xFF6A5C84, EDGE = 0xFF9C8CB8, BELLY = 0xFFFFA028, EYE = 0xFFFFF4D8, FAINT = 0xFF9088A0;
 
     private final List<PageNet.Row> residents;
+    private final List<PageNet.Pair> tried;
+    private final int stage;
     private final List<Line> lines = new ArrayList<>();
+    private final List<Picture> pictures = new ArrayList<>();
+    private int shapesAt;
     private boolean counted;
     private int left, wide, top, bottom, long_;
     private double scrolled;
@@ -106,6 +117,8 @@ public final class DimPage extends Screen {
     DimPage(PageNet.Open open) {
         super(Component.translatable(KEY + "title"));
         residents = open.residents();
+        tried = open.tried();
+        stage = open.stage();
     }
 
     @Override
@@ -145,22 +158,46 @@ public final class DimPage extends Screen {
     private void write() {
         lines.clear();
         long_ = 0;
+        pictures.clear();
         for (String s : SENTENCES) line(Component.translatable(KEY + s), TEXT);
+        shapesAt = long_;
+        long_ += SHAPES_HIGH + GAP;
         if (!residents.isEmpty()) {
             line(Component.translatable(KEY + "home"), HEAD);
             for (PageNet.Row r : residents) {
                 String kind = "kind.darktorch.garden_dim." + Kind.of(r.kind()).name().toLowerCase(Locale.ROOT);
                 Component who = r.name().isEmpty() ? Component.translatable(kind) : Component.translatable(KEY + "named", r.name(), Component.translatable(kind));
-                line(Component.translatable(KEY + "row", who, Component.translatable(kind + ".came")), TEXT);
+                // A kind nobody has painted yet has only its line.
+                Identifier portrait = DarkTorchMod.id("textures/gui/garden/dim/" + Kind.of(r.kind()).name().toLowerCase(Locale.ROOT) + ".png");
+                boolean painted = Minecraft.getInstance().getResourceManager().getResource(portrait).isPresent();
+                int from = long_;
+                if (painted) pictures.add(new Picture(portrait, from));
+                line(Component.translatable(KEY + "row", who, Component.translatable(kind + ".came")), TEXT, painted ? PORTRAIT + 5 : 0);
+                if (painted) long_ = Math.max(long_, from + PORTRAIT + GAP);
+            }
+        }
+        if (!tried.isEmpty()) {
+            line(Component.translatable(KEY + "tried"), HEAD);
+            for (PageNet.Pair p : tried) {
+                Component came = p.came() < 0 ? Component.translatable(KEY + "tried.nobody") : Component.translatable("kind.darktorch.garden_dim." + Kind.of(p.came()).name().toLowerCase(Locale.ROOT));
+                line(Component.translatable(KEY + "tried.row", light(p.a()), light(p.b()), came), p.came() < 0 ? FAINT : TEXT);
             }
         }
         if (counted) line(Component.translatable(KEY + "kinds.shown", Kind.values().length), HEAD);
         scrolled = Mth.clamp(scrolled, 0, furthest());
     }
 
+    private static Component light(int family) {
+        return Component.translatable("light.darktorch.garden_dim." + Kind.of(family).name().toLowerCase(Locale.ROOT));
+    }
+
     private void line(Component text, int colour) {
-        for (FormattedCharSequence part : font.split(text, wide - 8)) {
-            lines.add(new Line(part, colour, long_));
+        line(text, colour, 0);
+    }
+
+    private void line(Component text, int colour, int in) {
+        for (FormattedCharSequence part : font.split(text, wide - 8 - in)) {
+            lines.add(new Line(part, colour, in, long_ + (in == 0 ? 0 : 4)));
             long_ += LINE;
         }
         long_ += GAP;
@@ -183,14 +220,40 @@ public final class DimPage extends Screen {
         g.enableScissor(left, top, left + wide, bottom);
         for (Line l : lines) {
             int y = top + l.y - (int) scrolled;
-            if (y > top - LINE && y < bottom) g.text(font, l.text, left, y, l.colour);
+            if (y > top - LINE && y < bottom) g.text(font, l.text, left + l.x, y, l.colour);
         }
+        for (Picture p : pictures) {
+            int y = top + p.y - (int) scrolled;
+            if (y > top - PORTRAIT && y < bottom) g.blit(RenderPipelines.GUI_TEXTURED, p.of, left, y, 0, 0, PORTRAIT, PORTRAIT, PORTRAIT, PORTRAIT);
+        }
+        shapes(g, top + shapesAt - (int) scrolled);
         g.disableScissor();
         if (furthest() > 0) {
             int room = bottom - top, high = Math.max(12, room * room / long_), at = top + (int) ((room - high) * scrolled / furthest());
             g.fill(left + wide - 3, top, left + wide, bottom, 0x40FFFFFF);
             g.fill(left + wide - 3, at, left + wide, at + high, 0xFFB0A0C8);
         }
+    }
+
+    /** The five shapes in a row, the reader's own marked, with an arrow each way that says what goes there. */
+    private void shapes(GuiGraphicsExtractor g, int y) {
+        if (y > bottom || y < top - SHAPES_HIGH) return;
+        int step = (wide - 8) / 5, floor = y + 26;
+        for (int i = 0; i < 5; i++) {
+            int[] s = SHAPES[i];
+            int mid = left + step * i + step / 2;
+            g.fill(mid - s[0], floor - s[1] * 2, mid + s[0], floor, EDGE);
+            g.fill(mid - s[0] + 1, floor - s[1] * 2 + 1, mid + s[0] - 1, floor, TORSO);
+            g.fill(mid - s[2], floor - s[3] * 2, mid + s[2], floor, BELLY);
+            for (int e = -1; e <= 1; e += 2) g.fill(mid + e * 3 - 1, floor - s[1] * 2 + 2, mid + e * 3 + 1, floor - s[1] * 2 + 5, EYE);
+            if (stage == i - 2) {
+                g.fill(mid - 16, floor + 2, mid + 16, floor + 3, HEAD);
+                g.centeredText(font, Component.translatable(KEY + "yours"), mid, floor + 5, HEAD);
+            }
+        }
+        Component tap = Component.translatable(KEY + "longer"), knock = Component.translatable(KEY + "rounder");
+        g.text(font, tap, left, floor + 16, FAINT);
+        g.text(font, knock, left + wide - 8 - font.width(knock), floor + 16, FAINT);
     }
 
     @Override
