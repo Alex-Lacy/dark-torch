@@ -53,6 +53,7 @@ final class YardPlaysTests {
         add(event, "snail_races", 900, YardPlaysTests::snail);
         add(event, "lightest_walks_the_fence_and_glides", 1800, YardPlaysTests::lightest);
         add(event, "middle_carries_and_is_carried", 1600, YardPlaysTests::piggyback);
+        add(event, "nearly_light_falls_off_the_fence", 600, YardPlaysTests::falls);
         add(event, "a_part_sends_her_to_its_thing", 400, YardPlaysTests::suits);
     }
 
@@ -503,6 +504,19 @@ final class YardPlaysTests {
                 goes(helper, c, "long_glide");
                 ends(helper, () -> check(helper, least[0] < on(at, -8, 0, 0).x, "she should have gone the length of the yard, not to " + least[0]), c);
             });
+        });
+    }
+
+    private static void falls(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x < 5; x++) set(level, at, x - 2, 1, 6, Blocks.OAK_FENCE);
+        YardChild c = with(level, on(at, 0, 0, 3), null, 0);
+        c.leaning(2);
+        Set<Integer> acts = watch(helper, c);
+        after(helper, 5, () -> {
+            check(helper, Plays.ALL.get("fence_walk").choose(c, level) == null, "she can't do it properly");
+            goes(helper, c, "tries_fence_walk");
+            ends(helper, () -> check(helper, acts.contains(Acts.WOBBLE) && acts.contains(Acts.TUMBLE) && c.getY() == at.getY() + 1, "so she should be off it again"), c);
         });
     }
 

@@ -34,7 +34,7 @@ public final class Scratch extends Entity {
     private static final EntityDataAccessor<Boolean> FADING = SynchedEntityData.defineId(Scratch.class, EntityDataSerializers.BOOLEAN);
 
     @Nullable YardChild by;
-    /** Asked every second: whether there's no more need of it, and what happens then. */
+    /** Asked every two seconds: whether there's no more need of it, and what happens then. */
     private @Nullable BooleanSupplier done;
     private @Nullable Runnable then;
     private int faded;
@@ -83,7 +83,7 @@ public final class Scratch extends Entity {
             fades();
             return;
         }
-        if (done == null || tickCount < DRAWS || tickCount % 20 != 0 || !done.getAsBoolean()) return;
+        if (done == null || tickCount < DRAWS || tickCount % 40 != 0 || !done.getAsBoolean()) return;
         fades();
         if (then != null) then.run();
     }

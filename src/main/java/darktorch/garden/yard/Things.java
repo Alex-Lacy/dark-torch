@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 /** The rest of what a yard's children play on, found in ordinary blocks round home (The Yard, section 7): the nearest three of each. */
 public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<Sand> sands, List<Hide> hides, List<Climb> climbs, List<Bell> bells, List<Flowers> flowers, List<Fence> fences, List<Vec3> torches) {
     static final int MOST = 3;
-    private static final int REACH = 16, BELOW = 4, ABOVE = 5, OLD = 20, POND = 96;
+    private static final int REACH = 16, BELOW = 4, ABOVE = 5, OLD = 40, POND = 96;
 
     /** Still water, one deep. bank: dry places beside it, one to a side; shallows: on its floor, by the first of those. */
     public record Pond(List<BlockPos> water, List<Vec3> bank, Vec3 shallows) {
@@ -72,7 +72,7 @@ public record Things(Playthings first, List<Gate> gates, List<Pond> ponds, List<
         SEEN.clear();
     }
 
-    /** What there is round her home. Looked at again once it's a second old. */
+    /** What there is round her home. Looked at again once it's two seconds old: it's a lot of blocks. */
     static Things round(ServerLevel level, YardChild c) {
         Vec3 home = Moves.home(c);
         long now = level.getGameTime();

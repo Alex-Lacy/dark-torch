@@ -92,6 +92,10 @@ final class Plays {
         add("fence_walk", null, 3, (c, level) -> c.leaning() == 3 ? fenceWalk(c, level) : null);
         add("long_glide", null, 3, (c, level) -> c.leaning() == 3 ? slides(c, level, 2 * Hops.REACH) : null);
         add("piggyback", null, 2, (c, level) -> c.leaning() == 0 ? piggyback(c, level) : null);
+        // Built nearly that way, she tries it all the same, and it goes wrong.
+        add("tries_fence_walk", null, 1, (c, level) -> c.leaning() == 1 || c.leaning() == 2 ? fenceFall(c, level) : null);
+        add("tries_cannonball", null, 1, (c, level) -> c.leaning() == -1 || c.leaning() == -2 ? plop(c, level) : null);
+        add("tries_piggyback", null, 1, (c, level) -> Math.abs(c.leaning()) == 1 ? dropsHer(c, level) : null);
         // Last for each part, so that she only asks for something when nothing she has suits it.
         for (Part p : Part.values()) Activities.add((c, level) -> c.wears(p) ? asks(c, level, p) : null, 1, p);
         Activities.add((c, level) -> asks(c, level, null), 1);
@@ -641,6 +645,33 @@ final class Plays {
         steps.add(Moves.flies(x -> Moves.glide(x.position(), f.down()), Acts.GLAD));
         steps.add(Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         return steps;
+    }
+
+    /** Up onto the first post, and off it again. */
+    private static @Nullable List<Step> fenceFall(YardChild c, ServerLevel level) {
+        Things.Fence f = nearest(c, things(c, level).fences(), Things.Fence::up);
+        if (f == null) return null;
+        return List.of(Steps.goTo(f.up()), Steps.doing(Acts.AIM, 24, f.down()), Moves.flies(x -> Moves.arc(x.position(), f.tops().getFirst(), 0.6, 10), Acts.HOP), Moves.stays(Acts.WOBBLE, 20, f.down()),
+                Moves.flies(x -> Moves.arc(x.position(), f.up(), 0.9, 12), Acts.TUMBLE), Moves.stays(Acts.TUMBLE, YardChild.TUMBLES, null), Steps.doing(Acts.LAUGH, 24, null));
+    }
+
+    /** A run up, a great leap, and hardly a splash. */
+    private static @Nullable List<Step> plop(YardChild c, ServerLevel level) {
+        List<Step> steps = pond(c, level, false);
+        if (steps == null) return null;
+        steps.add(1, Steps.doing(Acts.CHEER, 16, null));
+        steps.add(Steps.doing(Acts.SHAKE, 16, null));
+        return steps;
+    }
+
+    /** She can't lift her. */
+    private static @Nullable List<Step> dropsHer(YardChild c, ServerLevel level) {
+        YardChild o = friends(c, level, FRIENDS).stream().findFirst().orElse(null);
+        if (o == null) return null;
+        return List.of(now(() -> o.startsSoon(List.of(Steps.doing(Acts.HOLD, 100, c.position())))), Moves.beside(x -> o.position(), 0.8, 1.6), Steps.doing(Acts.SIT, 16, null), Steps.doing(Acts.WOBBLE, 20, null),
+                Steps.doing(Acts.TUMBLE, YardChild.TUMBLES, null), now(() -> {
+                    if (!o.isRemoved()) o.startsSoon(List.of(Steps.doing(Acts.LAUGH, 24, c.position())));
+                }), Steps.doing(Acts.LAUGH, 24, null));
     }
 
     /** Up on her back and round the yard, and if they're both that way built, the other way about after. */
