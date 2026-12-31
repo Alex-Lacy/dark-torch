@@ -82,7 +82,7 @@ final class YardFieldTests {
     }
 
     /** A yard with a gate, a slide and a climb, and three children who live in it. */
-    private record Yards(ServerPlayer p, List<Life> all, Pennant pennant) {
+    record Yards(ServerPlayer p, List<Life> all, Pennant pennant) {
         void ends(GameTestHelper helper) {
             FieldDay d = FieldDay.of(p.getUUID());
             if (d != null) d.off();
@@ -97,7 +97,7 @@ final class YardFieldTests {
         }
     }
 
-    private static Yards yard(GameTestHelper helper, BlockPos at, int lean) {
+    static Yards yard(GameTestHelper helper, BlockPos at, int lean) {
         ServerLevel level = helper.getLevel();
         gate(level, at.offset(0, 0, 9));
         for (int x = 1; x <= 3; x++) for (int y = 1; y <= x; y++) set(level, at, x - 10, y, -6, Blocks.STONE_BRICKS);

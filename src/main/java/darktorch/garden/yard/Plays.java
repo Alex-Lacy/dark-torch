@@ -123,6 +123,8 @@ final class Plays {
         // Last for each part, so that she only asks for something when nothing she has suits it.
         for (Part p : Part.values()) Activities.add((c, level) -> c.wears(p) ? asks(c, level, p) : null, 1, p);
         Activities.add((c, level) -> asks(c, level, null), 1);
+        // Till she's out of her block there's only one thing in the world she wants.
+        Activities.add((c, level) -> c.freed() ? null : asks(c, level, null), 12);
     }
 
     // ---- Common to them ----
@@ -844,7 +846,7 @@ final class Plays {
         Scratch.Of of = null;
         // A tree or a bank's a hiding place too, so those don't count as something built.
         if (part == null) {
-            if (t.first().slides().isEmpty() && t.first().perches().isEmpty() && t.gates().isEmpty() && t.ponds().isEmpty() && t.climbs().isEmpty() && t.bells().isEmpty() && t.flowers().isEmpty()) of = Scratch.Of.STEPS;
+            if (t.first().slides().isEmpty() && !c.freed() || t.first().slides().isEmpty() && t.first().perches().isEmpty() && t.gates().isEmpty() && t.ponds().isEmpty() && t.climbs().isEmpty() && t.bells().isEmpty() && t.flowers().isEmpty()) of = Scratch.Of.STEPS;
         } else switch (part) {
             case HOOP, TONGS -> of = t.gates().isEmpty() ? Scratch.Of.POSTS : null;
             case BOAT, SKIPPING_STONE, FROG -> of = t.ponds().isEmpty() ? Scratch.Of.WATER : null;

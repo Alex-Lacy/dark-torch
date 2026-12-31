@@ -55,6 +55,9 @@ public final class FieldDay {
     /** Goes at the hoop, and how far off sets a child down at an event. */
     private static final int MISSES = 3, GIVES_UP = 3;
     private static final double AT = 3.2, FAR = 40;
+    /** How near a drawing or a plaything nobody stands who isn't in it, how far from the pennant they wait, and how far off a gate you're sent for. */
+    private static final double CLEAR = 2.6, ROUND = 4.5, CALLED = 12;
+    private static final int TELLS = 70;
 
     static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
     /** What a visitor's cut from: one more than her school's number, or 0 for field stone. The renderer reads it by {@link #stone}. */
@@ -98,6 +101,8 @@ public final class FieldDay {
     private final Map<UUID, Life.Where> was = new HashMap<>();
     private final Vec3 edge;
     private @Nullable Scratch drawn;
+    /** They've drawn it, and shown it. */
+    private boolean told;
     private Gate gate;
     private Phase phase = Phase.ARRIVES;
     private int since, away, cheered;
@@ -322,9 +327,13 @@ public final class FieldDay {
                 draws();
                 phase(Phase.CHOOSES);
                 for (Life l : Lives.of(level.getServer()).ofOwner(owner)) was.put(l.id, l.where());
-                says("day_carry", theirKind().title());
+                says("day_come", theirKind().title());
+                gathers();
             }
             case CHOOSES -> {
+                // A line at a time: no more than that fits on a screen.
+                if (since == TELLS) says("day_carry");
+                if (since % 20 == 0) clears();
                 waits(visitors);
                 chooses();
             }
@@ -354,7 +363,22 @@ public final class FieldDay {
             case FLOWERS -> Scratch.Of.FLOWERS;
             default -> Scratch.Of.STEPS;
         };
-        c.starts(List.of(Moves.beside(x -> on, 0.8, 1.8), Steps.then(() -> drawn = Scratch.put(level, c, of, on, c.getYRot(), () -> phase == Phase.OVER, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, on), Steps.doing(Acts.TEACH, 30, on)), null);
+        c.starts(List.of(Moves.beside(x -> on, 0.8, 1.8), Steps.then(() -> drawn = Scratch.put(level, c, of, on, c.getYRot(), () -> phase == Phase.OVER, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, on), Steps.doing(Acts.TEACH, 30, on), Steps.then(() -> told = true), back()), () -> told = true);
+    }
+
+    /** Everybody who's at home comes to see who they are, and stays by till it's known who's in it. */
+    private void gathers() {
+        for (YardChild c : theirs(level, owner)) if (c.life() != null && !team.containsValue(c.life())) c.startsSoon(List.of(Steps.doing(Acts.LOOK, 4 + level.getRandom().nextInt(16), pennant.position()), back(), new Watches()));
+    }
+
+    /** Nobody who isn't in it stands where one of yours is to be set down, or goes off where you'd have to look for her. */
+    private void clears() {
+        for (YardChild c : visitors) if (told && c.playing() == YardChild.Play.GAME && c.act() == Acts.IDLE && !c.airborne() && inTheWay(c.position())) c.starts(List.of(back(), new Watches()), null);
+        for (YardChild c : theirs(level, owner)) if (!team.containsValue(c.life()) && !c.airborne() && (c.playing() != YardChild.Play.GAME || c.act() == Acts.IDLE) && (inTheWay(c.position()) || c.position().distanceTo(pennant.position()) > ROUND + 1.5 || c.playing() == null)) c.starts(List.of(back(), new Watches()), null);
+    }
+
+    private boolean inTheWay(Vec3 at) {
+        return events.stream().anyMatch(e -> e.from(at) < (e.theirs ? CLEAR : 1));
     }
 
     /** Anybody who isn't doing anything stands and watches. */
@@ -428,7 +452,7 @@ public final class FieldDay {
         team.values().remove(child);
         team.remove(e);
         if (!e.theirs && team.keySet().stream().filter(x -> !x.theirs).count() >= TEAM - 1) {
-            says("day_theirs", theirKind().title());
+            says("day_theirs");
             return false;
         }
         team.put(e, child);
@@ -468,6 +492,18 @@ public final class FieldDay {
         again = null;
         partSince = 0;
         theirsDone = oursDone = showsDone = false;
+    }
+
+    /** Sneaking at one of the visitors with a child on your back means there, beside her: they stand about their drawing, and it's easily done. */
+    static void setsDown(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof YardChild c) || !p.isSecondaryUseActive() || !e.getItemStack().isEmpty() || Carry.looks(p) == null) return;
+        FieldDay d = of(p.getUUID());
+        if (d == null || !d.visitors.contains(c)) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS_SERVER);
+        if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        Vec3 at = Hops.nearest(d.level, c.position(), 2, v -> v.distanceTo(c.position()) > 0.8 && !Moves.taken(d.level, v, c));
+        if (at != null) Carry.down(p, at);
     }
 
     // ---- Playing ----
@@ -573,7 +609,10 @@ public final class FieldDay {
         steps.add(back());
         steps.add(Steps.then(done));
         // Somebody was in the way: she has another go, and after a few of those it's done with all the same.
+        int in = turn, as = part;
         if (!c.starts(steps, () -> {
+            // She'd done it, and has been set on something else since.
+            if (turn != in || part != as || (as == 0 ? theirsDone : oursDone)) return;
             if (tried < GIVES_UP) {
                 again = () -> performs(c, e, done, tried + 1);
                 againIn = YardChild.LOOKS + 6;
@@ -599,6 +638,13 @@ public final class FieldDay {
     /** To somewhere round the pennant, out of the way of whoever's next. */
     private Step back() {
         return (x, l) -> {
+            List<Vec3> all = new ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                Vec3 v = Hops.nearest(l, pennant.position().add(Vec3.directionFromRotation(0, i * 45 + (i / 8) * 20).scale(1.4 + 0.7 * (i / 8))), 1, at -> !Moves.taken(l, at, x));
+                if (v != null && !inTheWay(v) && v.distanceTo(pennant.position()) > 0.8 && v.distanceTo(pennant.position()) <= ROUND) all.add(v);
+            }
+            all.sort(Comparator.comparingDouble(v -> v.distanceToSqr(x.position())));
+            for (Vec3 v : all.subList(0, Math.min(8, all.size()))) if (x.goes(l, v)) return Step.How.DONE;
             Vec3 to = Moves.near(l, x, pennant.position(), 1, 4);
             if (to != null) x.goes(l, to);
             return Step.How.DONE;
@@ -649,6 +695,11 @@ public final class FieldDay {
         if (on.airborne() || partSince % 20 != 1) return;
         ServerPlayer p = you();
         if (p == null) return;
+        // Too far off for it to be sent to: they wait, and say where it is.
+        if (hoop == null && p.position().distanceTo(gate.middle()) > CALLED) {
+            if (partSince % 100 == 1) says("day_posts");
+            return;
+        }
         // Some of the children have got to it first.
         HoopGame.clears(level, gate);
         on.wear(Part.Place.HANDS, Part.HOOP, 1);
@@ -718,6 +769,19 @@ public final class FieldDay {
         d.cheered = p.tickCount;
         YardChild on = d.performer();
         for (YardChild c : d.ours()) if (c != on && !c.airborne() && c.act() == Acts.IDLE) c.starts(List.of(Steps.doing(Acts.CHEER, 20, on == null ? null : on.position())), null);
+    }
+
+    /** For tests: whether it has come to your own go at the hoop, and whether somebody's being shown how. */
+    boolean atTheHoop() {
+        return phase == Phase.PLAYS && order.get(turn).kind == Kind.HOOP && part == 1;
+    }
+
+    boolean shows() {
+        return phase == Phase.PLAYS && part == 3;
+    }
+
+    Gate gate() {
+        return gate;
     }
 
     Phase phase() {

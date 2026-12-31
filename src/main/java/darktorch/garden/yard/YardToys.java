@@ -132,6 +132,7 @@ public final class YardToys {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Calls::used);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, YardToys::dresses);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, YardToys::gives);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FieldDay::setsDown);
         NeoForge.EVENT_BUS.addListener((LivingEvent.LivingJumpEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) FieldDay.cheers(p);
         });

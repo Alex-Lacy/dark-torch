@@ -587,6 +587,8 @@ public final class HoopGame {
             if (best == null) best = at;
             if (wall != null && looked++ < 4) good = Aim.bank(level, gate, at, wall);
             else if (wall == null || looked > 4) good = Aim.straight(level, gate, at);
+            // From somewhere there's no way to for her, it's no good to anybody.
+            if (good != null && !Moves.reaches(level, who, at)) good = null;
             if (good != null) best = at;
         }
         if (good == null) {
@@ -682,7 +684,17 @@ public final class HoopGame {
         Vec3 stands = null;
         for (Vec3 v : tries) {
             stands = v == lead.position() ? v : Hops.nearest(level, v, 1, x -> x.distanceTo(p.position()) > 1);
-            if (stands != null && (good = Aim.to(level, stands, to)) != null) break;
+            if (stands == null || (good = Aim.to(level, stands, to)) == null) continue;
+            if (Moves.reaches(level, lead, stands)) break;
+            good = null;
+        }
+        if (good == null && beside(to, lead) == null) {
+            // There's no way for her to you, and none for it: she leaves it on your side of the gate, as far your way as she can, and shows you where.
+            Vec3 way = p.position().subtract(gate.middle()).multiply(1, 0, 1).normalize();
+            for (double d = Math.min(FURTHEST, p.position().distanceTo(gate.middle())); d >= 2 && beside(to, lead) == null; d--) {
+                Vec3 at = Hops.nearest(level, gate.middle().add(way.scale(d)), 1, v -> gate.side(v) == gate.side(p.position()));
+                if (at != null) to = at;
+            }
         }
         List<Step> steps = new ArrayList<>();
         int t = turn;
