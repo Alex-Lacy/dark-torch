@@ -45,7 +45,7 @@ final class BellWant implements Doing {
     static int voice(Makeshift m) {
         BlockState b = m.block(Makeshift.HEAD);
         if (b == null) return 0;
-        return switch (b.instrument()) {
+        return switch (Voice.of(b)) {
             case BASEDRUM -> 0;
             case DIDGERIDOO -> 1;
             case BASS -> 2;

@@ -36,10 +36,10 @@ public final class Noise {
         make(m, SoundEvents.PANDA_SNEEZE, 0.45f, 0.8f + BellWant.voice(m) * 0.13f);
     }
 
-    /** Its head's voice, saying one note, 0 to 24, as a note block over that block would play it. */
+    /** Its head's voice, saying one note, 0 to 24, as {@link Voice} has it. */
     static void sing(Makeshift m, int note, float volume) {
         BlockState b = m.block(Makeshift.HEAD);
         if (b == null) return;
-        make(m, b.instrument().getSoundEvent().value(), volume, (float) Math.pow(2, (note - 12) / 12.0));
+        make(m, Voice.of(b).getSoundEvent().value(), volume, (float) Math.pow(2, (note - 12) / 12.0));
     }
 }
