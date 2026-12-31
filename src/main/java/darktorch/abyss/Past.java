@@ -26,10 +26,15 @@ final class Past {
     enum Build { TERRACE, COTTAGE, HALL, GATE, TANK, COLONNADE, MILL, BRIDGE_HOUSE, LANTERN, POST, WELL, SPRING, ARCHES, BARN, FOLD, HEARTH, PIER, COLUMNS, LENGTH, STEPS, MARKER, SHELTER }
 
     /** What came to it. The water came to everything. */
-    enum End { WATER, FLOOD, ROBBED }
+    enum End { WATER, FLOOD, ROBBED, KEPT }
 
     /** One building: its middle, which way it faces in quarter turns, its size along and across, how it ended and which way that pushed it, and whether it was already old and half in the silt when the water came. */
-    record Lot(Build build, double x, double z, int turn, int along, int across, End end, int push, boolean old, long hash) {}
+    record Lot(Build build, double x, double z, int turn, int along, int across, End end, int push, boolean old, long hash) {
+        /** The one thing at a place that can be made out from the edge of its island. */
+        Lot kept() {
+            return new Lot(build, x, z, turn, along, across, End.KEPT, push, false, hash);
+        }
+    }
 
     /** A town at a crossing, on one sheet. How far on it was, 0 to 4; which bank it's on (1 east, -1 west); where its side road turns off; and which way that goes on past the town, or 0. */
     record Town(int sheet, long k, long j, int stage, int side, double x, double z, int through, int alms, long hash) {
@@ -297,21 +302,26 @@ final class Past {
                     n++;
                     continue;
                 }
-                int end = n, all = 0, own = 0;
+                int end = n, all = 0, own = 0, first = -1, last = -1;
                 java.util.BitSet near = new java.util.BitSet();
                 while (end < at.length && there[end] && ground.test(end)) {
                     if ((end - n) % 4 == 0) {
                         all++;
                         if (mine.test(end)) {
                             own++;
+                            if (first < 0) first = end;
+                            last = end;
                             near.set(Math.max(0, end - 10), end + 11);
                         }
                     }
                     end++;
                 }
+                // It goes on to the edge of the land if that isn't far, and out over it.
+                if (own > 0 && first - n < 20) near.set(Math.max(0, n - 10), first + 1);
+                if (own > 0 && end - last < 20) near.set(last, end + 11);
                 // And of what it keeps, none that goes on far over or under the next island's.
                 boolean none = own < all * 0.4;
-                for (int k = Math.max(0, n - 14); k < Math.min(at.length, end + 14); k++) if (none || k >= n && k < end && !near.get(k)) there[k] = false;
+                for (int k = Math.max(0, n - 14); k < Math.min(at.length, end + 14); k++) if (none || !near.get(k) && (k >= n && k < end || !ground.test(k))) there[k] = false;
                 n = end + 1;
             }
         }
@@ -662,7 +672,11 @@ final class Past {
                 long q = mix(h, m, 1, 11);
                 int wide = unit(q, 1) < 0.6 ? 20 : 14;
                 double hx = x + (m == 0 ? over : m == 1 ? -over : over * 2.3) * (STREET + 3 + wide / 2.0);
-                add(all, lot(sheet, Build.TERRACE, hx, road(j, sheet, hx) + side * 9.5, side > 0 ? 0 : 2, wide, 9, false, q), -0.6);
+                // Only the King had streets. Elsewhere it's a house by itself.
+                Countries there = country(hx, z);
+                if (there == Countries.CHESED_ICE) continue;
+                boolean row = there == Countries.CHESED_KINGS_LAND;
+                add(all, lot(sheet, row ? Build.TERRACE : Build.COTTAGE, hx, road(j, sheet, hx) + side * 9.5, side > 0 ? 0 : 2, row ? wide : 11, 9, false, q), -0.6);
             }
             return all;
         });
@@ -703,13 +717,14 @@ final class Past {
                 double z = road(j, sheet, east(sheet) + (n + 0.5) * WAYS) + 58 + k * 84 + 30 * unit(h, 0), x = byway(n, j, sheet, z);
                 if (z > road(j + 1, sheet, x) - 44 || unit(h, 1) > (country(x, z) == Countries.CHESED_MEADOW ? 0.75 : country(x, z) == Countries.CHESED_ICE ? 0 : 0.25) * THICK || !free(sheet, x, z, 34, 34)) continue;
                 int side = unit(h, 2) < 0.5 ? 1 : -1;
+                if (country(x + side * 24, z) == Countries.CHESED_ICE) continue;
                 double wet = Math.abs(toRiver(sheet, x + side * 12, z));
                 boolean town = inTown(sheet, x, z, 210);
                 if (wet < 130) add(all, lot(sheet, Build.COTTAGE, x + side * 12, z, side > 0 ? 3 : 1, 11, 9, false, mix(h, 1, 0, 10)), 0);
                 else if (town) {
                     add(all, lot(sheet, Build.COTTAGE, x + side * 8, z, side > 0 ? 3 : 1, 11, 9, false, mix(h, 1, 0, 10)), 0);
                     add(all, lot(sheet, Build.BARN, x + side * (20 + 4 * unit(h, 4)), z + (unit(h, 3) < 0.5 ? 8 : -8), unit(h, 5) < 0.5 ? 0 : 1, 15, 9, false, mix(h, 2, 0, 10)), 0);
-                } else add(all, lot(sheet, Build.FOLD, x + side * (12 + 14 * unit(h, 4)), z, 0, 13, 13, false, mix(h, 3, 0, 10)), 0);
+                } else if (country(x + side * 24, z) == Countries.CHESED_MEADOW) add(all, lot(sheet, Build.FOLD, x + side * (12 + 14 * unit(h, 4)), z, 0, 13, 13, false, mix(h, 3, 0, 10)), 0);
             }
             return all;
         });
@@ -725,11 +740,11 @@ final class Past {
      * What a country's own map has on it, besides the lines: how many of its places have anything left, the most pieces there are at one, and of what. Data; another floor's
      * countries get their own. AL, 31 December: "Biome can determine both style and density, per map drawn for it", and of the ice, "could be more barren frankly".
      */
-    record Style(double some, int most, Build... of) {
+    record Style(double some, int most, Build[] tall, Build... of) {
         static final Style
-            MEADOW = new Style(0.7, 3, Build.LENGTH, Build.LENGTH, Build.LENGTH, Build.LENGTH, Build.HEARTH, Build.HEARTH, Build.FOLD, Build.FOLD, Build.BARN, Build.MARKER),
-            ICE = new Style(0.16, 1, Build.MARKER, Build.MARKER, Build.MARKER, Build.SHELTER, Build.STEPS),
-            KINGS = new Style(0.85, 3, Build.COLUMNS, Build.COLUMNS, Build.PIER, Build.PIER, Build.PIER, Build.HEARTH, Build.HEARTH, Build.STEPS, Build.STEPS, Build.LENGTH);
+            MEADOW = new Style(0.7, 3, new Build[] {Build.HEARTH, Build.HEARTH, Build.HEARTH, Build.BARN, Build.BARN, Build.LENGTH}, Build.LENGTH, Build.LENGTH, Build.LENGTH, Build.LENGTH, Build.HEARTH, Build.HEARTH, Build.FOLD, Build.FOLD, Build.BARN, Build.MARKER),
+            ICE = new Style(0.16, 1, new Build[] {Build.MARKER, Build.MARKER, Build.MARKER, Build.SHELTER, Build.STEPS}, Build.MARKER, Build.MARKER, Build.MARKER, Build.SHELTER, Build.STEPS),
+            KINGS = new Style(0.85, 3, new Build[] {Build.COLUMNS, Build.COLUMNS, Build.PIER, Build.PIER, Build.STEPS, Build.HEARTH}, Build.COLUMNS, Build.COLUMNS, Build.PIER, Build.PIER, Build.HEARTH, Build.STEPS, Build.STEPS);
 
         static Style of(Countries in) {
             return in == Countries.CHESED_MEADOW ? MEADOW : in == Countries.CHESED_ICE ? ICE : KINGS;
@@ -748,10 +763,14 @@ final class Past {
                 long own = mix(h, n, 0, 15);
                 double off = n == 0 ? 0 : 17 + 9 * unit(own, 1), at = turn + n * (2 + unit(own, 2)), px = x + off * Math.cos(at), pz = z + off * Math.sin(at), roll = unit(own, 3);
                 if (Math.abs(toRiver(sheet, px, pz)) < BED + 12 || Math.abs(toRoad(sheet, px, pz)) < ROAD + 8 || Math.abs(toWay(sheet, px, pz)) < 9 || inTown(sheet, px, pz, 8) || palace(sheet, px, pz, 12)) continue;
-                Build of = in.of[(int) (roll * in.of.length)];
+                // Nothing of one country's is over the border in the next.
+                if (Style.of(country(px, pz)) != in) continue;
+                Build[] from = n == 0 ? in.tall : in.of;
+                Build of = from[(int) (roll * from.length)];
                 int along = switch (of) { case LENGTH -> 17; case BARN -> 15; case MARKER -> 7; case STEPS, SHELTER -> 11; default -> 13; };
                 // They were one place once, so they lie the one way, or across it.
-                add(all, lot(sheet, of, px, pz, quarter + (unit(own, 4) < 0.35 ? 1 : 0) & 3, along, of == Build.LENGTH ? 5 : of == Build.BARN ? 9 : along, false, mix(own, 5, 0, 10)), 2);
+                Lot l = lot(sheet, of, px, pz, quarter + (unit(own, 4) < 0.35 ? 1 : 0) & 3, along, of == Build.LENGTH ? 5 : of == Build.BARN ? 9 : along, false, mix(own, 5, 0, 10));
+                add(all, n == 0 ? l.kept() : l, 2);
             }
             return all;
         });

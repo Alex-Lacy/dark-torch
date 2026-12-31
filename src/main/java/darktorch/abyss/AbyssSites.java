@@ -1132,24 +1132,51 @@ final class AbyssSites {
     }
 
     /** Pools of dark water sunk in the loam, with lotus on them. Some have ore glinting on the bottom. */
+    record Pool(int x, int z, double wide, int k, int y) {}
+
+    private static final Past.Kept<Island, List<Pool>> POOLS = new Past.Kept<>(4096);
+
+    /** An island's pools of dark water: where each is from its middle, how wide, and how high its water stands. */
+    static List<Pool> pools(Island i) {
+        if (switch (i.kind()) { case LOAM, RAIN -> AbyssMap.court(i); case MEADOW -> false; default -> true; }) return List.of();
+        return POOLS.get(i, () -> {
+            List<Pool> all = new ArrayList<>();
+            long mx = (long) Math.floor(i.x()), mz = (long) Math.floor(i.z());
+            int n = i.kind() == AbyssMap.Kind.MEADOW ? 4 : 1 + (int) (roll(i, 0, 0, 60) * 2);
+            for (int k = 0; k < n; k++) {
+                double a = (k + roll(i, k, 0, 61)) / n * Math.PI * 2, d = i.r() * 0.5 * Math.sqrt(roll(i, k, 1, 61)), wide = 2 + 2.6 * roll(i, k, 2, 61);
+                int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d);
+                int[] middle = AbyssMap.column(i, mx + cx + 0.5, mz + cz + 0.5);
+                if (middle == null) continue;
+                int low = middle[0];
+                // The lowest ground round the pool is where its water stands.
+                for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+                    if (AbyssMap.hypot(dx, dz) > wide + 1.6) continue;
+                    int[] c = AbyssMap.column(i, mx + cx + dx + 0.5, mz + cz + dz + 0.5);
+                    if (c == null || c[1] > middle[0] - 4) low = Integer.MIN_VALUE;
+                    else if (low != Integer.MIN_VALUE) low = Math.min(low, c[0]);
+                }
+                if (low != Integer.MIN_VALUE) all.add(new Pool(cx, cz, wide, k, low));
+            }
+            return List.copyOf(all);
+        });
+    }
+
+    /** Whether one of them has taken the ground from a place. */
+    static boolean pooled(Island i, long x, long z) {
+        for (Pool p : pools(i)) {
+            int dx = (int) (x - (long) Math.floor(i.x())) - p.x, dz = (int) (z - (long) Math.floor(i.z())) - p.z;
+            if (Math.abs(dx) <= 6 && Math.abs(dz) <= 6 && AbyssMap.hypot(dx, dz) + (AbyssMap.noise(i.hash() + 64 + p.k, dx / 2.5, dz / 2.5) - 0.5) * 1.6 <= p.wide) return true;
+        }
+        return false;
+    }
+
     private static void puddles(Site s) {
-        int n = s.i.kind() == AbyssMap.Kind.MEADOW ? 4 : 1 + (int) (s.roll(0, 0, 60) * 2);
-        for (int k = 0; k < n; k++) {
-            double a = (k + s.roll(k, 0, 61)) / n * Math.PI * 2, d = s.i.r() * 0.5 * Math.sqrt(s.roll(k, 1, 61)), wide = 2 + 2.6 * s.roll(k, 2, 61);
-            int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d);
+        for (Pool p : pools(s.i)) {
+            int k = p.k, cx = p.x, cz = p.z, low = p.y;
+            double wide = p.wide;
             // Every chunk the island is in asks.
             if (s.x + cx + 6 < s.b.vx || s.x + cx - 6 > s.b.vx + 15 || s.z + cz + 6 < s.b.vz || s.z + cz - 6 > s.b.vz + 15) continue;
-            int[] middle = AbyssMap.column(s.i, s.x + cx + 0.5, s.z + cz + 0.5);
-            if (middle == null) continue;
-            int low = middle[0];
-            // The lowest ground round the pool is where its water stands.
-            for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
-                if (AbyssMap.hypot(dx, dz) > wide + 1.6) continue;
-                int[] c = AbyssMap.column(s.i, s.x + cx + dx + 0.5, s.z + cz + dz + 0.5);
-                if (c == null || c[1] > middle[0] - 4) low = Integer.MIN_VALUE;
-                else if (low != Integer.MIN_VALUE) low = Math.min(low, c[0]);
-            }
-            if (low == Integer.MIN_VALUE) continue;
             boolean ore = s.roll(k, 3, 61) < 0.3, live = live(s, k, 0), heart = heart(s.i) == k;
             for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
                 double q = AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 64 + k, dx / 2.5, dz / 2.5) - 0.5) * 1.6;

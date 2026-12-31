@@ -70,10 +70,13 @@ final class OldKingdom {
             if (s == null || s.x() != i.x() || s.z() != i.z() || s.row() != row) continue;
             // A frozen lake is older than any house.
             if (keep > 0 && AbyssMap.hypot(l.x() - i.x(), l.z() - i.z()) < keep + Math.max(l.along(), l.across()) / 2.0) continue;
+            // Where it's snowed over there's as little as on the ice, whatever country it was.
+            if (i.kind() == AbyssMap.Kind.ICE && i.country() != Countries.CHESED_ICE && AbyssMap.unit(l.hash(), 93) > 0.35) continue;
             lots.add(l);
             Ruins.Ruin ruin = Ruins.of(i, l, Past.age(sheet));
             if (ruin != null) ruins.add(ruin);
         }
+        stands(i, lots, ruins, Past.age(sheet));
         boolean fields = false;
         for (long a = Math.floorDiv((long) (i.x() - r), (long) Past.FIELD_X); a <= Math.floorDiv((long) (i.x() + r), (long) Past.FIELD_X); a++) for (long b = Math.floorDiv((long) (i.z() - r), (long) Past.FIELD_Z); b <= Math.floorDiv((long) (i.z() + r), (long) Past.FIELD_Z); b++) fields |= past.field(sheet, a, b) != 0;
         if (lines.isEmpty() && lots.isEmpty() && !fields) return NOTHING;
@@ -91,7 +94,28 @@ final class OldKingdom {
             int[] c = AbyssMap.base(i, t.x(), t.z());
             if (c != null) squares.add(new Floor(t.x(), t.z(), 16, 14, c[0], 0));
         }
-        return new Piece(past, sheet, lines, List.copyOf(lots), List.copyOf(ruins), floors, fields && !built, towns, built ? List.of() : squares, keep);
+        return new Piece(past, sheet, lines, List.copyOf(lots), List.copyOf(ruins), floors, fields && !built && i.kind() != AbyssMap.Kind.ICE, towns, built ? List.of() : squares, keep);
+    }
+
+    /** What there is to see from the edge of an island where only odd pieces are left: the one with most land round it came down least. A town or a farm shows as it is, and out on the ice there may be nothing. */
+    private static void stands(Island i, List<Past.Lot> lots, List<Ruins.Ruin> ruins, int age) {
+        if (ruins.isEmpty() || i.country() == Countries.CHESED_ICE) return;
+        Ruins.Ruin best = null;
+        for (Ruins.Ruin o : ruins) {
+            if (o.tall()) return;
+            switch (o.plan()) {
+                case NOOK, PORCH, WALK, STEPS, BARN, LENGTH, MARKER -> {
+                    if (best == null || AbyssMap.hypot(o.x() - i.x(), o.z() - i.z()) < AbyssMap.hypot(best.x() - i.x(), best.z() - i.z())) best = o;
+                }
+                case FOLD, SHELTER, COTTAGE -> { }
+                default -> { return; }
+            }
+        }
+        if (best == null) return;
+        for (Past.Lot l : lots) if (l.hash() == best.hash()) {
+            Ruins.Ruin up = Ruins.of(i, l.kept(), age);
+            if (up != null) ruins.set(ruins.indexOf(best), up);
+        }
     }
 
     // ---- The land ----
@@ -115,13 +139,30 @@ final class OldKingdom {
         return l.ground[step] = n == 0 ? -9999 : Math.round(sum / (float) n);
     }
 
-    /** The bottom of the river's bed at a z: in lengths of eleven, each as low as the lowest ground along it. */
+    /** Which of a river's pools a place is in. They're from six to sixteen long. */
+    static long pool(Track l, long z) {
+        long k = Math.floorDiv(z, 11L);
+        return z < head(l, k) ? k - 1 : k;
+    }
+
+    /** Where a pool begins, with the lip that holds back the one before. */
+    static long head(Track l, long pool) {
+        return pool * 11 + (long) (AbyssMap.unit(AbyssMap.mix(l.line.k(), pool, 0, 97), 0) * 6);
+    }
+
+    /** How far down the river a place is: straight on, but for the lips of its pools, which go across it anyhow. */
+    static long run(Track l, double x, double z) {
+        return (long) Math.floor(z) + (long) Math.floor(noise(l.line.k() * 31 + 77, Math.floor(x) / 2.3, Math.floor(z) / 40) * 6);
+    }
+
+    /** The bottom of the river's bed in a pool: as low as the lowest ground along it. */
     static int bed(Island i, Track l, long step) {
-        int of = (int) Math.clamp(step - Math.floorDiv(l.from, 11L), 0, l.ground.length - 1);
+        int of = (int) Math.clamp(step + 1 - Math.floorDiv(l.from, 11L), 0, l.ground.length - 1);
         if (l.ground[of] != Integer.MIN_VALUE) return l.ground[of];
         int low = 9999;
-        for (int d = 0; d <= 10; d += 5) {
-            double z = step * 11 + d + 0.5;
+        long from = head(l, step), to = head(l, step + 1);
+        for (int d = 0; d <= 2; d++) {
+            double z = from + (to - 1 - from) * d / 2 + 0.5;
             int[] c = AbyssMap.base(i, l.at(l.step(0, z)), z);
             if (c != null) low = Math.min(low, c[0]);
         }
@@ -156,16 +197,21 @@ final class OldKingdom {
             double a = Math.abs(l.off(x, z));
             if (a >= 15) continue;
             river = Math.min(river, a);
-            long step = Math.floorDiv((long) Math.floor(z), 11L);
+            long at = run(l, x, z), step = pool(l, at);
             int here = bed(i, l, step);
             if (here == -9999) continue;
             double low = a < 3.2 ? here : a < Past.BED ? here + 1 + (noise(i.hash() + 90, x / 2.5, z / 2.5) > 0.6 ? 1 : 0) : 0;
             // A lip between one pool and the next.
-            if (a < 3.2 && Math.floorMod((long) Math.floor(z), 11L) == 0) low = Math.max(here, bed(i, l, step - 1)) + 1;
+            if (a < 3.2 && at == head(l, step)) low = Math.max(here, bed(i, l, step - 1)) + 1;
             if (a < Past.BED) {
                 y = Math.min(y, low);
                 bottom = Math.min(bottom, (int) low - 4);
-            } else y += (Math.min(y, here + 2) - y) * (1 - (a - Past.BED) / (15 - Past.BED));
+            } else {
+                double was = y;
+                y += (Math.min(y, here + 2) - y) * (1 - (a - Past.BED) / (15 - Past.BED));
+                // Its banks have as much under them as they had, or they'd come apart where the land is thin.
+                if (y < was - 0.5) bottom = Math.min(bottom, (int) Math.floor(y) - 4);
+            }
         }
         for (Track l : p.lines) {
             What what = l.line.what();
