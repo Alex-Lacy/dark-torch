@@ -36,6 +36,8 @@ final class Views {
     static final int MOST = 24;
     /** Blocks: how much nearer to a player one has to be than another to take its place, so that two don't take turns at it. */
     private static final int NEARER = 4;
+    /** Farther than any body is from a player. */
+    private static final int LAST = 10000;
 
     /** GOING is the end of a sending: it lives in the Abyss already, and is on its way out of sight. */
     enum Why { HOME, OWNER, CAMP, MET, GOING }
@@ -138,7 +140,7 @@ final class Views {
     void pass(MinecraftServer server) {
         for (UUID id : List.copyOf(bodies.keySet())) if (!stays(bodies.get(id), fold.get(id))) gone(id);
         for (GoatRecord g : fold.goats()) {
-            if (!g.home() || bodies.containsKey(g.id) || g.old && g.post == null) continue;
+            if (!g.home() || bodies.containsKey(g.id) || g.old && g.post == null || !shows(g)) continue;
             GlobalPos spot = place(g);
             if (spot != null) {
                 ServerLevel level = server.getLevel(spot.dimension());
@@ -151,11 +153,16 @@ final class Views {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) dives(p);
     }
 
+    /** At home, one with the bell on is only seen if its owner has picked it to stand there. */
+    private static boolean shows(GoatRecord g) {
+        return !g.family.belled || g.family.stands;
+    }
+
     private boolean stays(Body b, @Nullable GoatRecord g) {
         if (g == null || !b.stands()) return false;
         // One that has gone out of the land that's running would hang there and never be gone.
         if (b.why == Why.GOING) return (g.old || !g.home()) && !b.kid.idle.left() && b.level.isPositionEntityTicking(b.kid.blockPosition());
-        if (b.why == Why.CAMP || b.why == Why.MET ? g.home() : !g.home()) return false;
+        if (b.why == Why.CAMP || b.why == Why.MET ? g.home() : !g.home() || !shows(g)) return false;
         if (b.why == Why.OWNER) return place(g) == null && b.level.getServer().getPlayerList().getPlayer(g.owner) instanceof ServerPlayer p && p.level() == b.level;
         if (b.why == Why.HOME && !(place(g) instanceof GlobalPos at && at.pos().equals(b.anchor) && at.dimension() == b.level.dimension())) return false;
         if (!near(b.level, b.anchor, b.why == Why.HOME ? HOME_GOES : CAMP_GOES)) return false;
@@ -230,7 +237,7 @@ final class Views {
 
     /** Once in a dive each of an owner's goats comes to them, one to a rest, wherever below Keter they've stopped. */
     private void meets(ServerPlayer p, Dive d) {
-        for (GoatRecord g : fold.of(p.getUUID())) {
+        for (GoatRecord g : fold.young(p.getUUID())) {
             if (g.home() || d.met.contains(g.id)) continue;
             Body b = bodies.get(g.id);
             // One that's here already has met them.
@@ -313,11 +320,11 @@ final class Views {
         return true;
     }
 
-    /** Whose turn it is to have a body when there isn't one for everybody: the least comes first. For now that's only how far the nearest player is. */
+    /** Whose turn it is to have a body when there isn't one for everybody: the least comes first. Those with the bell on come after everybody else, and otherwise it's how far the nearest player is. */
     private static double turn(GoatRecord g, ServerLevel level, Vec3 at) {
         double least = Double.MAX_VALUE;
         for (ServerPlayer p : level.players()) if (!p.isSpectator()) least = Math.min(least, p.position().distanceToSqr(at));
-        return Math.sqrt(least);
+        return Math.sqrt(least) + (g.family.belled ? LAST : 0);
     }
 
     private static boolean near(ServerLevel level, BlockPos at, int within) {

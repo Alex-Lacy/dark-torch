@@ -57,9 +57,18 @@ public final class GoatRecord {
     public boolean ladenHorns, ladenEyes;
     /** The old goats it has met below, one bit to a floor, and in the same order from the sixteenth bit those it has had its bead for. */
     private int met;
+    /** Its horns, its mother and what it hands on. */
+    public final Family family;
+    /** Where it's kept, once it is. */
+    @Nullable Fold fold;
 
     public GoatRecord(UUID id, UUID owner, String ownerName, String name, @Nullable GlobalPos post, int[] blanket) {
+        this(id, owner, ownerName, name, post, blanket, new Family());
+    }
+
+    private GoatRecord(UUID id, UUID owner, String ownerName, String name, @Nullable GlobalPos post, int[] blanket, Family family) {
         this.id = id;
+        this.family = family;
         this.owner = owner;
         this.ownerName = ownerName;
         this.name = name;
@@ -84,10 +93,11 @@ public final class GoatRecord {
             Codec.STRING.fieldOf("owner_name").forGetter(g -> g.ownerName), Codec.STRING.fieldOf("name").forGetter(g -> g.name), GlobalPos.CODEC.optionalFieldOf("post").forGetter(g -> Optional.ofNullable(g.post)),
             GlobalPos.CODEC.optionalFieldOf("waits").forGetter(g -> Optional.ofNullable(g.waits)), Codec.INT.optionalFieldOf("floor", HOME).forGetter(g -> g.floor), Codec.INT.optionalFieldOf("been", 0).forGetter(g -> (g.old ? 1 : 0) | (g.grew ? 2 : 0) | (g.went ? 4 : 0) | (g.ladenHorns ? 8 : 0) | (g.ladenEyes ? 16 : 0)), Codec.INT.optionalFieldOf("met", 0).forGetter(g -> g.met),
             Looks.CODEC.fieldOf("looks").forGetter(g -> new Looks(List.copyOf(g.carried), List.copyOf(g.worn.values()), g.lead, List.of(g.blanket[0], g.blanket[1], g.blanket[2]))),
-            Game.CODEC.optionalFieldOf("game", Game.NONE).forGetter(g -> new Game(List.copyOf(g.route), g.best, List.copyOf(g.beads), List.copyOf(g.practised), Arrays.stream(g.tries).boxed().toList()))).apply(i, GoatRecord::read));
+            Game.CODEC.optionalFieldOf("game", Game.NONE).forGetter(g -> new Game(List.copyOf(g.route), g.best, List.copyOf(g.beads), List.copyOf(g.practised), Arrays.stream(g.tries).boxed().toList())),
+            Family.CODEC.lenientOptionalFieldOf("family").forGetter(g -> Optional.of(g.family))).apply(i, GoatRecord::read));
 
-    private static GoatRecord read(UUID id, UUID owner, String ownerName, String name, Optional<GlobalPos> post, Optional<GlobalPos> waits, int floor, int been, int met, Looks looks, Game game) {
-        GoatRecord g = new GoatRecord(id, owner, ownerName, name, post.orElse(null), looks.blanket.stream().mapToInt(Integer::intValue).toArray());
+    private static GoatRecord read(UUID id, UUID owner, String ownerName, String name, Optional<GlobalPos> post, Optional<GlobalPos> waits, int floor, int been, int met, Looks looks, Game game, Optional<Family> family) {
+        GoatRecord g = new GoatRecord(id, owner, ownerName, name, post.orElse(null), looks.blanket.stream().mapToInt(Integer::intValue).toArray(), family.orElseGet(Family::new));
         g.waits = waits.orElse(null);
         g.floor = floor;
         g.old = (been & 1) != 0;
@@ -96,6 +106,8 @@ public final class GoatRecord {
         g.ladenHorns = (been & 8) != 0;
         g.ladenEyes = (been & 16) != 0;
         g.met = met;
+        // From before there were trials: having met an old goat was enough.
+        if (family.isEmpty()) g.family.passed = met & 0xFFFE;
         g.carried.addAll(looks.carried);
         for (Mark m : looks.worn) g.worn.put(m.place, m);
         g.lead = looks.lead;
@@ -124,8 +136,105 @@ public final class GoatRecord {
         for (int floor = 0; floor < 16; floor++) {
             if ((met >> floor & 1) == 0 || (met >> floor + 16 & 1) != 0) continue;
             met |= 1 << floor + 16;
+            family.passed |= 1 << floor;
             beads.add(-1);
         }
+    }
+
+    /** It has passed a floor's trial, or its own fold's (0). False if it had before. Each floor's is worth one bead of bone, and it gets no other for meeting the old goat there. */
+    boolean passes(int floor) {
+        if (passed(floor)) return false;
+        family.passed |= 1 << floor;
+        if (floor == 0) return true;
+        met |= 1 << floor | 1 << floor + 16;
+        beads.add(-1);
+        return true;
+    }
+
+    public boolean passed(int floor) {
+        return (family.passed >> floor & 1) != 0;
+    }
+
+    // ---- Its horns, and what it's sure of ----
+
+    /** Copied hops before its buds lean any way. The records its horns grow at. Tries before it's sure of its own kind of hop, and of one its mother was sure of: twenty-four and twelve clean ones. */
+    static final int LEANS = 12, SURE_OWN = 31, SURE_REACH = 19;
+    private static final int[] LENGTHS = {6, 12, 20, 32};
+
+    /** The shape its horns lean to: whatever kind of hop at least half of its last ones were, 0 if there's no such kind, or -1 if it's too early to say. */
+    public int leaning() {
+        if (practised.size() < LEANS) return Family.NONE;
+        int most = 0, times = 0;
+        for (int k = 1; k < KINDS; k++) {
+            int n = java.util.Collections.frequency(practised, k);
+            if (n * 2 < practised.size() || n < times || n == times && tries[k] <= tries[most]) continue;
+            most = k;
+            times = n;
+        }
+        return most;
+    }
+
+    /** Whether its horns would come in now, at the end of a clean run. */
+    public boolean setsHorns() {
+        return !old && family.horns == Family.NONE && (grew || grown()) && practised.size() >= REMEMBERS;
+    }
+
+    /** They come in, and are what they are for life. */
+    public void setHorns() {
+        if (family.horns != Family.NONE) return;
+        family.horns = Math.max(0, leaning());
+        if (family.horns > 0) family.own = family.horns;
+    }
+
+    /** From 0 to 4, by its longest clean route. */
+    public int hornLength() {
+        int n = 0;
+        while (n < LENGTHS.length && best >= LENGTHS[n]) n++;
+        return n;
+    }
+
+    /** The one kind of hop it can be sure of by itself, or -1. With prongs, that's the first that it has practised enough. */
+    public int own() {
+        if (family.horns == 0 && family.own == Family.NONE)
+            for (int k = 1; k < KINDS; k++) if (tries[k] >= SURE_OWN && (family.own == Family.NONE || tries[k] > tries[family.own])) family.own = k;
+        return family.own;
+    }
+
+    boolean clean(HopKind kind) {
+        return kind == HopKind.PLAIN || tries[kind.ordinal()] >= HopKind.CLEAN;
+    }
+
+    boolean canBeSure(HopKind kind) {
+        return own() == kind.ordinal() || reaches(kind);
+    }
+
+    boolean sure(HopKind kind) {
+        return own() == kind.ordinal() && tries[kind.ordinal()] >= SURE_OWN || reaches(kind) && tries[kind.ordinal()] >= SURE_REACH;
+    }
+
+    private boolean reaches(HopKind kind) {
+        return (family.reach >> kind.ordinal() & 1) != 0;
+    }
+
+    /** What the bell fixes: its route, its record and its tries. Its marks go on changing. */
+    public boolean fixed() {
+        return family.belled;
+    }
+
+    // ---- How ripe its marks are ----
+
+    /** Stages past the first that a mark has come to, 0 to 2. */
+    public int ripeness(Mark mark) {
+        if (fold != null && !fold.ripens()) return 0;
+        boolean rare = mark == Mark.STRUCK || mark == Mark.SCULKED || mark == Mark.WHEEL;
+        int n = family.licks.getOrDefault(mark, carried.contains(mark) ? 1 : 0);
+        return n >= (rare ? 3 : 12) ? 2 : n >= (rare ? 2 : 4) ? 1 : 0;
+    }
+
+    /** The stage a mark is shown at: whichever its owner has chosen, or else the ripest. */
+    public int worn(Mark mark) {
+        int ripe = ripeness(mark);
+        return Math.clamp(family.stage.getOrDefault(mark, ripe), 0, ripe);
     }
 
     /** It wears a mark in every place. */

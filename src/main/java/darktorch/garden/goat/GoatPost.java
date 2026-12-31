@@ -135,10 +135,10 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
             setChanged();
         }
 
-        /** The goats tied here, in the order of their knots. */
+        /** The goats tied here that have a knot of their own, in the order of those. */
         List<GoatRecord> goats() {
             return owner == null || !(level instanceof ServerLevel l) ? List.of()
-                    : Fold.of(l.getServer()).of(owner).stream().filter(g -> g.post != null && g.post.pos().equals(worldPosition) && g.post.dimension() == l.dimension()).limit(knots.length).toList();
+                    : Fold.of(l.getServer()).young(owner).stream().filter(g -> g.post != null && g.post.pos().equals(worldPosition) && g.post.dimension() == l.dimension()).limit(knots.length).toList();
         }
 
         /** Shows what's so now. */

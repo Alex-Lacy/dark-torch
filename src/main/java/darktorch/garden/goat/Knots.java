@@ -105,7 +105,8 @@ final class Knots {
 
     /** The post has gone, by its owner's hand or any other way. The thread is theirs again, and the goats go about with them. */
     void undone(ServerLevel level, GoatPost.Knotted post) {
-        for (GoatRecord g : post.goats()) {
+        for (GoatRecord g : post.owner == null ? List.<GoatRecord>of() : fold.of(post.owner)) {
+            if (g.post == null || !g.post.equals(GlobalPos.of(level.dimension(), post.getBlockPos()))) continue;
             loose.remove(g.id);
             g.post = null;
             views.untied(g);
@@ -255,7 +256,8 @@ final class Knots {
                 gives(server, p.getUUID());
                 fold.setDirty();
             }
-            List<GoatRecord> own = fold.of(p.getUUID());
+            // Those with the bell on have done their growing. They don't count towards the flock, and stay on the floor they were sent to.
+            List<GoatRecord> own = fold.young(p.getUUID());
             for (GoatRecord g : own) {
                 if (g.grown() && !g.grew) {
                     g.grew = true;

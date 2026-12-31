@@ -35,7 +35,7 @@ public final class Kid extends Quiet {
     /** What it can be doing, and how long that takes in ticks; 0 goes on until it's told something else. */
     public enum Act {
         IDLE(0), LICK(46), SHIVER_POP(34), STAGGER(40), PROUD(52), INVITE(56), LAUGH(40), EAGER(0), BUTT(22), NAP(0), MUNCH(0), GREET(34), SNEEZE(28), SWELL(48), SHAKE_DRY(32), PLAY_DEAD(68),
-        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(42);
+        FLUB_SCRABBLE(54), FLUB_SIT(50), TUG(56), WATCH(0), LIP_LICK(42), FLARE(34), SHAKE_HEAD(24), STAMP_LAND(18), LEAVE(88), PAW(42), BRISTLE(30), SLIDE(0), TILT(24);
 
         public final int ticks;
 
@@ -51,7 +51,10 @@ public final class Kid extends Quiet {
     private static final EntityDataAccessor<Integer> WORN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LEAD = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             FRONT = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), MIDDLE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), BACK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
             HOP = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), TRICK = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), LADEN = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
-            FLARES = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), OWNER = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+            FLARES = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), OWNER = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT),
+            HORNS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT), RIPE = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.INT);
+    /** From its lowest bit: whether it has the bell, and then seven bits to a patch, its mark and whether it's stitched. */
+    private static final EntityDataAccessor<Long> FAMILY = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.LONG);
     /** The colours of its beads, the last so many of them, each as a hexadecimal number. */
     private static final EntityDataAccessor<String> BEADS = SynchedEntityData.defineId(Kid.class, EntityDataSerializers.STRING);
     /** As many beads as there's room for on its thread, and what bone looks like. */
@@ -106,6 +109,9 @@ public final class Kid extends Quiet {
         builder.define(FLARES, 0);
         builder.define(GLINTS, false);
         builder.define(OWNER, NOBODY);
+        builder.define(HORNS, 0);
+        builder.define(RIPE, 0);
+        builder.define(FAMILY, 0L);
         builder.define(STAND, BlockPos.ZERO);
     }
 
@@ -129,6 +135,63 @@ public final class Kid extends Quiet {
         entityData.set(BEADS, String.join(" ", g.beads.subList(Math.max(0, g.beads.size() - THREAD), g.beads.size()).stream().map(c -> Integer.toHexString((c == -1 ? BONE : c) & 0xFFFFFF)).toList()));
         entityData.set(OLD, g.old);
         entityData.set(LADEN, g.laden() ? (g.ladenHorns ? 1 : 0) | (g.ladenEyes ? 2 : 0) : 0);
+        raised(g);
+    }
+
+    /** What its life and its mother have made of it. */
+    private void raised(GoatRecord g) {
+        boolean set = g.family.horns != Family.NONE;
+        int horns = (set ? g.family.horns : g.leaning()) + 1 | (set ? 8 : 0) | g.hornLength() << 4;
+        for (HopKind k : HopKind.values()) horns |= (g.canBeSure(k) ? 1 << 8 + k.ordinal() : 0) | (g.sure(k) ? 1 << 16 + k.ordinal() : 0);
+        entityData.set(HORNS, g.old ? 0 : horns);
+        int ripe = 0;
+        for (Mark.Place p : Mark.Place.values()) if (worn(p) instanceof Mark m) ripe |= g.worn(m) << p.ordinal() * 2;
+        entityData.set(RIPE, ripe);
+        long family = g.family.belled ? 1 : 0;
+        for (int k = 0; k < Math.min(Family.PATCHES, g.family.patches.size()); k++) {
+            Family.Patch p = g.family.patches.get(k);
+            family |= (long) (p.mark().ordinal() + 1 << 1 | (p.stitched() ? 1 : 0)) << 1 + k * 7;
+        }
+        entityData.set(FAMILY, family);
+    }
+
+    /** The shape its horns have, or lean to while they're buds, as {@link HopKind} numbers them. 0 is prongs, and -1 no shape yet. */
+    public int horns() {
+        return (entityData.get(HORNS) & 7) - 1;
+    }
+
+    /** They've come in, and won't change. */
+    public boolean hornsSet() {
+        return (entityData.get(HORNS) & 8) != 0;
+    }
+
+    public int hornLength() {
+        return entityData.get(HORNS) >> 4 & 7;
+    }
+
+    /** Whether it could be sure of a kind of hop, and whether it is. */
+    public boolean canBeSure(int kind) {
+        return (entityData.get(HORNS) >> 8 + kind & 1) != 0;
+    }
+
+    public boolean sure(int kind) {
+        return (entityData.get(HORNS) >> 16 + kind & 1) != 0;
+    }
+
+    /** How ripe the mark at a place is shown, 0 to 2. */
+    public int ripe(Mark.Place at) {
+        return entityData.get(RIPE) >> at.ordinal() * 2 & 3;
+    }
+
+    public boolean belled() {
+        return (entityData.get(FAMILY) & 1) != 0;
+    }
+
+    /** Its mothers' patches, the oldest first. */
+    public List<Family.Patch> patches() {
+        List<Family.Patch> all = new ArrayList<>();
+        for (long left = entityData.get(FAMILY) >> 1; left != 0; left >>= 7) if (Mark.worn((int) (left >> 1 & 63), Mark.Place.values()[0]) instanceof Mark m) all.add(new Family.Patch(m, (left & 1) != 0));
+        return all;
     }
 
     /** Makes it look as its record says now. */
@@ -192,9 +255,9 @@ public final class Kid extends Quiet {
 
     // ---- What it's doing ----
 
-    /** Starts something now, from its beginning. In the air it waits for the ground. */
+    /** Starts something now, from its beginning. In the air it waits for the ground, but for a slide, which begins there and goes on after. */
     public void play(Act act) {
-        if (hop != null) then = act;
+        if (hop != null && act != Act.SLIDE) then = act;
         else act(act.ordinal());
     }
 
@@ -519,6 +582,7 @@ public final class Kid extends Quiet {
         if (!level().isClientSide() || hop != null || playing().ticks > 0) yHeadRot = getYRot();
         if (glint > 0 && --glint == 0) entityData.set(GLINTS, false);
         if (!level().isClientSide() && tickCount % 10 == 1) entityData.set(OWNER, owner() instanceof ServerPlayer p && p.level() == level() && !p.isSpectator() ? p.getId() : NOBODY);
+        if (!level().isClientSide() && tickCount % 20 == 1 && goat() instanceof GoatRecord g) raised(g);
         // Whatever it stood on has gone.
         if (hop == null && stands != null && !level().isClientSide() && (Hop.top(level(), stands) == null || position().distanceToSqr(Hop.top(level(), stands)) > 0.3)) stands = null;
     }
