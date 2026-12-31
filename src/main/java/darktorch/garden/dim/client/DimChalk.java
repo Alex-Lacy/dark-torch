@@ -3,6 +3,7 @@ package darktorch.garden.dim.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import darktorch.DarkTorchMod;
+import darktorch.block.DarkSource;
 import darktorch.client.Shaders;
 import darktorch.garden.dim.Nook;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,7 +28,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
  * Chalk lines round the lamps, cauldrons and pots that stand in a dark cell, which would be black on black without them (the Dark Room
- * spec, section 8.2), and a coloured line where a cauldron is full. First draft art; needs Astra review.
+ * spec, section 8.2), a small flame on each light, and a coloured line for what a cauldron holds. First draft art; needs Astra review.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 final class DimChalk {
@@ -36,7 +38,9 @@ final class DimChalk {
     private static final int CHALK = 0xFFE2B2, WATER = 0x40E8D8, LAVA = 0xFF7A20, SNOW = 0xF4F8FF;
     /** How often a row is looked along again, and how long it is kept after its last Dim was drawn. */
     private static final int LOOK_EVERY = 10, KEPT = 100;
-    private static final double THIN = 0.011;
+    private static final double THIN = 0.0065;
+    /** A small flame, as pairs of points from the middle of its foot. */
+    private static final double[] FLAME = {0, 0, 0.07, 0.05, 0.075, 0.12, 0.03, 0.19, 0.035, 0.26, -0.05, 0.18, -0.08, 0.1, -0.06, 0.03, 0, 0};
 
     /** One line, in the world. */
     private record Line(Vec3 a, Vec3 b, int rgb, float alpha, double half) {}
@@ -93,19 +97,24 @@ final class DimChalk {
         row.lines = lines;
     }
 
-    /** The edges of a thing's shape, drawn in a little and brought toward the glass, so that they lie just off its faces. */
+    /** The edges of a thing's shape, drawn in a little and brought toward the glass, so that they lie just off its faces. A light has a small chalk flame too. */
     private static void draw(BlockGetter level, Direction front, BlockPos p, BlockState s, List<Line> to) {
-        Vec3 out = Vec3.atLowerCornerOf(front.getUnitVec3i());
-        s.getShape(level, p).forAllEdges((x, y, z, u, v, w) -> to.add(new Line(put(p, out, x, y, z), put(p, out, u, v, w), CHALK, 0.62f, THIN)));
+        Vec3 out = Vec3.atLowerCornerOf(front.getUnitVec3i()), right = Vec3.atLowerCornerOf(front.getCounterClockWise().getUnitVec3i()), mid = Vec3.atBottomCenterOf(p).add(out.scale(0.525));
         int rgb = s.is(Blocks.WATER_CAULDRON) ? WATER : s.is(Blocks.LAVA_CAULDRON) ? LAVA : s.is(Blocks.POWDER_SNOW_CAULDRON) ? SNOW : 0;
-        if (rgb == 0) return;
-        double high = (6 + 3 * s.getValueOrElse(LayeredCauldronBlock.LEVEL, 3)) / 16.0 - 0.06;
-        // On the front of the cauldron, since nobody sees into it from outside: the level, and the depth under it.
-        Vec3 right = Vec3.atLowerCornerOf(front.getCounterClockWise().getUnitVec3i());
-        Vec3 mid = Vec3.atBottomCenterOf(p).add(out.scale(0.525));
-        to.add(new Line(mid.add(right.scale(-0.44)).add(0, high, 0), mid.add(right.scale(0.44)).add(0, high, 0), rgb, 1, 0.026));
-        double low = 3.5 / 16, deep = (high - low) / 2;
-        to.add(new Line(mid.add(right.scale(-0.44)).add(0, low + deep, 0), mid.add(right.scale(0.44)).add(0, low + deep, 0), rgb, 0.3f, deep));
+        if (rgb != 0) {
+            // On the front of the cauldron, since nobody sees into it from outside: the level, and a breath of its colour above that.
+            double high = (6 + 3 * s.getValueOrElse(LayeredCauldronBlock.LEVEL, 3)) / 16.0 - 0.06;
+            to.add(new Line(mid.add(right.scale(-0.42)).add(0, high, 0), mid.add(right.scale(0.42)).add(0, high, 0), rgb, 0.55f, 0.013));
+            to.add(new Line(mid.add(right.scale(-0.42)).add(0, high + 0.065, 0), mid.add(right.scale(0.42)).add(0, high + 0.065, 0), rgb, 0.1f, 0.05));
+            return;
+        }
+        var shape = s.getShape(level, p);
+        shape.forAllEdges((x, y, z, u, v, w) -> to.add(new Line(put(p, out, x, y, z), put(p, out, u, v, w), CHALK, 0.3f, THIN)));
+        if (!(s.getBlock() instanceof DarkSource) || !s.getValueOrElse(BlockStateProperties.LIT, true) || shape.isEmpty()) return;
+        // Over it if there's room, or on the front of it.
+        double top = shape.max(Direction.Axis.Y), foot = top < 0.7 ? top + 0.04 : 0.36;
+        for (int i = 0; i + 3 < FLAME.length; i += 2)
+            to.add(new Line(mid.add(right.scale(FLAME[i])).add(0, foot + FLAME[i + 1], 0), mid.add(right.scale(FLAME[i + 2])).add(0, foot + FLAME[i + 3], 0), CHALK, 0.62f, 0.009));
     }
 
     private static Vec3 put(BlockPos p, Vec3 out, double x, double y, double z) {

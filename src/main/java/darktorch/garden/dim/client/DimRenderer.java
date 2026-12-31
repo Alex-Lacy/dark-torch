@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.client.Shaders;
 import darktorch.garden.dim.Dim;
+import darktorch.garden.dim.DimNet;
 import darktorch.garden.dim.Kind;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -42,12 +43,17 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
     /** For each Dim: the stage it is changing from, the one it is changing to, and when that began, so that no change is a jump. */
     private final Map<Dim, float[]> stages = new WeakHashMap<>();
 
+    /** Every Dim drawn lately, by which each can tell when another is hopping over it. */
+    private static final java.util.Set<Dim> SEEN = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+
     static final class State extends EntityRenderState {
         final DimPose.Of of = new DimPose.Of();
         DimPose p = new DimPose();
         float stage, yaw, bright, iris, socket, halo, fill;
         int belly, tuft, sparks;
-        boolean outline, eyesOnly, asleep, yours, filling;
+        boolean outline, eyesOnly, asleep, yours, filling, hiding, loose, guest;
+        /** Its belly's pattern, the moon's phase for the one that follows it, and which side of a Dim at the edge of a light is lit: 1 the viewer's right, -1 the left. */
+        int pattern, moon, half;
         double atX, atY, atZ;
     }
 
@@ -90,7 +96,8 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         o.act = e.act();
         o.arg = e.actArg();
         o.into = Math.max(0, tick - e.actTick() + partial);
-        o.asleep = s.asleep = e.is(Dim.ASLEEP);
+        // The moon-calf sleeps the day away unless something is asked of it (section 10).
+        o.asleep = s.asleep = e.is(Dim.ASLEEP) || o.kind == Kind.MOON_CALF && e.act() == Dim.IDLE && !e.is(Dim.OUTLINE) && !e.hopping() && !e.level().isDarkOutside();
         Direction front = e.front();
         s.yaw = front.toYRot();
         Vec3 right = Vec3.atLowerCornerOf(front.getCounterClockWise().getUnitVec3i()), ahead = Vec3.atLowerCornerOf(front.getUnitVec3i());
@@ -124,8 +131,15 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
         s.filling = filled >= 0 && filled < FILLS;
         s.fill = s.filling ? filled : FILLS;
         s.outline = o.outline = e.is(Dim.OUTLINE) && filled < FILLS && !s.filling;
-        s.eyesOnly = e.is(Dim.EYES_ONLY);
+        s.eyesOnly = e.is(Dim.EYES_ONLY) || e.owner() != null && DimNet.strangers.contains(e.owner());
+        s.hiding = e.is(Dim.HIDING);
+        s.loose = e.is(Dim.LOOSE);
+        s.guest = e.is(Dim.GUEST);
+        s.half = s.loose ? half(e, right) : 0;
+        s.pattern = s.outline ? 0 : e.pattern();
+        if (s.pattern == DimBelly.MOON) s.moon = e.level().environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, eye).index();
         s.yours = e.is(Dim.YOURS);
+        leap(e, o, partial);
         s.p = DimPose.of(o);
         s.stage = stage(e, o.now) + s.p.grown;
         s.belly = e.belly();
@@ -150,17 +164,79 @@ final class DimRenderer extends EntityRenderer<Dim, DimRenderer.State> {
             float f = Mth.clamp(s.fill / 12, 0, 1);
             s.iris = f * (2 - f);
             s.socket = 1;
-            s.bright *= 1 + 0.4f * DimPose.during(s.fill, 26, 36, 3);
-            s.halo = Mth.clamp(s.fill / 26, 0, 1) + 0.35f * DimPose.during(s.fill, 28, 36, 2);
+            s.bright *= 1 + 0.4f * DimPage.flash() * DimPose.during(s.fill, 26, 36, 3);
+            s.halo = Mth.clamp(s.fill / 26, 0, 1) + 0.35f * DimPage.flash() * DimPose.during(s.fill, 28, 36, 2);
         }
-        s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), 0);
+        if (s.pattern == DimBelly.LAMP) s.halo *= 1.55f;
+        if (s.loose) s.halo *= 0.45f;
+        s.halo *= 1 - 0.55f * s.p.heap;
+        s.halo *= s.p.size * s.p.size;
+        if (s.loose) s.lightCoords = LightCoordsUtil.pack(3, 0);
+        else s.lightCoords = LightCoordsUtil.pack(Math.max(LEAST, LightCoordsUtil.block(s.lightCoords)), 0);
+    }
+
+    /** The cell it sits in. One summoned by hand hasn't been told. */
+    private static BlockPos cell(Dim e) {
+        return e.to().equals(BlockPos.ZERO) ? e.blockPosition() : e.to();
+    }
+
+    /** Where a hopping Dim is on its way, from the middle of its cells' floors. */
+    private static Vec3 place(Dim e, float since) {
+        BlockPos a = e.from(), b = e.to();
+        float k = DimPose.along(since, e.hopLength());
+        return new Vec3(Mth.lerp(k, a.getX(), b.getX()), Mth.lerp(k, a.getY(), b.getY()), Mth.lerp(k, a.getZ(), b.getZ()));
+    }
+
+    /** One that hops past others goes over them: they duck, and it tucks itself up (section 8.2). Works from what every client already has. */
+    private static void leap(Dim e, DimPose.Of o, float partial) {
+        SEEN.add(e);
+        o.under = o.sprung = o.over = 0;
+        boolean mine = o.hop >= 0 && o.hop < o.hopLength;
+        for (Dim d : SEEN) {
+            if (d == e || d.isRemoved() || d.level() != e.level()) continue;
+            Dim over = mine ? e : d, under = mine ? d : e;
+            if (over.hopTick() == 0 || under.hopping()) continue;
+            float since = over.now() - over.hopTick() + partial;
+            BlockPos a = over.from(), b = over.to(), at = cell(under);
+            if (since < 0 || since > over.hopLength() + 12 || at.getY() != a.getY() || !between(a.getX(), at.getX(), b.getX()) || !between(a.getZ(), at.getZ(), b.getZ()) || at.equals(a) || at.equals(b)) continue;
+            Vec3 now = place(over, since);
+            double x = now.x - at.getX(), z = now.z - at.getZ(), far = Math.hypot(x, z);
+            if (mine) o.over = Math.max(o.over, Mth.smoothstep((float) Math.clamp((1.02 - far) / 0.34, 0, 1)));
+            else {
+                float near = Mth.smoothstep((float) Math.clamp((1 - far) / 0.36, 0, 1));
+                Vec3 right = Vec3.atLowerCornerOf(e.front().getCounterClockWise().getUnitVec3i());
+                if (near > o.under) {
+                    o.under = near;
+                    o.underSide = (float) Math.clamp((x * right.x + z * right.z) * 1.6, -1, 1);
+                }
+                // Up again as soon as it is past, and a little too far.
+                double past = Math.hypot(now.x - a.getX(), now.z - a.getZ()) - Math.hypot(at.getX() - a.getX(), at.getZ() - a.getZ());
+                if (past > 0.6) o.sprung = Math.max(o.sprung, DimPose.during((float) past, 0.6f, 1.7f, 0.3f) * (since < over.hopLength() ? 1 : Math.max(0, 1 - (since - over.hopLength()) / 8)));
+            }
+        }
+    }
+
+    private static boolean between(int a, int m, int b) {
+        return m >= Math.min(a, b) && m <= Math.max(a, b);
+    }
+
+    /** Which side of it is nearer to a light. */
+    private static int half(Dim e, Vec3 right) {
+        BlockPos at = e.blockPosition();
+        var light = e.level();
+        int r = 0, l = 0;
+        for (int i = 1; i <= 2; i++) {
+            r += light.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.offset((int) Math.round(right.x * i), 0, (int) Math.round(right.z * i)));
+            l += light.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.offset((int) -Math.round(right.x * i), 0, (int) -Math.round(right.z * i)));
+        }
+        return l > r ? -1 : 1;
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
         pose.translate((float) (s.atX - s.x), (float) (s.atY - s.y), (float) (s.atZ - s.z));
-        if (!s.outline && !s.eyesOnly) light(s, pose, collector, camera);
+        if (!s.outline && !s.eyesOnly && !s.hiding) light(s, pose, collector, camera);
         pose.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
         look.submit(s, pose, collector);
         pose.popPose();

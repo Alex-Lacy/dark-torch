@@ -14,7 +14,9 @@ from sculpt import *
 
 SKIN = hexes('3b3148 4d425d 625574 796b8e 9080a8 aa99c0 c9b9da e8ddf2')
 CREAM, CHALK, INK, POCKET = (255, 246, 220), (255, 226, 178), (17, 12, 22), (52, 38, 50)
-KINDS = 'stub fork fan vee hoop stair plume spire crown fin cap grin croak tear coal twin drift'.split()
+KINDS = ('stub fork fan vee hoop stair plume spire crown fin cap grin croak tear coal twin drift '
+         'glint soot bell moss smoulder frost echo_ear lump needle weep knot blot hush stray '
+         'star_counter sitter drip cinder little_sun sprout echo moon_calf last_one').split()
 
 g = Sculpt('DimBody', 'garden/dim/body', seed=61, note='A Dim (the Dark Room spec, section 2): every torso, belly, head and tuft. DimLook chooses and moves them.')
 masks, sorts = {}, {}
@@ -136,23 +138,54 @@ for n, (w, h, d) in BELLY.items():
     put('belly_' + n, 'belly', *rows)
 
 # Heads. All are 16 deep with the face at the front of that, and the eyes in the same place, but the Croak's, which are up on its bumps.
-put('head_stub', 'head', round_(-12, 10, 18, 16), round_(-2, 1, 16, 14), round_(-1, 1, 12, 10))
+put('head_stub', 'head', round_(-12, 9, 18, 16), round_(-3, 1, 16, 14, 1), round_(-2, 1, 14, 12), round_(-1, 1, 10, 8))
 put('head_fork', 'head', round_(-12, 6, 20, 16), round_(-6, 4, 18, 16), round_(-2, 2, 14, 12), round_(0, 2, 10, 8), round_(2, 2, 6, 6, 1))
 put('head_fan', 'head', round_(-12, 2, 20, 14), round_(-10, 2, 26, 16), round_(-8, 5, 30, 16), round_(-3, 2, 26, 14), round_(-1, 1, 18, 10))
 put('head_vee', 'head', round_(-12, 9, 16, 16, 1), round_(-3, 2, 14, 14), round_(-1, 1, 8, 10))
 put('head_hoop', 'head', round_(-12, 12, 20, 16, 1))
 put('head_stair', 'head', box(-6.5, -12, 0, 7, 9, 14), box(0, -12, 0, 6, 13, 16), box(6.5, -12, 0, 7, 17, 14), box(0, -12, 0, 18, 9, 16))
 put('head_plume', 'head', round_(-12, 7, 22, 16), round_(-5, 3, 20, 16), round_(-2, 1, 14, 12))
-put('head_spire', 'head', round_(-12, 9, 14, 16, 1), round_(-3, 3, 10, 12, 1), round_(0, 2, 6, 8, 1))
+put('head_spire', 'head', round_(-12, 8, 14, 16, 1), round_(-4, 2, 11, 12, 1), round_(-2, 2, 8, 9, 1), round_(0, 2, 6, 7, 1))
 put('head_crown', 'head', round_(-12, 11, 20, 16), round_(-1, 1, 18, 14))
 put('head_fin', 'head', round_(-12, 2, 16, 14), round_(-10, 7, 18, 16), round_(-3, 2, 16, 14), round_(-1, 1, 10, 10))
 put('head_cap', 'head', round_(-12, 10, 14, 16, 1))
-put('head_grin', 'head', round_(-13, 1, 20, 14), round_(-12, 9, 24, 16), round_(-3, 2, 20, 14), round_(-1, 1, 12, 10))
+# Three fat ribs, as a pumpkin has.
+put('head_grin', 'head', round_(-13, 10, 13, 16), round_(-3, 3, 11, 14), box(-10, -13, 0, 7, 9, 14), box(-10.5, -4, 0, 6, 3, 12), box(10, -13, 0, 7, 9, 14), box(10.5, -4, 0, 6, 3, 12))
 put('head_croak', 'head', round_(-12, 2, 22, 14), round_(-10, 7, 26, 16), box(-7, -3, -2, 8, 7, 12), box(7, -3, -2, 8, 7, 12))
-put('head_tear', 'head', round_(-12, 3, 14, 14), round_(-9, 4, 18, 16), round_(-5, 3, 14, 16, 1), round_(-2, 2, 10, 12, 1), round_(0, 2, 6, 6, 1))
-put('head_coal', 'head', round_(-12, 9, 22, 16, 1), box(-4, -3, 0, 12, 3, 14), box(5, -3, 1, 8, 2, 12))
+put('head_tear', 'head', round_(-13, 2, 14, 14), round_(-11, 3, 20, 16), round_(-8, 3, 24, 16), round_(-5, 2, 20, 16), round_(-3, 2, 15, 14), round_(-1, 1, 10, 12))
+# A broken lump: high on one side, a chip out of the other, and wider at the top than the bottom.
+put('head_coal', 'head', round_(-13, 3, 18, 14, 1), box(0, -10, 0, 24, 6, 16), box(-6, -4, 0, 13, 5, 14), box(-8, 1, 0, 7, 3, 11), box(6, -4, 1, 7, 2, 12), box(12, -9, -1, 3, 4, 9))
 put('head_twin', 'head', round_(-12, 10, 22, 16), round_(-2, 1, 18, 14))
-put('head_drift', 'head', round_(-12, 9, 18, 16), round_(-3, 2, 16, 14))
+put('head_drift', 'head', round_(-12, 10, 16, 16), round_(-2, 1, 14, 14))
+
+
+
+# The ten between-kinds: each a cross of its two lights' heads (section 14).
+put('head_glint', 'head', round_(-12, 2, 16, 14), round_(-10, 7, 20, 16), round_(-3, 2, 14, 14), round_(-1, 1, 8, 10))
+put('head_soot', 'head', box(-5, -12, 0, 11, 8, 16), box(5, -12, 0, 11, 14, 15), box(0, -12, 0, 20, 8, 14))
+put('head_bell', 'head', round_(-13, 2, 30, 16), round_(-11, 2, 25, 16), round_(-9, 5, 20, 16), round_(-4, 3, 18, 16), round_(-1, 2, 13, 12), round_(1, 1, 7, 8))
+put('head_moss', 'head', round_(-12, 7, 20, 16), round_(-5, 4, 24, 16), round_(-1, 1, 20, 14))
+put('head_smoulder', 'head', round_(-13, 4, 28, 16), round_(-9, 3, 24, 16), round_(-6, 3, 20, 16), round_(-3, 3, 16, 14), box(-6, 0, 0, 4, 2, 10), box(6, 0, 0, 4, 1, 10))
+put('head_frost', 'head', round_(-12, 9, 15, 16, 1), round_(-3, 3, 12, 12, 1))
+put('head_echo_ear', 'head', round_(-12, 9, 18, 16), round_(-3, 2, 14, 14))
+put('head_lump', 'head', round_(-13, 2, 24, 14), round_(-11, 6, 28, 16), round_(-5, 3, 24, 16), round_(-2, 1, 16, 14))
+put('head_needle', 'head', round_(-12, 12, 14, 14, 1), box(-6, -5, 0, 4, 6, 10), box(5.5, -9, 0, 5, 7, 10), round_(0, 2, 8, 8, 1))
+put('head_weep', 'head', round_(-12, 9, 18, 16), round_(-3, 3, 14, 14), round_(0, 2, 8, 8))
+# The four odd ones (section 5.3), which look like no light at all.
+put('head_knot', 'head', round_(-12, 9, 16, 16), round_(-3, 2, 12, 12))
+put('head_blot', 'head', round_(-12, 9, 20, 16), box(-5, -3, 0, 11, 4, 14), box(6, -3, 0, 6, 2, 12), box(-12, -9, 0, 5, 4, 8), box(12, -6, 0, 5, 5, 8), box(-9, 1, 0, 3, 4, 6), box(13, -10, 0, 2, 2, 5))
+put('head_hush', 'head', round_(-13, 12, 22, 16), round_(-1, 4, 18, 15), box(3, 3, 1, 12, 3, 12), box(8, 5, 1, 8, 3, 8))
+put('head_stray', 'head', round_(-12, 9, 18, 16), box(-4, -3, 0, 9, 2, 14))
+# The nine deep kinds (sections 5.4 and 10), one for each floor that has one.
+put('head_star_counter', 'head', round_(-12, 9, 16, 16), round_(-3, 2, 12, 12), round_(-1, 1, 7, 8))
+put('head_sitter', 'head', round_(-13, 7, 26, 16), round_(-6, 3, 20, 14), round_(-3, 2, 12, 10))
+put('head_drip', 'head', round_(-12, 8, 16, 16), round_(-4, 2, 12, 14), round_(-2, 2, 7, 8))
+put('head_cinder', 'head', round_(-12, 9, 20, 16, 1), round_(-3, 2, 18, 14))
+put('head_little_sun', 'head', round_(-15, 2, 12, 14), round_(-13, 2, 16, 16), round_(-11, 8, 20, 16), round_(-3, 2, 16, 14), round_(-1, 1, 12, 10))
+put('head_sprout', 'head', round_(-12, 8, 20, 16), round_(-4, 2, 18, 14), round_(-2, 1, 12, 10))
+put('head_echo', 'head', round_(-12, 11, 18, 16, 1))
+put('head_moon_calf', 'head', round_(-12, 9, 18, 16), round_(-3, 2, 14, 14))
+put('head_last_one', 'head', round_(-12, 9, 16, 16), round_(-3, 1, 12, 12))
 
 
 def tuft(kind, i, *boxes, at=(0, 0, 0), roll=0, sort='tuft'):
@@ -173,31 +206,101 @@ for i, (x, y) in enumerate(((-6.5, -3), (0, 1), (6.5, 5))):
     tuft('stair', i, box(0, 0, 0, 3, 2, 3), box(0, 2, 0, 1, 2, 1), at=(x, y, 0))
 for i, (x, y, w, h) in enumerate(((0, -1, 6, 3), (1.5, 2, 9, 3), (-1.5, 5, 7, 3), (1, 8, 4, 2))):
     tuft('plume', i, round_(0, h, w, min(w, 7), 1), at=(x, y, 0))
-tuft('spire', 0, box(0, -1, 0, 4, 3, 4), box(0, 2, 0, 3, 4, 3), box(0, 6, 0, 2, 3, 2))
+tuft('spire', 0, box(0, 0, 0, 4, 4, 4), box(0, 4, 0, 3, 4, 3), box(0, 8, 0, 2, 3, 2))
 for i, (x, z, w, h, r) in enumerate(((-8, -1, 3, 7, -30), (-4.5, 1, 4, 9, -12), (0, -1, 5, 11, 0), (5, 1, 4, 8, 14), (8.5, -1, 3, 7, 32))):
     tuft('crown', i, box(0, -2, 0, w, 3, 4), box(0, 1, 0, w + 1, h - 5, 4), box(0, h - 4, 0, w - 1, 2, 3), box(0, h - 2, 0, w - 2, 2, 2), at=(x, 0, z), roll=r)
 for i, k in ((0, -1), (1, 1)):
-    tuft('fin', i, box(k * 1, -4, 0, 2, 8, 2), box(k * 3, -5, 0, 2, 11, 2), box(k * 5, -3, 0, 2, 10, 2), box(k * 7, 1, 0, 2, 7, 2), at=(k * 8, -7, 1))
-tuft('fin', 2, box(0, -1, 0, 3, 3, 9), box(0, 2, 1, 2, 1, 5))
+    # A fish's fins, low on the cheeks and swept back and down, so that nobody takes them for wings; and a sail along its back.
+    tuft('fin', i, box(k * 1, -4, 0, 2, 5, 2), box(k * 3, -6, 1, 2, 6, 2), box(k * 5, -8, 2, 2, 6, 2), at=(k * 8.5, -7, 0))
+tuft('fin', 2, box(0, -1, -3, 2, 3, 3), box(0, -1, 0, 3, 6, 3), box(0, -1, 3, 3, 8, 3), box(0, 0, 6, 2, 5, 3))
 put('horn_cap_0', 'horn', round_(0, 2, 26, 22), round_(2, 3, 28, 24, 3), round_(5, 2, 22, 20, 3), round_(7, 1, 14, 14, 3), at=(0, -3, 0))
 put('glow_cap_0', 'tuft', box(-8, 2, -12, 5, 3, 1), box(1, 3, -12, 4, 2, 1), box(9, 2, -11, 3, 2, 2), box(4, 7, 0, 6, 2, 6), box(-6, 6, -4, 5, 2, 5), box(0, -1, -10.5, 20, 1, 1), at=(0, -3, 0))
-tuft('grin', 0, box(0, -1, 0, 4, 3, 4), box(1, 2, 0, 3, 3, 3), box(3, 4, 0, 3, 2, 2))
+tuft('grin', 0, box(0, -3, 0, 5, 3, 5), box(0, 0, 0, 4, 3, 4), box(-2, 2, 0, 4, 2, 3), box(5, -1, 0, 6, 2, 4), box(8, -2, 0, 3, 2, 3))
 for i, k in ((1, -1), (2, 1)):
     tuft('grin', i, box(k * 1.5, 0, 0, 3, 2, 1), box(k * 4.5, 1, 0, 3, 2, 1), box(k * 7, 2, 0, 2, 2, 1), at=(0, -13, -8))
 for i, k in ((0, -1), (1, 1)):
     tuft('croak', i, round_(0, 2, 6, 6, 1), at=(k * 7, 4, -1))
-tuft('tear', 0, box(0, -1, 0, 3, 4, 3), box(2, 2, 0, 5, 2, 3), box(5, 0, 0, 3, 3, 3), at=(0, 2, 0))
-tuft('tear', 1, box(0, -2, 0, 1, 1, 1), box(0, -5, 0, 3, 3, 3), at=(5, 2, 0))
+tuft('tear', 0, box(0, -1, 0, 4, 5, 4), box(3, 3, 0, 8, 2, 4), box(8, 1, 0, 3, 3, 3), at=(0, 0, 0))
+tuft('tear', 1, box(0, -2, 0, 1, 2, 1), box(0, -5, 0, 3, 3, 3), at=(8, 1, 0))
 cracks = {0: ((-9, -4, 1, 2), (-8, -6, 1, 3), (-9, -8, 1, 2), (-8, -11, 1, 3), (-10, -7, 1, 1)), 1: ((0, -4, 1, 3), (1, -6, 1, 2), (0, -8, 1, 2), (1, -1, 2, 1), (-1, -10, 2, 1)),
           2: ((9, -5, 1, 2), (8, -8, 1, 3), (9, -11, 1, 3), (10, -8, 1, 1), (7, -6, 1, 1))}
 for i, cs in cracks.items():
-    tuft('coal', i, *(box(x, y, -7.6 if y > -3 else -8.1, w, h, 1) for x, y, w, h in cs))
-tuft('coal', 3, box(-4, -1, 0, 4, 3, 4), box(-5, 2, 0, 2, 2, 2), box(5, -2, 1, 3, 3, 3), box(0, -1, 0, 3, 2, 3))
+    tuft('coal', i, *(box(x, y, -7.6 if y > -4 else -8.1, w, h, 1) for x, y, w, h in cs))
+tuft('coal', 3, box(7, -3, 1, 4, 3, 4), box(8, 0, 1, 2, 2, 2), box(0, 1, 0, 3, 2, 3), box(-8, 4, 0, 4, 1, 5))
 for i, k in ((0, -1), (1, 1)):
     tuft('twin', i, box(0, -1, 0, 4, 4, 4), box(k, 3, 0, 4, 2, 4), box(k * 3, 4, 0, 4, 3, 3), at=(k * 4.5, -1, 0))
-tuft('drift', 0, round_(-2, 3, 14, 12), round_(1, 2, 10, 8), round_(3, 2, 6, 6, 1))
+# A drift the wind has pushed to one side, hanging over the edge.
+tuft('drift', 0, round_(-3, 3, 24, 18), box(9, -5, 0, 6, 2, 12), box(-10, -6, 0, 4, 3, 10), round_(0, 2, 18, 14, 2, 1), round_(2, 2, 12, 10, 2, 3), round_(4, 2, 6, 6, 1, 5))
 for i, (x, y) in enumerate(((-9, 3), (9, 5), (3, 8))):
     tuft('drift', i + 1, box(0, -1, 0, 3, 1, 1), box(0, -2, 0, 1, 3, 1), at=(x, y, -2))
+
+# The between-kinds.
+tuft('glint', 0, box(0, -1, 0, 3, 2, 3), box(0, 1, 0, 6, 2, 4), box(0, 3, 0, 9, 3, 5), box(0, 6, 0, 6, 2, 4), box(0, 8, 0, 3, 2, 3))
+for i, k in ((1, -1), (2, 1)):
+    tuft('glint', i, box(0, -1, 0, 2, 3, 2), box(0, 2, 0, 3, 3, 2), box(0, 5, 0, 1, 2, 1), at=(k * 8, -3, 0), roll=k * 38)
+tuft('soot', 0, round_(0, 4, 13, 9), round_(4, 3, 9, 7, 1, -1), box(-3, 7, 0, 5, 2, 4), at=(-7, -4, 0))
+tuft('soot', 1, box(0, 0, 0, 1, 1, 1), box(0, 1, 0, 3, 3, 3), box(0, 4, 0, 1, 2, 1), at=(5, 2, 0))
+tuft('bell', 0, box(-3.5, -1, 0, 2, 5, 3), box(3.5, -1, 0, 2, 5, 3), box(0, 4, 0, 7, 2, 3), at=(0, 2, 0))
+tuft('bell', 1, box(0, -12, -8.1, 24, 1, 1), box(0, -4, -8.1, 14, 1, 1))
+tuft('moss', 0, box(-6, -1, 0, 7, 4, 7), box(6, -1, 0, 7, 3, 7), box(0, -1, 0, 6, 2, 8), box(-6, 3, 0, 4, 1, 4), box(1, 1, 0, 2, 3, 2))
+for i, k in ((1, -1), (2, 1)):
+    tuft('moss', i, box(k * 1, -6, 0, 3, 7, 3), box(k * 1, -9 - i, 0, 2, 3 + i, 2), box(k * -2, -4, -5, 3, 5, 2), box(k * 3, -4 - i, 1, 2, 5 + i, 3), at=(k * 11, -3, -2))
+tuft('smoulder', 0, box(1, 0, 0, 5, 3, 4), box(4, 3, 0, 5, 2, 3), box(1, 4, 0, 5, 2, 3), box(-2, 6, 0, 4, 2, 3), box(0, 8, 0, 3, 1, 2))
+tuft('smoulder', 1, *(box(x, y, -8.1, w, h, 1) for x, y, w, h in ((-10, -11, 1, 4), (-9, -8, 1, 2), (10, -11, 1, 3), (9, -9, 1, 3), (-8, -12, 3, 1), (7, -12, 2, 1))), box(-2, -2, -7.1, 1, 3, 1), box(3, -3, -7.1, 1, 3, 1))
+tuft('frost', 0, box(0, -1, 0, 3, 11, 3), box(0, 5, 0, 9, 2, 2), box(-4, 7, 0, 1, 1, 2), box(4, 7, 0, 1, 1, 2))
+for i, k in ((1, -1), (2, 1)):
+    tuft('frost', i, box(0, 0, 0, 3, 9, 3), box(0, 5, 0, 7, 2, 2), at=(k * 4, -4, 0), roll=k * 68)
+bs = lambda z, d, cut: (box(0, 0 + cut, z, 6 - cut, 4, d), box(0, 4, z, 7 - 2 * cut, 5, d), box(0, 9, z, 5 - cut, 3, d), *([] if cut else [box(0, 12, z, 3, 1, d)]))
+tuft('echo_ear', 0, *bs(0, 3, 0), at=(-5, -4, 1), roll=-10, sort='horn')
+tuft('echo_ear', 0, *bs(-1.8, 1, 1), at=(-5, -4, 1), roll=-10)
+tuft('echo_ear', 1, box(0, -1, 0, 5, 3, 3), round_(2, 8, 13, 3, 2), box(0, 10, 0, 9, 2, 3), at=(6, -5, 1), roll=62, sort='horn')
+tuft('echo_ear', 1, box(0, 1, -1.8, 2, 10, 1), box(-3, 3, -1.8, 1, 7, 1), box(3, 3, -1.8, 1, 7, 1), at=(6, -5, 1), roll=62)
+tuft('lump', 0, round_(0, 5, 13, 12), round_(5, 2, 9, 8), at=(6, -2, 0), roll=9, sort='horn')
+tuft('lump', 0, box(-2, 6, 0, 2, 3, 2), box(-2, 8, 0, 6, 2, 5), box(3, 5, -2, 2, 2, 2), box(3, 7, -2, 4, 1, 4), at=(6, -2, 0), roll=9)
+tuft('lump', 1, box(-7, -2, 0, 3, 2, 1), box(-4.5, -1, 0, 3, 2, 1), box(-1.5, -2, 0, 3, 2, 1), box(1.5, -1, 0, 3, 2, 1), box(4.5, 0, 0, 3, 2, 1), box(7, 1, 0, 2, 2, 1), at=(0, -12, -8))
+tuft('needle', 0, box(0, 0, 0, 1, 5, 1), at=(0, 2, 0))
+tuft('needle', 1, box(0, -1, 0, 3, 1, 3), box(0, 0, 0, 5, 2, 4), box(0, 2, 0, 3, 1, 3), box(0, 3, 0, 1, 1, 1), at=(0, 6, 0))
+for i, k in ((0, -1), (1, 1)):
+    tuft('weep', i, box(k * 3.5, 0, 0, 7, 3, 4), box(k * 9, -1, 0, 5, 3, 4), box(k * 12.5, -4, 0, 3, 5, 4), box(k * 13.5, -11 - 2 * i, 0, 2, 8 + 2 * i, 4), box(k * 13.5, -13 - 2 * i, 0, 1, 2, 2), at=(0, 2, 0))
+# The odd ones.
+for i, k in ((0, -1), (1, 1)):
+    tuft('knot', i, box(k * 3, 1, 0, 3, 3, 3), box(k * 5, 3, 0, 3, 3, 3), box(k * 8, 5, 0, 6, 2, 3), box(k * 11, 0, 0, 2, 6, 3), box(k * 8, -2, 0, 6, 2, 3), box(k * 5, -1, 0, 3, 3, 3), at=(0, 1, 0))
+tuft('knot', 2, box(0, -1, 0, 5, 6, 6), box(-3, -3, -5, 2, 5, 2), box(3, -4, -5, 2, 5, 2), at=(0, 0, 0))
+tuft('blot', 0, box(0, 0, 0, 3, 3, 3), box(0, 3, 0, 1, 1, 1), at=(-3, 5, 0))
+tuft('blot', 1, box(0, 0, 0, 5, 4, 4), box(-1, 4, 0, 3, 1, 3), at=(5, 1, 0))
+tuft('blot', 2, box(0, 0, 0, 2, 2, 2), at=(11, 6, 0))
+tuft('blot', 3, box(-6, -2, -8.1, 3, 2, 1), box(-7, -3, -8.1, 2, 2, 1), box(8, -10, -8.1, 2, 2, 1))
+tuft('hush', 0, box(0, 0, 0, 5, 5, 5), box(0, -2, 0, 3, 2, 3), at=(12.5, 1, 1))
+tuft('stray', 0, box(0, 0, 0, 5, 3, 4), box(1, 3, 0, 4, 2, 3), box(2, 5, 0, 2, 2, 2), at=(5, 3, 0))
+bs = lambda w, d, z, cut: (box(0, 0 if not cut else 1, z, w, 4, d), box(0, 4, z, w + 1 - (2 if cut else 0), 4, d), box(0, 8, z, w - 1, 2, d))
+tuft('stray', 1, *bs(5, 3, 0, False), at=(-7, -4, 1), roll=-34, sort='horn')
+tuft('stray', 1, box(0, 2, -1.8, 3, 6, 1), at=(-7, -4, 1), roll=-34)
+tuft('stray', 2, box(1, 0, 0, 2, 5, 2), box(3, -2, 1, 2, 5, 2), at=(9, -9, 0))
+# The deep kinds.
+for i, (x, y) in enumerate(((-13, -1), (-7.5, 4), (0, 6), (7.5, 4), (13, -1))):
+    tuft('star_counter', i, box(0, -2.5, 0, 1, 5, 2), box(0, -.5, 0, 5, 1, 2), box(0, -1.5, 0, 3, 3, 2), at=(x, y, 0))
+tuft('sitter', 0, box(-2, 0, 0, 15, 5, 6), box(-2, 5, 0, 9, 1, 4), box(-2, -1, 0, 9, 1, 4), box(-11, 1, 0, 3, 3, 4), box(7, 1.5, 0, 4, 2, 3), box(10.5, 3, 0, 3, 4, 2), box(13, 5, 0, 2, 3, 2), box(10.5, -2, 0, 3, 4, 2), box(13, -3, 0, 2, 3, 2), at=(0, 0, 0))
+tuft('sitter', 1, box(-8, 2, -3.2, 1, 1, 1), at=(0, 0, 0), sort='horn')
+tuft('drip', 0, box(0, -1, 0, 3, 3, 3), box(0, 2, 0, 12, 2, 8), box(-6.5, 4, 0, 3, 3, 8), box(6.5, 4, 0, 3, 3, 8), box(-8, 6, 0, 2, 2, 6), box(8, 6, 0, 2, 2, 6))
+tuft('drip', 1, box(0, 0, 0, 4, 3, 4), box(0, 3, 0, 2, 2, 2), at=(0, 5, 0))
+tuft('cinder', 0, box(0, -2, 0, 13, 4, 10), box(1, 2, 0, 12, 2, 8), box(3, 4, 0, 8, 2, 6), box(5, 6, 0, 5, 2, 4), box(7, 8, 0, 3, 1, 3), at=(-2, 0, 0))
+tuft('cinder', 1, box(0, -1, 0, 4, 4, 5), box(-1, 3, 0, 3, 2, 3), box(-2, 5, 0, 1, 1, 2), at=(-8, -1, 0), roll=-14)
+tuft('cinder', 2, box(0, 0, 0, 3, 2, 3), at=(9, -2, 0))
+tuft('cinder', 3, box(-13, 1, 0, 2, 2, 2), box(12, 4, 0, 2, 2, 2), box(-10, 6, 0, 1, 1, 1))
+for i in range(7):
+    tuft('little_sun', i, box(0, 10.5, 0, 4, 2, 3), box(0, 12.5, 0, 2, 2, 2), at=(0, -6, 1), roll=(i - 3) * 38)
+tuft('sprout', 0, box(0, -1, 0, 2, 5, 2), box(1, 4, 0, 2, 3, 2))
+tuft('sprout', 1, box(-2, 0, 0, 3, 1, 2), box(-6, 0, 0, 6, 3, 3), box(-7, 3, 0, 4, 1, 3), box(-10, 1, 0, 2, 2, 2), at=(0, 1, 0))
+tuft('sprout', 2, box(3, 0, 0, 4, 2, 2), box(7, 1, 0, 6, 4, 3), box(8, 5, 0, 4, 1, 3), box(11, 3, 0, 2, 2, 2), at=(1, 3, 0))
+for i, (y, w) in enumerate(((2, 18), (5, 13), (8, 8))):
+    tuft('echo', i, box(0, 0, 0, w, 2, 4), at=(0, y - 1, 0))
+tuft('moon_calf', 0, box(0, 0, 0, 10, 3, 4), box(-6.5, 1, 0, 5, 3, 4), box(6.5, 1, 0, 5, 3, 4), box(-9.5, 3, 0, 3, 3, 3), box(9.5, 3, 0, 3, 3, 3), box(-10, 6, 0, 2, 3, 2), box(10, 6, 0, 2, 3, 2), at=(0, -1, 0))
+for i, k in ((1, -1), (2, 1)):
+    tuft('moon_calf', i, box(k * 2, -2, 0, 5, 3, 3), box(k * 5, -4, 0, 3, 3, 3), at=(k * 9, -4, 1), sort='horn')
+tuft('last_one', 0, box(0, -4, 0, 5, 6, 5), round_(1, 2, 30, 20, 3), round_(3, 2, 22, 14, 3), box(0, 5, 0, 8, 1, 8), at=(0, 1, 0), roll=13, sort='horn')
+tuft('last_one', 0, box(-12, -1, -8, 3, 2, 2), box(-5, 0, -9.4, 3, 1, 1), box(3, 0, -9.4, 3, 1, 1), box(11, -1, -8, 3, 2, 2), box(-6, 5, 0, 4, 1, 4), box(5, 3, -7.4, 4, 2, 1), at=(0, 1, 0), roll=13)
+# The lit tip of a wick, all that shows of a Dim in hiding.
+tuft('tip', 0, box(0, 0, 0, 3, 2, 3), box(1, 2, 0, 2, 1, 2))
 
 owns = {}
 
@@ -218,6 +321,13 @@ own('tongue', lambda s: (206, 74, 108) if s.x in (1, 2) and s.y < 4 and s.face =
 own('bubble', lambda s: None if corners(s) or 0 < s.x < 4 and 0 < s.y < 4 and (s.x, s.y) != (1, 1) else (190, 246, 255), box(0, -2.5, 0, 5, 5, 1))
 own('smoke', lambda s: None if corners(s) or 1 < s.x < 7 and 1 < s.y < 5 else (255, 255, 255) if (s.x + s.y) % 5 else (205, 205, 205), box(0, -3.5, 0, 9, 7, 1))
 own('mote', lambda s: (255, 255, 255), box(0, -1, 0, 2, 2, 2))
+# Shut in delight.
+own('happy', lambda s: CREAM if s.y == 0 and 0 < s.x < 5 or s.y == 1 and s.x in (0, 1, 4, 5) or s.y == 2 and s.x in (0, 5) else None, box(0, -1.5, 0, 6, 3, 1))
+# A page with a Dim drawn on it, two sliders and a line of writing, held up for whoever has never opened the real one.
+PAGE = ('pppppppppppp', 'p....pp....p', 'p.p.pppp.p.p', 'pppppppppppp', 'pppaaaaaappp', 'ppaKaaaaKapp', 'ppaaabbaaapp', 'ppaabbbbaapp', 'pppppppppppp', 'pkkkkkkOkkkp', 'pppppppppppp', 'pkkOkkkkkkkp', 'pppppppppppp', 'pkkkkkkkkppp')
+own('page', lambda s: {'p': (244, 232, 204), '.': (244, 232, 204), 'a': (108, 92, 126), 'K': (255, 255, 255), 'b': (255, 160, 40), 'k': (150, 128, 116), 'O': (214, 84, 60)}[PAGE[s.y][s.x]] if s.face == 'front' else (206, 190, 158), box(0, -7, 0, 12, 14, 1))
+# A guest's ribbon: a band round the neck and a bow to one side.
+own('ribbon', lambda s: (255, 246, 236) if (s.x + s.y) % 5 == 0 and s.face == 'front' else (232, 74, 104) if s.y < s.h - 1 else (178, 42, 76), *round_(0, 2, 18, 17, 2), box(5.5, 0, -9, 2, 2, 2), box(3, 0, -9, 3, 3, 1), box(8, 0, -9, 3, 3, 1), box(4, -3, -9, 2, 3, 1), box(7, -4, -9, 2, 4, 1))
 sorts['paw'] = 'paw'
 # From the shoulder down, so a paw at rest hangs and a raised one is turned up.
 put('paw', 'paw', box(0, -6, -1, 4, 6, 3), box(0, -7, -1, 2, 1, 3))
@@ -229,6 +339,7 @@ def skins():
     size = g.size
     out = [Image.new('RGBA', size) for _ in range(9)]
     spill = Image.new('RGBA', size)
+    half = [Image.new('RGBA', size) for _ in range(2)]
     s = Spot()
     r = random.Random(5)
     for name, part in g.parts.items():
@@ -251,6 +362,11 @@ def skins():
                         if ink is None:
                             continue
                         X, up = s.X + 0.5, -s.Y + lift
+                        # A body half in the light: one side of it, with a broken edge down the middle.
+                        for k, im in enumerate(half):
+                            way = X if k else -X
+                            if name.startswith(('head', 'horn', 'torso')) and face != ('left' if k == 0 else 'right') and face != 'back' and way > -1.5 + (math.floor(s.Y) * 5 + math.floor(s.X) * 3) % 4:
+                                im.putpixel((x0 + x, y0 + y), (*ink[:3], 255))
                         edge = face in ('front', 'back') and deep(name, s) == 1
                         # Dashed round the body, whole round the head and the ring of the belly.
                         if sort == 'torso' and (math.floor(s.X) + 2 * math.floor(s.Y)) % 7 > 4: edge = False
@@ -272,6 +388,7 @@ def skins():
                             if a > 0: spill.putpixel((x0 + x, y0 + y), (255, 255, 255, round(a)))
     for k, im in enumerate(out): im.save(ART / f'garden/dim/outline_{k}.png')
     spill.save(ART / 'garden/dim/spill.png')
+    for k, im in enumerate(half): im.save(ART / f'garden/dim/half_{k}.png')
 
 
 class Made:
