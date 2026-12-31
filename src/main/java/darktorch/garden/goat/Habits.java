@@ -54,6 +54,12 @@ final class Habits {
         SPARKS.clear();
     }
 
+    /** The pose of that name once there is one, and this one until then. */
+    static Kid.@Nullable Act pose(String name, Kid.@Nullable Act until) {
+        for (Kid.Act a : Kid.Act.values()) if (a.name().equals(name)) return a;
+        return until;
+    }
+
     static @Nullable Mark lead(GoatRecord g) {
         return g.lead < 0 ? null : g.worn.get(Mark.Place.values()[g.lead]);
     }
@@ -118,13 +124,17 @@ final class Habits {
         }
         for (GoatHabits.Routine r : GoatHabits.Routine.ALL) if (r.name.equals(Mark.TIFERET.getSerializedName())) follows(r.kids.getFirst());
         // Whoever minds a hand has had their say by now: it's a petting if that's how the goat took it.
-        for (Kid kid : PETTED) if (!kid.isRemoved() && (kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD)) SPARKS.put(kid, 24);
+        for (Kid kid : PETTED) if (!kid.isRemoved() && (kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD)) {
+            // Its fleece stands up.
+            if (pose("BRISTLE", null) instanceof Kid.Act up) kid.play(up);
+            SPARKS.put(kid, 24);
+        }
         PETTED.clear();
         SPARKS.entrySet().removeIf(e -> {
             Kid kid = e.getKey();
             if (kid.isRemoved()) return true;
             // One mote at a time, that glows and fades slowly.
-            boolean fleece = kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD;
+            boolean fleece = kid.playing() == Kid.Act.GREET || kid.playing() == Kid.Act.PROUD || kid.playing() == pose("BRISTLE", null);
             Vec3 at = fleece ? kid.position().add(0, 0.65, 0) : kid.getEyePosition().add(0, 0.3, 0);
             if (e.getValue() % 6 == 0) ((ServerLevel) kid.level()).sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, fleece ? 0.2 : 0.08, fleece ? 0.12 : 0.03, fleece ? 0.2 : 0.08, 0.01);
             e.setValue(e.getValue() - 1);
@@ -445,7 +455,8 @@ final class Habits {
             BlockPos on = from.relative(d, far), end = on.relative(d);
             if (!Perches.within(end, middle, Idle.FOLD) || !Perches.stands(level, on) || !Perches.stands(level, end)) continue;
             takes(kid, mark).then(() -> kid.hop(on, 0, Hop.PLAIN)).then(() -> {
-                if (kid.standing().equals(on)) kid.hop(end, 0, Hop.PLAIN);
+                // Flat on its belly by the time it stops.
+                if (kid.standing().equals(on) && kid.hop(end, 0, Hop.PLAIN) && pose("SLIDE", null) instanceof Kid.Act flat) kid.play(flat);
             });
             return true;
         }

@@ -51,6 +51,7 @@ final class GoatPlayTests {
             add(e, "a_zigzag_turns_at_the_edge", 5000, GoatPlayTests::turns);
             add(e, "routes_go_over_hills", 40, GoatPlayTests::hills);
             add(e, "a_block_that_was_really_jumped_joins", 60, GoatPlayTests::joins);
+            add(e, "what_was_no_jump_only_puzzles_it", 1500, GoatPlayTests::puzzles);
             add(e, "a_flub_from_a_real_jump", 1500, GoatPlayTests::flub);
             add(e, "the_page_keeps_troubles_to_yourself", 40, GoatPlayTests::page);
         });
@@ -880,6 +881,54 @@ final class GoatPlayTests {
                 s.check(g.tries[HopKind.LONG.ordinal()] == 1 && g.practised.equals(List.of(HopKind.LONG.ordinal())), "that's one try");
                 s.done();
             }
+        });
+    }
+
+    /** Flown, ridden or thrown there, or further than it could hop: it looks at them sideways, once, and learns nothing. A step is only a step. */
+    private static void puzzles(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        BlockPos[] at = {s.post.offset(-6, -1, 0), s.post.offset(6, -1, 0)};
+        s.stands(s.p, at[0]);
+        Kid.Act tilts = Habits.pose("TILT", Kid.Act.SHAKE_HEAD);
+        Follow.Game[] game = new Follow.Game[1];
+        java.util.function.Consumer<Boolean> across = right -> s.stands(s.p, at[right ? 1 : 0]);
+        Runnable flies = () -> {
+            s.p.getAbilities().flying = true;
+            game[0].tick();
+            s.p.getAbilities().flying = false;
+            across.accept(true);
+        }, pearls = () -> {
+            Follow.pearls(s.p);
+            across.accept(false);
+        }, leaps = () -> {
+            Follow.jumped(s.p);
+            across.accept(true);
+        };
+        s.when(300, "a game", () -> (game[0] = Follow.starts(s.p, kid, false)) != null, () -> {
+            game[0].next.clear();
+            game[0].phase(Follow.Phase.WATCHES);
+            Runnable[] step = new Runnable[1];
+            java.util.Iterator<Runnable> all = List.of(flies, pearls, leaps).iterator();
+            java.util.function.BooleanSupplier quiet = () -> game[0].next.isEmpty() && !kid.busy() && kid.onGround();
+            step[0] = () -> s.when(200, "it's watching", quiet, () -> {
+                if (!all.hasNext()) {
+                    s.stands(s.p, at[1].west());
+                    helper.runAfterDelay(5, () -> {
+                        s.check(kid.playing() != tilts && game[0].led.isEmpty(), "a step is nothing to wonder at");
+                        Follow.stops(kid);
+                        s.done();
+                    });
+                    return;
+                }
+                all.next().run();
+                s.when(20, "it wonders at that", () -> kid.playing() == tilts, () -> {
+                    s.check(game[0].led.isEmpty() && game[0].phase == Follow.Phase.WATCHES, "that was no hop to copy: " + game[0].led);
+                    step[0].run();
+                });
+            });
+            step[0].run();
         });
     }
 }

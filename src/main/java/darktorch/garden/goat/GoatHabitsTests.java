@@ -72,6 +72,7 @@ final class GoatHabitsTests {
             add(e, "nothing_grows_beyond_the_fold", 600, GoatHabitsTests::beyond);
             add(e, "never_more_than_enough_plants", 400, GoatHabitsTests::enough);
             add(e, "they_pile_round_an_owner_who_died", 900, GoatHabitsTests::pile);
+            add(e, "they_wait_for_one_who_woke_far_off", 1800, GoatHabitsTests::far);
         });
     }
 
@@ -519,6 +520,23 @@ final class GoatHabitsTests {
                 for (Kid k : all) if (doing(k, "pile") && k.playing() == Kid.Act.GREET && k.standing().closerThan(Follow.support(s.p), 3.5)) came.add(k);
                 return came.size() == all.size();
             }, s::done);
+        });
+    }
+
+    /** A long walk home from a bed somewhere else. It's still a homecoming, and only once. */
+    private static void far(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        List<Kid> all = List.of(s.goat(null), s.goat(null));
+        Set<Kid> came = new HashSet<>();
+        s.stands(s.post.offset(40, 0, 0));
+        FlockLife.respawned(s.p);
+        helper.runAfterDelay(700, () -> {
+            s.check(all.stream().noneMatch(k -> doing(k, "pile")) && FlockLife.died(s.p), "they aren't home yet");
+            s.stands(s.post.offset(0, 0, 5));
+            s.when(600, "every goat has greeted its owner", () -> {
+                for (Kid k : all) if (doing(k, "pile") && k.playing() == Kid.Act.GREET && k.standing().closerThan(Follow.support(s.p), 3.5)) came.add(k);
+                return came.size() == all.size();
+            }, () -> s.when(450, "that's behind them", () -> !FlockLife.died(s.p), s::done));
         });
     }
 

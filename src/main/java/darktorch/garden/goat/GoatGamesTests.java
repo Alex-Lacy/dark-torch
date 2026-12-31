@@ -68,6 +68,7 @@ final class GoatGamesTests {
             add(e, "it_mixes_its_hops", 20, GoatGamesTests::mixes);
             add(e, "nothing_hauls_it_off", 20, GoatGamesTests::hauled);
             add(e, "the_first_kid_comes_home", 60, GoatGamesTests::first);
+            add(e, "the_first_kid_never_comes_in_the_dark", 60, GoatGamesTests::dim);
             add(e, "the_lick_pops_a_mark", LICKED + 60, GoatGamesTests::lick);
             add(e, "one_lick_a_homecoming", LICKED * 2 + 60, GoatGamesTests::once);
             add(e, "a_repeat_changes_nothing", LICKED + 60, GoatGamesTests::again);
@@ -211,6 +212,12 @@ final class GoatGamesTests {
             while (!level.getBlockState(over).isAir()) over = over.above();
             BlockPos top = over;
             when(1000, "the light comes round", () -> sees(level, top) && (under == null || !level.canSeeSky(under.above())), then);
+        }
+
+        /** Lamps in the floor, for whatever doesn't come in the dark. */
+        void lamps() {
+            for (int x = -3; x <= 3; x += 6) for (int z = -3; z <= 3; z += 6) block(post.offset(x, -1, z), Blocks.GLOWSTONE);
+            sees(level, post);
         }
 
         /** Somewhere to jump about on: a block at every other place, but for the middle. */
@@ -493,6 +500,7 @@ final class GoatGamesTests {
 
     private static void first(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.lamps();
         // Where they wake up is far from here, and they've died of nothing yet.
         Homecoming.pass(s.p);
         s.check(s.fold().of(s.p.getUUID()).isEmpty(), "no trouble, no kid");
@@ -509,9 +517,29 @@ final class GoatGamesTests {
         s.done();
     }
 
+    /** Indoors with no lamp nothing comes. With one it does, though they woke a while ago. */
+    private static void dim(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            s.block(s.post.offset(x, 3, z));
+            if (Math.abs(x) == 7 || Math.abs(z) == 7) for (int y = 0; y < 3; y++) s.block(s.post.offset(x, y, z));
+        }
+        sees(s.level, s.post);
+        s.waits(Mark.BLASTED, true, 0);
+        Homecoming.respawned(s.p);
+        for (int k = 0; k < 3; k++) Homecoming.pass(s.p);
+        s.check(s.fold().of(s.p.getUUID()).isEmpty(), "it came in the dark, with light " + s.level.getMaxLocalRawBrightness(s.post));
+        s.lamps();
+        Homecoming.pass(s.p);
+        List<GoatRecord> own = s.fold().of(s.p.getUUID());
+        s.check(own.size() == 1 && s.level.getMaxLocalRawBrightness(own.getFirst().waits.pos()) >= Homecoming.LIGHT, "by lamplight it should come, and stand in it");
+        s.done();
+    }
+
     /** The body that was waiting is the one that goes about with them after. */
     private static void keeps(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.lamps();
         s.waits(Mark.BURNED, true, 0);
         Homecoming.respawned(s.p);
         Homecoming.pass(s.p);
@@ -532,6 +560,7 @@ final class GoatGamesTests {
     /** Its first mark taken, it goes and puts its nose to a fence. */
     private static void noses(GameTestHelper helper) {
         Scene s = new Scene(helper);
+        s.lamps();
         BlockPos fence = s.post.offset(-4, 0, 3);
         s.block(fence, Blocks.OAK_FENCE);
         s.waits(Mark.BURNED, true, 0);

@@ -41,6 +41,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class GoatGames {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
     static final Supplier<AttachmentType<Kept>> KEPT = ATTACHMENTS.register("garden_goat_troubles", () -> AttachmentType.builder(() -> Kept.NONE).serialize(Kept.CODEC, k -> !k.equals(Kept.NONE)).copyOnDeath().build());
+    /** They've died since they were last at home with their goats. */
+    static final Supplier<AttachmentType<Boolean>> DIED = ATTACHMENTS.register("garden_goat_died", () -> AttachmentType.builder(() -> false).serialize(com.mojang.serialization.Codec.BOOL.fieldOf("died"), d -> d).copyOnDeath().build());
     /** The earth in a chunk that somebody placed: nothing comes up on that. */
     static final Supplier<AttachmentType<List<Integer>>> PLACED = ATTACHMENTS.register("garden_goat_placed",
             () -> AttachmentType.<List<Integer>>builder(() -> List.of()).serialize(com.mojang.serialization.Codec.INT.listOf().fieldOf("earth"), l -> !l.isEmpty()).build());

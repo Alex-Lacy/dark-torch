@@ -23,11 +23,13 @@ final class Homecoming {
     static final int HOME = 12, AWAY = 64, BED = 8;
     /** Blocks: how near where they wake a first kid waits, and how much room it leaves them. */
     private static final int WAITS = 4, CLEAR = 2;
+    /** The least light it comes in: day, or a lamp. By moonlight it's four. */
+    static final int LIGHT = 8;
     /** How far off a monster that's after them keeps a kid from coming. */
     private static final int HUNTED = 24;
 
-    /** Those who've just come back from the dead. */
-    private static final Set<UUID> DIED = new HashSet<>();
+    /** Those who've just come back from the dead, and where. */
+    private static final Map<UUID, BlockPos> DIED = new HashMap<>();
     /** Those who've gone a long way from their post, and those who are back, until when their goats say so and which of them have. */
     private static final Set<UUID> OUT = new HashSet<>();
     private static final Map<UUID, Back> BACK = new HashMap<>();
@@ -55,7 +57,7 @@ final class Homecoming {
 
     static void respawned(ServerPlayer p) {
         wasAway(p);
-        DIED.add(p.getUUID());
+        DIED.put(p.getUUID(), p.blockPosition());
     }
 
     /** Every half second. */
@@ -78,8 +80,10 @@ final class Homecoming {
         greets(p, own);
         // Goats that are nobody's now, or never were.
         for (UUID gone : licked.keySet()) if (fold.get(gone) == null) Kept.licked(p, gone, null);
-        boolean died = DIED.remove(p.getUUID());
-        if (own.isEmpty() && !Kept.of(p).waiting().isEmpty()) first(p, fold, died);
+        // For as long as they're still about where they woke.
+        BlockPos woke = DIED.remove(p.getUUID());
+        boolean died = woke != null && woke.closerToCenterThan(p.position(), BED);
+        if (own.isEmpty() && !Kept.of(p).waiting().isEmpty()) first(p, fold, died ? woke : null);
     }
 
     /** When their owner comes home the goats at the post greet them, one after another. After a death they do more than that: {@link FlockLife}. */
@@ -89,7 +93,7 @@ final class Homecoming {
         double far = post.dimension() == p.level().dimension() ? Math.sqrt(Vec3.atBottomCenterOf(post.pos()).distanceToSqr(p.position())) : Double.MAX_VALUE;
         int now = p.level().getServer().getTickCount();
         if (far > AWAY) OUT.add(p.getUUID());
-        else if (far <= HOME && OUT.remove(p.getUUID())) BACK.put(p.getUUID(), new Back(now + GREETS, new HashSet<>()));
+        else if (far <= HOME && OUT.remove(p.getUUID()) && !FlockLife.died(p)) BACK.put(p.getUUID(), new Back(now + GREETS, new HashSet<>()));
         Back b = BACK.get(p.getUUID());
         if (b == null) return;
         if (now > b.until || b.greeted.size() >= own.size()) {
@@ -112,13 +116,13 @@ final class Homecoming {
         return GlobalPos.of(at.dimension(), at.pos());
     }
 
-    private static void first(ServerPlayer p, Fold fold, boolean died) {
+    private static void first(ServerPlayer p, Fold fold, @org.jspecify.annotations.Nullable BlockPos woke) {
         GlobalPos bed = bed(p);
-        if (!died && (bed.dimension() != p.level().dimension() || Vec3.atBottomCenterOf(bed.pos()).distanceToSqr(p.position()) > BED * BED || hunted(p))) return;
-        // Just back from the dead, the ground round them may not be running yet. It comes as soon as there's somewhere in sight to stand.
+        if (woke == null && (bed.dimension() != p.level().dimension() || Vec3.atBottomCenterOf(bed.pos()).distanceToSqr(p.position()) > BED * BED || hunted(p))) return;
+        // Just back from the dead, the ground round them may not be running yet. It comes as soon as there's somewhere in sight to stand, and light there.
         BlockPos at = p.onGround() ? beside(p) : null;
         if (at == null) {
-            if (died) DIED.add(p.getUUID());
+            if (woke != null) DIED.put(p.getUUID(), woke);
             return;
         }
         fold.arrive(p, at);
@@ -129,7 +133,7 @@ final class Homecoming {
         return !p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(HUNTED), m -> m.isAlive() && m.getTarget() == p).isEmpty();
     }
 
-    /** Somewhere in plain view of them and within four blocks of where they wake, or of them if they woke farther off. Never beside them, as much in front as may be, and in the light if there's any. Null if there's nowhere. */
+    /** Somewhere in plain view of them and within four blocks of where they wake, or of them if they woke farther off. Never beside them, as much in front as may be, and never in the dark. Null if there's nowhere. */
     static @org.jspecify.annotations.Nullable BlockPos beside(ServerPlayer p) {
         ServerLevel level = p.level();
         GlobalPos bed = bed(p);
@@ -138,10 +142,10 @@ final class Homecoming {
         for (int x = -WAITS; x <= WAITS; x++) for (int z = -WAITS; z <= WAITS; z++) for (int y = 2; y >= -3; y--) {
             BlockPos at = middle.offset(x, y, z);
             double dx = at.getX() + 0.5 - p.getX(), dz = at.getZ() + 0.5 - p.getZ(), far = Math.hypot(dx, dz);
-            if (x * x + z * z > WAITS * WAITS || far < CLEAR || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) || !Perches.stands(level, at.below())) continue;
+            if (x * x + z * z > WAITS * WAITS || far < CLEAR || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP) || !Perches.stands(level, at.below()) || level.getMaxLocalRawBrightness(at) < LIGHT) continue;
             double aside = Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - p.getYRot()));
-            // Anywhere they can see without turning round is as good, and a little light is worth turning for.
-            double mark = Math.max(0, aside - 30) / 10 + Math.abs(far - 3) + Math.max(0, 8 - level.getMaxLocalRawBrightness(at)) * 1.5;
+            // Anywhere they can see without turning round is as good.
+            double mark = Math.max(0, aside - 30) / 10 + Math.abs(far - 3);
             if (mark >= least || !sees(p, at)) continue;
             least = mark;
             best = at;

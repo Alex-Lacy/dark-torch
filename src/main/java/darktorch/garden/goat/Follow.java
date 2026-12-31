@@ -135,6 +135,8 @@ final class Follow {
         int reach;
         double proven;
         boolean over, leapt, aside;
+        /** Something other than a jump has taken them wherever they come down next. And it has just slid. */
+        private boolean carried, slides;
         /** Its own owner has sat down near here, and it goes to them. */
         boolean leaves;
         private Vec3 rested = Vec3.ZERO;
@@ -223,7 +225,7 @@ final class Follow {
                 return true;
             });
             if (lead == Mark.FROZEN) next.add(() -> {
-                if (!kid.standing().equals(at) && Styles.slide(level, kid.standing(), at) instanceof BlockPos on) kid.hop(on, 0, Hop.PLAIN);
+                if (!kid.standing().equals(at) && Styles.slide(level, kid.standing(), at) instanceof BlockPos on && kid.hop(on, 0, Hop.PLAIN)) slides = true;
                 return true;
             });
             next.add(way(at, () -> route.remove(at), Styles.hop(lead)));
@@ -243,6 +245,8 @@ final class Follow {
 
         /** After one: one clings to its wall, and another looks round at whoever's to follow, without a sound. */
         private void lands(@Nullable Mark lead, BlockPos at) {
+            if (slides && Habits.pose("SLIDE", null) instanceof Kid.Act flat) kid.play(flat);
+            slides = false;
             if (lead == Mark.WEBBED && Styles.walled(level, at) instanceof net.minecraft.core.Direction d) {
                 kid.setYRot(d.getOpposite().toYRot());
                 rests = 8;
@@ -613,10 +617,16 @@ final class Follow {
 
         void jumps() {
             leapt = true;
-            through = false;
+            carried = through = false;
             tookOff = stood;
             quiet = 0;
             if (phase == Phase.OFFERS && kid.distanceTo(p) <= YES) accepts();
+        }
+
+        /** Something else than their legs has them. */
+        void carries() {
+            leapt = false;
+            carried = true;
         }
 
         void accepts() {
@@ -625,15 +635,19 @@ final class Follow {
         }
 
         void lands(BlockPos at) {
-            boolean jumped = leapt;
-            leapt = false;
+            boolean jumped = leapt, other = carried;
+            leapt = carried = false;
             BlockPos from = jumped ? tookOff : stood;
             stood = at;
             if (phase == Phase.FOLLOWS) follows(at, jumped);
-            else if (phase == Phase.WATCHES && jumped && !at.equals(from) && led.size() < LED && !Perches.hops(level, from, at)) {
-                // Further than it could ever hop.
+            else if (phase == Phase.WATCHES && !at.equals(from) && led.size() < LED && (other || jumped && !Perches.hops(level, from, at))) {
+                // Further than it could ever hop, or nothing it could copy at all.
                 if (!next.isEmpty() || kid.busy()) return;
-                acts(Kid.Act.SHAKE_HEAD);
+                next.add(() -> {
+                    kid.face(p);
+                    return true;
+                });
+                acts(Habits.pose("TILT", Kid.Act.SHAKE_HEAD));
                 acts(Kid.Act.WATCH);
             } else if (phase == Phase.WATCHES && jumped && !at.equals(from) && led.size() < LED) {
                 led.add(new Led(from, at, HopKind.of(from, at, led.isEmpty() ? null : HopKind.way(led.getLast().from, led.getLast().to))));
@@ -728,12 +742,14 @@ final class Follow {
             since++;
             quiet++;
             // Flying or riding isn't jumping.
-            if (p.getAbilities().flying || p.isFallFlying() || p.isPassenger()) leapt = false;
+            boolean borne = p.getAbilities().flying || p.isFallFlying() || p.isPassenger();
+            if (borne) carries();
             still = p.position().distanceToSqr(moved) > 1.0E-4 ? 0 : still + 1;
             moved = p.position();
             if (leapt && wrong != null && p.getBlockX() == wrong.getX() && p.getBlockZ() == wrong.getZ() && p.getY() > wrong.getY() + 0.2 && p.getY() < wrong.getY() + 2.6) through = true;
-            BlockPos on = p.onGround() ? support(p) : null;
+            BlockPos on = p.onGround() && !borne ? support(p) : null;
             if (on != null && (leapt || !on.equals(stood))) lands(on);
+            else if (on != null) carried = false;
             if (level.getGameTime() % 5 == 0 && g.lead >= 0 && g.worn.get(Mark.Place.values()[g.lead]) == Mark.BURNED)
                 for (BlockPos e : embers) if (Hop.top(level, e) instanceof Vec3 at) level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y + 0.05, at.z, 1, 0.18, 0.02, 0.18, 0);
             if (phase == Phase.FOLLOWS && since % SHINES == 1) shines();
@@ -921,7 +937,7 @@ final class Follow {
     /** However they come down after this, it wasn't by jumping. */
     static void pearls(ServerPlayer p) {
         Game g = game(p);
-        if (g != null) g.leapt = false;
+        if (g != null) g.carries();
     }
 
     /** Every so many ticks: an owner who's been about for a while is asked. */

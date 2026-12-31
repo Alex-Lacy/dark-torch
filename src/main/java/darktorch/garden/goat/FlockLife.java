@@ -34,7 +34,7 @@ final class FlockLife {
     private static final int BUTTS = 7;
     /** The same for one that hops up at whoever it is. */
     private static final int BARGES = 6;
-    /** Ticks after somebody has come back that the goats set off, and by when they've given up if there's nowhere to stand yet. */
+    /** Ticks after somebody has come home that the goats set off, and by when they've given up on it for a while if there's nowhere to stand. */
     private static final int SETS_OFF = 10, GIVES_UP = 400;
 
     /** One owner's goats at one post. */
@@ -46,7 +46,7 @@ final class FlockLife {
 
     private record Stood(Vec3 at, int since) {}
 
-    /** When somebody came back, the goats that have got to them since, and where those that are on their way are going. */
+    /** When somebody came home, the goats that have got to them since, and where those that are on their way are going. */
     private record Back(int when, Set<UUID> came, Map<UUID, BlockPos> comes) {
         Back(int when) {
             this(when, new HashSet<>(), new HashMap<>());
@@ -60,7 +60,7 @@ final class FlockLife {
     private static final Map<Flock, Integer> WAITS = new HashMap<>();
     private static final int LINGERS = 30;
     private static final Map<UUID, Stood> STOOD = new HashMap<>();
-    /** Those who've just come back from the dead. */
+    /** Those who've come home from the dead. */
     private static final Map<UUID, Back> BACK = new HashMap<>();
 
     static void clear() {
@@ -78,7 +78,18 @@ final class FlockLife {
     }
 
     static void respawned(ServerPlayer p) {
-        BACK.put(p.getUUID(), new Back(p.level().getServer().getTickCount()));
+        // However far off they wake, and however long it is until they're home.
+        p.setData(GoatGames.DIED, true);
+        BACK.remove(p.getUUID());
+    }
+
+    static boolean died(ServerPlayer p) {
+        return p.hasData(GoatGames.DIED) && p.getData(GoatGames.DIED);
+    }
+
+    /** At a post where a goat of theirs is. */
+    private static boolean home(Fold fold, ServerPlayer p) {
+        return p.isAlive() && !p.isSpectator() && fold.of(p.getUUID()).stream().anyMatch(g -> g.post != null && g.post.dimension() == p.level().dimension() && g.post.pos().closerThan(p.blockPosition(), Idle.FOLD) && GoatHabits.home(fold, g) != null);
     }
 
     // ---- When ----
@@ -89,6 +100,7 @@ final class FlockLife {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Stood s = STOOD.get(p.getUUID());
             if (s == null || s.at.distanceToSqr(p.position()) > 0.01) STOOD.put(p.getUUID(), new Stood(p.position(), now));
+            if (died(p) && !BACK.containsKey(p.getUUID()) && home(Fold.of(server), p)) BACK.put(p.getUUID(), new Back(now));
         }
         BACK.entrySet().removeIf(e -> {
             int since = now - e.getValue().when;
@@ -96,7 +108,11 @@ final class FlockLife {
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             // One that was in the middle of a hop sets off a little later.
             if (p != null && p.onGround()) piles(p, e.getValue());
-            return p == null || since > GIVES_UP;
+            if (p == null || !p.isAlive()) return true;
+            // It's behind them once a goat has got to them. With none that could, it's for the next time they look.
+            boolean over = since > GIVES_UP || !home(Fold.of(server), p);
+            if (over && !e.getValue().came.isEmpty()) p.setData(GoatGames.DIED, false);
+            return over;
         });
         Map<Flock, List<Kid>> all = flocks(Fold.of(server));
         DUE.keySet().retainAll(all.keySet());
