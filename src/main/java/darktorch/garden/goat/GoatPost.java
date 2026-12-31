@@ -37,6 +37,9 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
     /** The sides, in the order the goats take them. */
     private static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     /** What a knot can be. */
+    /** Knots for the young, and then as many for those with the bell on. How high up the post those go. */
+    public static final int KNOTS = 3;
+    private static final double FOOT = 5.5 / 16;
     public static final int NONE = 0, RED = 1, LOOSE = 2, WHITE = 3;
 
     public GoatPost(Properties properties) {
@@ -86,10 +89,12 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
         return all.get(slot);
     }
 
-    /** Which goat's knot somebody has pointed at, or -1. The knots are on the upper half of the post. */
+    /** Which goat's knot somebody has pointed at, or -1. The young have theirs on the upper half of the post, and those with the bell on theirs at its foot, on the same sides. */
     static int slot(BlockState state, Knotted k, BlockHitResult hit) {
-        if (hit.getLocation().y - hit.getBlockPos().getY() < 0.5) return -1;
-        for (int i = 0; i < k.knots.length; i++) if (k.knot(i) != NONE && side(state, i) == hit.getDirection()) return i;
+        double high = hit.getLocation().y - hit.getBlockPos().getY();
+        if (high >= FOOT && high < 0.5) return -1;
+        int first = high < FOOT ? KNOTS : 0;
+        for (int i = 0; i < KNOTS; i++) if (k.knot(first + i) != NONE && side(state, i) == hit.getDirection()) return first + i;
         return -1;
     }
 
@@ -111,7 +116,10 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
         @Nullable UUID owner;
         Identifier fence = BuiltInRegistries.BLOCK.getKey(Blocks.OAK_FENCE);
         /** For each goat, what its knot is and, over that, its record. */
-        int[] knots = {0, 0, 0};
+        int[] knots = new int[KNOTS * 2];
+        /** The three colours of a blanket that's lying over it, or none, and until when it may. */
+        private List<Integer> draped = List.of();
+        private long until;
 
         public Knotted(BlockPos pos, BlockState state) {
             super(Scapegoats.KNOTTED.get(), pos, state);
@@ -138,15 +146,39 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
         /** The goats tied here that have a knot of their own, in the order of those. */
         List<GoatRecord> goats() {
             return owner == null || !(level instanceof ServerLevel l) ? List.of()
-                    : Fold.of(l.getServer()).young(owner).stream().filter(g -> g.post != null && g.post.pos().equals(worldPosition) && g.post.dimension() == l.dimension()).limit(knots.length).toList();
+                    : Fold.of(l.getServer()).young(owner).stream().filter(g -> g.post != null && g.post.pos().equals(worldPosition) && g.post.dimension() == l.dimension()).limit(KNOTS).toList();
+        }
+
+        /** And those with the bell on that stand here, or would if they weren't away. */
+        private List<GoatRecord> elders() {
+            return owner == null || !(level instanceof ServerLevel l) ? List.of()
+                    : Fold.of(l.getServer()).elders(owner).stream().filter(g -> g.family.stands && g.post != null && g.post.pos().equals(worldPosition) && g.post.dimension() == l.dimension()).limit(KNOTS).toList();
+        }
+
+        /** Whose knot that is, or null. */
+        @Nullable GoatRecord at(int slot) {
+            List<GoatRecord> all = slot < KNOTS ? goats() : elders();
+            return slot < 0 || slot % KNOTS >= all.size() ? null : all.get(slot % KNOTS);
+        }
+
+        /** Somebody's blanket is over it, or null. */
+        void drapes(int @Nullable [] colours, long until) {
+            draped = colours == null ? List.of() : List.of(colours[0], colours[1], colours[2]);
+            this.until = until;
+            setChanged();
+            if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), UPDATE_CLIENTS);
+        }
+
+        public List<Integer> draped() {
+            return draped;
         }
 
         /** Shows what's so now. */
         void reads() {
             if (!(level instanceof ServerLevel l)) return;
-            int[] now = {0, 0, 0};
-            int i = 0;
-            for (GoatRecord g : goats()) now[i++] = (!g.home() ? WHITE : Fold.of(l.getServer()).views.knots.isLoose(g.id) ? LOOSE : RED) | g.best << 2;
+            if (!draped.isEmpty() && l.getGameTime() > until) drapes(null, 0);
+            int[] now = new int[KNOTS * 2];
+            for (int i = 0; i < now.length; i++) if (at(i) instanceof GoatRecord g) now[i] = (!g.home() ? WHITE : Fold.of(l.getServer()).views.knots.isLoose(g.id) ? LOOSE : RED) | g.best << 2;
             if (java.util.Arrays.equals(now, knots)) return;
             knots = now;
             setChanged();
@@ -165,7 +197,8 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
             super.saveAdditional(out);
             out.storeNullable("owner", UUIDUtil.STRING_CODEC, owner);
             out.store("fence", Identifier.CODEC, fence);
-            out.store("knots", Codec.INT.listOf(), List.of(knots[0], knots[1], knots[2]));
+            out.store("knots", Codec.INT.listOf(), java.util.Arrays.stream(knots).boxed().toList());
+            out.store("draped", Codec.INT.listOf(), draped);
         }
 
         @Override
@@ -174,8 +207,9 @@ public final class GoatPost extends FenceBlock implements EntityBlock {
             owner = in.read("owner", UUIDUtil.STRING_CODEC).orElse(null);
             in.read("fence", Identifier.CODEC).ifPresent(f -> fence = f);
             List<Integer> all = in.read("knots", Codec.INT.listOf()).orElse(List.of());
-            knots = new int[] {0, 0, 0};
-            for (int i = 0; i < Math.min(3, all.size()); i++) knots[i] = all.get(i);
+            draped = in.read("draped", Codec.INT.listOf()).filter(d -> d.size() == 3).orElse(List.of());
+            knots = new int[KNOTS * 2];
+            for (int i = 0; i < Math.min(knots.length, all.size()); i++) knots[i] = all.get(i);
         }
 
         @Override

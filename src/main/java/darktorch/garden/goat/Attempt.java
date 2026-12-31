@@ -69,7 +69,7 @@ final class Attempt {
         this.then = then;
         level = p.level();
         missing = trial.missing(lands, certain);
-        List<BlockPos> route = List.copyOf(leader.goat().route);
+        List<BlockPos> route = OldGoat.led(leader);
         steps = steps(route, trial);
         BlockPos anchor = Fold.of(level.getServer()).views.anchor(leader);
         middle = anchor == null ? leader.standing() : anchor;
@@ -97,7 +97,7 @@ final class Attempt {
         GoatRecord g = kid.goat(), old = leader.goat();
         Fold fold = Fold.of(p.level().getServer());
         if (g == null || old == null || kid == leader || g.old || !g.owner.equals(p.getUUID()) || g.waits != null || kid.level() != p.level() || leader.level() != p.level() || ALL.containsKey(p.getUUID()) || Follow.game(p) != null || fold.views.knots.isLoose(g.id)
-                || Lick.body(fold, g.id) != kid || !OldGoat.leads(p, leader) || old.route.size() < 2) return null;
+                || Lick.body(fold, g.id) != kid || !OldGoat.leads(p, leader) || OldGoat.led(leader).size() < 2) return null;
         for (Kid k : List.of(kid, leader)) {
             if (k.heldBy() instanceof GoatHabits.Routine r) r.ends();
             if (k.heldBy() != null) return null;

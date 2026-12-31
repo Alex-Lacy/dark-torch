@@ -69,7 +69,8 @@ public final class Kid extends Quiet {
     private static final int LEANS = 80;
     private final float[] leans = new float[GoatRecord.KINDS], leaned = new float[GoatRecord.KINDS];
     /** Its horns are waiting for their moment. They've grown since it was last looked at, and it hasn't tossed them yet. */
-    private boolean buds, tosses;
+    private boolean buds, tosses, changing, bare;
+    private static final long BARE = 1L << 62;
     private int longest = -1;
 
     private @Nullable UUID of;
@@ -155,7 +156,7 @@ public final class Kid extends Quiet {
         int ripe = 0;
         for (Mark.Place p : Mark.Place.values()) if (worn(p) instanceof Mark m) ripe |= g.worn(m) << p.ordinal() * 2;
         entityData.set(RIPE, ripe);
-        long family = g.family.belled ? 1 : 0;
+        long family = (g.family.belled && !changing ? 1 : 0) | (bare ? BARE : 0);
         for (int k = 0; k < Math.min(Family.PATCHES, g.family.patches.size()); k++) {
             Family.Patch p = g.family.patches.get(k);
             family |= (long) (p.mark().ordinal() + 1 << 1 | (p.stitched() ? 1 : 0)) << 1 + k * 7;
@@ -211,6 +212,22 @@ public final class Kid extends Quiet {
         return entityData.get(RIPE) >> at.ordinal() * 2 & 3;
     }
 
+    /** It's still seen as it was, though it has taken the bell. */
+    void changes(boolean is) {
+        changing = is;
+        refresh();
+    }
+
+    /** Its blanket isn't on it yet. */
+    void bare(boolean is) {
+        bare = is;
+        refresh();
+    }
+
+    public boolean bare() {
+        return (entityData.get(FAMILY) & BARE) != 0;
+    }
+
     public boolean belled() {
         return (entityData.get(FAMILY) & 1) != 0;
     }
@@ -218,7 +235,7 @@ public final class Kid extends Quiet {
     /** Its mothers' patches, the oldest first. */
     public List<Family.Patch> patches() {
         List<Family.Patch> all = new ArrayList<>();
-        for (long left = entityData.get(FAMILY) >> 1; left != 0; left >>= 7) if (Mark.worn((int) (left >> 1 & 63), Mark.Place.values()[0]) instanceof Mark m) all.add(new Family.Patch(m, (left & 1) != 0));
+        for (long left = (entityData.get(FAMILY) & ~BARE) >> 1; left != 0; left >>= 7) if (Mark.worn((int) (left >> 1 & 63), Mark.Place.values()[0]) instanceof Mark m) all.add(new Family.Patch(m, (left & 1) != 0));
         return all;
     }
 

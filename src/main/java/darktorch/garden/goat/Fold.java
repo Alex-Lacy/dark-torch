@@ -126,6 +126,11 @@ public final class Fold extends SavedData {
 
     /** It takes the bell and stays, and its kid comes with one more patch on the blanket. All in one, so that there's never the one without the other. Null if it can't. */
     public @Nullable GoatRecord bells(ServerPlayer owner, GoatRecord mother) {
+        return bells(owner, mother, 0);
+    }
+
+    /** The same, but nobody sees the kid for so many ticks, or until {@link Views#now}. */
+    @Nullable GoatRecord bells(ServerPlayer owner, GoatRecord mother, int later) {
         if (!mother.owner.equals(owner.getUUID()) || !canBell(mother)) return null;
         GoatRecord kid = new GoatRecord(UUID.randomUUID(), mother.owner, mother.ownerName, named(mother.owner), mother.post, mother.blanket);
         kid.family.mother = mother.id;
@@ -142,25 +147,27 @@ public final class Fold extends SavedData {
         }
         mother.family.stands = standing(mother.owner) < STAND;
         mother.family.belled = true;
-        if (!mother.family.stands) views.gone(mother.id);
-        else if (views.kid(mother.id) instanceof Kid body) body.refresh();
+        if (!mother.family.stands) views.bounds(mother);
+        if (views.kid(mother.id) instanceof Kid body) body.refresh();
         add(kid);
-        views.enters(kid, owner);
+        if (later > 0) views.later(kid.id, owner.level().getServer().getTickCount() + later);
+        else views.enters(kid, owner);
         return kid;
     }
 
     /** Tries it's born with, of whatever its mother could do. */
     private static final int BORN = 5;
 
-    private long standing(UUID owner) {
+    long standing(UUID owner) {
         return elders(owner).stream().filter(g -> g.family.stands).count();
     }
 
-    /** Whether one with the bell on is among those that stand in the fold. False if there are as many there already. */
+    /** Whether one with the bell on is among those that stand in the fold. False if there are as many there already, or it's away: its place is kept for it. */
     public boolean stands(GoatRecord elder, boolean is) {
+        if (!is && !elder.home()) return false;
         if (!elder.family.belled || is == elder.family.stands || is && standing(elder.owner) >= STAND) return elder.family.belled && is == elder.family.stands;
         elder.family.stands = is;
-        if (!is && elder.home()) views.gone(elder.id);
+        if (!is) views.bounds(elder);
         setDirty();
         return true;
     }

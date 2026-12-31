@@ -26,7 +26,7 @@ final class Moments {
         private final TreeMap<Integer, Runnable> at = new TreeMap<>();
         private final int length;
         private final Runnable after;
-        private int age = -1, waited;
+        private int age = -1, waited, worked;
 
         Moment(Kid kid, int length, Runnable after) {
             this.kid = kid;
@@ -45,9 +45,10 @@ final class Moments {
             if (age < 0) {
                 // It has better to do than what it was at.
                 Follow.stops(kid);
+                if (kid.idle.going() && waited++ < WAITS) return true;
                 if (kid.heldBy() instanceof GoatHabits.Routine r) r.ends();
                 if (kid.heldBy() == null) kid.hold(this);
-                if (kid.heldBy() != this || kid.hopping() || !kid.onGround() || kid.busy() && waited++ < WAITS) return true;
+                if (kid.heldBy() != this || kid.hopping() || !kid.onGround() || kid.busy() && worked++ < WAITS) return true;
             } else if (kid.heldBy() != this) return false;
             if (at.get(++age) instanceof Runnable does) does.run();
             return age < length;

@@ -21,6 +21,6 @@ public final class GoatClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Scapegoats.KID.get(), KidRenderer::new);
-        event.registerBlockEntityRenderer(Scapegoats.KNOTTED.get(), c -> new PostRenderer());
+        event.registerBlockEntityRenderer(Scapegoats.KNOTTED.get(), PostRenderer::new);
     }
 }

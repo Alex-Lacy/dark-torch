@@ -69,7 +69,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         float hop, aloft, flubbing;
         int style, flub;
         double sunk;
-        boolean ladenHorns, ladenEyes;
+        boolean ladenHorns, ladenEyes, belled, bare;
         /** The shape and length of its own horns, or below nought until they've come in. */
         int horns = -1, hornLength, reach, golds;
         /** How far its buds lean to each shape. */
@@ -123,7 +123,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
                     if (moonGlows[s.moon] != null) to.order(4).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(moonGlows[s.moon]), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
                 }
                 if (!s.old) for (int k = 0; k < Math.min(beads.length, s.beads.length); k++) to.order(1).submitModel(beads[k], s, pose, RenderTypes.entityCutout(skin), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.beads[k], null, s.outlineColor);
-                if (!s.old) for (int k = 0; k < 3; k++) if (bands[k] != null) to.order(2).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(bands[k]), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.bands[k], null, s.outlineColor);
+                if (!s.old && !s.belled && !s.bare) for (int k = 0; k < 3; k++) if (bands[k] != null) to.order(2).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucent(bands[k]), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | s.bands[k], null, s.outlineColor);
                 Identifier eyes = s.old && oldGlow != null ? oldGlow : glow;
                 if (eyes != null) to.order(3).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(eyes), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
                 for (Mark m : s.worn.values()) if (glows.get(m) instanceof Identifier i) to.order(4).submitModel(getParentModel(), s, pose, RenderTypes.entityTranslucentEmissive(i), light, OverlayTexture.NO_OVERLAY, s.outlineColor);
@@ -175,6 +175,8 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
         s.glints = e.glints();
         s.ladenHorns = e.ladenHorns();
         s.ladenEyes = e.ladenEyes();
+        s.belled = e.belled();
+        s.bare = e.bare();
         s.horns = e.hornsSet() ? e.horns() : -1;
         s.hornLength = Math.max(1, e.hornLength());
         // They break through some way into that, and what's at their feet comes after.
@@ -360,11 +362,11 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             shows("horns_buds", !own && !hoary && !grown && !s.old);
             shows("bead", grown && !s.old);
             for (int k = 1; k <= Kid.THREAD; k++) shows("bead_" + k, only == k);
-            shows("bell", s.old);
-            shows("blanket", !s.old);
+            shows("bell", s.old || s.belled);
+            shows("blanket", !s.old && !s.belled && !s.bare);
             shows("thread", !s.old);
-            shows("beard_old", s.old);
-            shows("brows_old", s.old);
+            shows("beard_old", s.old || s.belled);
+            shows("brows_old", s.old || s.belled);
             shows("chokmah_speck", s.glints && s.worn.containsValue(Mark.CHOKMAH));
             shows("cloud", s.worn.containsValue(Mark.CHESED));
             if (named.get("cloud") instanceof ModelPart c) c.y += Mth.sin(s.ageInTicks * 0.07f) * 0.8f;

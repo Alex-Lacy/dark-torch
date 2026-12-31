@@ -58,6 +58,8 @@ public final class Scapegoats {
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Knots.uses(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> Knots.uses(e));
+        // Before anything else that using one does.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> Bells.uses(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open e) -> Knots.opens(e));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(KID.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.22).add(Attributes.SAFE_FALL_DISTANCE, 1000).build()));
         if (FMLEnvironment.getDist().isDedicatedServer()) GoatTests.register(modBus);
@@ -65,7 +67,10 @@ public final class Scapegoats {
             Moments.tick();
             if (e.getServer().getTickCount() % Views.EVERY == 0) Fold.of(e.getServer()).views.pass(e.getServer());
         });
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Moments.clear());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            Moments.clear();
+            Bells.clear();
+        });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GoatCommands.register(e.getDispatcher()));
     }
 }

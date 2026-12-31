@@ -75,6 +75,11 @@ final class GoatTests {
             add(e, "sure_only_within_reach", 40, GoatTests::sure);
             add(e, "marks_ripen", 40, GoatTests::ripens);
             add(e, "the_bell_and_the_kid", 60, GoatTests::bells);
+            add(e, "a_bell_asks_and_then_is_taken", 420, GoatTests::rings);
+            add(e, "a_fourth_elder_is_picked", 60, GoatTests::fourth);
+            add(e, "an_elder_goes_to_its_own_floor", 60, GoatTests::guest);
+            add(e, "an_elder_keeps_its_route", 140, GoatTests::keeps);
+            add(e, "one_try_a_dive", 40, GoatTests::tries);
             add(e, "elders_come_after_the_young", 60, GoatTests::elders);
             add(e, "a_slide_goes_on_in_the_air", 60, GoatTests::slides);
             add(e, "flock_three", 60, GoatTests::flock);
@@ -729,6 +734,163 @@ final class GoatTests {
         s.done();
     }
 
+    /** The first at a post, ready for the bell, with one in its owner's hand. */
+    private static GoatRecord belled(Scene s) {
+        post(s);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst(), like = ready(s);
+        s.fold().forget(like.id);
+        s.goats.remove(like.id);
+        s.goats.add(g.id);
+        g.grew = true;
+        g.worn.putAll(like.worn);
+        g.lead = like.lead;
+        g.family.horns = g.family.own = 2;
+        System.arraycopy(like.tries, 0, g.tries, 0, like.tries.length);
+        g.best = 12;
+        s.p.getInventory().clearContent();
+        s.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BELL, 2));
+        s.pass();
+        return g;
+    }
+
+    private static void rings(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = belled(s);
+        Fold f = s.fold();
+        helper.runAfterDelay(20, () -> {
+            Kid kid = f.views.kid(g.id);
+            kid.idle.runs(List.of());
+            Tag was = writes(f);
+            kid.hold(null);
+            Runnable still = () -> s.check(!g.family.belled && writes(f).equals(was) && s.p.getMainHandItem().getCount() == 2, "one use changes nothing");
+            s.check(Bells.uses(s.p, kid), "it should ring");
+            still.run();
+            ServerPlayer other = helper.makeMockServerPlayerInLevel();
+            s.check(!Bells.uses(other, kid) && !Bells.takes(other, g, null), "a stranger's does nothing");
+            s.server.getPlayerList().remove(other);
+            still.run();
+            s.check(Bells.uses(s.p, kid) && g.family.belled && s.p.getMainHandItem().getCount() == 1, "the second time it takes it, and it's used up");
+            List<GoatRecord> own = f.of(s.p.getUUID());
+            // The next of the flock has come as well by now, because this one was grown.
+            List<GoatRecord> hers = own.stream().filter(o -> g.id.equals(o.family.mother)).toList();
+            s.check(f.elders(s.p.getUUID()).equals(List.of(g)) && hers.size() == 1 && own.size() == 3, "there should be one elder and one kid of its");
+            GoatRecord young = hers.getFirst();
+            s.pass();
+            s.check(f.views.kid(young.id) == null && !kid.belled(), "nobody sees either yet");
+            s.check(!Bells.uses(s.p, kid), "and it won't take another");
+            GoatPost.Knotted post = (GoatPost.Knotted) helper.getLevel().getBlockEntity(s.post);
+            helper.runAfterDelay(140, () -> {
+                s.check(kid.belled(), "it should show by now");
+                helper.runAfterDelay(230, () -> {
+                    s.check(post.draped().isEmpty() && f.views.kid(young.id) instanceof Kid k && !k.bare() && !Moments.is(k), "the kid should be here, with its blanket");
+                    post.reads();
+                    s.check(post.knot(0) == GoatPost.RED && post.knot(3) == GoatPost.RED && post.at(1) == young && post.at(3) == g && post.knot(1) == GoatPost.RED && post.knot(2) == GoatPost.NONE && post.knot(4) == GoatPost.NONE, "each should have a knot, the elder's under the kid's");
+                    s.done();
+                });
+            });
+        });
+    }
+
+    private static void fourth(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Fold f = s.fold();
+        List<GoatRecord> all = new ArrayList<>();
+        for (int k = 0; k < 3; k++) {
+            GoatRecord g = ready(s);
+            f.bells(s.p, g);
+            all.add(g);
+        }
+        GoatRecord g = ready(s);
+        s.pass();
+        s.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BELL));
+        Kid kid = f.views.kid(g.id);
+        s.check(Bells.uses(s.p, kid) && Bells.uses(s.p, kid) && !g.family.belled && s.p.getMainHandItem().getCount() == 1, "with three there already it should ask first");
+        s.check(!Bells.takes(s.p, g, null) && !Bells.takes(s.p, g, java.util.Set.of(all.get(0).id, all.get(1).id, all.get(2).id, g.id)) && !Bells.takes(s.p, g, java.util.Set.of(g.id, UUID.randomUUID())), "four can't stand, nor one that isn't theirs");
+        all.get(2).floor = AbyssMap.BINAH;
+        s.check(!Bells.takes(s.p, g, java.util.Set.of(all.get(0).id, all.get(1).id, g.id)) && !f.stands(all.get(2), false), "one that's away keeps its place");
+        all.get(2).floor = GoatRecord.HOME;
+        s.check(Bells.takes(s.p, g, java.util.Set.of(all.get(0).id, all.get(1).id, g.id)) && g.family.belled && g.family.stands && !all.get(2).family.stands && s.p.getMainHandItem().isEmpty(), "with three picked it takes the bell");
+        s.done();
+    }
+
+    private static void guest(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.p.getInventory().clearContent();
+        post(s);
+        GoatRecord g = s.fold().of(s.p.getUUID()).getFirst();
+        s.goats.add(g.id);
+        g.family.belled = true;
+        s.pass();
+        Knots knots = s.fold().views.knots;
+        for (int floor : Floors.CAMPED) darktorch.abyss.YourBook.been(s.p, floor);
+        g.carried.addAll(List.of(Mark.BURNED, Mark.DAAT, Mark.MALKUTH));
+        s.check(!knots.unties(s.p, g) && g.home(), "with no mark from a floor with camps it should stay");
+        g.carried.addAll(List.of(Mark.BINAH, Mark.CHOKMAH, Mark.GEVURAH));
+        s.check(knots.unties(s.p, g) && knots.sends(s.p, g) && g.floor == AbyssMap.GEVURAH, "it should go to the deepest whose mark it has: " + g.floor);
+        s.fold().views.gone(g.id);
+        for (int k = 0; k < 3; k++) s.pass();
+        s.check(g.floor == AbyssMap.GEVURAH, "and no deeper");
+        helper.setBlock(new BlockPos(1, 1, 0), AbyssBlocks.VIGIL_LAMP.get());
+        s.floor(AbyssMap.GEVURAH);
+        s.fold().views.beaten(s.p, AbyssMap.GEVURAH);
+        for (int k = 0; k < 3; k++) s.goat(UUID.randomUUID()).floor = AbyssMap.GEVURAH;
+        s.pass();
+        s.pass();
+        s.check(s.fold().views.kid(g.id) != null, "it should be at the camp");
+        s.expects(3, "with two others, for it isn't counted,");
+        s.done();
+    }
+
+    private static void keeps(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        var level = helper.getLevel();
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced((s.post.getX() >> 4) + x, (s.post.getZ() >> 4) + z, true);
+        List<BlockPos> put = new ArrayList<>();
+        for (int[] q : new int[][] {{3, 0}, {5, 2}, {5, -2}, {7, 0}, {8, 3}, {3, 4}, {0, 5}, {-3, 4}, {-5, 1}, {-3, -3}}) {
+            BlockPos at = s.post.offset(q[0], 0, q[1]);
+            put.add(at);
+            level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(at, Blocks.OAK_LOG.defaultBlockState());
+        }
+        GoatRecord g = s.goat(s.p.getUUID());
+        g.family.belled = true;
+        g.route.addAll(put.subList(0, 4));
+        g.best = 4;
+        // The land round here may not be running yet.
+        helper.runAfterDelay(100, () -> {
+            Kid kid = seen(s, g);
+            List<BlockPos> was = List.copyOf(g.route), led = OldGoat.led(kid);
+            level.setBlockAndUpdate(put.get(1), Blocks.AIR.defaultBlockState());
+            List<BlockPos> now = OldGoat.led(kid), again = OldGoat.led(kid);
+            boolean leads = OldGoat.leads(s.p, kid);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced((s.post.getX() >> 4) + x, (s.post.getZ() >> 4) + z, false);
+            for (BlockPos q : put) {
+                level.setBlockAndUpdate(q, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(q.below(), Blocks.AIR.defaultBlockState());
+            }
+            s.check(led.equals(was), "it should lead its own route");
+            s.check(leads && now.size() > 1 && !now.contains(put.get(1)) && now.equals(again), "with one of its blocks gone it should lead another like it, the same each time: " + now.size());
+            s.check(g.route.equals(was), "and what it was should stay as it was");
+            s.done();
+        });
+    }
+
+    private static void tries(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Views v = s.fold().views;
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        s.floor(AbyssMap.BINAH);
+        s.check(v.tries(s.p, a) && !v.tries(s.p, a) && v.tries(s.p, b), "once each");
+        v.untries(s.p, a);
+        s.check(v.tries(s.p, a), "again if it came to nothing");
+        s.pass();
+        s.check(!v.tries(s.p, a), "but not while they're still down there");
+        Floors.standIn = null;
+        s.pass();
+        s.check(v.tries(s.p, a), "and again on the next dive");
+        s.done();
+    }
+
     private static void elders(GameTestHelper helper) {
         Scene s = new Scene(helper);
         Fold f = s.fold();
@@ -743,7 +905,7 @@ final class GoatTests {
         s.check(f.views.kid(all.get(3).id) == null && f.views.kid(all.getFirst().id) != null, "only those that stand should be seen");
         s.check(f.stands(all.getFirst(), false) && f.stands(all.get(3), true), "another in place of the first");
         s.pass();
-        s.check(f.views.kid(all.getFirst().id) == null && f.views.kid(all.get(3).id) != null, "and it should be there, and the first not");
+        s.check(Lick.body(f, all.getFirst().id) == null && f.views.kid(all.get(3).id) != null, "and it should be there, and the first not");
         // A world full of bodies: a young one comes in place of an elder, however near she is.
         List<GoatRecord> many = new ArrayList<>();
         while (f.views.kid(all.get(1).id) != null && many.size() < Views.MOST) {

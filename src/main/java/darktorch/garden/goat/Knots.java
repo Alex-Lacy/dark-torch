@@ -141,10 +141,9 @@ final class Knots {
             if (p.level().getServer().overworld().getGameTime() - knots.since.getOrDefault(thread, 0L) >= HELD) knots.reties(p.level().getServer(), thread);
         }
         else {
-            List<GoatRecord> goats = k.goats();
-            if (slot >= goats.size()) return;
-            if (unties) knots.unties(p, goats.get(slot));
-            else knots.calls(p, goats.get(slot));
+            if (!(k.at(slot) instanceof GoatRecord g)) return;
+            if (unties) knots.unties(p, g);
+            else knots.calls(p, g);
         }
         k.reads();
     }
@@ -160,8 +159,8 @@ final class Knots {
     /** True if the knot came undone. */
     boolean unties(ServerPlayer p, GoatRecord g) {
         Kid kid = views.kid(g.id);
-        if (!g.owner.equals(p.getUUID()) || !g.home() || g.post == null || g.old || loose.contains(g.id)) return false;
-        if (!YourBook.reached(p, AbyssMap.floorKey(AbyssMap.CHOKMAH))) {
+        if (!g.owner.equals(p.getUUID()) || !g.home() || g.post == null || g.old || g.fixed() && !g.family.stands || loose.contains(g.id)) return false;
+        if (goesTo(p, g) == Floors.NONE) {
             // The knot only pulls tighter, and the goat says no.
             p.level().playSound(null, g.post.pos(), SoundEvents.LEAD_TIED, SoundSource.BLOCKS, 1, 0.7f);
             if (kid != null) {
@@ -221,7 +220,7 @@ final class Knots {
 
     /** Off it goes. True if it went. */
     boolean sends(ServerPlayer p, GoatRecord g) {
-        int floor = deepest(p);
+        int floor = goesTo(p, g);
         if (!g.owner.equals(p.getUUID()) || !loose.contains(g.id) || !g.home() || floor == Floors.NONE) return false;
         loose.remove(g.id);
         takes(p.level().getServer(), g);
@@ -236,6 +235,12 @@ final class Knots {
         views.enters(g, p);
         if (views.kid(g.id) instanceof Kid kid) kid.idle.runs(g.route);
         p.level().playSound(null, p.blockPosition(), SoundEvents.LEAD_TIED, SoundSource.PLAYERS, 1, 0.9f);
+    }
+
+    /** The floor one would live on if it were sent: the deepest its owner has stood on, or with the bell on the deepest whose mark it has. Only floors with camps, or none. */
+    static int goesTo(ServerPlayer p, GoatRecord g) {
+        if (!g.fixed()) return deepest(p);
+        return Floors.CAMPED.stream().filter(f -> Flourish.of(f) instanceof Flourish t && g.carried.contains(t.wears)).mapToInt(Integer::intValue).max().orElse(Floors.NONE);
     }
 
     /** The deepest floor with camps that somebody has stood on, or none. */

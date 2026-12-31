@@ -118,6 +118,7 @@ final class OldGoat {
 
     /** Whether it would lead somebody. If anything in its route has been moved or broken it finds another as long, so that nobody beats it by digging. */
     static boolean leads(ServerPlayer p, Kid kid) {
+        if (kid.goat() instanceof GoatRecord b && b.fixed()) return kid.level() == p.level() && Lick.body(Fold.of(p.level().getServer()), b.id) == kid && led(kid).size() > 1;
         if (body(p) != kid) return false;
         GoatRecord g = kid.goat();
         ServerLevel level = p.level();
@@ -130,6 +131,41 @@ final class OldGoat {
             fold.setDirty();
         }
         return true;
+    }
+
+    /** The perches one leads over now. With the bell on, its route is what it was that day for good: where its blocks have gone, or it's in another place, its shape's laid out again there. */
+    static List<BlockPos> led(Kid kid) {
+        GoatRecord g = kid.goat();
+        ServerLevel level = (ServerLevel) kid.level();
+        if (!g.fixed() || g.home() && g.route.stream().allMatch(q -> Perches.stands(level, q))) return List.copyOf(g.route);
+        BlockPos anchor = Fold.of(level.getServer()).views.anchor(kid);
+        // The same every time, on the same blocks.
+        return again(level, g.route, anchor == null ? kid.standing() : anchor, RandomSource.create(g.id.getLeastSignificantBits()));
+    }
+
+    /** A route of the same kinds of hop in the same order, as near as there are blocks for. Empty if there's nothing to hop on. */
+    private static List<BlockPos> again(ServerLevel level, List<BlockPos> shape, BlockPos middle, RandomSource random) {
+        List<BlockPos> starts = new ArrayList<>(), most = List.of();
+        for (BlockPos q : BlockPos.betweenClosed(middle.offset(-9, -2, -9), middle.offset(9, 4, 9)))
+            if (Perches.within(q, middle, Follow.FOLD) && Perches.perch(level, q, null) && Perches.raised(level, q)) starts.add(q.immutable());
+        int best = -1;
+        for (int n = 0; n < THINKS && !starts.isEmpty(); n++) {
+            List<BlockPos> way = new ArrayList<>(List.of(starts.get(random.nextInt(starts.size()))));
+            int like = 0;
+            for (int k = 1; k < shape.size(); k++) {
+                HopKind kind = HopKind.of(shape.get(k - 1), shape.get(k), k < 2 ? null : HopKind.way(shape.get(k - 2), shape.get(k - 1)));
+                BlockPos from = way.getLast(), before = way.size() < 2 ? null : HopKind.way(way.get(way.size() - 2), from);
+                List<BlockPos> could = Perches.next(level, from, before, middle, Follow.FOLD, Perches.MOST, way, Set.of(), null, random).stream().filter(q -> Perches.raised(level, q)).toList();
+                if (could.isEmpty()) break;
+                BlockPos to = could.stream().filter(q -> HopKind.of(from, q, before) == kind).findFirst().orElse(null);
+                if (to != null) like++;
+                way.add(to != null ? to : could.getFirst());
+            }
+            if (way.size() * 2 + like <= best) continue;
+            best = way.size() * 2 + like;
+            most = way;
+        }
+        return List.copyOf(most);
     }
 
     /** All of it, and never a foot on the ground. It shows what it can do, whichever of their goats are here copy that, and it bows out. */
