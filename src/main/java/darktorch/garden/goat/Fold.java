@@ -1,6 +1,7 @@
 package darktorch.garden.goat;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -19,12 +21,16 @@ import org.jspecify.annotations.Nullable;
 public final class Fold extends SavedData {
     private final Map<UUID, GoatRecord> goats = new LinkedHashMap<>();
     final Views views = new Views(this);
+    /** Whoever is owed a red thread, because their post was undone while they were away. */
+    final java.util.Set<UUID> owed = new java.util.HashSet<>();
 
-    static final Codec<Fold> CODEC = GoatRecord.CODEC.listOf().fieldOf("goats").codec().xmap(saved -> {
+    static final Codec<Fold> CODEC = RecordCodecBuilder.create(i -> i.group(GoatRecord.CODEC.listOf().fieldOf("goats").forGetter(f -> List.copyOf(f.goats.values())),
+            UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(f -> List.copyOf(f.owed))).apply(i, (saved, owed) -> {
         Fold f = new Fold();
         for (GoatRecord g : saved) f.goats.put(g.id, g);
+        f.owed.addAll(owed);
         return f;
-    }, f -> List.copyOf(f.goats.values()));
+    }));
 
     static final SavedDataType<Fold> TYPE = new SavedDataType<>(DarkTorchMod.id("garden_goat_fold"), Fold::new, CODEC);
 
@@ -72,6 +78,7 @@ public final class Fold extends SavedData {
     /** It goes to live on a floor of the Abyss. */
     public void send(GoatRecord g, int floor) {
         g.floor = floor;
+        g.went = true;
         views.gone(g.id);
         setDirty();
     }

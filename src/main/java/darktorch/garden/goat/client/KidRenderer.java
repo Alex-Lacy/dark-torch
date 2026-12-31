@@ -186,6 +186,7 @@ final class KidRenderer extends MobRenderer<Kid, KidRenderer.State, KidRenderer.
             float much = does == null ? 0 : s.act.ticks > 0 ? 1 : Mth.clamp(s.into / 5, 0, 1);
             if (much < 1) idle.apply((long) (s.ageInTicks * 50), 1 - much);
             if (much > 0) does.apply((long) (s.into * 50), much);
+            if (s.act == Kid.Act.SHAKE_HEAD && named.get("head") instanceof ModelPart head) head.yRot += Mth.sin(s.into * 0.8f) * 0.6f * Mth.clamp((Kid.Act.SHAKE_HEAD.ticks - s.into) / 8, 0, 1);
             if (s.act == Kid.Act.FLARE) {
                 float swell = 1 + 0.3f * Mth.sin(Mth.PI * Mth.clamp(s.into / Kid.Act.FLARE.ticks, 0, 1));
                 for (Mark m : s.worn.values()) for (ModelPart p : marks.get(m)) {

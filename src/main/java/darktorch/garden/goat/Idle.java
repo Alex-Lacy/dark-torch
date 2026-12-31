@@ -11,22 +11,92 @@ import org.jspecify.annotations.Nullable;
 final class Idle {
     /** Blocks: the fold, how near its owner it stops, how far behind it gives up hopping, and where it turns up again. */
     static final int FOLD = 12, CLOSE = 4, LOST = 28, BEHIND = 9;
+    /** Ticks: how long it tries to reach its owner when it comes, and by when it's gone when it goes. */
+    private static final int COMES_BY = 100, GONE_BY = 260;
     private final Kid kid;
     private int rest = 20, stuck;
+    /** Ticks since it set out to its owner, or on its way down, or -1. */
+    private int arriving = -1, leaving = -1, lap;
+    private boolean left;
 
     Idle(Kid kid) {
         this.kid = kid;
     }
 
+    /** It has just come, and goes straight up to its owner. */
+    void arrives() {
+        arriving = 0;
+        rest = 0;
+    }
+
+    /** It has been let go: once round its owner, and away. */
+    void leaves() {
+        leaving = 0;
+        lap = 0;
+        arriving = -1;
+        rest = 0;
+        kid.hold(null);
+        kid.play(Kid.Act.IDLE);
+    }
+
+    /** Out of sight, or as good as. */
+    boolean left() {
+        return left;
+    }
+
     void step(ServerLevel level) {
+        if (arriving >= 0) arriving++;
+        if (leaving >= 0 && ++leaving > GONE_BY) left = true;
         if (kid.busy() || --rest > 0) return;
         GoatRecord g = kid.goat();
         if (g == null) return;
         ServerPlayer owner = kid.owner();
         if (owner != null && (owner.level() != level || owner.isSpectator())) owner = null;
-        if (g.home() && g.waits != null) waits(level, owner);
+        if (leaving >= 0) goes(owner);
+        else if (arriving >= 0) comes(owner);
+        else if (Fold.of(level.getServer()).views.knots.isLoose(g.id)) loose(owner);
+        else if (g.home() && g.waits != null) waits(level, owner);
         else if (g.home() && g.post == null) follows(level, owner);
         else about(level, owner);
+    }
+
+    private void comes(@Nullable ServerPlayer owner) {
+        rest = 1;
+        if (owner == null || arriving > COMES_BY || kid.distanceTo(owner) < 3 || !kid.hopToBest(towards(owner.position(), 1.8), 8)) {
+            arriving = -1;
+            if (owner == null) return;
+            kid.face(owner);
+            kid.play(Kid.Act.GREET);
+        }
+    }
+
+    /** Nearest to a place, but not nearer than this. */
+    private static java.util.function.ToDoubleFunction<BlockPos> towards(Vec3 to, double least) {
+        return p -> {
+            double d = Vec3.atBottomCenterOf(p).add(0, 1, 0).distanceTo(to);
+            return d < least ? 10 + d : d;
+        };
+    }
+
+    /** Five hops round its owner, and then straight away from them. */
+    private void goes(@Nullable ServerPlayer owner) {
+        rest = 1;
+        Vec3 middle = owner == null ? kid.position() : owner.position(), out = kid.position().subtract(middle).multiply(1, 0, 1);
+        if (out.lengthSqr() < 0.01) out = new Vec3(1, 0, 0);
+        boolean round = lap++ < 5 && owner != null;
+        if (!round && out.length() > 18) {
+            left = true;
+            return;
+        }
+        Vec3 to = round ? middle.add(out.normalize().scale(2.6).yRot(1.25f)) : middle.add(out.normalize().scale(out.length() + 4));
+        if (!kid.hop(BlockPos.containing(to.x, kid.getY() - 0.5, to.z), 0, round ? Hop.PLAIN : Hop.LONG) && !kid.hopToBest(p -> Vec3.atBottomCenterOf(p).add(0, 1, 0).distanceTo(to), 10)) rest = 5;
+    }
+
+    /** Its knot is undone: it dances, and tugs. */
+    private void loose(@Nullable ServerPlayer owner) {
+        if (owner != null) kid.face(owner);
+        kid.play(kid.playing() == Kid.Act.EAGER ? Kid.Act.TUG : Kid.Act.EAGER);
+        rest = 45;
     }
 
     private void waits(ServerLevel level, @Nullable ServerPlayer owner) {
@@ -55,10 +125,7 @@ final class Idle {
         }
         Vec3 to = owner.position();
         double was = kid.position().distanceTo(to);
-        boolean nearer = kid.hopToBest(p -> {
-            double d = Vec3.atBottomCenterOf(p).add(0, 1, 0).distanceTo(to);
-            return d < 2 ? 10 + d : d;
-        }, 8);
+        boolean nearer = kid.hopToBest(towards(to, 2), 8);
         rest = 1;
         stuck = nearer && kid.standing() != null && Vec3.atBottomCenterOf(kid.standing()).distanceTo(to) < was - 0.5 ? 0 : stuck + 1;
         if (!nearer) rest = 10;
@@ -78,12 +145,15 @@ final class Idle {
         else {
             // Up onto things as often as not, or it would never leave the grass.
             boolean climbs = r.nextInt(2) == 0;
-            double turn = r.nextDouble() * Math.PI * 2, want = 1 + r.nextInt(3);
+            double turn = r.nextDouble() * Math.PI * 2;
+            // How it has practised is how far it goes, as well as how high.
+            int style = kid.style();
+            double want = switch (style) { case Hop.LONG -> 3; case Hop.TWIST, Hop.DROP -> 2; default -> 1; };
             Vec3 way = kid.position().add(Math.cos(turn) * want, 0, Math.sin(turn) * want);
             kid.hopToBest(p -> {
                 double out = Math.sqrt(p.distSqr(middle));
-                return Vec3.atBottomCenterOf(p).subtract(way).horizontalDistance() - (climbs ? Math.min(3, p.getY() - middle.getY()) * 1.5 : 0) + (out > FOLD ? out * 10 : 0);
-            }, 6);
+                return Vec3.atBottomCenterOf(p).subtract(way).horizontalDistance() - (climbs && style != Hop.DROP ? Math.min(3, p.getY() - middle.getY()) * 1.5 : style == Hop.DROP ? (kid.getY() - p.getY()) * 1.5 : 0) + (out > FOLD ? out * 10 : 0);
+            }, 6, style);
             // Two or three together, and then a rest.
             rest = r.nextInt(3) == 0 ? 40 + r.nextInt(80) : 2;
             return;

@@ -51,6 +51,8 @@ public final class GoatRecord {
     public final int[] tries = new int[KINDS];
     /** Nobody's: it comes to a fold to be beaten, and is never one of the flock. */
     public boolean old;
+    /** It has once worn four marks, or been sent. The next kid comes after either. */
+    public boolean grew, went;
 
     public GoatRecord(UUID id, UUID owner, String ownerName, String name, @Nullable GlobalPos post, int[] blanket) {
         this.id = id;
@@ -76,15 +78,17 @@ public final class GoatRecord {
 
     public static final Codec<GoatRecord> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(g -> g.id), UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(g -> g.owner),
             Codec.STRING.fieldOf("owner_name").forGetter(g -> g.ownerName), Codec.STRING.fieldOf("name").forGetter(g -> g.name), GlobalPos.CODEC.optionalFieldOf("post").forGetter(g -> Optional.ofNullable(g.post)),
-            GlobalPos.CODEC.optionalFieldOf("waits").forGetter(g -> Optional.ofNullable(g.waits)), Codec.INT.optionalFieldOf("floor", HOME).forGetter(g -> g.floor), Codec.BOOL.optionalFieldOf("old", false).forGetter(g -> g.old),
+            GlobalPos.CODEC.optionalFieldOf("waits").forGetter(g -> Optional.ofNullable(g.waits)), Codec.INT.optionalFieldOf("floor", HOME).forGetter(g -> g.floor), Codec.INT.optionalFieldOf("been", 0).forGetter(g -> (g.old ? 1 : 0) | (g.grew ? 2 : 0) | (g.went ? 4 : 0)),
             Looks.CODEC.fieldOf("looks").forGetter(g -> new Looks(List.copyOf(g.carried), List.copyOf(g.worn.values()), g.lead, List.of(g.blanket[0], g.blanket[1], g.blanket[2]))),
             Game.CODEC.optionalFieldOf("game", Game.NONE).forGetter(g -> new Game(List.copyOf(g.route), g.best, List.copyOf(g.beads), List.copyOf(g.practised), Arrays.stream(g.tries).boxed().toList()))).apply(i, GoatRecord::read));
 
-    private static GoatRecord read(UUID id, UUID owner, String ownerName, String name, Optional<GlobalPos> post, Optional<GlobalPos> waits, int floor, boolean old, Looks looks, Game game) {
+    private static GoatRecord read(UUID id, UUID owner, String ownerName, String name, Optional<GlobalPos> post, Optional<GlobalPos> waits, int floor, int been, Looks looks, Game game) {
         GoatRecord g = new GoatRecord(id, owner, ownerName, name, post.orElse(null), looks.blanket.stream().mapToInt(Integer::intValue).toArray());
         g.waits = waits.orElse(null);
         g.floor = floor;
-        g.old = old;
+        g.old = (been & 1) != 0;
+        g.grew = (been & 2) != 0;
+        g.went = (been & 4) != 0;
         g.carried.addAll(looks.carried);
         for (Mark m : looks.worn) g.worn.put(m.place, m);
         g.lead = looks.lead;
