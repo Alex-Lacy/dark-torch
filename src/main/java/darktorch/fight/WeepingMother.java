@@ -52,7 +52,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         final int index;
         Vec3 step, at;
         @Nullable Prop body;
-        @Nullable UUID by;
+        @Nullable UUID by, seated;
         int cracks, carried, near, setAt = -1000, hollow = -1;
         double nearest;
         boolean broken, mended;
@@ -329,6 +329,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             if ((home >> k & 1) != 0) {
                 c.hollow = k;
                 c.at = hollow(k);
+                if (lair != null) c.seated = Lairs.Ledger.of(level).keys(seat(k)).stream().findFirst().map(s -> UUID.fromString(s.substring(seat(c.index).length()))).orElse(null);
             }
             if ((home >> k & 1) != 0 || recall(level, "until") <= System.currentTimeMillis() || (recall(level, "broken") >> k & 1) == 0) stand(level, c);
             else c.broken = true;
@@ -371,12 +372,30 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         tear.setPos(at);
     }
 
-    /** Who first brought all fourteen home in this world, or null. What that earns them is the Relics thread's to settle. */
+    /**
+     * Who first brought all fourteen home in this world with none broken and mended, or null. AL, 31 December: "a stronger unique relic for the first player
+     * that gets all 14", and "Yes" to its being only with none mended. It's to be the Stone Child, who isn't made yet.
+     */
     public static @Nullable UUID first(ServerLevel level) {
         return Lairs.Ledger.of(level).keys(FIRST).stream().findFirst().map(k -> UUID.fromString(k.substring(FIRST.length()))).orElse(null);
     }
 
-    private static final String FIRST = "weeping_mother_first/";
+    private static final String FIRST = "weeping_mother_all/";
+
+    /** Under this is kept who set one of them in her lap, for a fight that's left and come back to. */
+    private String seat(int k) {
+        return lair + "#seat/" + k + "/";
+    }
+
+    /** Who has earned what's given for all fourteen: whoever set the most of them in her lap, and of two alike whoever set the last. Nobody, if one is missing or was mended. */
+    public @Nullable UUID earned(@Nullable UUID last) {
+        if (homes() != SONS + DAUGHTERS + 1 || children.stream().anyMatch(c -> c.mended)) return null;
+        java.util.Map<UUID, Integer> set = new java.util.LinkedHashMap<>();
+        for (Child c : children) if (c.seated != null) set.merge(c.seated, 1, Integer::sum);
+        int most = set.values().stream().max(Integer::compare).orElse(0);
+        if (last != null && set.getOrDefault(last, 0) == most) return last;
+        return set.keySet().stream().filter(k -> set.get(k) == most).findFirst().orElse(null);
+    }
 
     private long open(Predicate<Child> which) {
         return children.stream().filter(c -> c.open() && which.test(c)).count();
@@ -465,8 +484,10 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     private void home(ServerLevel level, Child c) {
         int k = c.index == YOUNGEST ? 13 : c.index;
         c.hollow = k;
-        // It's whoever sets the last of them down who has brought them all.
-        if (homes() == SONS + DAUGHTERS + 1 && c.by != null && first(level) == null) Lairs.Ledger.of(level).gone(FIRST + c.by, System.currentTimeMillis());
+        c.seated = c.by;
+        if (c.by != null && c.index != YOUNGEST) remember(level, "seat/" + k + "/" + c.by, 1);
+        UUID earned = earned(c.by);
+        if (earned != null && first(level) == null) Lairs.Ledger.of(level).gone(FIRST + earned, System.currentTimeMillis());
         // The youngest goes in the middle, between her hands.
         puts(level, c, c.index == YOUNGEST ? home.add(0, 1, 3.2) : hollow(k));
         hushed = ticks("hush", 160);
@@ -914,6 +935,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             for (int x = -RIM; x <= RIM; x++) for (int z = -RIM; z <= RIM; z++) for (int y = -7; y <= -2; y++) if (y >= -stands(Math.hypot(x, z)) && Math.hypot(x, z) <= RIM && !BOWL_SOLID.contains(new BlockPos(x, y, z))) a.set(x, y, z, Blocks.WATER);
             a.slowly(level, BlockPos.containing(home), () -> {});
         }
+        if (lair != null) Lairs.Ledger.of(level).keys(lair + "#seat/").forEach(Lairs.Ledger.of(level)::forgets);
         remember(level, "home", 0);
         remember(level, "mended", 0);
         remember(level, "broken", 0);
@@ -993,8 +1015,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     @Override
     public void does(String what) {
         ServerLevel level = (ServerLevel) level();
-        if (what.equals("HOME_LAST")) home(level, children.getLast());
-        else if (what.startsWith("HOME_")) for (int k = 0; k < Integer.parseInt(what.substring(5)); k++) home(level, children.get(k));
+        if (what.startsWith("HOME_")) for (int k = 0; k < Integer.parseInt(what.substring(5)); k++) home(level, children.get(k));
         else if (what.equals("SHOOT")) next = 0;
         else if (what.equals("RISE")) rises(level, water + 1);
         else if (what.equals("BREAK_REST")) {
@@ -1003,9 +1024,15 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         else super.does(what);
     }
 
-    /** Puts one on somebody's shoulder. */
-    public void lifts(ServerPlayer p, int k) {
-        children.get(k).by = p.getUUID();
+    /** Has somebody set one in her lap, for the tests. */
+    public void seats(UUID who, int k) {
+        children.get(k).by = who;
+        home((ServerLevel) level(), children.get(k));
+    }
+
+    /** As if one had been broken, and mended since, for the tests. */
+    public void mended(int k, boolean was) {
+        children.get(k).mended = was;
     }
 
     /** Holds off the archers, for a test that has one of its own to loose. */
