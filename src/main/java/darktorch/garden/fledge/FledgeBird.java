@@ -838,12 +838,14 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         pastime(wait, there);
         int far = wait + there.stream().mapToInt(Leg::ticks).sum() + Numbers.LAND_TICKS;
         legs.add(new Leg(Act.SIT, 8, null, beside.yaw(), () -> look(other)));
-        legs.add(new Leg(Act.PREEN, stays, null, beside.yaw(), this::home));
+        legs.add(new Leg(Act.PREEN, stays, null, beside.yaw(), this::homeInTurn));
         return far;
     }
 
     /** Hops to a place on the ground, and stays there until it thinks of something else. If it's after somebody, it hops twice under them and looks up. False if there's no way there. */
     boolean hopsOver(int wait, Loft.Seat to, @Nullable Entity after) {
+        // Somebody who will pass there may come after it.
+        for (FledgeBird b : Lofts.bodies(owner)) if (b != this) for (Vec3 at : b.bound()) if (at.subtract(to.at()).horizontalDistance() < Hops.APART) return false;
         List<Leg> way = hops(to);
         if (way.isEmpty()) return false;
         spot = to;
@@ -1336,9 +1338,23 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     /** Where the others are that it must go round, and not end up in. */
     private List<Vec3> others(Vec3 to) {
         List<Vec3> out = new ArrayList<>();
-        for (FledgeBird b : Lofts.bodies(owner)) if (b != this && b.level() == level() && !b.act().flies() && b.act() != Act.ON_FIST) out.add(b.position());
+        for (FledgeBird b : Lofts.bodies(owner)) if (b != this && b.level() == level() && !b.act().flies() && b.act() != Act.ON_FIST) {
+            out.add(b.position());
+            out.addAll(b.bound());
+        }
         return out;
     }
+
+    /** Where it has yet to pass over the ground, and where that ends: two that set off one after the other would else meet on the way. */
+    private List<Vec3> bound() {
+        List<Vec3> out = new ArrayList<>();
+        if (leg != null && leg.act == Act.HOP && leg.path != null) for (int i = into * PASSES / Math.max(1, leg.ticks); i <= PASSES; i++) out.add(leg.path.at((double) i / PASSES));
+        for (Leg l : legs) if (l.act == Act.HOP && l.path != null) for (int i = 0; i <= PASSES; i++) out.add(l.path.at((double) i / PASSES));
+        return out;
+    }
+
+    /** So many places along each stretch. */
+    private static final int PASSES = 16;
 
     /** One hop for each landing: both feet at once, up and over in a bow, and down. */
     private Leg hops(List<Vec3> lands, float yaw) {
@@ -1814,7 +1830,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
                 legs.add(onto(at, how, () -> {
                     if (!own) {
                         knows = was;
-                        legs.addFirst(new Leg(Act.SIT, STANDS, null, at.yaw(), this::home));
+                        legs.addFirst(new Leg(Act.SIT, STANDS, null, at.yaw(), this::homeInTurn));
                         legs.addFirst(new Leg(Act.LAND, Numbers.LAND_TICKS + g.landsLonger(), null, at.yaw()));
                     }
                     shown.run();
@@ -1827,9 +1843,17 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         return true;
     }
 
-    /** It's flying, or about to as soon as it has stretched. */
+    /** Home from where it was by itself, but not while as many as may be are in the air: then it sits a little longer. */
+    private void homeInTurn() {
+        if (Lofts.bodies(owner).stream().filter(b -> b != this && b.inTheAir()).count() < Life.IN_THE_AIR) home();
+        else legs.add(new Leg(Act.SIT, SITS_ON, null, getYRot(), this::homeInTurn));
+    }
+
+    private static final int SITS_ON = 10;
+
+    /** It's flying, or about to as soon as it has stretched, or once another is down that it's to join. */
     boolean inTheAir() {
-        return act().flies() || act() == Act.FLARE || target != null || leg != null && leg.act == Act.STRETCH && leg.then != null;
+        return pastime && legs.stream().anyMatch(l -> l.act.flies()) || act().flies() || act() == Act.FLARE || target != null || leg != null && leg.act == Act.STRETCH && leg.then != null;
     }
 
     /** Off it goes, but beside somebody it stretches a wing first. */

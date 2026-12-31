@@ -291,20 +291,27 @@ final class BirdArt {
         private void flair(Flair f) {
             for (int n = 1; n <= 3; n++) {
                 // The other pairs go a little over half as far.
-                float much = (n == 1 ? 1 : OTHERS) * Mth.DEG_TO_RAD;
-                if (f.left() != 0) gone(parts.named.apply("wings" + n + "_left"), f.left() * much, 1);
-                if (f.right() != 0) gone(parts.named.apply("wings" + n + "_right"), f.right() * much, -1);
+                float much = n == 1 ? 1 : OTHERS;
+                if (f.left() != 0) gone("wings" + n + "_left", f.left() * much, 1);
+                if (f.right() != 0) gone("wings" + n + "_right", f.right() * much, -1);
             }
             if (f.fan() > 0) parts.named.apply("tail").xScale *= 1 + FANS * f.fan();
         }
 
-        /** One that has got out is blown up over its back too, where it's seen from the side as well. */
-        private static void gone(ModelPart wing, float out, int side) {
-            wing.yRot += side * out;
-            wing.zRot -= side * Math.max(0, out) * BLOWN;
+        /** Flung straight up over its back, whatever it was doing: only there is it seen from both sides, and not end on. One that was held out folds over at the joint. */
+        private void gone(String name, float out, int side) {
+            ModelPart wing = parts.named.apply(name), outer = parts.named.apply(name + "_outer");
+            float much = Math.abs(out);
+            wing.xRot = Mth.lerp(much, wing.xRot, 0);
+            wing.yRot = Mth.lerp(much, wing.yRot, side * SWEPT);
+            wing.zRot = Mth.lerp(much, wing.zRot, -side * FLUNG);
+            outer.x = Mth.lerp(much, outer.x, side * AT_LENGTH);
+            outer.zRot = Mth.lerp(much, outer.zRot, out < 0 ? side * BUCKLED : 0);
         }
 
-        private static final float OTHERS = 25 / 45f, FANS = 0.3f, BLOWN = 0.8f;
+        private static final float OTHERS = 25 / 45f, FANS = 0.3f;
+        /** Up, a little past upright because it leans over that way; back; how far out the outer half is when a wing is open (units); and how far that hangs over when it buckles. */
+        private static final float FLUNG = 105 * Mth.DEG_TO_RAD, SWEPT = -20 * Mth.DEG_TO_RAD, AT_LENGTH = 9.9f, BUCKLED = 30 * Mth.DEG_TO_RAD;
         /** The far end of an outer wing, along it and across it. */
         private static final float TIP = 9 / 16f, TIP_BACK = 2 / 16f;
 

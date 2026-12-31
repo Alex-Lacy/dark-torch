@@ -9,11 +9,11 @@ import net.minecraft.util.Mth;
  * What a bird's {@link Grade} adds to the way it flies, at one moment, for a screen to draw. It is never more than drawing: where the bird is, how fast it comes and
  * when its wings open are the same for all three, and from {@link #QUIET} ticks before they open until its feet touch, so is everything about how it's held.
  *
- * @param left how much further out than usual its left wings are (degrees); below 0, further in
+ * @param left how far its left wing has got away from it, 0 to 1: flung up over its back; below 0 the same, but it buckles in the middle
  * @param right the same for the right
  * @param bank how far over it leans to its left (degrees)
  * @param aside how far it has slid to its left (blocks)
- * @param drop how far it has sunk
+ * @param drop how far it has slid the way its belly faces
  * @param roll how much of one whole roll it has done, 0 to 1
  * @param glide how much its wings are held out for that, 0 to 1
  * @param fan how much wider than usual its tail is, 0 to 1
@@ -32,13 +32,14 @@ public record Flair(float left, float right, float bank, float aside, float drop
     /** How much longer the two landings are than the plain one. */
     static final int STUMBLE = 12, BOW = 16;
 
-    /** One slip: how long it is, and when in it the wing is out, is yanked back, and all is well again; and when the down comes off. */
-    private static final int SLIP = 10;
+    /** One slip: how long it is, and when in it the wing is out, is yanked back, and all is well again; and when the down comes off. On a way down as long as the last of these there is time to see more of it, and it takes that much longer. */
+    private static final int SLIP = 10, ROOMY = 36;
+    private static final float SLOWER = 1.5f;
     private static final float OUT = 3, HELD = 5, BACK = 8, SHEDS = 3;
     /** It's over this long before the wings open. Ways down as long as this have two. */
-    private static final int OVER = 8, LONG = 60;
+    private static final int OVER = QUIET, LONG = 60;
     private static final float FIRST = 0.4f, SECOND = 0.7f;
-    private static final float WING = 45, GETS_OUT = 70, BANK = 25, SWINGS_BACK = -12, ASIDE = 0.5f, DROP = 0.25f;
+    private static final float BANK = 25, SWINGS_BACK = -12, ASIDE = 0.5f, DROP = 0.6f, SWAYS_DROP = 1.1f, SWAYS_BANK = 0.3f;
 
     private static Flair still(boolean ribbon, int shed) {
         return new Flair(0, 0, 0, 0, 0, 0, 0, 0, ribbon, shed);
@@ -66,25 +67,30 @@ public record Flair(float left, float right, float bank, float aside, float drop
         }
         List<Slip> slips = slips(how, opens, beats);
         int shed = 0;
-        for (Slip s : slips) if (tick >= s.from + SHEDS) shed++;
+        for (Slip s : slips) if (tick >= s.from + SHEDS * s.slow) shed++;
         if (tick >= opens - QUIET) return still(false, shed);
         for (Slip s : slips) {
-            float t = tick - s.from;
+            float t = (tick - s.from) / s.slow;
             if (t <= 0 || t >= SLIP || s.kind == Kind.ONLY_DOWN) continue;
             float wing = t < OUT ? Mth.smoothstep(t / OUT) : 1 - Mth.smoothstep(Mth.clamp((t - HELD) / (BACK - HELD), 0, 1));
-            float gone = t < OUT + 1 ? Mth.smoothstep(t / (OUT + 1)) : 1 - Mth.smoothstep(Mth.clamp((t - HELD) / (SLIP - HELD), 0, 1));
+            float gone = t < OUT ? Mth.smoothstep(t / OUT) : 1 - Mth.smoothstep(Mth.clamp((t - HELD) / (SLIP - HELD), 0, 1));
             float bank = t < OUT ? BANK * Mth.smoothstep(t / OUT) : t < HELD ? BANK : t < BACK ? Mth.lerp(Mth.smoothstep((t - HELD) / (BACK - HELD)), BANK, SWINGS_BACK) : SWINGS_BACK * (1 - Mth.smoothstep((t - BACK) / (SLIP - BACK)));
             // Tucked in, one wing gets out; held out, one folds up.
-            float turned = (s.kind == Kind.GETS_OUT ? GETS_OUT : -WING) * wing;
+            float turned = s.kind == Kind.GETS_OUT ? wing : -wing;
             int side = s.left ? 1 : -1;
-            return new Flair(s.left ? turned : 0, s.left ? 0 : turned, side * bank, side * ASIDE * gone, DROP * gone, 0, 0, 0, false, shed);
+            return new Flair(s.left ? turned : 0, s.left ? 0 : turned, side * bank * (sways(how) ? SWAYS_BANK : 1), side * ASIDE * gone, (sways(how) ? SWAYS_DROP : DROP) * gone, 0, 0, 0, false, shed);
         }
         return still(false, shed);
     }
 
+    /** On these it goes from side to side or up and down anyway, and a slip has to be deeper to be seen for one. It leans over in every turn too, so then it hardly does: one wing straight up and the other level is what it never looks like otherwise. */
+    private static boolean sways(Manoeuvre how) {
+        return how == Manoeuvre.SQUALL || how == Manoeuvre.TIDE || how == Manoeuvre.ASHFALL;
+    }
+
     private enum Kind { GETS_OUT, FOLDS, ONLY_DOWN }
 
-    private record Slip(int from, boolean left, Kind kind) {}
+    private record Slip(int from, float slow, boolean left, Kind kind) {}
 
     /** When it slips on a way down, and how. */
     private static List<Slip> slips(Manoeuvre how, int opens, List<Beat> beats) {
@@ -93,10 +99,16 @@ public record Flair(float left, float right, float bank, float aside, float drop
         int last = opens - OVER;
         for (Beat b : beats) if (b.act() == Act.LAND) last = Math.min(last, b.tick());
         if (how == Manoeuvre.HANG) last = Math.min(last, hangs(opens));
-        if (how == Manoeuvre.MIRROR) out.add(slip(Math.round(opens * 0.05f), last, beats, true));
+        float slow = opens < ROOMY ? 1 : SLOWER;
+        int half = Math.round(SLIP * slow / 2);
+        if (how == Manoeuvre.MIRROR) out.add(slip(Math.round(opens * 0.05f), last, slow, beats, true));
         else {
-            out.add(slip(Math.round(opens * FIRST) - SLIP / 2, last, beats, true));
-            if (opens >= LONG && last > opens * SECOND + SLIP / 2f) out.add(slip(Math.round(opens * SECOND) - SLIP / 2, last, beats, false));
+            out.add(slip(Math.round(opens * FIRST) - half, last, slow, beats, true));
+            if (opens >= LONG && last > opens * SECOND + half) {
+                Slip again = slip(Math.round(opens * SECOND) - half, last, slow, beats, false);
+                // One is over before the next.
+                if (again.from >= out.getFirst().from + SLIP * slow) out.add(again);
+            }
         }
         return out;
     }
@@ -106,15 +118,16 @@ public record Flair(float left, float right, float bank, float aside, float drop
         return 6 + 11 * (opens - 22) / 21;
     }
 
-    private static Slip slip(int from, int last, List<Beat> beats, boolean left) {
-        from = Math.max(0, Math.min(from, last - SLIP));
+    private static Slip slip(int from, int last, float slow, List<Beat> beats, boolean left) {
+        int all = Math.round(SLIP * slow);
+        from = Math.max(0, Math.min(from, last - all));
         // Not while the wings are going in or out for another reason: after that, or before it.
-        for (Beat b : beats) if (b.tick() > from && b.tick() < from + SLIP && kind(beats, b.tick() - 1) != kind(beats, b.tick())) {
-            if (b.tick() + SLIP <= last) from = b.tick();
-            else if (b.tick() - SLIP >= 0) from = b.tick() - SLIP;
+        for (Beat b : beats) if (b.tick() > from && b.tick() < from + all && kind(beats, b.tick() - 1) != kind(beats, b.tick())) {
+            if (b.tick() + all <= last) from = b.tick();
+            else if (b.tick() - all >= 0) from = b.tick() - all;
             break;
         }
-        return new Slip(from, left, kind(beats, from + (int) OUT));
+        return new Slip(from, slow, left, kind(beats, from + (int) (OUT * slow)));
     }
 
     private static Kind kind(List<Beat> beats, int tick) {

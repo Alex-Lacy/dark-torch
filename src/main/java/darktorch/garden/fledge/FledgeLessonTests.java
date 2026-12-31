@@ -146,7 +146,7 @@ final class FledgeLessonTests {
                     float t = i / 10f;
                     Flair f = Flair.at(g, how, a.opens(), a.beats(), t);
                     if (t >= a.opens() - Flair.QUIET) s.check(f.plain(), how + " " + g + " at " + t + " of " + a.opens() + " is " + f);
-                    s.check(Math.abs(f.left() - was.left()) < 6 && Math.abs(f.bank() - was.bank()) < 5 && Math.abs(f.aside() - was.aside()) < 0.1, how + " " + g + " jumps at " + t + " from " + was + " to " + f);
+                    s.check(Math.abs(f.left() - was.left()) < 0.09 && Math.abs(f.bank() - was.bank()) < 5 && Math.abs(f.aside() - was.aside()) < 0.1, how + " " + g + " jumps at " + t + " from " + was + " to " + f);
                     s.check(f.left() == 0 || f.right() == 0, "both wings at once is the sign to press");
                     most = Math.max(most, Math.abs(f.left()));
                     wide = Math.max(wide, Math.abs(f.aside()));
@@ -155,7 +155,7 @@ final class FledgeLessonTests {
                 s.check(g != Grade.CLEAN || most == 0 && was.equals(Flair.NONE), "clean is as it was");
                 s.check(g != Grade.FLOURISHED || was.ribbon() && Flair.at(g, how, a.opens(), a.beats(), 0).ribbon() && most == 0, how + " should have its ribbons all the way");
                 boolean tumbles = a.beats().stream().anyMatch(b -> b.act() == Act.TUMBLE);
-                s.check(g != Grade.ROUGH || was.shed() >= 1 && (tumbles || most > 40 && wide >= 0.5f), how + " at " + dive + " should slip, and it goes " + most + " and " + wide + " and sheds " + was.shed());
+                s.check(g != Grade.ROUGH || was.shed() >= 1 && (tumbles || most == 1 && wide >= 0.5f), how + " at " + dive + " should slip, and it goes " + most + " and " + wide + " and sheds " + was.shed());
             }
         }
         s.check(Flair.before(Grade.FLOURISHED, -Flair.ROUND_BEFORE + 30f).plain() && Flair.before(Grade.FLOURISHED, 0).roll() == 1 && Flair.before(Grade.FLOURISHED, 0).glide() == 0, "the roll is over when it comes down, and doesn't begin as it sets off");
@@ -271,7 +271,7 @@ final class FledgeLessonTests {
         Scene s = new Scene(helper);
         open(s, 2, 6);
         // One that sits nearer to them than it flies.
-        s.add(Stage.FLIER, SLATE);
+        Bird sits = s.add(Stage.FLIER, SLATE);
         Bird b = letGo(s, 500);
         s.check(b.where == Where.NEST && body(s, b) != null && body(s, b).homeward() && !body(s, b).circles(), "it should be on its way in");
         Presser p = new Presser(s, 1);
@@ -281,15 +281,20 @@ final class FledgeLessonTests {
             FledgeBird body = body(s, b);
             if (called[0] || body == null || !body.circles() || body.into() < 30) return;
             s.check(!Play.start(other, body), "it comes to nobody else");
-            s.server.getPlayerList().remove(other);
             Vec3 way = body.position().subtract(s.owner.getEyePosition());
             s.check(way.y > 1, "it should be up over the loft, not at " + body.position());
-            s.owner.setXRot((float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+            float up = (float) Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
+            // The other way is down as well: up over their shoulder it would still be before them when it's high.
+            s.owner.setXRot(up);
             s.owner.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)) + 180);
+            // Until the one that sits isn't there either.
+            if (body(s, sits).calledBy(s.owner)) return;
             s.check(Play.lift(s.owner, 0, 0) == Pressed.NOTHING, "a fist held up the other way isn't for it");
+            s.owner.setXRot(-up);
             s.owner.setYRot(s.owner.getYRot() - 180);
             s.check(Play.lift(s.owner, 0, 0) == Pressed.CALLED, "a fist held up at it brings it");
             called[0] = true;
+            s.server.getPlayerList().remove(other);
         });
         helper.succeedWhen(() -> {
             s.check(s.owner.getData(Fledge.FIST).bird() != null, "not caught yet: " + called[0] + " " + p.came + " " + p.got);

@@ -29,14 +29,14 @@ final class Flourish {
 
     /** The ribbons are as long as the tips have come in this time (ticks), or this far (blocks), whichever is less; so wide at the wing (blocks); and gone so soon after they stop. */
     private static final float LASTS = 10, WIDE = 3 / 16f, GOES = 6;
-    private static final double LONGEST = 4.5;
+    private static final double LONGEST = 10;
     /** This much of the width is in the full colour, and the edge in so much of it. */
     private static final float BRIGHT = 2 / 3f, EDGE = 0.55f;
     /** Where the tips were is kept this often (ticks). One that moved further than this at once was put somewhere else (blocks). */
     private static final double EVERY = 0.5, JUMPS = 6;
     /** A puff: how many flat bits, how wide (blocks), how fast they sink (blocks a tick), how long they last. */
-    private static final int BITS = 6;
-    private static final float BIT = 3 / 16f, SINKS = 0.02f, STAYS = 24;
+    private static final int BITS = 9;
+    private static final float BIT = 5 / 16f, SINKS = 0.02f, STAYS = 24;
 
     private record Tips(double time, Vec3 left, Vec3 right) {}
 
@@ -81,9 +81,13 @@ final class Flourish {
         if (flair.left() == 0 && flair.right() == 0 && flair.bank() == 0) mirrored = left.dot(Minecraft.getInstance().gameRenderer.mainCamera().position().subtract(s.x, s.y, s.z)) < 0;
         if (mirrored) flair = flair.mirrored();
         s.flair = flair;
-        s.bank += flair.bank() + side * 360 * flair.roll();
-        s.glide = Math.max(s.glide, flair.glide());
-        s.slides = left.scale(flair.aside()).add(0, -flair.drop(), 0);
+        float gone = Math.abs(flair.left() + flair.right());
+        // It loses the turn it was leaning into.
+        s.bank = s.bank * (1 - gone) + flair.bank() + side * 360 * flair.roll();
+        // While one wing has got away the other is held out and still, or a beat would hide it.
+        s.glide = Math.max(s.glide, Math.max(flair.glide(), gone));
+        // Across the way it flies, so that it shows from the side as well as from the front, however steeply it comes.
+        s.slides = left.scale(flair.aside()).add(Vec3.directionFromRotation(90 - s.pitch, s.bodyRot).scale(flair.drop()));
         Vec3 at = new Vec3(s.x, s.y, s.z);
         if (flair.shed() > shed) puffs.add(puff(at.add(s.slides).add(0, 0.45, 0), now, s.look.body(), bird.getRandom()));
         shed = flair.shed();
@@ -94,7 +98,7 @@ final class Flourish {
 
     private static Puff puff(Vec3 at, double now, int colour, RandomSource random) {
         List<Vec3> bits = new ArrayList<>();
-        for (int i = 0; i < BITS; i++) bits.add(at.add(random.nextGaussian() * 0.16, random.nextGaussian() * 0.12, random.nextGaussian() * 0.16));
+        for (int i = 0; i < BITS; i++) bits.add(at.add(random.nextGaussian() * 0.26, random.nextGaussian() * 0.22, random.nextGaussian() * 0.26));
         return new Puff(now, bits, colour);
     }
 

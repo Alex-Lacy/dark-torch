@@ -156,10 +156,15 @@ public final class Press {
     static boolean sees(Player p, FledgeBird b, double slack) {
         Vec3 eye = p.getEyePosition();
         if (b.level() != p.level() || b.getBoundingBox().distanceToSqr(eye) > (REACH + slack) * (REACH + slack)) return false;
-        for (Vec3 at : new Vec3[] {b.getEyePosition(), b.getBoundingBox().getCenter(), b.position().add(0, b.getBbHeight(), 0)})
+        // Or one side of it, that shows past a corner.
+        Vec3 middle = b.getBoundingBox().getCenter(), to = middle.subtract(eye), side = new Vec3(-to.z, 0, to.x).normalize().scale(b.getBbWidth() * SIDES), up = new Vec3(0, b.getBbHeight() * SIDES, 0);
+        for (Vec3 at : new Vec3[] {b.getEyePosition(), middle, b.position().add(0, b.getBbHeight(), 0), middle.add(side), middle.subtract(side), middle.add(side).add(up), middle.subtract(side).add(up)})
             if (p.level().clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) return true;
         return false;
     }
+
+    /** This much of its size to either side of its middle there is still something of it. */
+    private static final double SIDES = 0.45;
 
     /** How far along an approach is that a screen shows so many ticks into. */
     public static Comes comes(int seen, int opens, int closes) {

@@ -23,7 +23,7 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
     /** Its wings and tail reach this far past its box (blocks). */
     private static final double REACH = 1.2;
     /** What's left behind it is in sight when it isn't itself. */
-    private static final double TRAILS = 10;
+    private static final double TRAILS = 11;
     /** Its owner reads its name from this near, looking at it or this close by it (blocks). */
     private static final double NAMED = 8, NAMED_WIDE = 0.2;
     private final BirdArt birds;

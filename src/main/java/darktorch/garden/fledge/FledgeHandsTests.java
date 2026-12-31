@@ -46,6 +46,7 @@ final class FledgeHandsTests {
         FledgeTests.add(event, "the_click_that_catches_opens_no_door", FledgeHandsTests::door);
         FledgeTests.add(event, "the_bird_looked_at_is_the_bird_that_comes", FledgeHandsTests::chosen);
         FledgeTests.add(event, "not_from_too_far_off_nor_through_a_wall", FledgeHandsTests::outOfReach);
+        FledgeTests.add(event, "a_chick_behind_the_box_can_be_asked_past_its_corner", FledgeHandsTests::behind);
         FledgeTests.add(event, "a_press_with_the_bird_too_far_off_is_refused", FledgeHandsTests::farPress);
         FledgeTests.add(event, "a_chick_can_be_asked_with_a_bird_on_the_fist", FledgeHandsTests::chickNext);
         FledgeTests.add(event, "with_an_item_in_hand_nothing_is_placed_or_used", FledgeHandsTests::fullHand);
@@ -197,6 +198,26 @@ final class FledgeHandsTests {
         FledgeBird third = body(s, six.get(4));
         s.check(s.lofts().at(s.owner, third.getId()) && six.get(4).where == Where.CARRIED && six.stream().filter(b -> b.where == Where.CARRIED).count() == 1, "crouching, that one gets on their back");
         s.owner.setShiftKeyDown(false);
+        s.done();
+    }
+
+    private static void behind(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        BlockPos box = s.box();
+        Bird chick = s.add(Stage.CHICK, Marks.PLAIN);
+        s.lofts().reconcile(s.owner);
+        FledgeBird small = body(s, chick);
+        var front = s.level.getBlockState(box).getValue(NestBoxBlock.FACING);
+        Vec3 out = new Vec3(front.getStepX(), 0, front.getStepZ()), aside = new Vec3(out.z, 0, -out.x), middle = Vec3.atBottomCenterOf(box);
+        small.snapTo(middle.add(out.scale(-0.8)));
+        for (int side = -1; side <= 1; side += 2) {
+            s.owner.snapTo(middle.add(out.scale(1.1)).add(aside.scale(1.41 * side)));
+            look(s.owner, small.position().add(aside.scale(0.2 * side)).add(0, 0.45, 0));
+            s.check(Press.looksAt(s.owner, Lofts.bodies(s.owner.getUUID()), x -> false, Double.MAX_VALUE) == small && Press.sees(s.owner, small, 0), "its " + (side < 0 ? "left" : "right") + " side shows past the box, but " + s.owner.pick(8, 1, false).getLocation().subtract(middle) + " is in the way");
+        }
+        s.owner.snapTo(middle.add(out.scale(2.5)));
+        look(s.owner, small.getBoundingBox().getCenter());
+        s.check(Press.looksAt(s.owner, Lofts.bodies(s.owner.getUUID()), x -> false, Double.MAX_VALUE) == null, "from straight in front the box hides it");
         s.done();
     }
 

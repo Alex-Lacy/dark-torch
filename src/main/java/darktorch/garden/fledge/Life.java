@@ -29,7 +29,8 @@ final class Life {
     /** Seconds between one bird's going somewhere and the next one's: at least, and up to so many more. */
     private static final int ROUNDS = 20, ROUNDS_MORE = 20;
     /** But when their owner has just come, each has its turn, one after another so many seconds apart, and no more than two in the air. They have come when they're this near home (blocks), after being further for this long (seconds). */
-    private static final int TURNS = 3, IN_THE_AIR = 2, CAME = 24, GONE = 20;
+    private static final int TURNS = 3, CAME = 24, GONE = 20;
+    static final int IN_THE_AIR = 2;
     /** The same for bobbing. */
     private static final int BOBS = 6, BOBS_MORE = 6;
     /** Seconds until something small goes on: when nothing does, and when something does already. No more than so many at once. */
@@ -71,7 +72,7 @@ final class Life {
         List<FledgeBird> chicks = idle.stream().filter(b -> b.stage() == Stage.CHICK).toList();
         // Before the small things: there are always some of those going on in a full loft, and flying mustn't wait for a lull.
         if (flies(p, level, loft, all, fliers, random)) return;
-        boolean air = all.stream().anyMatch(b -> b.act().flies());
+        boolean air = all.stream().anyMatch(FledgeBird::inTheAir);
         long busy = all.stream().filter(b -> !b.idle() && !b.act().flies()).count();
         if (busy >= AT_ONCE) return;
         FledgeBird nearest = fliers.isEmpty() ? null : fliers.getFirst();

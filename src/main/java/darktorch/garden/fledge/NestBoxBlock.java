@@ -23,11 +23,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A box to nest in: a tray of straw in front, and the box with its roof behind, taller than a block. Its owner, with an empty hand, takes the egg out of it and sets one down in it. */
 public final class NestBoxBlock extends LoftBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(1, 6, 10, 15, 21, 16)));
+    /** The tray, the box, and its roof in steps, no wider than it's drawn: past its corners there may be a bird to look at. */
+    private static final VoxelShape WOOD = Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(2, 6, 10, 14, 13, 16), Block.box(0.5, 13, 10, 15.5, 15, 16), Block.box(2, 15, 10, 14, 17, 16), Block.box(4, 17, 10, 12, 19, 16), Block.box(6, 19, 10, 10, 21, 16));
+    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(WOOD);
     /** Half as wide as the egg, and as tall, a little small, so that there's wood to look at all round it. */
     private static final double EGG_WIDE = 4 / 16.0, EGG_TALL = 10.5 / 16;
     /** The same with an egg in the straw. */
-    private static final Map<Direction, VoxelShape> WITH_EGG = Shapes.rotateHorizontal(Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(1, 6, 10, 15, 21, 16), Block.box(4, 4.5, 1, 12, 15, 9)));
+    private static final Map<Direction, VoxelShape> WITH_EGG = Shapes.rotateHorizontal(Shapes.or(WOOD, Block.box(4, 4.5, 1, 12, 15, 9)));
     /** The middle of the egg's foot and of the ridge board, for a box that faces north: how high, and how far toward the front from the block's middle. */
     private static final double EGG_UP = 4.5 / 16, EGG_OUT = 3 / 16.0, ROOF_UP = 22 / 16.0, ROOF_OUT = -4.4 / 16;
 
