@@ -282,7 +282,7 @@ public final class Hands {
         if (sort == Sort.FOOD) {
             // A click with one of the Abyss's things or a light, on a pane with nobody behind it, sets that down there. Held, it is food, as anything else
             // is; and which it is shows only once the button's repeats have stopped.
-            if (Sparks.floor(stack) >= 0 || light(stack)) {
+            if (Sparks.floor(stack) >= 0 || light(stack) || wick(p, level, n, touched, stack)) {
                 if (!held) press.sets = level.getBlockState(touched).isAir() && !someone(p, n, touched) && !someone(p, n, cell);
                 Item with = stack.getItem();
                 if (press.sets) Nooks.later(level, HOLD_GAP + 1, () -> {
@@ -371,13 +371,18 @@ public final class Hands {
         return s.getItem() instanceof BlockItem b && Drinking.ordinary(b.getBlock());
     }
 
+    /** A candle for a Dim that is ready to pass its flame on. */
+    private static boolean wick(ServerPlayer p, ServerLevel level, @Nullable Nook n, BlockPos cell, ItemStack s) {
+        return s.is(Items.CANDLE) && Line.awaits(p, level, n, cell);
+    }
+
     /** One of the Abyss's things, or an ordinary light to be drunk, goes into an empty cell. If it can't, the pane rings. */
     private static void setsDown(ServerPlayer p, ServerLevel level, BlockPos cell, Vec3 hit, ItemStack stack) {
         Nook.Shape shape = Nook.find(level, cell);
         if (shape == null) return;
         Nook n = Roost.of(level.getServer()).withCell(level.dimension(), cell);
         int floor = Sparks.floor(stack);
-        if (n != null && !tends(p, n) || !level.getBlockState(cell).isAir() || someone(p, n, cell) || !Claims.mayTake(level, cell, p.getUUID()) || floor < 0 && !Drinking.takes(level, n)) {
+        if (n != null && !tends(p, n) || !level.getBlockState(cell).isAir() || someone(p, n, cell) || !Claims.mayTake(level, cell, p.getUUID()) || floor < 0 && !Drinking.takes(level, n) && !wick(p, level, n, cell, stack)) {
             ring(level, shape, cell, hit, 0);
             return;
         }
