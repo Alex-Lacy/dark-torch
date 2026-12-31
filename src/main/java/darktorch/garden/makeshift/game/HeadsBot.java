@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Plays Heads as somebody at a keyboard could, for the tests: it stands still and only looks and clicks. It sees everything a few ticks late,
@@ -29,7 +30,7 @@ public final class HeadsBot {
     /** Where it tries to send it: up this many degrees, and this far to one side of the body or the other. */
     private static final double UP = 28, ASIDE = 16;
 
-    private record Seen(Vec3 head, Vec3 going, boolean coming, int flight, Vec3 body) {}
+    private record Seen(@Nullable HeadFlight head, boolean coming, int flight, Vec3 body) {}
 
     final ServerPlayer p;
     final Makeshift m;
@@ -46,6 +47,10 @@ public final class HeadsBot {
         random = new Random(seed);
     }
 
+    public static HeadsBot of(ServerPlayer p, Makeshift m, long seed) {
+        return new HeadsBot(p, m, seed);
+    }
+
     private void newAim() {
         yawOut = random.nextGaussian() * OUT;
         pitchOut = random.nextGaussian() * OUT;
@@ -58,9 +63,9 @@ public final class HeadsBot {
     }
 
     /** Once a tick. */
-    void tick() {
+    public void tick() {
         ThrownHead h = Heads.of(m);
-        seen.addFirst(h == null ? new Seen(m.getEyePosition(), Vec3.ZERO, false, -1, m.position()) : new Seen(h.position(), h.getDeltaMovement(), h.doing() == ThrownHead.FLYING && h.last == null, flight(h), m.position()));
+        seen.addFirst(h == null ? new Seen(null, false, -1, m.position()) : new Seen(h.ahead(), h.doing() == ThrownHead.FLYING && h.last == null, flight(h), m.position()));
         while (seen.size() > LATE + LATER + 1) seen.removeLast();
         Seen s = seen.stream().skip(Math.min(late, seen.size() - 1)).findFirst().orElseThrow();
         Vec3 eye = p.getEyePosition();
@@ -77,8 +82,9 @@ public final class HeadsBot {
             side = random.nextBoolean() ? 1 : -1;
         }
         // Where it will have got to by now.
-        double falls = h.falls();
-        Vec3 head = s.head.add(s.going.scale(late)).add(0, -falls * late * (late - 1) / 2, 0).add(0, h.getBbHeight() / 2, 0);
+        HeadFlight f = s.head.copy();
+        for (int i = 0; i < late; i++) f.step();
+        Vec3 head = f.at.add(0, h.getBbHeight() / 2, 0);
         Vec3 to = head.subtract(eye);
         double far = to.length();
         double[] at = angles(to), want = angles(s.body.subtract(eye).multiply(1, 0, 1));
