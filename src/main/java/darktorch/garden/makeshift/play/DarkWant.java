@@ -68,7 +68,6 @@ public final class DarkWant implements Doing {
                     || feet == Family.GLASS // borrowed for now
                     // -
                     // -
-                    || feet == Family.MERCY // borrowed for now
                     ;
             var path = sure ? null : m.getNavigation().createPath(each.at, 0);
             if (!sure && (path == null || !path.canReach())) {
