@@ -63,6 +63,7 @@ final class YardJobsTests {
         add(event, "jobs_rain_and_a_tap_take_castles_down", 200, YardJobsTests::rain);
         add(event, "jobs_furthest_has_the_mark", 3000, YardJobsTests::mark);
         add(event, "jobs_never_keep_her_from_a_game", 600, YardJobsTests::asked);
+        add(event, "jobs_go_out_of_her_head", 600, YardJobsTests::strays);
         add(event, "jobs_are_remembered", 40, YardJobsTests::kept);
     }
 
@@ -465,13 +466,13 @@ final class YardJobsTests {
                     check(helper, hoop.worn(Part.Place.HANDS) == null && boat.worn(Part.Place.HANDS) == null && level.getEntitiesOfClass(Toy.class, new AABB(at).inflate(16)).size() == 2, "both are lying about");
                     boolean[] had = {false, false};
                     each(helper, () -> {
-                        had[0] |= careful.wears(Part.HOOP);
-                        had[1] |= careful.wears(Part.BOAT);
+                        had[0] |= careful.wears(Part.HOOP) && careful.minds();
+                        had[1] |= careful.wears(Part.BOAT) && careful.minds();
                     });
                     then(helper, () -> Evening.out() == 0, () -> after(helper, 60, () -> {
                         check(helper, had[0] && had[1], "she should have carried both");
                         check(helper, hoop.wears(Part.HOOP) && hoop.size(Part.Place.HANDS) == 2 && boat.wears(Part.BOAT), "and they have them back");
-                        check(helper, careful.wears(Part.FEATHER) && careful.size(Part.Place.HANDS) == 3, "and she has her own");
+                        check(helper, careful.wears(Part.FEATHER) && careful.size(Part.Place.HANDS) == 3 && !careful.minds(), "and she has her own");
                         check(helper, level.getEntitiesOfClass(Toy.class, new AABB(at).inflate(16)).isEmpty() && yours.isAlive(), "and nothing's left but what's yours");
                         yours.discard();
                         ends(helper, c, hoop, boat, careful);
@@ -666,6 +667,29 @@ final class YardJobsTests {
                 check(helper, !Jobs.asked(o), "a game's another matter");
                 check(helper, Calls.asked(level, List.of(c), Things.look(level, Moves.home(c)), at.offset(-6, 0, 5)), "asked to the pond, she drops it and comes");
                 then(helper, () -> c.act() == Acts.SPLASH, () -> ends(helper, c, o));
+            });
+        });
+    }
+
+    private static void strays(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardPlaysTests.water(level, at.offset(4, 0, -1));
+        set(level, at, -8, 1, 0, Blocks.POTTED_POPPY);
+        YardChild c = bucket(level, on(at, 0, 0, 0), Temperament.BOLD, 20), o = child(level, on(at, 2, 0, 3), Temperament.KIND);
+        after(helper, 3, () -> {
+            o.starts(List.of(Steps.goTo(on(at, 2, 0, 3))), null);
+            goes(helper, c, "waters");
+            then(helper, () -> c.full() && !c.airborne() && o.free(), () -> {
+                Jobs.strays(c, level, 1);
+                check(helper, c.full() && o.playing() == YardChild.Play.GAME, "she stops for a friend, and has her bucket yet");
+                then(helper, () -> c.act() == Acts.WAVE && o.act() == Acts.WAVE, () -> then(helper, () -> c.act() != Acts.WAVE && !c.airborne(), () -> {
+                    check(helper, c.full() && Jobs.on(c), "and then she goes on");
+                    Jobs.strays(c, level, 0);
+                    then(helper, () -> c.act() == Acts.SIT, () -> then(helper, () -> !c.full(), () -> {
+                        check(helper, c.wears(Part.BUCKET) && Jobs.of(level).poured.get(Tricks.id(c)) == 20, "or it's gone out of her head, and nobody's the worse for it");
+                        ends(helper, c, o);
+                    }));
+                }));
             });
         });
     }

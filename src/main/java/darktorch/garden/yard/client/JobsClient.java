@@ -34,7 +34,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 
-/** How what the children leave about the yard is drawn, a castle and the mark to beat, and what a note of theirs sounds like with quiet sounds on: a tap. */
+/** How what the children leave about the yard is drawn, a castle and the mark to beat, and what a note of theirs sounds like with quiet sounds on: a tap, and the bell soft. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 final class JobsClient {
     private JobsClient() {}
@@ -58,8 +58,10 @@ final class JobsClient {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void sound(PlaySoundEvent e) {
         SoundInstance s = e.getOriginalSound();
-        if (!s.getIdentifier().getPath().startsWith("garden_yard.note.") || !YardSettings.quiet()) return;
-        e.setSound(new SimpleSoundInstance(SoundEvents.STONE_HIT.location(), s.getSource(), 0.15f, 1.4f, RandomSource.create(), false, 0, SoundInstance.Attenuation.LINEAR, s.getX(), s.getY(), s.getZ(), false));
+        String of = s.getIdentifier().getPath();
+        boolean bell = of.equals("garden_yard.ring");
+        if (!bell && !of.startsWith("garden_yard.note.") || !YardSettings.quiet()) return;
+        e.setSound(new SimpleSoundInstance((bell ? SoundEvents.NOTE_BLOCK_BELL.value() : SoundEvents.STONE_HIT).location(), s.getSource(), 0.15f, bell ? 0.9f : 1.4f, RandomSource.create(), false, 0, SoundInstance.Attenuation.LINEAR, s.getX(), s.getY(), s.getZ(), false));
     }
 
     static final class State extends LivingEntityRenderState {

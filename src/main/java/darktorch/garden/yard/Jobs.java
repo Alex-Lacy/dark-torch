@@ -216,16 +216,19 @@ final class Jobs extends SavedData {
     /** Partway through, now and then: it has gone out of her head, or there's a friend to wave to first. */
     static Step fancies() {
         return (c, level) -> {
-            if (!forgets) return Step.How.DONE;
-            int n = c.getRandom().nextInt(12);
-            if (n == 0) c.starts(List.of(Steps.doing(Acts.LOOK, YardChild.LOOKS, null), Steps.doing(Acts.SIT, 40, null)), null);
-            else if (n < 3) Plays.friends(c, level, 6).stream().findFirst().ifPresent(o -> {
-                o.starts(List.of(Steps.doing(Acts.LOOK, 12, c.position()), Steps.doing(Acts.WAVE, 24, c.position())), null);
-                c.next(List.of(Steps.doing(Acts.WAVE, 24, o.position())));
-                c.met(o);
-            });
+            if (forgets) strays(c, level, c.getRandom().nextInt(12));
             return Step.How.DONE;
         };
+    }
+
+    /** n: 0 and she has forgotten what she was at, 1 or 2 and there's a friend to wave to. Any other, and she goes on. */
+    static void strays(YardChild c, ServerLevel level, int n) {
+        if (n == 0) c.starts(List.of(Steps.doing(Acts.LOOK, YardChild.LOOKS, null), Steps.doing(Acts.SIT, 40, null)), null);
+        else if (n < 3) Plays.friends(c, level, 6).stream().findFirst().ifPresent(o -> {
+            o.starts(List.of(Steps.doing(Acts.LOOK, 12, c.position()), Steps.doing(Acts.WAVE, 24, c.position())), null);
+            c.next(List.of(Steps.doing(Acts.WAVE, 24, o.position())));
+            c.met(o);
+        });
     }
 
     static boolean mayTake(ServerLevel level, YardChild c, BlockPos p) {

@@ -8,7 +8,6 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -23,6 +22,8 @@ final class Evening {
     /** Ticks: how late into the dusk she'll still ring, the whole of the ringing, the last stroke of it, for the others to get home in, and till a thing that was left is given up on. */
     private static final int LATE = 1000, RINGS = 50, LAST = 41, HOME = 400, GIVES_UP = 1500, WAVES = 24, AGAIN = 1200;
     private static final int[] STROKES = {26, 31, 36, 41};
+    /** The bell of a note block by another name, so that quiet sounds can make it soft. */
+    private static final net.minecraft.sounds.SoundEvent BELL = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath(Tunes.SPACE, "garden_yard.ring"));
     private static final double LEFT = 2.5, SEES = 5;
 
     /** The last evening it was rung, for each yard's owner. */
@@ -103,7 +104,7 @@ final class Evening {
         @Override
         public How tick(YardChild c, ServerLevel level) {
             if (t == 0) c.does(Poses.RING);
-            for (int s : STROKES) if (t == s) level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 0.6f, 0.9f);
+            for (int s : STROKES) if (t == s) level.playSound(null, c.getX(), c.getY(), c.getZ(), BELL, SoundSource.NEUTRAL, 0.6f, 0.9f);
             if (t == LAST) calls(level, others.stream().filter(o -> !o.isRemoved() && !played(o)).toList());
             return ++t < RINGS ? How.GOING : How.DONE;
         }
@@ -147,6 +148,7 @@ final class Evening {
                 if (!OUT.contains(o) || o.toy.isRemoved() || c.distanceTo(o.toy) > 2.6) return;
                 o.toy.discard();
                 c.shows(Part.Place.HANDS, o.part, o.size);
+                c.minds(true);
             }));
             steps.add(Floors.ifCan(by, 0.7, 2));
             steps.add(Steps.doing(Acts.REACH, 10, by));
@@ -166,6 +168,7 @@ final class Evening {
     }
 
     private static void hands(YardChild c) {
+        c.minds(false);
         int[] had = HANDS.get(c);
         if (had != null) c.shows(Part.Place.HANDS, had[0] < 0 ? null : Part.values()[had[0]], had[1]);
     }

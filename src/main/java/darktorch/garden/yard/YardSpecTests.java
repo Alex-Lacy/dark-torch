@@ -260,7 +260,9 @@ final class YardSpecTests {
             });
         });
         each(helper, () -> {
-            if (sees.playing() != null && !Tricks.known(level, sees, "camp_hod") && sees.playing() != YardChild.Play.GAME) sees.stops();
+            if (Tricks.known(level, sees, "camp_hod") || c.isRemoved()) return;
+            // Not off at something of her own: only trying what she's seen.
+            if (sees.playing() != null && !(sees.playing() == YardChild.Play.GAME && java.util.Set.of(Acts.IDLE, Acts.STILL, Acts.CHEER, Acts.TUMBLE, Acts.GLAD).contains(sees.act()))) sees.stops();
         });
     }
 
