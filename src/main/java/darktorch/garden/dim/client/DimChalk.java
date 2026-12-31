@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import darktorch.DarkTorchMod;
 import darktorch.block.DarkSource;
 import darktorch.client.Shaders;
+import darktorch.garden.dim.FloorThingBlock;
 import darktorch.garden.dim.Nook;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,6 +109,8 @@ final class DimChalk {
             to.add(new Line(mid.add(right.scale(-0.42)).add(0, high + 0.065, 0), mid.add(right.scale(0.42)).add(0, high + 0.065, 0), rgb, 0.1f, 0.05));
             return;
         }
+        // The Abyss's things have a light of their own to be seen by.
+        if (s.getBlock() instanceof FloorThingBlock) return;
         var shape = s.getShape(level, p);
         shape.forAllEdges((x, y, z, u, v, w) -> to.add(new Line(put(p, out, x, y, z), put(p, out, u, v, w), CHALK, 0.3f, THIN)));
         if (!(s.getBlock() instanceof DarkSource) || !s.getValueOrElse(BlockStateProperties.LIT, true) || shape.isEmpty()) return;
