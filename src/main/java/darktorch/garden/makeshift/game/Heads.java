@@ -71,6 +71,9 @@ public final class Heads implements Doing {
     private static final int GIVES_UP = 120, SCOOP = 5;
 
     /** A toss: how far apart the two stand, how level, and how far the one who catches will go for it. */
+    /** Ticks one has to have been about before it thinks of tossing by itself, and how near a crew keeps it from that, in blocks. */
+    private static final int SETTLES = 600;
+    private static final double CREW_BY = 24;
     private static final double TOSS_LEAST = 3, TOSS_MOST = 6, TOSS_LEVEL = 1, GOES_FOR_IT = 2;
     /** How near its way anyone else can stand, how near another toss can be, and how high one with its own head on can catch. */
     private static final double CLEAR = 1, TOSSES_APART = 16, OVERHEAD = 1.75;
@@ -200,7 +203,13 @@ public final class Heads implements Doing {
         for (int i = 0; i < 3; i++) if (m.block(i) == null) return false;
         return PlayActs.idle(m) && !playing(m) && m.onGround() && !m.isInWater() && !m.sits() && m.sent == null && !m.walk().going(m) && !Knocked.sliding(m) && !Living.busy(m)
                 && Stack.of(m) == null && !Stack.fallen(m) && !m.notes.containsKey(Climb.ON) && (!Crew.member(m) || Visits.visitor(m)) && !Visits.leaving(m)
-                && (asked || !(m.notes.get(TOSSED) instanceof Long next) || m.level().getGameTime() >= next);
+                && (asked || m.tickCount >= SETTLES && !(m.notes.get(TOSSED) instanceof Long next && m.level().getGameTime() < next) && !crewBy(m));
+    }
+
+    /** With a crew to be climbed against, there are better things to do. */
+    private static boolean crewBy(Makeshift m) {
+        for (Crew c : Crew.ALL) for (Makeshift o : c.members) if (o.level() == m.level() && o.distanceTo(m) < CREW_BY) return true;
+        return false;
     }
 
     /** Nobody else is between them to be hit by it. */
@@ -319,6 +328,11 @@ public final class Heads implements Doing {
         // Given a new one while it is off, that is the one in the air.
         if (head != null) head.of(m);
         t++;
+        if (tossing && !m.headOut() && Living.busy(m)) {
+            // Somebody wants to pick it up, and that comes first.
+            now = Now.OVER;
+            return;
+        }
         if (with != null && !stillIn(m)) lets(m);
         if (tossing && (now == Now.TURNING || now == Now.WINDING)) {
             begins(m);

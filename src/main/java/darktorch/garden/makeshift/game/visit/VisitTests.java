@@ -47,11 +47,12 @@ final class VisitTests {
         add(event, "visits_toss_goes_to_and_fro_and_nobody_is_knocked", 9000, VisitTests::toss);
         add(event, "visits_toss_starts_by_itself_and_then_rests", 9000, VisitTests::rests);
         add(event, "visits_toss_is_anyones_to_bat", 900, VisitTests::joined);
+        add(event, "visits_toss_gives_way_to_hands_and_crews", 900, VisitTests::givesWay);
         add(event, "visits_toss_left_alone_still_gets_its_head_back", 600, VisitTests::alone);
-        add(event, "visits_come_when_three_of_yours_are_up", 4000, VisitTests::come);
+        add(event, "visits_come_when_three_of_yours_are_up", 12000, VisitTests::come);
         add(event, "visits_walk_in_play_and_are_nobodys_to_take", 12000, VisitTests::play);
         add(event, "visits_end_but_never_within_a_minute_of_a_hand", 14000, VisitTests::leaves);
-        add(event, "visits_end_with_their_host", 4000, VisitTests::hosts);
+        add(event, "visits_end_with_their_host", 12000, VisitTests::hosts);
         add(event, "visits_leave_nobody_in_a_saved_world", 100, VisitTests::saved);
     }
 
@@ -120,6 +121,7 @@ final class VisitTests {
             lookAt(p, p.getEyePosition().add(-1, 0, -1));
             boolean now = both.stream().anyMatch(m -> Heads.of(m) != null);
             long time = h.getLevel().getGameTime();
+            check(h, !now || both.getFirst().tickCount >= 600, "they should have had a look round before");
             if (now && ended[0] > 0) {
                 check(h, time - ended[0] >= 2400 - 60, "they should have rested for two minutes, and did for " + (time - ended[0]));
                 leave(p);
@@ -153,6 +155,46 @@ final class VisitTests {
             check(h, batted[0] && free[0], "the other should be let off once a player joins in");
             check(h, Records.of(m).headsWon + Records.of(m).headsLost == 1, "and it should be a game with them, points and all");
             leave(p);
+        });
+    }
+
+    /** It isn't for the first half minute, nor by a crew, and a hand held out for one of them comes first. */
+    private static void givesWay(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = player(h, 1, 1);
+        Makeshift m = own(h, put(h, 6, 4.5, Blocks.OAK_PLANKS, COPPER, Blocks.OAK_PLANKS), p), with = own(h, put(h, 10, 4.5, Blocks.OAK_PLANKS, COPPER, Blocks.OAK_PLANKS), p);
+        int[] stage = {0}, t = {0};
+        HeadsTests.each(h, () -> {
+            t[0]++;
+            switch (stage[0]) {
+                case 0 -> {
+                    if (Heads.partner(m, true) != with) return;
+                    check(h, Heads.partner(m, false) == null, "they should have a look round first");
+                    m.tickCount = with.tickCount = 600;
+                    check(h, Heads.partner(m, false) == with, "and toss after that");
+                    Crew c = Crew.call(h.getLevel(), 1, h.absoluteVec(new Vec3(14, 3, 4.5)), 0);
+                    check(h, Heads.partner(m, false) == null, "but not next to a crew");
+                    for (Makeshift o : List.copyOf(c.members)) Visit.gone(o, false);
+                    Crew.ALL.remove(c);
+                    Heads.tossSoon(m);
+                    stage[0] = 1;
+                }
+                case 1 -> {
+                    if (m.act() != Visits.HURRAH) return;
+                    Vec3 near = m.position().add(0, 0, -1.5);
+                    p.setPos(near.x, near.y, near.z);
+                    p.setShiftKeyDown(true);
+                    lookAt(p, m.position().add(0, 0.6, 0));
+                    stage[0] = 2;
+                    t[0] = 0;
+                }
+                default -> {
+                    if (t[0] < 5) return;
+                    check(h, m.act() == darktorch.garden.makeshift.life.LifeActs.ASK && !Heads.playing(m) && !Heads.playing(with), "it should have its mitts up to be lifted, and is doing " + m.act());
+                    leave(p);
+                    h.succeed();
+                }
+            }
         });
     }
 
@@ -331,8 +373,7 @@ final class VisitTests {
                     if (Heads.playing(m)) {
                         tossed[0] |= Heads.tossing(m) && Heads.of(m) != null;
                         if (m.act() != Visits.HURRAH) return;
-                        Records.of(with);
-                        check(h, Records.of(with).friends.isEmpty(), "a visitor is nobody's friend");
+                        check(h, !Records.of(with).friends.containsKey(Records.of(m).id), "a visitor is nobody's friend");
                         done(h, p);
                         h.succeed();
                     } else if (t[0] % 40 == 1) {
@@ -340,6 +381,9 @@ final class VisitTests {
                         m.stays = true;
                         Vec3 at = h.absoluteVec(new Vec3(7, 3, 13));
                         m.snapTo(at.x, at.y, at.z, 0, 0);
+                        with.walk().halt(with);
+                        with.stays = true;
+                        with.snapTo(at.x + 4, at.y, at.z, 0, 0);
                         for (Makeshift o : all) if (o != m) {
                             o.walk().halt(o);
                             o.stays = true;

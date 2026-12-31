@@ -416,6 +416,8 @@ public final class HeadsTests {
     public static void awake(GameTestHelper h, boolean on) {
         var at = ChunkPos.containing(h.absolutePos(new BlockPos(9, 0, 4)));
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) h.getLevel().setChunkForced(at.x() + x, at.z() + z, on);
+        // A chunk ticks once all round it are there. Waited for now, that takes no ticks of the test's.
+        if (on) for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) h.getLevel().getChunk(at.x() + x, at.z() + z);
     }
 
     /** Six of the twelve, as feet under a middling head or as heads over middling feet, against somebody who only looks and clicks. */
