@@ -49,15 +49,15 @@ public final class Life {
     private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
 
     /** What she's made of: whether she's out of her block, what's been given and how often, and what of it she has on. */
-    private record Looks(boolean freed, List<Part> on, Map<Part, Integer> gifts, int lean, int temperament, int face, int notches, Direction faces) {
+    private record Looks(boolean freed, List<Part> on, Map<Part, Integer> gifts, int lean, int temperament, int face, int notches, Direction faces, String stone) {
         static final Codec<Looks> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.BOOL.fieldOf("freed").forGetter(Looks::freed), PART.listOf().fieldOf("on").forGetter(Looks::on),
                 Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Looks::gifts), Codec.INT.fieldOf("lean").forGetter(Looks::lean), Codec.INT.fieldOf("temperament").forGetter(Looks::temperament),
-                Codec.INT.fieldOf("face").forGetter(Looks::face), Codec.INT.fieldOf("notches").forGetter(Looks::notches), Direction.CODEC.optionalFieldOf("faces", Direction.NORTH).forGetter(Looks::faces)).apply(i, Looks::new));
+                Codec.INT.fieldOf("face").forGetter(Looks::face), Codec.INT.fieldOf("notches").forGetter(Looks::notches), Direction.CODEC.optionalFieldOf("faces", Direction.NORTH).forGetter(Looks::faces), Codec.STRING.optionalFieldOf("stone", "").forGetter(Looks::stone)).apply(i, Looks::new));
     }
 
     static final Codec<Life> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(l -> l.id), UUIDUtil.CODEC.fieldOf("owner").forGetter(l -> l.owner), Where.CODEC.fieldOf("where").forGetter(l -> l.where),
             Spot.CODEC.optionalFieldOf("home").forGetter(l -> Optional.ofNullable(l.home)), Spot.CODEC.optionalFieldOf("visit").forGetter(l -> Optional.ofNullable(l.visit)), Spot.CODEC.optionalFieldOf("was").forGetter(l -> Optional.ofNullable(l.was)),
-            Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces)),
+            Looks.CODEC.fieldOf("looks").forGetter(l -> new Looks(l.freed, List.copyOf(l.on.values()), l.gifts, l.lean, l.temperament.ordinal(), l.face, l.notches, l.faces, l.stone)),
             Codec.INT.optionalFieldOf("asleep", 0).forGetter(l -> l.asleep), Codec.BOOL.optionalFieldOf("slate", false).forGetter(l -> l.slate), Codec.STRING.listOf().fieldOf("tricks").forGetter(l -> List.copyOf(l.tricks)), Codec.STRING.listOf().fieldOf("done").forGetter(l -> List.copyOf(l.done)),
             ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(l -> Optional.ofNullable(l.name))).apply(i, (id, owner, where, home, visit, was, looks, asleep, slate, tricks, done, name) -> {
                 Life l = new Life(id, owner);
@@ -75,6 +75,7 @@ public final class Life {
                 l.face = looks.face;
                 l.notches = looks.notches;
                 l.faces = looks.faces.getAxis().isHorizontal() ? looks.faces : Direction.NORTH;
+                l.stone = looks.stone;
                 l.tricks.addAll(tricks);
                 l.done.addAll(done);
                 l.name = name.orElse(null);
@@ -103,6 +104,8 @@ public final class Life {
     /** Every part she's been given, whether she has it on or not. */
     final Map<Part, Integer> gifts = new EnumMap<>(Part.class);
     int lean, face, notches;
+    /** What she's cut from, for good: the end of the name of her skin, as binah, or nothing for field stone. */
+    String stone = "";
     Temperament temperament = Temperament.KIND;
     final Set<String> tricks = new LinkedHashSet<>(), done = new LinkedHashSet<>();
     @Nullable Component name;
@@ -142,6 +145,10 @@ public final class Life {
         return all;
     }
 
+    public String stone() {
+        return stone;
+    }
+
     public int notches() {
         return notches;
     }
@@ -160,7 +167,12 @@ public final class Life {
         on.put(part.place, part);
         lean = leans(lean, part);
         notches++;
-        done.add("part_" + part.id());
+    }
+
+    /** Something with no part to it, which only leans her and leaves a notch. */
+    void offered(int leans) {
+        lean = Mth.clamp(lean + leans, -3, 3);
+        notches++;
     }
 
     static int leans(int from, Part part) {

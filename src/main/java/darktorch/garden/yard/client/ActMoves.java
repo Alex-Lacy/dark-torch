@@ -13,7 +13,9 @@ public final class ActMoves {
     /** Down a slide in her block. Not an act: she does {@link Acts#SLIDE} either way. */
     static final int IN_BLOCK = -1;
     /** Held over whatever else she does: her legs in her block, and her arms round a boat or up with a bell or a feather. */
-    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5;
+    static final int BOXED = -2, CARRY = -3, RAISE = -4, RIDE = -5, SPREAD = -6;
+    /** Skipping, which has arms of its own. */
+    static final int SKIP = 40;
 
     static final Map<Integer, AnimationDefinition> ALL = new HashMap<>();
 
