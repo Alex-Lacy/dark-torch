@@ -1,7 +1,5 @@
 """What the loft's chick and its flier share: their skins in layers, which the game tints and lays one over another, and the crowns and tails
-that a bird may have. Every mark is a part, and whoever draws the bird hides those it hasn't got.
-
-First-draft art by Opus: needs Astra review."""
+that a bird may have. Every mark is a part, and whoever draws the bird hides those it hasn't got."""
 import math
 
 from PIL import Image
@@ -9,7 +7,6 @@ from PIL import Image
 import sculpt
 from sculpt import *
 
-REVIEW = '// First-draft art by Opus: needs Astra review.\n'
 # The skins, in the order they're laid on. down, breast, wings, tips, tail and crown are greys to be tinted. glow is drawn at full brightness.
 LAYERS = ('down', 'breast', 'wings', 'tips', 'tail', 'crown', 'fixed', 'glow')
 
@@ -53,13 +50,6 @@ class Bird(Sculpt):
             if im.getbbox(): im.save(out.parent / f'{out.name}_{n}.png')
         self.size = size
 
-    def model(self):
-        return super().model().replace('\npackage', '\n' + REVIEW + 'package', 1)
-
-    def animations(self):
-        return super().animations().replace('\npackage', '\n' + REVIEW + 'package', 1)
-
-
 # ---- Skins ----
 
 def grey(p, dim=1.0):
@@ -77,7 +67,9 @@ def board(skin, tip=None, edge=.84, cut=None):
     """A wing's board: flat, with one darker line round it so that boards lying together can be told apart. cut(p): where there's none of it."""
     def at(p):
         if cut and cut(p): return None
-        return {skin: grey(p, edge if p.edge and p.face in ('top', 'bottom', 'front', 'back') and min(p.w, p.h) > 2 else 1)}
+        border = p.edge and p.face in ('top', 'bottom') and min(p.w, p.h) > 2
+        scallop = p.face in ('top', 'bottom') and p.Z > 2 + int(abs(p.X)) % 4 // 2
+        return {skin: grey(p, edge if border else .94 if scallop else 1)}
     return at
 
 
@@ -85,12 +77,23 @@ def beak(p):
     return {'fixed': BEAK_DARK if p.face == 'bottom' or p.face in ('left', 'right', 'front') and p.y == p.h - 1 else BEAK}
 
 
+def eye_rim(p):
+    """Warm orbital skin catches light even on soot down."""
+    return {'fixed': (223, 187, 136) if p.face != 'bottom' else (155, 107, 76)}
+
+
+def closed(p):
+    if p.face in ('front', 'left', 'right') and p.y == p.h - 1:
+        return {'fixed': EYE}
+    return {'down': grey(p, .94)}
+
+
 def eye(p):
     """Black, with one spark at the top of it: a chick's toward the middle, a grown bird's on the corner, where its side shows it too."""
     small = p.box['size'][1] == 2
     across = p.x if (p.box['side'] > 0) != small else p.w - 1 - p.x
     front = p.face == 'front' and across == 0 or small and p.face in ('left', 'right') and (p.x if p.face == 'left' else p.w - 1 - p.x) == 0
-    return {'fixed': SPARK if front and p.y == 0 else EYE}
+    return {'fixed': SPARK if front and p.y == 0 else (64, 41, 35) if p.y == p.h - 1 else EYE}
 
 
 def foot(p):
@@ -175,12 +178,12 @@ def crowns(g, wide, top, face):
                *[(x - 1, 2.4, -w / 2 - .02, 2, 2, 1, tooth(k)) for x in ((-w / 2 + 1.02, 0, w / 2 - 1.02) if wide > 8 else (-w / 2 + 1.02, .5, w / 2 - 1.02))])
 
     # Over its right eye, and standing out past the side and the top of its head.
-    g.part('shard', 'head', (-wide / 2 + 1.2, -top + 2.6, face - .6))
+    g.part('shard', 'head', (-wide / 2 + 1.2, -top + 3.3, face - .85))
     for look in ('own', 'kept'):
         m = shell_kept if look == 'kept' else shell
-        g.part(f'shard_{look}', 'shard', (0, 0, 0), (-3.2, -4.4, -.6, 6, 6, 1, m), rot=(0, 0, 20))
+        g.part(f'shard_{look}', 'shard', (0, 0, 0), (-3.2, -4.7, -.6, 6, 7, 1, m), rot=(0, 0, 20))
         g.part(f'shard_{look}_side', 'shard', (-1.7, -.4, .4), (-1, -3.4, -.4, 1, 6, 5, m), rot=(-14, 0, 0))
-    g.part('lid', 'shard', (wide - 2.4, .4, .3), (-1.5, -.5, -.6, 3, 1, 1, lambda p: {'fixed': (43, 36, 34)}), rot=(0, 0, -20))
+    g.part('lid', 'shard', (wide - 2.4, .15 if wide > 8 else -.26, .18), (-1.5, -.6, -.6, 3, 1, 1, lambda p: {'fixed': (43, 36, 34)}), rot=(0, 0, -26))
 
 
 # ---- Tails ----
@@ -268,22 +271,22 @@ def tails(g, k, up):
     n = lambda v, least=1: max(least, round(v * k))
     root = 3 if k == 1 else 2
     chick = k < 1
-    g.part('tail_stub', 'tail', (0, 0, 0), (-1.5, -1.5, -1, n(3, 3), n(3, 3), 4 if not chick else 3, tinted('tail')), rot=(18, 0, 0))
+    g.part('tail_stub', 'tail', (0, 0, 0), (-1.5, -1.5, -1, 3, 3, 6 if chick else 5, tinted('tail')), rot=(39, 0, 0))
 
     # Two sides leaning out and two horns leaning in, open at the top.
     s = 1 if not chick else .72
-    g.part('tail_crescent', 'tail', (0, -1.5 * s, 3 * s), (-3 * s, -1, -1, n(6, 4), 2, 2, moon, {'root': True}), (-1, -.6, -5 * s, 2, 2, 5, tinted('tail')), rot=(-14, 0, 0))
+    g.part('tail_crescent', 'tail', (0, -1.5 * s, 5 * s), (-3 * s, -1, -1, n(6, 4), 2, 2, moon, {'root': True}), (-1, -1, -6 * s, 2, 3, n(6), tinted('tail')), rot=(8, -24 if chick else 0, 0))
     for q, j in (('left', 1), ('right', -1)):
         a, b = n(5, 4), n(4, 3)
-        g.part(f'crescent_{q}', 'tail_crescent', (2.5 * s * j, .6, 0), (-1, -a, -.95, 2, a, 2, moon), rot=(0, 0, 40 * j))
-        g.part(f'crescent_horn_{q}', f'crescent_{q}', (0, -a + .7, 0), (-.95, -b, -.9, 2, b, 2, moon), rot=(0, 0, -58 * j))
+        g.part(f'crescent_{q}', 'tail_crescent', (2.5 * s * j, .6, 0), (-1, -a, -.95, 2, a, 2, moon), rot=(-29, 0, 45 * j))
+        g.part(f'crescent_horn_{q}', f'crescent_{q}', (0, -a + .7, 0), (-.95, -b, -.9, 2, b, 2, moon), rot=(0, 0, -62 * j))
 
-    shaft, lobe = n(5, 3), n(9)
+    shaft, lobe = n(6, 4), n(9)
     g.part('tail_fish', 'tail', (0, 0, -1), (-1.5, -1.5, 0, 3, 3, shaft + 1, fish(shaft, root + 1)), rot=(8, 0, 0))
     for q, a in (('up', 38), ('down', -32)):
         g.part(f'fish_{q}', 'tail_fish', (0, 0, shaft - .4), (-1, -2, 0, 2, 4 if not chick else 3, lobe, fish(lobe), {'grow': -.06 * (q == 'down')}), rot=(a, 0, 0))
 
-    stalk, ear = n(8), n(9)
+    stalk, ear = n(9), n(9)
     g.part('tail_wheat', 'tail', (0, 0, -1), (-1, -1, 0, 2, 2, stalk + 1, stem(root + 1)), rot=(38, 0, 0))
     e = (5, 4) if not chick else (4, 3)
     g.part('wheat_ear', 'tail_wheat', (0, 0, stalk + .2), (-e[0] / 2, -e[1] / 2, 0, *e, ear - 1, wheat), (-e[0] / 2 + 1, -e[1] / 2 + 1, ear - 1, e[0] - 2, e[1] - 2, 2, wheat), rot=(-72, 0, 0))
@@ -291,16 +294,17 @@ def tails(g, k, up):
     a, d = (7, 6) if not chick else (5, 4)
     g.part('tail_bob', 'tail', (0, -1.5, -.5), (-a / 2, -a / 2 + 1, .5, a, a - 2, d - 1.5, puff, {'rim': True}), (-a / 2 + 1, -a / 2, .53, a - 2, a, d - 1.5, puff, {'rim': True}), (-a / 2 + 1.03, -a / 2 + 1.03, -.5, a - 2, a - 2, d + 1, tinted('tail')), rot=(24, 0, 0))
 
+    # Sit the upright tails on a sloping cushion of coverts, clear of the shoulders.
     m = n(9)
-    g.part('tail_fan', 'tail', (0, .5, 0), rot=(-26, 0, 0))
+    g.part('tail_fan', 'tail', (0, -1, 4), (-1.5, -1, -6, 3, 3, 7, tinted('tail'), {'share': 'coverts'}), rot=(12, -22 if chick else 0, 0))
     for i in range(5):
         # Each a hair behind the one before, where they cross at the root.
-        g.part(f'fan_{i}', 'tail_fan', (0, 0, .12 * abs(i - 2)), (-1, -m, -.5, 2, m, 1, fan_spine(m), {'share': 'spine'}), rot=(0, 0, 25 * (i - 2)))
+        g.part(f'fan_{i}', 'tail_fan', (0, 0, .12 * abs(i - 2)), (-1, -m, -.5, 2, m, 2, fan_spine(m), {'share': 'spine'}), rot=(-48, 0, 25 * (i - 2)))
 
-    m = n(11)
-    g.part('tail_plumes', 'tail', (0, .5, 0), rot=(-26, 0, 0))
+    m = n(12) if chick else 11
+    g.part('tail_plumes', 'tail', (0, -1, 4), (-1.5, -1, -6, 3, 3, 7, tinted('tail'), {'share': 'coverts'}), rot=(12, -22 if chick else 0, 0))
     for i in range(3):
-        g.part(f'plume_{i}', 'tail_plumes', (0, 0, .15 * (i == 1)), (-1.5, -m, -.5, 3, m, 1, plume(m), {'share': 'plume'}), rot=(-10 if i == 1 else 4, 0, 30 * (i - 1)))
+        g.part(f'plume_{i}', 'tail_plumes', (0, 0, .15 * (i == 1)), (-1.5, -m, -1, 3, m, 2, plume(m), {'share': 'plume'}), rot=(-31 if i == 1 else -54, 0, 49 * (i - 1)))
 
     m = n(6)
     last = 'tail'

@@ -1,7 +1,5 @@
 """A loft's grown bird, which flies: round in the breast and small in the head, as a dove is, with its wings folded along it until it wants them.
-It sits with its breast up. In the air its body lies level, and whatever moves it along points it.
-
-First-draft art by Opus: needs Astra review."""
+It sits with its breast up. In the air its body lies level, and whatever moves it along points it."""
 from creatures.garden_fledge_common import *
 
 T = 1 / 20  # one tick
@@ -73,9 +71,10 @@ def make():
     g.part('skull', 'head', (0, 0, 0), (-3.5, -4.5, -3, 7, 5, 5, tinted('down'), {'grow': .04}), (-2.5, -5.5, -3, 5, 7, 5, tinted('down'), {'grow': .04}), (-2.5, -4.5, -4, 5, 5, 7, tinted('down'), {'grow': .04}), (-1, -2.7, -7, 2, 2, 3, beak))
     for q, j in (('left', 1), ('right', -1)):
         # Wide apart, and more on its sides than its front.
-        g.part(f'eye_{q}', 'skull', (2.62 * j, -2.7, -2.6), (-1, -1, -1, 2, 2, 2, eye, {'side': j}))
+        g.part(f'eye_{q}', 'skull', (2.68 * j, -2.55, -3.18), (-1, -1, -1, 2, 2, 2, eye, {'side': j}),
+               (-1 - .38 * j, -1, -.6, 2, 2, 2, eye_rim, {'grow': .33}))
         # Shut, they come out over its eyes. Open, they're inside its head.
-        g.part(f'eyelid_{q}', 'skull', (1.4 * j, -2.7, -1.6), (-1, -1, -1, 2, 2, 2, tinted('down', .86), {'grow': .12}))
+        g.part(f'eyelid_{q}', 'skull', (1.3 * j, -2.55, -2), (-1, -1, -1, 2, 2, 2, closed, {'grow': .12}))
     for n, (at, rot, slide, turn) in REST.items():
         g.part(f'wings{n}', 'body', (0, 0, 0))
         for q, j in (('left', 1), ('right', -1)):
