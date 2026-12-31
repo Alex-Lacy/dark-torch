@@ -40,6 +40,8 @@ final class FledgeBirdRenderer extends EntityRenderer<FledgeBird, BirdState> {
             s.egg = shown.eggState(partial);
             return;
         }
+        // One that's on a fist is drawn there.
+        if (shown == null && Fists.onFist(bird)) s.isInvisible = true;
         BirdLook look = shown != null ? shown.look : BirdLook.of(bird);
         Motion.of(bird).extract(bird, look, shown != null ? shown.doing() : BirdLook.doing(bird), s, partial);
     }

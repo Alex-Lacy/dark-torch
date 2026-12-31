@@ -67,12 +67,14 @@ final class FledgeClient {
         Motion.forget();
         SlingLook.forget();
         FistBird.forget();
+        Fists.forget();
         FledgeShow.forget();
     }
 
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         FledgeShow.tick();
+        Fists.tick();
     }
 
     @SubscribeEvent

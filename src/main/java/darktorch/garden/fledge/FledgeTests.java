@@ -42,7 +42,7 @@ final class FledgeTests {
     /** How far off a bird is let go, well out of its owner's sight of home; and how much of the world round home and round there is kept running. */
     static final int AWAY = 200, ROUND_HOME = 48, ROUND_AWAY = 16;
     /** Long enough for a climb, a flight in, and the seconds they wait for. */
-    private static final int LONG = 600;
+    private static final int LONG = 700;
 
     private static int n;
 
@@ -58,6 +58,7 @@ final class FledgeTests {
         add(event, "a_body_without_a_record_goes", FledgeTests::unrecorded);
         add(event, "a_name_nobody_knows_reads_as_plain", FledgeTests::unknown);
         FledgeLoopTests.register(event);
+        FledgePlayTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {

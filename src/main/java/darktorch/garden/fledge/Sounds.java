@@ -40,4 +40,18 @@ final class Sounds {
     static void straw(Entity on) {
         play(on.level(), on.position(), SoundEvents.GRASS_PLACE, 0.5f, 1.2f);
     }
+
+    /** The wings snap wide: this is when to press. */
+    static void flare(Entity on) {
+        play(on.level(), on.position(), SoundEvents.PARROT_FLY, 0.9f, 1.5f);
+    }
+
+    static void caught(Entity on) {
+        play(on.level(), on.position(), SoundEvents.WOOL_FALL, 0.7f, 0.8f);
+        play(on.level(), on.position(), SoundEvents.CHICKEN_AMBIENT_BABY.value(), 0.4f, 1.1f);
+    }
+
+    static void coo(Entity on) {
+        play(on.level(), on.position(), SoundEvents.PARROT_AMBIENT, 0.5f, 0.6f);
+    }
 }

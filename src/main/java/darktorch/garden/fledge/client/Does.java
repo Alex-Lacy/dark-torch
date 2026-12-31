@@ -6,7 +6,8 @@ import org.jspecify.annotations.Nullable;
 enum Does {
     SIT, SLEEP, FLY_IN, CLIMB, HATCH, HOP, FAIL_HOP, STRETCH, BOB, LAY, LOOK_OUT, ROUND, STOOP, FLARE, LAND, EARLY_MISS, LATE_MISS, ON_FIST,
     SHOW_CROWN, SHOW_DOWN, SHOW_WINGS, SHOW_TAIL,
-    HOP_LEFT, HOP_RIGHT, SHUFFLE, NO_PERCH, COPY_TOPPLE, GLARE;
+    NO_PERCH, COPY_TOPPLE, DANGLE,
+    HOP_LEFT, HOP_RIGHT, SHUFFLE, GLARE;
 
     /** Ticks from the start of hatching: the cap lifts and the chick is there; its head snaps round to its owner; the shell falls; the crown comes. */
     static final int CAP_LIFTS = 84, HOLD_BEGINS = 87, HOLD_ENDS = 107, EYES_TURN = 122, EYES_MEET = 126, SHELL_FALLS = 150, SHELL_FALLEN = 158, CROWN_COMES = 174;

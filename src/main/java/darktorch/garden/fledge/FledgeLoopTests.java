@@ -637,7 +637,6 @@ final class FledgeLoopTests {
         Bird one = s.add(Stage.FLIER, ONE), two = s.add(Stage.FLIER, OTHER);
         s.lofts().reconcile(s.owner);
         FledgeBird first = body(s, one), second = body(s, two);
-        s.check(!first.interact(s.owner, InteractionHand.MAIN_HAND, Vec3.ZERO).consumesAction(), "standing up, nothing happens");
         s.owner.setShiftKeyDown(true);
         ServerPlayer visitor = helper.makeMockServerPlayerInLevel();
         visitor.setShiftKeyDown(true);

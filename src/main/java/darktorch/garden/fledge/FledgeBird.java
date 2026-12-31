@@ -1,9 +1,15 @@
 package darktorch.garden.fledge;
 
+import darktorch.garden.fledge.Course.Aim;
+import darktorch.garden.fledge.Course.Beat;
+import darktorch.garden.fledge.Course.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.PositionAndRotation;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -17,9 +23,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -54,12 +62,29 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     /** The last of those places are over the straw itself, and aren't looked at. */
     private static final int LANDING = 2;
     /** One hop: how long, how far and how high. A flier hops no further than this, and flies the rest. */
-    private static final int HOP_TICKS = 10;
+    static final int HOP_TICKS = 10;
     private static final double HOP_LONG = 0.9, HOP_HIGH = 0.3, HOPS_FAR = 4;
     /** Nearer its seat than this, it's on it. */
     private static final double THERE = 0.02;
     /** When in hatching the three taps come from inside, and the chirp. */
     private static final int TAP_1 = 62, TAP_2 = 72, TAP_3 = 78, CHIRP = 174;
+    /** Blocks a tick when it flies about and home; and how hard it sets off and lands, as shares of that. */
+    private static final double FLIES = 0.42, SETS_OFF = 0.12, LANDS = 0.3;
+    private static final int LEAST_ROUND = 30;
+    /** Setting off, it keeps facing as it sat for this long, and then turns at most this far each tick (degrees). */
+    private static final int FACES_ON = 12, TURNS = 18;
+    /** Where the perch was, it drops this far, from and until these ticks, and then goes across. */
+    private static final double DROPS = 10 / 16.0;
+    private static final int DROPS_AT = 10, DROPPED = 14, LOOKS_ROUND = 20, ACROSS = 24;
+    /** Missed, it comes down this near its owner's feet, at this speed at most. */
+    private static final double AT_FEET = 1.3, FALLS = 1.1;
+    private static final int LEAST_FALL = 8;
+    /** Following somebody's fist, it goes no further out of its way than this. */
+    private static final double FOLLOWS = 8;
+    /** Set down somewhere else than this screen had it, by less than this, it eases over. */
+    private static final double EASES = 5, EASED = 0.8;
+    /** After a press in the window, this screen takes it that the bird is caught, and waits so long to be told. */
+    private static final int WAITS = 12;
     /** It is small, but it's to be seen coming (blocks). */
     private static final double SEEN_FROM = 128;
 
@@ -68,6 +93,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(FledgeBird.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> MARKS = SynchedEntityData.defineId(FledgeBird.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> STRAY = SynchedEntityData.defineId(FledgeBird.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<Course>> COURSE = SynchedEntityData.defineId(FledgeBird.class, Fledge.COURSE.get());
     private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> OWNER = SynchedEntityData.defineId(FledgeBird.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
     /** Whose record it shows, on the server. A body that shows none goes at once. */
@@ -75,17 +101,35 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     /** Where it belongs when it has nothing else to do. */
     private Loft.Seat seat = new Loft.Seat(Vec3.ZERO, 0);
 
-    /** One thing it does: standing still, or going somewhere. */
-    private record Leg(Act act, int ticks, @Nullable Path path, float yaw) {}
+    /** How often it has been caught, which decides how it comes down next. */
+    int shown;
+    /** Where it last sat, which it goes back to until it has seen that the perch has been swung. */
+    private Loft.@Nullable Seat knows;
 
-    /** Where it is so far (0 to 1) along a leg. */
-    private interface Path {
-        Vec3 at(double t);
+    /** One thing it does: standing still, or going somewhere. The yaw is how it faces at the end of it. */
+    private record Leg(Act act, int ticks, @Nullable Path path, float yaw, List<Beat> beats, @Nullable Aim aim, @Nullable Runnable then) {
+        Leg(Act act, int ticks, @Nullable Path path, float yaw) {
+            this(act, ticks, path, yaw, null);
+        }
+
+        Leg(Act act, int ticks, @Nullable Path path, float yaw, @Nullable Runnable then) {
+            this(act, ticks, path, yaw, List.of(), null, then);
+        }
     }
 
     private final Deque<Leg> legs = new ArrayDeque<>();
     private @Nullable Leg leg;
     private int into;
+    /** It set off from sitting. */
+    private boolean tookOff;
+    /** The way it's on, here or on a screen, and how far out of it a fist has led it. */
+    private @Nullable Course course;
+    private Vec3 lead = Vec3.ZERO;
+
+    // On a screen: ticks along the way, what's left of a jump to ease over, and how long to wait for word of a catch.
+    private double along;
+    private Vec3 ease = Vec3.ZERO;
+    private int waits;
 
     public FledgeBird(EntityType<? extends FledgeBird> type, Level level) {
         super(type, level);
@@ -113,13 +157,42 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     // ---- What everyone can see ----
 
     public Act act() {
-        return Named.at(Act.values(), entityData.get(ACT));
+        Beat b = beat();
+        return b != null ? b.act() : Named.at(Act.values(), entityData.get(ACT));
+    }
+
+    /** On a screen, what it's doing on a way that has more than one thing in it. */
+    private @Nullable Beat beat() {
+        return course != null && level().isClientSide() ? course.beat(along) : null;
     }
 
     /** The game time it began what it's doing. */
     public long actStart() {
-        return entityData.get(ACT_START);
+        Beat b = beat();
+        return b != null ? course.start() + b.tick() : entityData.get(ACT_START);
     }
+
+    /** Whose fist it's coming down to, or null. */
+    public @Nullable Aim aim() {
+        return course == null ? null : course.aim();
+    }
+
+    /** Which approach this is, to tell the server: the game time it began. And how far into it this screen shows it. */
+    public long approach() {
+        return course == null ? 0 : course.start();
+    }
+
+    public int seen() {
+        return (int) along;
+    }
+
+    /** Whether a fist held up here calls it: it's sitting, not too far off, and somewhere in front of them. */
+    public boolean calledBy(Player player) {
+        if (stage() != Stage.FLIER || !act().resting() || player.distanceTo(this) > Numbers.CALL_BLOCKS) return false;
+        return player.getLookAngle().dot(getEyePosition().subtract(player.getEyePosition()).normalize()) > IN_FRONT;
+    }
+
+    private static final double IN_FRONT = 0.5;
 
     public Stage stage() {
         return Named.at(Stage.values(), entityData.get(STAGE));
@@ -198,6 +271,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         builder.define(MARKS, Marks.PLAIN.packed());
         builder.define(STRAY, false);
         builder.define(OWNER, Optional.empty());
+        builder.define(COURSE, Optional.empty());
     }
 
     // ---- What it's told to do ----
@@ -215,7 +289,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     /** Sits it on its seat, asleep if it was home before its owner. */
     void sit(Loft.Seat at, boolean asleep) {
-        seat = at;
+        seat = knows = at;
         put(at.at(), at.yaw());
         begin(asleep ? Act.SLEEP : Act.SIT, level().getGameTime());
     }
@@ -229,16 +303,32 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     int flyIn(Vec3 start, Loft.Seat to, Loft.@Nullable Seat nest) {
         seat = to;
         Loft.Seat first = nest == null ? to : nest;
-        Path path = curve(start, first.at());
+        Path path = in((ServerLevel) level(), start, first.at());
         int ticks = flight(start, first.at());
         put(start, 0);
-        legs.add(new Leg(Act.FLY_IN, ticks, path, first.yaw()));
+        legs.add(new Leg(Act.FLY_IN, ticks, path, first.yaw(), nest == null ? () -> lands(to) : null));
         if (nest != null) legs.add(new Leg(Act.LAY, Numbers.LAY_TICKS, null, nest.yaw()));
         next();
         face(path.at(0.01).subtract(start), true);
         setOldPosAndRot();
         return ticks;
     }
+
+    /** The first of the curves in that goes through nothing: bowed to either side, and then from higher and higher. */
+    private Path in(ServerLevel level, Vec3 start, Vec3 end) {
+        for (double up : ARCS) for (int side = 1; side >= -1; side -= 2) {
+            Path path = curve(start, end, side, up);
+            if (clear(level, path)) return path;
+        }
+        return curve(start, end, 1, 0);
+    }
+
+    /** Whether it can get in from there without going through anything. */
+    boolean canComeFrom(ServerLevel level, Vec3 start, Vec3 end) {
+        return clear(level, in(level, start, end));
+    }
+
+    private static final double[] ARCS = {0, 6, 14};
 
     /** The stray's first coming: down in rings, an egg as it lands, and then to its seat. Or up out of the box, where there's no way down to it. Gives how long until it begins to lay. */
     int come(ServerLevel level, Loft.Seat to, Loft.Seat nest) {
@@ -289,6 +379,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
             return start.add(Math.cos(angle) * out, tick * CLIMB_RISE, Math.sin(angle) * out);
         };
         int ticks = Numbers.CLIMB_TICKS;
+        stop();
         if (!clear(level, path)) {
             Vec3 end = outFrom(level, start, turned);
             path = t -> start.lerp(end, t);
@@ -317,7 +408,7 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     }
 
     /** Whether nothing is in the way along a path. */
-    private boolean clear(ServerLevel level, Path path) {
+    boolean clear(ServerLevel level, Path path) {
         for (int i = 0; i < LOOKED_AT - LANDING; i++) {
             var hit = level.clip(new ClipContext(path.at((double) i / LOOKED_AT), path.at((i + 0.9) / LOOKED_AT), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (hit.getType() != HitResult.Type.MISS) return false;
@@ -325,18 +416,159 @@ public final class FledgeBird extends Mob implements OwnableEntity {
         return true;
     }
 
+    // ---- Flying about, for {@link Play} and {@link Life} ----
+
+    /** Drops whatever it was doing. */
+    private void stop() {
+        legs.clear();
+        leg = null;
+    }
+
+    /** It has nothing on that can't be left. */
+    boolean idle() {
+        return leg == null || legs.isEmpty() && leg.path == null && (act().resting() || act() == Act.LAND);
+    }
+
+    Vec3 seatAt() {
+        return seat.at();
+    }
+
+    /** Off it goes along a smooth curve through these points, and then something else. */
+    void fly(List<Vec3> points, double speed, Runnable then) {
+        stop();
+        boolean sitting = !act().flies();
+        int ticks = Math.max(LEAST_ROUND, (int) (Ways.length(points) / (FLIES * speed)));
+        legs.add(new Leg(Act.ROUND, ticks, Ways.through(points, sitting ? SETS_OFF : 1, 1), getYRot(), then));
+        next();
+        Sounds.wings(this);
+    }
+
+    /** Comes down to somebody's fist. If nobody catches it, it goes by, and then something else. */
+    void dive(Ways.Approach a, Aim aim, Runnable then) {
+        stop();
+        List<Beat> beats = new ArrayList<>();
+        if (a.how() == Manoeuvre.DROP) {
+            beats.add(new Beat(0, Act.ROUND));
+            beats.add(new Beat(Ways.HANGS, Act.STOOP));
+        } else beats.add(new Beat(0, Act.STOOP));
+        if (aim.catchable()) beats.add(new Beat(a.opens(), Act.FLARE));
+        beats.add(new Beat(a.closes(), Act.LATE_MISS));
+        legs.add(new Leg(Act.STOOP, a.ticks(), a.path(), getYRot(), beats, aim, then));
+        next();
+    }
+
+    /** It's on somebody's fist, or it has been caught and its feet haven't touched yet. */
+    boolean wantsFist() {
+        return leg != null && (leg.act == Act.ON_FIST || !legs.isEmpty() && legs.peek().act == Act.ON_FIST);
+    }
+
+    /** Whether nothing solid is between two places. */
+    boolean open(ServerLevel level, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+    }
+
+    /** Ticks into what it's doing. */
+    int into() {
+        return into;
+    }
+
+    /** Caught: its feet come down on the fist as the window would have shut. Gives how many ticks that is. */
+    int caught(ServerPlayer by, int stays, Runnable then) {
+        Aim aim = course.aim();
+        long flared = course.start() + aim.opens();
+        int left = Math.max(2, aim.closes() - into);
+        Vec3 from = position(), to = Fist.of(by);
+        stop();
+        legs.add(new Leg(Act.FLARE, left, t -> from.lerp(to, 1 - (1 - t) * (1 - t)), getYRot(), List.of(), new Aim(aim.who(), to, 0, left, aim.how(), true), () -> Sounds.caught(this)));
+        legs.add(new Leg(Act.ON_FIST, stays, null, getYRot(), then));
+        next();
+        // It's still the same flare.
+        begin(Act.FLARE, flared);
+        return left;
+    }
+
+    /** Pressed too early: it stops in the air, comes down at their feet, turns its back, looks round once, and goes home. */
+    void tooEarly(ServerPlayer by) {
+        Vec3 here = position(), was = here.subtract(xOld, yOld, zOld), slid = here.add(was.scale(HANG_TICKS * 0.35));
+        Vec3 side = here.subtract(by.position()).multiply(1, 0, 1);
+        side = side.lengthSqr() < 0.01 ? by.getLookAngle().multiply(1, 0, 1).normalize() : side.normalize();
+        Vec3 feet = ground((ServerLevel) level(), by.position().add(side.scale(AT_FEET)));
+        float to = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
+        int falls = Math.max(LEAST_FALL, (int) (slid.distanceTo(feet) / FALLS)), all = Numbers.HANG_TICKS + falls;
+        stop();
+        legs.add(new Leg(Act.FLARE, all, t -> {
+            double tick = t * all;
+            if (tick < Numbers.HANG_TICKS) return here.lerp(slid, 1 - Math.pow(1 - tick / Numbers.HANG_TICKS, 2));
+            double s = (tick - Numbers.HANG_TICKS) / falls;
+            // Along quickly, and down faster and faster.
+            Vec3 along = slid.lerp(feet, 1 - (1 - s) * (1 - s));
+            return new Vec3(along.x, Mth.lerp(s * s, slid.y, feet.y), along.z);
+        }, to));
+        legs.add(new Leg(Act.EARLY_MISS, Numbers.EARLY_MISS_TICKS, null, to + 180));
+        next();
+        Sounds.wings(this);
+    }
+
+    private static final int HANG_TICKS = Numbers.HANG_TICKS;
+
+    /** Goes home by itself, from wherever it is. */
+    void home() {
+        stop();
+        knowsWay();
+    }
+
+    /** Once round all the perches, and home. */
+    void round(Loft loft) {
+        List<Vec3> way = new ArrayList<>(List.of(position()));
+        Vec3 up = position().add(Vec3.directionFromRotation(0, getYRot()).scale(0.8)).add(0, 1.4, 0);
+        if (open((ServerLevel) level(), position().add(0, 0.6, 0), up)) way.add(up);
+        way.addAll(loft.round((ServerLevel) level(), this, way.getLast(), MOST_POINTS));
+        if (way.size() > 2) fly(way, 1, this::home);
+    }
+
+    private static final int MOST_POINTS = 12;
+
+    void bob() {
+        stop();
+        legs.add(new Leg(Act.BOB, Numbers.BOB_TICKS, null, getYRot()));
+        next();
+    }
+
+    /** The ground at about somebody's feet. */
+    static Vec3 ground(ServerLevel level, Vec3 at) {
+        var hit = level.clip(new ClipContext(at.add(0, 1.2, 0), at.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS ? at : hit.getLocation();
+    }
+
     // ---- Doing it ----
 
     private void next() {
         leg = legs.poll();
         into = 0;
-        if (leg != null) begin(leg.act, level().getGameTime());
+        if (leg == null) {
+            on(null);
+            return;
+        }
+        long now = level().getGameTime();
+        tookOff = leg.act == Act.ROUND && !act().flies() && act() != Act.FLARE;
+        on(leg.path == null ? null : Course.of(now, leg.ticks, leg.path, leg.beats, leg.aim));
+        begin(leg.beats.isEmpty() ? leg.act : leg.beats.getFirst().act(), now);
+    }
+
+    private void on(@Nullable Course now) {
+        course = now;
+        lead = Vec3.ZERO;
+        entityData.set(COURSE, Optional.ofNullable(now));
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel level) || isRemoved()) return;
+        if (isRemoved()) return;
+        if (!(level() instanceof ServerLevel level)) {
+            follow();
+            return;
+        }
         if (bird == null) {
             discard();
             return;
@@ -347,7 +579,30 @@ public final class FledgeBird extends Mob implements OwnableEntity {
             return;
         }
         into++;
-        switch (leg.act) {
+        for (Beat b : leg.beats) if (b.tick() == into) begin(b.act(), level.getGameTime());
+        noises();
+        if (into < leg.ticks) {
+            if (leg.path != null) go(spot(course, into));
+            else if (leg.act == Act.ON_FIST) ride();
+            else turns();
+            return;
+        }
+        if (leg.act == Act.CLIMB) {
+            discard();
+            return;
+        }
+        if (leg.path != null) setPos(spot(course, leg.ticks));
+        if (!leg.act.flies()) turn(leg.yaw);
+        Leg was = leg;
+        leg = null;
+        if (was.then != null) was.then.run();
+        if (leg == null && !isRemoved()) next();
+        if (leg == null) begin(Act.SIT, level.getGameTime());
+    }
+
+    /** What's heard of it. */
+    private void noises() {
+        switch (act()) {
             case HATCH -> {
                 if (into == TAP_1 || into == TAP_2 || into == TAP_3) Sounds.tap(this);
                 else if (into == CHIRP) Sounds.chirp(this);
@@ -358,39 +613,164 @@ public final class FledgeBird extends Mob implements OwnableEntity {
             case FLY_IN, CLIMB -> {
                 if (into % HOP_TICKS == 1 && into < 3 * HOP_TICKS) Sounds.wings(this);
             }
+            case FLARE -> {
+                if (course != null && course.aim() != null && into == course.aim().opens()) Sounds.flare(this);
+            }
             default -> {}
         }
-        if (into < leg.ticks) {
-            if (leg.path != null) go(leg.path.at((double) into / leg.ticks));
-            return;
-        }
-        if (leg.act == Act.CLIMB) {
-            discard();
-            return;
-        }
-        if (leg.path != null) setPos(leg.path.at(1));
-        turn(leg.yaw);
-        boolean stretched = leg.act == Act.STRETCH;
-        next();
-        if (leg == null) {
-            begin(Act.SIT, level.getGameTime());
-            if (stretched) seen(level);
-        }
     }
+
+    /** On a fist it goes where the fist goes. */
+    private void ride() {
+        Player p = owner == null ? null : level().getPlayerByUUID(owner);
+        if (p != null) setPos(Fist.of(p));
+    }
+
+    /** Where it is at a tick of its way. One that's coming to a fist is led over to where the fist is now, until it's there or has gone by. */
+    private Vec3 spot(Course c, double tick) {
+        Aim a = c.aim();
+        if (a == null) return c.at(tick);
+        Player p = tick <= a.closes() ? level().getPlayerByUUID(a.who()) : null;
+        if (p != null) {
+            Vec3 off = Fist.of(p).subtract(a.at());
+            if (off.length() > FOLLOWS) off = off.normalize().scale(FOLLOWS);
+            lead = lead.lerp(off.scale(a.opens() <= 0 ? 1 : smooth(Math.min(1, tick / a.opens()))), 0.6);
+        }
+        return c.at(tick).add(lead);
+    }
+
+    private static double smooth(double x) {
+        return x * x * (3 - 2 * x);
+    }
+
+    // ---- On a screen ----
+
+    /** Keeps to the way it was sent, by this screen's own clock. */
+    private void follow() {
+        Course now = entityData.get(COURSE).orElse(null);
+        double should = now == null ? 0 : level().getGameTime() - now.start();
+        if (now != course) {
+            Vec3 was = position();
+            boolean first = tickCount <= 1;
+            course = now;
+            lead = Vec3.ZERO;
+            waits = 0;
+            if (now == null) {
+                if (told != null && told.distanceTo(was) > THERE) setPos(told);
+                return;
+            }
+            along = Math.max(0, should);
+            Vec3 off = was.subtract(spot(now, along));
+            ease = first || off.length() > EASES ? Vec3.ZERO : off;
+        } else if (now == null) return;
+        else {
+            along++;
+            // The server's clock comes over in jumps. It's caught up with a little at a time.
+            if (Math.abs(should - along) > 1.5) along += Math.signum(should - along) * 0.5;
+        }
+        if (waits > 0 && now.aim() != null && along >= now.aim().closes()) {
+            waits--;
+            along = now.aim().closes() - 0.01;
+        }
+        setPos(spot(now, along).add(ease));
+        ease = ease.scale(EASED);
+    }
+
+    /** Its owner has just pressed in time, on this screen: it isn't seen to go by while word of that goes there and back. */
+    public void expectCatch() {
+        waits = WAITS;
+    }
+
+    /** Where the server last said it was. While it's on a way of its own that isn't used. */
+    private @Nullable Vec3 told;
+
+    @Override
+    protected InterpolationHandler createInterpolationHandler() {
+        InterpolationHandler usual = super.createInterpolationHandler();
+        if (!level().isClientSide()) return usual;
+        return new InterpolationHandler() {
+            @Override
+            public @Nullable PositionAndRotation target() {
+                return usual.target();
+            }
+
+            @Override
+            public boolean interpolateTo(@Nullable PositionPath position, float yRot, float xRot, boolean hasRotation) {
+                if (position != null) told = position.endPosition();
+                if (entityData.get(COURSE).isEmpty() && course == null) return usual.interpolateTo(position, yRot, xRot, hasRotation);
+                usual.cancel();
+                if (hasRotation) setRot(yRot, xRot);
+                return true;
+            }
+
+            @Override
+            public void interpolate() {
+                usual.interpolate();
+            }
+
+            @Override
+            public void applyPredictedMovement(Vec3 delta) {
+                usual.applyPredictedMovement(delta);
+            }
+
+            @Override
+            public boolean hasActiveInterpolation() {
+                return usual.hasActiveInterpolation();
+            }
+
+            @Override
+            public void cancel() {
+                usual.cancel();
+            }
+        };
+    }
+
+    // ---- At home ----
 
     /** Nothing to do: it goes to its seat if it isn't on it, and otherwise sits. One that got home first sleeps there until its owner comes close, and then shows them a wing. */
     private void rest(ServerLevel level) {
         if (position().distanceTo(seat.at()) > THERE) {
-            legs.add(to(seat));
-            next();
+            knowsWay();
             return;
         }
         setPos(seat.at());
         turn(seat.yaw());
+        knows = seat;
         if (act() == Act.SLEEP && level.getPlayerByUUID(owner) instanceof ServerPlayer p && p.distanceToSqr(this) <= Numbers.WAKE_BLOCKS * Numbers.WAKE_BLOCKS) {
-            legs.add(new Leg(Act.STRETCH, Numbers.STRETCH_TICKS, null, seat.yaw()));
+            legs.add(new Leg(Act.STRETCH, Numbers.STRETCH_TICKS, null, seat.yaw(), () -> seen(level)));
             next();
         }
+    }
+
+    /** Sets off for its seat. If the perch was swung while it was out it doesn't know, and makes for where the arm used to be. */
+    private void knowsWay() {
+        Loft.Seat to = seat;
+        if (knows != null && knows.perch() != null && knows.perch().equals(seat.perch()) && position().distanceTo(knows.at()) > THERE) to = knows;
+        legs.add(to(to));
+        next();
+    }
+
+    /** At the end of a flight home. */
+    private void lands(Loft.Seat at) {
+        Loft.Seat now = seat;
+        knows = now;
+        boolean there = at.at().distanceTo(now.at()) <= THERE;
+        if (!there && (at.perch() == null || !at.perch().equals(now.perch()))) return;
+        if (!there) legs.add(new Leg(Act.NO_PERCH, Numbers.NO_PERCH_TICKS, noPerch(at.at(), now.at()), now.yaw()));
+        legs.add(new Leg(Act.LAND, Numbers.LAND_TICKS, null, now.yaw()));
+    }
+
+    /** It stands in the air where the arm was, drops, catches itself, and flutters across. */
+    private static Path noPerch(Vec3 was, Vec3 is) {
+        Vec3 low = was.add(0, -DROPS, 0);
+        return t -> {
+            double tick = t * Numbers.NO_PERCH_TICKS;
+            if (tick < DROPS_AT) return was;
+            if (tick < DROPPED) return was.lerp(low, Math.pow((tick - DROPS_AT) / (DROPPED - DROPS_AT), 2));
+            if (tick < ACROSS) return low.add(0, 0.12 * Math.sin((tick - DROPPED) * 0.7), 0);
+            double s = smooth((tick - ACROSS) / (Numbers.NO_PERCH_TICKS - ACROSS));
+            return low.lerp(is, s).add(0, Math.sin(Math.PI * s) * 0.35, 0);
+        };
     }
 
     private void seen(ServerLevel level) {
@@ -406,20 +786,28 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     private Leg to(Loft.Seat to) {
         Vec3 start = position();
         double far = start.distanceTo(to.at());
-        if (stage() == Stage.FLIER && far > HOPS_FAR) return new Leg(Act.FLY_IN, flight(start, to.at()), curve(start, to.at()), to.yaw());
+        if (stage() == Stage.FLIER && (far > HOPS_FAR || act().flies() || Math.abs(start.y - to.at().y) > 1)) {
+            Path path = in((ServerLevel) level(), start, to.at());
+            return new Leg(Act.ROUND, Math.max(LEAST_ROUND, (int) (far / FLIES * 1.2)), act().flies() ? path : t -> path.at(sitting(t)), to.yaw(), () -> lands(to));
+        }
         int hops = Math.max(1, (int) Math.ceil(far / HOP_LONG));
         return new Leg(Act.HOP, hops * HOP_TICKS, t -> start.lerp(to.at(), t).add(0, Math.abs(Math.sin(Math.PI * t * hops)) * HOP_HIGH, 0), to.yaw());
+    }
+
+    /** The same way, but setting off from sitting: slow at first. */
+    private static double sitting(double t) {
+        return (t < 0.3 ? t * t / 0.6 : t - 0.15) / 0.85;
     }
 
     private static int flight(Vec3 start, Vec3 end) {
         return Math.max(LEAST_FLIGHT, (int) (start.distanceTo(end) * TICKS_PER_BLOCK));
     }
 
-    /** A curve that bows to one side, and comes down onto its end from just above. */
-    private static Path curve(Vec3 start, Vec3 end) {
-        double far = start.distanceTo(end), bow = Math.min(BOW, far * BOW_SHARE), near = Math.min(1, far * NEAR_SHARE / NEAR_OUT);
+    /** A curve that bows to one side (1 or -1), perhaps going up on the way, and comes down onto its end from just above. */
+    private static Path curve(Vec3 start, Vec3 end, int side, double up) {
+        double far = start.distanceTo(end), bow = Math.min(BOW, far * BOW_SHARE) * side, near = Math.min(1, far * NEAR_SHARE / NEAR_OUT);
         Vec3 back = start.subtract(end).multiply(1, 0, 1).normalize();
-        Vec3 bowed = start.lerp(end, 1 / 3.0).add(-back.z * bow, 0, back.x * bow), over = end.add(back.x * NEAR_OUT * near, NEAR_UP * near, back.z * NEAR_OUT * near);
+        Vec3 bowed = start.lerp(end, 1 / 3.0).add(-back.z * bow, up, back.x * bow), over = end.add(back.x * NEAR_OUT * near, NEAR_UP * near + up, back.z * NEAR_OUT * near);
         return t -> {
             double s = 1 - Math.pow(1 - t, SLOWING), r = 1 - s;
             return start.scale(r * r * r).add(bowed.scale(3 * r * r * s)).add(over.scale(3 * r * s * s)).add(end.scale(s * s * s));
@@ -436,8 +824,20 @@ public final class FledgeBird extends Mob implements OwnableEntity {
     }
 
     private void go(Vec3 to) {
-        face(to.subtract(position()), leg != null && leg.act != Act.HOP);
+        Vec3 way = to.subtract(position());
+        Act doing = act();
+        if (doing == Act.HOP) face(way, false);
+        // One in the air on its wings, and not on its way, turns to face as it will at the end.
+        else if (!doing.flies()) turns();
+        else if (!tookOff) face(way, true);
+        else if (into > FACES_ON && way.horizontalDistanceSqr() > 1.0E-6) turn(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-way.x, way.z)), TURNS));
         setPos(to);
+    }
+
+    /** Round to how it will face at the end. Once it's coming to somebody it stays facing them, and one that turned its back turns in the movement itself. */
+    private void turns() {
+        boolean keeps = leg.aim != null || leg.act == Act.EARLY_MISS || leg.act == Act.HATCH || leg.act == Act.NO_PERCH && into < LOOKS_ROUND;
+        if (!keeps) turn(Mth.approachDegrees(getYRot(), leg.yaw, TURNS));
     }
 
     private void turn(float yaw) {
@@ -457,13 +857,14 @@ public final class FledgeBird extends Mob implements OwnableEntity {
 
     // ---- What its owner does ----
 
-    /** Crouching, with an empty hand, its owner takes a perched flier along on their back. Nothing else can be done to it: no lead, name tag or bucket. */
+    /** With an empty hand, somebody calls a perched flier to their fist, and its owner, crouching, takes it along on their back. Nothing else can be done to it: no lead, name tag or bucket. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || !player.isSecondaryUseActive() || !player.getUUID().equals(ownerId())) return InteractionResult.PASS;
-        if (stage() != Stage.FLIER || !act().resting()) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) return Lofts.of(p.level().getServer()).ride(p, bird) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
-        return InteractionResult.SUCCESS;
+        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isSpectator()) return InteractionResult.PASS;
+        boolean mine = player.getUUID().equals(ownerId()), low = player.isSecondaryUseActive();
+        if (stage() != Stage.FLIER || !act().resting() && act() != Act.LAND || low && !mine) return InteractionResult.PASS;
+        if (!(player instanceof ServerPlayer p)) return InteractionResult.CONSUME;
+        return (low ? Lofts.of(p.level().getServer()).ride(p, bird) : Play.start(p, this)) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
     /** All of it faces one way. */

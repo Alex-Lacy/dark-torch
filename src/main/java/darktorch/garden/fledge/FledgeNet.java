@@ -2,6 +2,7 @@ package darktorch.garden.fledge;
 
 import darktorch.DarkTorchMod;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +24,26 @@ public final class FledgeNet {
         }
     }
 
+    /**
+     * With an empty hand, they pressed use to hold up their fist. One press sends one of these, however long it's held.
+     *
+     * @param approach which approach they saw coming ({@link FledgeBird#approach}), or 0 for none
+     * @param seen how many ticks into it their screen showed
+     */
+    public record Lift(long approach, int seen) implements CustomPacketPayload {
+        static final Type<Lift> TYPE = new Type<>(DarkTorchMod.id("garden_fledge_lift"));
+        static final StreamCodec<ByteBuf, Lift> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_LONG, Lift::approach, ByteBufCodecs.VAR_INT, Lift::seen, Lift::new);
+
+        @Override
+        public Type<Lift> type() {
+            return TYPE;
+        }
+    }
+
     static void payloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(Lift.TYPE, Lift.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Play.lift(p, m.approach, m.seen);
+        });
         event.registrar("1").playToServer(LetGo.TYPE, LetGo.CODEC, (m, c) -> {
             if (c.player() instanceof ServerPlayer p) Lofts.of(p.level().getServer()).letGo(p);
         });

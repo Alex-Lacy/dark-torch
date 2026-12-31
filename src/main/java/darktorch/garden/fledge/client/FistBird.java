@@ -56,6 +56,8 @@ final class FistBird {
         if (held == null) return null;
         if (held.look == null) return new Drawn(null, 0);
         double now = player.level().getGameTime() + (double) partial;
+        // The arm waits for it.
+        if (now < held.since) return new Drawn(null, 0);
         float into = (float) Math.max(0, now - held.since);
         BirdState s = new BirdState();
         s.look = held.look;

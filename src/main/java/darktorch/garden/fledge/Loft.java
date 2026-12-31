@@ -24,8 +24,12 @@ final class Loft {
     private static final int RING = 8, STEP_UP = 1, STEP_DOWN = 3;
     private static final double RING_OUT = 2;
 
-    /** Where a bird sits, and which way it faces. */
-    record Seat(Vec3 at, float yaw) {}
+    /** Where a bird sits, and which way it faces; and the perch, if that's what it's on. */
+    record Seat(Vec3 at, float yaw, @Nullable BlockPos perch) {
+        Seat(Vec3 at, float yaw) {
+            this(at, yaw, null);
+        }
+    }
 
     /** The oldest nest box that still stands. (An operator can say it's somewhere else.) */
     @Nullable GlobalPos home;
@@ -149,7 +153,7 @@ final class Loft {
         for (GlobalPos p : perches) {
             if (!holds(p) || !level.isLoaded(p.pos())) continue;
             BlockState s = level.getBlockState(p.pos());
-            if (s.getBlock() instanceof PerchBlock && before-- == 0) return new Seat(PerchBlock.tip(p.pos(), s), s.getValue(PerchBlock.ARM).toYRot());
+            if (s.getBlock() instanceof PerchBlock && before-- == 0) return new Seat(PerchBlock.tip(p.pos(), s), s.getValue(PerchBlock.ARM).toYRot(), p.pos());
         }
         for (GlobalPos p : nests) {
             if (!holds(p) || !level.isLoaded(p.pos())) continue;
@@ -172,5 +176,40 @@ final class Loft {
                 return new Vec3(at.x, under.getY() + floor.max(net.minecraft.core.Direction.Axis.Y), at.z);
         }
         return at;
+    }
+
+    // ---- Where they fly ----
+
+    /** How far over a perch they pass, and the ring round home they fly if there are too few perches: how wide and how high. */
+    private static final double OVER_PERCH = 1.6, RING_WIDE = 4.5, RING_HIGH = 3.4;
+    private static final int FEWEST = 3, RING_POINTS = 5;
+
+    /** The round through all the perches, from one place on and so many of them at most. Any that can't be got to in a straight line are left out. */
+    List<Vec3> round(ServerLevel level, FledgeBird bird, Vec3 from, int most) {
+        List<Vec3> all = new ArrayList<>();
+        for (GlobalPos p : perches) if (holds(p) && level.isLoaded(p.pos()) && level.getBlockState(p.pos()).getBlock() instanceof PerchBlock) all.add(Vec3.atBottomCenterOf(p.pos()).add(0, 1 + OVER_PERCH, 0));
+        Vec3 middle = middle();
+        if (all.size() < FEWEST) for (int i = 0; i < RING_POINTS; i++) {
+            double angle = Mth.TWO_PI * i / RING_POINTS;
+            all.add(middle.add(Math.cos(angle) * RING_WIDE, RING_HIGH + (i % 2) * 0.7, Math.sin(angle) * RING_WIDE));
+        }
+        Vec3 centre = Vec3.ZERO;
+        for (Vec3 v : all) centre = centre.add(v.scale(1.0 / all.size()));
+        Vec3 c = centre;
+        double first = angle(c, from);
+        all.sort(java.util.Comparator.comparingDouble(v -> Mth.positiveModulo(angle(c, v) - first, Mth.TWO_PI)));
+        List<Vec3> out = new ArrayList<>();
+        Vec3 at = from;
+        for (Vec3 v : all) {
+            if (out.size() >= most) break;
+            if (v.distanceTo(at) < 2 || !bird.open(level, at, v)) continue;
+            out.add(v);
+            at = v;
+        }
+        return out;
+    }
+
+    private static double angle(Vec3 middle, Vec3 at) {
+        return Math.atan2(at.z - middle.z, at.x - middle.x);
     }
 }

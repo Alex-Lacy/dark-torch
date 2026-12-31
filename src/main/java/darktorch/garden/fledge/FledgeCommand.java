@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,6 +18,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import org.jspecify.annotations.Nullable;
 
 /** /darktorch garden_fledge: for operators, to set a loft up and see what its records say. */
 final class FledgeCommand {
@@ -35,6 +37,9 @@ final class FledgeCommand {
                 .then(Commands.literal("lay").executes(FledgeCommand::lay))
                 .then(Commands.literal("stray").executes(FledgeCommand::stray))
                 .then(Commands.literal("release").executes(FledgeCommand::release))
+                .then(Commands.literal("play").executes(FledgeCommand::play))
+                .then(Commands.literal("round").executes(FledgeCommand::round))
+                .then(Commands.literal("learn").then(one("manoeuvre", Manoeuvre.values()).executes(FledgeCommand::learn)))
                 .then(Commands.literal("arrive").executes(FledgeCommand::arrive))
                 .then(Commands.literal("status").executes(FledgeCommand::status))
                 .then(Commands.literal("clear").executes(FledgeCommand::clear))));
@@ -201,6 +206,45 @@ final class FledgeCommand {
         Bird bird = lofts(c).loft(p.getUUID()).carried(Stage.FLIER);
         if (bird == null || !lofts(c).release(p, bird)) return fail(c, "release.none");
         say(c, "release", bird.flightLeft);
+        return 1;
+    }
+
+    /** The nearest of somebody's birds that is at rest, or null. */
+    private static @Nullable FledgeBird nearest(ServerPlayer p, Stage stage) {
+        return Lofts.bodies(p.getUUID()).stream().filter(b -> b.level() == p.level() && b.stage() == stage && b.idle()).min(Comparator.comparingDouble(b -> b.distanceToSqr(p))).orElse(null);
+    }
+
+    /** The nearest flier comes straight to the fist, with no round first. */
+    private static int play(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        FledgeBird body = nearest(p, Stage.FLIER);
+        if (body == null || !Play.start(p, body, 0)) return fail(c, "nobody");
+        say(c, "play");
+        return 1;
+    }
+
+    /** The nearest flier flies the round and goes home. */
+    private static int round(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        FledgeBird body = nearest(p, Stage.FLIER);
+        if (body == null) return fail(c, "nobody");
+        body.round(lofts(c).loft(p.getUUID()));
+        say(c, "round");
+        return 1;
+    }
+
+    /** The nearest flier learns something, as its newest. */
+    private static int learn(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Manoeuvre m = read(c, "manoeuvre", Manoeuvre.values());
+        FledgeBird body = nearest(p, Stage.FLIER);
+        Bird bird = body == null ? null : lofts(c).loft(p.getUUID()).bird(body.bird);
+        if (bird == null) return fail(c, "nobody");
+        bird.learned.remove(m);
+        bird.learn(m);
+        body.shown = 0;
+        lofts(c).setDirty();
+        say(c, "learn", bird.order + 1, id(m));
         return 1;
     }
 

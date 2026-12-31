@@ -221,7 +221,7 @@ final class BirdArt {
         private void play(Does does, float t, float much, BirdState s) {
             if (much <= 0) return;
             switch (does) {
-                case SIT, ON_FIST, HATCH, GLARE, COPY_TOPPLE -> idle.at(s.clock, much);
+                case SIT, ON_FIST, HATCH, GLARE, COPY_TOPPLE, DANGLE -> idle.at(s.clock, much);
                 case SLEEP -> sleep.at(s.clock, much);
                 case FLY_IN -> fly(much, s);
                 case CLIMB, ROUND -> {
@@ -234,7 +234,7 @@ final class BirdArt {
                 case HOP_RIGHT -> hopRight.at(t, much);
                 case SHUFFLE -> shuffle.at(t, much);
                 case STRETCH -> stretch.once(t, much, idle, s.clock);
-                case BOB -> bob.at(t, much);
+                case BOB -> bob.at(t % bob.ticks, much);
                 case LAY -> lay.once(t, much, idle, s.clock);
                 case LOOK_OUT -> {
                     leanOut.at(s.clock, much);
@@ -270,6 +270,8 @@ final class BirdArt {
     private static final class Chick extends FledgeChickModel {
         /** A crooked halo slips once in about this many ticks, and is nudged back. */
         private static final float SLIPS = 160;
+        /** The part of FAIL_HOP where it's in the air, beating. */
+        private static final float HANGING = 9;
         private final Parts parts;
         private final Clip idle, hop, failHop, hatch, glare, slip, topple, sleep, halo, cap, shard, crooked;
         private @Nullable Object posed;
@@ -312,6 +314,11 @@ final class BirdArt {
                 case HOP -> hop.at(t, much);
                 case FAIL_HOP -> failHop.at(t, much);
                 case COPY_TOPPLE -> topple.at(t, much);
+                // It has the fist by the beak: wings going as in its hop, and all of it swinging.
+                case DANGLE -> {
+                    failHop.at(HANGING + t % 4, much);
+                    parts.named.apply("bird").zRot += Mth.sin(t * 0.7f) * 0.35f * much;
+                }
                 case GLARE -> glare.once(t, much, idle, s.clock);
                 default -> {
                     float slips = s.look.crown() == BirdLook.Head.CROOKED ? s.clock % SLIPS : SLIPS;

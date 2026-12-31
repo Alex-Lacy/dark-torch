@@ -31,7 +31,7 @@ final class Numbers {
 
     static final int STRAY_ARRIVES = 100;
     static final int ARRIVE_FROM_BLOCKS = 30, WAKE_BLOCKS = 8;
-    static final int CLIMB_TICKS = 80, STRETCH_TICKS = 40, LAY_TICKS = 50, HATCH_TICKS = 190;
+    static final int CLIMB_TICKS = 80, STRETCH_TICKS = 40, LAY_TICKS = 50, HATCH_TICKS = 210;
     /** When in laying the egg is there. */
     static final int LAID_AT = 31;
     /** The colour climbs the shell in so many steps, this long each. */
@@ -42,4 +42,25 @@ final class Numbers {
     static final int FLIGHT_BLOCKS_PER_SECOND = 6;
     /** Seconds. */
     static final int FLIGHT_SECONDS_LEAST = 30, FLIGHT_SECONDS_NETHER = 240, FLIGHT_SECONDS_END = 300, FLIGHT_SECONDS_PER_FLOOR = 90;
+
+    // ---- The catching game. All of it is a first guess, to be tuned by feel ----
+
+    /** How far off a bird can be called from, and how near its owner stands for it to bob at them. */
+    static final int CALL_BLOCKS = 24, BOB_BLOCKS = 10;
+    /** Standing this near its perch, or within the second, or farther: how long the dive is, and how long the window is open. */
+    static final int NEAR_BLOCKS = 8, MIDDLE_BLOCKS = 16;
+    static final int[] DIVE_TICKS = {20, 16, 12}, WINDOW_TICKS = {10, 8, 6};
+    /** Ticks a press may be late in coming, over and above the time it takes to travel; and the most of both. */
+    static final int PING_EXTRA = 3, PING_MAX = 10;
+    /** The fist follows whoever holds it, but a bird this far off when it's pressed isn't caught. */
+    static final int REACH_BLOCKS = 8;
+    /** How long a caught bird stays; with another waiting its turn, how long until that one sets off. */
+    static final int ON_FIST_TICKS = 100, STRING_TICKS = 34;
+    /** Missed too late, it comes again until it has gone by this often. */
+    static final int PASSES = 2;
+    static final int LAND_TICKS = 27, BOB_TICKS = 40, EARLY_MISS_TICKS = 34, NO_PERCH_TICKS = 34;
+    /** It holds in the air this long after a press that came too early. */
+    static final int HANG_TICKS = 6;
+    /** A fist held up for nothing goes down again after this. */
+    static final int FIST_UP_TICKS = 14;
 }

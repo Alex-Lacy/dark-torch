@@ -2,9 +2,12 @@ package darktorch.garden.fledge;
 
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -47,6 +50,13 @@ public final class Fledge {
     public static final Supplier<AttachmentType<Sling>> SLING = ATTACHMENTS.register("garden_fledge_sling", () -> AttachmentType.builder(() -> Sling.EMPTY)
             .serialize(Sling.CODEC, s -> !s.empty()).copyOnDeath().sync(Sling.STREAM.cast()).build());
 
+    /** The way a body is on, sent whole when it sets off. */
+    private static final DeferredRegister<EntityDataSerializer<?>> SENT = DeferredRegister.create(NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, DarkTorchMod.MODID);
+    static final Supplier<EntityDataSerializer<Optional<Course>>> COURSE = SENT.register("garden_fledge_course", () -> EntityDataSerializer.forValueType(ByteBufCodecs.optional(Course.CODEC)));
+
+    /** A fist held up, and the bird on it. It isn't saved: a bird on a fist goes home when its owner does. */
+    public static final Supplier<AttachmentType<Fist>> FIST = ATTACHMENTS.register("garden_fledge_fist", () -> AttachmentType.builder(() -> Fist.DOWN).sync(Fist.STREAM.cast()).build());
+
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
@@ -73,6 +83,7 @@ public final class Fledge {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ATTACHMENTS.register(modBus);
+        SENT.register(modBus);
         TESTS.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BIRD.get(), Mob.createMobAttributes().build()));
         modBus.addListener(FledgeNet::payloads);
@@ -85,13 +96,17 @@ public final class Fledge {
         IEventBus gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener(FledgeCommand::register);
         Deeds.listen(gameBus);
-        gameBus.addListener((ServerTickEvent.Post e) -> Lofts.tick(e.getServer()));
+        gameBus.addListener((ServerTickEvent.Post e) -> {
+            Lofts.tick(e.getServer());
+            Play.tick(e.getServer());
+        });
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Lofts.discard(p.getUUID());
         });
         gameBus.addListener((ServerStoppedEvent e) -> {
             Lofts.forget();
             Deeds.forget();
+            Play.forget();
         });
     }
 }

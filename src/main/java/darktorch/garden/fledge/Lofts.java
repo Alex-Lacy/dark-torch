@@ -88,7 +88,14 @@ public final class Lofts extends SavedData {
         return out;
     }
 
-    private static @Nullable FledgeBird body(UUID owner, Bird bird) {
+    /** Every body near enough to somebody to answer them, whoever's it is. */
+    static List<FledgeBird> calledBy(ServerPlayer p) {
+        List<FledgeBird> out = new ArrayList<>();
+        for (FledgeBird b : BODIES) if (!b.isRemoved() && b.level() == p.level() && b.calledBy(p)) out.add(b);
+        return out;
+    }
+
+    static @Nullable FledgeBird body(UUID owner, Bird bird) {
         for (FledgeBird b : bodies(owner)) if (bird.id.equals(b.bird)) return b;
         return null;
     }
@@ -595,7 +602,10 @@ public final class Lofts extends SavedData {
     boolean letGo(ServerPlayer p) {
         Loft loft = get(p.getUUID());
         Bird bird = loft == null ? null : loft.carried(Stage.FLIER);
-        if (bird == null || !p.isAlive() || p.isSpectator() || !p.isSecondaryUseActive() || !p.getMainHandItem().isEmpty()) return false;
+        if (!p.isAlive() || p.isSpectator() || !p.isSecondaryUseActive() || !p.getMainHandItem().isEmpty()) return false;
+        FledgeBird onFist = Play.onFist(p);
+        if (onFist != null) return ride(p, onFist.bird);
+        if (bird == null) return false;
         if (loft.away(p.level(), p.position())) return release(p, bird);
         if (!loft.near(p.level(), p.position())) return false;
         bird.where = Where.NEST;
