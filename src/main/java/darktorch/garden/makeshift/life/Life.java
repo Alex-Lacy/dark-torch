@@ -5,6 +5,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Recipe;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
@@ -38,6 +39,7 @@ public final class Life {
             if (e.getServer().getTickCount() % 20 == 0) Bodies.keep(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> Bodies.clear());
-        NeoForge.EVENT_BUS.addListener(LifeCommands::register);
+        // Before any other of the makeshifts' commands: what is added under a name keeps the rules of whoever used the name first.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, LifeCommands::register);
     }
 }
