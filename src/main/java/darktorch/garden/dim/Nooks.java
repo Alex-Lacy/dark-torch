@@ -141,7 +141,7 @@ public final class Nooks {
         for (Direction d : Direction.values()) near.add(pos.relative(d));
         for (BlockPos c : near) {
             if (roost.withCell(level.dimension(), c) != null) continue;
-            Nook.Shape s = Nook.find(level, c);
+            Nook.Shape s = Nook.run(level, c);
             if (s != null) register(level, roost, s, pos, l);
         }
     }

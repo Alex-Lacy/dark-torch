@@ -31,6 +31,10 @@ public final class Tag {
     static final int FLARE_APART = 20;
     /** Catches from which it feints once, and twice in a row; and how long each takes. */
     static final int FEINT_FROM = 3, DOUBLE_FROM = 5, FEINT_TICKS = 8, DOUBLE_TICKS = 14;
+    /** The wins from which each one adds a feint to a round, and from which one flare a round is a double hop. */
+    static final int HARDER_FROM = 2, DODGE_FROM = 4;
+    /** A double hop's flare is in its first pane this long before it leaves. */
+    static final int DODGE_TICKS = 6;
     /** A long Dim waits this much longer before it feints. */
     private static final int LATE_TICKS = 8;
     /** The shortest a round's first flare is, however quick your best was. */
@@ -62,15 +66,47 @@ public final class Tag {
     private long flareAt, began;
     private long feintUntil;
     private boolean hopped;
+    /** How many feints come before each flare, by the catches so far. */
+    private final int[] feints;
+    /** The catches at which it hops on with its belly already lit (-1: never), once a round; when it leaves, and where from. */
+    private int dodgeAt = -1;
+    private long leaveAt;
+    private @Nullable BlockPos left;
 
-    private Tag(Nook nook, Resident dim, UUID player, List<BlockPos> field, int flareTicks) {
+    private Tag(Nook nook, Resident dim, UUID player, List<BlockPos> field, int flareTicks, int wins) {
         this.nook = nook;
         this.dim = dim;
         this.player = player;
         this.field = field;
         this.flareTicks = flareTicks;
         target = dim.at;
+        feints = feints(wins);
     }
+
+    /** What comes before each flare after some wins: from the second on each adds one feint, first where there is none, then a second where there is one. Nothing is left to add after the ninth. */
+    static int[] feints(int wins) {
+        int[] out = new int[TO_WIN];
+        for (int i = 0; i < TO_WIN; i++) out[i] = i >= DOUBLE_FROM ? 2 : i >= FEINT_FROM ? 1 : 0;
+        for (int more = wins - HARDER_FROM + 1; more > 0; more--) {
+            int least = 2, at = -1;
+            for (int i = 0; i < TO_WIN; i++) {
+                if (out[i] > least || out[i] == 2) continue;
+                least = out[i];
+                at = i;
+            }
+            if (at < 0) break;
+            out[at]++;
+        }
+        return out;
+    }
+
+    /** Whether it is on its way from one pane to another with its belly lit; no tap counts until it lands. */
+    boolean dodging() {
+        return left != null && began == 0;
+    }
+
+    /** The pane it has left with its belly lit, or null. */
+    @Nullable BlockPos left() { return left; }
 
     public static boolean playing(Nook n) {
         return n.round != null;
@@ -115,7 +151,8 @@ public final class Tag {
         if (n.show != null) n.show.stop(level);
         n.held = true;
         int flare = h.bestFlare == 0 ? FIRST_FLARE : Math.clamp(h.bestFlare + QUICKER, GENTLEST, FIRST_FLARE);
-        n.round = new Tag(n, dim, p.getUUID(), field, flare);
+        n.round = new Tag(n, dim, p.getUUID(), field, flare, h.wins);
+        if (h.wins >= DODGE_FROM) n.round.dodgeAt = 1 + level.getRandom().nextInt(TO_WIN - 1);
         makeWay(n, h, dim, true);
         n.round.next(level, rest);
         return true;
@@ -242,6 +279,19 @@ public final class Tag {
     /** Chooses the next pane; the flare begins no sooner than {@code rest} ticks and a hop from now. */
     private void next(ServerLevel level, int rest) {
         long now = level.getGameTime();
+        target = pick(level);
+        int times = feints[Math.min(catches, TO_WIN - 1)], feint = times == 2 ? DOUBLE_TICKS : times == 1 ? FEINT_TICKS : 0;
+        if (feint != 0 && dim.build() == Build.LONG) rest += LATE_TICKS;
+        long last = began;
+        began = 0;
+        left = null;
+        hopped = false;
+        flareAt = Math.max(now + rest + feint + hopTicks(), last + FLARE_APART);
+        feintUntil = feint == 0 ? 0 : flareAt - hopTicks() - feint;
+    }
+
+    /** The pane it goes to from where it is. */
+    private BlockPos pick(ServerLevel level) {
         List<BlockPos> others = new ArrayList<>(field);
         others.remove(dim.at);
         others.sort(Comparator.comparingInt(c -> c.distManhattan(dim.at)));
@@ -252,14 +302,7 @@ public final class Tag {
             case LONG -> others.stream().filter(c -> c.distManhattan(dim.at) == others.getFirst().distManhattan(dim.at)).toList();
             case PLAIN -> others;
         };
-        target = from.get(level.getRandom().nextInt(from.size()));
-        int feint = catches >= DOUBLE_FROM ? DOUBLE_TICKS : catches >= FEINT_FROM ? FEINT_TICKS : 0;
-        if (feint != 0 && dim.build() == Build.LONG) rest += LATE_TICKS;
-        long last = began;
-        began = 0;
-        hopped = false;
-        flareAt = Math.max(now + rest + feint + hopTicks(), last + FLARE_APART);
-        feintUntil = feint == 0 ? 0 : flareAt - hopTicks() - feint;
+        return from.get(level.getRandom().nextInt(from.size()));
     }
 
     private int hopTicks() {
@@ -279,10 +322,20 @@ public final class Tag {
             if (now > began + flareTicks + GRACE) miss(level, target, null);
             return;
         }
+        if (leaveAt != 0) {
+            if (now < leaveAt) return;
+            // Its belly burns on through the hop: one flare, not two.
+            leaveAt = 0;
+            int hop = hopTicks();
+            flareAt = now + hop;
+            dim.at = target;
+            d.hop(target, hop);
+            return;
+        }
         if (feintUntil != 0 && now >= feintUntil) {
             // The body leans one way and the wick the other; it goes where the wick points.
             int way = -Integer.signum(nook.shape().across(dim.at, target));
-            d.act(Dim.FEINT, catches >= DOUBLE_FROM ? 2 * way : way);
+            d.act(Dim.FEINT, feints[Math.min(catches, TO_WIN - 1)] == 2 ? 2 * way : way);
             feintUntil = 0;
         }
         int hop = hopTicks();
@@ -293,7 +346,17 @@ public final class Tag {
             dim.at = target;
             d.hop(target, hop);
         } else if (hopped && now >= flareAt) {
+            if (catches == dodgeAt) {
+                dodgeAt = -1;
+                left = target;
+                target = pick(level);
+                leaveAt = now + DODGE_TICKS;
+                d.lookAtPlayer();
+                d.flare(DODGE_TICKS + hopTicks() + flareTicks);
+                return;
+            }
             began = now;
+            if (left != null) return;
             d.lookAtPlayer();
             d.flare(flareTicks);
         }
@@ -301,6 +364,8 @@ public final class Tag {
 
     private void tap(ServerLevel level, BlockPos cell, Vec3 hit) {
         if (began == 0) return;
+        // Meant for the pane it has just hopped away from.
+        if (cell.equals(left) && level.getGameTime() <= began + GRACE) return;
         if (!cell.equals(target)) {
             miss(level, cell, hit);
             return;

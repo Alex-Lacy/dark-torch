@@ -53,6 +53,8 @@ final class DimTests {
 
     /** Ticks by which a lamp just placed has been looked at, and its Dim is here and coloured. */
     private static final int SETTLED = 110;
+    /** The most ticks a test goes on waiting for a state it needs. Each test may run this much over its own time. */
+    private static final int WAITS = 1000;
 
     static void register(IEventBus modBus) {
         // A development client that is sent tests can't open its own world.
@@ -134,6 +136,8 @@ final class DimTests {
         add(event, "eight_left_alone_make_a_heap", 900, DimTests::heap);
         add(event, "the_first_night_gives_once", 900, DimTests::firstNight);
         add(event, "it_asks_for_seek_after_a_win", 400, DimTests::asksSeek);
+        add(event, "a_long_run_is_a_nook_of_sixteen", 500, DimTests::longRun);
+        add(event, "tag_grows_harder_with_each_win", 2000, DimTests::harder);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -141,7 +145,7 @@ final class DimTests {
 
     private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_dim_" + n++));
-        event.registerTest(DarkTorchMod.id("garden_dim_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+        event.registerTest(DarkTorchMod.id("garden_dim_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks + WAITS, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
     }
 
     static final class Instance extends GameTestInstance {
@@ -178,6 +182,37 @@ final class DimTests {
     private static final List<Oddities.Odd> ODD = List.of(new Oddities.Odd(Kind.KNOT, Kind.VEE, Kind.GRIN, Arrivals.Want.MUSHROOM), new Oddities.Odd(Kind.BLOT, Kind.SPIRE, Kind.TEAR, Arrivals.Want.WATER),
             new Oddities.Odd(Kind.HUSH, Kind.CROAK, Kind.COAL, Arrivals.Want.LAVA), new Oddities.Odd(Kind.STRAY, Kind.FAN, Kind.CROWN, Arrivals.Want.SOUL_FLOOR));
 
+    /**
+     * What a test does later. Minecraft keeps such things in a hash map that it is walking through as it runs them, so one
+     * that asks for another can be lost, or bring the whole test server down; this keeps them in a list of its own.
+     */
+    private static final class Steps {
+        private record Step(int at, Runnable what) {}
+
+        private static final java.util.Map<GameTestHelper, Steps> ALL = new java.util.WeakHashMap<>();
+        private final List<Step> steps = new ArrayList<>();
+        private int now;
+
+        /** The one a test has, made when it begins: a second room goes on with the first one's. */
+        static Steps of(GameTestHelper helper) {
+            Steps s = ALL.get(helper);
+            if (s != null) return s;
+            Steps made = new Steps();
+            ALL.put(helper, made);
+            helper.onEachTick(made::tick);
+            return made;
+        }
+
+        void after(int ticks, Runnable what) { steps.add(new Step(now + Math.max(1, ticks), what)); }
+
+        private void tick() {
+            now++;
+            List<Step> due = new ArrayList<>();
+            steps.removeIf(s -> s.at <= now && due.add(s));
+            for (Step s : due) s.what.run();
+        }
+    }
+
     /** A run of cells from west to east with its glass to the south, in stone, and somebody standing before it. */
     private static final class Room {
         final GameTestHelper helper;
@@ -185,6 +220,7 @@ final class DimTests {
         final BlockPos west;
         final int length;
         final ServerPlayer p;
+        final Steps steps;
         boolean cleaned;
 
         Room(GameTestHelper helper, int length) {
@@ -194,6 +230,7 @@ final class DimTests {
         /** One at a height of its own. */
         Room(GameTestHelper helper, int length, int y) {
             this.helper = helper;
+            steps = Steps.of(helper);
             this.length = length;
             level = helper.getLevel();
             west = helper.absolutePos(new BlockPos(1, 4, 0)).atY(y);
@@ -260,7 +297,40 @@ final class DimTests {
             }
         }
 
-        void after(int ticks, Runnable what) { helper.runAfterDelay(ticks, what); }
+        /** A longer wait is for somebody to arrive or change, so on a slow machine it goes on until they have. */
+        void after(int ticks, Runnable what) { steps.after(ticks, ticks < 60 ? what : () -> when(this::quiet, what)); }
+
+        /** Whether no nook here is waiting to be looked at, and nobody is still arriving. */
+        private boolean quiet() {
+            var looks = roost().looks.get(level.dimension());
+            if (looks != null && looks.keySet().stream().anyMatch(q -> q.closerThan(west, 40))) return false;
+            for (Nook at : roost().nooksOf(p.getUUID())) {
+                if (at.held) continue;
+                for (Dim d : Nooks.bodies(level, at)) if (d.steppedBack() || d.is(Dim.OUTLINE) && d.fillTick() != 0) return false;
+            }
+            return true;
+        }
+
+        /** Looks every tick until something holds, and goes on; after a long while it goes on anyway, so that the test's own check says what is wrong. */
+        void when(java.util.function.BooleanSupplier ready, Runnable what) { when(ready, what, WAITS); }
+
+        private void when(java.util.function.BooleanSupplier ready, Runnable what, int left) {
+            if (left <= 0 || ready.getAsBoolean()) {
+                what.run();
+                return;
+            }
+            // Light spreads on another thread, and a test server's ticks don't wait for it.
+            java.util.concurrent.locks.LockSupport.parkNanos(2_000_000);
+            steps.after(1, () -> when(ready, what, left - 1));
+        }
+
+        /** Goes on once the light engine has done everything asked of it so far here. */
+        void lit(Runnable what) {
+            var done = level.getChunkSource().getLightEngine().waitForPendingTasks(west.getX() >> 4, west.getZ() >> 4);
+            when(done::isDone, what);
+        }
+
+        int light(BlockPos at) { return level.getBrightness(LightLayer.BLOCK, at); }
 
         void clean() {
             cleaned = true;
@@ -307,22 +377,22 @@ final class DimTests {
         DarknessField field = DarknessField.of(r.level);
         r.level.setBlock(front.south(2), Blocks.GLOWSTONE.defaultBlockState(), 3);
         r.level.setBlock(behind.north(2), Blocks.GLOWSTONE.defaultBlockState(), 3);
-        r.after(30, () -> {
-            int inFront = r.level.getBrightness(LightLayer.BLOCK, front), atBack = r.level.getBrightness(LightLayer.BLOCK, behind);
-            r.check(inFront > 0 && atBack > 0, "the room should be lit to begin with");
+        // Each is two blocks from a glowstone.
+        r.when(() -> r.light(front) == 13 && r.light(behind) == 13, () -> {
+            r.check(r.light(front) == 13 && r.light(behind) == 13, "the room should be lit to begin with, not " + r.light(front) + " and " + r.light(behind));
             r.set(1, ModBlocks.DARK_LANTERN.get());
-            r.after(10, () -> {
+            r.when(() -> Nook.dark(r.level, r.cell(0)) && Nook.dark(r.level, r.cell(2)), () -> r.lit(() -> {
                 r.check(Nook.dark(r.level, r.cell(0)) && Nook.dark(r.level, r.cell(2)), "the cells either side of a dark lantern should be dark");
                 r.check(field.at(front) == 0 && field.at(behind) == 0, "darkness got out of a Dusk Glass nook");
-                r.check(r.level.getBrightness(LightLayer.BLOCK, front) == inFront && r.level.getBrightness(LightLayer.BLOCK, behind) == atBack, "the room lost light to a closed nook");
+                r.check(r.light(front) == 13 && r.light(behind) == 13, "the room lost light to a closed nook");
                 r.level.setBlock(r.pane(1), Blocks.GLASS.defaultBlockState(), 3);
-                r.after(10, () -> {
+                r.when(() -> field.at(front) > 0, () -> {
                     r.check(field.at(front) > 0, "plain glass should let the darkness out, or this test proves nothing");
                     r.level.setBlock(front.south(2), Blocks.AIR.defaultBlockState(), 3);
                     r.level.setBlock(behind.north(2), Blocks.AIR.defaultBlockState(), 3);
                     r.done();
                 });
-            });
+            }));
         });
     }
 
@@ -1850,7 +1920,7 @@ final class DimTests {
             r.check(abyssal != Blocks.AIR, "there should be an abyssal lantern");
             r.set(2, abyssal);
             r.after(60, () -> {
-                r.check(d.is(Dim.EYES_ONLY) && d.is(Dim.BLACKOUT) && d.blackedOut() && r.home().size() == 1, "beside an abyssal lantern it should be only eyes");
+                r.check(d.is(Dim.EYES_ONLY) && d.is(Dim.BLACKOUT) && !d.steppedBack() && r.home().size() == 1, "beside an abyssal lantern it should be only eyes");
                 r.check(!Tag.start(r.level, r.nook(), r.p), "and Tag can't be played there");
                 r.set(2, Blocks.AIR);
                 r.after(60, () -> {
@@ -2127,16 +2197,20 @@ final class DimTests {
         r.level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 3);
         r.p.snapTo(new Vec3(torch.getX() + 0.5, torch.getY(), torch.getZ() + 1.5));
         r.p.setYRot(0);
-        // The torch's light takes a moment to spread when the server is busy.
-        for (int i = 3; i <= 40; i++) r.after(20 * i, () -> {
+        r.when(() -> r.light(torch.south(4)) == 10, () -> meeting(r, torch));
+    }
+
+    private static void meeting(Room r, BlockPos torch) {
+        r.check(r.light(torch.south(4)) == 10, "the torch's light should have spread");
+        for (int i = 1; i <= 38; i++) r.steps.after(20 * i, () -> {
             if (!r.cleaned) FirstNight.tick(r.p, true);
         });
-        r.after(65, () -> {
+        r.after(25, () -> {
             FirstNight m = r.roost().meetings.get(r.p.getUUID());
             r.check(m != null && m.dim().is(Dim.LOOSE) && m.dim().is(Dim.EYES_ONLY), "eyes should open at the edge of the light");
             Dim d = m.dim();
             BlockPos was = d.to();
-            r.after(75, () -> {
+            r.steps.after(75, () -> {
                 r.check(!d.is(Dim.EYES_ONLY) && d.act() == Dim.WAVE && r.level.getBrightness(LightLayer.BLOCK, d.to()) > r.level.getBrightness(LightLayer.BLOCK, was), "it should step into the light and wave");
                 r.after(45, () -> {
                     r.check(d.act() == Dim.COUGH && !r.home().gifted, "and cough");
@@ -2183,6 +2257,72 @@ final class DimTests {
                     r.check(!Seek.playing(n) && !n.held && !d.is(Dim.HIDING), "walking off should end it");
                     r.done();
                 });
+            });
+        });
+    }
+
+    /** Section 4: however long a run is, its first sixteen cells are the nook, wherever it was finished. */
+    private static void longRun(GameTestHelper helper) {
+        Room r = new Room(helper, 70);
+        r.level.setBlock(r.pane(66), Blocks.AIR.defaultBlockState(), 3);
+        r.set(3, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            r.check(r.nook() == null && Nook.find(r.level, r.cell(3)) == null, "with a pane missing at the far end it is open");
+            r.level.setBlock(r.pane(66), DimGarden.DUSK_GLASS.get().defaultBlockState(), 3);
+            Nooks.changed(r.level, r.pane(66), r.p.getUUID());
+            r.after(SETTLED, () -> {
+                r.check(r.nook() != null && r.nook().live() && r.nook().cells().size() == Nook.LONGEST && r.nook().cells().getFirst().equals(r.cell(0)), "its first sixteen cells should be a live nook");
+                r.check(Nook.find(r.level, r.cell(15)) != null && Nook.find(r.level, r.cell(16)) == null, "and the seventeenth no part of it");
+                r.check(r.dim(Kind.STUB) != null && r.dim(Kind.STUB).body() != null, "and somebody should come");
+                r.done();
+            });
+        });
+    }
+
+    /** Section 8.2: each win from the second adds a feint, and from the fourth one flare a round hops on and is caught where it lands. */
+    private static void harder(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        for (int wins = 0; wins < 14; wins++) {
+            int[] now = Tag.feints(wins), was = Tag.feints(Math.max(0, wins - 1));
+            int more = java.util.Arrays.stream(now).sum() - java.util.Arrays.stream(was).sum();
+            r.check(more == (wins >= 2 && wins <= 9 ? 1 : 0) && java.util.Arrays.stream(now).max().getAsInt() == 2, "after " + wins + " wins: " + java.util.Arrays.toString(now));
+        }
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident stub = r.dim(Kind.STUB);
+            r.home().wins = 4;
+            r.home().bestFlare = Tag.LAST_FLARE;
+            int[] feints = Tag.feints(4), seen = new int[Tag.TO_WIN], dodged = {0, 0, 0};
+            java.util.Set<Integer> lit = new java.util.HashSet<>();
+            play(r, (g, t) -> {
+                Dim d = stub.body();
+                if (d.act() == Dim.FEINT) seen[g.catches] = Math.abs(d.actArg());
+                if (g.dodging()) {
+                    dodged[0]++;
+                    lit.add(d.flareTick());
+                    r.check(!g.left().equals(stub.at()) || !d.hopping(), "it should be leaving that pane");
+                    int catches = g.catches, misses = g.misses;
+                    r.click(r.nook().cells().indexOf(g.left()));
+                    r.check(g.catches == catches && g.misses == misses, "a tap before it lands should count for nothing");
+                    return;
+                }
+                if (g.flaring() == null) return;
+                if (g.left() != null && dodged[1]++ == 0) {
+                    lit.add(d.flareTick());
+                    int misses = g.misses;
+                    r.click(r.nook().cells().indexOf(g.left()));
+                    r.check(g.misses == misses, "nor one meant for the pane it has just left");
+                    // This looks a tick after it lands.
+                    int rest = d.flareTick() + d.flareLength() - d.now();
+                    r.check(rest == g.flareTicks || rest == g.flareTicks - 1, "its belly should have the whole flare left as it lands, not " + rest);
+                }
+                r.click(r.nook().cells().indexOf(g.flaring()));
+            }, g -> {
+                r.check(g.catches == Tag.TO_WIN && g.misses == 0, "it should be won: " + g.catches + ", " + g.misses);
+                r.check(java.util.Arrays.equals(seen, feints), "the feints should be " + java.util.Arrays.toString(feints) + ", not " + java.util.Arrays.toString(seen));
+                r.check(dodged[0] > 0 && dodged[1] == 1 && lit.size() == 1, "one flare, and only one, should have hopped on without going out: " + lit.size());
+                r.check(r.home().wins == 5 && r.home().bestFlare == Tag.LAST_FLARE, "the shortest flare should stay as it was");
+                r.done();
             });
         });
     }
