@@ -754,14 +754,17 @@ public class GoatKidModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(8, 47).addBox(-1F, -4F, -1F, 2F, 4F, 2F),
                 PartPose.offsetAndRotation(0F, -3.6F, 0F, -0.34907F, 0F, -0.087266F));
-        trunk.addOrReplaceChild("bell",
+        PartDefinition bell = trunk.addOrReplaceChild("bell",
                 CubeListBuilder.create()
-                        .texOffs(26, 62).addBox(-3.5F, -0.5F, -0.6F, 7F, 1F, 3F, new CubeDeformation(0.1F))
-                        .texOffs(76, 69).addBox(-0.5F, 0.4F, -0.9F, 1F, 1F, 1F)
-                        .texOffs(196, 53).addBox(-1.5F, 1.2F, -1.9F, 3F, 2F, 3F)
-                        .texOffs(208, 53).addBox(-2F, 3F, -2.4F, 4F, 1F, 4F)
-                        .texOffs(80, 69).addBox(-0.5F, 3.8F, -0.9F, 1F, 1F, 1F),
+                        .texOffs(26, 62).addBox(-3.5F, -0.5F, -0.6F, 7F, 1F, 3F, new CubeDeformation(0.1F)),
                 PartPose.offset(0F, -2.4F, -8.6F));
+        bell.addOrReplaceChild("bell_swings",
+                CubeListBuilder.create()
+                        .texOffs(76, 69).addBox(-0.5F, 0F, -0.4F, 1F, 1F, 1F)
+                        .texOffs(196, 53).addBox(-1.5F, 0.8F, -1.4F, 3F, 2F, 3F)
+                        .texOffs(208, 53).addBox(-2F, 2.6F, -1.9F, 4F, 1F, 4F)
+                        .texOffs(80, 69).addBox(-0.5F, 3.4F, -0.4F, 1F, 1F, 1F),
+                PartPose.offset(0F, 0.4F, -0.5F));
         jaw.addOrReplaceChild("beard_old",
                 CubeListBuilder.create()
                         .texOffs(16, 47).addBox(-1.5F, 0F, -1F, 3F, 4F, 2F)
