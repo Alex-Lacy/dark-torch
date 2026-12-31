@@ -598,6 +598,13 @@ public final class HoopGame {
         Vec3 best = null;
         Aim.Shot good = null;
         int looked = 0;
+        // The more she's been given it, the further back she can send it from.
+        Vec3 back = from.subtract(gate.middle()).multiply(1, 0, 1).normalize();
+        for (double far = wall == null ? who.reach(Part.HOOP) : 0; far >= 0.5 && good == null; far -= 0.5) {
+            Vec3 at = Hops.nearest(level, from.add(back.scale(far)), 1, v -> Moves.inYard(who, v) && v.distanceTo(gate.middle()) > from.distanceTo(gate.middle()) + 0.4 && (p == null || v.distanceTo(p.position()) > 0.8) && !taken(v, who));
+            if (at == null || !Moves.reaches(level, who, at) || (good = Aim.straight(level, gate, at)) == null) continue;
+            best = at;
+        }
         for (int i = 0; i < 25 && good == null; i++) {
             // Out from there in a square, the nearest first.
             int[] d = NEAR[i];

@@ -746,28 +746,39 @@ final class Floors {
 
     // ---- Malkuth ----
 
+    /** The nearest place to there with room for it, and nobody in it. */
+    private static @Nullable BlockPos turnsOut(YardChild c, ServerLevel level, Vec3 by) {
+        BlockPos at = null;
+        double far = NEAR + c.reach(Part.CLOD);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(by).offset(-3, 0, -3), BlockPos.containing(by).offset(3, 0, 3))) {
+            Vec3 v = Vec3.atBottomCenterOf(p);
+            double d = v.subtract(by).horizontalDistance();
+            if (d < 0.9 || d > far + 0.45 || !level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || !Things.bare(level.getBlockState(p.below())) || !Hops.stands(level, v) || Moves.taken(level, v, c) || !Jobs.mayTake(level, c, p)) continue;
+            if (at == null || d < Vec3.atBottomCenterOf(at).distanceTo(by)) at = p.immutable();
+        }
+        return at;
+    }
+
     /** Patted flat and turned out by her, for anybody to sit on. One each: the last one goes when she makes another. */
     static @Nullable List<Step> pie(YardChild c, ServerLevel level) {
         for (Things.Sand s : Plays.things(c, level).sands()) {
             Vec3 by = Moves.near(level, c, s.middle(), 0.8, 2.5);
             if (by == null) continue;
-            BlockPos at = null;
-            double far = NEAR + c.reach(Part.CLOD);
-            for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(by).offset(-3, 0, -3), BlockPos.containing(by).offset(3, 0, 3))) {
-                Vec3 v = Vec3.atBottomCenterOf(p);
-                double d = v.subtract(by).horizontalDistance();
-                if (d < 0.9 || d > far + 0.45 || !level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || !Things.bare(level.getBlockState(p.below())) || !Hops.stands(level, v) || Moves.taken(level, v, c) || !Jobs.mayTake(level, c, p)) continue;
-                if (at == null || d < Vec3.atBottomCenterOf(at).distanceTo(by)) at = p.immutable();
-            }
+            BlockPos at = turnsOut(c, level, by);
             if (at == null) continue;
             BlockPos to = at;
             Vec3 on = Vec3.atBottomCenterOf(at);
             return List.of(Steps.goTo(by), Steps.doing(Poses.KNEAD, 96, on), Steps.doing(Acts.PAT, 30, on), Steps.then(() -> {
                 level.playSound(null, on.x, on.y, on.z, SoundEvents.MUD_PLACE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1);
-                if (!level.getBlockState(to).isAir() || !level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(to), e -> !(e instanceof Scratch)).isEmpty()) return;
-                BlockPos before = PIES.put(c, to);
+                BlockPos out = to;
+                if (!level.getBlockState(to).isAir() || !level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(to), e -> !(e instanceof Scratch)).isEmpty()) {
+                    // Somebody has come and stood there while she was at it.
+                    out = turnsOut(c, level, by);
+                    if (out == null || !level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(out), e -> !(e instanceof Scratch)).isEmpty()) return;
+                }
+                BlockPos before = PIES.put(c, out);
                 if (before != null && level.getBlockState(before).getBlock() instanceof MudPie) level.removeBlock(before, false);
-                MudPie.put(level, to);
+                MudPie.put(level, out);
             }), Steps.doing(Acts.CLAP, 24, on), Steps.doing(Acts.GLAD, YardChild.GLADDENS, null));
         }
         return null;

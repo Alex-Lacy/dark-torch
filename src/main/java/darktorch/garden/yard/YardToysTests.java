@@ -54,6 +54,7 @@ final class YardToysTests {
         add(event, "hoop_game_copies_a_banked_shot", 3000, YardToysTests::banks);
         add(event, "hoop_game_follows_a_moved_post", 1200, YardToysTests::moved);
         add(event, "hoop_game_between_two_children", 4000, YardToysTests::two);
+        add(event, "hoop_from_further_back_with_practice", 2400, YardToysTests::practised);
         add(event, "hoop_silly_runs_after_it", 3000, YardToysTests::chases);
         add(event, "hoop_game_started_by_herself", 4000, YardToysTests::herself);
         add(event, "a_child_who_watches_three_times_learns_it", 400, YardToysTests::learns);
@@ -395,6 +396,42 @@ final class YardToysTests {
             a.discard();
             b.discard();
             helper.succeed();
+        });
+    }
+
+    private static void practised(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Gate gate = gate(level, at);
+        ServerPlayer p = player(helper, on(at, -6, 0, 4));
+        Lives lives = Lives.of(level.getServer());
+        Life l = lives.found(level, on(at, 1, 0, 4), p.getUUID(), true);
+        l.temperament = Temperament.KIND;
+        for (int i = 0; i < Part.LARGEST; i++) l.given(Part.HOOP);
+        after(helper, 12, () -> {
+            YardChild c = lives.body(l);
+            c.dress(l);
+            c.stops();
+            HoopGame g = HoopGame.start(level, c, null, null);
+            g.sure = true;
+            then(helper, () -> g.phase() == HoopGame.Phase.HERS_ROLLS, () -> {
+                double first = g.shot().from().distanceTo(gate.middle());
+                g.finish();
+                for (int i = Part.LARGEST; i < Part.MOST; i++) l.given(Part.HOOP);
+                c.dress(l);
+                // Again, from the same place.
+                then(helper, c::stops, () -> {
+                    HoopGame now = HoopGame.start(level, c, null, null);
+                    now.sure = true;
+                    then(helper, () -> now.phase() == HoopGame.Phase.HERS_ROLLS, () -> {
+                        double far = now.shot().from().distanceTo(gate.middle());
+                        check(helper, far > first + 1.5 && far < first + 3.5, "two and a quarter further off, or about it, not " + first + " and then " + far);
+                        now.finish();
+                        lives.forget(l);
+                        gone(p);
+                        helper.succeed();
+                    });
+                });
+            });
         });
     }
 
