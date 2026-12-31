@@ -69,7 +69,7 @@ public final class StackRules {
             case HAY -> Answer.SNEEZES;
             case ICE, GLASS -> friend || grips(climber.feet) ? Answer.STEADY : Answer.SLIDES;
             case DARK -> friend ? Answer.STEADY : Answer.DROPS;
-            case METAL, WOOD, SLIME -> Answer.STEADY;
+            case METAL, WOOD, SLIME, GILT -> Answer.STEADY;
         };
     }
 

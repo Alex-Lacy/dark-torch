@@ -19,7 +19,7 @@ public final class MakeshiftGarden {
 
     /** Never kept with the chunk it stands in. */
     public static final DeferredHolder<EntityType<?>, EntityType<Makeshift>> MAKESHIFT = TYPES.register("garden_makeshift_makeshift",
-            key -> EntityType.Builder.<Makeshift>of(Makeshift::new, MobCategory.MISC).sized(0.45f, 1.25f).eyeHeight(1).fireImmune().noSave()
+            key -> EntityType.Builder.<Makeshift>of(Makeshift::new, MobCategory.MISC).sized(0.45f, 1.375f).eyeHeight(1.05f).fireImmune().noSave()
                     .clientTrackingRange(8).updateInterval(1).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     public MakeshiftGarden(IEventBus modBus) {

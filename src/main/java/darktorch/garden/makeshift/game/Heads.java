@@ -281,7 +281,7 @@ public final class Heads implements Doing {
             case DARK -> 0.25;
             case ICE, GLASS -> 0.34;
             case HAY, SLIME -> 0.17;
-            case WOOD, STONE, LOOSE -> 0.18;
+            case WOOD, STONE, LOOSE, GILT -> 0.18;
             case METAL -> 0.05;
         };
     }

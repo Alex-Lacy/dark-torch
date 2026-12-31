@@ -42,7 +42,8 @@ final class StiltPose {
 
     /** Its tip this far forward, in pixels, and lifted. */
     private static void foot(Body b, int which, float on, float up) {
-        b.stubZ[which] = on * 0.35f;
+        b.stubZ[which] = 0;
+        b.stubLean[which] = (float) Math.toDegrees(Math.atan2(on, LONG));
         b.stubUp[which] = up;
     }
 }
