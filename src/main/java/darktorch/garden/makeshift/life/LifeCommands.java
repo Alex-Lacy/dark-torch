@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Under {@code /darktorch garden_makeshift}: the page, for anyone, and for operators a wild one as on the first morning, one of your own, and sending them to sleep. */
+/** Under {@code /darktorch garden_makeshift}: the page, for anyone, and for operators a wild one as on the first morning, one of your own, sending them to sleep, sitting the nearest down, tripping them up, and the page as it looks with a great deal found. */
 public final class LifeCommands {
     private LifeCommands() {}
 
@@ -76,6 +76,16 @@ public final class LifeCommands {
                     });
                     return all.size();
                 }),
+                Commands.literal("sit").executes(LifeCommands::sit),
+                Commands.literal("trip").executes(c -> {
+                    List<Makeshift> all = near(c).stream().filter(m -> !Living.busy(m) && !Living.asleep(m)).toList();
+                    all.forEach(m -> Living.scene(m, LifeActs.TRIP, LifeActs.TRIP_TICKS, c.getSource().getPlayer(), null));
+                    return all.size();
+                }),
+                Commands.literal("page_filled").executes(c -> {
+                    PageMessage.open(c.getSource().getPlayerOrException(), PageSample.of(c.getSource().getPlayerOrException()));
+                    return 1;
+                }),
                 Commands.literal("pocket").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     var mine = near(c).stream().filter(m -> p.getUUID().equals(m.owner)).min(Comparator.comparingDouble(m -> m.distanceTo(p)));
@@ -83,6 +93,13 @@ public final class LifeCommands {
                     return mine.isPresent() ? 1 : 0;
                 }))) root.addChild(each.build());
         event.getDispatcher().register(Commands.literal("darktorch").then(root));
+    }
+
+    /** The nearest of their own sits down facing the way they look, or gets up, as if they had held a hand on it. */
+    private static int sit(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        var mine = near(c).stream().filter(m -> Sitting.may(m, p)).min(Comparator.comparingDouble(m -> m.distanceTo(p)));
+        return mine.isPresent() && Sitting.toggles(mine.get(), p) ? 1 : 0;
     }
 
     private static List<Makeshift> near(CommandContext<CommandSourceStack> c) {

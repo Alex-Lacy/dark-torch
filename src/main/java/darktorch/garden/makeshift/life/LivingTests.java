@@ -86,18 +86,19 @@ public final class LivingTests {
         done(h, p);
     }
 
-    /** Set in a wall, with blocks on every side, and one more on top. */
+    /** Set in a wall, with blocks on every side, and one that is no body on top. */
     private static void takesWhatItIsUsedOn(GameTestHelper h) {
         floor(h, Blocks.BEDROCK);
         ServerPlayer p = player(h, 4.5, 2.5);
         for (int x = 3; x < 6; x++) for (int z = 4; z < 7; z++) for (int y = 3; y < 7; y++) h.setBlock(new BlockPos(x, y, z), Blocks.BRICKS);
         Block[] up = {COPPER, Blocks.OAK_PLANKS, WOOL};
         for (int i = 0; i < 3; i++) h.setBlock(new BlockPos(4, 3 + i, 5), up[i]);
+        h.setBlock(new BlockPos(4, 6, 5), Blocks.BARREL);
         Record r = held(h, p);
         use(h, p, new BlockPos(4, 5, 5));
         check(h, r.size() == 3 && r.blocks[Makeshift.HEAD].is(WOOL) && r.blocks[Makeshift.BELLY].is(Blocks.OAK_PLANKS) && r.blocks[Makeshift.FEET].is(COPPER), "it should wear the three, whatever is beside them");
         for (int i = 0; i < 3; i++) h.assertBlockPresent(Blocks.AIR, new BlockPos(4, 3 + i, 5));
-        h.assertBlockPresent(Blocks.BRICKS, new BlockPos(4, 6, 5));
+        h.assertBlockPresent(Blocks.BARREL, new BlockPos(4, 6, 5));
         for (Direction d : Direction.Plane.HORIZONTAL) for (int y = 3; y < 6; y++) h.assertBlockPresent(Blocks.BRICKS, new BlockPos(4, y, 5).relative(d));
         // What doesn't fit ends it, as the bottom of the world does.
         h.setBlock(new BlockPos(10, 3, 5), Blocks.BARREL);

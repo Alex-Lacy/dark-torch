@@ -25,4 +25,6 @@ public final class LifeActs {
     public static final int GREET = 25, GREET_TICKS = 20;
     /** Has seen a block in its owner's hand. */
     public static final int SEE = 26, SEE_TICKS = 14;
+    /** Told to sit where it is, or sitting again after a knock, and told to get up. How it sits meanwhile shows whatever else it does. */
+    public static final int SITS_DOWN = 27, SITS_DOWN_TICKS = 12, STANDS_UP = 28, STANDS_UP_TICKS = 10;
 }
