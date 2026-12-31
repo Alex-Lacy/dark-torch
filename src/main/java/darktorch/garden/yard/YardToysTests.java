@@ -49,6 +49,7 @@ final class YardToysTests {
         add(event, "hoop_comes_off_a_wall_and_goes_through_a_gate", 200, YardToysTests::bounces);
         add(event, "hoop_goes_where_you_look_and_down_a_step", 300, YardToysTests::rolls);
         add(event, "gates_are_found_and_only_gates", 60, YardToysTests::gates);
+        add(event, "hoop_game_leaves_out_who_never_touches_it", 3000, YardToysTests::leftOut);
         add(event, "hoop_game_with_a_player", 3000, YardToysTests::rally);
         add(event, "hoop_game_copies_a_banked_shot", 3000, YardToysTests::banks);
         add(event, "hoop_game_follows_a_moved_post", 1200, YardToysTests::moved);
@@ -544,6 +545,36 @@ final class YardToysTests {
                 });
             });
         });
+    }
+
+    /** They're only standing there. She waits a little, once, and then plays by herself. */
+    private static void leftOut(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Gate gate = gate(level, at);
+        YardChild c = child(level, on(at, 0, 0, 4), Temperament.BOLD);
+        c.wear(Part.Place.HANDS, Part.HOOP, 1);
+        ServerPlayer p = player(helper, on(at, 0.5, 0, 6));
+        after(helper, 5, () -> then(helper, () -> !c.airborne() && HoopGame.of(c) == null && HoopGame.start(level, c, gate, null) != null, () -> {
+            HoopGame g = HoopGame.of(c);
+            int[] waited = {0};
+            each(helper, () -> {
+                if (HoopGame.of(c) == g && g.phase() == HoopGame.Phase.YOURS) waited[0]++;
+            });
+            then(helper, () -> HoopGame.of(c) == null, () -> {
+                check(helper, g.played() && waited[0] > 300 && waited[0] < 500 && HoopGame.rests(c), "she should have waited for them, but not for long: " + waited[0]);
+                then(helper, () -> !c.airborne(), () -> {
+                    HoopGame again = HoopGame.start(level, c, gate, null);
+                    check(helper, again != null && !again.played(), "and leave them out of the next");
+                    again.finish();
+                    c.stops();
+                    check(helper, HoopGame.asked(level, at.offset(-1, 1, 0), p) && HoopGame.of(c).played(), "till they ask");
+                    HoopGame.of(c).finish();
+                    c.discard();
+                    gone(p);
+                    helper.succeed();
+                });
+            });
+        }));
     }
 
     private static void crouch(GameTestHelper helper, BlockPos at) {

@@ -52,6 +52,7 @@ final class YardJobsTests {
         add(event, "jobs_called_off_she_has_her_bucket_back", 600, YardJobsTests::calledOff);
         add(event, "jobs_a_tune_follows_the_blocks", 2400, YardJobsTests::tune);
         add(event, "jobs_one_child_plays_a_row_alone", 2400, YardJobsTests::alone);
+        add(event, "jobs_a_band_breaks_up_when_shes_called", 900, YardJobsTests::breaksUp);
         add(event, "jobs_only_a_plate_thats_offered", 1200, YardJobsTests::plate);
         add(event, "jobs_a_plate_that_does_nothing", 900, YardJobsTests::idlePlate);
         add(event, "jobs_heavy_likes_stone_light_likes_wood", 60, YardJobsTests::kinds);
@@ -328,6 +329,25 @@ final class YardJobsTests {
         return true;
     }
 
+    /** She who began it goes off to a long game of something else, and nobody's left waiting for her note. */
+    private static void breaksUp(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        notes(level, at, 2);
+        YardChild c = child(level, on(at, 0, 0, 0), Temperament.BOLD), o = child(level, on(at, 2, 0, 0), Temperament.BOLD);
+        after(helper, 3, () -> then(helper, () -> !c.airborne() && !o.airborne(), () -> {
+            if (night(helper, List.of(c, o))) return;
+            for (YardChild x : List.of(c, o)) x.stops();
+            goes(helper, c, "tune");
+            then(helper, () -> !played(c).isEmpty() && !c.airborne(), () -> {
+                c.starts(List.of(Steps.doing(Acts.SIT, 800, null)), null);
+                after(helper, 260, () -> {
+                    check(helper, c.act() == Acts.SIT && Tunes.LAST.get(c).played.size() < 4 && o.playing() != YardChild.Play.GAME || o.act() != Acts.IDLE, "she should be at something else by now");
+                    ends(helper, c, o);
+                });
+            });
+        }));
+    }
+
     private static List<BlockPos> played(YardChild leads) {
         Tunes t = Tunes.LAST.get(leads);
         return t == null ? List.of() : t.played;
@@ -380,7 +400,13 @@ final class YardJobsTests {
             then(helper, () -> Plates.offered(level, on) != null && Plates.offered(level, on).state() == 2, () -> {
                 check(helper, lit[0] && Plates.offered(level, on).what().equals(Optional.of(lamp)), "she saw the lamp come on: " + Plates.offered(level, on));
                 // And again, for whoever comes to see.
-                then(helper, () -> acts.contains(Poses.STAMP_LEFT) && acts.contains(Poses.STAMP_RIGHT) || acts.contains(Acts.TEACH), () -> then(helper, () -> List.of(c, o).stream().allMatch(x -> x.playing() != YardChild.Play.GAME), () -> {
+                each(helper, () -> {
+                    // If the other was busy when she found out, it's as if she never had, till there's somebody to show.
+                    if (helper.getTick() % 20 != 0 || acts.contains(Acts.TEACH) || !c.free() || !o.free()) return;
+                    Jobs.of(level).plates.replaceAll(x -> x.at().equals(Jobs.at(level, on)) ? new Jobs.Plate(x.at(), 0, Optional.empty()) : x);
+                    c.starts(Plays.ALL.get("plate").choose(c, level), null);
+                });
+                then(helper, () -> acts.contains(Acts.TEACH), () -> then(helper, () -> c.stops() && o.stops(), () -> after(helper, 25, () -> {
                     check(helper, !level.getBlockState(on).getValue(BlockStateProperties.POWERED) || !c.isIgnoringBlockTriggers(), "it comes up again");
                     p.setShiftKeyDown(true);
                     var e = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, on, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
@@ -391,7 +417,7 @@ final class YardJobsTests {
                     lives.forget(m);
                     gone(p);
                     ends(helper);
-                }));
+                })));
             });
         });
     }
