@@ -80,7 +80,8 @@ final class FaceSkin {
         of = s.seed;
         last = s.age;
         boolean awake = (s.state & AWAKE) != 0, sinks = (s.state & SINKING) != 0;
-        int mood = awake ? s.state & 7 : Countenance.ASLEEP, side = (s.state & WEST) != 0 ? -1 : 1;
+        // It isn't seen before it's awake, and is as it'll be then, so that it takes over from its picture as it comes.
+        int mood = awake ? s.state & 7 : sinks ? Countenance.ASLEEP : 0, side = (s.state & WEST) != 0 ? -1 : 1;
         Vec3 eye = mc.gameRenderer.mainCamera().position().subtract(s.at);
         // It goes back down into the dark from its edges in.
         float gone = sinks ? Mth.clamp(s.since / (FaceOfTheDeep.SINK - 10), 0, 1) : 0, all = awake || sinks ? shows(eye.y) : 0;

@@ -70,10 +70,10 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     public static final int CHANGE = 200, RISES = 20, STARES = 60, FREEZES = 100;
     /** How long it looks at a lamp before it calls it, how far ahead a called lamp's mirror runs, and how long its skin beads before the water. */
     public static final int REGARD = 60, AHEAD = 60, BEADS = 50;
-    /** Its coming: when all of its head is out, when its eyes open, when it begins to lie back, and when it's the ground. */
-    public static final int RISE = 300, STANDS = 110, LOOKS = 125, LIES = 210;
+    /** Its coming, up out of the floor: when all of it is out, when its eyes open, when it begins to settle, and when it's the ground. */
+    public static final int RISE = 300, STANDS = 150, LOOKS = 165, LIES = 255;
     /** How far over the Deep somebody in the crown is when it comes, how far they have to go back up before it would again, and how long until it would anyway. */
-    private static final int COMES = 56, LEFT = 80, AGAIN = 12000;
+    private static final int COMES = 72, LEFT = 100, AGAIN = 12000;
     /** How far down its face the water begins. */
     public static final int WET_Z = -8;
     /** Bits of its form: its second, beading, and under water. */
@@ -650,25 +650,25 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     }
 
     /**
-     * Where it comes up: as far off as lets all of it be seen, clear of the trunks and of whatever hangs low, with nothing between it and them. Of those,
-     * the nearest there is to straight north of them, since that's how it'll lie.
+     * Where it comes up: near enough that they look down on it, as it's flat in the floor, and far enough that all of it is in front of them; clear of the
+     * trunks and of whatever hangs low, with nothing between it and them. Of those, the nearest there is to straight north, so it's the right way up.
      */
     private static @Nullable BlockPos place(ServerLevel level, ServerPlayer p, double up) {
         var map = darktorch.abyss.AbyssLight.map(level);
         Vec3 eye = p.getEyePosition();
         BlockPos best = null;
         double least = Double.MAX_VALUE;
-        for (int far : new int[] {96, 88, 104, 80, 72}) for (int k = 0; k < 24; k++) {
+        for (int far : new int[] {72, 66, 80, 88, 96}) for (int k = 0; k < 24; k++) {
             double a = Math.PI * 2 * k / 24;
             BlockPos at = BlockPos.containing(p.getX() + Math.sin(a) * far, darktorch.abyss.Daat.DEEP_Y + 1, p.getZ() - Math.cos(a) * far);
             if (darktorch.abyss.Slabs.slabAt(at.getX(), at.getZ()) != darktorch.abyss.AbyssMap.DAAT) continue;
             Vec3 v = darktorch.abyss.Slabs.virtual(Vec3.atCenterOf(at));
-            double worth = Math.min(k, 24 - k) + Math.abs(far - 96) / 12.0;
+            double worth = Math.min(k, 24 - k) + Math.abs(far - 72) / 8.0;
             if (worth >= least || !Faces.clear(map, v.x, v.z, 48)) continue;
             // An island may hang in front of some of it if there's no better.
             if (!Faces.clear(map, v.x, v.z, 86)) worth += 14;
             if (!loaded(level, at) || !level.isPositionEntityTicking(at)) continue;
-            for (int y : new int[] {6, 34, 62}) if (level.clip(new ClipContext(eye, Vec3.atCenterOf(at).add(0, y, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) worth += 30;
+            for (int z : new int[] {-40, 0, 40}) if (level.clip(new ClipContext(eye, Vec3.atCenterOf(at).add(0, 6, z), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) worth += 30;
             if (worth >= least) continue;
             least = worth;
             best = at;
@@ -682,8 +682,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (act() != Act.SLEEPS) return;
         act(Act.RISES);
         if (to != null) struckSide = to.getX() < home.x ? -1 : 1;
-        float yaw = to == null ? 0 : (float) Math.toDegrees(Math.atan2(home.x - to.getX(), to.getZ() - home.z));
-        Prop.put(level, this, "rises", home, yaw, Prop.NOTHING, Prop.NOTHING);
+        Prop.put(level, this, "rises", home, 0, Prop.NOTHING, Prop.NOTHING);
     }
 
     // ---- Waking it ----
