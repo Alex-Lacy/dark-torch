@@ -741,7 +741,7 @@ final class FledgeLoopTests {
         s.check(bird.where == Where.NEST && eggs.size() == 1 && bird.id.equals(eggs.getFirst().parent) && ONE.equals(eggs.getFirst().from), "home, it should have laid one");
         s.check(!s.nestBox(box).hasEgg(), "but it isn't there to see before the bird is");
         s.check(s.lofts().lay(s.server, s.owner.getUUID(), s.loft(), bird) == null && !bird.owes, "and none while that one is about");
-        helper.runAfterDelay(280, () -> {
+        helper.runAfterDelay(740, () -> {
             s.check(s.nestBox(box).hasEgg() && s.nestBox(box).eggKept() == Face.FIRST.ordinal() + 1, "now it is");
             s.check(s.loft().birds.size() == 2 && s.all().size() == 1 && s.all().getFirst().act() == Act.SIT, "one bird on its seat and one egg");
             s.done();
@@ -886,13 +886,9 @@ final class FledgeLoopTests {
         Vec3 at = b.position();
         b.push(3, 3, 3);
         s.check(!b.isPushable() && !b.canBeLeashed() && b.getDeltaMovement().equals(Vec3.ZERO) && b.position().equals(at), "it was pushed, or could be led");
-        ItemStack tag = new ItemStack(Items.NAME_TAG);
-        tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Mine"));
-        s.owner.setItemInHand(InteractionHand.MAIN_HAND, tag);
-        s.owner.interactOn(b, InteractionHand.MAIN_HAND, Vec3.ZERO);
         s.owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LEAD));
         s.owner.interactOn(b, InteractionHand.MAIN_HAND, Vec3.ZERO);
-        s.check(!b.hasCustomName() && !b.isLeashed() && !b.startRiding(s.owner, true, true) && !s.owner.startRiding(b, true, true), "it was named, led or ridden");
+        s.check(!b.isLeashed() && !b.startRiding(s.owner, true, true) && !s.owner.startRiding(b, true, true), "it was led or ridden");
         s.done();
     }
 

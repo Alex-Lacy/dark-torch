@@ -1,6 +1,10 @@
 package darktorch.garden.fledge.client;
 
+import darktorch.garden.fledge.Flair;
+import darktorch.garden.fledge.Grade;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** A bird at one moment, wherever it's drawn. Its models take everything from this, because they're posed long after it is made. */
 final class BirdState extends LivingEntityRenderState {
@@ -23,6 +27,13 @@ final class BirdState extends LivingEntityRenderState {
     float duck, lean;
     /** How much it shakes its head, 0 to 1. */
     float shakes;
+    /** How well it flies, or flew here, or null if that doesn't show; and what that adds: see {@link Flourish}. */
+    @Nullable Grade grade;
+    Flair flair = Flair.NONE;
+    /** How far aside it's drawn from where it is, where its ribbons are from, and them. */
+    Vec3 slides = Vec3.ZERO;
+    @Nullable String ribbon;
+    Flourish.@Nullable Drawn flourish;
     /** Not a bird but an egg on show: only {@link FledgeShow} makes these. */
     EggState egg;
 }

@@ -50,6 +50,8 @@ final class Loft {
     final java.util.Set<String> seen = new java.util.TreeSet<>();
     /** The owner has been well away since they were last home. */
     boolean beenAway;
+    /** They have been told that the page has a gentler catch. */
+    boolean toldGentler;
 
     // ---- Not saved: how its owner is getting along ----
 
@@ -64,7 +66,12 @@ final class Loft {
     boolean onFist;
     /** Where they stood a second ago, and the seconds until something happens by itself: {@link Life}. */
     @Nullable Vec3 stood;
-    int roundIn = 12, bobIn = 2, lessonIn, whimIn = 2, lastWhim = -1;
+    int roundIn = 12, bobIn = 2, whimIn = 2, lastWhim = -1;
+    /** The fliers that have been up, or gone where they like to be, since their owner came; how many seconds until the next goes; and how many the owner has been away for. */
+    final java.util.Set<UUID> turns = new java.util.HashSet<>();
+    int turnIn, awayFor;
+    /** How many tries in a row weren't on the beat. */
+    int missed;
     /** The game time the rider was last asked for by a full hand, and whether its owner has been told what was wrong. */
     long shrugAt = -1;
     boolean toldFull;
@@ -83,8 +90,9 @@ final class Loft {
             Codec.BOOL.optionalFieldOf("been_away", false).forGetter(l -> l.beenAway),
             Settings.CODEC.optionalFieldOf("settings", Settings.FIRST).forGetter(l -> l.settings),
             Codec.BOOL.optionalFieldOf("answered", false).forGetter(l -> l.answered),
-            Codec.STRING.listOf().optionalFieldOf("seen", List.of()).forGetter(l -> List.copyOf(l.seen)))
-            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen) -> {
+            Codec.STRING.listOf().optionalFieldOf("seen", List.of()).forGetter(l -> List.copyOf(l.seen)),
+            Codec.BOOL.optionalFieldOf("told_gentler", false).forGetter(l -> l.toldGentler))
+            .apply(i, (home, nests, perches, birds, trip, next, strayIn, called, away, settings, answered, seen, gentler) -> {
                 Loft l = new Loft();
                 l.home = home.orElse(null);
                 l.nests.addAll(nests);
@@ -98,6 +106,7 @@ final class Loft {
                 l.settings = settings;
                 l.answered = answered;
                 l.seen.addAll(seen);
+                l.toldGentler = gentler;
                 return l;
             }));
 

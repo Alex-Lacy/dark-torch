@@ -76,6 +76,13 @@ public record Course(long start, int ticks, int every, List<Vec3> points, List<B
         return now;
     }
 
+    /** The tick its wings snap wide on the way, or would if whoever it comes to could catch it; or 0 if it isn't that kind of way. */
+    int opens() {
+        if (aim != null && aim.opens > 0) return aim.opens;
+        for (Beat b : beats) if (b.act == Act.FLARE) return b.tick;
+        return 0;
+    }
+
     static final StreamCodec<RegistryFriendlyByteBuf, Course> CODEC = StreamCodec.of((buf, c) -> {
         buf.writeVarLong(c.start);
         buf.writeVarInt(c.ticks);

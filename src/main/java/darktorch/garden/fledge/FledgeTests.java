@@ -63,6 +63,7 @@ final class FledgeTests {
         FledgePageTests.register(event);
         FledgeHomeTests.register(event);
         FledgeDeepTests.register(event);
+        FledgeLessonTests.register(event);
     }
 
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
@@ -305,7 +306,7 @@ final class FledgeTests {
     private static void flownIn(GameTestHelper helper) {
         Scene s = new Scene(helper);
         s.letGo();
-        helper.runAfterDelay(320, () -> {
+        helper.runAfterDelay(780, () -> {
             s.check(s.climbed, "it was never seen climbing");
             s.check(s.flewIn && s.seenAt > 25, "it was first seen flying in from " + s.seenAt);
             s.home(false);
@@ -323,7 +324,7 @@ final class FledgeTests {
             s.check(s.bird().where == Where.FLYING && s.bird().flightLeft > 0, "it should still be flying");
             s.goHome();
         });
-        helper.runAfterDelay(320, () -> {
+        helper.runAfterDelay(780, () -> {
             s.check(s.flewIn && s.seenAt > 25, "it was first seen flying in from " + s.seenAt);
             s.home(false);
             s.done();
@@ -365,7 +366,7 @@ final class FledgeTests {
             s.check(s.bodies().isEmpty(), "no body outlives a restart");
             s.goHome();
         });
-        helper.runAfterDelay(240, () -> {
+        helper.runAfterDelay(700, () -> {
             s.check(s.flewIn, "it should have flown in");
             s.home(false);
             s.done();
@@ -386,7 +387,7 @@ final class FledgeTests {
             s.check(s.bird().where == Where.FLYING, "it should still be flying");
             s.goHome();
         });
-        helper.runAfterDelay(300, () -> {
+        helper.runAfterDelay(760, () -> {
             s.check(s.loft().carried(Stage.EGG) != null, "the egg should still be carried");
             s.loft().birds.removeIf(b -> b.stage == Stage.EGG);
             s.home(false);

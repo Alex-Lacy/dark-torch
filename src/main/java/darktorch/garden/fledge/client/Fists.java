@@ -54,7 +54,7 @@ final class Fists {
             if (now.equals(was) || p == mc.player && !now.up() && mc.level.getGameTime() < mineUntil) continue;
             SEEN.put(p.getUUID(), now);
             if (!now.up()) FistBird.hide(p.getUUID());
-            else FistBird.show(p.getUUID(), now.bird() == null ? null : BirdLook.of(now.bird(), now.chick(), now.stray()), now.since());
+            else FistBird.show(p.getUUID(), now.bird() == null ? null : BirdLook.of(now.bird(), now.chick(), now.stray()), now.since(), now.lands(), now.beat());
         }
     }
 }

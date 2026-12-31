@@ -47,6 +47,11 @@ final class Play {
     private long coming;
     private boolean pressed, caught, onFist;
     private int misses, turns;
+    /** How well the bird flies the way it's coming, and where its ribbons are from if it has any. */
+    private Grade flown = Grade.ROUGH;
+    private Down ribbon = Down.DUN;
+    /** It follows another that was caught, and so comes by its newest way; and one has gone by, so that no more follow. */
+    private boolean follows, broken;
     /** The way it's to come, whatever it knows, or null: for {@link FledgeCommand}. */
     private @Nullable Manoeuvre only;
     /** Those already caught one after another. */
@@ -91,6 +96,8 @@ final class Play {
         Loft loft = Lofts.of(who.level().getServer()).get(body.owner);
         Bird bird = loft == null ? null : loft.bird(body.bird);
         if (bird == null || bird.stage != Stage.FLIER || bird.where != Where.NEST) return false;
+        // One that's on its way home comes to nobody else.
+        if (body.homeward() && !body.owner.equals(who.getUUID())) return false;
         Play now = GAMES.get(body.owner);
         if (now != null) {
             // The one on the fist makes way for the one they've called.
@@ -101,7 +108,8 @@ final class Play {
         g.only = only;
         GAMES.put(body.owner, g);
         raise(who);
-        g.set(round);
+        // From over the loft it comes straight down.
+        g.set(body.homeward() ? 0 : round);
         return true;
     }
 
@@ -127,8 +135,9 @@ final class Play {
 
     // ---- The round, and the way down ----
 
-    /** How far they stand from its perch is how fast it comes: near, middling, far. */
+    /** How far they stand from its perch is how fast it comes: near, middling, far. On its way home it's always fast. */
     private int pace() {
+        if (body.homeward()) return Numbers.DIVE_TICKS.length - 1;
         double far = who.position().distanceTo(body.seatAt());
         return far <= Numbers.NEAR_BLOCKS ? 0 : far <= Numbers.MIDDLE_BLOCKS ? 1 : 2;
     }
@@ -150,7 +159,10 @@ final class Play {
         // The last stretch goes round whoever called it, so that it comes from in front.
         List<Vec3> last = Ways.round(who.position(), way.getLast(), next.start());
         way.addAll(last.subList(1, last.size()));
-        body.fly(way, HURRIES, this::dive);
+        Manoeuvre how = next.how();
+        flown = bird.grade(how);
+        ribbon = bird.ribbon(how);
+        body.roundBefore(way, HURRIES, how, flown, ribbon, this::dive);
     }
 
     private static final int ROUND_POINTS = 2;
@@ -181,12 +193,12 @@ final class Play {
     /** The ground is looked for this far in front of them, where a bird that comes low is just before it opens its wings (blocks). */
     private static final double SHORT = 4;
 
-    /** The newest it knows, and after each catch the one before it, and so round again. */
+    /** The newest it knows, and after each catch the one before it, and so round again. In a string it's always the newest, and on its way home {@link Bird#comingHome}. */
     private Manoeuvre knows() {
         if (only != null) return only;
-        List<Manoeuvre> all = new ArrayList<>(bird.learned);
-        all.add(Manoeuvre.STOOP);
-        return all.get(body.shown % all.size());
+        if (body.homeward()) return bird.comingHome();
+        List<Manoeuvre> all = bird.all();
+        return all.get(follows ? 0 : body.shown % all.size());
     }
 
     private void dive() {
@@ -198,7 +210,7 @@ final class Play {
         }
         turns = 0;
         pressed = caught = false;
-        body.dive(next, new Aim(who.getUUID(), to, next.opens(), next.closes(), next.how(), !visitor), this::wentBy);
+        body.dive(next, new Aim(who.getUUID(), to, next.opens(), next.closes(), next.how(), !visitor), flown, ribbon, this::wentBy);
         coming = body.approach();
         if (next.how() == Manoeuvre.DROP) Sounds.coo(body);
     }
@@ -215,11 +227,30 @@ final class Play {
         return Mth.clamp(seen, now - Math.min(Numbers.PING_MAX, Numbers.PING_EXTRA + latency / 50), now);
     }
 
+    /** With the wings just open, and not later on while they still are. */
+    static boolean onBeat(int tick, int opens) {
+        return tick >= opens && tick < opens + Numbers.BEAT_TICKS;
+    }
+
+    /** Takes note of a try. After a few that weren't on the beat, they're told of the gentler way, once and for all. */
+    private void tried(boolean beat) {
+        Loft loft = lofts().get(owner);
+        if (loft == null) return;
+        loft.missed = beat ? 0 : loft.missed + 1;
+        if (loft.missed < Numbers.TRIES_TOLD || loft.toldGentler || loft.settings.wholeCatch()) return;
+        loft.toldGentler = true;
+        lofts().setDirty();
+        who.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.garden_fledge.gentler"));
+    }
+
     private Pressed press(int seen) {
         raise(who);
         if (visitor || pressed || body.distanceTo(who) > Numbers.REACH_BLOCKS && body.into() >= next.opens()) return Pressed.NOTHING;
         pressed = true;
-        Pressed how = judge(allowed(seen, body.into(), who.connection.latency()), next.opens(), next.closes());
+        int at = allowed(seen, body.into(), who.connection.latency());
+        Pressed how = judge(at, next.opens(), next.closes());
+        boolean beat = how == Pressed.CAUGHT && (onBeat(at, next.opens()) || Lofts.settings(who).wholeCatch());
+        tried(beat);
         switch (how) {
             case EARLY -> {
                 body.tooEarly(who);
@@ -231,10 +262,14 @@ final class Play {
                 misses = 0;
                 string.add(bird.id);
                 body.shown++;
+                bird.caught(next.how(), beat, body.homeward(), who.position().distanceTo(body.seatAt()) > Numbers.NEAR_BLOCKS);
+                lofts().setDirty();
                 boolean more = following() != null;
-                int lands = body.caught(who, more ? Numbers.STRING_TICKS : Numbers.ON_FIST_TICKS, this::leaves);
-                hold(who, body, lands);
-                Life.copied(owner, lofts().get(owner), next.how());
+                int lands = body.caught(who, more ? Numbers.STRING_TICKS : Numbers.ON_FIST_TICKS, next.how(), flown, ribbon, this::leaves);
+                // It lands as it will fly from now on.
+                hold(who, body, lands, bird.grade(next.how()), beat);
+                if (beat) Sounds.beat(body);
+                Life.copied(owner, lofts().get(owner), next.how(), flown);
             }
             default -> {}
         }
@@ -246,7 +281,9 @@ final class Play {
         coming = 0;
         if (gone()) return;
         // It was flown to its end, and there may have been chicks to see it.
-        Life.copied(owner, lofts().get(owner), next.how());
+        Life.copied(owner, lofts().get(owner), next.how(), flown);
+        // A string is over with the first that isn't caught, though that one comes again.
+        broken |= !string.isEmpty();
         // Whoever presses is playing, however late.
         misses = pressed ? 0 : misses + 1;
         if (visitor || misses >= Numbers.PASSES) end();
@@ -258,7 +295,7 @@ final class Play {
     /** The next in the order they perch that hasn't been caught yet, or null. */
     private @Nullable FledgeBird following() {
         Loft loft = lofts().get(owner);
-        if (loft == null) return null;
+        if (loft == null || broken) return null;
         return loft.birds.stream().filter(b -> b.stage == Stage.FLIER && b.where == Where.NEST && !string.contains(b.id))
                 .sorted(Comparator.comparingInt((Bird b) -> b.order - bird.order <= 0 ? b.order - bird.order + 100_000 : b.order - bird.order))
                 .map(b -> Lofts.body(owner, b)).filter(b -> b != null && b.stage() == Stage.FLIER && b.free() && b.level() == who.level()).findFirst().orElse(null);
@@ -271,15 +308,18 @@ final class Play {
             end();
             return;
         }
-        body.home();
+        body.hopsHome();
         body = then;
+        body.shown = 0;
+        follows = true;
         bird = lofts().get(owner).bird(then.bird);
-        set(1);
+        set(body.homeward() ? 0 : 1);
     }
 
     /** They sent it off the fist themselves, so it comes again. */
     private void sendOff() {
         string.clear();
+        broken = follows = false;
         lower(who);
         set(0);
     }
@@ -324,8 +364,13 @@ final class Play {
 
     /** This one is on their fist, or will be in so many ticks. */
     static void hold(ServerPlayer p, FledgeBird body, int lands) {
+        hold(p, body, lands, Grade.CLEAN, false);
+    }
+
+    /** @param how the way it lands, and whether that was on the beat */
+    private static void hold(ServerPlayer p, FledgeBird body, int lands, Grade how, boolean beat) {
         FISTS.put(p.getUUID(), new Raised(0, body, false));
-        p.setData(Fledge.FIST, new Fist(true, body.marks(), body.stray(), body.stage() == Stage.CHICK, body.getId(), p.level().getGameTime() + lands));
+        p.setData(Fledge.FIST, new Fist(true, body.marks(), body.stray(), body.stage() == Stage.CHICK, body.getId(), p.level().getGameTime() + lands, how, beat));
     }
 
     /** One that has no body of its own gets up on their fist off their back, and stays while they're in Keter with an empty hand. */

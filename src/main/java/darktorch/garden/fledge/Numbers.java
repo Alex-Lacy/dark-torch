@@ -74,6 +74,12 @@ final class Numbers {
     static final int GROWS_BLOCKS = 14;
     /** It holds in the air this long after a press that came too early. */
     static final int HANG_TICKS = 6;
+    /** A press this soon after the wings snap wide is on the beat. */
+    static final int BEAT_TICKS = 4;
+    /** One that's beaten home goes round over the loft for this long, once its owner is near enough to see it (blocks), before it goes to its perch. It doesn't wait for them longer than the last of these. */
+    static final int CIRCLES_TICKS = 400, CIRCLES_NEAR = 32, CIRCLES_MOST = 1200;
+    /** After so many tries in a row that weren't on the beat, they're told once that there's a gentler way. */
+    static final int TRIES_TOLD = 3;
     /** A fist held up for nothing goes down again after this. */
     static final int FIST_UP_TICKS = 14;
 }

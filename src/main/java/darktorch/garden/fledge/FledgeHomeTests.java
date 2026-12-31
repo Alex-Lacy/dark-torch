@@ -285,7 +285,7 @@ final class FledgeHomeTests {
         for (String name : Sounds.NAMES) s.check(words.has("subtitles.darktorch_garden_fledge." + name), name + " has no subtitle");
         for (Manoeuvre m : Manoeuvre.values()) s.check(words.has("garden_fledge.darktorch.manoeuvre." + m.name().toLowerCase(java.util.Locale.ROOT)), m + " has no name");
         Object[] with = FledgePage.numbers();
-        s.check(with.length == 4 && with[0].equals(Numbers.COMMIT_BLOCKS), "the page should speak the rules' own numbers");
+        s.check(with.length == 6 && with[0].equals(Numbers.COMMIT_BLOCKS), "the page should speak the rules' own numbers");
         s.check(words.get("garden_fledge.darktorch.page.trip").getAsString().contains("%1$s"), "and not one of its own");
         s.done();
     }

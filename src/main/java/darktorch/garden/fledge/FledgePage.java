@@ -20,23 +20,33 @@ import org.jspecify.annotations.Nullable;
 public final class FledgePage {
     private FledgePage() {}
 
-    /** One bird on its owner's list. */
-    public record Row(UUID id, boolean chick, boolean overhead, boolean home, boolean stray, Marks marks, List<Integer> learned) {
+    /** How well one bird flies one way of coming down; and where its ribbons are from, or null if it has none. */
+    public record Lesson(Manoeuvre how, Grade grade, @Nullable Down from) {
+        static final StreamCodec<ByteBuf, Lesson> STREAM = ByteBufCodecs.VAR_INT.map(n -> new Lesson(Named.at(Manoeuvre.values(), n & 255), Named.at(Grade.values(), n >> 8 & 3), n >> 16 == 0 ? null : Named.at(Down.values(), (n >> 16) - 1)),
+                l -> l.how.ordinal() | l.grade.ordinal() << 8 | (l.from == null ? 0 : l.from.ordinal() + 1) << 16);
+    }
+
+    /** One bird on its owner's list. The name is empty if it has none. */
+    public record Row(UUID id, boolean chick, boolean overhead, boolean home, boolean stray, Marks marks, String name, List<Lesson> knows) {
         static final StreamCodec<ByteBuf, Row> STREAM = StreamCodec.of((buf, r) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, r.id);
             buf.writeByte((r.chick ? 1 : 0) | (r.overhead ? 2 : 0) | (r.home ? 4 : 0) | (r.stray ? 8 : 0));
             buf.writeLong(r.marks.packed());
-            NUMBERS.encode(buf, r.learned);
+            ByteBufCodecs.STRING_UTF8.encode(buf, r.name);
+            LESSONS.encode(buf, r.knows);
         }, buf -> {
             UUID id = UUIDUtil.STREAM_CODEC.decode(buf);
             int n = buf.readByte();
-            return new Row(id, (n & 1) != 0, (n & 2) != 0, (n & 4) != 0, (n & 8) != 0, Marks.unpacked(buf.readLong()), NUMBERS.decode(buf));
+            return new Row(id, (n & 1) != 0, (n & 2) != 0, (n & 4) != 0, (n & 8) != 0, Marks.unpacked(buf.readLong()), ByteBufCodecs.STRING_UTF8.decode(buf), LESSONS.decode(buf));
         });
 
-        public List<Manoeuvre> knows() {
-            return learned.stream().map(n -> Named.at(Manoeuvre.values(), n)).toList();
+        static Row of(Bird b) {
+            return new Row(b.id, b.stage == Stage.CHICK, b.where == Where.WHEEL, b.where == Where.NEST && !b.hatching(), b.stray, b.marks, b.name == null ? "" : b.name,
+                    b.all().stream().map(m -> new Lesson(m, b.grade(m), b.grade(m) == Grade.FLOURISHED ? b.ribbon(m) : null)).toList());
         }
     }
+
+    private static final StreamCodec<ByteBuf, List<Lesson>> LESSONS = Lesson.STREAM.apply(ByteBufCodecs.list());
 
     private static final StreamCodec<ByteBuf, List<Integer>> NUMBERS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list());
 
@@ -102,7 +112,7 @@ public final class FledgePage {
 
     /** The numbers the page speaks of, from where the rules have them. */
     public static Object[] numbers() {
-        return new Object[] {Numbers.COMMIT_BLOCKS, Numbers.CAP_HITS, Numbers.SHARD_HITS - 1, Numbers.SHARD_HITS};
+        return new Object[] {Numbers.COMMIT_BLOCKS, Numbers.CAP_HITS, Numbers.SHARD_HITS - 1, Numbers.SHARD_HITS, Numbers.BEAT_TICKS, Numbers.NEAR_BLOCKS};
     }
 
     static void open(ServerPlayer p, @Nullable UUID boxOf) {
@@ -111,7 +121,7 @@ public final class FledgePage {
         boolean mine = p.getUUID().equals(boxOf) && loft != null;
         List<Row> rows = new ArrayList<>();
         if (mine) loft.birds.stream().filter(b -> b.stage != Stage.EGG).sorted(Comparator.comparingInt(b -> b.order)).limit(MOST_ROWS)
-                .forEach(b -> rows.add(new Row(b.id, b.stage == Stage.CHICK, b.where == Where.WHEEL, b.where == Where.NEST && !b.hatching(), b.stray, b.marks, b.learned.stream().map(Enum::ordinal).toList())));
+                .forEach(b -> rows.add(Row.of(b)));
         send(p, new Page(false, mine, loft != null && loft.places() >= Numbers.MAX_BODIES, loft == null ? Settings.FIRST : loft.settings, loft == null ? List.of(0, 0, 0, 0) : loft.seen(), loft == null ? List.of() : loft.orders().stream().map(Enum::ordinal).toList(), rows));
     }
 

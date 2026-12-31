@@ -66,7 +66,8 @@ final class Spots {
         return switch (down) {
             case DUN -> s.is(Blocks.HAY_BLOCK) && free(level, at.above()) ? on(at, 1, home) : null;
             case FROST -> (s.is(BlockTags.SNOW) || s.is(BlockTags.ICE)) && free(level, at.above()) ? new Loft.Seat(top(level, at), toward(at, home)) : null;
-            case BRINE -> s.is(Blocks.WATER_CAULDRON) && free(level, at.above()) ? beside(at, home, RIM, 1) : null;
+            // It needn't have water in it.
+            case BRINE -> (s.is(Blocks.WATER_CAULDRON) || s.is(Blocks.CAULDRON)) && free(level, at.above()) ? beside(at, home, RIM, 1) : null;
             case SLATE -> level.canSeeSky(at) || !free(level, at) || !floor(level, at) || !roof(level, at) ? null : on(at, 0, home);
             case SOOT -> {
                 if (!s.is(ModBlocks.DARK_TORCH.get()) && !s.is(ModBlocks.DARK_WALL_TORCH.get())) yield null;
