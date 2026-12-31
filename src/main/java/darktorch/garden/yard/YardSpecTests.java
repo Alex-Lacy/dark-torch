@@ -35,6 +35,7 @@ final class YardSpecTests {
     static void register(RegisterGameTestsEvent event) {
         YardTests.add(event, "each_part_has_an_item_a_lean_and_a_cost", 100, YardSpecTests::parts);
         YardTests.add(event, "wood_of_the_abyss_leans_her_and_is_no_part", 100, YardSpecTests::wood);
+        YardTests.add(event, "the_slide_comes_first_in_her_block", 60, YardSpecTests::slideFirst);
         YardTests.add(event, "a_name_tag_does_nothing", 60, YardSpecTests::tag);
         YardTests.add(event, "nothing_shifts_the_heaviest", 900, YardSpecTests::firm);
         YardTests.add(event, "a_light_child_flies_off_a_slide", 900, (h, at) -> flies(h, at, 3));
@@ -121,6 +122,24 @@ final class YardSpecTests {
             c.interact(p, InteractionHand.MAIN_HAND, Vec3.ZERO);
             check(helper, p.getMainHandItem().getCount() == 2 && c.leaning() == -1 && l.notches() == 1 && l.gifts.isEmpty(), "and then lean, with a notch and no part");
             ends(helper, l, p);
+        });
+    }
+
+    /** A crafting table by the bed is a perch, but it won't let her out. */
+    private static void slideFirst(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        YardTests.slabs(level, at);
+        YardTests.set(level, at, -4, 1, -2, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE);
+        YardChild c = Yard.child(level, on(at, -4, 0, 2), 0, false, null);
+        after(helper, 5, () -> {
+            check(helper, !Playthings.round(level, c.position()).perches().isEmpty(), "there should be a perch as well");
+            for (int i = 0; i < 12; i++) {
+                c.stops();
+                c.choose(level);
+                check(helper, c.playing() == YardChild.Play.SLIDE, "in her block she should go for the slide, not " + c.playing());
+            }
+            c.discard();
+            helper.succeed();
         });
     }
 
