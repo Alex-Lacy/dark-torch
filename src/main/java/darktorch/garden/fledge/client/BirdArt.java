@@ -62,7 +62,10 @@ final class BirdArt {
         String kind = look.chick() ? "chick" : "flier";
         layer(model, s, pose, to, 0, kind, "down", light, look.body(), outline);
         Palette.Place place = Palette.of(look.down());
-        if (!look.stray() && place.twoTone()) layer(model, s, pose, to, 1, kind, "breast", look.order() ? LightCoordsUtil.FULL_BRIGHT : light, place.breast(), 0);
+        // An order bird's sign is a lit band over its breast; until that's painted, all of the breast is lit.
+        boolean band = look.order() && painted("garden_fledge_" + kind + "_band");
+        if (!look.stray() && place.twoTone()) layer(model, s, pose, to, 1, kind, "breast", look.order() && !band ? LightCoordsUtil.FULL_BRIGHT : light, place.breast(), 0);
+        if (band) layer(model, s, pose, to, 2, kind, "band", LightCoordsUtil.FULL_BRIGHT, -1, 0);
         layer(model, s, pose, to, 0, kind, "wings", light, look.wings(), outline);
         if (!look.chick()) layer(model, s, pose, to, 0, kind, "tips", light, look.tips(), outline);
         layer(model, s, pose, to, 0, kind, "tail", light, look.tailRoot(), outline);
@@ -90,6 +93,12 @@ final class BirdArt {
 
     static Identifier skin(String name) {
         return SKINS.computeIfAbsent(name, n -> DarkTorchMod.id("textures/entity/garden/fledge/" + n + ".png"));
+    }
+
+    private static final Map<String, Boolean> PAINTED = new HashMap<>();
+
+    private static boolean painted(String name) {
+        return PAINTED.computeIfAbsent(name, n -> net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(skin(n)).isPresent());
     }
 
     /** 0 before one time, 1 after another, and evenly between. */
