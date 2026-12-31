@@ -199,8 +199,12 @@ public final class Hops {
     // ---- One hop ----
 
     static boolean within(Vec3 from, Vec3 to) {
+        return within(from, to, FAR);
+    }
+
+    static boolean within(Vec3 from, Vec3 to, double far) {
         double up = to.y - from.y;
-        return up <= UP + 0.001 && up >= -DOWN - 0.001 && from.subtract(to).horizontalDistance() <= FAR + 0.001;
+        return up <= UP + 0.001 && up >= -DOWN - 0.001 && from.subtract(to).horizontalDistance() <= far + 0.001;
     }
 
     /** A hop from one place to another, clear all along it, or null if every way of making it is blocked, or it's too far. */
@@ -249,6 +253,11 @@ public final class Hops {
      * It keeps within reach of home and off the places it's told to.
      */
     public static @Nullable List<Vec3> route(Level level, Vec3 from, Vec3 to, Vec3 home, Collection<Vec3> taken) {
+        return route(level, from, to, home, taken, FAR, v -> true);
+    }
+
+    /** far: the longest hop she can make. allowed: where she'll go. */
+    static @Nullable List<Vec3> route(Level level, Vec3 from, Vec3 to, Vec3 home, Collection<Vec3> taken, double far, Predicate<Vec3> allowed) {
         if (from.distanceToSqr(to) < 0.01) return List.of();
         if (!stands(level, to)) return null;
         double low = Math.min(from.y, to.y), high = Math.max(from.y, to.y);
@@ -269,14 +278,14 @@ public final class Hops {
                 return way;
             }
             int x = Mth.floor(n.at.x), z = Mth.floor(n.at.z);
-            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (Vec3 next : tops.in(x + dx, z + dz)) next(open, done, n, next, to, home, taken);
-            next(open, done, n, to, to, home, taken);
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (Vec3 next : tops.in(x + dx, z + dz)) next(open, done, n, next, to, home, taken, far, allowed);
+            next(open, done, n, to, to, home, taken, far, allowed);
         }
         return null;
     }
 
-    private static void next(PriorityQueue<Node> open, Set<Long> done, Node n, Vec3 at, Vec3 to, Vec3 home, Collection<Vec3> taken) {
-        if (done.contains(key(at)) || !within(n.at, at)) return;
+    private static void next(PriorityQueue<Node> open, Set<Long> done, Node n, Vec3 at, Vec3 to, Vec3 home, Collection<Vec3> taken, double far, Predicate<Vec3> allowed) {
+        if (done.contains(key(at)) || !within(n.at, at, far) || !allowed.test(at)) return;
         if (Math.abs(at.x - home.x) > REACH + 1 || Math.abs(at.z - home.z) > REACH + 1) return;
         for (Vec3 t : taken) if (t.distanceToSqr(at) < 0.5) return;
         double d = at.subtract(n.at).horizontalDistance();

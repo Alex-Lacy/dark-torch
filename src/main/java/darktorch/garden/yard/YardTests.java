@@ -46,6 +46,7 @@ final class YardTests {
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
         if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        YardChild.nights = false;
         add(event, "slides_down_slabs", 900, (h, at) -> slides(h, at, YardTests::slabs));
         add(event, "slides_down_stairs", 900, (h, at) -> slides(h, at, YardTests::stairs));
         add(event, "slides_down_blocks_by_a_wall", 900, (h, at) -> slides(h, at, YardTests::blocks));

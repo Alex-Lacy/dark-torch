@@ -7,6 +7,7 @@ import darktorch.client.YardChildAnimations;
 import darktorch.client.YardChildModel;
 import darktorch.garden.yard.Hops;
 import darktorch.garden.yard.Acts;
+import darktorch.garden.yard.FieldDay;
 import darktorch.garden.yard.Part;
 import darktorch.garden.yard.Yard;
 import darktorch.garden.yard.YardChild;
@@ -44,7 +45,11 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** For each {@link Part.Place} in order. */
         final Part[] worn = new Part[Part.Place.values().length];
         final int[] size = new int[worn.length];
-        int face, build;
+        int face;
+        /** From -3 to 3, and between while she bends; and how far she's squashed (under 0) or stretched by it. */
+        float build, bends;
+        /** What she's cut from: the end of the name of her skin, or nothing for field stone. */
+        String stone = "";
         /** Ticks into each, and how long her hop is. */
         float into, wasInto, lean;
         int crouch, air;
@@ -64,6 +69,12 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         addLayer(new Smock(this, new Body(context.bakeLayer(LAYER), true)));
     }
 
+    private static final Map<String, Identifier> SKINS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static Identifier skin(State s) {
+        return s.stone.isEmpty() ? SKIN : SKINS.computeIfAbsent(s.stone, n -> DarkTorchMod.id("textures/entity/garden_yard/child_" + n + ".png"));
+    }
+
     @Override
     public State createRenderState() {
         return new State();
@@ -71,7 +82,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
 
     @Override
     public Identifier getTextureLocation(State state) {
-        return SKIN;
+        return skin(state);
     }
 
     @Override
@@ -93,7 +104,9 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         s.slate.clear();
         if (c.slate()) items.updateForNonLiving(s.slate, SLATE.get(), ItemDisplayContext.FIXED, c);
         s.face = c.face();
-        s.build = c.shownLean();
+        s.build = c.bent(partial);
+        s.bends = c.bends(partial);
+        s.stone = c.stone().isEmpty() ? FieldDay.stone(c) : c.stone();
         s.bodyRot = Mth.rotLerp(partial, c.yRotO, c.getYRot());
     }
 
@@ -127,7 +140,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
     }
 
     static int tone(State s) {
-        return Smock.TONES[s.build + 3];
+        return Smock.TONES[Mth.clamp(Math.round(s.build) + 3, 0, 6)];
     }
 
     /** The band round her chest, which goes from dark to chalk as she leans from heavy to light. Her stone never changes. */
@@ -142,7 +155,7 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
 
         @Override
         public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State s, float yRot, float xRot) {
-            if (!s.isInvisible) coloredCutoutModelCopyLayerRender(band, SKIN, pose, collector, light, s, tone(s), 1);
+            if (!s.isInvisible) coloredCutoutModelCopyLayerRender(band, skin(s), pose, collector, light, s, tone(s), 1);
         }
     }
 
@@ -175,7 +188,10 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             armRight = named.apply("arm_right");
             legLeft = named.apply("leg_left");
             legRight = named.apply("leg_right");
-            for (Part p : Part.values()) parts.put(p, named.apply(p == Part.HOOP ? "hoop_held" : p.id()));
+            for (Part p : Part.values()) {
+                ModelPart m = named.apply(p == Part.HOOP ? "hoop_held" : p.id());
+                if (m != null) parts.put(p, m);
+            }
             if (onlyBand) for (ModelPart p : root.getAllParts()) p.skipDraw = p != band;
         }
 
@@ -200,6 +216,10 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
                 if (p.visible) grow(p, SIZES[Mth.clamp(s.size[part.place.ordinal()], 0, 3)]);
             });
             build(s.build);
+            // The same stone, so wider as she's shorter.
+            body.yScale *= 1 + s.bends;
+            body.xScale *= 1 - s.bends / 2;
+            body.zScale *= 1 - s.bends / 2;
             if (s.rides) rides(s);
             hats(s);
         }
@@ -208,13 +228,25 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         private void holds(State s) {
             Part in = s.worn[Part.Place.HANDS.ordinal()];
             if (s.act == Acts.TICKLE) return;
-            if (in == Part.BOAT) {
-                armLeft.resetPose();
-                armRight.resetPose();
-                does.get(ActMoves.CARRY).apply((long) (s.ageInTicks * 50), 1);
-            } else if (in == Part.BELL || in == Part.FEATHER) {
-                armRight.resetPose();
-                does.get(ActMoves.RAISE).apply(0, 1);
+            switch (in) {
+                case null -> {}
+                case BOAT, MOON_BALL -> {
+                    armLeft.resetPose();
+                    armRight.resetPose();
+                    does.get(ActMoves.CARRY).apply((long) (s.ageInTicks * 50), 1);
+                }
+                case BELL, FEATHER, BROKEN_TOY, SKIPPING_STONE, GREY_APPLE, TONGS, HAND_MIRROR, PAPER_BIRD, CLOD -> {
+                    armRight.resetPose();
+                    does.get(ActMoves.RAISE).apply(0, 1);
+                }
+                case SKIPPING_VINE -> {
+                    KeyframeAnimation out = does.get(ActMoves.SPREAD);
+                    if (out == null || s.act == ActMoves.SKIP) return;
+                    armLeft.resetPose();
+                    armRight.resetPose();
+                    out.apply(0, 1);
+                }
+                default -> {}
             }
         }
 
@@ -238,16 +270,16 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         private static final float CHEST = 5, HIPS = 6;
 
         /** From -3, squat and broad, to 3, slim and long-necked. Only what nothing hangs from is scaled, and the rest is moved to where it should be. */
-        private void build(int leans) {
-            int i = leans + 3;
-            float across = ACROSS[i] / CHEST, below = Math.max(0.72f, (ACROSS[i] + 0.4f) / HIPS), leg = 1 + (below - 1) * 0.6f;
+        private void build(float leans) {
+            float wide = at(ACROSS, leans), deep = at(DEEP, leans), up = at(NECK, leans);
+            float across = wide / CHEST, below = Math.max(0.72f, (wide + 0.4f) / HIPS), leg = 1 + (below - 1) * 0.6f;
             chest.xScale *= across;
-            chest.zScale *= DEEP[i];
+            chest.zScale *= deep;
             hips.xScale *= below;
-            hips.zScale *= DEEP[i];
+            hips.zScale *= deep;
             for (ModelPart p : new ModelPart[] {legLeft, legRight}) {
                 p.xScale *= leg;
-                p.zScale *= 1 + (DEEP[i] - 1) * 0.5f;
+                p.zScale *= 1 + (deep - 1) * 0.5f;
             }
             armLeft.x += (across - 1) * CHEST / 2;
             armRight.x -= (across - 1) * CHEST / 2;
@@ -257,9 +289,15 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
             armRight.zRot -= out;
             legLeft.x += 1.5f * (leg - 1);
             legRight.x -= 1.5f * (leg - 1);
-            head.y -= NECK[i];
-            neck.y -= NECK[i];
-            grow(body, TALL[i]);
+            head.y -= up;
+            neck.y -= up;
+            grow(body, at(TALL, leans));
+        }
+
+        private static float at(float[] of, float leans) {
+            float i = Mth.clamp(leans + 3, 0, 6);
+            int low = Math.min(5, (int) i);
+            return Mth.lerp(i - low, of[low], of[low + 1]);
         }
 
         /** Down behind her owner's shoulders, with her arms over her head if they've been hurt, or over her eyes if it's dark. */
@@ -280,10 +318,18 @@ public final class YardChildRenderer extends MobRenderer<YardChild, YardChildRen
         /** What rides on top of a hat goes up by as much as the hat does. */
         private void hats(State s) {
             Part hat = s.worn[Part.Place.HEAD.ordinal()];
-            float up = hat == Part.BUCKET || hat == Part.POT ? 5 : hat == Part.LEAF_HAT ? 1.2f : 0;
+            float up = switch (hat) {
+                case null -> 0;
+                case BUCKET, POT, ASH_CAP, PAPER_HAT -> 5;
+                case RAIN_HAT -> 6;
+                case SHELL_HAT -> 7;
+                case MINERS_CANDLE -> 3;
+                case GILT_CIRCLET -> 2;
+                case LEAF_HAT -> 1.2f;
+                default -> 0;
+            };
             up *= SIZES[Mth.clamp(s.size[Part.Place.HEAD.ordinal()], 0, 3)];
-            parts.get(Part.SNAIL).y -= up;
-            parts.get(Part.BOAT).y -= up;
+            for (Part p : Part.values()) if ((p.place == Part.Place.RIDER || p == Part.BOAT || p == Part.MOON_BALL) && parts.containsKey(p)) parts.get(p).y -= up;
         }
 
         private void does(State s, int act, float into, float much) {

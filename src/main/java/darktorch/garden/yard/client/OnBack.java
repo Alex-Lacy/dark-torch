@@ -76,6 +76,7 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
         s.seat = c.plinth();
         s.face = c.face();
         s.build = c.lean();
+        s.stone = c.stone();
         for (Part.Place p : Part.Place.values()) {
             s.worn[p.ordinal()] = c.worn(p);
             s.size[p.ordinal()] = c.size(p);
@@ -96,8 +97,8 @@ final class OnBack extends RenderLayer<AvatarRenderState, PlayerModel> {
         getParentModel().body.translateAndRotate(pose);
         pose.translate(0, (FEET - 24 * SIZE) / 16, (BEHIND + (player.chestEquipment.isEmpty() ? 0 : CLEAR)) / 16);
         pose.scale(SIZE, SIZE, SIZE);
-        collector.submitModel(child, s, pose, YardChildRenderer.SKIN, light, OverlayTexture.NO_OVERLAY, player.outlineColor);
-        collector.order(1).submitModel(band, s, pose, RenderTypes.entityCutout(YardChildRenderer.SKIN), light, LivingEntityRenderer.getOverlayCoords(player, 0), YardChildRenderer.tone(s), null, player.outlineColor);
+        collector.submitModel(child, s, pose, YardChildRenderer.skin(s), light, OverlayTexture.NO_OVERLAY, player.outlineColor);
+        collector.order(1).submitModel(band, s, pose, RenderTypes.entityCutout(YardChildRenderer.skin(s)), light, LivingEntityRenderer.getOverlayCoords(player, 0), YardChildRenderer.tone(s), null, player.outlineColor);
         pose.popPose();
     }
 }
