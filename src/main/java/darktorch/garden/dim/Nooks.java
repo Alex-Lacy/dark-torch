@@ -276,8 +276,10 @@ public final class Nooks {
         // Your own Dim always has a cell before anyone else, whatever lamps stand.
         Resident yours = h.yours();
         if (yours != null && yours.out == Resident.Out.HOME) {
-            Seat s = lureSeat(mine, yours, taken);
+            // It stays in the window it was last carried to, whatever dark torches stand elsewhere.
+            Seat s = yours.nook != null && mine.contains(yours.nook) ? lureSeat(List.of(yours.nook), yours, taken) : null;
             if (s == null && yours.nook != null && mine.contains(yours.nook) && yours.nook.open.contains(yours.home) && !taken.contains(new Seat(yours.nook, yours.home))) s = new Seat(yours.nook, yours.home);
+            if (s == null) s = lureSeat(mine, yours, taken);
             if (s == null) s = anySeat(mine, taken);
             if (s != null) {
                 taken.add(s);
@@ -299,7 +301,9 @@ public final class Nooks {
         }
         for (Resident r : all) {
             if (seats.containsKey(r)) continue;
-            Seat s = anySeat(mine, taken);
+            // Somewhere else in its own window before any other.
+            Seat s = r.nook == null || !mine.contains(r.nook) ? null : anySeat(List.of(r.nook), taken);
+            if (s == null) s = anySeat(mine, taken);
             if (s == null) break;
             taken.add(s);
             seats.put(r, s);
@@ -323,7 +327,7 @@ public final class Nooks {
                     // Twice the distance, less one where it lives already, so nobody moves for nothing.
                     int d = c.distManhattan(lure.getKey()) * 2 - (r.nook == n && c.equals(r.home) ? 1 : 0);
                     Seat s = new Seat(n, c);
-                    if (d < near && !taken.contains(s)) {
+                    if ((d < near || d == near && r.kind == Kind.STUB && n.reach(c).size() > n.reach(best.cell).size()) && !taken.contains(s)) {
                         near = d;
                         best = s;
                     }
