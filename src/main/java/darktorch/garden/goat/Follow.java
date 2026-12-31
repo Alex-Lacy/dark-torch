@@ -1,0 +1,451 @@
+package darktorch.garden.goat;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Follow: a goat hops a route and its owner follows it, then the owner hops and the goat copies (goat concept, sections 6 and 8). Whatever it
+ * copies cleanly joins the route. Nothing's lost by missing, or by walking away.
+ */
+final class Follow {
+    private Follow() {}
+
+    /** Blocks: how near an owner has to be to be asked, how far off is leaving, and how far a route goes from the post or from anywhere else. */
+    static final int ASKS = 8, LEAVES = 16, FOLD = 12, CAMP = 8;
+    /** Ticks: how long an owner's about before the first offer and between any two, how long it waits for an answer, how long it waits for a next jump, and how long for anything at all. */
+    private static final int FIRST = 400, BETWEEN = 800, ANSWER = 200, NEXT = 80, BORED = 1200;
+    /** Perches in a route, at most; how many it shows from the start; and the hops an owner leads. */
+    static final int LONGEST = 32, SHOWN = 3, LED = 3;
+    /** The hops it takes to get somewhere, at most. */
+    private static final int FARTHEST = 24;
+
+    /** Somebody following a route: how far they've come, and whether they've done it all by jumping. */
+    static final class Run {
+        enum Step { NOTHING, NEXT, MISS, DONE }
+
+        final List<BlockPos> route;
+        int next;
+        boolean clean = true;
+
+        Run(List<BlockPos> route) {
+            this.route = List.copyOf(route);
+        }
+
+        /** They're standing on another block. One on the same level as everything round it only counts as a wrong one if they jumped onto it: they may be walking. */
+        Step stands(BlockPos at, boolean jumped, boolean raised) {
+            if (next >= route.size() || next > 0 && at.equals(route.get(next - 1))) return Step.NOTHING;
+            if (at.equals(route.get(next))) {
+                if (next > 0 && !jumped) clean = false;
+                return ++next == route.size() ? Step.DONE : Step.NEXT;
+            }
+            int k = route.indexOf(at);
+            if (k > next && (jumped || raised)) return Step.MISS;
+            if (k < 0 && next > 0) clean = false;
+            return Step.NOTHING;
+        }
+    }
+
+    /** A notch, if it was done without touching the ground, by different perches, and it's longer than any before. */
+    static boolean notches(GoatRecord g, Run run) {
+        if (run.next < run.route.size() || !run.clean || run.route.size() <= g.best || new HashSet<>(run.route).size() < run.route.size()) return false;
+        g.best = run.route.size();
+        return true;
+    }
+
+    /** One hop of its owner's. */
+    record Led(BlockPos from, BlockPos to, HopKind kind) {}
+
+    enum Phase { OFFERS, LEADS, FOLLOWS, WATCHES, COPIES }
+
+    static final class Game {
+        final Kid kid;
+        final ServerPlayer p;
+        final ServerLevel level;
+        final BlockPos middle;
+        /** Played at its post, so that the route and the notches are kept. */
+        final boolean kept;
+        final List<BlockPos> route = new ArrayList<>();
+        final List<Led> led = new ArrayList<>();
+        final List<BlockPos> embers = new ArrayList<>();
+        final Set<BlockPos> liked = new LinkedHashSet<>();
+        /** What it does next, one after another, each once it has finished the last. False means it couldn't. */
+        final Deque<BooleanSupplier> next = new ArrayDeque<>();
+        Phase phase;
+        Run run = new Run(List.of());
+        /** The first perch its owner hasn't followed yet. */
+        int fresh;
+        int since, quiet;
+        boolean over, leapt, aside;
+        BlockPos stood, tookOff;
+
+        Game(Kid kid, ServerPlayer p, Phase phase) {
+            this.kid = kid;
+            this.p = p;
+            this.phase = phase;
+            level = p.level();
+            GoatRecord g = kid.goat();
+            kept = g.home() && g.post != null;
+            BlockPos anchor = Fold.of(level.getServer()).views.anchor(kid);
+            middle = g.home() && !kept || anchor == null ? kid.standing() : anchor;
+            if (kept) route.addAll(g.route);
+            stood = tookOff = support(p);
+        }
+
+        int within() {
+            return kept ? FOLD : CAMP;
+        }
+
+        void phase(Phase to) {
+            phase = to;
+            since = quiet = 0;
+        }
+
+        // ---- What it does ----
+
+        void acts(Kid.Act act) {
+            next.add(() -> {
+                kid.face(p);
+                kid.play(act);
+                return true;
+            });
+        }
+
+        /** Goes to a block, however many hops that takes. If it can't get there it says so, and carries on with whatever's next. */
+        void goes(BlockPos to, Runnable cannot) {
+            next.addLast(new BooleanSupplier() {
+                int hops;
+
+                @Override
+                public boolean getAsBoolean() {
+                    if (kid.standing().equals(to)) return true;
+                    List<BlockPos> way = hops++ > FARTHEST ? null : Perches.path(level, kid.standing(), to);
+                    // Something hangs in the way of that hop: another that brings it nearer, and it looks again from there.
+                    if (way == null || way.isEmpty() || !kid.hop(way.getFirst(), 0) && !kid.hopToBest(q -> q.distSqr(to), 4)) cannot.run();
+                    else next.addFirst(this);
+                    return true;
+                }
+            });
+        }
+
+        void offers() {
+            next.add(() -> {
+                kid.hopToBest(q -> (Perches.stands(level, q) && Perches.raised(level, q) ? 0 : 20) + Math.sqrt(q.distSqr(p.blockPosition())) + (q.closerThan(p.blockPosition(), 2) ? 10 : 0), 6);
+                return true;
+            });
+            acts(Kid.Act.INVITE);
+        }
+
+        /** Shows the route: all of it, or only what's new if it's long, and then one more of its own. */
+        void leads(boolean all, boolean more) {
+            phase(Phase.LEADS);
+            next.clear();
+            embers.clear();
+            aside = false;
+            checks();
+            int from = all || route.size() < SHOWN ? 0 : Math.max(0, Math.min(fresh, route.size()) - 1);
+            for (int k = from; k < route.size(); k++) {
+                BlockPos at = route.get(k);
+                goes(at, () -> route.remove(at));
+                next.add(() -> {
+                    if (route.contains(at)) embers.add(at);
+                    return true;
+                });
+            }
+            if (more) for (int n = route.isEmpty() ? 2 : 1; n > 0; n--) next.add(this::adds);
+        }
+
+        /** What's no longer there, or no longer in reach, is left out. */
+        private void checks() {
+            List<BlockPos> was = List.copyOf(route);
+            route.clear();
+            int kept = 0;
+            for (int k = 0; k < was.size(); k++) {
+                BlockPos at = was.get(k);
+                if (!Perches.stands(level, at) || at.distSqr(middle) > within() * within()) continue;
+                if (route.isEmpty() ? Perches.path(level, kid.standing(), at) == null : !Perches.hops(level, route.getLast(), at)) continue;
+                route.add(at);
+                if (k < fresh) kept++;
+            }
+            fresh = kept;
+        }
+
+        /** One more perch, in the style of the mark that leads it. */
+        private boolean adds() {
+            if (route.size() >= LONGEST) return true;
+            GoatRecord g = kid.goat();
+            BlockPos from = kid.standing(), before = route.size() < 2 ? null : HopKind.way(route.get(route.size() - 2), route.getLast());
+            Mark lead = g.lead < 0 ? null : g.worn.get(Mark.Place.values()[g.lead]);
+            int tries = 8;
+            for (BlockPos to : Perches.next(level, from, before, middle, within(), Perches.reach(g.best), route, liked, lead, kid.getRandom())) {
+                if (tries-- == 0) break;
+                if (!kid.hop(to, 0)) continue;
+                route.add(to);
+                embers.add(to);
+                return true;
+            }
+            // Nowhere new to go. The same route will do, if there is one.
+            return !route.isEmpty();
+        }
+
+        /** Out of the way of whoever's coming. */
+        private void steps() {
+            next.add(() -> {
+                for (BlockPos q : kid.perches(q -> q.distSqr(kid.standing()) + (route.contains(q) ? 100 : 0) + (q.closerThan(p.blockPosition(), 1.5) ? 50 : 0))) {
+                    if (route.contains(q) || !q.closerThan(kid.standing(), 4)) return true;
+                    if (kid.hop(q, 0)) return true;
+                }
+                return true;
+            });
+        }
+
+        private void copies() {
+            phase(Phase.COPIES);
+            next.clear();
+            for (Led l : List.copyOf(led)) {
+                goes(l.from, () -> {});
+                next.add(() -> {
+                    copy(l);
+                    return true;
+                });
+            }
+            led.clear();
+        }
+
+        private void copy(Led l) {
+            GoatRecord g = kid.goat();
+            if (!kid.standing().equals(l.from)) return;
+            int flub = l.kind.flub(g.tries[l.kind.ordinal()] + 1);
+            if (!kid.hop(l.to, flub, l.kind.ordinal())) return;
+            l.kind.tries(g);
+            // Once it's down.
+            if (HopKind.lands(flub)) next.addFirst(() -> {
+                joins(l.to);
+                return true;
+            });
+            saves(g);
+        }
+
+        /** A hop it can do is part of the route from now on, if it carries on from where the route ends. */
+        void joins(BlockPos to) {
+            if (route.isEmpty() || route.size() >= LONGEST || route.contains(to) || to.distSqr(middle) > within() * within() || !Perches.stands(level, to)
+                    || !Perches.hops(level, route.getLast(), to) || !Perches.jumps(level, route.getLast(), to, 4)) return;
+            route.add(to);
+            saves(kid.goat());
+        }
+
+        private void saves(GoatRecord g) {
+            if (kept) {
+                g.route.clear();
+                g.route.addAll(route);
+            }
+            Fold.of(level.getServer()).setDirty();
+        }
+
+        // ---- What its owner does ----
+
+        void jumps() {
+            leapt = true;
+            tookOff = stood;
+            quiet = 0;
+            if (phase == Phase.OFFERS && kid.distanceTo(p) <= ASKS) {
+                next.clear();
+                leads(true, true);
+            }
+        }
+
+        void lands(BlockPos at) {
+            boolean jumped = leapt;
+            leapt = false;
+            BlockPos from = jumped ? tookOff : stood;
+            stood = at;
+            if (phase == Phase.FOLLOWS) follows(at, jumped);
+            else if (phase == Phase.WATCHES && jumped && !at.equals(from) && led.size() < LED) {
+                led.add(new Led(from, at, HopKind.of(from, at, led.isEmpty() ? null : HopKind.way(led.getLast().from, led.getLast().to))));
+                likes(at);
+                quiet = 0;
+            }
+        }
+
+        void likes(BlockPos at) {
+            liked.remove(at);
+            liked.add(at.immutable());
+            while (liked.size() > LONGEST) liked.remove(liked.iterator().next());
+        }
+
+        private void follows(BlockPos at, boolean jumped) {
+            switch (run.stands(at, jumped, Perches.raised(level, at))) {
+                case NEXT -> quiet = 0;
+                case MISS -> {
+                    // The same again, from the start.
+                    leads(true, false);
+                    BooleanSupplier laughs = () -> {
+                        kid.face(p);
+                        kid.play(Kid.Act.LAUGH);
+                        return true;
+                    };
+                    next.addFirst(laughs);
+                }
+                case DONE -> {
+                    GoatRecord g = kid.goat();
+                    fresh = route.size();
+                    if (kept) notches(g, run);
+                    saves(g);
+                    embers.clear();
+                    led.clear();
+                    next.clear();
+                    phase(Phase.WATCHES);
+                    acts(Kid.Act.INVITE);
+                    steps();
+                    acts(Kid.Act.WATCH);
+                }
+                default -> {}
+            }
+        }
+
+        // ---- Every tick ----
+
+        void tick() {
+            GoatRecord g = kid.isRemoved() ? null : kid.goat();
+            if (g == null || p.hasDisconnected() || !p.isAlive() || p.isSpectator() || p.level() != level || kid.level() != level || kid.distanceTo(p) > LEAVES || kid.heldBy() != this || ++quiet > BORED) {
+                over = true;
+                return;
+            }
+            since++;
+            BlockPos on = p.onGround() ? support(p) : null;
+            if (on != null && (leapt || !on.equals(stood))) lands(on);
+            if (level.getGameTime() % 5 == 0 && g.lead >= 0 && g.worn.get(Mark.Place.values()[g.lead]) == Mark.BURNED)
+                for (BlockPos e : embers) if (Hop.top(level, e) instanceof Vec3 at) level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y + 0.05, at.z, 1, 0.18, 0.02, 0.18, 0);
+            if (kid.busy()) return;
+            if (!next.isEmpty()) {
+                if (!next.poll().getAsBoolean()) over = true;
+                return;
+            }
+            switch (phase) {
+                case OFFERS -> over = since > ANSWER;
+                case LEADS -> {
+                    if (route.size() < 2) {
+                        over = true;
+                        return;
+                    }
+                    run = new Run(route);
+                    phase(Phase.FOLLOWS);
+                    kid.face(p);
+                    kid.play(Kid.Act.WATCH);
+                }
+                case FOLLOWS -> {
+                    if (aside || run.next < route.size() - 1) return;
+                    aside = true;
+                    steps();
+                    acts(Kid.Act.WATCH);
+                }
+                case WATCHES -> {
+                    if (level.getGameTime() % 10 == 0) kid.face(p);
+                    if (led.size() >= LED || !led.isEmpty() && quiet > NEXT && !leapt) copies();
+                }
+                case COPIES -> leads(false, true);
+            }
+        }
+    }
+
+    // ---- Every game there is ----
+
+    private static final Map<UUID, Game> GAMES = new HashMap<>();
+    /** How long each goat's owner has been about since it last asked. */
+    private static final Map<UUID, Integer> ABOUT = new HashMap<>();
+    /** Goats that have asked at least once since the server started. */
+    private static final Set<UUID> ASKED = new HashSet<>();
+
+    static void clear() {
+        GAMES.clear();
+        ABOUT.clear();
+        ASKED.clear();
+    }
+
+    /** The block somebody's standing on. */
+    static BlockPos support(ServerPlayer p) {
+        return p.mainSupportingBlockPos.orElseGet(p::getOnPos).immutable();
+    }
+
+    static @Nullable Game game(Kid kid) {
+        return kid.of() == null ? null : GAMES.get(kid.of());
+    }
+
+    static @Nullable Game game(ServerPlayer p) {
+        return GAMES.values().stream().filter(g -> g.p == p).findFirst().orElse(null);
+    }
+
+    /** It leads now, or first asks. Only for its owner. */
+    static @Nullable Game starts(ServerPlayer p, Kid kid, boolean asks) {
+        GoatRecord g = kid.goat();
+        if (g == null || g.old || !g.owner.equals(p.getUUID()) || kid.heldBy() != null || game(p) != null) return null;
+        Game game = new Game(kid, p, Phase.OFFERS);
+        GAMES.put(g.id, game);
+        ABOUT.put(g.id, 0);
+        kid.hold(game);
+        if (asks) game.offers();
+        else game.leads(true, true);
+        return game;
+    }
+
+    /** It goes back to its own business. */
+    static boolean stops(Kid kid) {
+        Game g = kid.of() == null ? null : GAMES.remove(kid.of());
+        if (g == null) return false;
+        g.over = true;
+        ends(g);
+        return true;
+    }
+
+    private static void ends(Game g) {
+        g.kid.release(g);
+        if (!g.kid.isRemoved() && (g.kid.playing() == Kid.Act.WATCH || g.kid.playing() == Kid.Act.INVITE)) g.kid.play(Kid.Act.IDLE);
+    }
+
+    static void jumped(ServerPlayer p) {
+        Game g = game(p);
+        if (g != null) g.jumps();
+    }
+
+    static void placed(ServerPlayer p, BlockPos at) {
+        Game g = game(p);
+        if (g != null) g.likes(at);
+    }
+
+    static void tick(MinecraftServer server) {
+        for (Game g : List.copyOf(GAMES.values())) {
+            g.tick();
+            if (!g.over) continue;
+            GAMES.remove(g.kid.of(), g);
+            ends(g);
+        }
+    }
+
+    /** Every so many ticks: an owner who's been about for a while is asked. */
+    static void offers(ServerPlayer p, int ticks) {
+        if (!p.isAlive() || p.isSpectator() || game(p) != null) return;
+        for (Kid kid : Lick.bodies(p)) {
+            GoatRecord g = kid.goat();
+            if (g.waits != null || kid.level() != p.level() || kid.distanceTo(p) > ASKS) continue;
+            int about = ABOUT.merge(g.id, ticks, (a, b) -> Math.min(BETWEEN * 2, a + b));
+            if (about < (ASKED.contains(g.id) ? BETWEEN : FIRST) || !p.onGround() || kid.busy() || kid.heldBy() != null || Lick.could(p, kid) || kid.getRandom().nextInt(8) != 0) continue;
+            ASKED.add(g.id);
+            if (starts(p, kid, true) != null) return;
+        }
+    }
+}

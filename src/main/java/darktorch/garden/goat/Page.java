@@ -1,0 +1,17 @@
+package darktorch.garden.goat;
+
+import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+
+/** The plain page: what can and cannot happen to a goat, and what is waiting to be licked off (goat concept, section 12). */
+final class Page {
+    private Page() {}
+
+    static void opens(ServerPlayer p) {
+        GoatNet.send(p, new GoatNet.OpenPage(waiting(p)));
+    }
+
+    static List<Integer> waiting(ServerPlayer p) {
+        return Kept.marks(p).stream().map(Mark::ordinal).toList();
+    }
+}

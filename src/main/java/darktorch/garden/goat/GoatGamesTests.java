@@ -1,0 +1,624 @@
+package darktorch.garden.goat;
+
+import com.mojang.serialization.MapCodec;
+import darktorch.DarkTorchMod;
+import darktorch.ModBlocks;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.AbyssRules;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** What counts as a trouble, the lick, the card and the game of Follow. Registered only on a dedicated server, as {@link GoatTests} is. */
+final class GoatGamesTests {
+    private GoatGamesTests() {}
+
+    private static final DeferredRegister<MapCodec<? extends GameTestInstance>> KINDS = DeferredRegister.create(Registries.TEST_INSTANCE_TYPE, DarkTorchMod.MODID);
+    /** The whole ceremony, in ticks, and a little over. */
+    private static final int LICKED = Kid.Act.LICK.ticks + Kid.Act.SHIVER_POP.ticks + Kid.Act.STAGGER.ticks + Kid.Act.PROUD.ticks + 10;
+
+    static void register(IEventBus modBus) {
+        KINDS.register("garden_goat_games_test", () -> Instance.CODEC);
+        KINDS.register(modBus);
+        modBus.addListener((RegisterGameTestsEvent e) -> {
+            if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+            add(e, "the_blow_to_three_hearts_counts", 40, GoatGamesTests::crossing);
+            add(e, "a_scrape_counts", 40, GoatGamesTests::scrape);
+            add(e, "lightning_and_hunger_always_count", 40, GoatGamesTests::always);
+            add(e, "each_harm_leaves_its_mark", 40, GoatGamesTests::kinds);
+            add(e, "the_dark_wins", 60, GoatGamesTests::dark);
+            add(e, "real_damage_is_heard", 40, GoatGamesTests::real);
+            add(e, "a_climb_leaves_its_floor", 40, GoatGamesTests::climb);
+            add(e, "troubles_are_saved", 40, GoatGamesTests::saved);
+            add(e, "the_first_kid_comes_home", 60, GoatGamesTests::first);
+            add(e, "the_lick_pops_a_mark", LICKED + 60, GoatGamesTests::lick);
+            add(e, "one_lick_a_homecoming", LICKED * 2 + 60, GoatGamesTests::once);
+            add(e, "a_repeat_changes_nothing", LICKED + 60, GoatGamesTests::again);
+            add(e, "a_broken_lick_loses_nothing", 80, GoatGamesTests::broken);
+            add(e, "the_card_refuses", 40, GoatGamesTests::card);
+            add(e, "strangers_change_nothing", 40, GoatGamesTests::strangers);
+            add(e, "colours_reach_every_goat", 40, GoatGamesTests::colours);
+            add(e, "hops_have_their_kinds", 40, GoatGamesTests::hops);
+            add(e, "flubs_get_better", 40, GoatGamesTests::flubs);
+            add(e, "the_last_forty_hops", 40, GoatGamesTests::forty);
+            add(e, "a_miss_changes_nothing", 40, GoatGamesTests::miss);
+            add(e, "a_notch_needs_a_clean_run", 40, GoatGamesTests::notch);
+            add(e, "a_game_of_follow", 1200, GoatGamesTests::follow);
+        });
+    }
+
+    private static void add(RegisterGameTestsEvent event, String name, int ticks, Consumer<GameTestHelper> body) {
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("garden_goat_games_" + name));
+        event.registerTest(DarkTorchMod.id("garden_goat_games_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), name, body));
+    }
+
+    private static final class Instance extends GameTestInstance {
+        static final MapCodec<Instance> CODEC = MapCodec.unit(() -> {
+            throw new UnsupportedOperationException("The goats' game tests are registered in code");
+        });
+        private final String name;
+        private final Consumer<GameTestHelper> body;
+
+        Instance(TestData<Holder<TestEnvironmentDefinition<?>>> data, String name, Consumer<GameTestHelper> body) {
+            super(data);
+            this.name = name;
+            this.body = body;
+        }
+
+        @Override
+        public void run(GameTestHelper helper) {
+            body.accept(helper);
+        }
+
+        @Override
+        public MapCodec<? extends GameTestInstance> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected MutableComponent typeDescription() {
+            return Component.literal("Scapegoats' games: " + name);
+        }
+    }
+
+    // ---- What they share ----
+
+    /** A stone floor with a player and their goats on it, all taken away again when it's done. */
+    private static final class Scene {
+        private static final int WIDE = 9;
+        final GameTestHelper helper;
+        final MinecraftServer server;
+        final ServerLevel level;
+        final BlockPos post;
+        final List<ServerPlayer> players = new ArrayList<>();
+        final ServerPlayer p;
+        private final Set<BlockPos> set = new HashSet<>();
+
+        Scene(GameTestHelper helper) {
+            this.helper = helper;
+            level = helper.getLevel();
+            server = level.getServer();
+            post = helper.absolutePos(new BlockPos(1, 1, 1));
+            for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) block(post.offset(x, -1, z));
+            p = player();
+        }
+
+        void block(BlockPos at) {
+            level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            set.add(at);
+        }
+
+        ServerPlayer player() {
+            ServerPlayer q = helper.makeMockServerPlayerInLevel();
+            q.connection.markClientLoaded();
+            q.setGameMode(GameType.SURVIVAL);
+            q.snapTo(Vec3.atBottomCenterOf(post));
+            q.setOnGround(true);
+            players.add(q);
+            return q;
+        }
+
+        Fold fold() {
+            return Fold.of(server);
+        }
+
+        GoatRecord goat(ServerPlayer owner) {
+            GoatRecord g = new GoatRecord(UUID.randomUUID(), owner.getUUID(), "Somebody", "Goat", GlobalPos.of(Level.OVERWORLD, post), new int[] {1, 2, 3});
+            fold().add(g);
+            return g;
+        }
+
+        Kid kid(GoatRecord g) {
+            fold().views.pass(server);
+            Kid kid = Lick.body(fold(), g.id);
+            check(kid != null, "the goat should have a body");
+            return kid;
+        }
+
+        void waits(Mark mark, boolean died, float left) {
+            Kept.waits(p, new Kept.Trouble(mark, died, left, level.getGameTime()));
+        }
+
+        void check(boolean right, String wrong) {
+            if (right) return;
+            clear();
+            throw helper.assertionException(Component.literal(wrong));
+        }
+
+        private void clear() {
+            Floors.standIn = null;
+            for (ServerPlayer q : players) {
+                for (GoatRecord g : fold().of(q.getUUID())) {
+                    if (Lick.body(fold(), g.id) instanceof Kid kid) Follow.stops(kid);
+                    fold().views.gone(g.id);
+                    fold().forget(g.id);
+                }
+                server.getPlayerList().remove(q);
+            }
+            for (BlockPos b : set) level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        }
+
+        void done() {
+            clear();
+            helper.succeed();
+        }
+    }
+
+    // ---- Troubles ----
+
+    private static void crossing(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        var fall = s.level.damageSources().fall();
+        s.check(Troubles.hurt(s.p, fall, 20, 13, false) == null, "seven hearts left isn't a trouble");
+        s.check(Troubles.hurt(s.p, s.level.damageSources().cactus(), 7, 6, false) == Mark.PRICKED, "the blow that leaves three hearts counts");
+        s.check(Troubles.hurt(s.p, s.level.damageSources().drown(), 6, 5, false) == null, "one below three hearts already doesn't");
+        s.check(Troubles.hurt(s.p, s.level.damageSources().drown(), 1, 0, true) == Mark.DROWNED, "unless it kills");
+        s.check(Kept.marks(s.p).equals(List.of(Mark.DROWNED, Mark.PRICKED)), "what killed them is the worst, but it's " + Kept.marks(s.p));
+        s.waits(Mark.PRICKED, true, 0);
+        s.waits(Mark.PRICKED, false, 6);
+        s.check(Kept.of(s.p).waiting().size() == 2 && Kept.of(s.p).waiting().stream().allMatch(Kept.Trouble::died), "each mark waits once, at its worst");
+        s.done();
+    }
+
+    private static void scrape(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        var fire = s.level.damageSources().onFire();
+        s.check(Troubles.hurt(s.p, fire, 20, 15, false) == null, "a quarter isn't a scrape");
+        s.check(Troubles.hurt(s.p, s.level.damageSources().cactus(), 15, 14, false) == null, "another cause has its own");
+        s.check(Troubles.hurt(s.p, fire, 14, 10, false) == null, "nor nine of twenty");
+        // Healed a little, but not whole.
+        s.check(Troubles.hurt(s.p, fire, 16, 15, false) == Mark.BURNED, "ten of twenty by one cause is a scrape");
+        Kept.taken(s.p, Mark.BURNED);
+        s.check(Troubles.hurt(s.p, fire, 15, 10, false) == null, "a counted scrape starts again from nothing");
+        s.check(Troubles.hurt(s.p, fire, 20, 14, false) == null, "and so does one after being whole again");
+        s.done();
+    }
+
+    private static void always(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.check(Troubles.hurt(s.p, s.level.damageSources().lightningBolt(), 20, 19, false) == Mark.STRUCK, "lightning always counts");
+        s.check(Troubles.hurt(s.p, s.level.damageSources().starve(), 12, 11, false) == Mark.HUNGRY, "hunger always counts");
+        s.done();
+    }
+
+    private static Mob mob(Scene s, EntityType<? extends Mob> type) {
+        Mob mob = type.create(s.level, EntitySpawnReason.COMMAND);
+        mob.snapTo(s.p.position());
+        return mob;
+    }
+
+    private static void kinds(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        DamageSources d = s.level.damageSources();
+        var is = new java.util.LinkedHashMap<net.minecraft.world.damagesource.DamageSource, Mark>();
+        is.put(d.lava(), Mark.BURNED);
+        is.put(d.hotFloor(), Mark.BURNED);
+        is.put(d.explosion(null, null), Mark.BLASTED);
+        is.put(d.drown(), Mark.DROWNED);
+        is.put(d.freeze(), Mark.FROZEN);
+        is.put(d.fall(), Mark.FELL);
+        is.put(d.enderPearl(), null);
+        is.put(d.wither(), Mark.DIZZY);
+        is.put(d.sweetBerryBush(), Mark.PRICKED);
+        is.put(d.genericKill(), null);
+        is.put(d.playerAttack(s.p), null);
+        is.put(d.sting(mob(s, EntityTypes.BEE)), Mark.PRICKED);
+        is.put(d.mobAttack(mob(s, EntityTypes.WARDEN)), Mark.SCULKED);
+        is.put(d.sonicBoom(mob(s, EntityTypes.WARDEN)), Mark.SCULKED);
+        is.put(d.mobAttack(mob(s, EntityTypes.ZOMBIE)), Mark.MAULED);
+        is.put(d.mobAttack(mob(s, EntityTypes.CAVE_SPIDER)), Mark.WEBBED);
+        is.put(d.mobAttack(mob(s, EntityTypes.RAVAGER)), Mark.THROWN);
+        is.put(d.mobAttack(mob(s, EntityTypes.IRON_GOLEM)), Mark.THROWN);
+        is.put(d.mobAttack(mob(s, EntityTypes.HOGLIN)), Mark.THROWN);
+        is.put(d.mobAttack(mob(s, EntityTypes.GOAT)), Mark.THROWN);
+        is.put(d.mobProjectile(mob(s, EntityTypes.LLAMA), mob(s, EntityTypes.SKELETON)), Mark.SHOT);
+        is.put(d.mobAttack(mob(s, darktorch.endgame.Endgame.ABADDON.get())), Mark.WHEEL);
+        is.forEach((source, mark) -> s.check(Troubles.of(s.p, source) == mark, source + " should leave " + mark + " and leaves " + Troubles.of(s.p, source)));
+        s.done();
+    }
+
+    private static void dark(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        BlockPos torch = s.post.offset(1, 0, 0);
+        s.set.add(torch);
+        s.level.setBlockAndUpdate(torch, ModBlocks.DARK_TORCH.get().defaultBlockState());
+        helper.runAfterDelay(10, () -> {
+            DamageSources d = s.level.damageSources();
+            s.check(Troubles.darkened(s.p), "it should be dark by a dark torch");
+            s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.ZOMBIE))) == Mark.DARK, "the dark wins over a zombie");
+            s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.SPIDER))) == Mark.DARK, "and over a spider");
+            s.check(Troubles.of(s.p, d.mobAttack(mob(s, EntityTypes.RAVAGER))) == Mark.THROWN, "but not over a ravager");
+            s.check(Troubles.of(s.p, d.fall()) == Mark.FELL, "nor over a fall");
+            s.done();
+        });
+    }
+
+    private static void real(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.p.hurtServer(s.level, s.level.damageSources().fall(), 15);
+        s.check(Kept.waits(s.p, Mark.FELL), "a real fall to " + s.p.getHealth() + " health should be waiting");
+        s.done();
+    }
+
+    private static void climb(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Consumer<Integer> on = floor -> {
+            Floors.standIn = new Floors.StandIn(s.level, new AABB(s.post).inflate(50), floor);
+            Troubles.climbs(s.p);
+        };
+        on.accept(AbyssMap.GEVURAH);
+        on.accept(AbyssMap.CHESED);
+        s.check(Kept.marks(s.p).isEmpty(), "no curse, no climb");
+        on.accept(AbyssMap.GEVURAH);
+        AbyssRules.charge(s.p, AbyssMap.GEVURAH);
+        s.check(Kept.marks(s.p).isEmpty(), "going down isn't climbing");
+        on.accept(AbyssMap.CHESED);
+        s.check(Kept.marks(s.p).equals(List.of(Mark.GEVURAH)), "the floor climbed out of leaves its mark, but there's " + Kept.marks(s.p));
+        on.accept(AbyssMap.MALKUTH);
+        on.accept(AbyssMap.FALL);
+        s.check(Kept.marks(s.p).size() == 1, "climbing about in Malkuth isn't leaving it");
+        on.accept(AbyssMap.DAAT);
+        s.check(Kept.waits(s.p, Mark.MALKUTH), "leaving it is");
+        on.accept(AbyssMap.BINAH);
+        s.check(!Kept.waits(s.p, Mark.DAAT), "Da'at has a curse of its own");
+        AbyssRules.blank(s.p);
+        on.accept(AbyssMap.DAAT);
+        on.accept(AbyssMap.BINAH);
+        s.check(Kept.waits(s.p, Mark.DAAT), "and that's what marks it");
+        s.check(Troubles.floor(AbyssMap.KETER) == null, "never Keter");
+        s.done();
+    }
+
+    private static void saved(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        s.waits(Mark.STRUCK, true, 0);
+        s.waits(Mark.FELL, false, 3);
+        Kept.licked(s.p, UUID.randomUUID(), true);
+        Kept.coloured(s.p, List.of(1, 2, 3));
+        Kept k = Kept.of(s.p);
+        s.check(Kept.CODEC.codec().parse(NbtOps.INSTANCE, Kept.CODEC.codec().encodeStart(NbtOps.INSTANCE, k).getOrThrow()).getOrThrow().equals(k), "it should be read back as it was");
+        s.done();
+    }
+
+    // ---- The first kid, and the lick ----
+
+    private static void first(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        // Where they wake up is far from here, and they've died of nothing yet.
+        Homecoming.pass(s.p);
+        s.check(s.fold().of(s.p.getUUID()).isEmpty(), "no trouble, no kid");
+        s.waits(Mark.BLASTED, true, 0);
+        Homecoming.respawned(s.p);
+        Homecoming.pass(s.p);
+        List<GoatRecord> own = s.fold().of(s.p.getUUID());
+        s.check(own.size() == 1 && own.getFirst().waits != null && own.getFirst().waits.pos().closerThan(s.post, 6), "one kid should be waiting where they woke up");
+        s.waits(Mark.FELL, true, 0);
+        Homecoming.respawned(s.p);
+        Homecoming.pass(s.p);
+        s.check(s.fold().of(s.p.getUUID()).size() == 1, "and only one");
+        s.check(Lick.could(s.p, s.kid(own.getFirst())), "it could lick at once");
+        s.done();
+    }
+
+    private static void lick(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        s.waits(Mark.FELL, false, 5);
+        s.waits(Mark.STRUCK, true, 0);
+        s.check(Uses.uses(s.p, kid), "it should lick");
+        s.check(!Uses.uses(s.p, kid), "and not twice at once");
+        int pops = Kid.Act.LICK.ticks + Lick.POPS;
+        helper.runAfterDelay(pops - 6, () -> {
+            s.check(g.carried.isEmpty() && Kept.waits(s.p, Mark.STRUCK), "nothing before it pops");
+            s.check(kid.playing() == Kid.Act.SHIVER_POP, "it should be shivering, and it's " + kid.playing());
+        });
+        // A few ticks over, in case it was in the air.
+        helper.runAfterDelay(LICKED + 40, () -> {
+            s.check(g.carried.equals(Set.of(Mark.STRUCK)), "the worst should be taken, and it has " + g.carried);
+            s.check(g.worn.get(Mark.Place.HORNS) == Mark.STRUCK && g.lead == Mark.Place.HORNS.ordinal() && kid.worn(Mark.Place.HORNS) == Mark.STRUCK, "it should be worn, and lead");
+            s.check(Kept.marks(s.p).equals(List.of(Mark.FELL)), "the other still waits");
+            s.check(!Lick.licking(kid) && kid.heldBy() == null, "it should be let go");
+            s.done();
+        });
+    }
+
+    private static void once(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.carried.add(Mark.SHOT);
+        g.worn.put(Mark.Place.HORNS, Mark.SHOT);
+        g.lead = Mark.Place.HORNS.ordinal();
+        Kid kid = s.kid(g);
+        s.waits(Mark.STRUCK, false, 2);
+        Lick.takes(s.p, kid, g, Mark.STRUCK);
+        s.check(g.worn.get(Mark.Place.HORNS) == Mark.SHOT && g.carried.contains(Mark.STRUCK), "what it wears is kept, and the new one carried");
+        s.waits(Mark.FELL, false, 2);
+        s.check(!Lick.licks(s.p, kid), "one lick a homecoming");
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post).add(Homecoming.AWAY - 4, 0, 0));
+        Homecoming.pass(s.p);
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post));
+        Homecoming.pass(s.p);
+        s.check(!Lick.could(s.p, kid), "that wasn't far enough to have been away");
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post).add(Homecoming.AWAY + 4, 0, 0));
+        Homecoming.pass(s.p);
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post));
+        Homecoming.pass(s.p);
+        s.check(Lick.could(s.p, kid), "it could again, come home from far off");
+        Lick.takes(s.p, kid, g, Mark.FELL);
+        s.waits(Mark.WEBBED, false, 2);
+        Homecoming.pass(s.p);
+        s.check(!Lick.could(s.p, kid), "and then not");
+        Homecoming.respawned(s.p);
+        Homecoming.pass(s.p);
+        s.check(Lick.could(s.p, kid), "dying is coming home too");
+        s.done();
+    }
+
+    private static void again(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.carried.add(Mark.FELL);
+        g.worn.put(Mark.Place.LEGS, Mark.FELL);
+        g.lead = Mark.Place.LEGS.ordinal();
+        Kid kid = s.kid(g);
+        s.waits(Mark.FELL, true, 0);
+        s.waits(Mark.WEBBED, false, 5);
+        s.check(Lick.pick(s.p, g) == Mark.WEBBED, "one it hasn't had comes before a worse one it has");
+        Kept.taken(s.p, Mark.WEBBED);
+        s.check(Lick.licks(s.p, kid), "it licks a repeat");
+        helper.runAfterDelay(LICKED + 40, () -> {
+            s.check(g.carried.equals(Set.of(Mark.FELL)) && g.worn.size() == 1 && g.lead == Mark.Place.LEGS.ordinal(), "nothing should have changed");
+            s.check(Kept.marks(s.p).isEmpty() && kid.heldBy() == null, "but the trouble's gone");
+            s.done();
+        });
+    }
+
+    private static void broken(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        s.waits(Mark.FELL, true, 0);
+        s.check(Lick.licks(s.p, kid), "it should lick");
+        helper.runAfterDelay(10, () -> s.fold().views.gone(g.id));
+        helper.runAfterDelay(30, () -> {
+            s.check(Kept.waits(s.p, Mark.FELL) && g.carried.isEmpty() && !Lick.licking(kid), "a goat that goes in the middle takes nothing");
+            s.check(Lick.could(s.p, s.kid(g)), "and can still lick");
+            s.done();
+        });
+    }
+
+    // ---- The card ----
+
+    private static void card(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.carried.addAll(List.of(Mark.STRUCK, Mark.SHOT, Mark.FELL));
+        Kid kid = s.kid(g);
+        kid.putAt(s.p.position());
+        int horns = Mark.Place.HORNS.ordinal(), legs = Mark.Place.LEGS.ordinal();
+        s.check(!Card.leads(s.p, kid, horns), "a bare place can't lead");
+        s.check(Card.wears(s.p, kid, horns, Mark.STRUCK.ordinal()) && kid.worn(Mark.Place.HORNS) == Mark.STRUCK && kid.lead() == horns, "its owner can have it wear one, and that shows");
+        s.check(!Card.wears(s.p, kid, legs, Mark.WEBBED.ordinal()), "not one it doesn't carry");
+        s.check(!Card.wears(s.p, kid, horns, Mark.FELL.ordinal()), "not in the wrong place");
+        s.check(!Card.wears(s.p, kid, 9, 0) && !Card.wears(s.p, kid, horns, 99) && !Card.wears(s.p, kid, -1, -1) && !Card.wears(s.p, kid, horns, -7), "nor anything that doesn't exist");
+        s.check(Card.wears(s.p, kid, legs, Mark.FELL.ordinal()) && kid.lead() == horns && Card.leads(s.p, kid, legs) && kid.lead() == legs, "another place can lead");
+        s.check(Card.wears(s.p, kid, legs, -1) && kid.lead() == horns && g.carried.size() == 3, "taken off, something else leads and nothing's lost");
+        s.p.snapTo(s.p.position().add(7, 0, 0));
+        s.check(!Card.wears(s.p, kid, horns, Mark.SHOT.ordinal()), "not from seven blocks off");
+        s.p.snapTo(kid.position());
+        g.old = true;
+        s.check(!Card.opens(s.p, kid), "an old goat has no card");
+        g.old = false;
+        s.done();
+    }
+
+    private static void strangers(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.carried.addAll(List.of(Mark.STRUCK, Mark.SHOT));
+        g.worn.put(Mark.Place.HORNS, Mark.STRUCK);
+        g.lead = Mark.Place.HORNS.ordinal();
+        g.route.add(s.post);
+        g.best = 3;
+        Kid kid = s.kid(g);
+        ServerPlayer other = s.player();
+        kid.putAt(other.position());
+        Kept.waits(other, new Kept.Trouble(Mark.FELL, true, 0, 0));
+        s.check(!Card.opens(other, kid) && !Card.wears(other, kid, Mark.Place.HORNS.ordinal(), Mark.SHOT.ordinal()) && !Card.wears(other, kid, Mark.Place.HORNS.ordinal(), -1) && !Card.leads(other, kid, Mark.Place.HORNS.ordinal()), "a stranger has no card");
+        s.check(!Uses.uses(other, kid) && !Lick.begins(other, kid), "it licks nothing off a stranger");
+        s.check(Follow.starts(other, kid, false) == null, "and a stranger can't play for its record");
+        Colours.set(other, 7, 8, 9);
+        s.check(g.carried.size() == 2 && g.worn.get(Mark.Place.HORNS) == Mark.STRUCK && g.lead == Mark.Place.HORNS.ordinal() && g.route.equals(List.of(s.post)) && g.best == 3 && g.blanket[0] == 1, "nothing about it should have changed");
+        s.done();
+    }
+
+    private static void colours(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        Colours.asked(s.p, 0xFF112233, 0x01445566, 0x778899);
+        s.check(kid.band(0) == 0x112233 && kid.band(1) == 0x445566 && kid.band(2) == 0x778899, "only the colour is kept, and it shows");
+        Colours.asked(s.p, 1, 1, 1);
+        s.check(g.blanket[0] == 0x112233, "not twice in a moment");
+        GoatRecord later = s.goat(s.p);
+        Colours.pass(s.p);
+        s.check(later.blanket[2] == 0x778899, "a later goat has them too");
+        s.done();
+    }
+
+    // ---- Follow ----
+
+    private static HopKind kind(int x, int y, int z, BlockPos before) {
+        return HopKind.of(new BlockPos(5, 64, 5), new BlockPos(5 + x, 64 + y, 5 + z), before);
+    }
+
+    private static void hops(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        BlockPos east = new BlockPos(2, 0, 0);
+        s.check(kind(2, 0, 0, null) == HopKind.PLAIN && kind(2, -1, 0, east) == HopKind.PLAIN && kind(3, 0, 0, null) == HopKind.PLAIN, "short, flat and straight is plain");
+        s.check(kind(1, 1, 0, null) == HopKind.UP, "up one is up");
+        s.check(kind(4, 0, 0, null) == HopKind.LONG, "a gap of three is long");
+        s.check(kind(1, -2, 0, null) == HopKind.DROP, "down two is a drop");
+        s.check(kind(0, 0, 2, east) == HopKind.TWIST && kind(-2, 0, 0, east) == HopKind.TWIST && kind(2, 0, 1, east) == HopKind.PLAIN, "a quarter turn is a twist");
+        s.check(kind(0, -2, 4, east) == HopKind.DROP && kind(0, 1, 4, east) == HopKind.UP && kind(0, 0, 4, east) == HopKind.LONG, "drop, then up, then long, then twist");
+        s.done();
+    }
+
+    private static void flubs(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        int[] is = {1, 1, 1, 2, 2, 2, 3, 0, 0};
+        for (int k = 0; k < is.length; k++) {
+            int flub = HopKind.LONG.tries(g);
+            s.check(flub == is[k], "try " + (k + 1) + " should be " + is[k] + " and is " + flub);
+        }
+        s.check(HopKind.PLAIN.tries(g) == 0 && HopKind.UP.tries(g) == 1, "anybody can do a plain one, and each kind is learnt by itself");
+        s.check(HopKind.lands(0) && HopKind.lands(3) && !HopKind.lands(1) && !HopKind.lands(2), "a stumble still counts");
+        s.done();
+    }
+
+    private static void forty(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        HopKind.UP.tries(g);
+        for (int k = 0; k < 39; k++) HopKind.LONG.tries(g);
+        s.check(g.practised.size() == 40 && g.practised.getFirst() == HopKind.UP.ordinal(), "forty are remembered");
+        HopKind.TWIST.tries(g);
+        s.check(g.practised.size() == 40 && g.practised.getFirst() == HopKind.LONG.ordinal() && g.practised.getLast() == HopKind.TWIST.ordinal(), "and the oldest goes first");
+        s.done();
+    }
+
+    private static final BlockPos A = new BlockPos(0, 65, 0), B = new BlockPos(3, 65, 0), C = new BlockPos(6, 66, 0), GRASS = new BlockPos(1, 64, 0);
+
+    private static void miss(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        g.best = 2;
+        Follow.Run run = new Follow.Run(List.of(A, B, C));
+        s.check(run.stands(GRASS, false, false) == Follow.Run.Step.NOTHING && run.clean, "the ground before the start is no matter");
+        s.check(run.stands(A, false, true) == Follow.Run.Step.NEXT, "the first");
+        s.check(run.stands(C, false, false) == Follow.Run.Step.NOTHING, "walking over a flat one isn't a wrong one");
+        s.check(run.stands(C, true, true) == Follow.Run.Step.MISS, "the third before the second is");
+        s.check(!Follow.notches(g, run) && g.best == 2, "and the record stays");
+        s.done();
+    }
+
+    private static void notch(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        GoatRecord g = s.goat(s.p);
+        Follow.Run walked = new Follow.Run(List.of(A, B, C));
+        walked.stands(A, true, true);
+        walked.stands(GRASS, true, false);
+        walked.stands(B, true, true);
+        s.check(walked.stands(C, true, true) == Follow.Run.Step.DONE && !walked.clean && !Follow.notches(g, walked) && g.best == 0, "by the ground it's followed, but there's no notch");
+        Follow.Run stepped = new Follow.Run(List.of(A, B));
+        stepped.stands(A, true, true);
+        s.check(stepped.stands(B, false, true) == Follow.Run.Step.DONE && !Follow.notches(g, stepped), "nor for one walked onto");
+        Follow.Run same = new Follow.Run(List.of(A, B, A));
+        for (BlockPos at : same.route) same.stands(at, true, true);
+        s.check(same.next == 3 && !Follow.notches(g, same), "nor for the same one twice");
+        Follow.Run clean = new Follow.Run(List.of(A, B, C));
+        for (BlockPos at : clean.route) clean.stands(at, true, true);
+        s.check(Follow.notches(g, clean) && g.best == 3 && !Follow.notches(g, clean), "a clean one cuts a notch, once");
+        s.done();
+    }
+
+    /** Leaves the ground by a jump, and comes down somewhere else a little later. */
+    private static void jumps(Scene s, BlockPos to) {
+        s.p.jumpFromGround();
+        s.p.setOnGround(false);
+        s.helper.runAfterDelay(3, () -> {
+            s.p.snapTo(Vec3.atBottomCenterOf(to.above()));
+            s.p.setOnGround(true);
+        });
+    }
+
+    /** A whole round, by somebody who follows perfectly and then leads one hop. */
+    private static void follow(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        for (int x = -6; x <= 6; x += 2) for (int z = -6; z <= 6; z += 2) if (x != 0 || z != 0) s.block(s.post.offset(x, 0, z));
+        GoatRecord g = s.goat(s.p);
+        Kid kid = s.kid(g);
+        s.p.snapTo(Vec3.atBottomCenterOf(s.post.offset(1, 0, 1)));
+        Follow.Game game = Follow.starts(s.p, kid, false);
+        s.check(game != null && kid.heldBy() == game, "it should lead");
+        s.check(Follow.starts(s.p, kid, false) == null, "one game at a time");
+        int[] step = {0};
+        boolean[] led = {false};
+        helper.onEachTick(() -> {
+            if (s.p.hasDisconnected() || !s.p.onGround()) return;
+            s.check(!game.over, "the game shouldn't end by itself, in " + game.phase + " with " + game.route);
+            if (helper.getTick() % 8 != 0) return;
+            if (!led[0] && game.phase == Follow.Phase.FOLLOWS && game.run.next < game.run.route.size()) {
+                if (step[0] == 0) s.check(game.route.size() == 2, "two perches the first time");
+                step[0]++;
+                jumps(s, game.run.route.get(game.run.next));
+            } else if (game.phase == Follow.Phase.WATCHES && !led[0]) {
+                s.check(g.best == 2 && g.route.size() == 2, "a clean run of two should be a notch, and best is " + g.best);
+                led[0] = true;
+                BlockPos on = Follow.support(s.p), to = on.offset(on.getX() > s.post.getX() ? -2 : 2, 0, 0);
+                if (to.getX() == s.post.getX() && to.getZ() == s.post.getZ()) to = on.offset(0, 0, on.getZ() >= s.post.getZ() ? 2 : -2);
+                jumps(s, to);
+            }
+            if (led[0] && !g.practised.isEmpty() && game.phase == Follow.Phase.FOLLOWS) {
+                s.check(game.route.size() >= 3 && new HashSet<>(game.route).size() == game.route.size(), "it should have added one of its own: " + game.route);
+                s.check(java.util.Arrays.stream(g.tries).sum() == 1, "it should have copied one hop");
+                Follow.stops(kid);
+                s.check(kid.heldBy() == null && Follow.game(s.p) == null, "stopped, it's let go");
+                s.done();
+            }
+        });
+    }
+}

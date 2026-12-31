@@ -1,0 +1,113 @@
+package darktorch.garden.goat;
+
+import darktorch.DarkTorchMod;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** What the goats' card and page ask of the server, and what the server shows. A client only ever asks: {@link Card} and {@link Colours} decide. */
+public final class GoatNet {
+    private GoatNet() {}
+
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String id) {
+        return new CustomPacketPayload.Type<>(DarkTorchMod.id("garden_goat_" + id));
+    }
+
+    /** Opens a goat's card, or brings an open one up to date: everything it carries and what it wears, by number, as {@link GoatRecord#packed} has it. */
+    public record OpenCard(int kid, String name, List<Integer> carried, int worn, int lead) implements CustomPacketPayload {
+        public static final Type<OpenCard> TYPE = GoatNet.type("open_card");
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenCard> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenCard::kid, ByteBufCodecs.STRING_UTF8, OpenCard::name,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenCard::carried, ByteBufCodecs.INT, OpenCard::worn, ByteBufCodecs.VAR_INT, OpenCard::lead, OpenCard::new);
+
+        @Override
+        public Type<OpenCard> type() {
+            return TYPE;
+        }
+    }
+
+    /** Opens the page, with the troubles that are waiting. */
+    public record OpenPage(List<Integer> waiting) implements CustomPacketPayload {
+        public static final Type<OpenPage> TYPE = GoatNet.type("open_page");
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenPage> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), OpenPage::waiting, OpenPage::new);
+
+        @Override
+        public Type<OpenPage> type() {
+            return TYPE;
+        }
+    }
+
+    /** Which goats are the player's own, so that only other people's names are hidden. */
+    public record Own(List<String> goats) implements CustomPacketPayload {
+        public static final Type<Own> TYPE = GoatNet.type("own");
+        static final StreamCodec<RegistryFriendlyByteBuf, Own> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(64)), Own::goats, Own::new);
+
+        @Override
+        public Type<Own> type() {
+            return TYPE;
+        }
+    }
+
+    /** Asks for a mark to be worn at a place, or for nothing to be (-1). */
+    public record Wear(int kid, int place, int mark) implements CustomPacketPayload {
+        public static final Type<Wear> TYPE = GoatNet.type("wear");
+        static final StreamCodec<RegistryFriendlyByteBuf, Wear> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Wear::kid, ByteBufCodecs.VAR_INT, Wear::place, ByteBufCodecs.VAR_INT, Wear::mark, Wear::new);
+
+        @Override
+        public Type<Wear> type() {
+            return TYPE;
+        }
+    }
+
+    /** Asks for a place to lead. */
+    public record Lead(int kid, int place) implements CustomPacketPayload {
+        public static final Type<Lead> TYPE = GoatNet.type("lead");
+        static final StreamCodec<RegistryFriendlyByteBuf, Lead> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Lead::kid, ByteBufCodecs.VAR_INT, Lead::place, Lead::new);
+
+        @Override
+        public Type<Lead> type() {
+            return TYPE;
+        }
+    }
+
+    /** The three colours of a player's skin: hair, top and legs. */
+    public record Skin(int hair, int top, int legs) implements CustomPacketPayload {
+        public static final Type<Skin> TYPE = GoatNet.type("skin");
+        static final StreamCodec<RegistryFriendlyByteBuf, Skin> CODEC = StreamCodec.composite(ByteBufCodecs.INT, Skin::hair, ByteBufCodecs.INT, Skin::top, ByteBufCodecs.INT, Skin::legs, Skin::new);
+
+        @Override
+        public Type<Skin> type() {
+            return TYPE;
+        }
+    }
+
+    /** Set by the client. */
+    public static Consumer<OpenCard> card = c -> {};
+    public static Consumer<OpenPage> page = p -> {};
+    public static Consumer<Own> own = o -> {};
+
+    static void send(ServerPlayer p, CustomPacketPayload payload) {
+        if (p.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(p, payload);
+    }
+
+    static void payloads(RegisterPayloadHandlersEvent event) {
+        var net = event.registrar("1");
+        net.playToClient(OpenCard.TYPE, OpenCard.CODEC, (m, c) -> card.accept(m));
+        net.playToClient(OpenPage.TYPE, OpenPage.CODEC, (m, c) -> page.accept(m));
+        net.playToClient(Own.TYPE, Own.CODEC, (m, c) -> own.accept(m));
+        net.playToServer(Wear.TYPE, Wear.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.wears(p, kid, m.place, m.mark));
+        });
+        net.playToServer(Lead.TYPE, Lead.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Card.asked(p, m.kid, kid -> Card.leads(p, kid, m.place));
+        });
+        net.playToServer(Skin.TYPE, Skin.CODEC, (m, c) -> {
+            if (c.player() instanceof ServerPlayer p) Colours.asked(p, m.hair, m.top, m.legs);
+        });
+    }
+}
