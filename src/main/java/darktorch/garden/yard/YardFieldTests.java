@@ -43,6 +43,7 @@ final class YardFieldTests {
         add(event, "day_begins_with_a_planted_pennant", 200, YardFieldTests::pennant);
         add(event, "day_a_won_pennant_brings_its_school_back", 200, YardFieldTests::back);
         add(event, "day_a_player_holds_two_events_and_not_three", 1200, YardFieldTests::two);
+        add(event, "day_two_children_do_if_one_is_a_player", 1200, YardFieldTests::pair);
         add(event, "day_locks_what_they_wear", 1200, YardFieldTests::locked);
         add(event, "day_draws_what_is_missing", 600, YardFieldTests::missing);
         add(event, "day_hoop_is_yours_to_play", 6000, YardFieldTests::hoop);
@@ -176,6 +177,27 @@ final class YardFieldTests {
         });
     }
 
+    private static void pair(GameTestHelper helper, BlockPos at) {
+        Yards y = yard(helper, at, 0);
+        Life one = y.all.get(0), other = y.all.get(1);
+        after(helper, 5, () -> {
+            Lives.of(helper.getLevel().getServer()).forget(y.all.get(2));
+            check(helper, FieldDay.begins(y.p, y.pennant, null, false) == null, "two plain children aren't enough");
+            one.raised.stage = Raising.Stage.SIGNED;
+            one.raised.calling = Raising.Tally.GAMES;
+            one.raised.adds(Raising.Tally.AIR, Raising.RANKS[4]);
+            one.raised.above.add(new Raising.Mark(other.id, Raising.Tally.GAMES, Temperament.KIND, 0, java.util.Optional.of(Part.SCARF)));
+            FieldDays.Raised r = FieldDays.Kid.of(one).raised();
+            check(helper, r.twice() && r.further() && r.rank("air") == 5 && r.rank("water") == 0 && r.handed().equals(List.of(Part.SCARF)), "what she is comes from how she was raised: " + r);
+            FieldDay d = FieldDay.begins(y.p, y.pennant, null, false);
+            check(helper, d != null, "with a player they are");
+            then(helper, () -> d.phase() == FieldDay.Phase.CHOOSES, () -> {
+                check(helper, d.picks() && java.util.Collections.frequency(d.team.values(), one.id) == 2 && d.team.containsValue(other.id), "she's in two and her friend's in one: " + d.team);
+                y.ends(helper);
+            });
+        });
+    }
+
     /** A yard with a gate, a slide and a climb, and three children who live in it. */
     record Yards(ServerPlayer p, List<Life> all, Pennant pennant) {
         void ends(GameTestHelper helper) {
@@ -216,7 +238,7 @@ final class YardFieldTests {
     }
 
     /** Through a whole day, with that many rings got at the hoop. */
-    private static void day(GameTestHelper helper, Yards y, School school, int rings, java.util.function.Consumer<FieldDay> then) {
+    static void day(GameTestHelper helper, Yards y, School school, int rings, java.util.function.Consumer<FieldDay> then) {
         FieldDay d = FieldDay.begins(y.p, y.pennant, school, false);
         check(helper, d != null, "they should come");
         boolean[] done = {false};

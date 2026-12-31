@@ -314,6 +314,14 @@ public final class YardChild extends Quiet {
     }
 
     /** Makes her look as she should. */
+    /** Somebody else who looks just like her, and is nobody. */
+    void looksLike(Life l) {
+        dress(l);
+        life = owner = null;
+        entityData.set(SLATE, false);
+        rests = Acts.STILL;
+    }
+
     void dress(Life l) {
         life = l.id;
         owner = l.owner;
@@ -528,7 +536,7 @@ public final class YardChild extends Quiet {
         boolean lifts = hand == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive(), names = held.is(Items.NAME_TAG);
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && awake && !slate()) {
             if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-            patted(p);
+            if (!FieldDay.sendsOff(p, this)) patted(p);
             return InteractionResult.SUCCESS_SERVER;
         }
         if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !lifts && slate()) {

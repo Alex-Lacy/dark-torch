@@ -57,6 +57,10 @@ public final class Plinth extends Block {
         Life l = lives.at(server, pos);
         if (l == null) return InteractionResult.PASS;
         if (!l.owner.equals(p.getUUID())) return Gifts.says(p, "not_yours");
+        if (l.where() == Life.Where.SCHOOL) {
+            Pupils.called(p, l);
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (p.isSecondaryUseActive()) {
             Carry.lift(lives, p, l, true);
             return InteractionResult.SUCCESS_SERVER;

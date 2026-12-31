@@ -30,8 +30,7 @@ final class FieldDays extends SavedData {
         }
 
         // In here, not outside: whichever of these classes is asked for first has to be able to load.
-        private static final Codec<Part> PART = Codec.STRING.xmap(s -> Part.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Part::id);
-        static final Codec<Kid> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("lean").forGetter(Kid::lean), PART.listOf().fieldOf("on").forGetter(Kid::on), Codec.unboundedMap(PART, Codec.INT).fieldOf("gifts").forGetter(Kid::gifts),
+        static final Codec<Kid> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("lean").forGetter(Kid::lean), Life.PART.listOf().fieldOf("on").forGetter(Kid::on), Codec.unboundedMap(Life.PART, Codec.INT).fieldOf("gifts").forGetter(Kid::gifts),
                 Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).fieldOf("tricks").forGetter(Kid::tricks), Codec.STRING.xmap(s -> Temperament.valueOf(s.toUpperCase(java.util.Locale.ROOT)), Temperament::id).fieldOf("temperament").forGetter(Kid::temperament),
                 Codec.STRING.fieldOf("did").forGetter(Kid::did), Codec.INT.fieldOf("by").forGetter(Kid::by), Raised.CODEC.optionalFieldOf("raised", Raised.NEW).forGetter(Kid::raised)).apply(i, Kid::new));
 
@@ -58,10 +57,12 @@ final class FieldDays extends SavedData {
     record Raised(Map<String, Integer> ranks, String stone, List<Part> handed, boolean twice, boolean further) {
         static final Raised NEW = new Raised(Map.of(), "", List.of(), false, false);
         static final Codec<Raised> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(Raised::ranks), Codec.STRING.optionalFieldOf("stone", "").forGetter(Raised::stone),
-                Kid.PART.listOf().optionalFieldOf("handed", List.of()).forGetter(Raised::handed), Codec.BOOL.optionalFieldOf("twice", false).forGetter(Raised::twice), Codec.BOOL.optionalFieldOf("further", false).forGetter(Raised::further)).apply(i, Raised::new));
+                Life.PART.listOf().optionalFieldOf("handed", List.of()).forGetter(Raised::handed), Codec.BOOL.optionalFieldOf("twice", false).forGetter(Raised::twice), Codec.BOOL.optionalFieldOf("further", false).forGetter(Raised::further)).apply(i, Raised::new));
 
         static Raised of(Life l) {
-            return new Raised(Map.of(), l.stone, List.of(), false, false);
+            Map<String, Integer> ranks = new HashMap<>();
+            for (Raising.Tally t : Raising.Tally.values()) if (l.raised.rank(t) > 0) ranks.put(t.getSerializedName(), l.raised.rank(t));
+            return new Raised(Map.copyOf(ranks), l.stone, l.raised.above().stream().flatMap(m -> m.part().stream()).distinct().toList(), l.raised.has(Raising.Tally.GAMES), l.raised.further(Raising.Tally.GAMES));
         }
 
         int rank(String tally) {

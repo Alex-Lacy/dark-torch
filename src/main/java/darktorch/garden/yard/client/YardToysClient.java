@@ -84,6 +84,7 @@ final class YardToysClient {
         moves(Poses.WAVE_LEFT, "WAVE_LEFT", YardChildAnimations.WAVE);
         ActMoves.put(Poses.FLOP, YardChildAnimations.FLOP);
         ActMoves.put(Poses.FLOPPED, YardChildAnimations.FLOPPED);
+        moves(Poses.NOD, "NOD", YardChildAnimations.SHAKE);
         moves(Poses.PAT_SAND, "PAT_SAND", YardChildAnimations.PAT);
     }
 

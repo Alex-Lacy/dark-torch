@@ -66,10 +66,13 @@ public final class FieldDay {
 
     static final int TEAM = 3, KINDS = 2;
     /** Ticks: for the ground to be cleared, for them to hop in, for anybody's turn, for the rings to be shown, for a look at how it went, and to hop off home. */
-    private static final int CLEARS = 50, ARRIVES = 700, TURN = 900, SHOWS = 60, LOOKS = 50, LEAVES = 400, AWAY = 200;
+    private static final int CLEARS = 50, ARRIVES = 400, TURN = 900, SHOWS = 60, LOOKS = 50, LEAVES = 400, AWAY = 200;
     /** Goes at the hoop, and how far off sets a child down at an event. */
     private static final int MISSES = 3, GIVES_UP = 3;
     private static final double AT = 3.2, FAR = 40;
+    /** Ticks they stay about when it's over, in case somebody's to go with them; and how near you stay to them, or to her, for them to wait for her. */
+    private static final int STAYS = 160;
+    private static final double WAITS = 12;
     /** How near a drawing or a plaything nobody stands who isn't in it, how far from the pennant they wait, and how far off a gate you're sent for. */
     private static final double CLEAR = 2.6, ROUND = 4.5, CALLED = 12;
     private static final int TELLS = 70;
@@ -113,6 +116,21 @@ public final class FieldDay {
     /** Whose turn is where. */
     final Map<Event, UUID> team = new LinkedHashMap<>();
     final List<Result> results = new ArrayList<>();
+    /** Your own who are at this school, and who's here looking like each. */
+    final Map<UUID, YardChild> pupils = new LinkedHashMap<>();
+    /** Those of them who are to come home as soon as it's over. */
+    private final java.util.Set<UUID> called = new java.util.HashSet<>();
+    /** Whoever's been set down among them as they go, and hasn't been sent off with them yet. */
+    private @Nullable UUID offered;
+    private int left;
+    /** What puts the drawing on the ground, whether she's at it, and how often she's been stopped. */
+    private Runnable sketch = () -> {};
+    private boolean sketching;
+    private int tries;
+    /** Whether they've shown what one of yours has taught them, for how long, and what it was, for tests. */
+    private boolean shared;
+    private static final int SHARES = 28;
+    @Nullable Part taught;
     private final Map<UUID, Life.Where> was = new HashMap<>();
     private final Vec3 edge;
     private @Nullable Scratch drawn;
@@ -196,7 +214,11 @@ public final class FieldDay {
     /** Which school's next, or the mirror's. Null if there isn't one, and then whoever asked is told why, or one of the children draws what's missing. */
     static @Nullable FieldDay begins(ServerPlayer p, Pennant pennant, @Nullable School school, boolean mirror) {
         ServerLevel level = p.level();
-        if (of(p.getUUID()) != null) return null;
+        FieldDay on = of(p.getUUID());
+        if (on != null) {
+            if (on.phase != Phase.LEAVES) return null;
+            on.off();
+        }
         Life.Spot yard = Lives.of(level.getServer()).yard(p.getUUID());
         if (yard == null || !Lives.inYard(yard, level, pennant.blockPosition())) {
             Gifts.says(p, "pennant_yard");
@@ -242,14 +264,18 @@ public final class FieldDay {
 
     private void come() {
         List<Temperament> as = List.of(Temperament.BOLD, Temperament.CAREFUL, Temperament.KIND);
+        List<Life> yours = school == null ? List.of() : Pupils.at(level, owner, school);
         for (int i = 0; i < TEAM; i++) {
-            YardChild c = Yard.CHILD.get().create(level, EntitySpawnReason.COMMAND);
+            // Yours come last: whoever's first has all the talking to do.
+            Life l = i < TEAM - yours.size() ? null : yours.get(i - TEAM + yours.size());
+            YardChild c = l == null ? Yard.CHILD.get().create(level, EntitySpawnReason.COMMAND) : Pupils.like(level, l);
             c.addTag(Tricks.PASSING);
             Vec3 at = Hops.nearest(level, edge, 3, v -> visitors.stream().allMatch(o -> o.position().distanceTo(v) > 0.8));
             c.snapTo(at == null ? edge : at, 0, 0);
             c.freed(true);
             c.face(2);
-            if (school != null) {
+            if (l != null) pupils.put(l.id, c);
+            else if (school != null) {
                 c.leaning(school.lean);
                 Part p = school.wears.get(i % school.wears.size());
                 c.wear(p.place, p, Math.min(Part.LARGEST, 1 + school.ordinal() / 2));
@@ -265,11 +291,15 @@ public final class FieldDay {
             level.addFreshEntity(c);
             visitors.add(c);
             Vec3 by = pennant.position().add(Vec3.directionFromRotation(0, 120 * i).scale(1.6));
-            c.starts(List.of(Steps.doing(Acts.IDLE, 4 + 14 * i, null), (x, l) -> {
-                Vec3 to = Moves.near(l, x, by, 0, 2);
-                if (to != null) x.goes(l, to);
+            List<Step> in = new ArrayList<>(List.of(Steps.doing(Acts.IDLE, 4 + 14 * i, null), (x, w) -> {
+                Vec3 to = Moves.near(w, x, by, 0, 2);
+                if (to != null) x.goes(w, to);
                 return Step.How.DONE;
-            }, Steps.doing(Acts.WAVE, 24, pennant.position())), null);
+            }, Steps.doing(Acts.WAVE, 24, pennant.position())));
+            // She knows you.
+            ServerPlayer you = you();
+            if (l != null) in.add(1, Steps.doing(Acts.WAVE, 24, you == null ? null : you.position()));
+            c.starts(in, null);
         }
         note(1);
     }
@@ -277,7 +307,7 @@ public final class FieldDay {
     // ---- How well each does ----
 
     int theirScore(Event e) {
-        if (school != null) return school.score;
+        if (school != null) return school.score + pupils.size();
         // As well as whoever it was did, or as the best of them would have.
         for (FieldDays.Kid k : sheet.best()) if (k.did().equals(e.kind.name())) return score(e.kind, k, null, null);
         return sheet.best().stream().mapToInt(k -> score(e.kind, k, null, null)).max().orElse(0);
@@ -371,13 +401,17 @@ public final class FieldDay {
             case CHOOSES -> {
                 // A line at a time: no more than that fits on a screen.
                 if (since == TELLS) says("day_carry");
+                if (!sketching && since % 5 == 0) sketch.run();
+                shares();
                 if (since % 20 == 0) clears();
                 waits(visitors);
                 chooses();
             }
             case PLAYS -> plays();
             case LEAVES -> {
-                if (since > LEAVES || visitors.stream().allMatch(c -> c.playing() == null)) off();
+                offers();
+                if (!stays()) left++;
+                if (left > LEAVES || left > 0 && visitors.stream().allMatch(c -> c.playing() == null)) off();
             }
             default -> {}
         }
@@ -391,7 +425,20 @@ public final class FieldDay {
         if (at == null) at = pennant.position();
         Vec3 on = at;
         events.addFirst(new Event(theirKind(), List.of(at), true));
-        Scratch.Of of = school != null ? school.picture : switch (theirKind()) {
+        sketch = () -> {
+            // If she was in the air, or something stopped her, she has another go at it.
+            if (drawn != null || tries >= GIVES_UP || !c.starts(List.of(Moves.beside(x -> on, 0.8, 1.8), Steps.then(() -> drawn = Scratch.put(level, c, pictures(), on, c.getYRot(), () -> phase == Phase.OVER, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, on), Steps.doing(Acts.TEACH, 30, on), Steps.then(() -> told = true), back()), () -> {
+                tries++;
+                told = told || drawn != null || tries >= GIVES_UP;
+                sketching = told;
+            })) return;
+            sketching = true;
+        };
+        sketch.run();
+    }
+
+    private Scratch.Of pictures() {
+        return school != null ? school.picture : switch (theirKind()) {
             case POND, OVER -> Scratch.Of.WATER;
             case BELL -> Scratch.Of.BELL;
             case SAND -> Scratch.Of.SAND;
@@ -401,7 +448,6 @@ public final class FieldDay {
             case FLOWERS -> Scratch.Of.FLOWERS;
             default -> Scratch.Of.STEPS;
         };
-        c.starts(List.of(Moves.beside(x -> on, 0.8, 1.8), Steps.then(() -> drawn = Scratch.put(level, c, of, on, c.getYRot(), () -> phase == Phase.OVER, null)), Steps.doing(Acts.DRAW, Scratch.DRAWS, on), Steps.doing(Acts.TEACH, 30, on), Steps.then(() -> told = true), back()), () -> told = true);
     }
 
     /** Everybody who's at home comes to see who they are, and stays by till it's known who's in it. */
@@ -778,6 +824,165 @@ public final class FieldDay {
         return won >= 3 || won >= 2 && results.stream().anyMatch(r -> r.won && r.event.kind == Kind.HOOP);
     }
 
+    /** She's in the middle of it, and is to come home when it's over. */
+    boolean keeps(UUID pupil) {
+        if (!pupils.containsKey(pupil) || phase == Phase.LEAVES || phase == Phase.OVER) return false;
+        called.add(pupil);
+        return true;
+    }
+
+    /** She isn't going back with them. Where whoever looked like her was, or null if there's nobody here like that. */
+    @Nullable Vec3 leaves(UUID pupil) {
+        YardChild c = pupils.remove(pupil);
+        if (c == null) return null;
+        visitors.remove(c);
+        Vec3 at = c.position();
+        c.discard();
+        return at;
+    }
+
+    /** What she's best at she has taught the rest of them, and they all show it. */
+    private void shares() {
+        if (shared || !told || visitors.stream().anyMatch(c -> c.airborne() || c.playing() != null && c.act() != Acts.IDLE)) return;
+        shared = true;
+        Lives lives = Lives.of(level.getServer());
+        int wait = 0;
+        for (Map.Entry<UUID, YardChild> e : pupils.entrySet()) {
+            Life l = lives.get(e.getKey());
+            Part does = l == null ? null : Pupils.practised(l);
+            if (does == null) continue;
+            ServerPlayer p = you();
+            Vec3 to = p == null ? null : p.position();
+            e.getValue().starts(List.of(Steps.doing(Pupils.looks(does), SHARES, to), Steps.doing(Acts.CHEER, 16, to)), null);
+            for (YardChild c : visitors) if (!pupils.containsValue(c) || pupils.size() == TEAM && c != e.getValue()) c.starts(List.of(Steps.doing(Acts.LOOK, SHARES / 2 + 4 * wait++, e.getValue().position()), Steps.doing(Pupils.looks(does), SHARES, to)), null);
+            taught = does;
+            return;
+        }
+    }
+
+    // ---- And who goes with them ----
+
+    /** They don't go while you've a child on your back beside them, or somebody's there who may be going too. */
+    private boolean stays() {
+        if (school == null || offered != null) return school != null;
+        ServerPlayer p = you();
+        Carry.Carried on = p == null ? null : Carry.looks(p);
+        Life l = on == null ? null : Lives.of(level.getServer()).get(on.id());
+        return since < STAYS || l != null && l.freed && p.position().distanceTo(pennant.position()) <= WAITS;
+    }
+
+    /** One set down among them as they go might be going too, if you say so. */
+    private void offers() {
+        if (school == null) return;
+        Lives lives = Lives.of(level.getServer());
+        ServerPlayer p = you();
+        if (since == TELLS && sheet.won() < 3 && lives.ofOwner(owner).stream().noneMatch(l -> l.where() == Life.Where.SCHOOL)) says("school_how");
+        if (offered != null) {
+            Life l = lives.get(offered);
+            YardChild c = l == null ? null : lives.body(l);
+            if (c == null || l.where() != Life.Where.HOME) offered = null;
+            else if (p == null || p.position().distanceTo(c.position()) > WAITS) {
+                offered = null;
+                c.startsSoon(List.of(Steps.doing(Acts.WAVE, 24, pennant.position())));
+            }
+        }
+        for (Life l : lives.ofOwner(owner)) {
+            Life.Where before = was.put(l.id, l.where());
+            YardChild c = lives.body(l);
+            if (before != Life.Where.CARRIED || l.where() != Life.Where.HOME || c == null || !l.freed || p == null || visitors.stream().noneMatch(v -> v.position().distanceTo(c.position()) <= AT)) continue;
+            if (Pupils.at(level, owner, school).size() >= Pupils.MOST) {
+                c.startsSoon(List.of(Steps.doing(Acts.SHAKE, 16, p.position())));
+                says("school_full");
+                continue;
+            }
+            offered = l.id;
+            c.startsSoon(List.of(Steps.doing(Acts.IDLE, 8, p.position()), Steps.doing(Poses.NOD, 20, p.position()), new Offers(l.id)));
+            says("school_tap");
+        }
+    }
+
+    /** By them, looking up at you, till it's settled one way or the other. */
+    private final class Offers implements Step {
+        private final UUID who;
+        private boolean begun;
+
+        private Offers(UUID who) {
+            this.who = who;
+        }
+
+        @Override
+        public How tick(YardChild c, ServerLevel level) {
+            if (!who.equals(offered) || phase != Phase.LEAVES) return How.DONE;
+            if (!begun) c.does(Acts.IDLE);
+            begun = true;
+            ServerPlayer p = you();
+            if (p != null) c.faces(p.position(), 12);
+            return How.GOING;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+    }
+
+    /** A tap on her while she's waiting to know: off she goes with them. False if that isn't what it was. */
+    static boolean sendsOff(ServerPlayer p, YardChild c) {
+        FieldDay d = of(p.getUUID());
+        return d != null && d.phase == Phase.LEAVES && d.school != null && c.life() != null && c.life().equals(d.offered) && d.sends(p, c);
+    }
+
+    private boolean sends(ServerPlayer p, YardChild c) {
+        Lives lives = Lives.of(level.getServer());
+        Life l = lives.get(offered);
+        offered = null;
+        if (l == null || Pupils.at(level, owner, school).size() >= Pupils.MOST) return false;
+        YardChild goes = Pupils.like(level, l);
+        goes.snapTo(c.position(), c.getYRot(), 0);
+        goes.yBodyRot = goes.yHeadRot = c.getYRot();
+        goes.livesAt(yard.at());
+        lives.leaves(level, l, c.position());
+        // What's kept of her has gone already, whatever becomes of this one.
+        lives.goesToSchool(l, school);
+        level.addFreshEntity(goes);
+        for (YardChild v : visitors) v.starts(List.of(Steps.doing(Acts.CHEER, 16, goes.position()), new Lingers(), away()), null);
+        visitors.add(goes);
+        pupils.put(l.id, goes);
+        goes.starts(List.of(Steps.doing(Acts.WAVE, 24, p.position()), new Lingers(), away()), null);
+        note(1.6f);
+        says("school_goes");
+        return true;
+    }
+
+    /** Till they go. */
+    private final class Lingers implements Step {
+        private boolean begun;
+
+        @Override
+        public How tick(YardChild c, ServerLevel level) {
+            if (!stays()) return How.DONE;
+            if (!begun) c.does(Acts.IDLE);
+            begun = true;
+            ServerPlayer p = you();
+            if (p != null) c.faces(p.position(), 12);
+            return How.GOING;
+        }
+
+        @Override
+        public boolean waits() {
+            return true;
+        }
+    }
+
+    /** To where they came in from. */
+    private Step away() {
+        return (x, l) -> {
+            Vec3 to = Moves.near(l, x, edge, 0, 3);
+            if (to != null) x.goes(l, to);
+            return Step.How.DONE;
+        };
+    }
+
     private void ends() {
         ServerPlayer p = you();
         Deeds.stood(level, results.stream().filter(r -> r.child != null).collect(java.util.stream.Collectors.groupingBy(r -> r.child, java.util.stream.Collectors.mapping(r -> r.event.kind.name(), java.util.stream.Collectors.toList()))));
@@ -790,12 +995,9 @@ public final class FieldDay {
             says(school == null ? "day_mirror_won" : "day_all_won");
         } else says("day_all_lost");
         phase(Phase.LEAVES);
+        for (Life l : Lives.of(level.getServer()).ofOwner(owner)) was.put(l.id, l.where());
         for (YardChild c : ours()) c.startsSoon(List.of(Steps.doing(won() ? Acts.CHEER : Acts.WAVE, 40, pennant.position())));
-        for (YardChild c : visitors) c.startsSoon(List.of(Steps.doing(won() ? Acts.CLAP : Acts.WAVE, 40, p == null ? null : p.position()), (x, l) -> {
-            Vec3 to = Moves.near(l, x, edge, 0, 3);
-            if (to != null) x.goes(l, to);
-            return Step.How.DONE;
-        }));
+        for (YardChild c : visitors) c.startsSoon(List.of(Steps.doing(won() ? Acts.CLAP : Acts.WAVE, 40, p == null ? null : p.position()), new Lingers(), away()));
     }
 
     /** It's over, however it went. */
@@ -809,6 +1011,10 @@ public final class FieldDay {
         }
         shown.forEach(GateRing::discard);
         if (drawn != null) drawn.fades();
+        for (UUID id : called) {
+            Life l = Lives.of(level.getServer()).get(id);
+            if (l != null) Pupils.home(level, l, leaves(id));
+        }
         for (YardChild c : visitors) if (!c.isRemoved()) {
             c.puff(level);
             c.discard();
