@@ -228,8 +228,8 @@ def make():
     g.part('snail', 'head', (1.2, -8.12, 1.2),
            (-8, -1, -1.5, 16, 1, 3, foot), (-6, -2, -1, 14, 1, 2, foot),
            (6, -4, -2, 3, 3, 4, foot, {'grow': -0.04}),
-           *[box for z in (-2.5, 1.5) for box in (
-               (7.5, -7.5, z, 1, 5, 1, foot), (7.5, -8.5, z, 1, 1, 1, flat(SNAIL[0]), {'grow': 0.15}))],
+           *[box for z in (-2.1, 1.1) for box in (
+               (7.5, -6.35, z, 1, 5, 1, foot, {'grow': -0.21}), (7.5, -7, z, 1, 1, 1, flat(SNAIL[0])))],
            (-5, -7, -1.5, 6, 5, 3, whorl), (-4, -8, -1, 4, 7, 2, whorl, {'grow': -0.04}), rot=(0, 45, 0))
     for side in ('front', 'back'):
         g.paint('snail', 7, side, 0, 0, ['.dddd.', 'd....d', 'd.dd.d', 'd..d.d', '.ddd..'], {'d': SHELL[0]})
@@ -249,9 +249,8 @@ def make():
 
 
 # ---- What the floors give her ----
-# First draft by Opus, needs Astra review.
 
-ASH = hexes('77756f 918f88 aaa89f c0beb5 d3d1c8 e2e0d8')
+ASH = hexes('797771 8d8b85 a19f99 b3b1ac c4c1b9 d2cfc5')
 NIGHT = hexes('343b48 424b5a 515b6a 616c7b 727c8c')
 STAR = hexes('b3ae92 cfcaac e3dfc4 f2efdc')
 BEETLE = hexes('1f2734 2b3749 394a61 4a5d77 647993 8ba0b6')
@@ -285,12 +284,15 @@ def floor_marks(g):
     hand = (-1.2, 3.8, -0.8)
 
     # Keter
-    felt = lambda p: pick(ASH, 2.7 + 0.7 * p.light + 0.8 * p.noise(p.X, p.Y, p.Z, 3) + (-1.5 if p.r.random() < 0.06 else 0) + p.r.uniform(-0.3, 0.3))
-    cuff = lambda p: pick(ASH, 4.5 + 0.5 * p.light - (0.9 if p.round % 3 == 0 else 0))
+    # One continuous fold, tipped forward as well as to her left.
+    felt = grain(ASH, 2.9, 0.25)
+    cuff = grain(ASH, 4, 0.2)
     g.part('ash_cap', 'head', (0, -6.3, 0), (-5.5, -1.8, -5.5, 11, 3, 11, cuff), (-4.5, -4.6, -4.5, 9, 3, 9, felt), rot=(-3, 0, 3))
-    g.part('ash_cap_fold', 'ash_cap', (0.3, -4.2, 0), (-3.5, -3.8, -3.5, 7, 4, 7, felt, {'grow': -0.05}), rot=(10, 0, 24))
-    g.part('ash_cap_bend', 'ash_cap_fold', (0.6, -3.2, 0), (-2.5, -4, -2.5, 5, 5, 5, felt), rot=(20, 0, 46))
-    g.part('ash_cap_tip', 'ash_cap_bend', (0.2, -3.6, 0), (-1.5, -3.6, -1.5, 3, 4, 3, felt), (-2, -6, -2, 4, 3, 4, cuff), rot=(24, 0, 42))
+    g.part('ash_cap_fold', 'ash_cap', (0.3, -4.2, 0), (-3.5, -2.6, -3.5, 7, 4, 7, felt),
+           (-2.4, -4.2, -3.1, 6, 2, 6, felt), rot=(6, 0, 9))
+    g.part('ash_cap_bend', 'ash_cap_fold', (0.6, -3.2, 0), (-2.5, -4.8, -2.5, 5, 6, 5, felt), rot=(38, 0, 66))
+    g.part('ash_cap_tip', 'ash_cap_bend', (0.2, -3.6, 0), (-1.5, -4.5, -1.5, 3, 6, 3, felt),
+           (-1, -7.5, -1, 2, 4, 2, felt, {'grow': 0.12}), (-1.5, -10, -1.5, 3, 3, 3, cuff), rot=(18, 0, 47))
 
     pine, old = wood(PALE_WOOD, 'x', base=1.4), wood(BARK, 'x', base=2.6)
     rug = lambda p: pick(RED, 1.4 + 0.5 * p.light + (0.7 if p.x % 3 == 0 else 0) + p.r.uniform(-0.2, 0.2))
@@ -310,17 +312,23 @@ def floor_marks(g):
         if p.face == 'front' and abs(p.X) < 1: return BEETLE[0]
         return pick(BEETLE, 2.6 + 0.9 * p.light + (1.5 if (p.X + p.Y) % 7 < 1.4 else 0) + p.r.uniform(-0.2, 0.2))
     dark = grain(BEETLE, 0.7, 0.4)
-    g.part('glimmer_beetle', 'head', (0, -8.1, 0.6), (-4, -8.6, -2, 8, 7, 4, wing), (-3, -9.4, -1.2, 6, 9, 3, wing, {'grow': -0.04}), (-3, -7.6, -3, 6, 5, 2, wing, {'grow': -0.02}), (-3, -7.5, 1, 6, 6, 1, dark, {'grow': -0.02}), (-2.5, -11.5, -2.6, 5, 3, 4, dark), rot=(-24, 10, 0))
+    g.part('glimmer_beetle', 'head', (0, -8.1, 0.6), (-4, -8.6, -2, 8, 7, 4, wing), (-3, -9.4, -1.2, 6, 9, 3, wing, {'grow': -0.04}), (-3, -7.6, -3, 6, 5, 2, wing, {'grow': -0.02}), (-3, -7.5, 1, 6, 6, 3, wing, {'grow': -0.02}), (-2.5, -11.5, -2.6, 5, 3, 4, dark), rot=(-14, 42, 0))
     for y in (-7.9, -5.2, -2.4):
-        g.both(f'beetle_leg{int(-y)}', 'glimmer_beetle', (3.5, y, 0.8), (0, -0.5, -0.5, 4, 1, 1, dark), (3, 0, -0.5, 1, 3 if y > -7 else 1, 1, dark, {'grow': -0.04}), rot=(0, 24, {-7.9: -34, -5.2: -4, -2.4: 14}[y]))
+        g.both(f'beetle_leg{int(-y)}', 'glimmer_beetle', (3.5, y, 0.8), (0, -0.5, -0.5, 5, 1, 1, dark), (4, 0, -0.5, 1, 3 if y > -7 else 1, 1, dark, {'grow': -0.04}), rot=(0, -6, {-7.9: -34, -5.2: -4, -2.4: 14}[y]))
     g.both('beetle_feeler', 'glimmer_beetle', (1.4, -11.2, 0), (-0.5, -4, -0.5, 1, 4, 1, dark, {'grow': -0.05}), (-0.5, -4.5, -0.5, 3, 1, 1, dark, {'grow': -0.02}), rot=(26, 0, 28))
     for x in (0, 4): g.paint('glimmer_beetle', 2, 'front', x, 1, ['aa', 'ba'], {'a': GLASS[4], 'b': BEETLE[5]}, shines='ab')
 
     # Binah
     flint = lambda base: (lambda p: pick(SLATE, base + 1.0 * p.light + 0.9 * p.noise(p.X, p.Y * 3, p.Z, 5) + p.r.uniform(-0.3, 0.3)))
-    g.part('skipping_stone', 'arm_right', hand, (-7.5, -3.4, -3.5, 10, 2, 7, flint(1.6)), (-6.5, -3.2, -4.5, 8, 2, 9, flint(1.6), {'grow': -0.1}), (-4, -4.8, -1.5, 3, 2, 3, flint(3.8), {'grow': -0.05}), **up)
-    g.part('skipping_stone_2', 'skipping_stone', (-2.6, -4.6, 0), (-3.5, -2.2, -3, 8, 2, 6, flint(3.2)), (-1, -3.6, -1, 2, 2, 2, flint(1.6), {'grow': 0.05}), rot=(0, 24, -6))
-    g.part('skipping_stone_3', 'skipping_stone_2', (0, -3.6, 0), (-3, -2, -2, 5, 2, 4, flint(2.4)), rot=(0, -40, 10))
+    # Narrow undersides give each stone its own shadow and leave daylight at the edges.
+    def pebble(x, y, z, width, depth, shade):
+        top = flint(shade)
+        return [(x - width / 2, y, z - depth / 2 + 1, width, 2, depth - 2, top, {'grow': -0.16}),
+                (x - width / 2 + 1, y, z - depth / 2, width - 2, 2, depth, top, {'grow': -0.19}),
+                (x - 1.5, y + 1.25, z - 1.5, 3, 2, 3, flint(0.8))]
+    g.part('skipping_stone', 'arm_right', hand, *pebble(-2.5, -4.4, 0, 10, 8, 1.7), **up)
+    g.part('skipping_stone_2', 'skipping_stone', (-2.6, -4.6, 0), *pebble(0.4, -2.8, 0.3, 8, 7, 3.2), rot=(0, 8, -2))
+    g.part('skipping_stone_3', 'skipping_stone_2', (0, -3.6, 0), *pebble(-0.3, -2, -0.3, 6, 5, 2.1), rot=(0, -16, 3))
 
     plume = feathers(RAVEN, base=1.8, w=2, h=3)
     beak = flat(OCHRE[1], 5)
@@ -333,7 +341,11 @@ def floor_marks(g):
     skin = lambda p: pick(APPLE, 2.4 + 1.0 * p.light + 0.8 * p.noise(p.X, p.Y, p.Z, 4) + p.r.uniform(-0.25, 0.25))
     flesh = lambda p: pick(CREAM, 2.4 + 0.5 * p.light)
     g.part('grey_apple', 'arm_right', hand, (-1, -2.6, -1, 2, 2, 2, skin), **up)
-    g.part('apple_body', 'grey_apple', (-2.4, -1.6, 0), (-3, -9.5, -4, 6, 9, 8, skin), (2, -8.5, -3, 2, 7, 6, skin), (-6, -3.7, -3, 4, 3, 6, skin), (-5.5, -9, -3, 3, 2, 6, skin), (-4, -7.6, -2.5, 2, 5, 5, flesh, {'grow': -0.06}),
+    g.part('apple_body', 'grey_apple', (-2.4, -1.6, 0), (-2, -8.5, -3.5, 5, 8, 7, skin),
+           (2, -7.5, -2.5, 2, 6, 5, skin), (-1, -9.5, -2.5, 4, 2, 5, skin, {'grow': -0.03}),
+           (-5, -3.8, -2.5, 4, 2, 5, skin, {'grow': -0.03}), (-4, -2, -2, 4, 2, 4, skin, {'grow': -0.05}),
+           (-5.5, -8.6, -2.5, 4, 2, 5, skin, {'grow': -0.06}), (-4.5, -9.6, -2, 3, 2, 4, skin),
+           (-2.7, -7, -2.5, 1, 4, 5, flesh, {'grow': -0.04}),
            (-0.6, -13.4, -0.5, 1, 5, 1, flat(BARK[1], 5)), (0.2, -13, -1, 4, 1, 2, grain(LEAF, 2.4), {'grow': 0.05}), (3.6, -12.4, -0.5, 2, 1, 1, grain(LEAF, 2.0)), rot=(0, 42, 0))
 
     def scale(p):
@@ -428,18 +440,38 @@ def floor_marks(g):
     g.part('paper_tail', 'paper_body', (2.4, -1.8, 0), (-1, -5, -0.5, 2, 5, 1, blank), (-0.5, -8, -0.5, 1, 3, 1, blank, {'grow': -0.03}), rot=(0, 0, 58))
 
     # Yesod
-    whorl = grain(MAUVE, 2.8, 0.7)
-    # Lying over on her head, with its mouth to her left and its point curling up to her right.
-    g.part('shell_hat', 'head', (0, -6.4, 0), (-5.5, -1.4, -5.5, 11, 3, 11, whorl), (4, -5.6, -4.5, 3, 7, 9, whorl), (6.6, -6.4, -5, 1, 7, 10, flat(MAUVE[5], 5)), rot=(0, 0, 3))
+    # The flared lip frames a recessed opening. Successive turns narrow towards the tip.
+    whorl = grain(MAUVE, 3.1, 0.4)
+    lip = grain(MAUVE, 4.6, 0.25)
+    g.part('shell_hat', 'head', (0, -6.4, 0), (-5.5, -1.4, -5.5, 11, 3, 11, whorl),
+           (4, -7, -4, 2, 8, 8, grain(MAUVE, 0.6), {'grow': -0.04}),
+           (4, -8, -4, 4, 2, 8, lip), (4, 0, -4, 4, 2, 8, lip),
+           (4, -6, -5, 4, 6, 2, lip, {'grow': 0.04}), (4, -6, 3, 4, 6, 2, lip, {'grow': 0.04}),
+           (7, -9, -4, 2, 2, 8, lip, {'grow': 0.06}), (7, 1, -4, 2, 2, 8, lip, {'grow': 0.06}),
+           (7, -7, -6, 2, 8, 2, lip, {'grow': 0.08}), (7, -7, 4, 2, 8, 2, lip, {'grow': 0.08}),
+           (7, -8, -5, 2, 10, 1, lip, {'grow': 0.03}), (7, -8, 4, 2, 10, 1, lip, {'grow': 0.03}), rot=(0, 40, 3))
     under, at = 'shell_hat', (4.2, -3.2, 0)
-    for i, (w, long) in enumerate(((10, 4), (9, 4), (7, 4), (5, 3), (4, 3), (2, 4))):
-        g.part(f'shell_{i}', under, at, (-long, -w / 2, -w / 2, long, w, w, lambda p: pick(MAUVE, 2.6 + 0.8 * p.light + (-1.6 if abs(p.X) % 4 < 0.9 and p.face not in ('left', 'right') else 0.3) + p.r.uniform(-0.3, 0.3))), rot=(0, 0, 8 if i else 0))
+    for i, (w, long) in enumerate(((10, 4), (8, 4), (6, 4), (4, 3), (2, 3), (1, 2))):
+        g.part(f'shell_{i}', under, at, (-long, -w / 2, -w / 2, long, w, w, whorl),
+               (-long + 0.4, -w / 2, -w / 2, 1, w, w, grain(MAUVE, 1.6), {'grow': 0.08}),
+               rot=(0, 0, (0, 6, 12, 15, 16, 18)[i]))
         under, at = f'shell_{i}', (-long + 0.4, 0.2, 0)
 
     def moon(p):
-        sea = p.noise(p.X + 3, p.Y, p.Z, 3.4)
-        return pick(MOON, 3.9 + 0.8 * p.light + (-2.0 if sea > 0.22 else 0) + p.r.uniform(-0.2, 0.2))
-    g.part('moon_ball', 'head', (0, -8.2, 0), *[(x, y, z, w, h, d, moon, {'grow': 0.02 * i}) for i, (x, y, z, w, h, d) in enumerate(((-6, -9, -4, 12, 6, 8), (-4, -9, -6, 8, 6, 12), (-4, -12, -4, 8, 12, 8), (-5, -10, -5, 10, 8, 10), (-5, -11, -3, 10, 10, 6), (-3, -11, -5, 6, 10, 10)))])
+        # Broad connected seas on the upper hemisphere and a smaller one below.
+        x, y, z = p.X + 0.5, p.Y + 6.5, p.Z + 0.5
+        u = x if abs(z) >= abs(x) else z
+        sea = min((u + 2)**2 + (y + 2)**2 - 5, (u - 1)**2 + (y + 2.5)**2 - 2.5,
+                  (u - 2.5)**2 + (y - 1)**2 - 3, (u + 1)**2 + (y - 3)**2 - 1)
+        return pick(MOON, (2 if sea < 0 else 4.65) + 0.5 * p.light + 0.35 * p.noise(x, y, z, 2))
+
+    # Three axes of stepped, concentric sections keep the poles as round as the equator.
+    sphere = []
+    for span, waist in ((12, 4), (11, 6), (10, 7), (9, 8)):
+        sphere.extend(((span, waist, waist), (waist, span, waist), (waist, waist, span)))
+    g.part('moon_ball', 'head', (0, -8.2, 0), *[
+        (-w / 2, -6 - h / 2, -d / 2, w, h, d, moon, {'grow': -0.005 * i})
+        for i, (w, h, d) in enumerate(sphere)])
 
     # Malkuth
     hidey = lambda p: pick(LEATHER, 2.2 + 0.8 * p.light + 0.6 * p.noise(p.X, p.Y, p.Z, 3) + (1.3 if p.y == p.h - 2 and p.round % 2 == 0 and p.h > 2 else 0) + p.r.uniform(-0.2, 0.2))
@@ -640,6 +672,15 @@ def moves(g):
     # Pat, pat, pat, pat on the top of it, then smoothed down both sides, and a look.
     heap = lambda l, r, h, out=0: {**bow(22, 14), 'head': h, 'arm_left': (-62 - 30 * l, 0, 12 - out), 'arm_right': (-62 - 30 * r, 0, -12 + out)}
     g.move('PAT_SAND', 1.8, [(0, heap(1, 0, (-14, 0, 3)))] + [(0.18 * i, heap((i + 1) % 2, i % 2, (-14, 0, 3 * (-1) ** i))) for i in range(1, 5)] + [(0.95, heap(0.9, 0.9, (-18, 0, 0))), (1.05, heap(-0.1, -0.1, (-8, 0, 0))), (1.3, heap(-0.7, -0.7, (-10, 0, 12), 26)), (1.55, heap(0.3, 0.3, (-14, 0, -10), 10)), (1.8, heap(1, 0, (-14, 0, 3)))], loop=True)
+    # Onto a castle, flat out: off the ground at 0, and down on her front at 0.6 with her middle where her feet would have been.
+    star = lambda k=0: {**arms(0, 104 + k), 'leg_left': (6, 0, -34 - k), 'leg_right': (6, 0, 34 + k)}
+    down = {**body((88, 0, 0), (0, 3.4, 8)), 'head': (-14, 0, 0), 'chest': ZERO, **star()}
+    g.move('FLOP', 0.6, [(0, {**body(s=0.84), **arms(30, 16), 'head': (4, 0, 0), 'chest': (6, 0, 0), 'leg_left': ZERO, 'leg_right': ZERO}), (0.1, {**body((14, 0, 0), (0, 1, 1), 1.14), **arms(-120, 30), 'head': (-14, 0, 0), 'chest': (-4, 0, 0), 'leg_left': (12, 0, 0), 'leg_right': (12, 0, 0)}), (0.28, {**body((52, 0, 0), (0, 3, 5), 1.04), **star(14), 'head': (-30, 0, 0), 'chest': (-10, 0, 0)}), (0.46, {**body((80, 0, 0), (0, 3.6, 7.4)), **star(4), 'head': (-34, 0, 0), 'chest': (-8, 0, 0)}),
+                         (0.55, {**down, 'head': (-20, 0, 0)}), (0.6, {**down, 'head': (0, 0, 0), 'body': {'r': (88, 0, 0), 'p': (0, 2.6, 8), 's': (1.12, 1.04, 0.74)}})], ends=True)
+    # And from there: a bounce, a look up, a kick of both feet, and onto them.
+    kicks = lambda a, b: {'leg_left': (a, 0, -16), 'leg_right': (b, 0, 16)}
+    g.move('FLOPPED', 1.4, [(0.1, {**down, 'body': {'r': (86, 0, 0), 'p': (0, 4.8, 8), 's': (0.98, 1, 1.06)}, 'head': (-10, 0, 0)}), (0.2, {**down, 'body': {'r': (88, 0, 0), 'p': (0, 3.2, 8), 's': (1.03, 1, 0.94)}}), (0.36, {**down, 'head': (-52, 0, 0), 'chest': (-8, 0, 0), **arms(-20, 70)}), (0.48, {**kicks(50, 0), 'head': (-52, 0, 8)}), (0.6, {**kicks(0, 50), 'head': (-52, 0, -8)}), (0.72, {**kicks(50, 0), 'head': (-52, 0, 8)}), (0.84, {**down, **kicks(0, 20), 'head': (-46, 0, 0), 'chest': (-8, 0, 0), **arms(-70, 30)}),
+                             (1.02, {**body((44, 0, 0), (0, 2.4, 4)), 'leg_left': (-44, 0, 0), 'leg_right': (-44, 0, 0), 'chest': (10, 0, 0), 'head': (-20, 0, 0), **arms(-60, 20)}), (1.16, {**body(s=0.82), 'leg_left': ZERO, 'leg_right': ZERO, 'chest': (6, 0, 0), 'head': (4, 0, 0), **arms(-10, 24)}), (1.28, {**body(s=1.04)}), (1.4, {**body(), 'chest': ZERO, 'head': ZERO, **arms(0, 0)})], begins='FLOP')
     g.settle(leave=('block', 'seat', *MARKS), but=('BOXED', 'WAKE', 'ASLEEP', 'LUG'))
 
 
