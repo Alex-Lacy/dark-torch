@@ -14,7 +14,8 @@ public final class ActPoses {
     private static final Map<Integer, ActPose> ALL = Map.ofEntries(
             Map.entry(Acts.CROUCH, (b, t, m) -> b.squash(1 - 0.3f * out(part(t, 0, 3)) * (1 - part(t, 3, 4.5f)))),
             Map.entry(Acts.PUSH, (b, t, m) -> push(b, t)),
-            Map.entry(Acts.BUMP, (b, t, m) -> bump(b, t)));
+            Map.entry(Acts.BUMP, (b, t, m) -> bump(b, t)),
+            Map.entry(Acts.DOWNSTAIRS, new DownstairsPose()));
 
     public static @Nullable ActPose of(int act) {
         ActPose p = ALL.get(act);

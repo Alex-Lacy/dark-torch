@@ -16,6 +16,8 @@ final class SlinkPose implements WalkPose {
     public void pose(Body b, float p, Going g) {
         float w = g.walking(), lean = bump(part(p, 0, SHOT + 2 * LATE)) * w;
         b.stub = STUB * (1 - w);
+        // Nothing of it is turned or rolled, however crookedly it was stacked.
+        b.askew *= 1 - w;
         b.forward = 0;
         for (int i = 0; i < 3; i++) {
             b.squash(i, 1 - (1 - FLAT) * w);

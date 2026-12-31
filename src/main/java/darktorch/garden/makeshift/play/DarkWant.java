@@ -98,6 +98,7 @@ final class DarkWant implements Doing {
         if (hidden > 0) {
             hidden++;
             if (m.act() == 0) PlayActs.play(m, PlayActs.PEEK);
+            Performs.within(m);
             return;
         }
         boolean near = to.subtract(m.position()).horizontalDistance() < 0.7;

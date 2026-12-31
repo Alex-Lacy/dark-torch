@@ -47,7 +47,9 @@ public final class Feet extends GroundPathNavigation {
             // Stairs, met from the front, are two half steps.
             BlockState under = currentContext.getBlockState(at.below());
             if (under.getBlock() instanceof StairBlock && under.getValue(StairBlock.HALF) == Half.BOTTOM && under.getValue(StairBlock.FACING) == way) rise -= 0.5;
-            return rise > Math.max(walk.climbs, 0.6) + 0.01 ? null : n;
+            // Some feet get higher off some things.
+            BlockState off = currentContext.getBlockState(BlockPos.containing(x - way.getStepX(), from - 0.01, z - way.getStepZ()));
+            return rise > Math.max(walk.climbsOff(off), 0.6) + 0.01 ? null : n;
         }
 
         private Node bottom(Node n) {

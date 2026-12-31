@@ -3,7 +3,9 @@ package darktorch.garden.makeshift.walk;
 import darktorch.garden.makeshift.Makeshift;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** How a makeshift gets about on one kind of feet: the numbers of its cycle, which its pose is drawn from too, and how it really moves. One for each body. */
 public class Walk {
@@ -19,6 +21,8 @@ public class Walk {
     public double draws;
     /** Blocks a tick, straight up a wall it can climb. */
     protected double clambers = 0.12;
+    /** Where it was last told to go. */
+    protected @Nullable Vec3 bound;
 
     public Walk(int cycle, float stride, float hold) {
         this.cycle = cycle;
@@ -49,11 +53,22 @@ public class Walk {
 
     /** Sets off for a place. False if it can see no way there at all. */
     public boolean go(Makeshift m, Vec3 to) {
+        bound = to;
         return m.getNavigation().moveTo(m.getNavigation().createPath(BlockPos.containing(to), 0), 1);
     }
 
     public boolean going(Makeshift m) {
         return !m.getNavigation().isDone();
+    }
+
+    /** Where it is on its way to, or null if it isn't going anywhere. */
+    public @Nullable Vec3 bound(Makeshift m) {
+        return going(m) ? bound : null;
+    }
+
+    /** How high it can get in one go off this. */
+    public double climbsOff(BlockState under) {
+        return climbs;
     }
 
     public void halt(Makeshift m) {
