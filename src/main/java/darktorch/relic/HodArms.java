@@ -111,6 +111,7 @@ public final class HodArms {
         }
         level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.5f, 2f);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, eye.x + look.x, eye.y + look.y - 0.1, eye.z + look.z, 4, 0.05, 0.05, 0.05, 0.01);
+        RelicShow.at(level, RelicShow.Kind.SHOT, eye.add(look.scale(0.8)).add(look.cross(new Vec3(0, 1, 0)).normalize().scale(0.3)).add(0, -0.25, 0), at == null ? end : at, 30);
         if (heard) for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(HEARD), m -> m instanceof Enemy && m.getTarget() == null && m.distanceToSqr(p) < HEARD * HEARD))
             m.getNavigation().moveTo(p.getX(), p.getY(), p.getZ(), 1.0);
         if (target == null) return null;
@@ -149,7 +150,7 @@ public final class HodArms {
         p.needsSync = true;
         p.resetFallDistance();
         p.level().playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5f, 1.8f);
-        ((ServerLevel) p.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, p.getX(), p.getY(), p.getZ(), 4, 0.2, 0.05, 0.2, 0.01);
+        RelicShow.at((ServerLevel) p.level(), RelicShow.Kind.STEP, p.position(), 12);
         return true;
     }
 
@@ -179,7 +180,7 @@ public final class HodArms {
         p.getPersistentData().putLong(POISONER_READY, now + POISONS_EVERY);
         POISONING.add(new Object[] {p.getUUID(), now + POISONS});
         p.level().playSound(null, p.blockPosition(), SoundEvents.WITCH_DRINK, SoundSource.PLAYERS, 1f, 0.6f);
-        ((ServerLevel) p.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH, p.getX(), p.getY() + 1, p.getZ(), 40, 4, 1, 4, 0);
+        RelicShow.on(p, RelicShow.Kind.POISON, POISONS);
         return true;
     }
 

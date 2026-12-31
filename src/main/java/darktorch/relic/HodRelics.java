@@ -3,7 +3,6 @@ package darktorch.relic;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,7 +72,9 @@ public final class HodRelics {
     }
 
     static void landed(net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl event) {
-        if (event.getPearlEntity().getPersistentData().getBooleanOr(SLUNG, false)) event.setAttackDamage(0);
+        if (!event.getPearlEntity().getPersistentData().getBooleanOr(SLUNG, false)) return;
+        event.setAttackDamage(0);
+        if (event.getPearlEntity().level() instanceof ServerLevel level) RelicShow.at(level, RelicShow.Kind.SLING, event.getPrev().add(0, 1, 0), event.getTarget().add(0, 1, 0), 16);
     }
 
     // ---- The Iron Road ----
@@ -128,17 +129,17 @@ public final class HodRelics {
 
     public static void open(ServerLevel level, Player by) {
         CLOUDS.add(new Cloud(level.dimension(), by.position(), level.getGameTime() + GAS_LASTS, by.getUUID()));
+        RelicShow.at(level, RelicShow.Kind.GAS, by.position(), GAS_LASTS);
         level.playSound(null, by.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.2f, 0.5f);
     }
 
-    /** Every tick, the clouds drift yellow; every second they burn whatever breathes in them. */
+    /** Every second the clouds burn whatever breathes in them. */
     static void gas(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || CLOUDS.isEmpty()) return;
         long now = level.getGameTime();
         CLOUDS.removeIf(c -> c.level == level.dimension() && now >= c.until);
         for (Cloud c : List.copyOf(CLOUDS)) {
             if (c.level != level.dimension()) continue;
-            level.sendParticles(new DustParticleOptions(0xD8D040, 3f), c.at.x, c.at.y + 1, c.at.z, 12, GAS_REACH / 2, 1.5, GAS_REACH / 2, 0);
             if (now % 20 == 0) breathe(level, c);
         }
     }
@@ -199,6 +200,7 @@ public final class HodRelics {
 
     public static void light(ServerPlayer p) {
         p.getPersistentData().putLong(GLORY, p.level().getGameTime() + GLORY_LASTS);
+        RelicShow.on(p, RelicShow.Kind.GLORY, GLORY_LASTS);
         p.level().playSound(null, p.blockPosition(), SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.6f, 0.7f);
     }
 
@@ -242,6 +244,7 @@ public final class HodRelics {
         long now = mob.level().getGameTime();
         if (ClarentItem.huge(mob) || now < mob.getPersistentData().getLongOr(TIED_UNTIL, Long.MIN_VALUE / 2) + RETIE - TIED) return false;
         mob.getPersistentData().putLong(TIED_UNTIL, now + TIED);
+        RelicShow.on(mob, RelicShow.Kind.TAPE, TIED);
         mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, TIED, 9, false, true));
         mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, TIED, 9, false, true));
         mob.setTarget(null);
@@ -288,6 +291,7 @@ public final class HodRelics {
 
     public static void ring(ServerLevel level, Player by) {
         BELLS.add(new Bell(level.dimension(), by.position().add(0, 1.6, 0), level.getGameTime(), by.getUUID()));
+        RelicShow.at(level, RelicShow.Kind.BELL, by.position().add(0, 1.6, 0), (TOLLS - 1) * 20);
     }
 
     static void tolls(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
@@ -296,7 +300,6 @@ public final class HodRelics {
         for (Bell b : List.copyOf(BELLS)) {
             if (b.level != level.dimension()) continue;
             long since = now - b.rung;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, b.at.x, b.at.y + 0.4, b.at.z, 1, 0, 0, 0, 0);
             if (since % 20 != 0) continue;
             int toll = (int) (since / 20) + 1;
             toll(level, b, toll);

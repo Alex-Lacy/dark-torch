@@ -1,0 +1,714 @@
+package darktorch.client.relic;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
+import darktorch.client.abyss.AbyssSky;
+import darktorch.relic.ClerksCrown;
+import darktorch.relic.RelicShow;
+import darktorch.relic.Relics;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/** Relics at work, as anyone near sees them ({@link RelicShow}). Everything is made of square things, like the world it's in. Needs Astra review. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class RelicShows {
+    private RelicShows() {}
+
+    private static final class Playing {
+        final RelicShow.Show show;
+        final RelicShow.Kind kind;
+        final double from;
+        /** Where what it stays with was last seen. */
+        Vec3 at;
+        float yaw, high = 1.8f, wide = 0.6f;
+
+        Playing(RelicShow.Show show, double from) {
+            this.show = show;
+            this.from = from;
+            kind = RelicShow.Kind.values()[show.kind()];
+            at = show.from();
+        }
+    }
+
+    private static final List<Playing> PLAYING = new ArrayList<>();
+    /** How long after its time each still has something to show. */
+    private static final int LINGERS = 24;
+
+    @SubscribeEvent
+    public static void setup(FMLClientSetupEvent event) {
+        RelicShow.show = s -> {
+            if (s.kind() < 0 || s.kind() >= RelicShow.Kind.values().length) return;
+            // A second one on the same thing takes the first one's place.
+            if (s.entity() >= 0) PLAYING.removeIf(p -> p.show.entity() == s.entity() && p.show.kind() == s.kind());
+            PLAYING.add(new Playing(s, now()));
+        };
+    }
+
+    private static double now() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    @SubscribeEvent
+    public static void draw(SubmitCustomGeometryEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || PLAYING.isEmpty()) return;
+        double time = now();
+        float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        PLAYING.removeIf(p -> time < p.from - 1 || time > p.from + p.show.ticks() + LINGERS);
+        Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
+        PoseStack pose = event.getPoseStack();
+        SubmitNodeCollector out = event.getSubmitNodeCollector();
+        for (Playing p : List.copyOf(PLAYING)) {
+            double age = time - p.from, left = p.show.ticks() - age;
+            if (p.show.entity() >= 0) {
+                Entity e = mc.level.getEntity(p.show.entity());
+                if (e != null && e.isAlive()) {
+                    p.at = e.getPosition(part);
+                    p.yaw = e instanceof LivingEntity l ? Mth.rotLerp(part, l.yBodyRotO, l.yBodyRot) : e.getViewYRot(part);
+                    p.high = e.getBbHeight();
+                    p.wide = e.getBbWidth();
+                } else if (p.kind != RelicShow.Kind.OFFENDED) {
+                    PLAYING.remove(p);
+                    continue;
+                }
+            }
+            Vec3 at = p.at.subtract(cam);
+            Vec3 to = p.show.to();
+            boolean own = p.show.entity() == (mc.player == null ? -2 : mc.player.getId()) && mc.options.getCameraType().isFirstPerson();
+            switch (p.kind) {
+                case BELL -> bell(pose, out, at, age, left);
+                case GAS -> soft(pose, out, (l, v) -> gas(l, v, at, age, left));
+                case HOLE -> {
+                    soft(pose, out, (l, v) -> hole(l, v, at, age, left));
+                    glow(pose, out, (l, v) -> rim(l, v, at, age, left));
+                }
+                case TAPE -> soft(pose, out, (l, v) -> tape(l, v, at, p, age, left));
+                case SHOT -> {
+                    glow(pose, out, (l, v) -> shot(l, v, at, to.subtract(cam), age));
+                    soft(pose, out, (l, v) -> brass(l, v, at, to.subtract(p.show.from()), age));
+                }
+                case POISON -> glow(pose, out, (l, v) -> poison(l, v, at, age, left));
+                case SLING -> glow(pose, out, (l, v) -> sling(l, v, at, to.subtract(cam), age));
+                case ECHO -> soft(pose, out, (l, v) -> echo(l, v, at, to, age, left));
+                case SHIELD -> glow(pose, out, (l, v) -> shield(l, v, at, to, age));
+                case BLAST -> {
+                    glow(pose, out, (l, v) -> blast(l, v, at, to, age));
+                    soft(pose, out, (l, v) -> scorch(l, v, at, to, age));
+                }
+                case DECREE -> decree(pose, out, at, p.show.with(), age, left);
+                case GLORY -> {
+                    if (!own) glow(pose, out, (l, v) -> glory(l, v, at, p.yaw, age, left));
+                }
+                case ASH -> {
+                    if (!own) soft(pose, out, (l, v) -> ash(l, v, at, p.yaw, age, left));
+                    glow(pose, out, (l, v) -> embers(l, v, at, age, left));
+                }
+                case COIN -> coin(pose, out, at.add(0, p.high + 0.45, 0), age);
+                case HORN -> glow(pose, out, (l, v) -> horn(l, v, at, age));
+                case LADDER -> glow(pose, out, (l, v) -> ladder(l, v, at, to.y, age));
+                case OFFENDED -> glow(pose, out, (l, v) -> offended(l, v, at.add(0, p.high * 0.6, 0), p.high, age));
+                case STEP -> glow(pose, out, (l, v) -> step(l, v, at, age));
+            }
+        }
+    }
+
+    private interface Shape {
+        void draw(PoseStack.Pose pose, VertexConsumer out);
+    }
+
+    private static void soft(PoseStack pose, SubmitNodeCollector out, Shape s) {
+        out.submitCustomGeometry(pose, AbyssSky.CLOUD, s::draw);
+    }
+
+    private static void glow(PoseStack pose, SubmitNodeCollector out, Shape s) {
+        out.submitCustomGeometry(pose, AbyssSky.GLOW, s::draw);
+    }
+
+    // ---- The Passing Bell ----
+
+    private static final ItemStackRenderState ITEM = new ItemStackRenderState();
+
+    private static void item(PoseStack pose, SubmitNodeCollector out, Item item) {
+        Minecraft mc = Minecraft.getInstance();
+        ITEM.clear();
+        mc.getItemModelResolver().updateForTopItem(ITEM, new ItemStack(item), ItemDisplayContext.FIXED, mc.level, null, 0);
+        ITEM.submit(pose, out, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+    }
+
+    /** It hangs from nothing, swings at every toll, and each toll goes out along the ground; the ninth bursts. */
+    private static void bell(PoseStack pose, SubmitNodeCollector out, Vec3 at, double age, double left) {
+        double since = age % 20, swing = Math.exp(-since * 0.09) * Math.sin(since * 0.62) * 24;
+        if (left > 0) {
+            Vec3 hangs = at.add(0, 1.15, 0);
+            float facing = (float) Math.toDegrees(Math.atan2(-at.x, -at.z));
+            float grown = (float) Math.min(1, age / 5);
+            pose.pushPose();
+            pose.translate(hangs.x, hangs.y, hangs.z);
+            pose.rotate(Axis.YP.rotationDegrees(facing));
+            pose.rotate(Axis.ZP.rotationDegrees((float) swing));
+            pose.translate(0, -0.85f * grown, 0);
+            pose.scale(1.7f * grown, 1.7f * grown, 1.7f * grown);
+            // Its picture has it held aslant; hung, its mouth is down.
+            pose.rotate(Axis.ZP.rotationDegrees(-45));
+            item(pose, out, Relics.PASSING_BELL.get());
+            pose.popPose();
+        }
+        glow(pose, out, (l, v) -> {
+            Vec3 foot = at.add(0, -1.5, 0);
+            for (int toll = 0; toll <= 8; toll++) {
+                double k = (age - toll * 20) / (toll == 8 ? 16 : 30);
+                if (k <= 0 || k >= 1) continue;
+                double r = (toll == 8 ? 8 : 26) * (1 - (1 - k) * (1 - k));
+                float a = (float) (1 - k);
+                wave(l, v, foot, r, toll == 8 ? 2.2 : 0.9, toll == 8 ? 1.6 * a : 0.5 * a, toll == 8 ? 0xFFE9B0 : 0xD8B66A, a * (toll == 8 ? 0.9f : 0.45f));
+                // In the air as well, close about the bell.
+                if (k < 0.45) ringAt(l, v, at, 0.7 + r * 0.16, 0.07, 0xF6DFA0, (float) (0.45 - k) * 1.4f);
+            }
+        });
+    }
+
+    // ---- The Poison Cylinder ----
+
+    private static final int PUFFS = 260;
+
+    /** Yellow and low: square puffs that roll out from where it was opened, heave where they lie, and thin at the end. */
+    private static void gas(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age, double left) {
+        double spread = 1 - Math.pow(1 - Math.min(1, age / 34), 3);
+        float thin = (float) Math.clamp((left + LINGERS) / 60, 0, 1);
+        for (int i = 0; i < PUFFS; i++) {
+            double r = 11.2 * Math.sqrt((i + 0.5) / PUFFS) * spread, t = i * 2.39996 + age * 0.0035 * (i % 2 == 0 ? 1 : -1);
+            double big = (0.5 + 0.45 * noise(i, 1)) * (0.4 + 0.6 * spread) * (1 + 0.1 * Math.sin(age * 0.07 + i));
+            double lies = 0.3 + 1.7 * noise(i, 2) * (1 - r / 16) + 0.16 * Math.sin(age * 0.05 + i * 1.3);
+            float a = thin * (0.24f + 0.16f * (float) noise(i, 3)) * (float) (1 - 0.35 * r / 12);
+            int c = noise(i, 4) < 0.3 ? 0xB4A32A : noise(i, 4) < 0.75 ? 0xCFC03C : 0xE2D765;
+            box(l, out, at.add(Math.cos(t) * r, lies, Math.sin(t) * r), big, big * 0.62, big, age * 0.01 + i, c, a);
+        }
+    }
+
+    // ---- The Black Sun ----
+
+    /** Black, facing whoever looks, with bits of black falling into it. */
+    private static void hole(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age, double left) {
+        double r = open(age, left) * 1.7;
+        if (r <= 0) return;
+        Vec3 n = at.normalize(), u = side(n), w = u.cross(n);
+        disc(l, out, at, u, w, r, 0xFF050308, 24, 0, age);
+        for (int i = 0; i < 46; i++) {
+            double k = (age * (0.022 + 0.014 * noise(i, 1)) + noise(i, 2)) % 1, d = 13 * (1 - k) * (1 - k) + r * 0.6;
+            double t = noise(i, 3) * Math.PI * 2 + k * 2.6, up = (noise(i, 4) - 0.35) * 1.3;
+            Vec3 way = new Vec3(Math.cos(t), up, Math.sin(t)).normalize();
+            double big = 0.13 + 0.12 * noise(i, 5);
+            box(l, out, at.add(way.scale(d)), big, big, big, t * 3, 0x120A1C, (float) (Math.min(1, k * 4) * Math.min(1, left / 8)));
+        }
+    }
+
+    private static void rim(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age, double left) {
+        double r = open(age, left) * 1.7;
+        if (r <= 0) return;
+        Vec3 n = at.normalize(), u = side(n), w = u.cross(n), near = at.subtract(n.scale(0.02));
+        int teeth = 36;
+        for (int i = 0; i < teeth; i++) {
+            double t0 = Math.PI * 2 * i / teeth, t1 = Math.PI * 2 * (i + 1) / teeth;
+            double out_ = r * (1.1 + 0.32 * noise(i, 1 + (int) (age / 3)));
+            Vec3 d0 = u.scale(Math.cos(t0)).add(w.scale(Math.sin(t0))), d1 = u.scale(Math.cos(t1)).add(w.scale(Math.sin(t1)));
+            int c = i % 3 == 0 ? 0xFFF3DC : 0xD9B98A;
+            quad(l, out, near.add(d0.scale(r)), near.add(d1.scale(r)), near.add(d1.scale(out_)), near.add(d0.scale(out_)), argb(c, 0.95f), argb(c, 0.25f));
+        }
+        // What light there was goes in after everything else.
+        for (int i = 0; i < 14; i++) {
+            double k = (age * 0.03 + noise(i, 7)) % 1, d = r + 9 * (1 - k), t = noise(i, 8) * Math.PI * 2 + k;
+            Vec3 way = u.scale(Math.cos(t)).add(w.scale(Math.sin(t)));
+            line(l, out, at.add(way.scale(d)), at.add(way.scale(Math.max(r, d - 1.6))), 0.05, argb(0xE9D2A6, 0), argb(0xE9D2A6, (float) k * 0.7f));
+        }
+    }
+
+    private static double open(double age, double left) {
+        double in = Math.min(1, age / 7), going = Math.clamp(left / 6, 0, 1);
+        return (in < 1 ? in * in * (3 - 2 * in) * 1.12 : 1 + 0.05 * Math.sin(age * 0.5)) * going;
+    }
+
+    // ---- Red Tape ----
+
+    /** Wound tight, a band at a time, and crossed over the front; at the end it springs off in pieces. */
+    private static void tape(PoseStack.Pose l, VertexConsumer out, Vec3 at, Playing p, double age, double left) {
+        double r = p.wide * 0.62 + 0.05, high = p.high;
+        int bands = Math.max(3, (int) Math.round(high / 0.42));
+        for (int i = 0; i < bands; i++) {
+            double y = high * (0.18 + 0.7 * i / (bands - 1)), wound = Math.clamp((age - i * 2) / 3, 0, 1);
+            if (wound <= 0) continue;
+            double off = left > 0 ? 0 : -left * (0.05 + 0.04 * noise(i, 1)), fall = left > 0 ? 0 : 0.02 * left * left;
+            float a = left > 0 ? 1 : (float) Math.max(0, 1 + left / 14);
+            double tilt = (i % 2 == 0 ? 1 : -1) * 0.13, yaw = Math.toRadians(-p.yaw);
+            int sides = 8, shown = (int) Math.ceil(sides * wound);
+            for (int k = 0; k < shown; k++) {
+                double t0 = yaw + Math.PI * 2 * (k - 0.5) / sides, t1 = t0 + Math.PI * 2 / sides, big = (r + off) / Math.cos(Math.PI / sides);
+                Vec3 a0 = at.add(Math.sin(t0) * big, Math.max(0.02, y - fall + tilt * Math.cos(t0)), Math.cos(t0) * big), a1 = at.add(Math.sin(t1) * big, Math.max(0.02, y - fall + tilt * Math.cos(t1)), Math.cos(t1) * big), up = new Vec3(0, 0.13, 0);
+                int c = argb(k % 2 == 0 ? 0xC4232B : 0xA81A24, a);
+                quad(l, out, a0, a1, a1.add(up), a0.add(up), c, argb(0xDA3A3C, a));
+                // Stamped along its length, in letters nobody can read.
+                if (k % 2 == 0) quad(l, out, a0.lerp(a1, 0.25).scale(0.9985).add(0, 0.045, 0), a0.lerp(a1, 0.7).scale(0.9985).add(0, 0.045, 0), a0.lerp(a1, 0.7).scale(0.9985).add(0, 0.085, 0), a0.lerp(a1, 0.25).scale(0.9985).add(0, 0.085, 0), argb(0xF3D9C2, a * 0.8f), argb(0xF3D9C2, a * 0.8f));
+            }
+        }
+    }
+
+    // ---- The Sidearm ----
+
+    private static void shot(PoseStack.Pose l, VertexConsumer out, Vec3 from, Vec3 to, double age) {
+        if (age < 5) {
+            float a = (float) (1 - age / 5);
+            line(l, out, from, to, 0.05 * a + 0.012, argb(0xFFE7A8, a), argb(0xFFC766, a * 0.6f));
+        }
+        if (age < 3) {
+            double r = 0.34 * (1 - age / 4);
+            Vec3 n = to.subtract(from).normalize(), u = side(n), w = u.cross(n);
+            for (int i = 0; i < 6; i++) {
+                double t = i * Math.PI / 3 + 0.3;
+                Vec3 d = u.scale(Math.cos(t)).add(w.scale(Math.sin(t))).scale(i % 2 == 0 ? r * 1.7 : r);
+                line(l, out, from, from.add(d).add(n.scale(0.25)), 0.16, argb(0xFFF2C4, 1), argb(0xFF8A2A, 0));
+            }
+        }
+        // Where it struck: sparks.
+        if (age < 7) for (int i = 0; i < 8; i++) {
+            double k = age / 7;
+            Vec3 d = new Vec3(noise(i, 1) - 0.5, noise(i, 2) * 0.9, noise(i, 3) - 0.5).scale(1.3 * k);
+            box(l, out, to.add(d).add(0, -0.7 * k * k, 0), 0.05, 0.05, 0.05, i, 0xFFC45C, (float) (1 - k));
+        }
+    }
+
+    /** The empty case, out to the right, and down, and rolling. */
+    private static void brass(PoseStack.Pose l, VertexConsumer out, Vec3 from, Vec3 way, double age) {
+        Vec3 r = way.cross(new Vec3(0, 1, 0)).normalize();
+        double t = age, y = 0.02 + 0.13 * t - 0.016 * t * t, floor = -1.32;
+        double lies = Math.max(floor, y), d = 0.09 * Math.min(t, 13) + 0.025 * Math.max(0, t - 13);
+        box(l, out, from.add(r.scale(d)).add(0, lies, 0), 0.075, 0.035, 0.035, t * (lies > floor ? 0.9 : 0.25), 0xD9A441, (float) Math.clamp((54 - age) / 12, 0, 1));
+        // The smoke of it.
+        for (int i = 0; i < 4; i++) {
+            double k = Math.clamp((age - i) / 20, 0, 1);
+            if (k > 0 && k < 1) box(l, out, from.add(0, k * 0.8 + i * 0.05, 0).add(way.normalize().scale(0.2 + 0.4 * k)), 0.1 + 0.16 * k, 0.1 + 0.16 * k, 0.1 + 0.16 * k, i + k, 0xB9B4AC, (float) (0.4 * (1 - k)));
+        }
+    }
+
+    // ---- The Poisoner ----
+
+    /** A sick green ring runs out to as far as it goes, and stays there with the wearer; crosses that should heal sink instead of rising. */
+    private static void poison(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age, double left) {
+        float going = (float) Math.clamp(left / 12, 0, 1);
+        double k = Math.min(1, age / 14), r = 16 * (1 - (1 - k) * (1 - k));
+        if (k < 1) for (int i = 0; i < 3; i++) wave(l, out, at, Math.max(0.1, r - i * 1.4), 1.2, 1.1 * (1 - k), i == 1 ? 0xC9B33A : 0x7FBE36, (float) (1 - k) * 0.6f);
+        wave(l, out, at, r, 0.5, 0.35 + 0.1 * Math.sin(age * 0.2), 0x86B932, going * 0.4f);
+        for (int i = 0; i < 40; i++) {
+            double t = noise(i, 1) * Math.PI * 2, d = Math.sqrt(noise(i, 2)) * r, f = (age * 0.02 + noise(i, 3)) % 1;
+            Vec3 c = at.add(Math.cos(t) * d, 2.3 * (1 - f), Math.sin(t) * d);
+            float a = going * (float) Math.sin(f * Math.PI) * 0.8f;
+            Vec3 u = side(c.normalize());
+            line(l, out, c.subtract(u.scale(0.15)), c.add(u.scale(0.15)), 0.09, argb(0x9CCB3C, a), argb(0x9CCB3C, a));
+            line(l, out, c.add(0, -0.15, 0), c.add(0, 0.15, 0), 0.09, argb(0x9CCB3C, a), argb(0x9CCB3C, a));
+        }
+    }
+
+    // ---- The Void Sling ----
+
+    /** The way it went: a violet line thrown up like a pearl's, closing from behind. */
+    private static void sling(PoseStack.Pose l, VertexConsumer out, Vec3 from, Vec3 to, double age) {
+        double tail = Math.clamp((age - 2) / 14, 0, 1), far = to.subtract(from).length();
+        float a = (float) Math.clamp((18 - age) / 10, 0, 1);
+        int n = 28;
+        Vec3 was = null;
+        for (int i = 0; i <= n; i++) {
+            double k = tail + (1 - tail) * i / n;
+            Vec3 q = from.lerp(to, k).add(0, far * 0.14 * 4 * k * (1 - k), 0);
+            if (was != null) {
+                line(l, out, was, q, 0.16, argb(0x6B2FD0, a * 0.35f), argb(0x6B2FD0, a * 0.35f));
+                line(l, out, was, q, 0.05, argb(0xC9A2FF, a), argb(0xC9A2FF, a));
+            }
+            if (i % 4 == 0) box(l, out, q.add(0, 0.12 * Math.sin(i + age), 0), 0.05, 0.05, 0.05, i + age * 0.2, 0xB07BFF, a);
+            was = q;
+        }
+        for (Vec3 end : new Vec3[] {from, to}) ringAt(l, out, end, 0.25 + age * 0.09, 0.09, 0xA66BFF, a * 0.8f);
+    }
+
+    // ---- The Second Hand ----
+
+    /** A grey arm, waiting drawn back at the place it will strike; it shakes a little at every second, and then it does. */
+    private static void echo(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age, double left) {
+        Vec3 n = new Vec3(way.x, 0, way.z).normalize();
+        double yaw = Math.atan2(n.x, n.z), tick = Math.exp(-(age % 20) * 0.35), back = left > 5 ? 0.95 + 0.1 * tick : left > 0 ? 0.95 + (5 - left) * 0.06 : 0;
+        float a = left > 0 ? (float) (0.22 + 0.4 * age / (age + left) + 0.25 * tick) : (float) Math.max(0, 0.85 + left / 12);
+        if (left <= 0) back = Math.max(-0.15, 0.6 + left * 0.35);
+        Vec3 fist = at.subtract(n.scale(back));
+        int c = 0xA9ADB8;
+        box(l, out, fist.subtract(n.scale(0.32)), 0.125, 0.125, 0.375, yaw, c, a);
+        box(l, out, fist.add(n.scale(0.08)), 0.14, 0.14, 0.13, yaw, 0xD5D8DF, a);
+        // A clock hand's marks round it, one gone every second.
+        Vec3 u = n.cross(new Vec3(0, 1, 0));
+        for (int i = 0; i < 4; i++) if (left > (3 - i) * 20 - 0.01 && left > 0) {
+            double t = Math.PI / 2 - i * Math.PI / 2;
+            Vec3 d = u.scale(Math.cos(t)).add(0, Math.sin(t), 0);
+            line(l, out, at.add(d.scale(0.42)), at.add(d.scale(0.6)), 0.07, argb(0xE6E8EE, a), argb(0xE6E8EE, a));
+        }
+        if (left <= 0 && left > -7) for (int i = 0; i < 8; i++) {
+            double t = i * Math.PI / 4, k = -left / 7;
+            Vec3 d = u.scale(Math.cos(t)).add(0, Math.sin(t), 0);
+            line(l, out, at.add(d.scale(0.2 + 0.7 * k)), at.add(d.scale(0.5 + 0.9 * k)), 0.08, argb(0xF4F5F8, (float) (1 - k)), argb(0xF4F5F8, 0));
+        }
+    }
+
+    // ---- The Shield of Faith ----
+
+    /** A shield of light opens on the side it came from. */
+    private static void shield(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age) {
+        double k = age / 14;
+        if (k >= 1) return;
+        Vec3 n = way.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : way.normalize(), u = side(n), w = n.cross(u);
+        double r = 1.05 * Math.min(1, age / 2.5);
+        float a = (float) (1 - k);
+        Vec3 c = at.add(n.scale(0.85));
+        // Six-sided, with a cross of brighter light and a rim.
+        for (int i = 0; i < 6; i++) {
+            double t0 = i * Math.PI / 3 + Math.PI / 6, t1 = t0 + Math.PI / 3;
+            Vec3 d0 = u.scale(Math.cos(t0)).add(w.scale(Math.sin(t0))).scale(r), d1 = u.scale(Math.cos(t1)).add(w.scale(Math.sin(t1))).scale(r);
+            quad(l, out, c, c, c.add(d1), c.add(d0), argb(0xFFF4CF, a * 0.55f), argb(0xF0B84A, a * 0.3f));
+            quad(l, out, c.add(d0.scale(0.86)), c.add(d1.scale(0.86)), c.add(d1), c.add(d0), argb(0xFFE9A8, a), argb(0xFFF8E0, a));
+        }
+        for (int i = 0; i < 4; i++) {
+            double t = i * Math.PI / 2;
+            line(l, out, c, c.add(u.scale(Math.cos(t)).add(w.scale(Math.sin(t))).scale(r * 0.8)), 0.1, argb(0xFFFDF0, a), argb(0xFFE9A8, a * 0.4f));
+        }
+        ringOn(l, out, c, u, w, r + k * 1.1, 0.08, 0xFFE39A, a * 0.7f);
+    }
+
+    // ---- The Backblast ----
+
+    private static void blast(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age) {
+        double k = age / 11;
+        if (k >= 1) return;
+        Vec3 n = way.normalize(), u = side(n), w = n.cross(u);
+        double reach = 8 * (1 - (1 - k) * (1 - k));
+        for (int i = 0; i < 90; i++) {
+            double f = noise(i, 1), d = 0.6 + reach * f, open = 0.48 * d * Math.sqrt(noise(i, 2)), t = noise(i, 3) * Math.PI * 2;
+            double big = (0.16 + 0.34 * f) * (1 - 0.5 * k);
+            int c = f < 0.3 ? 0xFFF1B8 : noise(i, 4) < 0.5 ? 0xFFA63C : 0xE5501C;
+            box(l, out, at.add(n.scale(d)).add(u.scale(Math.cos(t) * open)).add(w.scale(Math.sin(t) * open)), big, big, big, i + age * 0.2, c, (float) (1 - k) * 0.75f);
+        }
+        ringOn(l, out, at.add(n.scale(0.7 + reach * 0.5)), u, w, 0.6 + reach * 0.42, 0.22, 0xFFD690, (float) (1 - k) * 0.6f);
+    }
+
+    /** Smoke where they stood, thrown out behind and hanging. */
+    private static void scorch(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double age) {
+        Vec3 n = way.normalize(), u = side(n), w = n.cross(u);
+        for (int i = 0; i < 26; i++) {
+            double k = Math.clamp((age - noise(i, 1) * 8) / 52, 0, 1);
+            if (k <= 0 || k >= 1) continue;
+            double t = i * Math.PI * 2 / 26, r = 0.7 + 1.1 * Math.sqrt(k), big = 0.13 + 0.2 * k;
+            box(l, out, at.add(u.scale(Math.cos(t) * r)).add(w.scale(Math.sin(t) * r)).add(0, 0.5 * k, 0), big, big, big, i + k, noise(i, 2) < 0.5 ? 0x3A3431 : 0x5A5048, (float) (0.6 * (1 - k)));
+        }
+    }
+
+    // ---- The Clerk's Crown ----
+
+    /** An orange stamp comes down on the ground as wide as the decree, and its words stand over the place in capitals. */
+    private static void decree(PoseStack pose, SubmitNodeCollector out, Vec3 at, int which, double age, double left) {
+        float going = (float) Math.clamp(left / 12, 0, 1);
+        double k = Math.min(1, age / 6), r = 24 * (1.25 - 0.25 * k);
+        glow(pose, out, (l, v) -> {
+            float a = going * (float) k;
+            wave(l, v, at, r, 0.9, k < 1 ? 1.2 * (1 - k) : 0.18, 0xE8772A, a * 0.6f);
+            wave(l, v, at, r - 1.4, 0.35, 0, 0xE8772A, a * 0.55f);
+            int marks = 48;
+            for (int i = 0; i < marks; i++) {
+                double t = i * Math.PI * 2 / marks, in = r - 2.2, big = i % 4 == 0 ? 1.7 : 0.8;
+                Vec3 d = new Vec3(Math.cos(t), 0, Math.sin(t)), s = new Vec3(-d.z, 0, d.x).scale(i % 4 == 0 ? 0.16 : 0.09);
+                Vec3 q0 = at.add(d.scale(in)).add(0, 0.07, 0), q1 = at.add(d.scale(in - big)).add(0, 0.07, 0);
+                quad(l, v, q0.add(s), q0.subtract(s), q1.subtract(s), q1.add(s), argb(0xF08A34, a * 0.6f), argb(0xF08A34, a * 0.6f));
+            }
+        });
+        ClerksCrown.Decree[] all = ClerksCrown.Decree.values();
+        if (which < 0 || which >= all.length || at.length() > 60) return;
+        Font font = Minecraft.getInstance().font;
+        Component words = Component.translatable("item.darktorch.clerks_crown.said." + all[which].name().toLowerCase(Locale.ROOT));
+        float size = (float) (0.075 * (1.8 - 0.8 * Math.min(1, age / 4)));
+        int alpha = (int) (255 * going * Math.min(1, age / 3));
+        if (alpha < 8) return;
+        pose.pushPose();
+        pose.translate(at.x, at.y + 4.1, at.z);
+        pose.rotate(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(-at.x, -at.z))));
+        pose.rotate(Axis.ZP.rotationDegrees(-4));
+        pose.scale(size, -size, size);
+        out.submitText(pose, -font.width(words) / 2f, -4, words.getVisualOrderText(), false, Font.DisplayMode.NORMAL, LightCoordsUtil.FULL_BRIGHT, alpha << 24 | 0xF08A34, 0, 0);
+        float w = font.width(words) / 2f + 6;
+        glow(pose, out, (l, v) -> {
+            for (int e = 0; e < 4; e++) {
+                float x0 = e == 3 ? w - 1 : -w, x1 = e == 2 ? -w + 1 : w, y0 = e == 1 ? 7 : -9, y1 = e == 0 ? -8 : 8;
+                quad(l, v, new Vec3(x0, y0, 0), new Vec3(x1, y0, 0), new Vec3(x1, y1, 0), new Vec3(x0, y1, 0), argb(0xF08A34, alpha / 255f), argb(0xF08A34, alpha / 255f));
+            }
+        });
+        pose.popPose();
+    }
+
+    // ---- The Hand of Glory ----
+
+    /** A small blue flame over the hand that holds it, leaning back as they walk. */
+    private static void glory(PoseStack.Pose l, VertexConsumer out, Vec3 at, float yaw, double age, double left) {
+        double t = Math.toRadians(yaw);
+        Vec3 f = new Vec3(-Math.sin(t), 0, Math.cos(t)), r = new Vec3(-f.z, 0, f.x);
+        Vec3 c = at.add(r.scale(0.37)).add(f.scale(0.62)).add(0, 1.12, 0);
+        float a = (float) Math.clamp(Math.min(age / 4, (left + 6) / 6), 0, 1);
+        double lick = 0.03 * Math.sin(age * 0.9) + 0.02 * Math.sin(age * 1.7);
+        box(l, out, c, 0.055, 0.06, 0.055, 0.3, 0x3F7DFF, a * 0.9f);
+        box(l, out, c.add(0, 0.1, 0), 0.04, 0.07 + lick, 0.04, 0.9, 0x79B4FF, a);
+        box(l, out, c.add(0, 0.2 + lick, 0), 0.02, 0.05 + lick, 0.02, 0.2, 0xD6EBFF, a);
+        ringAt(l, out, c.add(0, 0.05, 0), 0.24 + 0.02 * Math.sin(age * 0.5), 0.12, 0x2F63D8, a * 0.25f);
+    }
+
+    // ---- The Phoenix Feather ----
+
+    /** Ash in the shape of somebody kneeling, which cracks and falls away as they rise. */
+    private static void ash(PoseStack.Pose l, VertexConsumer out, Vec3 at, float yaw, double age, double left) {
+        double t = Math.toRadians(-yaw), sheds = Math.clamp((age - 30) / 30, 0, 1);
+        Vec3 f = new Vec3(Math.sin(t), 0, Math.cos(t)), r = new Vec3(f.z, 0, -f.x);
+        // side, up, forward, half width, half height, half depth
+        double[][] body = {{0, 0.95, 0, 0.3, 0.38, 0.18}, {0, 1.5, 0.12, 0.29, 0.27, 0.29}, {0.4, 0.9, 0.14, 0.13, 0.36, 0.15}, {-0.4, 0.9, 0.14, 0.13, 0.36, 0.15}, {0.17, 0.3, 0.2, 0.15, 0.32, 0.17}, {-0.17, 0.3, -0.05, 0.15, 0.32, 0.3}};
+        for (int i = 0; i < body.length; i++) {
+            double[] b = body[i];
+            float a = (float) (Math.min(1, age / 3) * (1 - sheds));
+            if (a > 0) box(l, out, at.add(r.scale(b[0])).add(0, b[1], 0).add(f.scale(b[2])), b[3] * 1.06, b[4] * 1.06, b[5] * 1.06, t, i % 2 == 0 ? 0x57504C : 0x4A4441, a);
+        }
+        for (int i = 0; i < 70; i++) {
+            double k = Math.clamp((age - 24 - 22 * noise(i, 1)) / 24, 0, 1);
+            if (k <= 0 || k >= 1) continue;
+            double d = 0.3 + 0.9 * k, q = noise(i, 2) * Math.PI * 2;
+            box(l, out, at.add(Math.cos(q) * d, Math.max(0.04, 1.8 * noise(i, 3) + 0.4 * k - 1.9 * k * k), Math.sin(q) * d), 0.06, 0.06, 0.06, i + k * 4, noise(i, 4) < 0.5 ? 0x5F5852 : 0x3B3633, (float) (1 - k * k));
+        }
+        // One red feather, down after it all, and gone before it lands.
+        double k = Math.clamp((age - 40) / 42, 0, 1);
+        if (k > 0 && k < 1) {
+            Vec3 q = at.add(Math.sin(k * 11) * 0.5, 2.9 - 2.6 * k, Math.cos(k * 7) * 0.3), u = new Vec3(Math.cos(k * 11) * 0.22, 0.1, Math.sin(k * 5) * 0.12);
+            line(l, out, q.subtract(u), q.add(u), 0.13, argb(0xD8331E, (float) Math.min(1, (1 - k) * 4)), argb(0xF2A03A, (float) Math.min(1, (1 - k) * 4)));
+        }
+    }
+
+    private static void embers(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age, double left) {
+        // Cracks of fire show through the ash, and then it all goes up at once.
+        double burst = age - 34;
+        if (burst > 0 && burst < 16) {
+            double k = burst / 16;
+            wave(l, out, at, 6 * (1 - (1 - k) * (1 - k)), 1.6, 1.8 * (1 - k), 0xFF8A2C, (float) (1 - k) * 0.8f);
+            for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 7; i++) {
+                // Two wings of fire, open for a moment.
+                double open = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2), t = (0.15 + i * 0.16) * open;
+                Vec3 u = side(at.normalize()).scale(side), tip = at.add(0, 1.3, 0).add(u.scale(Math.cos(t) * (2.5 - i * 0.13) * open)).add(0, Math.sin(t) * 2.4 * open, 0);
+                line(l, out, at.add(0, 1.2, 0), tip, 0.32, argb(0xFFE3A0, (float) (1 - k)), argb(0xF0501A, (float) (1 - k) * 0.3f));
+            }
+        }
+        for (int i = 0; i < 26; i++) {
+            double k = (age * 0.035 + noise(i, 1)) % 1, q = noise(i, 2) * Math.PI * 2;
+            box(l, out, at.add(Math.cos(q) * 0.55, 0.2 + 2.6 * k, Math.sin(q) * 0.55), 0.045, 0.045, 0.045, i, noise(i, 3) < 0.4 ? 0xFFD27A : 0xFF6A22, (float) ((1 - k) * Math.clamp((left + 10) / 20, 0, 1)));
+        }
+    }
+
+    // ---- Twenty Pieces of Silver ----
+
+    /** One of the coins turns over its head and drops into its pocket. */
+    private static void coin(PoseStack pose, SubmitNodeCollector out, Vec3 at, double age) {
+        double k = age / 26;
+        if (k >= 1) return;
+        double y = 0.2 + 1.5 * k - 2.4 * k * k, t = age * 0.6, r = 0.03 * Math.min(1, (1 - k) * 5);
+        Vec3 u = new Vec3(Math.cos(t), 0, Math.sin(t)), n = new Vec3(-u.z, 0, u.x), c = at.add(0, y, 0);
+        String[] coin = {"..rrrr..", ".rhffsr.", "rhfssffr", "rffssfdr", "rfsfsfdr", "rffssddr", ".rfdddr.", "..rrrr.."};
+        // Its near face is drawn last, for see-through sheets don't sort themselves.
+        double near = n.dot(c) < 0 ? 1 : -1;
+        soft(pose, out, (l, v) -> {
+            for (int face = -1; face <= 1; face++) for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) {
+                int rgb = switch (coin[j].charAt(i)) { case 'r' -> 0x8C94A0; case 'h' -> 0xFFFFFF; case 'f' -> 0xDCE1E8; case 's' -> 0x9AA2AE; case 'd' -> 0xB9C0CA; default -> -1; };
+                if (rgb == -1) continue;
+                double x = (i - 4) * r * 2;
+                if (face == 0) rgb = shade(rgb, 0.7);
+                Vec3 q = c.add(u.scale(x)).add(0, (4 - j) * r * 2, 0).add(n.scale(face * near * 0.035)), e = u.scale(r * 2), w = new Vec3(0, -r * 2, 0);
+                quad(l, v, q, q.add(e), q.add(e).add(w), q.add(w), argb(rgb, 1), argb(rgb, 1));
+                // Its edge, seen when it's side on.
+                if (face == 0) for (Vec3 side : new Vec3[] {q, q.add(e)}) quad(l, v, side.add(n.scale(0.034)), side.subtract(n.scale(0.034)), side.subtract(n.scale(0.034)).add(w), side.add(n.scale(0.034)).add(w), argb(0x7C8490, 1), argb(0x7C8490, 1));
+            }
+        });
+    }
+
+    // ---- The Alicorn, Jacob's Ladder, the Offending Eye, the Winged Sandals ----
+
+    /** White light goes round them from the feet up, in the horn's own twist. */
+    private static void horn(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age) {
+        double k = age / 26;
+        if (k >= 1) return;
+        for (int s = 0; s < 2; s++) {
+            Vec3 was = null;
+            for (int i = 0; i <= 26; i++) {
+                double f = k * 1.5 - i * 0.018;
+                if (f < 0 || f > 1) { was = null; continue; }
+                double t = f * 13 + s * Math.PI, r = 0.75 * (1 - 0.75 * f);
+                Vec3 q = at.add(Math.cos(t) * r, f * 2.9, Math.sin(t) * r);
+                if (was != null) line(l, out, was, q, 0.11, argb(0xFFFFFF, 1 - i / 27f), argb(0xDDEBFF, 1 - (i + 1) / 27f));
+                was = q;
+            }
+        }
+        wave(l, out, at, 0.4 + 2.2 * k, 0.5, 0.4 * (1 - k), 0xEAF2FF, (float) (1 - k) * 0.7f);
+    }
+
+    /** The light runs up it (or down) a moment before the eye does. */
+    private static void ladder(PoseStack.Pose l, VertexConsumer out, Vec3 at, double tall, double age) {
+        double k = age / 18, head = Math.min(1, k) * tall;
+        float a = (float) Math.clamp((36 - age) / 16, 0, 1);
+        for (int i = 0; i < 10; i++) {
+            double y = head - Math.signum(tall) * i * 0.55;
+            if (y * Math.signum(tall) < 0 || k > 1.3) continue;
+            ringAt(l, out, at.add(0, y, 0), 0.55 + i * 0.05, 0.12, 0xFFE9A6, a * (1 - i / 10f));
+        }
+        Vec3 u = side(at.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : new Vec3(at.x, 0, at.z).normalize());
+        for (int s = -1; s <= 1; s += 2) line(l, out, at.add(u.scale(0.45 * s)), at.add(u.scale(0.45 * s)).add(0, head, 0), 0.16, argb(0xFFDC8A, a * 0.7f), argb(0xFFF6D8, a * 0.7f));
+        wave(l, out, at, 0.5 + 1.6 * Math.min(1, k), 0.5, 0.2, 0xFFE09A, a * 0.6f);
+    }
+
+    /** An eye stands open on whatever gave the offence, slit and all, and shuts on it. */
+    private static void offended(PoseStack.Pose l, VertexConsumer out, Vec3 at, float high, double age) {
+        double k = age / 22;
+        if (k >= 1) return;
+        Vec3 n = at.normalize(), u = side(n), w = u.cross(n);
+        double wide = 0.75 * Math.max(1, high * 0.6), lid = Math.sin(Math.min(1, age / 4) * Math.PI / 2) * (age > 14 ? Math.max(0, 1 - (age - 14) / 6) : 1);
+        Vec3 c = at.subtract(n.scale(high * 0.5 + 0.4));
+        int steps = 12;
+        for (int i = 0; i < steps; i++) {
+            double x0 = -1 + 2.0 * i / steps, x1 = -1 + 2.0 * (i + 1) / steps, h0 = Math.floor((1 - x0 * x0) * 6) / 6 * 0.55 * lid, h1 = Math.floor((1 - x1 * x1) * 6) / 6 * 0.55 * lid;
+            Vec3 a0 = c.add(u.scale(x0 * wide)), a1 = c.add(u.scale(x1 * wide)), up0 = w.scale(h0 * wide), up1 = w.scale(h1 * wide);
+            quad(l, out, a0.subtract(up0), a1.subtract(up1), a1.add(up1), a0.add(up0), argb(0xA31414, 0.75f), argb(0xE0641E, 0.75f));
+            line(l, out, a0.add(up0), a1.add(up1), 0.07, argb(0xFFB45A, 1), argb(0xFFB45A, 1));
+            line(l, out, a0.subtract(up0), a1.subtract(up1), 0.07, argb(0xFFB45A, 1), argb(0xFFB45A, 1));
+        }
+        line(l, out, c.subtract(w.scale(0.5 * wide * lid)), c.add(w.scale(0.5 * wide * lid)), 0.2, argb(0xFFF6CF, 1), argb(0xFFF6CF, 1));
+    }
+
+    private static void step(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age) {
+        double k = age / 12;
+        if (k >= 1) return;
+        ringAt(l, out, at.add(0, 0.04, 0), 0.25 + 0.75 * k, 0.12, 0xE9F2FF, (float) (1 - k) * 0.9f);
+        // Two small feathers knocked loose.
+        for (int i = 0; i < 6; i++) {
+            double t = i * Math.PI / 3 + 0.4;
+            Vec3 d = new Vec3(Math.cos(t), 0, Math.sin(t)), q = at.add(d.scale(0.3 + 0.6 * k)).add(0, 0.1 - 0.5 * k * k, 0);
+            line(l, out, q, q.add(d.scale(0.16)).add(0, 0.08, 0), 0.06, argb(0xFFFFFF, (float) (1 - k)), argb(0xBFD4F2, (float) (1 - k)));
+        }
+    }
+
+    // ---- Shapes: everything is where it is from the camera ----
+
+    private static double noise(int i, int s) {
+        long h = (i * 73428767L ^ s * 912931L) * 0x5DEECE66DL + 0xB;
+        h ^= h >>> 17;
+        h *= 0x9E3779B97F4A7C15L;
+        return (h >>> 40 & 0xFFFF) / 65536.0;
+    }
+
+    private static int argb(int rgb, float a) {
+        return Math.clamp((int) (a * 255), 0, 255) << 24 | rgb & 0xFFFFFF;
+    }
+
+    private static int shade(int rgb, double k) {
+        return (int) Math.min(255, (rgb >> 16 & 255) * k) << 16 | (int) Math.min(255, (rgb >> 8 & 255) * k) << 8 | (int) Math.min(255, (rgb & 255) * k);
+    }
+
+    private static Vec3 side(Vec3 n) {
+        Vec3 s = n.cross(new Vec3(0, 1, 0));
+        return s.lengthSqr() < 1e-5 ? new Vec3(1, 0, 0) : s.normalize();
+    }
+
+    private static void quad(PoseStack.Pose l, VertexConsumer out, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int first, int last) {
+        vertex(l, out, a, first);
+        vertex(l, out, b, first);
+        vertex(l, out, c, last);
+        vertex(l, out, d, last);
+    }
+
+    private static void vertex(PoseStack.Pose l, VertexConsumer out, Vec3 p, int colour) {
+        Shaders.finish(out.addVertex(l, (float) p.x, (float) p.y, (float) p.z).setColor(colour));
+    }
+
+    /** A line turned to face the eye. */
+    private static void line(PoseStack.Pose l, VertexConsumer out, Vec3 a, Vec3 b, double wide, int ca, int cb) {
+        Vec3 s = b.subtract(a).cross(a.add(b));
+        s = s.lengthSqr() < 1e-12 ? new Vec3(0, wide / 2, 0) : s.normalize().scale(wide / 2);
+        quad(l, out, a.add(s), a.subtract(s), b.subtract(s), b.add(s), ca, cb);
+    }
+
+    /** A block, turned about its height by yaw, with its faces lit from above as blocks are. */
+    private static void box(PoseStack.Pose l, VertexConsumer out, Vec3 c, double hx, double hy, double hz, double yaw, int rgb, float a) {
+        double s = Math.sin(yaw), k = Math.cos(yaw);
+        Vec3 x = new Vec3(k * hx, 0, -s * hx), y = new Vec3(0, hy, 0), z = new Vec3(s * hz, 0, k * hz);
+        face(l, out, c.add(y), x, z, argb(rgb, a));
+        face(l, out, c.subtract(y), x, z, argb(shade(rgb, 0.5), a));
+        face(l, out, c.add(z), x, y, argb(shade(rgb, 0.8), a));
+        face(l, out, c.subtract(z), x, y, argb(shade(rgb, 0.8), a));
+        face(l, out, c.add(x), z, y, argb(shade(rgb, 0.65), a));
+        face(l, out, c.subtract(x), z, y, argb(shade(rgb, 0.65), a));
+    }
+
+    private static void face(PoseStack.Pose l, VertexConsumer out, Vec3 c, Vec3 u, Vec3 w, int colour) {
+        // Only the ones that face the eye, or a see-through block would show its own back.
+        Vec3 n = u.cross(w);
+        if (n.dot(c) == 0) return;
+        quad(l, out, c.subtract(u).subtract(w), c.add(u).subtract(w), c.add(u).add(w), c.subtract(u).add(w), colour, colour);
+    }
+
+    private static void disc(PoseStack.Pose l, VertexConsumer out, Vec3 c, Vec3 u, Vec3 w, double r, int colour, int n, double from, double age) {
+        for (int i = 0; i < n; i++) {
+            double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
+            quad(l, out, c, c, c.add(u.scale(Math.cos(t1) * r)).add(w.scale(Math.sin(t1) * r)), c.add(u.scale(Math.cos(t0) * r)).add(w.scale(Math.sin(t0) * r)), colour, colour);
+        }
+    }
+
+    private static void ringOn(PoseStack.Pose l, VertexConsumer out, Vec3 c, Vec3 u, Vec3 w, double r, double wide, int rgb, float a) {
+        int n = 28;
+        for (int i = 0; i < n; i++) {
+            double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
+            Vec3 d0 = u.scale(Math.cos(t0)).add(w.scale(Math.sin(t0))), d1 = u.scale(Math.cos(t1)).add(w.scale(Math.sin(t1)));
+            quad(l, out, c.add(d0.scale(Math.max(0, r - wide))), c.add(d1.scale(Math.max(0, r - wide))), c.add(d1.scale(r)), c.add(d0.scale(r)), argb(rgb, 0), argb(rgb, a));
+        }
+    }
+
+    /** A flat ring in the air. */
+    private static void ringAt(PoseStack.Pose l, VertexConsumer out, Vec3 c, double r, double wide, int rgb, float a) {
+        ringOn(l, out, c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r, wide, rgb, a);
+    }
+
+    /** A ring on the ground with a low curtain standing on its edge. */
+    private static void wave(PoseStack.Pose l, VertexConsumer out, Vec3 c, double r, double wide, double high, int rgb, float a) {
+        int n = Math.clamp((int) (r * 5), 24, 96);
+        Vec3 up = new Vec3(0, high, 0), at = c.add(0, 0.07, 0);
+        for (int i = 0; i < n; i++) {
+            double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n, in = Math.max(0, r - wide);
+            Vec3 d0 = new Vec3(Math.cos(t0), 0, Math.sin(t0)), d1 = new Vec3(Math.cos(t1), 0, Math.sin(t1));
+            float b = a * (float) (0.75 + 0.25 * noise(i, 9));
+            quad(l, out, at.add(d0.scale(in)), at.add(d1.scale(in)), at.add(d1.scale(r)), at.add(d0.scale(r)), argb(rgb, 0), argb(rgb, b));
+            if (high > 0.01) quad(l, out, at.add(d0.scale(r)), at.add(d1.scale(r)), at.add(d1.scale(r)).add(up), at.add(d0.scale(r)).add(up), argb(rgb, b), argb(rgb, 0));
+        }
+    }
+}

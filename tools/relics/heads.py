@@ -217,30 +217,24 @@ w = Worn('nobodys_face', 42)
 GREY = hexes('74767e 8b8d94 9fa1a6 b4b5b9 cfd0d2 dbdcdd')
 
 
-def porcelain(s):
-    # The outline narrows more quickly below the cheeks than above the brow.
-    half = (4, 6, 7, 8, 8, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 5, 4, 2)
-    x, y = s.X + .5, int(s.Y)
-    if s.face in ('top', 'bottom'):
-        if abs(x) <= half[0 if s.face == 'top' else -1]:
-            return GREY[4 if s.face == 'top' else 0]
-        return None
-    if s.face in ('right', 'left'):
-        return GREY[1] if half[y] == 9 else None
-    if abs(x) > half[y]: return None
-    if s.face == 'back': return GREY[1]
-
-    # A soft highlight between the two depressions suggests the bridge.
-    shade = 4.12 - ((x+.7)/9)**2 - ((y-6)/11)**2
-    if 7 <= y <= 9 and 2 <= abs(x) <= 5:
-        shade = 2 if y < 9 and abs(x) <= 4 else 3
-    if 8 <= y <= 10 and abs(x) < 1:
-        shade += .8
-    if abs(x) == half[y]-.5: shade -= .85
+def nobody(s):
+    """The whole head gone smooth: no hair, no ears, nothing but two shallow places where eyes would be and the start of a nose."""
+    x, y = s.x + .5 - s.w / 2, s.y
+    if s.face == 'bottom': return GREY[0]
+    if s.face == 'top': return pick(GREY, 4.5 - (x / 9) ** 2 * .7 - ((s.y - s.h / 2) / 9) ** 2 * .7)
+    shade = {'front': 4.3, 'back': 2.6}.get(s.face, 3.3) - max(0, y - 9) * .16 - (x / 9) ** 4 * .8
+    if s.face == 'front':
+        near = min(((abs(x) - 4) / 2.6) ** 2 + ((y - 8.2) / 2.1) ** 2, 9)
+        if near < 1: shade -= 1.7 if near < .45 else 1.0
+        if abs(x) < 1.2 and 8 <= y <= 12: shade += .7
+        if abs(x) < 2 and y == 13: shade -= .7
+    else:
+        # The seam it was put on by, up the back.
+        if s.face == 'back' and abs(x) < 1: shade -= .5
     return pick(GREY, shade)
 
 
-w.on('head', (0, -8.5, -4.15), (-9, 0, -1, 18, 18, 1, porcelain), over=OVER)
+w.on('head', (0, -4, 0), (-8, -8, -8, 16, 16, 16, nobody, dict(grow=1.05)), over=(0, 0, 0))
 
 # The Hiding Place: half a mask, blind.
 w = Worn('hiding_place', 43)
