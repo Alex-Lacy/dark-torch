@@ -284,9 +284,7 @@ final class FlockLife {
 
     /** The owner of a goat, if they're in its fold and not at a game. Lessons are only for them to see. */
     private static boolean attended(Kid kid) {
-        ServerPlayer p = kid.owner();
-        BlockPos middle = kid.isRemoved() ? null : GoatHabits.fold(kid).views.anchor(kid);
-        return p != null && middle != null && p.level() == kid.level() && p.isAlive() && !p.isSpectator() && Perches.within(p.blockPosition(), middle, Follow.FOLD) && Follow.game(p) == null;
+        return GoatHabits.visits(kid) instanceof ServerPlayer p && Follow.game(p) == null;
     }
 
     /** One that lands a kind of hop clean does it for one that can't yet, and then that one has a try, as well as it can. */
@@ -331,13 +329,26 @@ final class FlockLife {
             spots.add(new Spot(new Lesson(l.shows, l.learns, l.kind, up, from, to, BlockPos.ZERO), Math.sqrt(from.distSqr(l.shows.standing())) + Math.sqrt(from.distSqr(l.learns.standing())) - (raised.contains(to) ? 6 : 0)));
         }
         spots.sort(Comparator.comparingDouble(Spot::mark));
-        for (Spot s : spots.subList(0, Math.min(6, spots.size()))) {
+        for (Spot s : spots.subList(0, Math.min(12, spots.size()))) {
             Lesson at = s.at;
             BlockPos watch = sees.stream().filter(p -> !p.equals(at.up) && p.distSqr(at.from) >= 4 && p.distSqr(at.from) <= 25 && p.distSqr(at.to) >= 4 && p.distSqr(at.to) <= 25)
                     .min(Comparator.comparingDouble(p -> p.distSqr(at.learns.standing()))).orElse(null);
-            if (watch != null && Perches.path(at.shows, at.first()) != null && Perches.path(at.learns, watch) != null) return new Lesson(at.shows, at.learns, at.kind, at.up, at.from, at.to, watch);
+            if (watch != null && clear(l, at.from, at.to, l.kind.ordinal()) && (at.up == null || clear(l, at.up, at.from, Hop.PLAIN)) && Perches.path(at.shows, at.first()) != null && Perches.path(at.learns, watch) != null) return new Lesson(at.shows, at.learns, at.kind, at.up, at.from, at.to, watch);
         }
         return null;
+    }
+
+    /** Whether nothing stands in the way of that hop, for somebody who isn't there yet. {@link Kid#could} only knows of where it is. */
+    private static boolean clear(Lesson l, BlockPos from, BlockPos to, int style) {
+        ServerLevel level = (ServerLevel) l.shows.level();
+        Vec3 a = Hop.top(level, from), b = Hop.top(level, to);
+        if (a == null || b == null) return false;
+        Hop hop = Hop.of(a, b, Hop.height(style, b.subtract(a).horizontalDistance()), style, 0);
+        for (int t = 1; t <= hop.ticks(); t++) {
+            net.minecraft.world.phys.AABB box = l.shows.getDimensions(l.shows.getPose()).makeBoundingBox(hop.at(t)).deflate(0.03);
+            if (!level.noBlockCollision(l.shows, box.setMinY(box.minY + 0.05))) return false;
+        }
+        return true;
     }
 
     private static void teaches(Lesson l) {

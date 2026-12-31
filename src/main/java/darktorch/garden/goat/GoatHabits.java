@@ -54,6 +54,7 @@ public final class GoatHabits {
             Routine.ALL.clear();
             Habits.clear();
             FlockLife.clear();
+            Rains.clear();
         });
     }
 
@@ -63,6 +64,7 @@ public final class GoatHabits {
         Habits.tick(server);
         if (server.getTickCount() % 10 == 0) Habits.pass(server);
         if (server.getTickCount() % 20 == 5) FlockLife.pass(server);
+        if (server.getTickCount() % 20 == 15) Rains.pass(server);
     }
 
     /** Somebody wants something of it: it stops, and is free for whatever that is. */
@@ -109,6 +111,13 @@ public final class GoatHabits {
     static @Nullable ServerPlayer near(Kid kid, double within) {
         ServerPlayer p = kid.owner();
         return p != null && p.level() == kid.level() && p.isAlive() && !p.isSpectator() && p.distanceTo(kid) <= within ? p : null;
+    }
+
+    /** Its owner, if they're in the fold with it. */
+    static @Nullable ServerPlayer visits(Kid kid) {
+        ServerPlayer p = kid.owner();
+        BlockPos middle = kid.isRemoved() ? null : fold(kid).views.anchor(kid);
+        return p != null && middle != null && p.level() == kid.level() && p.isAlive() && !p.isSpectator() && Perches.within(p.blockPosition(), middle, Follow.FOLD) ? p : null;
     }
 
     /** Hops at once to the best block in reach that's in its fold, or false. */
@@ -321,6 +330,12 @@ public final class GoatHabits {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Kid kid = GoatCommands.picked(p) instanceof Kid k ? k : Lick.nearest(p);
                     return says(c.getSource(), kid != null && Habits.now(kid), "The habit of its leading mark");
+                }))
+                .then(Commands.literal("rain").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Kid kid = GoatCommands.picked(p) instanceof Kid k ? k : Lick.nearest(p);
+                    if (kid != null && kid.heldBy() instanceof Routine r) r.ends();
+                    return says(c.getSource(), kid != null && Rains.now(kid), "It rains, and something will come up");
                 }))
                 .then(flock)));
     }

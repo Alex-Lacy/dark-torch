@@ -66,6 +66,11 @@ final class GoatHabitsTests {
             add(e, "no_lesson_past_the_sixth", 400, GoatHabitsTests::taught);
             add(e, "no_lesson_with_the_owner_away", 900, GoatHabitsTests::unattended);
             add(e, "a_lesson_comes_by_itself", 9000, GoatHabitsTests::lessons);
+            add(e, "chesed_makes_things_grow", 900, GoatHabitsTests::rains);
+            add(e, "at_most_one_plant_a_minute", 6200, GoatHabitsTests::pace);
+            add(e, "nothing_grows_where_it_should_not", 2400, GoatHabitsTests::barren);
+            add(e, "nothing_grows_beyond_the_fold", 600, GoatHabitsTests::beyond);
+            add(e, "never_more_than_enough_plants", 400, GoatHabitsTests::enough);
             add(e, "they_pile_round_an_owner_who_died", 900, GoatHabitsTests::pile);
         });
     }
@@ -245,13 +250,15 @@ final class GoatHabitsTests {
         BlockPos[] from = new BlockPos[1];
         int[] hops = new int[1];
         float[] turned = new float[2];
-        boolean[] was = new boolean[1];
+        // The sun may set while it's at it.
+        boolean[] was = new boolean[1], day = new boolean[1];
         s.when(700, "the habit begins", () -> {
             if (mark == Mark.HOD) beside(s, kid);
             // The light may not have found out yet what's here.
             return s.level.canSeeSky(s.top.above()) && Habits.now(kid);
         }, () -> {
             from[0] = kid.standing();
+            day[0] = s.level.isBrightOutside();
             turned[1] = kid.getYRot();
             s.check(doing(kid, mark == Mark.HOD ? "echo" : mark.getSerializedName()), "it should be held for its habit");
             s.when(1300, "the habit ends", () -> {
@@ -271,7 +278,7 @@ final class GoatHabitsTests {
                     case MALKUTH -> Kid.Act.PAW;
                     case THROWN -> Kid.Act.BUTT;
                     case SHOT, PRICKED, WEBBED, DAAT, GEVURAH, NETZACH -> Kid.Act.PROUD;
-                    case YESOD -> s.level.isBrightOutside() ? Kid.Act.NAP : Kid.Act.PROUD;
+                    case YESOD -> day[0] ? Kid.Act.NAP : Kid.Act.PROUD;
                     default -> Kid.Act.IDLE;
                 };
                 s.check(seen.contains(act), "it should have played " + act + ", not " + seen + ", from " + from[0].subtract(s.post) + " to " + kid.standing().subtract(s.post) + " in " + hops[0] + " hops");
@@ -593,5 +600,128 @@ final class GoatHabitsTests {
         Kid shows = s.goat(null), learns = s.goat(null);
         for (int k = 1; k < GoatRecord.KINDS; k++) shows.goat().tries[k] = 20;
         s.when(8800, "one shows the other something", () -> java.util.Arrays.stream(learns.goat().tries).sum() > 0, s::done);
+    }
+
+    // ---- Chesed's rain ----
+
+    /** Earth all round the post, and nothing else to stand on but that. */
+    private static List<BlockPos> earth(Scene s, Block what, int wide) {
+        List<BlockPos> all = new ArrayList<>();
+        for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
+            BlockPos p = s.post.offset(x, -1, z);
+            s.block(p, what);
+            all.add(p);
+        }
+        return all;
+    }
+
+    private static List<BlockPos> plants(Scene s) {
+        List<BlockPos> all = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(s.post.offset(-7, -2, -7), s.post.offset(7, 5, 7))) if (Rains.plant(s.level.getBlockState(p))) {
+            all.add(p.immutable());
+            s.set.add(p.immutable());
+        }
+        return all;
+    }
+
+    private static void rains(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        earth(s, Blocks.GRASS_BLOCK, 2);
+        // It wears it, but something else leads.
+        Kid kid = s.goat(Mark.SCULKED);
+        kid.goat().worn.put(Mark.CHESED.place, Mark.CHESED);
+        s.when(400, "it rains", () -> Rains.now(kid), () -> s.when(620, "it stops", () -> !doing(kid, "rains"), () -> {
+            List<BlockPos> grew = plants(s);
+            s.check(grew.size() == 1, "one plant should have come up, not " + grew.size());
+            BlockPos on = grew.getFirst().below();
+            s.check(s.level.getBlockState(on).is(Blocks.GRASS_BLOCK) && kid.standing().closerThan(on, 1.5), "on the earth beside it");
+            s.check(Rains.Grown.of(s.server).standing(s.level, s.post) == 1, "and it should be counted");
+            s.level.setBlockAndUpdate(grew.getFirst(), Blocks.AIR.defaultBlockState());
+            s.check(Rains.Grown.of(s.server).standing(s.level, s.post) == 0, "until somebody picks it");
+            s.done();
+        }));
+    }
+
+    /** By itself, and slowly. */
+    private static void pace(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        earth(s, Blocks.DIRT, 4);
+        s.goat(Mark.CHESED);
+        helper.runAfterDelay(1100, () -> s.check(plants(s).isEmpty(), "nothing in the first minute"));
+        helper.runAfterDelay(6000, () -> {
+            int n = plants(s).size();
+            s.check(n >= 1 && n <= 5, "between one and five in five minutes, not " + n);
+            s.done();
+        });
+    }
+
+    private static void barren(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        Kid kid = s.goat(Mark.CHESED), plain = s.goat(Mark.DAAT);
+        // The earth under the bush, and somebody's own. Neither is any of its business.
+        for (int x = -5; x <= -3; x++) s.block(s.post.offset(x, -1, -3), Blocks.STONE);
+        List<BlockPos> mine = earth(s, Blocks.DIRT, 1);
+        for (BlockPos p : mine) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(net.neoforged.neoforge.common.util.BlockSnapshot.create(s.level.dimension(), s.level, p), Blocks.STONE.defaultBlockState(), s.p));
+        s.when(400, "they're free", () -> GoatHabits.free(kid) && GoatHabits.free(plain), () -> {
+            s.check(!Rains.now(kid), "never on what somebody placed");
+            BlockPos on = s.post.offset(1, -1, 1);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(s.level, on, s.level.getBlockState(on), s.p));
+            s.stands(s.post.offset(Follow.FOLD + 2, 0, 0));
+            s.check(!Rains.now(kid), "nor with its owner away");
+            s.stands(s.post.offset(0, 0, 5));
+            s.check(!Rains.now(plain), "nor without the cloud");
+            GoatRecord g = kid.goat();
+            g.old = true;
+            s.check(!Rains.now(kid), "nor an old one");
+            g.old = false;
+            s.block(on.above(), Blocks.TORCH);
+            s.check(!Rains.now(kid), "nor in place of anything");
+            s.block(on.above(), Blocks.AIR);
+            s.block(on, Blocks.STONE);
+            s.check(!Rains.now(kid), "nor on stone");
+            s.block(on, Blocks.MUD);
+            s.when(100, "mud that nobody placed will do", () -> Rains.now(kid), () -> {
+                // Everything's right when it begins to rain, but not when it's over.
+                s.stands(s.post.offset(Follow.FOLD + 2, 0, 0));
+                s.when(620, "it stops", () -> !doing(kid, "rains"), () -> {
+                    s.check(plants(s).isEmpty(), "nothing should have come up with nobody there");
+                    for (BlockPos p : mine) Rains.broken(s.level, p);
+                    s.done();
+                });
+            });
+        });
+    }
+
+    /** Thirteen blocks from the post is too far, and twelve isn't. */
+    private static void beyond(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        for (int x = -5; x <= -3; x++) s.block(s.post.offset(x, -1, -3), Blocks.STONE);
+        Kid kid = s.goat(Mark.CHESED);
+        kid.goat().post = GlobalPos.of(Level.OVERWORLD, s.post.offset(7, 0, 0));
+        s.block(s.post.offset(-6, -1, 0), Blocks.DIRT);
+        s.when(300, "it's free", () -> GoatHabits.free(kid), () -> {
+            s.check(!Rains.now(kid), "that's out of its fold");
+            s.block(s.post.offset(-5, -1, 0), Blocks.DIRT);
+            s.when(100, "that isn't", () -> Rains.now(kid), s::done);
+        });
+    }
+
+    private static void enough(GameTestHelper helper) {
+        Scene s = new Scene(helper);
+        List<BlockPos> all = earth(s, Blocks.GRASS_BLOCK, 3);
+        Kid kid = s.goat(Mark.CHESED);
+        Rains.Grown grown = Rains.Grown.of(s.server);
+        for (int k = 0; k < Rains.MOST; k++) {
+            s.block(all.get(k).above(), Blocks.SHORT_GRASS);
+            grown.add(s.level, all.get(k).above());
+        }
+        s.when(300, "it's free", () -> GoatHabits.free(kid), () -> {
+            s.check(!Rains.now(kid), "there's enough");
+            s.block(all.getFirst().above(), Blocks.AIR);
+            s.check(Rains.now(kid), "there's room for one more");
+            for (int k = 0; k < Rains.MOST; k++) s.level.setBlockAndUpdate(all.get(k).above(), Blocks.AIR.defaultBlockState());
+            s.check(grown.standing(s.level, s.post) == 0, "none left");
+            s.done();
+        });
     }
 }

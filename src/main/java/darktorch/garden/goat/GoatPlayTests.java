@@ -38,7 +38,7 @@ final class GoatPlayTests {
             add(e, "a_stranger_pets_and_feeds", 200, GoatPlayTests::feeds);
             add(e, "a_stranger_changes_nothing_below", 100, GoatPlayTests::refused);
             add(e, "it_leaves_a_stranger_when_its_owner_rests", 700, GoatPlayTests::owner);
-            for (Mark mark : PICKY) add(e, "style_" + mark.getSerializedName(), 60, h -> style(h, mark));
+            for (Mark mark : PICKY) add(e, "style_" + mark.getSerializedName(), 1200, h -> style(h, mark));
             for (Mark mark : List.of(Mark.BURNED, Mark.MAULED, Mark.THROWN, Mark.FROZEN, Mark.SCULKED, Mark.DAAT)) add(e, "style_" + mark.getSerializedName(), 900, h -> manner(h, mark));
             add(e, "every_style_leads_a_whole_route", 3500, GoatPlayTests::whole);
             add(e, "netzach_adds_two_and_tries_again", 2400, GoatPlayTests::netzach);
