@@ -23,10 +23,10 @@ public final class Run {
     static final int FLICKER = 8, GRACE = Tag.GRACE, OFF = FLICKER + GRACE;
     /** An open cell, and any other, for one with no knack for it; what forty points take off each; and what a clean crossing saves, from so many points on. */
     static final int SPRINT = 27, PIECE = 35, SPRINT_LESS = 5, PIECE_LESS = 8, CLEAN = 5, CLEAN_FROM = 8;
-    /** What a caller loses on its weak piece, and on the change at the far end (the Pair). */
-    static final int WEAK = 8, CHANGE = 34;
-    /** A good cheer, one for a Dim that is Near, what one that is Apart gains on every cell without any, and what the Unlit does. */
-    static final int CHEER = 3, CHEER_NEAR = 4, STEADY = 2, STEADY_UNLIT = 1;
+    /** What the Pair loses on the change at the far end. */
+    static final int CHANGE = 30;
+    /** A good cheer, one for a Dim that is Near, and what one that is Apart gains on every cell without any. */
+    static final int CHEER = 3, CHEER_NEAR = 4, STEADY = 2;
     /** No cell is crossed faster, so that nothing flickers more than once a second. */
     static final int FASTEST = 20;
     /** Two open cells in one bound take this much of one, in tenths. */
@@ -40,7 +40,7 @@ public final class Run {
         final int caller;
         final int[] knacks;
         final @Nullable Piece weak;
-        final int steady, cheer;
+        final int weakness, steady, cheer;
         final boolean fin;
         /** The body running, and the one of a Pair that runs back. */
         Dim body;
@@ -62,6 +62,7 @@ public final class Run {
             this.knacks = knacks;
             this.back = back;
             this.weak = weak;
+            this.weakness = caller < 0 ? 0 : Callers.weakness(caller);
             this.steady = steady;
             this.cheer = cheer;
             this.fin = fin;
@@ -77,7 +78,7 @@ public final class Run {
         }
 
         static Runner of(int caller, int lives, @Nullable Dim body) {
-            return new Runner(null, caller, Callers.knacks(caller, lives, false), caller == Dim.PAIR ? Callers.knacks(caller, lives, true) : null, Callers.weak(caller), caller == Dim.UNLIT ? STEADY_UNLIT : 0, 0, false, body);
+            return new Runner(null, caller, Callers.knacks(caller, lives, false), caller == Dim.PAIR ? Callers.knacks(caller, lives, true) : null, Callers.weak(caller), Callers.steady(caller, lives), 0, false, body);
         }
     }
 
@@ -89,11 +90,11 @@ public final class Run {
         return p == Piece.SWIM && fin ? Math.max(s, Knacks.GREAT) : s;
     }
 
-    /** How long a cell takes, from the flicker before it to landing in it. */
-    static int ticks(int[] knacks, Piece p, @Nullable Piece weak, boolean fin) {
+    /** How long a cell takes, from the flicker before it to landing in it. {@code loses}: what a weakness for it costs. */
+    static int ticks(int[] knacks, Piece p, int loses, boolean fin) {
         int s = skill(knacks, p, fin);
         int t = p == Piece.SPRINT ? SPRINT - SPRINT_LESS * s / Knacks.SINGLE_MOST : PIECE - PIECE_LESS * s / Knacks.SINGLE_MOST - (s >= CLEAN_FROM ? CLEAN : 0);
-        return Math.max(FASTEST, t + (p == weak ? WEAK : 0));
+        return Math.max(FASTEST, t + loses);
     }
 
     /** {@link Dim#RUN_CELL}'s number for how a cell is crossed. */
@@ -115,7 +116,7 @@ public final class Run {
     }
 
     private static int takes(Course c, Runner r, int to) {
-        int t = ticks(r.now(), c.pieces().get(to), r.weak, r.fin);
+        int t = ticks(r.now(), c.pieces().get(to), c.pieces().get(to) == r.weak ? r.weakness : 0, r.fin);
         return Math.abs(to - r.at) > 1 ? t * BOUND / 10 : t;
     }
 
@@ -207,10 +208,10 @@ public final class Run {
         }
         Run run = new Run(n, c, dim, p.getUUID());
         for (Resident g : n.guests) if (g.body() != null) run.callable.add(-1);
-        int first = 0, last = Callers.furthest(h.pennants);
+        int first = -1, last = Callers.furthest(h.pennants);
         for (int i = 0; i <= last; i++) run.callable.add(i);
         // The first of them that this Dim hasn't beaten, or its friend.
-        if (n.guests.isEmpty()) for (int i = 0; i <= last && first == 0; i++) if ((dim.beat & 1 << i) == 0) first = run.callable.indexOf(i);
+        if (n.guests.isEmpty()) for (int i = 0; i <= last && first < 0; i++) if ((dim.beat & 1 << i) == 0) first = run.callable.indexOf(i);
         run.start(level, h, Math.max(0, first));
         return true;
     }

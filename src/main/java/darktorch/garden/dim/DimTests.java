@@ -163,6 +163,25 @@ final class DimTests {
         add(event, "a_light_for_somebody_out_is_answered", 700, DimTests::answersMore);
         add(event, "its_sounds_are_a_friendly_creatures", 300, DimTests::soundGroup);
         add(event, "they_look_at_a_light_in_the_room", 500, DimTests::roomLight);
+        add(event, "a_line_lasts_through_a_save", 60, DimTests::line);
+        add(event, "no_elder_is_lost_for_want_of_room", 500, DimTests::lineRoom);
+        add(event, "a_knack_costs_more_each_time", 40, DimTests::knackPrice);
+        add(event, "only_what_the_owner_finishes_counts", 2500, DimTests::finishes);
+        if (Drinking.ON) add(event, "a_light_and_a_show_count_for_their_owner", 2500, DimTests::finishesMore);
+        if (Drinking.ON) add(event, "a_course_is_read_from_its_cells", 60, DimTests::course);
+        add(event, "a_race_is_worth_watching", 40, DimTests::raceRules);
+        if (Drinking.ON) add(event, "a_run_is_raced", 1500, DimTests::race);
+        add(event, "a_caller_wants_something_the_second_time", 900, DimTests::demands);
+        add(event, "two_players_dims_race", 1500, DimTests::raceFriends);
+        add(event, "what_it_becomes_is_what_it_did", 40, DimTests::becomes);
+        add(event, "it_grows_up_at_a_show", 2000, DimTests::growsUp);
+        add(event, "a_flame_is_passed_on_by_a_held_hand", 1500, DimTests::passesOn);
+        add(event, "bond_moves_only_on_purpose", 1500, DimTests::bond);
+        add(event, "an_elder_teaches_at_a_lectern", 1500, DimTests::school);
+        add(event, "the_watch_sees_through_its_own_pane", 700, DimTests::watch);
+        add(event, "the_page_shows_how_it_grows", 60, DimTests::raisedPage);
+        add(event, "the_raising_commands_work", 700, DimTests::raisingCommands);
+        add(event, "near_comes_and_apart_plays", 1200, DimTests::turned);
         add(event, "a_broken_nook_loses_nobody", 1000, DimTests::broken);
     }
 
@@ -3186,5 +3205,851 @@ final class DimTests {
         if (stub.body().is(Dim.LOOKS_AT_SPOT) && stub.body().look().equals(lamp)) seen[0]++;
         if (stub.body().is(Dim.LOOKS_AT_PLAYER)) seen[1]++;
         r.after(1, () -> looks(r, stub, lamp, seen, left - 1));
+    }
+
+    // ---- Raising (section 17) ----
+
+    /** The same Dim with everything a first life could give it. */
+    private static Resident raised(Household h, int body, int flame) {
+        Resident d = h.yours();
+        for (int i = 0; i < 4; i++) d.knacks[i] = 10;
+        d.grown = Dim.grown(body, flame, 1);
+        d.beat = 1;
+        h.pennants |= 1;
+        d.wears();
+        return d;
+    }
+
+    /** An elder with a grown body, in the record. */
+    private static Resident elder(Household h, int body, int lives) {
+        Resident e = new Resident(Kind.STUB);
+        e.elder = true;
+        e.grown = Dim.grown(body, Dim.WARM, 0);
+        e.lives = lives;
+        e.knacks[body - 1] = 20;
+        h.add(e);
+        return e;
+    }
+
+    /** 17.4, the record: a line of Stubs each keep who they are; a save from before loads; and nobody unknown is lost. */
+    private static void line(GameTestHelper helper) {
+        java.util.UUID owner = java.util.UUID.randomUUID();
+        Household h = new Household(owner);
+        Resident first = h.join(Kind.STUB);
+        first.name = "Wick";
+        first.belly(0x123456);
+        first.sparks = 5;
+        first.bond = -3;
+        first.drank[1] = 4;
+        first.learnt.add(Dim.BOW);
+        h.join(Kind.CROWN);
+        raised(h, Dim.COWL, Dim.COLD);
+        Resident second = Line.passes(h, first);
+        second.knacks[2] = 9;
+        Household again = Household.load(h.save());
+        Resident a = again.numbered(first.id), b = again.numbered(second.id);
+        boolean kept = again.size() == 3 && a != null && b != null && again.yours() == b && a.elder && !b.elder && a.name.equals("Wick") && a.belly() == 0x123456 && a.grown == first.grown && a.bond == -3
+                && a.drank[1] == 4 && a.learnt.contains(Dim.BOW) && b.lives == 1 && b.litBy == a.id && b.sparks == 5 && b.knacks[2] == 9 && b.knacks[0] == 2 && again.pennants == 1 && again.line().equals(List.of(a, b));
+        again.yours(a);
+        kept &= Household.load(again.save()).yours().name.equals("Wick");
+        // As it was written before there were lines.
+        CompoundTag old = h.save();
+        for (String k : List.of("yours", "ids", "pennants")) old.remove(k);
+        old.putInt("wins", 5);
+        var list = old.getListOrEmpty("residents");
+        list.remove(2);
+        for (int i = 0; i < list.size(); i++) for (String k : List.copyOf(list.getCompoundOrEmpty(i).keySet()))
+            if (!List.of("kind", "build", "belly", "tuft", "pattern", "arrival", "lean", "sparks", "name", "bent_wick").contains(k)) list.getCompoundOrEmpty(i).remove(k);
+        Household before = Household.load(old);
+        boolean loads = before.size() == 2 && before.yours() != null && before.yours().name.equals("Wick") && before.yours().sparks == 5 && before.yours().points() == 0 && !before.yours().elder
+                && before.get(Kind.CROWN).knack(Dim.GLOW) == 4 && before.yours().id != before.get(Kind.CROWN).id && before.yours().rounds == Firsts.ROUNDS - 1;
+        if (!kept) throw helper.assertionException(Component.literal("two of a line should each be kept as they were: " + again.save()));
+        if (!loads) throw helper.assertionException(Component.literal("an older save should load: " + before.save()));
+        helper.succeed();
+    }
+
+    /** 17.4: with more Dims than cells, or than the 48 awake, elders sleep in the record, and wake when there is room. Yours always has a cell. */
+    private static void lineRoom(GameTestHelper helper) {
+        Room r = new Room(helper, 4);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Household h = r.home();
+            for (int i = 0; i < Nooks.AWAKE + 4; i++) elder(h, Dim.LEAPER, i);
+            Resident young = new Resident(Kind.STUB);
+            young.lives = 60;
+            h.add(young);
+            h.yours(young);
+            Nooks.seat(r.level, r.roost(), h);
+            r.check(young.nook == r.nook() && h.each().stream().filter(d -> d.nook != null).count() == 3, "yours should have a cell, and the others the rest");
+            r.check(Household.load(h.save()).size() == h.size() && h.size() == Nooks.AWAKE + 6, "and nobody be lost");
+            Resident sleeps = h.all().stream().filter(d -> d.nook == null).findFirst().orElseThrow();
+            for (Resident d : h.all()) if (d.nook != null && d != young) d.out = Resident.Out.CARRIED;
+            Nooks.seat(r.level, r.roost(), h);
+            r.check(sleeps.nook == r.nook(), "with room again the first of the sleepers should wake");
+            r.done();
+        });
+    }
+
+    /** 17.1: the rising price, the cap, the player's own shortening, and what the others pick up. */
+    private static void knackPrice(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Household h = new Household(java.util.UUID.randomUUID());
+        Resident d = h.join(Kind.STUB);
+        int[] at = new int[21];
+        int things = 0;
+        while (d.knacks[0] < 20 && things < 100) {
+            things++;
+            if (Knacks.earns(d, 0, 0)) at[d.knacks[0]] = things;
+        }
+        if (at[5] != 5 || at[10] != 15 || at[15] != 30 || at[20] != 50) wrong.add("twenty points should be fifty finished things: " + java.util.Arrays.toString(at));
+        if (Knacks.earns(d, 0, 0) || d.towards[0] != 0) wrong.add("no more than twenty in one knack in a first life");
+        if (Knacks.shorten(d, 0)) wrong.add("nothing should be taken before the cap");
+        for (int i = 0; i < 200; i++) Knacks.earns(d, 1, 0);
+        if (d.points() != 40 || d.knacks[0] != 20 || Knacks.earns(d, 2, 0) || d.knacks[2] != 0) wrong.add("at the cap points should stop, and push nothing out: " + java.util.Arrays.toString(d.knacks));
+        if (!Knacks.shorten(d, 0) || d.knacks[0] != 19 || !Knacks.earns(d, 2, 0) || d.points() != 40) wrong.add("the player should be able to make room for another");
+        if (Knacks.cap(0) != 40 || Knacks.cap(1) != 48 || Knacks.cap(5) != 80 || Knacks.cap(9) != 80 || Knacks.single(0) != 20 || Knacks.single(1) != 24 || Knacks.single(5) != 40) wrong.add("each life should hold more, to 80 and 40 in the sixth");
+        Resident eased = new Resident(Kind.STUB);
+        eased.knacks[0] = 5;
+        if (!Knacks.earns(eased, 0, 1) || !Knacks.earns(new Resident(Kind.STUB), 0, 1)) wrong.add("in a School a point should cost one thing fewer, and never less than one");
+        for (Kind k : Kind.values()) {
+            Resident r = new Resident(k);
+            if (k == Kind.STUB ? r.points() != 0 : r.points() < 2 || r.points() > 6 || java.util.Arrays.stream(r.knacks).filter(i -> i > 0).count() != 1) wrong.add("a gift of two to six points in one knack: " + k + java.util.Arrays.toString(r.knacks));
+        }
+        d.elder = true;
+        if (Knacks.shorten(d, 0) || Knacks.earns(d, 3, 0)) wrong.add("an elder's knacks should stay as they are");
+        if (!wrong.isEmpty()) throw helper.assertionException(Component.literal(String.join("; ", wrong)));
+        helper.succeed();
+    }
+
+    /** Plays a round of Tag to its end, catching it so many times and then no more. */
+    private static void loses(Room r, ServerPlayer p, int catches, Runnable then) {
+        r.when(() -> !r.nook().held && r.level.getGameTime() >= r.nook().busyUntil, () -> {
+            r.check(Tag.start(r.level, r.nook(), p), "Tag should start");
+            Tag round = r.nook().round;
+            Runnable over = () -> r.when(() -> !Tag.playing(r.nook()), then);
+            if (catches == 0) over.run();
+            else r.when(() -> round.flaring() != null, () -> {
+                Tag.tapped(p, r.level, r.nook(), round.flaring(), Vec3.atCenterOf(r.nook().pane(round.flaring())));
+                over.run();
+            });
+        });
+    }
+
+    /** 17.1: a round of Tag and a game of Seek count for the owner, won or lost; a visitor's, one that is left, and anything less count for nothing. */
+    private static void finishes(GameTestHelper helper) {
+        Room r = new Room(helper, 5);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident d = r.home().yours(), vee = r.home().join(Kind.VEE);
+            Nooks.seat(r.level, r.roost(), r.home());
+            r.nook().askAgain = Long.MAX_VALUE;
+            ServerPlayer q = helper.makeMockServerPlayerInLevel();
+            q.connection.markClientLoaded();
+            q.snapTo(r.p.position());
+            loses(r, q, 1, () -> {
+                r.check(d.points() == 0 && d.towards[0] == 0 && d.rounds == 0 && vee.towards[0] == 0, "a visitor's round should earn nothing");
+                r.level.getServer().getPlayerList().remove(q);
+                r.nook().askAgain = Long.MAX_VALUE;
+                r.when(() -> !r.nook().held, () -> {
+                    r.check(Tag.start(r.level, r.nook(), r.p), "Tag should start");
+                    r.after(3, () -> {
+                        r.stand(20);
+                        r.after(3, () -> {
+                            r.check(!Tag.playing(r.nook()) && d.points() == 0, "nor one that is left");
+                            r.stand(3);
+                            loses(r, r.p, 0, () -> loses(r, r.p, 1, () -> {
+                                r.check(d.knacks[Dim.SPRING] == 1 && d.points() == 1 && d.rounds == 1 && d.body().knack(Dim.SPRING) == 1, "a round finished should be a point of Spring: " + java.util.Arrays.toString(d.knacks));
+                                r.check(vee.towards[Dim.SPRING] == 1 && vee.knacks[Dim.SPRING] == 6, "and a third of one for a housemate");
+                                r.check(Seek.start(r.level, r.nook(), r.p), "Seek should start");
+                                finds(r, () -> {
+                                    r.check(d.knacks[Dim.SLIP] == 1 && Firsts.done(d, Firsts.SEEK) && !Firsts.done(d, Firsts.TAG), "a game of Seek should be a point of Slip, and its first");
+                                    r.done();
+                                });
+                            }));
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    private static void finds(Room r, Runnable then) {
+        if (!Seek.playing(r.nook())) {
+            then.run();
+            return;
+        }
+        r.when(() -> !Seek.playing(r.nook()) || r.nook().seek.hiding() != null, () -> {
+            if (Seek.playing(r.nook())) r.nook().seek.tap(r.level, r.nook().seek.hiding(), null);
+            r.after(1, () -> finds(r, then));
+        });
+    }
+
+    /** A torch set down by a player's own hand, on the floor before the window. */
+    private static void setsTorch(Room r, ServerPlayer p, int before) {
+        BlockPos floor = r.pane(before).south().below();
+        r.level.setBlock(floor.above(), Blocks.AIR.defaultBlockState(), 2);
+        r.level.setBlock(floor, Blocks.STONE.defaultBlockState(), 2);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+        p.gameMode.useItemOn(p, r.level, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false));
+    }
+
+    /** 17.1: a light drunk dark and a torch show, each only for what its owner did. */
+    private static void finishesMore(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Resident d = r.home().yours();
+            r.nook().askAgain = Long.MAX_VALUE;
+            // By a machine: nobody's.
+            torch(r, 1);
+            r.check(r.nook().show != null, "a torch should start the show");
+            r.when(() -> r.nook().show == null, () -> {
+                r.check(d.points() == 0 && d.towards[Dim.GLOW] == 0, "a show nobody set down should earn nothing");
+                setsTorch(r, r.p, 2);
+                r.check(r.nook().show != null, "a torch set down by hand should start one: " + r.level.getBlockState(r.pane(2).south()));
+                r.when(() -> r.nook().show == null, () -> {
+                    r.check(d.knacks[Dim.GLOW] == 1 && !Firsts.done(d, Firsts.SHOW), "its owner's should be a point of Glow");
+                    r.set(5, Blocks.SOUL_TORCH);
+                    r.when(() -> Drinking.at(r.level, r.cell(5)) != null, () -> {
+                        java.util.UUID other = java.util.UUID.randomUUID();
+                        for (int i = 0; i < 11; i++) Drinking.answered(r.level, r.nook(), r.cell(1), 1, other);
+                        r.after(Drinking.AFTER + 2, () -> {
+                            r.check(Drinking.at(r.level, r.cell(5)).left == 1 && Drinking.at(r.level, r.cell(5)).by.isEmpty(), "sips for somebody else should be nobody's");
+                            Drinking.answered(r.level, r.nook(), r.cell(1), 1, r.p.getUUID());
+                            r.after(Drinking.AFTER + 2, () -> {
+                                r.check(d.knacks[Dim.THIRST] == 1 && d.drank[1] == 1 && Firsts.done(d, Firsts.DRINK), "a light it helped drink dark should be a point of Thirst, and feed a cold flame");
+                                d.knacks[Dim.THIRST] = 10;
+                                r.check(Knacks.sip(d) == 2, "its sip should count double from ten");
+                                d.knacks[Dim.THIRST] = 20;
+                                r.check(Knacks.sip(d) == 3, "and triple from twenty");
+                                r.done();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    private static Course course(Room r) { return Course.read(r.level, Nook.find(r.level, r.cell(1)).cells()); }
+
+    /** 17.2: a course is what stands in the cells; and the things that make a window something are legal in one. */
+    private static void course(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        r.check(course(r) == null, "with no note block there should be no course");
+        r.set(0, Blocks.NOTE_BLOCK);
+        r.check(Nook.find(r.level, r.cell(1)).cells().size() == 9, "a note block should be a cell thing");
+        for (Block b : List.of(Blocks.LECTERN, Blocks.CANDLE)) {
+            r.set(4, b);
+            r.check(Nook.find(r.level, r.cell(1)).cells().size() == 9, b + " should be one");
+        }
+        r.set(1, ModBlocks.DARK_TORCH.get());
+        r.set(2, Blocks.TORCH);
+        r.level.setBlock(r.cell(3), Blocks.WATER_CAULDRON.defaultBlockState(), 2);
+        r.set(4, ModBlocks.ABYSSAL_TORCH.get());
+        r.set(5, Blocks.AIR);
+        r.check(course(r).pieces().equals(List.of(Course.Piece.HURDLE, Course.Piece.POST, Course.Piece.SWIM, Course.Piece.DARK, Course.Piece.SPRINT, Course.Piece.SPRINT, Course.Piece.SPRINT, Course.Piece.SPRINT)), "wrong: " + course(r).pieces());
+        r.set(6, ModBlocks.DARK_GLOWSTONE.get());
+        r.check(course(r).cells().size() == 5, "a full block should end the course");
+        r.set(4, ModBlocks.DARK_GLOWSTONE.get());
+        r.check(course(r) == null, "and too short a one is none");
+        r.set(4, Blocks.AIR);
+        r.set(6, Blocks.AIR);
+        r.set(0, Blocks.AIR);
+        r.set(8, Blocks.NOTE_BLOCK);
+        r.check(course(r).bell().equals(r.cell(8)) && course(r).cells().getFirst().equals(r.cell(7)) && course(r).cells().size() == 8, "from the other end it should run the other way");
+        r.set(8, Blocks.AIR);
+        r.set(4, Blocks.NOTE_BLOCK);
+        r.check(course(r) == null, "one in the middle should be no start");
+        Resident d = new Resident(Kind.STUB);
+        r.set(4, Blocks.AIR);
+        r.set(8, Blocks.NOTE_BLOCK);
+        r.check(course(r).asks(d) == Dim.THIRST, "two of water and light should ask for Thirst");
+        r.level.setBlock(r.cell(3), Blocks.AIR.defaultBlockState(), 2);
+        r.level.setBlock(r.cell(2), Blocks.AIR.defaultBlockState(), 2);
+        r.check(course(r).asks(d) == Dim.SPRING, "a hurdle should ask for Spring");
+        r.done();
+    }
+
+    private static Course laid(Course.Piece... pieces) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (int i = 1; i <= pieces.length; i++) cells.add(new BlockPos(i, 0, 0));
+        return new Course(BlockPos.ZERO, cells, List.of(pieces));
+    }
+
+    private static Run.Runner runner(int... knacks) { return new Run.Runner(null, -1, knacks, null, null, 0, Run.CHEER, false, null); }
+
+    /** 17.2, from the numbers: how long a race takes, what cheering is worth, and that every caller has a course that beats it and one that doesn't. */
+    private static void raceRules(GameTestHelper helper) {
+        var S = Course.Piece.SPRINT;
+        var H = Course.Piece.HURDLE;
+        var P = Course.Piece.POST;
+        var W = Course.Piece.SWIM;
+        var D = Course.Piece.DARK;
+        List<String> wrong = new ArrayList<>();
+        Course open = laid(S, S, S, S, S, S, S, S), all = laid(H, H, P, W, D, H, P, W), mixed = laid(H, S, P, S, W, S, D, S);
+        for (Course c : List.of(open, all, mixed)) for (int k : new int[] {0, 5, 10, 20, 40}) {
+            double s = Run.over(c, runner(k, k, k, k), false) / 20.0;
+            if (s < 12 || s > 25) wrong.add("a nine-cell race should take 12 to 25 seconds, not " + s + " with " + k + " on " + c.pieces());
+        }
+        int plain = Run.over(mixed, runner(5, 5, 5, 5), false), cheered = Run.over(mixed, runner(5, 5, 5, 5), true), strong = Run.over(laid(H, H, H, S, S, S, S, S), runner(0, 0, 0, 0), false) - Run.over(laid(H, H, H, S, S, S, S, S), runner(10, 0, 0, 0), false);
+        if (plain - cheered < strong / 2 || plain - cheered > strong * 2) wrong.add("all the cheers should be worth about one knack's difference: " + (plain - cheered) + " and " + strong);
+        Course[] weak = {laid(P, P, P, P, S, P, P, P), laid(W, W, W, W, S, W, W, W), laid(S, S, S, S, S, S, S, S), laid(H, H, H, H, S, H, H, H), laid(D, S, S, S), laid(P, P, P, P, P, P, P, P)};
+        Course[] its = {laid(H, H, H, H, H, H, H, H), laid(D, D, D, D, D, D, D, D), laid(D, D, D, D, D, D, D, D), laid(P, P, P, P, P, P, P, P), laid(P, H, P, H, P, H, P, H), laid(H, H, H, H, H, H, H, H)};
+        for (int c = 0; c < Callers.COUNT; c++) {
+            // One in its first life that is good at two things, as its caller's course asks.
+            int[] mine = {15, 5, 5, 15};
+            if (Run.over(weak[c], runner(mine), true) >= Run.over(weak[c], Run.Runner.of(c, 0, null), false)) wrong.add("caller " + c + " should lose where it is weak: " + Run.over(weak[c], runner(mine), true) + " to " + Run.over(weak[c], Run.Runner.of(c, 0, null), false));
+            if (Run.over(its[c], runner(0, 0, 0, 0), true) <= Run.over(its[c], Run.Runner.of(c, 0, null), false)) wrong.add("and win where it is strong, against one that isn't: " + c);
+            for (int life = 1; life < 6; life++) if (Run.over(its[c], Run.Runner.of(c, life, null), false) > Run.over(its[c], Run.Runner.of(c, life - 1, null), false) || java.util.Arrays.stream(Callers.knacks(c, life, false)).sum() <= java.util.Arrays.stream(Callers.knacks(c, life - 1, false)).sum())
+                wrong.add("caller " + c + " should come back stronger in life " + life);
+            if (Callers.demand(c, 0) != null || Callers.demand(c, 1) == null) wrong.add("caller " + c + " should want something from the second life on");
+            if (!Callers.met(laid(H, H, H, P, P, W, D, S), Callers.demand(c, 3))) wrong.add("a course with all of it should do for " + c);
+        }
+        if (Run.next(open, 0, false, new int[] {10, 0, 0, 0}) != 2 || Run.next(open, 0, false, new int[] {9, 0, 0, 0}) != 1 || Run.next(mixed, 7, true, new int[] {20, 0, 0, 0}) != 6) wrong.add("from ten points of Spring it should clear two open cells, and only open ones");
+        if (!wrong.isEmpty()) throw helper.assertionException(Component.literal(String.join("; ", wrong)));
+        helper.succeed();
+    }
+
+    /** 17.2: a whole race. The course is as it was; a tap too soon, in time and too late; a point, a first and a pennant for the owner. */
+    private static void race(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, Blocks.NOTE_BLOCK);
+        r.set(3, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            r.check(n != null && n.live() && n.course != null, "a window with a note block should be live, and a course");
+            n.askAgain = Long.MAX_VALUE;
+            r.set(5, Blocks.TORCH);
+            r.home().join(Kind.VEE);
+            r.after(25, () -> {
+                Resident d = r.home().yours();
+                BlockPos home = d.at();
+                List<BlockState> was = n.cells().stream().map(r.level::getBlockState).toList();
+                int left = Drinking.at(r.level, r.cell(5)).left;
+                r.face(0);
+                r.hold(ItemStack.EMPTY);
+                r.click(0);
+                r.check(Run.racing(n) && n.run.part == Run.Part.CALLED && n.run.caller() == Dim.HOPPER && n.held, "a tap on the note block should call the first caller");
+                Dim hopper = n.run.other.body;
+                r.check(hopper.is(Dim.CALLER) && hopper.caller() == Dim.HOPPER && hopper.act() == Dim.RUN_READY && d.body().act() == Dim.RUN_READY, "both should line up");
+                int[] seen = new int[4];
+                r.when(() -> n.run.part == Run.Part.RACES, () -> {
+                    Run run = n.run;
+                    Resident vee = r.dim(Kind.VEE);
+                    r.check(vee.body() == null || vee.body().act() == Dim.WATCH_RUN, "the others should watch");
+                    r.check(run.mine.body.flareLength() == Run.FLICKER, "its belly should flicker");
+                    int second = n.cells().indexOf(run.course.cells().get(run.mine.to));
+                    run.tap(r.p, r.level, r.cell(second == 1 ? 2 : 1), null);
+                    r.check(!run.mine.clean, "a tap on another pane should do nothing");
+                    run.tap(r.p, r.level, r.cell(second), null);
+                    r.check(run.mine.clean, "one on the pane it is about to reach should count");
+                    r.when(() -> run.mine.off, () -> {
+                        r.check((d.body().actArg() & Dim.RUN_CLEAN) != 0 && d.body().act() == Dim.RUN_CELL, "with a clean stride");
+                        run.tap(r.p, r.level, r.cell(second), null);
+                        r.check(run.cheers(run.mine) == null, "a tap once it is off is too late");
+                        cheers(r, run, () -> {
+                            r.check(run.part == Run.Part.OVER && run.winner == run.mine, "cheered all the way on a course with a post it should beat the Hopper");
+                            r.check(d.body().act() == Dim.RUN_END && d.body().actArg() == 1, "and be glad");
+                            r.check((d.beat & 1) != 0 && r.home().pennants == 1, "and have its pennant");
+                            r.check(Firsts.done(d, Firsts.RUN) && d.points() == 1, "and a first, and one point");
+                            r.when(() -> !Run.racing(n), () -> r.after(30, () -> {
+                                r.check(!n.held && home.equals(d.at()) && d.body().to().equals(home), "then it should be back where it was: " + d.body().to() + " not " + home);
+                                r.check(hopper.isRemoved(), "and the caller gone");
+                                r.check(n.cells().stream().map(r.level::getBlockState).toList().equals(was) && Drinking.at(r.level, r.cell(5)).left == left, "the course should be as it was");
+                                r.click(0);
+                                r.check(n.run.caller() == Dim.BRIGHT_ONE, "the next should be the Bright One");
+                                r.after(12, () -> {
+                                    r.click(0);
+                                    r.check(n.run.caller() == Dim.HOPPER, "and another tap call the Hopper back: " + n.run.caller());
+                                    r.stand(20);
+                                    r.after(3, () -> {
+                                        r.check(!Run.racing(n) && !n.held && d.points() == 1, "with its player gone it should be off, and earn nothing");
+                                        r.done();
+                                    });
+                                });
+                            }));
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Taps in time before every cell until the race is over. */
+    private static void cheers(Room r, Run run, Runnable then) {
+        if (run.part != Run.Part.RACES) {
+            then.run();
+            return;
+        }
+        BlockPos at = run.cheers(run.mine);
+        if (at != null && !run.mine.clean) run.tap(r.p, r.level, at, null);
+        r.steps.after(1, () -> cheers(r, run, then));
+    }
+
+    /** 17.2: in a line's second life a caller first acts out what it wants. */
+    private static void demands(GameTestHelper helper) {
+        Room r = new Room(helper, 8);
+        r.set(0, Blocks.NOTE_BLOCK);
+        r.set(2, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            n.askAgain = Long.MAX_VALUE;
+            Resident d = r.home().yours();
+            d.lives = 1;
+            r.home().pennants = 1;
+            r.face(0);
+            r.hold(ItemStack.EMPTY);
+            r.click(0);
+            r.check(n.run.caller() == Dim.HOPPER && n.run.part == Run.Part.MIMES && n.run.other.body.act() == Dim.MIME && n.run.other.body.actArg() == Callers.MIME_HURDLES, "it should act out three hurdles");
+            r.when(() -> !Run.racing(n), () -> {
+                r.check(d.points() == 0 && d.firsts == 0, "that is no race");
+                r.set(3, ModBlocks.DARK_LANTERN.get());
+                r.set(4, ModBlocks.DARK_LANTERN.get());
+                r.after(25, () -> {
+                    r.click(0);
+                    r.check(n.run.part == Run.Part.CALLED, "with three of them it should line up");
+                    r.when(() -> !Run.racing(n), () -> {
+                        r.check(Firsts.done(d, Firsts.RACED), "and racing the strongest its line has beaten is one of a later life's deeds");
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** 17.2: a friend's Dim that is staying is who one races first; each owner cheers their own, and nobody gets a pennant. */
+    private static void raceFriends(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        r.set(0, Blocks.NOTE_BLOCK);
+        r.set(2, ModBlocks.DARK_TORCH.get());
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        q.setGameMode(GameType.SURVIVAL);
+        q.getAbilities().instabuild = false;
+        q.snapTo(r.p.position());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            n.askAgain = Long.MAX_VALUE;
+            Household theirs = r.roost().household(q.getUUID());
+            Resident guest = theirs.join(Kind.STUB);
+            guest.out = Resident.Out.CARRIED;
+            ItemStack lantern = new ItemStack(ModBlocks.DARK_LANTERN.get());
+            Lantern.mark(lantern, q.getUUID());
+            q.setItemInHand(InteractionHand.MAIN_HAND, lantern);
+            r.home().trusted.add(q.getUUID());
+            clickAs(r, q, 5);
+            r.when(() -> guest.out == Resident.Out.GUEST && guest.body() != null && !guest.body().steppedBack() && n.course != null && n.course.pieces().get(4) == Course.Piece.HURDLE, () -> {
+                n.touched = r.level.getGameTime();
+                r.home().acquainted.add(q.getUUID());
+                r.face(0);
+                r.hold(ItemStack.EMPTY);
+                r.click(0);
+                r.check(Run.racing(n) && n.run.other.who == guest && guest.body().act() == Dim.RUN_READY, "the friend's Dim should line up");
+                r.when(() -> n.run.part == Run.Part.RACES, () -> {
+                    Run run = n.run;
+                    run.tap(q, r.level, run.cheers(run.other), null);
+                    r.check(run.other.clean && !run.mine.clean, "its owner should cheer it, and not the other");
+                    r.when(() -> run.part == Run.Part.OVER, () -> {
+                        r.check(r.home().pennants == 0 && theirs.pennants == 0 && run.winner != null, "such a race should give no pennants");
+                        r.check(r.home().yours().points() == 1 && guest.points() == 1, "and each a point: " + r.home().yours().points() + ", " + guest.points());
+                        r.level.getServer().getPlayerList().remove(q);
+                        r.when(() -> !Run.racing(n), r::done);
+                    });
+                });
+            });
+        });
+    }
+
+    /** 17.3, from a prepared record: body, flame, bearing and each heirloom. */
+    private static void becomes(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Household h = new Household(java.util.UUID.randomUUID());
+        Resident d = h.join(Kind.STUB);
+        for (int k = 0; k < 4; k++) {
+            java.util.Arrays.fill(d.knacks, 3);
+            d.knacks[k] = 8;
+            if (Growing.body(Growing.look(h, d)) != Dim.LEAPER + k) wrong.add("the strongest knack should make the body: " + k);
+        }
+        java.util.Arrays.fill(d.knacks, 5);
+        d.raised[2] = 9;
+        if (Growing.body(Growing.look(h, d)) != Dim.COWL) wrong.add("of equals, the last one raised");
+        for (int f = 0; f < 3; f++) {
+            java.util.Arrays.fill(d.drank, 1);
+            d.drank[f] = 3;
+            if (Growing.flame(Growing.look(h, d)) != f + 1) wrong.add("what it drank most should make the flame: " + f);
+        }
+        for (int bond : new int[] {-2, 0, 5}) {
+            d.bond = bond;
+            if ((Growing.look(h, d) >> 6 & 3) != (bond > 0 ? 1 : bond < 0 ? 2 : 0)) wrong.add("its bond should make its bearing: " + bond);
+        }
+        for (Growing.Heirloom x : Growing.HEIRLOOMS) {
+            Household line = new Household(java.util.UUID.randomUUID());
+            Resident young = line.join(Kind.STUB);
+            young.knacks[x.knack()] = 9;
+            young.knacks[x.second()] = 7;
+            Resident one = elder(line, x.one(), 0);
+            if (Growing.body(Growing.look(line, young)) != Dim.LEAPER + x.knack()) wrong.add("one elder should be too few for " + x);
+            elder(line, x.other(), 1);
+            if (Growing.body(Growing.look(line, young)) != x.body()) wrong.add("both elders and both knacks should make " + x);
+            one.elder = false;
+            if (Growing.body(Growing.look(line, young)) == x.body()) wrong.add("only elders count for " + x);
+        }
+        int i = 0;
+        for (int first = 0; first < Firsts.COUNT; first++) {
+            if (Growing.ready(d) && d.grown == 0) i++;
+            if (first < Firsts.COUNT - 1 || d.firsts != 0) Firsts.first(h, d, first);
+        }
+        if (i != 0 || !Growing.ready(d)) wrong.add("all seven firsts, and no fewer, should make it ready");
+        d.lives = 1;
+        d.firsts = 3;
+        if (Growing.ready(d)) wrong.add("a later life needs all three deeds");
+        Firsts.first(h, d, Firsts.SHOW);
+        Firsts.deed(h, d, Firsts.ELDER);
+        if (d.firsts != 7 || !Growing.ready(d)) wrong.add("and only those");
+        if (!wrong.isEmpty()) throw helper.assertionException(Component.literal(String.join("; ", wrong)));
+        helper.succeed();
+    }
+
+    /** 17.3: the last first at a show with five in the row, the shadow, and the change at the next show, last of all. */
+    private static void growsUp(GameTestHelper helper) {
+        Room r = new Room(helper, 8);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Household h = r.home();
+            Resident d = h.yours();
+            n.askAgain = Long.MAX_VALUE;
+            for (Kind k : List.of(Kind.CROWN, Kind.GRIN, Kind.VEE, Kind.FAN)) Nooks.moveIn(h.join(k), n, Arrivals.free(n, h, r.cell(0)));
+            d.firsts = (1 << Firsts.COUNT) - 1 & ~(1 << Firsts.SHOW) & ~(1 << Firsts.FIVE);
+            d.knacks[Dim.THIRST] = 4;
+            d.drank[2] = 1;
+            r.after(20, () -> {
+                r.check(!Firsts.done(d, Firsts.FIVE), "four housemates are too few");
+                Nooks.moveIn(h.join(Kind.STAIR), n, Arrivals.free(n, h, r.cell(0)));
+                r.after(20, () -> {
+                    r.check(Firsts.done(d, Firsts.FIVE) && d.body().shadow() == 0, "five are a first");
+                    setsTorch(r, r.p, 1);
+                    r.check(n.show != null, "the show should begin");
+                    r.when(() -> n.show == null, () -> {
+                        int shadow = d.body().shadow();
+                        r.check(Growing.ready(d) && d.grown == 0 && shadow == Dim.grown(Dim.CASK, Dim.STRANGE, 0), "after the last first its shadow should show a Cask with a strange flame: " + shadow);
+                        d.knacks[Dim.SLIP] = 9;
+                        Growing.refresh(h);
+                        r.check(d.body().shadow() == Dim.grown(Dim.COWL, Dim.STRANGE, 0), "and follow what changes");
+                        torch(r, 4);
+                        r.when(() -> n.show == null, () -> {
+                            r.check(d.grown == 0, "a show that isn't its owner's should change nothing");
+                            setsTorch(r, r.p, 2);
+                            r.when(() -> d.grown != 0, () -> {
+                                r.check(n.show != null && h.each().stream().allMatch(o -> o == d || o.body().flareTick() != 0 && o.body().flareTick() < d.body().flareTick()), "it should flare last of all");
+                                r.check(d.body().act() == Dim.GROW_UP && d.body().actArg() == d.grown && d.grown == Dim.grown(Dim.COWL, Dim.STRANGE, 0) && d.body().grown() == 0, "and become what its shadow said");
+                                r.check(Tag.start(r.level, n, r.p), "even with a game begun in the middle of it");
+                                r.after(59, () -> r.when(() -> d.body().grown() == d.grown, () -> {
+                                    r.check(d.body().grown() == d.grown && d.body().shadow() == 0 && Household.load(h.save()).yours().grown == d.grown, "for good");
+                                    r.done();
+                                }));
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 17.4: a candle set beside it stays unlit; a tap does nothing, a held hand passes the flame on; the elder is kept and can be played with again. */
+    private static void passesOn(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Household h = r.home();
+            Resident d = h.yours();
+            n.askAgain = Long.MAX_VALUE;
+            r.check(!Line.ready(d) && !Line.awaits(r.p, r.level, n, r.cell(2)), "a young one passes nothing on");
+            raised(h, Dim.BEACON, Dim.COLD);
+            d.sparks = 0b101;
+            d.belly(0x2848D8);
+            int at = n.cells().indexOf(d.at()), beside = at + 1;
+            r.check(Line.ready(d) && Bond.wants(r.level, n, h, d).contains(Bond.PASS), "a grown one at its cap with a pennant should ask");
+            var page = PageNet.write(r.level.getServer(), h);
+            r.check(page.raised().starts().equals(List.of(2, 2, 2, 2)), "and the page say what the young one starts with");
+            r.face(beside);
+            r.hold(new ItemStack(Items.CANDLE, 2));
+            r.click(beside);
+            r.after(12, () -> {
+                r.check(Line.candle(r.level.getBlockState(r.cell(beside))), "a candle set beside it should stay unlit: " + r.level.getBlockState(r.cell(beside)));
+                r.hold(ItemStack.EMPTY);
+                r.click(beside);
+                r.after(24, () -> {
+                    r.check(h.size() == 1 && !d.elder, "a tap should light nothing");
+                    r.face(beside);
+                    holdOn(r, beside, Hands.HOLD_TICKS + 4);
+                    r.after(Hands.HOLD_TICKS + 5, () -> {
+                        Resident young = h.yours();
+                        r.check(young != d && d.elder && h.size() == 2 && d.body().act() == Dim.LIGHT_WICK, "a held hand should: " + d.body().act());
+                        r.after(Line.LIGHTS + 2, () -> {
+                            r.check(r.level.getBlockState(r.cell(beside)).isAir() && young.body() != null && r.cell(beside).equals(young.at()) && young.body().act() == Dim.KINDLE, "the candle should be the young one");
+                            r.check(young.lives == 1 && young.sparks == 0b101 && java.util.Arrays.equals(young.knacks, new int[] {2, 2, 2, 2}) && young.streak == Growing.COLOURS[1] && young.body().streak() == young.streak && young.body().lives() == 1 && young.grown == 0 && Knacks.cap(young.lives) == 48,
+                                    "with every spark, a quarter of each knack, a cold streak and a ring");
+                            r.check(d.grown == Dim.grown(Dim.BEACON, Dim.COLD, 1) && d.points() == 40 && d.belly() == 0x2848D8 && d.body().is(Dim.ELDER) && d.nook() == n, "and the elder as it was");
+                            r.after(80, () -> {
+                                r.check(young.nook() == n && d.nook() == n && !young.at().equals(d.at()), "both at home");
+                                int old = n.cells().indexOf(d.at());
+                                r.face(old);
+                                r.check(h.yours() == young, "the young one is yours");
+                                r.punch(old);
+                                r.after(5, () -> {
+                                    r.punch(old);
+                                    r.check(h.yours() == d, "two knocks on the elder's pane should make it yours again");
+                                    r.after(20, () -> {
+                                        r.check(Tag.start(r.level, n, r.p), "and it should play");
+                                        r.when(() -> !Tag.playing(n), () -> {
+                                            r.check(d.points() == 40 && d.towards[0] == 0 && young.points() == 8, "without growing any more");
+                                            r.check(!Line.ready(d), "nor passing on again");
+                                            Household again = Household.load(h.save());
+                                            r.check(again.size() == 2 && again.yours().id == d.id && again.line().size() == 2, "all of it kept");
+                                            r.done();
+                                        });
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 17.5: an ask answered is a step Near, a palm one Apart, and nothing else moves it. */
+    private static void bond(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Household h = r.home();
+            Resident d = h.yours();
+            int at = n.cells().indexOf(d.at());
+            n.askAgain = Long.MAX_VALUE;
+            r.face(at);
+            r.hold(ItemStack.EMPTY);
+            holdOn(r, at, 20);
+            r.after(24, () -> {
+                r.check(d.bond == 0 && d.body().act() != Dim.PALM, "a hand on the glass with nothing asked should move nothing");
+                r.when(() -> r.level.getGameTime() >= n.quietUntil, () -> {
+                    int now = n.cells().indexOf(d.at());
+                    r.face(now);
+                    Bond.asks(r.level, n, h, d, Bond.SHOW);
+                    r.check(d.body().act() == Dim.ASK && d.body().actArg() == Bond.SHOW, "it should ask");
+                    holdOn(r, now, 20);
+                    r.after(21, () -> {
+                        r.check(d.bond == -1 && d.body().act() == Dim.PALM && d.body().bond() == -1 && Bond.now(r.level, h) == null, "a palm while it asks should be one step Apart: " + d.bond + ", " + d.body().act());
+                        r.after(100, () -> {
+                            Bond.asks(r.level, n, h, d, Bond.SHOW);
+                            Bond.answered(r.level, h, java.util.UUID.randomUUID(), Bond.SHOW);
+                            Bond.answered(r.level, h, r.p.getUUID(), Bond.RIDE);
+                            r.check(d.bond == -1, "somebody else's answer, or another, should move nothing");
+                            setsTorch(r, r.p, 2);
+                            r.check(d.bond == 0, "a show it asked for should be one step Near");
+                            r.when(() -> n.show == null, () -> {
+                                h.ask = new Bond.Ask(Bond.SHOW, d, n, r.level.getGameTime() + 5);
+                                r.after(20, () -> {
+                                    r.check(d.bond == 0 && Bond.now(r.level, h) == null, "an ask let pass should move nothing");
+                                    // It raps; on its own pane a tap is a yes only once it is let go.
+                                    n.askAgain = n.quietUntil = 0;
+                                    n.touched = r.level.getGameTime() - Tag.IDLE_TICKS;
+                                    n.others = 0;
+                                    r.when(() -> n.invited != 0, () -> {
+                                        int here = n.cells().indexOf(d.at());
+                                        r.face(here);
+                                        r.click(here);
+                                        r.check(!Tag.playing(n), "it might be a palm yet");
+                                        r.when(() -> Tag.playing(n), () -> {
+                                            r.check(Tag.playing(n) && d.bond == 1, "a tap should be a yes, and a step Near");
+                                            r.done();
+                                        });
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 17.2, the School: with no elder they face the lectern; with one, a trick at a time, a deed, an easier point; and two act out an heirloom. */
+    private static void school(GameTestHelper helper) {
+        Room r = new Room(helper, 8);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Household h = r.home();
+            Resident d = h.yours();
+            d.lives = 2;
+            n.askAgain = n.neighbourAt = n.idleAt = Long.MAX_VALUE;
+            r.hold(new ItemStack(Items.LECTERN));
+            r.face(6);
+            r.click(6);
+            r.check(r.level.getBlockState(r.cell(6)).is(Blocks.LECTERN), "a lectern should go in through the glass");
+            r.when(() -> n.lectern != null && d.body().look().equals(r.cell(6)), () -> {
+                r.check(d.body().look().equals(r.cell(6)) && d.body().is(Dim.LOOKS_AT_SPOT), "with nobody to teach them they should face the lectern");
+                Resident a = elder(h, Dim.LEAPER, 0), b = elder(h, Dim.COWL, 1);
+                Nooks.moveIn(a, n, r.cell(4));
+                Nooks.moveIn(b, n, r.cell(5));
+                r.check(School.eases(r.level, n, h, d, Dim.SPRING) == 1 && School.eases(r.level, n, h, d, Dim.SLIP) == 1 && School.eases(r.level, n, h, d, Dim.GLOW) == 0, "a point in an elder's best knack should cost less there");
+                r.after(20, () -> {
+                    n.playAt = 1;
+                    r.when(() -> a.body().act() == Dim.ACT_OUT, () -> {
+                        r.check(a.body().act() == Dim.ACT_OUT && a.body().actArg() == Dim.FLICKER && b.body().act() == Dim.ACT_OUT, "a Leaper and a Cowl should act out the Flicker");
+                        n.lessonAt = 1;
+                        r.when(() -> d.body().act() == Dim.LEARN, () -> {
+                            r.check(a.body().act() == Dim.TEACH, "then a lesson");
+                            r.when(() -> !d.learnt.isEmpty(), () -> {
+                                r.check(d.learnt.contains(School.trick(h, a)) && Firsts.done(d, Firsts.LEARNED), "a trick learned should be kept, and a deed");
+                                r.done();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** 17.2, the Watch: in sight through its own pane, not behind a wall, not off to the side, and once. */
+    private static void watch(GameTestHelper helper) {
+        Room r = new Room(helper, 6);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Household h = r.home();
+            Resident d = h.yours();
+            n.askAgain = n.neighbourAt = n.idleAt = Long.MAX_VALUE;
+            BlockPos before = n.pane(d.at()).south(5);
+            var zombie = EntityTypes.ZOMBIE.create(r.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            zombie.setNoAi(true);
+            zombie.setNoGravity(true);
+            zombie.snapTo(before.getX() + 0.5, before.getY() - 1, before.getZ() + 0.5);
+            BlockPos wall = n.pane(d.at()).south(2);
+            for (BlockPos q : BlockPos.betweenClosed(wall.offset(-3, -3, 0), wall.offset(3, 3, 0))) r.level.setBlock(q, Blocks.STONE.defaultBlockState(), 2);
+            r.level.addFreshEntity(zombie);
+            r.check(!Watch.sees(r.level, n, d.at(), zombie), "nothing should be seen through a wall");
+            r.after(45, () -> {
+                r.check(!h.warned.contains(zombie.getUUID()) && d.body().act() != Dim.POINT, "nor told of");
+                for (BlockPos q : BlockPos.betweenClosed(wall.offset(-3, -3, 0), wall.offset(3, 3, 0))) r.level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+                r.check(Watch.sees(r.level, n, d.at(), zombie), "with it gone it should be seen");
+                zombie.snapTo(before.getX() + 5.5, before.getY() - 1, before.getZ() + 0.5);
+                r.check(!Watch.sees(r.level, n, d.at(), zombie), "but not past the edge of its own pane");
+                zombie.snapTo(before.getX() + 0.5, before.getY() - 1, before.getZ() + 9.5);
+                r.check(!Watch.sees(r.level, n, d.at(), zombie), "nor beyond twelve blocks");
+                zombie.snapTo(before.getX() + 0.5, before.getY() - 1, before.getZ() + 0.5);
+                r.when(() -> h.warned.contains(zombie.getUUID()), () -> {
+                    r.check(d.body().act() == Dim.POINT, "it should point at it");
+                    int once = d.body().actTick();
+                    r.after(50, () -> {
+                        r.check(h.warned.contains(zombie.getUUID()) && !(d.body().act() == Dim.POINT && d.body().actTick() != once), "and once only");
+                        zombie.discard();
+                        r.done();
+                    });
+                });
+            });
+        });
+    }
+
+    /** The page hears all of 17, and takes a point off only at the cap. */
+    private static void raisedPage(GameTestHelper helper) {
+        Room r = new Room(helper, 3);
+        Household h = r.home();
+        Resident d = h.join(Kind.STUB);
+        d.firsts = 5;
+        d.knacks[1] = 4;
+        PageNet.shortens(r.p, 1);
+        r.check(d.knacks[1] == 4, "under the cap the page should take nothing");
+        d.knacks[0] = 20;
+        d.knacks[1] = 20;
+        PageNet.shortens(r.p, 1);
+        PageNet.shortens(r.p, 7);
+        r.check(d.knacks[1] == 19, "at the cap it should take a point");
+        elder(h, Dim.CASK, 0);
+        d.lives = 1;
+        PageNet.Open o = PageNet.write(r.level.getServer(), h);
+        r.check(o.line().size() == 2 && o.line().getFirst().elder() && o.line().getLast().yours() && o.line().getLast().knacks().equals(List.of(20, 19, 0, 0)) && o.raised().firsts() == 5 && o.raised().starts().isEmpty(), "the page should have the line: " + o.line());
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), r.level.registryAccess());
+        PageNet.Open.CODEC.encode(buf, o);
+        r.check(PageNet.Open.CODEC.decode(buf).equals(o), "and get across");
+        r.done();
+    }
+
+    /** The staging commands for films. */
+    private static void raisingCommands(GameTestHelper helper) {
+        Room r = new Room(helper, 9);
+        r.set(0, Blocks.NOTE_BLOCK);
+        r.set(2, ModBlocks.DARK_TORCH.get());
+        Consumer<String> say = c -> r.level.getServer().getCommands().performPrefixedCommand(
+                r.p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), "darktorch garden_dim " + c);
+        r.after(SETTLED, () -> {
+            Household h = r.home();
+            Resident d = h.yours();
+            r.nook().askAgain = Long.MAX_VALUE;
+            say.accept("knack slip 12");
+            say.accept("lives 2");
+            say.accept("bond -4");
+            r.check(d.body().knack(Dim.SLIP) == 12 && d.body().lives() == 2 && d.body().bond() == -4, "knack, lives and bond should show on it");
+            say.accept("lives 0");
+            say.accept("firsts 127");
+            r.check(Growing.ready(d) && Growing.body(d.body().shadow()) == Dim.COWL, "firsts should make it ready");
+            say.accept("grown corona strange near");
+            r.check(d.body().grown() == Dim.grown(Dim.CORONA, Dim.STRANGE, 1), "grown should dress it");
+            say.accept("pennants 3");
+            r.check(h.pennants == 3 && d.beat == 3, "pennants should hang");
+            say.accept("elder cask cold apart");
+            r.check(h.size() == 2 && h.yours() == d && h.line().getFirst().elder && h.line().getFirst().body() != null, "elder should seat one");
+            say.accept("ask 2");
+            r.check(d.body().act() == Dim.ASK && d.body().actArg() == 2, "ask should ask");
+            say.accept("pass");
+            r.check(Line.ready(d), "pass should make it ready: " + java.util.Arrays.toString(d.knacks) + d.lives);
+            say.accept("run 5");
+            r.check(Run.racing(r.nook()) && r.nook().run.caller() == Dim.UNLIT, "run should call one: ");
+            r.done();
+        });
+    }
+
+    /** 17.5: what Near and Apart each do. */
+    private static void turned(GameTestHelper helper) {
+        Room r = new Room(helper, 7);
+        r.set(0, ModBlocks.DARK_TORCH.get());
+        r.after(SETTLED, () -> {
+            Nook n = r.nook();
+            Household h = r.home();
+            Resident d = h.yours();
+            n.askAgain = n.neighbourAt = n.idleAt = Long.MAX_VALUE;
+            r.check(Bond.apartFrom(d, 1200) == 1200, "between, as before");
+            d.bond = 7;
+            r.check(Bond.apartFrom(d, 1200) < 800, "Near should ask sooner");
+            r.stand(14);
+            r.after(20, () -> {
+                r.face(6);
+                r.when(() -> r.cell(6).equals(d.at()), () -> {
+                    r.check(r.cell(6).equals(d.at()), "and come to the glass when its owner comes home");
+                    d.bond = -7;
+                    r.check(Bond.apartFrom(d, 1200) > 3000, "Apart should ask seldom");
+                    Resident vee = h.join(Kind.VEE);
+                    Nooks.moveIn(vee, n, r.cell(3));
+                    r.after(30, () -> {
+                        n.rompAt = 1;
+                        n.quietUntil = 0;
+                        d.awayUntil = 0;
+                        int hopped = Math.max(d.body().hopTick(), vee.body().hopTick());
+                        r.when(() -> d.body().act() == Dim.BUMP, () -> {
+                            r.check(d.body().act() == Dim.BUMP, "and start something with a housemate");
+                            r.when(() -> d.body().act() == Dim.TUMBLE, () -> {
+                                r.check(d.body().act() == Dim.TUMBLE && Math.max(d.body().hopTick(), vee.body().hopTick()) > hopped, "that has them hopping about");
+                                r.check(d.points() == 0 && d.towards[0] == 0, "and earns nothing");
+                                r.done();
+                            });
+                        });
+                    });
+                });
+            });
+        });
     }
 }
