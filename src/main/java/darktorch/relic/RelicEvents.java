@@ -413,6 +413,7 @@ final class RelicEvents {
     }
 
     private static void expired(ItemExpireEvent event) {
-        if (event.getEntity().getItem().getItem() instanceof RelicItem r && r.unique && event.getEntity().level() instanceof ServerLevel level) RelicRegister.of(level).lost(r);
+        // A dead player's own, kept for their grave or the Lost: that copy is the one there is.
+        if (event.getEntity().getItem().getItem() instanceof RelicItem r && r.unique && event.getEntity().level() instanceof ServerLevel level && !darktorch.abyss.TheLost.keepsForDeath(event.getEntity())) RelicRegister.of(level).lost(r);
     }
 }

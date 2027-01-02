@@ -47,6 +47,7 @@ final class RelicGameTests {
         add(event, env, "swap_when_the_place_is_taken", RelicGameTests::swap);
         add(event, env, "drop_on_death", RelicGameTests::drop);
         add(event, env, "the_lost_keeps_what_despawns", RelicGameTests::theLost);
+        add(event, env, "the_lost_keeps_one_copy_of_a_unique_relic", RelicGameTests::theLostUnique);
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
@@ -694,6 +695,38 @@ final class RelicGameTests {
         int before = l.size();
         check(helper, !l.take(p.getRandom()).isEmpty() && l.size() == before - 1, "taking from the Lost should move a stack out");
         darktorch.abyss.TheLost.clear(server);
+    }
+
+    /** A unique relic a player dropped on dying that despawns goes to their grave or the Lost and stays the one there is; pushed out of a full Lost, it's gone. */
+    static void theLostUnique(GameTestHelper helper, ServerPlayer p) {
+        var server = p.level().getServer();
+        // The test server has no Abyss: the event reaches the relics' own handler, and the Lost's is called after it, as it runs last.
+        var abyss = p.level();
+        var item = darktorch.relic.Relics.GRAEAES_EYE.get();
+        var register = darktorch.relic.RelicRegister.of(p.level());
+        darktorch.abyss.TheLost.clear(server);
+        var l = darktorch.abyss.TheLost.of(server);
+        try {
+            for (net.minecraft.core.BlockPos stone : new net.minecraft.core.BlockPos[] {new net.minecraft.core.BlockPos(1, 2, 3), null}) {
+                darktorch.abyss.TheLost.clear(server);
+                register.lost(item);
+                register.claim(item);
+                var e = new net.minecraft.world.entity.item.ItemEntity(abyss, 0.5, 100, 0.5, new net.minecraft.world.item.ItemStack(item));
+                darktorch.abyss.TheLost.died(server, stone, java.util.List.of(e));
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.item.ItemExpireEvent(e));
+                darktorch.abyss.TheLost.expire(e);
+                darktorch.abyss.TheLost.settle(server, false);
+                long kept = (stone == null ? 0 : l.inGrave(stone).stream().filter(s -> s.is(item)).count()) + l.lostForTest().stream().filter(s -> s.is(item)).count();
+                check(helper, kept == 1, "the relic should be kept once, in the grave or the Lost: " + kept);
+                check(helper, register.isOut(item), "and stay the one there is, not go back to be found again as well");
+            }
+            for (int k = 0; k < darktorch.abyss.TheLost.MOST; k++) darktorch.abyss.TheLost.expire(new net.minecraft.world.entity.item.ItemEntity(abyss, 0.5, 100, 0.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE)));
+            check(helper, l.lostForTest().stream().noneMatch(s -> s.is(item)), "a full Lost should push it out");
+            check(helper, !register.isOut(item), "and then it's gone, and goes back to be found");
+        } finally {
+            darktorch.abyss.TheLost.clear(server);
+            register.lost(item);
+        }
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {

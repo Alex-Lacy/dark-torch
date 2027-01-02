@@ -109,8 +109,30 @@ public final class TheLost extends SavedData {
     void add(ItemStack stack) {
         if (stack.isEmpty()) return;
         lost.add(stack.copy());
-        while (lost.size() > MOST) lost.removeFirst();
+        while (lost.size() > MOST) pushedOut(lost.removeFirst());
         setDirty();
+    }
+
+    /** Pushed out of a full Lost, a thing is gone: a unique relic goes back to where it's first found. */
+    private static void pushedOut(ItemStack stack) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null && stack.getItem() instanceof darktorch.relic.RelicItem r && r.unique) darktorch.relic.RelicRegister.of(server.overworld()).lost(r);
+    }
+
+    /**
+     * Whether this stack, despawning, is kept for a player's death: their grave or the Lost then holds it, and for a unique relic
+     * that copy is the one there is, so it isn't also sent back to be found again (RelicEvents). Only deaths in the Abyss mark stacks.
+     */
+    public static boolean keepsForDeath(ItemEntity e) {
+        UUID death = mark(e);
+        if (death == null || e.level().getServer() == null) return false;
+        Death d = of(e.level().getServer()).deaths.get(death);
+        return d != null && d.out.containsKey(e.getUUID());
+    }
+
+    /** For tests: what the Lost holds. */
+    public List<ItemStack> lostForTest() {
+        return List.copyOf(lost);
     }
 
     /** One stack out of the Lost, at random, or empty. It is moved out, never copied. */
