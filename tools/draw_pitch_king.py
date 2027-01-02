@@ -66,8 +66,43 @@ boxes = [
     (72, 144, "bone", 5, 2, 2),
     (86, 144, "gold", 2, 2, 2),
     (94, 144, "gold", 13, 2, 2),
+    (0, 150, "hair", 3, 17, 4),
+    (14, 150, "tar", 4, 16, 5),
+    (32, 150, "tar", 6, 13, 6),
+    (56, 150, "bone", 5, 13, 5),
+    (76, 150, "face", 9, 10, 8),
+    (110, 150, "flow", 1, 16, 2),
+    (116, 150, "hair", 2, 15, 3),
+    (126, 150, "hair", 7, 5, 8),
+    (156, 150, "tar", 8, 7, 6),
+    (184, 150, "bone", 5, 6, 6),
+    (206, 150, "hair", 9, 10, 1),
+    (226, 150, "rib", 1, 2, 8),
+    (0, 171, "throat", 6, 7, 3),
+    (18, 171, "bone", 7, 3, 6),
+    (44, 171, "flow", 1, 8, 1),
+    (48, 171, "rib", 1, 2, 7),
+    (64, 171, "shadow", 1, 6, 3),
+    (72, 171, "gold", 2, 2, 6),
+    (88, 171, "jaw", 7, 2, 6),
+    (114, 171, "rib", 1, 2, 6),
+    (128, 171, "ash", 5, 3, 3),
+    (144, 171, "gold", 1, 4, 2),
+    (150, 171, "ash", 1, 3, 2),
+    (156, 171, "gold", 1, 3, 2),
+    (162, 171, "gold", 2, 2, 3),
+    (172, 171, "ash", 4, 2, 2),
+    (184, 171, "gold", 1, 2, 2),
+    (190, 171, "gold", 6, 2, 2),
+    (206, 171, "gold", 7, 2, 2),
+    (224, 171, "shadow", 2, 3, 1),
+    (230, 171, "ash", 3, 1, 2),
+    (240, 171, "gold", 1, 1, 2),
+    (0, 181, "lip", 5, 1, 2),
+    (14, 181, "nose", 2, 1, 2),
 ]
 rng = Random(284)
+age = Random(285)
 skin = Image.new("RGBA", (256, 256))
 glow = skin.copy()
 pitch = "040608 090e10 101719 162022 202c2d 304141 455955 63756a"
@@ -129,6 +164,32 @@ def face(u, v, w, h, kind, side):
                 glow.putpixel((u+x, v+y), (*color, 255))
             else:
                 color = palettes[palette][min(7, max(0, light))]
+            if kind == "face" and w == 11 and side == "front":
+                continue
+            if kind in ("face", "ash", "jaw", "shadow", "lip", "nose"):
+                tone = age.randint(4, 6)
+                if kind == "face" and side == "front":
+                    rows = ("122222221", "234444432", "345555543", "322343223",
+                            "100030001", "100040001", "322242223", "545434545",
+                            "232545232", "123222321")
+                    tone = int(rows[y][x])
+                if kind == "face" and side != "front":
+                    tone = 0 if top else 1
+                if kind == "shadow":
+                    tone = age.randint(1, 3)
+                if kind == "jaw" and top:
+                    tone = 5 if y == 0 and rim else 0
+                if kind in ("lip", "nose"):
+                    tone = 2 if side == "down" or x == 0 else 4
+                color = bytes.fromhex(("050608", "272525", "544e47", "80796c",
+                                       "a19b8a", "bcb7a7", "d6d2c1")[tone])
+                if kind == "face" and side == "front" and y == 5 and x in (2, 6):
+                    color = bytes.fromhex("8c2514")
+                    glow.putpixel((u+x, v+y), (*color, 255))
+            if kind == "throat":
+                color = bytes.fromhex("54160e" if rim and y in (2, 3, 4, 5) else "200b09")
+            if kind == "gold":
+                color = palettes[pitch][2] if (x + u + y // 2) % 5 < 2 else palettes[gold][max(1, light - 2)]
             skin.putpixel((u+x, v+y), (*color, 255))
 
 
