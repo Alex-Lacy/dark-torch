@@ -150,6 +150,7 @@ public final class WornShapes {
         AtWork at = s.getRenderDataOrDefault(WORK, Map.<String, AtWork>of()).getOrDefault(name, AtWork.NOT);
         for (Piece p : shape.pieces) {
             boolean fired = guns != null && p.gun > 0 && guns.gun == p.gun;
+            if (p.on.endsWith("_leg") && s.getRenderData(CarpsTailLook.TAIL) != null) continue;
             if (p.flash && (!fired || guns.since > FLASH) || p.work.blink > 0 && Math.abs(s.ageInTicks % BLINKS - SHUT / 2) > SHUT / 2 - (p.work.blink - 1) * 2) continue;
             ModelPart body;
             EquipmentSlot slot;

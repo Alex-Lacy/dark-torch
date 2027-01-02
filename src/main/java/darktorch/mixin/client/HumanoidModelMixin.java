@@ -12,11 +12,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A player who has lost a leg stands and hops on the other, and so does whatever they wear on it: armour has a model of its own. */
+/** Whoever has a carp's tail has no legs. A player who has lost a leg stands and hops on the other, and so does whatever they wear on it: armour has a model of its own. */
 @Mixin(HumanoidModel.class)
 abstract class HumanoidModelMixin {
     @Shadow @Final public ModelPart leftLeg;
-    @Unique private boolean darktorch$hid;
+    @Shadow @Final public ModelPart rightLeg;
+    @Unique private boolean darktorch$hid, darktorch$tailed;
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void darktorch$oneLeg(HumanoidRenderState state, CallbackInfo ci) {
@@ -26,5 +27,12 @@ abstract class HumanoidModelMixin {
             OneLeg.hops((HumanoidModel<?>) (Object) this, state);
         } else if (darktorch$hid) leftLeg.visible = true;
         darktorch$hid = gone;
+        boolean tail = state.getRenderData(darktorch.client.relic.CarpsTailLook.TAIL) != null;
+        if (tail) leftLeg.visible = rightLeg.visible = false;
+        else if (darktorch$tailed) {
+            leftLeg.visible = !gone;
+            rightLeg.visible = true;
+        }
+        darktorch$tailed = tail;
     }
 }

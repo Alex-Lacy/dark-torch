@@ -574,21 +574,37 @@ jaw = w.on('right_arm', (-1.55, 8.7, -2.75),
 w.paint(jaw, 0, 'front', 0, 0, ['cdda_', 'dgdec', 'cbaaa', '_ccdb'],
         dict(zip('abcdeg', [*SNAKE[:5], (255, 194, 56)])))
 
-# The Carp's Tail, on land: scales, and a hem like a fin.
+# The Carp's Tail, on land: two rows of scales and paired ventral fins.
 w = Worn('carps_tail', 90)
-KOI = hexes('6e1a10 a8301a d9532a f28a3c ffc46a')
+KOI = hexes('691e17 a62e18 d94b20 f68936 ffc767')
+PEARL = hexes('904633 bd7551 e8ac79 ffdda7 fff4df')
+
+
 def koi(s):
-    """Round scales, each lit in its middle and dark at its lip, the next row showing between."""
-    if s.face == 'top': return None
-    if s.face == 'bottom': return pick(KOI, 1)
-    row = s.y // 3
-    x, y = (s.round + row % 2 * 2) % 4, s.y % 3
-    ramp = hexes('a08c80 c8b8aa e6dccf f8f4ec ffffff') if s.noise(s.round // 4 * 3 + 40, row * 3, 1, 5) > .42 else KOI
-    lip = (y == 2 and x in (1, 2)) or (y == 1 and x in (0, 3))
-    under = y == 2 and x in (0, 3)
-    return pick(ramp, (.7 if lip else 1.5 if under else 3.4 if y == 0 and x in (1, 2) else 2.5) + s.light * .5 + .5 * s.noise(s.X, s.Y, s.Z, 6) + s.r.uniform(-.15, .15))
-fin = lambda s: None if s.face in ('top', 'bottom') or s.y > 5 - (s.round * 3) % 4 else pick(hexes('d8c8c0 f0e6e0 fffaf6'), 1 + (s.round % 2) - (s.y > 3) * .5)
-for b, k in LEGS: w.on(b, (0, 0, 0), (-4, 0, -4, 8, 19, 8, koi, {'grow': .4})), w.on(b, (0, 9, 0), (-5, 0, -5, 10, 7, 10, fin, {'grow': .4}))
+    if s.face == 'top': return KOI[2]
+    if s.face == 'bottom': return KOI[0]
+    row, y = divmod(s.y, 3)
+    x = (s.x + row * 2) % 4
+    ramp = PEARL if s.w == 20 and 11 <= s.x + row * 2 <= 14 else KOI
+    return ramp[((3, 4, 3, 2), (0, 3, 2, 0), (2, 0, 0, 2))[y][x]]
+
+
+def koi_fin(s):
+    if s.face == 'top': return KOI[1]
+    if s.face == 'bottom' or s.w == 1: return None
+    x = s.x if s.face == 'front' else 5 - s.x
+    if s.y >= (5, 7, 6, 8, 8, 4)[x]: return None
+    return (KOI if s.y < 3 + x % 2 else PEARL)[(1, 3, 2, 4, 3, 1)[x]]
+
+
+for k in (-1, 1):
+    w.on('body', (0, 10, 2.45 * k), (-10, -2, -.5, 20, 6, 1, koi), over=(0, 0, k))
+    w.on('body', (4.48 * k, 10, 0), (-.5, -1.6, -5, 1, 5, 10, koi), over=(.8 * k, 0, 0))
+    for z in (-1, 1):
+        w.on('body', (4.46 * k, 10, 2.3 * z), (-2, -1.3, -.5, 4, 5, 1, koi),
+             rot=(0, 45 * k * z, 0), over=(.6 * k, 0, .6 * z))
+    w.on('body', (3.1 * k, 11.8, -2.72), (-3, 0, -.5, 6, 8, 1, koi_fin),
+         rot=(-12, 10 * k, -23 * k), over=(.25 * k, 0, -1), sway=4)
 
 # The Six Wings, folded: two up beside the head, two at the back, two down about the legs, with eyes among the feathers.
 w = Worn('six_wings', 91)
