@@ -26,14 +26,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Backstabber. Seen a way off, it fades from sight, walks round behind you, and comes back into sight with its knife up a second before
- * it stabs. Then, whether it hit or not, it can be seen for two seconds, and fades to try again. It never comes at your face, and a blow that
+ * it stabs. Then, whether it hit or not, it can be seen for a little over a second, and fades to try again. It never comes at your face, and a blow that
  * lands while it can't be seen brings it out. Its numbers are Balance's to set.
  */
 public class Backstabber extends Fighter {
     /** In sight and after nobody, or only just after somebody; out of sight; its knife up, coming into sight; stabbing; and in sight afterwards. */
     public static final int SEEN = 0, FADED = 1, RAISED = 2, STABS = 3, AFTER = 4;
     /** Ticks: how long it lets itself be seen first, how long its knife is up, how far into the stab it lands, how long it's in sight after that, and the least it's gone for. */
-    static final int FIRST = 30, RAISES = 20, LANDS = 3, STAYS = 40, GONE = 50;
+    static final int FIRST = 30, RAISES = 20, LANDS = 3, STAYS = 25, GONE = 50;
     /** Blocks: how near it lets itself be seen before it fades, where it stands to raise its knife, and how far the knife reaches. */
     private static final double NEAR = 20, CLOSE = 2.8, REACH = 2.7;
     /** How much of it can be seen, this tick and the last. Only kept where it's drawn. */

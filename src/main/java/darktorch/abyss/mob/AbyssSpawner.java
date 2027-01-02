@@ -118,7 +118,7 @@ public final class AbyssSpawner {
     }
 
     /** One in this many of Chokmah's is a Backstabber, where there isn't one already. */
-    private static final int BACKSTABBERS = 20;
+    private static final int BACKSTABBERS = 50;
 
     /** Lower down there are more that pull, in two hundred, over and above the rest; and twice that where the wheels are. */
     private static final int WHEELS_LOW = 7;

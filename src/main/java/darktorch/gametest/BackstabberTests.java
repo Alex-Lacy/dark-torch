@@ -88,7 +88,7 @@ final class BackstabberTests {
             }
             if (was[0] == Backstabber.RAISED) check(helper, took >= 19 && took <= 21, "its knife was up for " + took);
             if (was[0] == Backstabber.AFTER) {
-                check(helper, took >= 39 && took <= 41, "it stayed in sight for " + took);
+                check(helper, took >= 24 && took <= 26, "it stayed in sight for " + took);
                 check(helper, now == Backstabber.FADED, "it didn't fade again");
                 check(helper, who.getHealth() < who.getMaxHealth(), "it never stabbed");
                 b.discard();
