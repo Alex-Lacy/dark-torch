@@ -88,6 +88,7 @@ final class RelicGameTests {
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
+        add(event, env, "hind_sight_sees_behind_until_music", RelicGameTests::hindSight);
         add(event, env, "ringing_shard_stops_a_blow_and_shows", RelicGameTests::ringingShard);
         add(event, env, "queequegs_coffin_wakes_you_in_it", RelicGameTests::coffin);
         add(event, env, "pickpockets_gloves_take_from_behind", RelicGameTests::pickpocket);
@@ -1229,6 +1230,30 @@ final class RelicGameTests {
             p.getInventory().clearContent();
         }
         level.removeBlock(at, false);
+    }
+
+    static void hindSight(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.HindSight.quiet();
+        check(helper, !darktorch.relic.HindSight.open(p), "nothing without it");
+        wear(helper, p, Relics.HIND_SIGHT.get());
+        check(helper, darktorch.relic.HindSight.open(p), "worn, it sees");
+        darktorch.relic.HindSight.played(level, p.blockPosition().offset(10, 0, 0));
+        check(helper, !darktorch.relic.HindSight.open(p), "a note played 10 blocks off shuts it");
+        darktorch.relic.HindSight.quiet();
+        darktorch.relic.HindSight.played(level, p.blockPosition().offset(20, 0, 0));
+        check(helper, darktorch.relic.HindSight.open(p), "20 blocks off it doesn't");
+        darktorch.relic.HindSight.quiet();
+        BlockPos box = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(box, net.minecraft.world.level.block.Blocks.BELL.defaultBlockState());
+        if (level.getBlockEntity(box) instanceof net.minecraft.world.level.block.entity.BellBlockEntity b) {
+            b.shaking = true;
+            check(helper, !darktorch.relic.HindSight.open(p), "a ringing bell shuts it");
+            b.shaking = false;
+        }
+        level.removeBlock(box, false);
+        p.setYHeadRot(0);
+        check(helper, darktorch.relic.HindSight.fromBehind(p, p.position().add(0, 0, -2)) && !darktorch.relic.HindSight.fromBehind(p, p.position().add(0, 0, 2)), "it knows behind from in front");
     }
 
     static void ringingShard(GameTestHelper helper, ServerPlayer p) {

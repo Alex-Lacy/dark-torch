@@ -54,6 +54,8 @@ final class RelicEvents {
         bus.addListener(Devourer::leaves);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Grim::drops);
         bus.addListener(Grim::joins);
+        bus.addListener(HindSight::note);
+        bus.addListener(HindSight::shield);
         bus.addListener(RingingShard::struck);
         bus.addListener(QueequegsCoffin::where);
         bus.addListener(QueequegsCoffin::woke);
@@ -272,6 +274,7 @@ final class RelicEvents {
         Scrip.tick(p);
         CarpsTail.tick(p);
         WholeArmour.tick(p);
+        HindSight.tick(p);
         RingingShard.tick(p);
         StoneChild.tick(p);
         GoldenChain.tick(p);
