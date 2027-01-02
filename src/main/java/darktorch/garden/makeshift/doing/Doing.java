@@ -22,6 +22,11 @@ public interface Doing {
         return Acts.NONE;
     }
 
+    /** What it's about to look like, for a habit that comes before it: its {@link #act}, unless it only looks like itself later on. */
+    default int leadsTo() {
+        return act();
+    }
+
     /** Whether it sees this through, whatever else comes up. */
     default boolean holds() {
         return false;

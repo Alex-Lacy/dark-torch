@@ -28,6 +28,11 @@ public abstract class Settling implements Doing {
     void lies(Makeshift m) {}
 
     @Override
+    public int leadsTo() {
+        return LifeActs.SLEEP;
+    }
+
+    @Override
     public void start(Makeshift m) {
         m.walk().halt(m);
         down = false;
