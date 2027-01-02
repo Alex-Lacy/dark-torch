@@ -590,11 +590,16 @@ def koi(s):
 
 
 def koi_fin(s):
-    if s.face == 'top': return KOI[1]
-    if s.face == 'bottom' or s.w == 1: return None
-    x = s.x if s.face == 'front' else 5 - s.x
-    if s.y >= (5, 7, 6, 8, 8, 4)[x]: return None
-    return (KOI if s.y < 3 + x % 2 else PEARL)[(1, 3, 2, 4, 3, 1)[x]]
+    """A swept fan, narrow at the root, its rays fraying to pearl at the trailing edge."""
+    if s.face not in ('left', 'right'): return None
+    x = s.x if s.face == 'left' else s.w - 1 - s.x
+    t = s.y / (s.h - 1)
+    lead = int(5 - 5 * t ** .8)
+    trail = int(8 + 2 * min(1, t * 1.6)) - (x % 2 if t > .5 else 0)
+    if not lead <= x < trail or (s.y == s.h - 1 and x % 3 == 1): return None
+    if x == lead: return KOI[1]
+    ray = (x - lead) % 3 == 0
+    return (KOI[2] if ray else KOI[3]) if t < .45 else (KOI[3] if ray else PEARL[3]) if t < .8 else PEARL[3 if ray else 4]
 
 
 for k in (-1, 1):
@@ -603,8 +608,8 @@ for k in (-1, 1):
     for z in (-1, 1):
         w.on('body', (4.46 * k, 10, 2.3 * z), (-2, -1.3, -.5, 4, 5, 1, koi),
              rot=(0, 45 * k * z, 0), over=(.6 * k, 0, .6 * z))
-    w.on('body', (3.1 * k, 11.8, -2.72), (-3, 0, -.5, 6, 8, 1, koi_fin),
-         rot=(-12, 10 * k, -23 * k), over=(.25 * k, 0, -1), sway=4)
+    w.on('body', (4.9 * k, 10.6, -.4), (-.5, 0, -5, 1, 12, 10, koi_fin),
+         rot=(38, 0, -24 * k), over=(1 * k, 0, 0), sway=3)
 
 # The Six Wings, folded: two up beside the head, two at the back, two down about the legs, with eyes among the feathers.
 w = Worn('six_wings', 91)
