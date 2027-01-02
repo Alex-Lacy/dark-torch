@@ -21,6 +21,7 @@ abstract class HumanoidModelMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void darktorch$oneLeg(HumanoidRenderState state, CallbackInfo ci) {
+        darktorch.client.relic.ArchangelLook.pose((HumanoidModel<?>) (Object) this, state);
         boolean gone = Boolean.TRUE.equals(state.getRenderData(OneLeg.GONE));
         if (gone) {
             leftLeg.visible = false;

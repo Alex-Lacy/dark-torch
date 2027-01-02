@@ -50,6 +50,10 @@ public final class RelicShows {
         net.minecraft.client.renderer.entity.state.EntityRenderState prey;
         /** How many of its sounds have been heard. */
         int heard;
+        /** Where the Whole Armour's wearer has trodden, and when: x, y, z, time. */
+        final List<double[]> trod = new ArrayList<>();
+        /** How high the ground is along the last blow. */
+        double @org.jspecify.annotations.Nullable [] ground;
 
         Playing(RelicShow.Show show, double from) {
             this.show = show;
@@ -194,6 +198,17 @@ public final class RelicShows {
                     else soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 }
                 case WORKS -> {}
+                case WHOLE_ARMOUR -> {
+                    if (p.show.with() == ArchangelLook.LAST_BLOW) burning(pose, out, (l, v) -> lastBlow(l, v, p, cam, age));
+                    if (p.show.with() == ArchangelLook.LIT && left > 0) {
+                        burning(pose, out, (l, v) -> trodden(l, v, p, cam, time));
+                        glow(pose, out, (l, v) -> lights(l, v, at, age));
+                        if (age > ArchangelLook.BEATS[0]) soft(pose, out, (l, v) -> gust(l, v, at, age - ArchangelLook.BEATS[0]));
+                    } else {
+                        double out0 = p.show.with() == ArchangelLook.LAST_BLOW ? age - ArchangelLook.DARKENS : p.show.with() == ArchangelLook.OUT ? age : -left;
+                        if (out0 > 0) soft(pose, out, (l, v) -> burntOut(l, v, at, p.high, out0));
+                    }
+                }
                 case GULP -> {
                     eats(mc, p, age);
                     if (p.prey != null && age < 3.2) mc.getEntityRenderDispatcher().submit(p.prey, event.getLevelRenderState().cameraRenderState, p.prey.x - cam.x, p.prey.y - cam.y, p.prey.z - cam.z, pose, out);
@@ -222,6 +237,17 @@ public final class RelicShows {
                     new WornShapes.AtWork((float) Math.min(1, age / 9) * (1 - rests), strike, (float) (Math.min(time, p.ends + 6) - p.from), rests * rests * (3 - 2 * rests)));
         }
         return all;
+    }
+
+    /** The Whole Armour on somebody: how long since this part of it began, and which part (ArchangelLook). Null if it isn't burning. */
+    static float @org.jspecify.annotations.Nullable [] armour(int entity) {
+        for (Playing p : PLAYING) {
+            if (p.kind != RelicShow.Kind.WHOLE_ARMOUR || p.show.entity() != entity) continue;
+            double age = now() - p.from, over = now() - p.ends;
+            if (age < 0 || p.show.with() != ArchangelLook.LIT && over > 0) continue;
+            return over > 0 ? new float[] {(float) over, ArchangelLook.OUT} : new float[] {(float) age, p.show.with()};
+        }
+        return null;
     }
 
     private interface Shape {
@@ -894,6 +920,138 @@ public final class RelicShows {
             double far = 8 * (1 - Math.pow(1 - t, 2.4)) * (0.55 + 0.45 * noise(i, 2)), a = i * 2.39996 + t, r = far * 0.5 * Math.sqrt(noise(i, 3));
             double big = 0.05 + (0.1 + 0.2 * noise(i, 4)) * Math.sqrt(t);
             box(l, out, at.add(way.scale(far)).add(s.scale(Math.cos(a) * r)).add(u.scale(Math.sin(a) * r)).add(0, 0.5 * t * t, 0), big, big * 0.75, big, i + t, shade(rgb, 0.8 + 0.45 * noise(i, 5)), (float) (0.5 * Math.min(1, (1 - t) * 2)));
+        }
+    }
+
+    // ---- The Whole Armour ----
+
+    private static final int WHITE = 0xFFF6DC, GOLD = 0xFFD068, AMBER = 0xF59A2C;
+
+    /** An upright tongue of fire, broad below and fine above, standing on a point. */
+    private static void tongue(PoseStack.Pose l, VertexConsumer out, Vec3 foot, double high, double wide, double yaw, float a) {
+        if (high < 0.03) return;
+        box(l, out, foot.add(0, high * 0.21, 0), wide, high * 0.21, wide, yaw, WHITE, a);
+        box(l, out, foot.add(0, high * 0.58, 0), wide * 0.66, high * 0.16, wide * 0.66, yaw, GOLD, a);
+        box(l, out, foot.add(0, high * 0.87, 0), wide * 0.34, high * 0.13, wide * 0.34, yaw, AMBER, a);
+    }
+
+    /** Light is drawn to the raised Sword in the silence; then a ring at each piece as it catches, and a great one for the wings. */
+    private static void lights(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age) {
+        if (age < ArchangelLook.BEATS[0]) for (int i = 0; i < 46; i++) {
+            double k = (age * 0.045 + noise(i, 31)) % 1, t = noise(i, 32) * Math.PI * 2 + k, r = 3.6 * (1 - k) * (1 - k), big = 0.02 + 0.03 * k;
+            box(l, out, at.add(Math.cos(t) * r, Mth.lerp(k, 0.3 + 2.4 * noise(i, 33), 3.3), Math.sin(t) * r), big, big, big, t, k > 0.6 ? WHITE : GOLD, (float) (Math.min(1, age / 10) * Math.min(1, k * 4) * 0.8));
+        }
+        double[] high = {0.2, 0.85, 1.25, 1.1, 1.8};
+        for (int i = 0; i < high.length; i++) {
+            double k = (age - ArchangelLook.BEATS[i]) / 10;
+            if (k < 0 || k > 1) continue;
+            ringAt(l, out, at.add(0, high[i], 0), 0.4 + 1.7 * Math.sqrt(k), 0.5, GOLD, (float) (1 - k) * 0.9f);
+            for (int j = 0; j < 18; j++) {
+                double t = j * Math.PI / 9 + i, r = 0.4 + (1 + noise(j, 34)) * Math.sqrt(k), big = 0.055 * (1 - k);
+                box(l, out, at.add(Math.cos(t) * r, high[i] + (noise(j, 35) - 0.2) * 1.3 * k, Math.sin(t) * r), big, big * 1.8, big, t, WHITE, 1);
+            }
+        }
+        double w = (age - ArchangelLook.WINGS) / 16;
+        if (w >= 0 && w <= 1) {
+            ringAt(l, out, at.add(0, 1.3, 0), 0.6 + 5 * Math.sqrt(w), 1.6, WHITE, (float) (1 - w) * 0.7f);
+            for (int j = 0; j < 40; j++) {
+                double t = j * 2.39996, r = 0.6 + 4 * noise(j, 36) * Math.sqrt(w), big = 0.07 * (1 - w);
+                box(l, out, at.add(Math.cos(t) * r, 1.2 + 2.6 * noise(j, 37) * Math.sqrt(w) - w, Math.sin(t) * r), big, big, big, t + w * 3, j % 3 == 0 ? WHITE : GOLD, 1);
+            }
+        }
+        double lit = Math.clamp((age - ArchangelLook.BEATS[2]) / 30, 0, 1);
+        if (lit > 0) {
+            // The air about them is bright.
+            Vec3 c = at.add(0, 1.2, 0), n = c.normalize(), u = side(n), w1 = u.cross(n);
+            double r = 2.7 + 0.12 * Math.sin(age * 0.17);
+            for (int i = 0; i < 20; i++) {
+                double t0 = Math.PI * i / 10, t1 = Math.PI * (i + 1) / 10;
+                quad(l, out, c, c, c.add(u.scale(Math.cos(t1) * r)).add(w1.scale(Math.sin(t1) * r)), c.add(u.scale(Math.cos(t0) * r)).add(w1.scale(Math.sin(t0) * r)), argb(GOLD, (float) lit * 0.34f), argb(GOLD, 0));
+            }
+        }
+        if (age > ArchangelLook.WINGS) for (int i = 0; i < 10; i++) {
+            double k = (age * 0.022 + noise(i, 38)) % 1, t = noise(i, 39) * Math.PI * 2 + k, r = 0.5 + 0.3 * noise(i, 40), big = 0.03 * (1 - k);
+            box(l, out, at.add(Math.cos(t) * r, 0.3 + 2.4 * k, Math.sin(t) * r), big, big * 1.6, big, t, GOLD, (float) Math.min(1, k * 6));
+        }
+    }
+
+    /** The rush of wind that breaks the silence, ten blocks out along the ground. */
+    private static void gust(PoseStack.Pose l, VertexConsumer out, Vec3 at, double age) {
+        double k = age / 16;
+        if (k > 1) return;
+        double r = 10 * (1 - (1 - k) * (1 - k));
+        wave(l, out, at, r, 3.2, 0.9 * (1 - k), 0xE9E4D6, (float) (1 - k) * 0.55f);
+        for (int i = 0; i < 70; i++) {
+            double t = i * 2.39996, d = r * (0.8 + 0.25 * noise(i, 41)), big = (0.04 + 0.07 * noise(i, 42)) * (1 - k * 0.6);
+            box(l, out, at.add(Math.cos(t) * d, 0.1 + 0.9 * noise(i, 43) * Math.sin(k * Math.PI), Math.sin(t) * d), big, big, big, t + age, i % 2 == 0 ? 0xCFC8B6 : 0x9B9484, (float) (1 - k));
+        }
+    }
+
+    /** Each step they take burns for a second behind them. */
+    private static void trodden(PoseStack.Pose l, VertexConsumer out, Playing p, Vec3 cam, double time) {
+        double[] last = p.trod.isEmpty() ? null : p.trod.getLast();
+        Minecraft mc = Minecraft.getInstance();
+        Entity e = mc.level == null ? null : mc.level.getEntity(p.show.entity());
+        if (e != null && e.onGround() && time - p.from > ArchangelLook.BEATS[0] && (last == null || p.at.distanceToSqr(last[0], last[1], last[2]) > 0.55)) p.trod.add(new double[] {p.at.x, p.at.y, p.at.z, time});
+        p.trod.removeIf(d -> time - d[3] > 24);
+        for (int i = 0; i < p.trod.size(); i++) {
+            double[] d = p.trod.get(i);
+            double old = (time - d[3]) / 24, foot = Math.floorMod((long) (d[0] * 7 + d[2] * 11), 2L) == 0 ? 0.14 : -0.14;
+            Vec3 at = new Vec3(d[0], d[1] + 0.02, d[2]).subtract(cam);
+            for (int j = 0; j < 3; j++) tongue(l, out, at.add(foot + (noise(j, 44) - 0.5) * 0.3, 0, -foot + (noise(j, 45) - 0.5) * 0.3), (0.3 + 0.25 * noise(j, 46)) * (1 - old) * (0.85 + 0.15 * Math.sin(time * 0.8 + j * 2 + i)), 0.07 * (1 - old * 0.6), j, 1);
+        }
+    }
+
+    /** All the fire runs up the Sword, and comes down in a line across the land. */
+    private static void lastBlow(PoseStack.Pose l, VertexConsumer out, Playing p, Vec3 cam, double age) {
+        Vec3 from = p.show.from(), way = p.show.to().subtract(from).multiply(1, 0, 1);
+        double far = way.length();
+        if (far < 1) return;
+        Vec3 on = way.scale(1 / far);
+        if (age < ArchangelLook.FALLS) {
+            double up = Math.clamp(age / 9, 0, 1);
+            for (int i = 0; i < 54; i++) {
+                double k = (age * 0.11 + noise(i, 47)) % 1, t = i * 2.39996 + k * 5, y = Mth.lerp(k, 0.1, 2.2 + 3.4 * up), r = y < 2.2 ? 0.75 - 0.25 * k : 0.13 + 0.12 * noise(i, 48);
+                tongue(l, out, p.at.subtract(cam).add(Math.cos(t) * r, y, Math.sin(t) * r), 0.3 + 0.4 * k * up, 0.06 + 0.04 * up, t, 1);
+            }
+            return;
+        }
+        int n = (int) Math.min(200, far * 1.6);
+        if (p.ground == null) p.ground = lie(from, on, far, n);
+        double since = age - ArchangelLook.FALLS, side = Math.atan2(on.x, on.z);
+        for (int i = 1; i < n; i++) {
+            double d = far * i / n, lit = since - d / 3.2;
+            if (lit < 0 || lit > 26 || Double.isNaN(p.ground[i])) continue;
+            double k = lit < 3 ? lit / 3 : Math.pow(1 - (lit - 3) / 23, 1.6), high = (2.2 + 2.6 * noise(i, 49)) * (1 - 0.35 * d / far);
+            Vec3 at = new Vec3(from.x + on.x * d, p.ground[i], from.z + on.z * d).subtract(cam);
+            double off = (noise(i, 50) - 0.5) * 0.5;
+            Vec3 foot = at.add(on.z * off, 0, -on.x * off);
+            tongue(l, out, foot, high * k * (0.9 + 0.1 * Math.sin(age * 0.9 + i)), 0.3 * (0.4 + 0.6 * k), side, 1);
+            for (int j = -1; j < 2; j += 2) tongue(l, out, at.add(on.z * j * (0.55 + 0.3 * noise(i, 51)), 0, -on.x * j * (0.55 + 0.3 * noise(i, 52))), high * 0.38 * k, 0.16 * k, side + j, 1);
+        }
+    }
+
+    /** How high the ground is along a line, from a little above it to some way below. Where there's none, nothing burns. */
+    private static double[] lie(Vec3 from, Vec3 on, double far, int n) {
+        double[] at = new double[n];
+        Minecraft mc = Minecraft.getInstance();
+        double y = from.y;
+        for (int i = 0; i < n; i++) {
+            Vec3 top = new Vec3(from.x + on.x * far * i / n, y + 2.5, from.z + on.z * far * i / n);
+            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(top, top.add(0, -7, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+            at[i] = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? Double.NaN : hit.getLocation().y + 0.02;
+            if (!Double.isNaN(at[i])) y = at[i];
+        }
+        return at;
+    }
+
+    /** It drops from them as ash. */
+    private static void burntOut(PoseStack.Pose l, VertexConsumer out, Vec3 at, float high, double age) {
+        for (int i = 0; i < 70; i++) {
+            double k = age / 34 - noise(i, 53) * 0.3;
+            if (k < 0 || k > 1) continue;
+            double t = i * 2.39996 + k * 2, r = 0.35 + 0.9 * noise(i, 54) * Math.sqrt(k), big = 0.035 + 0.05 * noise(i, 55);
+            box(l, out, at.add(Math.cos(t) * r, Math.max(0.03, high * (0.3 + 0.9 * noise(i, 56)) * (1 - k * k * 1.5)), Math.sin(t) * r), big, big * 0.5, big, t, k < 0.15 ? GOLD : i % 3 == 0 ? 0xC9C6BF : 0x85827C, (float) Math.min(1, (1 - k) * 3));
         }
     }
 

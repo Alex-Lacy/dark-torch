@@ -69,6 +69,12 @@ def blaze(s):
     return pick(fire, 1 + d + 3 * s.y / s.h), True
 
 
+def hot(s):
+    """A flame seen from any side: white at the root and heart, amber only at its very tip."""
+    d = min(s.x, s.w - 1 - s.x)
+    return pick(fire, 2.1 + .9*d + 2.4 * s.y / s.h), True
+
+
 def tongue(s):
     if s.face not in ('front', 'back'):
         return None
@@ -77,6 +83,20 @@ def tongue(s):
     r = abs(x + .21 * (1 - t) - .22 * (t > .36)) / max(.12, min(1, t*1.6 + .13, (1-t)*3.7))
     if r <= 1:
         return pick(fire, 1 + 4*t - 2*r), True
+
+
+def fire_row(heights, start, step):
+    """Touching tongues in a row from front to back, broad at the root and fine at the tip."""
+    boxes = []
+    for i, h in enumerate(heights):
+        z = start + i*step
+        low = max(3, round(h*.5))
+        wide = 2 if i in (0, len(heights)-1) else 3
+        boxes.append((-wide, -low, z, 2*wide, low + 1, step, hot))
+        boxes.append((-wide+1.5, -round(h*.8), z+.6, 2*wide-3, round(h*.8)-low, step-.4, hot))
+        if h > 7:
+            boxes.append((-.5, -h-(i % 2)*2, z+1.6, 1, h+(i % 2)*2-round(h*.8), 1.6, hot))
+    return boxes
 
 
 def boots(w):
@@ -118,8 +138,8 @@ def cuirass(w):
     w.pair('arm', (1, -1, 0), (-4, -3, -6.5, 13, 10, 13, plate),
            (-3, -5, -6, 11, 4, 12, gilt),
            (0, -6, -5, 6, 3, 10, steel), rot=(0, 0, -13), wide=True)
-    w.pair('arm', (4, -2, 0), (-2, -8, -3, 4, 10, 6, blaze),
-           (-1, -12, -1.5, 2, 6, 3, blaze), rot=(-8, 0, 27), beat=.035, wide=True)
+    # One fire along each shoulder, its tongues grown together at the root.
+    w.pair('arm', (3.6, -3.1, 0), *fire_row((5, 8, 10, 7), -6, 3), rot=(0, 0, 24), beat=.02, wide=True)
 
 
 def sun(s):
@@ -178,12 +198,8 @@ def crown(w):
         w.on('head', (side*4, -4.5, -3.6), (-2, -1, -2.5, 4, 11, 6, plate),
              rot=(9, side*17, -side*6))
     w.on('head', (0, 0, 0), (-1.5, -18, 7, 3, 10, 3, gilt))
-    # Root each tongue in the brow band, with a finer point swept aft.
-    for i, (y, height) in enumerate(((-9, 5), (-9, 7), (-8.6, 7), (-9, 10), (-7.8, 14))):
-        tip = [(-.5, -height-3, -.5, 1, 5, 1, blaze)] if i >= 2 else []
-        w.on('head', (0, y, -4 + i*2),
-             (-1, 1-height, -1.5, 2, height, 3, blaze), *tip,
-             rot=(-10-4*i, 0, 0), beat=.03, hem=2)
+    # A single crest of fire from brow to nape, highest behind the crown and blown back.
+    w.on('head', (0, -9.3, 0), *fire_row((5, 8, 11, 15, 17, 14, 10, 6), -11, 3), beat=.02)
 
 
 whole = Vestment('archangel')

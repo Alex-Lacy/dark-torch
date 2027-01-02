@@ -16,7 +16,7 @@ public final class RelicShow {
     private RelicShow() {}
 
     /** BELL and the rest: a place, or something it stays with, and how long it lasts. */
-    public enum Kind { BELL, GAS, HOLE, TAPE, SHOT, POISON, SLING, ECHO, SHIELD, BLAST, DECREE, GLORY, ASH, COIN, HORN, LADDER, OFFENDED, STEP, BURN, SWARM, RIVER, LANDING, WORKS, GULP, SPIT, BREATH }
+    public enum Kind { BELL, GAS, HOLE, TAPE, SHOT, POISON, SLING, ECHO, SHIELD, BLAST, DECREE, GLORY, ASH, COIN, HORN, LADDER, OFFENDED, STEP, BURN, SWARM, RIVER, LANDING, WORKS, GULP, SPIT, BREATH, WHOLE_ARMOUR }
 
     /** entity: what it stays with, or -1. from, to: where, and which way or how far. with: a number of the kind's own. */
     public record Show(int kind, int entity, Vec3 from, Vec3 to, int ticks, int with) implements CustomPacketPayload {
@@ -56,6 +56,11 @@ public final class RelicShow {
     /** A worn relic is at work for so long, and whoever is near sees it on its wearer (client/relic/WornShapes). */
     static void works(ServerPlayer p, net.minecraft.world.item.Item relic, int ticks) {
         on(p, Kind.WORKS, ticks, net.minecraft.world.item.Item.getId(relic));
+    }
+
+    /** The Whole Armour on somebody: lit for so long (0), going out (1, 20 ticks), or going out in one last blow along a line to {@code to} (2, 50 ticks). See client/relic/ArchangelLook for its beats. */
+    public static void armour(ServerPlayer p, int part, Vec3 to, int ticks) {
+        if (p.level() instanceof ServerLevel level) tell(level, new Show(Kind.WHOLE_ARMOUR.ordinal(), p.getId(), p.position(), to, ticks, part));
     }
 
     /** From here to there, with a number of the kind's own. */

@@ -107,6 +107,10 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (chest.is(Relics.COAT_OF_MANY_COLOURS.get())) names.addFirst(WornShapes.name(chest, p));
                     state.setRenderData(WornShapes.NAMES, names);
                     CarpsTailLook.state(p, state, names);
+                    ArchangelLook.state(p, state, names);
+                    ArchangelLook.Lit lit = state.getRenderData(ArchangelLook.LOOK);
+                    // Nothing else shows through a harness of fire.
+                    if (lit != null && ArchangelLook.covers(lit)) state.setRenderData(WORN, List.of());
                     BatteryClient.state(p, state);
                     state.setRenderData(WornShapes.WORK, RelicShows.works(p.getId()));
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
@@ -165,6 +169,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (shapes != null) soot.submit(pose, collector, model, s, shapes, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
         CarpsTailLook.submit(pose, collector, model, s, light);
+        ArchangelLook.submit(pose, collector, model, s, looks.slim());
         for (String name : s.getRenderDataOrDefault(WornShapes.NAMES, List.of())) WornShapes.submit(pose, collector, model, s, name, looks.slim(), light);
         boolean second = false;
         for (Item i : worn) {
