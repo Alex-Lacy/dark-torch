@@ -173,6 +173,11 @@ public final class ArchiveMobs {
         if (now % EVERY != 0 || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
         RandomSource r = level.getRandom();
         boolean harm = level.getDifficulty() != Difficulty.PEACEFUL && level.getGameRules().get(GameRules.SPAWN_MONSTERS);
+        // One in the great halls only, which is for it to say.
+        if (harm) {
+            BlockPos hall = somewhere(level, p, r);
+            if (hall != null && darktorch.abyss.mob.FloorAngels.come(level, hall, r)) return;
+        }
         switch (r.nextInt(8)) {
             case 0, 1 -> come(level, p, FILER.get(), Filer.class, 4, 1 + r.nextInt(2));
             case 2 -> {

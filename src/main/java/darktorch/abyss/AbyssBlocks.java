@@ -502,6 +502,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<ShutDoorBlock> SHUT_DOOR_LEAF = block("shut_door_leaf", ShutDoorBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().dynamicShape().sound(SoundType.DEEPSLATE));
     /** What a torch is when the dark has put it out. */
     public static final DeferredBlock<AbyssPlantBlock> SPENT_TORCH = bare("spent_torch", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WOOD));
+    /** Any light that's out for a few seconds. */
+    public static final DeferredBlock<SnuffedBlock> SNUFFED = bare("snuffed", SnuffedBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3f).noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOD).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SnuffedBlock.Out>> SNUFFED_ENTITY = BLOCK_ENTITIES.register("snuffed", () -> new BlockEntityType<>(SnuffedBlock.Out::new, SNUFFED.get()));
     public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> s.getValue(CarriedLightBlock.FAINT) ? 3 : 14));
 
     /** A light that won't be there long, and what a Pitch creeper leaves on the ground. */
