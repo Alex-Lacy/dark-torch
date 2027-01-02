@@ -114,6 +114,7 @@ public class LesserOphan extends Monster {
     @Override
     public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
         setKind(FloorAngels.pick(level.getLevel(), blockPosition(), random));
+        FloorAngels.toughen(this);
         return super.finalizeSpawn(level, difficulty, reason, group);
     }
 
@@ -255,7 +256,7 @@ public class LesserOphan extends Monster {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(reach))).inflate(1), e -> e instanceof Player && AbyssRules.canHurt(e)))
             if (e.getBoundingBox().inflate(0.35).clip(from, from.add(dir.scale(reach))).isPresent()) {
                 e.igniteForSeconds(3);
-                e.hurtServer(level, damageSources().mobAttack(this), GAZE_DAMAGE);
+                e.hurtServer(level, damageSources().mobAttack(this), GAZE_DAMAGE + FloorAngels.beam(this));
             }
         playSound(SoundEvents.BLAZE_SHOOT, 1.4f, 0.5f);
         rest = 60;
@@ -322,7 +323,7 @@ public class LesserOphan extends Monster {
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(waveFrom, waveFrom).inflate(wave + 1, 1.5, wave + 1))) {
             double d = Math.hypot(p.getX() - waveFrom.x, p.getZ() - waveFrom.z);
             if (d < before - 0.3 || d > wave + 0.3 || !p.onGround() || !AbyssRules.canHurt(p)) continue;
-            p.hurtServer(level, damageSources().mobAttack(this), SLAM_DAMAGE);
+            p.hurtServer(level, damageSources().mobAttack(this), SLAM_DAMAGE + FloorAngels.slam(this));
             p.push((p.getX() - waveFrom.x) / d * 0.5, 0.45, (p.getZ() - waveFrom.z) / d * 0.5);
             p.syncVelocity = true;
         }
@@ -355,7 +356,7 @@ public class LesserOphan extends Monster {
             level.playSound(null, BlockPos.containing(m), SoundEvents.FIRECHARGE_USE, getSoundSource(), 1f, 0.7f);
             for (Player p : level.getEntitiesOfClass(Player.class, new AABB(m, m).inflate(1.8), AbyssRules::canHurt)) {
                 p.igniteForSeconds(4);
-                p.hurtServer(level, damageSources().mobAttack(this), SUN_DAMAGE);
+                p.hurtServer(level, damageSources().mobAttack(this), SUN_DAMAGE + FloorAngels.beam(this));
             }
         }
         if (act < SUNS) return;

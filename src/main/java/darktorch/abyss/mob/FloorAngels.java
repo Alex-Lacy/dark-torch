@@ -32,22 +32,50 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What the lesser Ophan that belongs to each floor from Binah down does: one thing, always with the same warning before it. Every number here
- * is provisional until Balance has been over it.
+ * is Balance's (balance/floor-changes.md, Part AA).
  */
 public final class FloorAngels {
     private FloorAngels() {}
 
     /** How long each warns before it acts, in ticks. */
     public static final int WEIGH_WARNS = 36, STORM_WARNS = 44, MIRROR_WARNS = 24, FLASH_WARNS = 44, RAISE_WARNS = 50, SWAP_WARNS = 36, TIDE_WARNS = 28, SNUFF_WARNS = 70;
-    /** How long you're weighed down, the eye stays open, you're blind, the pull after the push starts and ends, and the lights stay out. */
-    public static final int WEIGHED_FOR = 80, MIRROR_OPEN = 50, BLIND_FOR = 70, TIDE_TURNS = TIDE_WARNS + 18, TIDE_ENDS = TIDE_TURNS + 34, DARK_FOR = 120;
+    /** How long you can't jump, and can't fly (longer would be the whole fall between two islands), the eye stays open, you're blind, the pull after the push starts and ends, and the lights stay out. */
+    public static final int WEIGHED_FOR = 80, WINGS_FOR = 30, MIRROR_OPEN = 50, BLIND_FOR = 70, TIDE_TURNS = TIDE_WARNS + 18, TIDE_ENDS = TIDE_TURNS + 34, DARK_FOR = 120;
     /** How far each reaches. */
     public static final double WEIGH_REACH = 16, STORM_REACH = 18, FLASH_REACH = 24, RAISE_REACH = 24, TIDE_REACH = 14;
     public static final int SNUFF_REACH = 12;
-    public static final float BOLT = 10, MIRROR_MOST = 10;
-    private static final double SHOVE = 0.95, TUG = 0.085;
+    public static final float BOLT = 14, MIRROR_MOST = 14;
+    private static final double SHOVE = 0.95, SHOVED = 10, TUG = 0.085;
     /** One arrival in so many on a floor is an angel, and never more than so many round a player. */
     private static final int SHARE = 12, MOST = 2;
+
+    /** What the beam, the slam and the health of one come to on a floor, over what they are in Chokmah. */
+    private static int[] more(LesserOphan o) {
+        int slab = o.level().dimension() == Abyss.LEVEL ? Slabs.slabAt((long) Math.floor(o.getX()), (long) Math.floor(o.getZ())) : AbyssMap.CHOKMAH;
+        return switch (slab) {
+            case AbyssMap.BINAH, AbyssMap.CHESED -> new int[] {2, 2, 6};
+            case AbyssMap.GEVURAH, AbyssMap.NETZACH -> new int[] {6, 5, 12};
+            case AbyssMap.TIFERET, AbyssMap.HOD -> new int[] {10, 8, 12};
+            case AbyssMap.YESOD, AbyssMap.MALKUTH -> new int[] {17, 14, 22};
+            default -> new int[3];
+        };
+    }
+
+    static float beam(LesserOphan o) {
+        return more(o)[0];
+    }
+
+    static float slam(LesserOphan o) {
+        return more(o)[1];
+    }
+
+    static void toughen(LesserOphan o) {
+        int most = more(o)[2];
+        if (most == 0) return;
+        var health = o.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        health.setBaseValue(health.getBaseValue() + most);
+        o.setHealth(o.getMaxHealth());
+    }
 
     /** The one that's a floor's own, or null where there isn't one. */
     public static @Nullable Kind own(int slab) {
@@ -152,7 +180,7 @@ public final class FloorAngels {
         if (act < WEIGH_WARNS) return;
         for (Player p : on) {
             p.addEffect(new MobEffectInstance(ChesedStorms.WEIGHED, WEIGHED_FOR, 0, false, false, true));
-            if (p instanceof ServerPlayer sp) Grounding.shut(sp, WEIGHED_FOR);
+            if (p instanceof ServerPlayer sp) Grounding.shut(sp, WINGS_FOR);
             level.playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, o.getSoundSource(), 0.5f, 0.5f);
             ring(level, o, p.position().add(0, 0.1, 0), UP, 0.9, 30, 0, 14);
         }
@@ -328,16 +356,20 @@ public final class FloorAngels {
             for (Player p : seen(level, o, TIDE_REACH)) {
                 Vec3 away = p.position().subtract(c).multiply(1, 0, 1);
                 away = away.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, p.getYRot() + 180) : away.normalize();
-                p.push(away.x * SHOVE, 0.32, away.z * SHOVE);
+                // Only as far as there's ground to come down on.
+                double far = 0;
+                while (far < SHOVED && land(level, p, away.scale(far + 2))) far += 2;
+                if (far == 0) continue;
+                p.push(away.x * SHOVE * far / SHOVED, 0.32, away.z * SHOVE * far / SHOVED);
                 p.syncVelocity = true;
             }
         }
         if (out) return;
         if (act == TIDE_TURNS) o.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1f, 0.6f);
-        // Further than it pushes, so that whoever went over an edge comes back.
+        // Further than it pushes. Nobody is drawn off an edge, and whoever has gone over one is drawn back.
         for (Player p : seen(level, o, TIDE_REACH * 2)) {
             Vec3 to = c.subtract(p.getBoundingBox().getCenter());
-            if (to.length() < 2.5) continue;
+            if (to.length() < 2.5 || land(level, p, Vec3.ZERO) && !land(level, p, to.multiply(1, 0, 1).normalize().scale(1.5))) continue;
             Vec3 tug = to.normalize().scale(TUG);
             p.push(tug.x, tug.y * 0.8 + (p.onGround() ? 0.04 : 0.02), tug.z);
             p.syncVelocity = true;
@@ -348,6 +380,12 @@ public final class FloorAngels {
         }
         if (act < TIDE_ENDS) return;
         o.stop(100);
+    }
+
+    /** Whether there's ground under where somebody would be, near enough to come down on. */
+    private static boolean land(ServerLevel level, Player p, Vec3 moved) {
+        Vec3 at = p.position().add(moved).add(0, 0.6, 0);
+        return level.clip(new net.minecraft.world.level.ClipContext(at, at.add(0, -5, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, p)).getType() != net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     // ---- Malkuth ----

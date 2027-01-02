@@ -256,12 +256,22 @@ final class FloorAngelTests {
         ServerPlayer p = player(helper, at.add(0, 0, 5), 180);
         p.setDeltaMovement(Vec3.ZERO);
         o.attack(level, p, FloorAngels.TIDE_WARNS);
+        double edge = p.getDeltaMovement().z;
+        for (int z = 3; z <= 17; z++) level.setBlockAndUpdate(BlockPos.containing(at).offset(0, -1, z), Blocks.STONE.defaultBlockState());
+        o.attack(level, p, FloorAngels.TIDE_WARNS);
         double out = p.getDeltaMovement().z;
+        p.setDeltaMovement(Vec3.ZERO);
+        p.setPos(at.add(0, 0, 3.6));
+        o.attack(level, p, FloorAngels.TIDE_TURNS + 1);
+        double held = p.getDeltaMovement().z;
+        p.setPos(at.add(0, 0, 9));
         p.setDeltaMovement(Vec3.ZERO);
         o.attack(level, p, FloorAngels.TIDE_TURNS + 1);
         double in = p.getDeltaMovement().z;
+        for (int z = 3; z <= 17; z++) level.setBlockAndUpdate(BlockPos.containing(at).offset(0, -1, z), Blocks.AIR.defaultBlockState());
         o.discard();
         gone(p);
+        check(helper, edge == 0 && held == 0, "nobody is taken over an edge: " + edge + " " + held);
         check(helper, out > 0.5 && in < -0.03, "out and then in: " + out + " " + in);
         helper.succeed();
     }
