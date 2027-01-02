@@ -17,14 +17,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.world.LevelSlice")
 abstract class LevelSliceMixin {
-    @ModifyReturnValue(method = "getBrightness", at = @At("RETURN"))
+    @ModifyReturnValue(method = "getBrightness", at = @At("RETURN"), require = 0)
     private int darktorch$absorb(int light, LightLayer layer, BlockPos pos) {
         DarknessField field = DarknessField.client();
         if (field == null) return light;
         return field.light(light, layer == LightLayer.SKY, pos);
     }
 
-    @ModifyReturnValue(method = "getRawBrightness", at = @At("RETURN"))
+    @ModifyReturnValue(method = "getRawBrightness", at = @At("RETURN"), require = 0)
     private int darktorch$absorbRaw(int light, BlockPos pos, int skyDarken) {
         DarknessField field = DarknessField.client();
         if (field == null) return light;

@@ -7,6 +7,8 @@ import darktorch.abyss.Malkuth;
 import darktorch.abyss.Slabs;
 import darktorch.darkness.DarknessField;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LightEngine;
@@ -29,7 +31,27 @@ abstract class LightEngineMixin {
 
     @Unique private DarknessField darktorch$field;
     @Unique private Level darktorch$abyss;
-    @Unique private boolean darktorch$resolved;
+    @Unique private boolean darktorch$resolved, darktorch$client;
+
+    @Shadow
+    public abstract int getLightValue(BlockPos pos);
+
+    /**
+     * Only when Sodium's own hooks couldn't attach (client.SodiumCheck): Sodium builds chunks from copies of these
+     * arrays, which never pass through getLightValue, so on the client the copy it's handed is made from what
+     * getLightValue says. Everywhere else the stored array is handed out as it is.
+     */
+    @ModifyReturnValue(method = "getDataLayerData", at = @At("RETURN"))
+    private DataLayer darktorch$copied(DataLayer data, SectionPos section) {
+        if (data == null || !DarknessField.sodiumFallback) return data;
+        darktorch$field();
+        if (!darktorch$client) return data;
+        DataLayer out = new DataLayer();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int x0 = section.minBlockX(), y0 = section.minBlockY(), z0 = section.minBlockZ();
+        for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) out.set(x, y, z, getLightValue(at.set(x0 + x, y0 + y, z0 + z)));
+        return out;
+    }
 
     @ModifyReturnValue(method = "getLightValue", at = @At("RETURN"))
     private int darktorch$absorb(int light, BlockPos pos) {
@@ -48,6 +70,7 @@ abstract class LightEngineMixin {
     private DarknessField darktorch$field() {
         if (!darktorch$resolved) {
             if (chunkSource.getLevel() instanceof Level level) {
+                darktorch$client = level.isClientSide();
                 darktorch$field = DarknessField.of(level);
                 if (level.dimension() == Abyss.LEVEL) darktorch$abyss = level;
             }

@@ -53,6 +53,19 @@ public final class AbyssGates extends SavedData {
         return best;
     }
 
+    /** On a player's own side: the middle of every ring that leads home, for the light over each (AbyssSky). */
+    public static List<BlockPos> ways = List.of();
+
+    /** The one under the first gate is there from the start. */
+    List<BlockPos> rings(ServerLevel abyss) {
+        return java.util.stream.Stream.concat(java.util.stream.Stream.of(BlockPos.containing(AbyssRules.arrival(AbyssLight.map(abyss))).below()), gates.stream().map(Gate::exit)).distinct().toList();
+    }
+
+    static void tell(ServerPlayer p) {
+        ServerLevel abyss = p.level().getServer().getLevel(Abyss.LEVEL);
+        if (abyss != null) AbyssNet.ways(p, of(abyss).rings(abyss));
+    }
+
     private Gate at(Level level, BlockPos middle) {
         for (Gate g : gates) if (g.at.equals(middle) && g.dimension.equals(level.dimension().identifier())) return g;
         return null;
@@ -71,6 +84,7 @@ public final class AbyssGates extends SavedData {
         // The newest gate is last, so a shared ring leads back to it.
         gates.add(new Gate(level.dimension().identifier(), middle.immutable(), exit, true));
         setDirty();
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) tell(p);
         return true;
     }
 

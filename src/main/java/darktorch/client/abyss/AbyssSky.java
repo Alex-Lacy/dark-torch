@@ -71,6 +71,7 @@ public final class AbyssSky {
                 crown(pose, out, veil);
                 motes(pose, out, map, v, time, veil);
                 edges(pose, out, v, time, veil);
+                home(pose, out, v, time, veil);
             });
             return;
         }
@@ -517,6 +518,40 @@ public final class AbyssSky {
             point(pose, out, x, y, z, u, w, Math.cos(t0) * r, Math.sin(t0) * r, cr, cg, cb, 0);
             point(pose, out, x, y, z, u, w, Math.cos(t1) * r, Math.sin(t1) * r, cr, cg, cb, 0);
             point(pose, out, x, y, z, u, w, Math.cos(t2) * r, Math.sin(t2) * r, cr, cg, cb, 0);
+        }
+    }
+
+    /** How far off the light over a ring can be seen, and how high it stands. */
+    private static final double HOME_SEEN = 300, HOME_TALL = 56;
+
+    /** A thin light stands over every ring that leads home, and climbs. It's for whoever is in the dark there; to dark sight it's faint. */
+    private static void home(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
+        for (var ring : darktorch.abyss.AbyssGates.ways) {
+            Vec3 at = AbyssSight.virtual(Vec3.atBottomCenterOf(ring.above()));
+            double x = at.x - v.x, y = at.y - v.y, z = at.z - v.z, d = Math.hypot(x, z), far = Math.hypot(d, Math.max(0, Math.abs(y + HOME_TALL / 2) - HOME_TALL / 2));
+            if (far > HOME_SEEN) continue;
+            // From inside the ring it would be a wall across the view.
+            double a = veil * Math.clamp((HOME_SEEN - far) / 60, 0, 1) * Math.clamp((d - 3) / 9, 0, 1) * (1 - 0.6 * AbyssSight.sight);
+            if (a <= 0) continue;
+            double ux = -z / d, uz = x / d;
+            for (int k = 0; k < 2; k++) {
+                double wide = (k == 0 ? 0.16 : 1.3) + d * (k == 0 ? 0.0016 : 0.006);
+                float strong = (float) (a * (k == 0 ? 0.75 : 0.16));
+                for (int i = 0; i < 8; i++) {
+                    double y0 = HOME_TALL * i / 8, y1 = HOME_TALL * (i + 1) / 8;
+                    float s0 = strong * (1 - i / 8f), s1 = strong * (1 - (i + 1) / 8f);
+                    for (int side = -1; side <= 1; side += 2) {
+                        vertex(pose, out, x, y + y0, z, 255, 236, 190, s0);
+                        vertex(pose, out, x + ux * wide * side, y + y0, z + uz * wide * side, 255, 226, 170, 0);
+                        vertex(pose, out, x + ux * wide * side, y + y1, z + uz * wide * side, 255, 226, 170, 0);
+                        vertex(pose, out, x, y + y1, z, 255, 236, 190, s1);
+                    }
+                }
+            }
+            for (int i = 0; i < 6; i++) {
+                double up = (time / 160 + i / 6.0) % 1;
+                sprite(pose, out, x, y + up * HOME_TALL, z, 0.14 + d * 0.0026, 255, 240, 205, (float) (a * Math.sin(up * Math.PI)));
+            }
         }
     }
 
