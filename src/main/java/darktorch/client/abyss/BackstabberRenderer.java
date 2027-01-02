@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The Backstabber, fading in and out of sight a few pixels at a time: from its feet up, and its knife last, which is the first of it to come
- * back. An ordinary body, with a hood for a hat and a knife that's part of its arm. The skin is a first draft, for Astra to finish.
+ * back. An ordinary body, with a hood for a hat and a knife that's part of its arm.
  */
 final class BackstabberRenderer extends MobRenderer<Backstabber, BackstabberRenderer.State, BackstabberRenderer.Body> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("backstabber"), "main");
