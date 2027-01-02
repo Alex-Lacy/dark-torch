@@ -77,6 +77,8 @@ public final class WornShapes {
         if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
         if (stack.is(Relics.BEAK.get()) && darktorch.relic.Beak.breath(stack).hasEffects()) return name + "_full";
         if (stack.is(Relics.CANARY.get()) && stack.getOrDefault(Relics.HUSHED.get(), false)) return name + "_asleep";
+        if (stack.is(Relics.HIND_SIGHT.get()) && wearer != null && RelicShows.playing(wearer, darktorch.relic.RelicShow.Kind.HIND_SHUT)) return name + "_shut";
+        if (stack.is(Relics.RINGING_SHARD.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_dull";
         return name;
     }
 

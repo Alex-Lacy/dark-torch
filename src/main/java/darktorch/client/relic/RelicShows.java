@@ -54,6 +54,8 @@ public final class RelicShows {
         final List<double[]> trod = new ArrayList<>();
         /** How high the ground is along the last blow. */
         double @org.jspecify.annotations.Nullable [] ground;
+        /** The chest a child's drawing was held to. */
+        @org.jspecify.annotations.Nullable Vec3 chest;
 
         Playing(RelicShow.Show show, double from) {
             this.show = show;
@@ -197,7 +199,16 @@ public final class RelicShows {
                     if (Math.floorMod(p.show.with(), 4) == 1) burning(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                     else soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 }
-                case WORKS -> {}
+                case WORKS, HIND_SHUT -> {}
+                case COFFIN -> {
+                    net.minecraft.core.BlockPos coffin = left > 0 ? CoffinLid.find(mc.level, p.show.from()) : null;
+                    if (coffin != null) CoffinLid.draw(pose, out, cam, coffin, age, left);
+                }
+                case CHILDS_FAVOR -> {
+                    if (p.chest == null) p.chest = chest(mc.level, p.show.from().add(0, p.high * 0.9, 0), to);
+                    double fades = Math.clamp((left + 16) / 16, 0, 1);
+                    if (fades > 0) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(DRAWING[(int) Math.clamp(age / 4, 0, 5)]), (l, v) -> drawing(l, v, p.chest.subtract(cam), age, fades));
+                }
                 case TURNING -> {
                     // Once the armour burns, the armour's own wheel goes on.
                     if (armour(p.show.entity()) == null) turning(pose, out, at, age, left, own);
@@ -397,6 +408,34 @@ public final class RelicShows {
                 // Stamped along its length, in letters nobody can read.
                 if (k % 2 == 0) quad(l, out, a0.lerp(a1, 0.25).scale(0.9985).add(0, 0.045, 0), a0.lerp(a1, 0.7).scale(0.9985).add(0, 0.045, 0), a0.lerp(a1, 0.7).scale(0.9985).add(0, 0.085, 0), a0.lerp(a1, 0.25).scale(0.9985).add(0, 0.085, 0), argb(0xF3D9C2, a * 0.8f), argb(0xF3D9C2, a * 0.8f));
             }
+        }
+    }
+
+    // ---- A Child's Favor ----
+
+    private static final net.minecraft.resources.Identifier[] DRAWING = new net.minecraft.resources.Identifier[6];
+    static {
+        for (int i = 0; i < 6; i++) DRAWING[i] = DarkTorchMod.id("textures/gui/relic/childs_favor_" + i + ".png");
+    }
+
+    /** The middle of the chest in front of them. */
+    private static Vec3 chest(net.minecraft.world.level.Level level, Vec3 eye, Vec3 way) {
+        for (double d = 0.5; d < 7; d += 0.1) {
+            net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(eye.add(way.scale(d)));
+            if (!level.getBlockState(at).isAir()) return Vec3.atCenterOf(at);
+        }
+        return eye.add(way.scale(2));
+    }
+
+    /** Her drawing of it, drawn in the air over the chest, upright and facing whoever looks. It rocks a little, as paper does. */
+    private static void drawing(PoseStack.Pose l, VertexConsumer out, Vec3 chest, double age, double fades) {
+        Vec3 at = chest.add(0, 1.25 + 0.05 * Math.sin(age * 0.15) + 0.5 * (1 - fades), 0);
+        double lean = 0.06 * Math.sin(age * 0.11), size = 0.6;
+        Vec3 r = new Vec3(at.z, 0, -at.x).normalize(), u = new Vec3(0, 1, 0), right = r.scale(size * Math.cos(lean)).add(u.scale(size * Math.sin(lean))), up = u.scale(size * Math.cos(lean)).subtract(r.scale(size * Math.sin(lean)));
+        for (int i = 0; i < 4; i++) {
+            boolean east = i == 1 || i == 2, top = i > 1;
+            Vec3 c = at.add(right.scale(east ? -1 : 1)).add(up.scale(top ? 1 : -1));
+            out.addVertex(l, (float) c.x, (float) c.y, (float) c.z).setColor((int) (255 * fades) << 24 | 0xFFFFFF).setUv(east ? 1 : 0, top ? 0 : 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(l, 0, 1, 0);
         }
     }
 
