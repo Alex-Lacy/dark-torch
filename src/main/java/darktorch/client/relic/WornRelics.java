@@ -108,6 +108,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (legs.is(Relics.CARPS_TAIL.get())) names.addFirst(WornShapes.name(legs, p));
                     state.setRenderData(WornShapes.NAMES, names);
                     CarpsTailLook.state(p, state, names);
+                    AraphelLook.state(p, state, names);
                     ArchangelLook.state(p, state, names);
                     ArchangelLook.Lit lit = state.getRenderData(ArchangelLook.LOOK);
                     // Nothing else shows through a harness of fire.
@@ -163,6 +164,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (shapes != null) soot.submit(pose, collector, model, s, shapes, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
         CarpsTailLook.submit(pose, collector, model, s, light);
+        AraphelLook.submit(pose, collector, model, s, looks.slim(), light);
         ArchangelLook.submit(pose, collector, model, s, looks.slim());
         for (String name : s.getRenderDataOrDefault(WornShapes.NAMES, List.of())) WornShapes.submit(pose, collector, model, s, name, looks.slim(), light);
         boolean second = false;

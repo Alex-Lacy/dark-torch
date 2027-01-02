@@ -199,7 +199,7 @@ public final class RelicShows {
                     if (Math.floorMod(p.show.with(), 4) == 1) burning(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                     else soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 }
-                case WORKS, HIND_SHUT -> {}
+                case WORKS, HIND_SHUT, RISEN -> {}
                 case COFFIN -> {
                     net.minecraft.core.BlockPos coffin = left > 0 ? CoffinLid.find(mc.level, p.show.from()) : null;
                     if (coffin != null) CoffinLid.draw(pose, out, cam, coffin, age, left);

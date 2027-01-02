@@ -205,7 +205,7 @@ public final class WornShapes {
                 pose.translate(-inner, 0, 0);
             }
             pose.translate(over * p.over[0] / 16, over * p.over[1] / 16, over * p.over[2] / 16);
-            hung(pose, shape, p, at, s.ageInTicks);
+            hung(pose, shape, p, at, s.ageInTicks, grown);
             if (guns != null && p.gun > 0 && guns.dry > 0) {
                 float t = Math.min(1, guns.dry / SINKING);
                 pose.rotate(Axis.XP.rotationDegrees(-SINKS * t * t * (3 - 2 * t)));
@@ -223,14 +223,16 @@ public final class WornShapes {
     }
 
     /** To where a piece is, by way of whatever it hangs from. */
-    private static void hung(PoseStack pose, Shape shape, Piece p, AtWork at, float age) {
+    private static void hung(PoseStack pose, Shape shape, Piece p, AtWork at, float age, float grown) {
+        float far = 1;
         if (p.work.under >= 0) {
+            far = grown;        // What hangs from a smaller piece hangs nearer to it, so they never come apart.
             Piece from = shape.pieces.get(p.work.under);
-            hung(pose, shape, from, at, age);
+            hung(pose, shape, from, at, age, grown);
             turn(pose, from, at, from.spin * age, 0);
         }
         float open = opened(p, at);
-        pose.translate((p.at[0] + open * p.work.slide[0]) / 16, (p.at[1] + open * p.work.slide[1]) / 16, (p.at[2] + open * p.work.slide[2]) / 16);
+        pose.translate(far * (p.at[0] + open * p.work.slide[0]) / 16, far * (p.at[1] + open * p.work.slide[1]) / 16, far * (p.at[2] + open * p.work.slide[2]) / 16);
         float[] c = p.work.coil;
         if (c == null) return;
         // Once it rests it goes on to the end of the round it's in, so it never jumps back.
