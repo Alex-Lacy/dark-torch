@@ -151,6 +151,20 @@ public final class Lairs {
         return Math.max(0, Ledger.of(level).get(key) - System.currentTimeMillis()) / (24 * 60 * 60 * 1000.0);
     }
 
+    /**
+     * Whether a boss's place is within this far: the islands a boss keeps (checked from the map, so whether or not it's awake), and any boss
+     * that stands near now. Queequeg's Coffin can't be set this close, or it would wear any boss down.
+     */
+    public static boolean nearBoss(ServerLevel level, Vec3 at, double within) {
+        if (!level.getEntitiesOfClass(Fight.class, new net.minecraft.world.phys.AABB(at, at).inflate(within), f -> f.distanceToSqr(at) <= within * within).isEmpty()) return true;
+        if (level.dimension() != Abyss.LEVEL) return false;
+        int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
+        if (slab < 0 || ALL.stream().noneMatch(l -> l.slab == slab)) return false;
+        for (Island i : about(AbyssLight.map(level), slab, at, within + 64, Slabs.HEIGHT))
+            for (Lair l : ALL) if (l.has(i) && Math.hypot(i.x() - at.x, i.z() - at.z) <= within) return true;
+        return false;
+    }
+
     /** The islands round a place in the world, each where it stands in the world: the map itself gives them in the shared coordinates. */
     public static List<Island> about(AbyssMap map, int slab, Vec3 at, double within, double over) {
         Vec3 v = Slabs.virtual(at);
