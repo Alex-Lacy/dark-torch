@@ -41,7 +41,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
     private static final ContextKey<Integer> SPARKS = new ContextKey<>(DarkTorchMod.id("thunder_sparks"));
     /** How long the Breastplate has been dull, in ticks; less than 0 if it isn't. */
     private static final ContextKey<Float> DULL = new ContextKey<>(DarkTorchMod.id("breastplate_dull"));
-    private static final ContextKey<Integer> EYES = new ContextKey<>(DarkTorchMod.id("blind_eyes"));
 
     private final ModelPart crown, veil;
     private final RelicLooks looks;
@@ -74,12 +73,14 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             event.registerLayerDefinition(CROWN, WornRelics::crownShape);
             event.registerLayerDefinition(VEIL, WornRelics::veilShape);
             RelicLooks.register(event);
+            CarpsTailLook.register(event);
             SootShapes.register(event);
         }
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.AddLayers event) {
             WornShapes.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
+            CarpsTailLook.baked(event.getContext().getModelSet());
             ModelPart crown = event.getContext().bakeLayer(CROWN), veil = event.getContext().bakeLayer(VEIL);
             for (var skin : event.getSkins()) {
                 net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
@@ -103,11 +104,17 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
                     List<String> names = new java.util.ArrayList<>(Relics.worn(p).stream().filter(i -> i.getItem() instanceof darktorch.relic.RelicItem).map(i -> WornShapes.name(i, p)).toList());
                     if (chest.is(Relics.COAT_OF_MANY_COLOURS.get())) names.addFirst(WornShapes.name(chest, p));
+                    ItemStack legs = avatar.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS);
+                    if (legs.is(Relics.CARPS_TAIL.get())) names.addFirst(WornShapes.name(legs, p));
                     state.setRenderData(WornShapes.NAMES, names);
+                    CarpsTailLook.state(p, state, names);
+                    ArchangelLook.state(p, state, names);
+                    ArchangelLook.Lit lit = state.getRenderData(ArchangelLook.LOOK);
+                    // Nothing else shows through a harness of fire.
+                    if (lit != null && ArchangelLook.covers(lit)) state.setRenderData(WORN, List.of());
                     BatteryClient.state(p, state);
                     state.setRenderData(WornShapes.WORK, RelicShows.works(p.getId()));
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
-                    state.setRenderData(EYES, Relics.blindEyes(p));
                 }
             });
         }
@@ -134,12 +141,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         return LayerDefinition.create(mesh, 32, 32);
     }
 
-    /** Where the eight eyes open, in order: a part, a point on it in model pixels, which way it looks, and its size. */
-    private record Spot(int part, float x, float y, float z, float yaw, float pitch, float size) {}
-
-    private static final List<Spot> SPOTS = List.of(new Spot(0, 0, -6.4f, -4.7f, 180, 0, 1.7f), new Spot(1, 0, 5, 2.3f, 0, 0, 2.6f), new Spot(2, -3.3f, 1, 0, -90, 0, 1.7f), new Spot(1, 1.8f, 3.4f, -2.3f, 180, 0, 1.7f),
-            new Spot(0, 0, -3.6f, 4.7f, 0, 0, 2.2f), new Spot(3, 3.3f, 5, 0, 90, 0, 1.6f), new Spot(4, -0.2f, 5, -2.3f, 180, 0, 1.6f), new Spot(5, 0.2f, 3, 2.3f, 0, 0, 1.6f));
-
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S s, float yRot, float xRot) {
         if (s.isInvisible) return;
@@ -149,7 +150,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Relics.MOURNERS_VEIL.get())) onHead(pose, collector, model, veil, "mourners_veil", light, 1);
         // One bronze sandal, on the right foot only; the Thread twice round the left wrist (the hand it's drawn from);
         // one of the eyes put out for the Graeae's; the Tear at the throat; scarabs over the heart.
-        if (worn.contains(Relics.EMPEDOCLES_SANDAL.get())) looks.sandal(pose, collector, model, s, light);
+        if (worn.contains(Relics.EMPEDOCLES_SANDAL.get()) && s.getRenderData(CarpsTailLook.TAIL) == null) looks.sandal(pose, collector, model, s, light);
         if (worn.contains(Relics.ARIADNES_THREAD.get())) looks.thread(pose, collector, model, s, light);
         if (worn.contains(Relics.GRAEAES_EYE.get())) looks.eye(pose, collector, model, s, light);
         if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light, worn.contains(Relics.SOOT_JAR.get()));
@@ -161,6 +162,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         SootShapes.Look shapes = s.getRenderData(SootShapes.LOOK);
         if (shapes != null) soot.submit(pose, collector, model, s, shapes, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
+        CarpsTailLook.submit(pose, collector, model, s, light);
+        ArchangelLook.submit(pose, collector, model, s, looks.slim());
         for (String name : s.getRenderDataOrDefault(WornShapes.NAMES, List.of())) WornShapes.submit(pose, collector, model, s, name, looks.slim(), light);
         boolean second = false;
         for (Item i : worn) {
@@ -173,19 +176,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Endgame.HALO_OF_FLAME.get())) WornGear.halo(pose, collector, model, s, false);
         else if (worn.contains(Endgame.ABYSSAL_HALO.get())) WornGear.halo(pose, collector, model, s, true);
         if (worn.contains(Endgame.DIVINE_WINGS.get())) WornGear.wings(pose, collector, model, s);
-        int eyes = Math.min(SPOTS.size(), s.getRenderDataOrDefault(EYES, 0));
-        ModelPart[] parts = {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
-        for (int i = 0; i < eyes; i++) {
-            Spot spot = SPOTS.get(i);
-            pose.pushPose();
-            parts[spot.part].translateAndRotate(pose);
-            pose.translate(spot.x / 16, spot.y / 16, spot.z / 16);
-            pose.rotate(Axis.YP.rotationDegrees(spot.yaw));
-            pose.rotate(Axis.XP.rotationDegrees(spot.pitch));
-            pose.rotate(Axis.ZP.rotationDegrees(180));
-            OpenEye.submit(collector.order(2), pose, spot.size / 16, s.ageInTicks, i * 37L, light);
-            pose.popPose();
-        }
     }
 
     private static void onHead(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, ModelPart part, String name, int light, float wide) {

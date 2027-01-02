@@ -64,11 +64,13 @@ public final class YesodRelics {
     private static final String COAT = "darktorch_coat_colour";
 
     /** Its own look, which is no metal's; otherwise netherite's in everything. */
-    static final net.minecraft.world.item.equipment.ArmorMaterial COAT_CLOTH = cloth(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE);
+    static final net.minecraft.world.item.equipment.ArmorMaterial COAT_CLOTH = cloth(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, "coat_of_many_colours");
+    /** Diamond in everything but its look, which is scales. */
+    static final net.minecraft.world.item.equipment.ArmorMaterial KOI_SCALES = cloth(net.minecraft.world.item.equipment.ArmorMaterials.DIAMOND, "carps_tail");
 
-    private static net.minecraft.world.item.equipment.ArmorMaterial cloth(net.minecraft.world.item.equipment.ArmorMaterial like) {
+    private static net.minecraft.world.item.equipment.ArmorMaterial cloth(net.minecraft.world.item.equipment.ArmorMaterial like, String look) {
         return new net.minecraft.world.item.equipment.ArmorMaterial(like.durability(), like.defense(), like.enchantmentValue(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER, like.toughness(), like.knockbackResistance(),
-                like.repairIngredient(), net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID, DarkTorchMod.id("coat_of_many_colours")));
+                like.repairIngredient(), net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID, DarkTorchMod.id(look)));
     }
 
     /** What kind of harm a blow is, or null for one the coat doesn't know (a fall, the void, hunger). */

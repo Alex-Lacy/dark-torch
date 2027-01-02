@@ -289,6 +289,30 @@ public final class AbyssRules {
         if (!left) p.getPersistentData().remove(CURSED);
     }
 
+    /**
+     * Manna's mercy (abyss-eyes-spec.md section 4, AL 2 January 2027): every ascent curse effect still on someone has half its time
+     * left taken off, Da'at's blank too. It does nothing for a curse not yet taken, and nothing for the lost heart.
+     */
+    public static void ease(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        CompoundTag until = p.getPersistentData().getCompoundOrEmpty(CURSED);
+        for (int i = 0; i < CURSES.size() && !until.isEmpty(); i++) {
+            long end = until.getLongOr(String.valueOf(i), 0L);
+            if (end <= now) continue;
+            long left = (end - now) / 2;
+            until.putLong(String.valueOf(i), now + left);
+            p.removeEffect(CURSES.get(i));
+            if (left > 0) p.addEffect(new MobEffectInstance(CURSES.get(i), (int) left));
+        }
+        if (!until.isEmpty()) p.getPersistentData().put(CURSED, until);
+        long blank = blankUntil(p);
+        if (blank > 0) {
+            long to = now + (blank - now) / 2;
+            p.getPersistentData().putLong(BLANKED, to);
+            AbyssNet.blank(p, to);
+        }
+    }
+
     static void turnedBack(Entity e) {
         if (e instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.abyss.no_deeper"), true);
     }

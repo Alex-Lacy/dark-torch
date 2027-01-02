@@ -126,7 +126,7 @@ public final class MalkuthMobs {
         // Where the vultures are, everything else comes sooner.
         long beat = (level.getGameTime() + p.getId()) % EVERY;
         if (beat != 0 && !(beat == EVERY / 2 && MalkuthBeasts.marked(level, p)) || !AbyssRules.canHurt(p) || Malkuth.kept(level, p.blockPosition())) return;
-        int room = MOST - level.getEntitiesOfClass(Mob.class, new AABB(p.position(), p.position()).inflate(COUNTED), MalkuthMobs::ours).size();
+        int room = MOST - level.getEntitiesOfClass(Mob.class, new AABB(p.position(), p.position()).inflate(COUNTED), m -> ours(m) || m instanceof darktorch.abyss.mob.LesserOphan).size();
         if (room <= 0) return;
         RandomSource r = level.getRandom();
         for (int tries = 0; tries < 10; tries++) {
@@ -137,6 +137,7 @@ public final class MalkuthMobs {
             while (at.getY() > low && !(open(level, at) && open(level, at.above()) && !open(level, at.below()))) at.move(0, -1, 0);
             if (at.getY() <= low || level.getBrightness(LightLayer.BLOCK, at) > 0 || !level.getFluidState(at.below()).isEmpty() || level.getBlockState(at.below()).getBlock() instanceof darktorch.abyss.PitchBlock || Malkuth.kept(level, at)) continue;
             if (settling(level, at)) return;
+            if (darktorch.abyss.mob.FloorAngels.come(level, at.immutable(), r)) return;
             if (r.nextInt(100) >= MalkuthBeasts.SHARE || !MalkuthBeasts.spawn(level, at.immutable(), r, room)) pick(r).spawn(level, at.immutable(), EntitySpawnReason.NATURAL);
             return;
         }

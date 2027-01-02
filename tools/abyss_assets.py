@@ -1211,7 +1211,7 @@ flat('pomegranate', NS + 'item/abyss/pomegranate')
 names |= {'item.darktorch.pomegranate': 'Pomegranate', 'biome.darktorch.netzach': 'Netzach, the Dead Garden', 'relic.darktorch.floor.netzach': 'Netzach',
           'advancement.darktorch.dead_garden': 'The Dead Garden', 'advancement.darktorch.dead_garden.description': 'Come down inside the root, to where nothing stays dead'}
 
-names |= {'effect.darktorch.bound_below': 'Bound Below', 'effect.darktorch.webbed': 'Webbed', 'effect.darktorch.fiery_bite': 'Fiery Bite', 'entity.darktorch.garden_queen': 'The Queen in the Garden', 'entity.darktorch.risen_player': 'Risen',
+names |= {'effect.darktorch.bound_below': 'Bound Below', 'effect.darktorch.webbed': 'Webbed', 'effect.darktorch.weighed': 'Weighed Down', 'effect.darktorch.fiery_bite': 'Fiery Bite', 'entity.darktorch.garden_queen': 'The Queen in the Garden', 'entity.darktorch.risen_player': 'Risen',
           'entity.darktorch.weaver_web': 'Web', 'entity.darktorch.locust_swarm': 'Locusts', 'message.darktorch.netzach.already_dead': 'It is already dead. Only fire will keep it down.', 'message.darktorch.netzach.swarm': 'Something is droning, a long way off.', 'message.darktorch.netzach.unkindness': 'You have left too many lying. Something has come for them.',
           'message.darktorch.queen.sit': 'Sit. They will not cross my hedge.', 'message.darktorch.queen.nobody': 'Nobody is following you. How strange that must feel.', 'message.darktorch.queen.one': 'One came with you. It is patient. So am I.',
           'message.darktorch.queen.came': '%s came with you. They are patient. So am I.', 'message.darktorch.queen.walking': "%1$s is walking, %2$s of here, or something is with %1$s's face.", 'message.darktorch.queen.only': 'It carries something there is only one of. It will not give it back.',
@@ -1224,7 +1224,7 @@ for way in ('north', 'north_east', 'east', 'south_east', 'south', 'south_west', 
 write(D / 'tags/item/lit_torches.json', {'values': ['minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/item/burns_bodies.json', {'values': ['minecraft:flint_and_steel', 'minecraft:fire_charge', 'minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/item/ravens_follow.json', {'values': [{'id': NS + 'ravens_token', 'required': False}]})
-write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player', 'hydra_head')]})
+write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'lesser_ophan', 'garden_queen', 'risen_player', 'hydra_head')]})
 
 # ---- Yesod ----
 
@@ -1494,6 +1494,12 @@ named('spent_torch')
 drops('spent_torch', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
 state('carried_light', {'variants': {'': {'model': model('carried_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
 named('carried_light', name='Light')
+state('snuffed', {'variants': {'look=0': {'model': model('snuffed', {'textures': {'particle': TEX + 'kingdomstone'}})},
+    'look=1': {'model': model('put_out_lantern', {'parent': MC + 'template_lantern', 'render_type': 'minecraft:cutout', 'textures': {'lantern': TEX + 'put_out_lantern'}})},
+    'look=2': {'model': model('put_out_lantern_hanging', {'parent': MC + 'template_hanging_lantern', 'render_type': 'minecraft:cutout', 'textures': {'lantern': TEX + 'put_out_lantern'}})},
+    'look=3': {'model': model('put_out_glowstone', {'parent': MC + 'cube_all', 'textures': {'all': TEX + 'put_out_glowstone'}})},
+    **{f'look={4 + n}': {'model': model('spent_torch_wall', {'parent': MC + 'template_torch_wall', 'render_type': 'minecraft:cutout', 'textures': {'torch': TEX + 'spent_torch'}}), 'y': n * 90} for n in range(4)}}})
+named('snuffed', name='Light')
 # ---- Paradise ----
 
 cube('garden_loam', tool=shovel)

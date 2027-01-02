@@ -141,6 +141,8 @@ public final class RelicNet {
     private static void click(ServerPlayer p, Click m) {
         if (!open(p, m.place) || p.containerMenu != p.inventoryMenu) return;
         ItemStack on = Relics.places(p).get(m.place), held = p.containerMenu.getCarried();
+        // Lit, none of the Whole Armour comes off.
+        if (WholeArmour.locked(p) && WholeArmour.piece(on)) return;
         if (m.quick) {
             if (on.isEmpty()) return;
             ItemStack off = on.copy();
@@ -161,7 +163,7 @@ public final class RelicNet {
     }
 
     private static void wear(ServerPlayer p, int slot) {
-        if (!open(p, 0) || p.containerMenu != p.inventoryMenu || slot < 0 || slot >= p.inventoryMenu.slots.size()) return;
+        if (!open(p, 0) || p.containerMenu != p.inventoryMenu || slot < 0 || slot >= p.inventoryMenu.slots.size() || WholeArmour.locked(p)) return;
         var from = p.inventoryMenu.getSlot(slot);
         ItemStack stack = from.getItem();
         if (from.container != p.getInventory() || !Relics.wearable(stack) || stack.getCount() != 1) return;

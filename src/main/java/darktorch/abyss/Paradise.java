@@ -285,9 +285,9 @@ public final class Paradise {
     public record Washing(Predicate<ServerPlayer> has, Consumer<ServerPlayer> undo) {}
 
     public static final List<Washing> WASHINGS = new java.util.concurrent.CopyOnWriteArrayList<>(List.of(
-            new Washing(p -> Eden.ate(p, Eden.Tree.KNOWLEDGE) || Eden.ate(p, Eden.Tree.LIFE), Eden::forget)));
+            new Washing(p -> Eden.ate(p, Eden.Tree.KNOWLEDGE) || Eden.ate(p, Eden.Tree.LIFE), Eden::forget), new Washing(AbyssEyes::has, AbyssEyes::wash)));
 
-    private static void wash(ServerPlayer p) {
+    public static void wash(ServerPlayer p) {
         for (Washing w : WASHINGS) if (w.has.test(p)) {
             w.undo.accept(p);
             p.level().sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 1, p.getZ(), 60, 0.5, 0.3, 0.5, 0.2);

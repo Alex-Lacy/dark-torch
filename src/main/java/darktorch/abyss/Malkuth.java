@@ -53,7 +53,20 @@ public final class Malkuth {
     private static final Map<UUID, BlockPos> CARRIED = new HashMap<>();
 
     private static boolean carries(Player p) {
-        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && (Tiferet.carriesLight(p) || darktorch.relic.PilgrimsBadge.shines(p)) && !darktorch.fight.Lilith.snuffed(p);
+        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && (Tiferet.carriesLight(p) || darktorch.relic.PilgrimsBadge.shines(p)) && !darktorch.fight.Lilith.snuffed(p) && p.level().getGameTime() >= DIMMED.getOrDefault(p.getUUID(), 0L);
+    }
+
+    /** Until when what somebody carries gives no light. */
+    private static final Map<UUID, Long> DIMMED = new HashMap<>();
+
+    /** Puts out what somebody carries, for so many ticks. It's still in their hand. */
+    public static void dim(Player p, int ticks) {
+        DIMMED.put(p.getUUID(), p.level().getGameTime() + ticks);
+    }
+
+    /** Whether somebody has a light with them that shines here. */
+    public static boolean carriesLight(Entity e) {
+        return e instanceof Player p && carries(p);
     }
 
     /** Whether whoever this light belongs to is still standing by it. */
@@ -155,6 +168,8 @@ public final class Malkuth {
         for (Lit at : List.copyOf(l.lit)) {
             if (at.until - now > GUTTERS || !AbyssRules.ready(level, at.pos)) continue;
             BlockState s = level.getBlockState(at.pos);
+            // Out for a moment, and not for good.
+            if (s.is(AbyssBlocks.SNUFFED.get())) continue;
             double x = at.pos.getX() + 0.5, y = at.pos.getY() + 0.7, z = at.pos.getZ() + 0.5;
             boolean shines = s.getLightEmission(level, at.pos) > 0;
             if (shines && !kept(level, at.pos) && now < at.until) {
@@ -188,6 +203,7 @@ public final class Malkuth {
 
     static void clear() {
         CARRIED.clear();
+        DIMMED.clear();
         darktorch.abyss.kin.MalkuthMobs.clear();
     }
 

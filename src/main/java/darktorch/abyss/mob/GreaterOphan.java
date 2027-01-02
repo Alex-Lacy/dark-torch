@@ -562,7 +562,7 @@ public class GreaterOphan extends Monster {
     }
 
     public static int colour(LesserOphan.Kind kind) {
-        return switch (kind) { case GAZE -> 0xFF3C28; case EMBER -> 0xFF8A28; case GRACE -> 0x78C4FF; case SUNFALL -> 0xFFD048; case PULL -> 0x58F0A8; };
+        return switch (kind) { case GAZE -> 0xFF3C28; case EMBER -> 0xFF8A28; case GRACE -> 0x78C4FF; case SUNFALL -> 0xFFD048; case PULL -> 0x58F0A8; default -> 0xFFFFFF; };
     }
 
     private void light(ServerLevel level, LesserOphan.Kind kind, double x, double y, double z, double spread, double drift, int ticks) {
@@ -597,7 +597,7 @@ public class GreaterOphan extends Monster {
             return;
         }
         boolean aims = kind != LesserOphan.Kind.PULL && kind != LesserOphan.Kind.GRACE;
-        int warning = switch (kind) { case GAZE -> GAZE_FIRE; case EMBER -> EMBER; case SUNFALL -> SUNS; case PULL -> PULL_WARN; case GRACE -> GRACE_RISE + GRACE_HANG; };
+        int warning = switch (kind) { case GAZE -> GAZE_FIRE; case EMBER -> EMBER; case SUNFALL -> SUNS; case PULL -> PULL_WARN; case GRACE -> GRACE_RISE + GRACE_HANG; default -> 20; };
         if (act < warning) {
             posture(aims ? FACE_ON : TUMBLING);
             warn(level, kind, act);

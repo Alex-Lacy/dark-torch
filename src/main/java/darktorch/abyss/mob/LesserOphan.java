@@ -39,7 +39,15 @@ import org.jspecify.annotations.Nullable;
  * one of Abaddon's attacks. Which one can be told by its rings.
  */
 public class LesserOphan extends Monster {
-    public enum Kind { GAZE, EMBER, GRACE, SUNFALL, PULL }
+    /** Chokmah's five, and then the one that belongs to each floor from Binah down ({@link FloorAngels}). Saved by number, so new ones go at the end. */
+    public enum Kind {
+        GAZE, EMBER, GRACE, SUNFALL, PULL, WEIGH, STORM, MIRROR, FLASH, RAISE, SWAP, TIDE, SNUFF;
+
+        /** Whether it's one floor's own. */
+        public boolean own() {
+            return ordinal() > PULL.ordinal();
+        }
+    }
 
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(LesserOphan.class, EntityDataSerializers.INT);
     /** Whether it's attacking, for the model. */
@@ -61,6 +69,8 @@ public class LesserOphan extends Monster {
     /** How far the shockwave of a slam has run, or -1. */
     private double wave = -1;
     private Vec3 waveFrom = Vec3.ZERO;
+    /** Malkuth's: what it's about to put out. */
+    List<BlockPos> lights = List.of();
 
     public LesserOphan(EntityType<? extends LesserOphan> type, Level level) {
         super(type, level);
@@ -103,7 +113,8 @@ public class LesserOphan extends Monster {
 
     @Override
     public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
-        setKind(Kind.values()[random.nextInt(Kind.values().length)]);
+        setKind(FloorAngels.pick(level.getLevel(), blockPosition(), random));
+        FloorAngels.toughen(this);
         return super.finalizeSpawn(level, difficulty, reason, group);
     }
 
@@ -135,7 +146,7 @@ public class LesserOphan extends Monster {
         return waits <= 0 && super.removeWhenFarAway(distance);
     }
 
-    private Vec3 middle() {
+    Vec3 middle() {
         return position().add(0, getBbHeight() / 2, 0);
     }
 
@@ -161,9 +172,13 @@ public class LesserOphan extends Monster {
         if (act < 0) {
             hover(target);
             if (--rest <= 0 && distanceTo(target) < (kind() == Kind.PULL ? reach(target) + 2 : 22) && hasLineOfSight(target)) {
+                if (!FloorAngels.ready(level, this, target)) {
+                    rest = 20;
+                    return;
+                }
                 act = 0;
                 entityData.set(ACTING, true);
-                playSound(SoundEvents.BLAZE_AMBIENT, 1.2f, 0.6f + kind().ordinal() * 0.15f);
+                playSound(SoundEvents.BLAZE_AMBIENT, 1.2f, 0.6f + kind().ordinal() % 5 * 0.15f);
             }
             return;
         }
@@ -173,11 +188,12 @@ public class LesserOphan extends Monster {
             case GRACE -> grace(level, target);
             case SUNFALL -> sunfall(level, target);
             case PULL -> pull(level, target);
+            default -> FloorAngels.step(level, this, target, act);
         }
         act = act < 0 ? act : act + 1;
     }
 
-    private void stop(int pause) {
+    void stop(int pause) {
         if (act >= 0) entityData.set(ACTING, false);
         act = -1;
         marks.clear();
@@ -186,7 +202,8 @@ public class LesserOphan extends Monster {
 
     /** Each kind's own colour, for its attack and the glow round it. */
     public int colour() {
-        return switch (kind()) { case GAZE -> 0xFF3C28; case EMBER -> 0xFF8A28; case GRACE -> 0x78C4FF; case SUNFALL -> 0xFFD048; case PULL -> 0x58F0A8; };
+        return switch (kind()) { case GAZE -> 0xFF3C28; case EMBER -> 0xFF8A28; case GRACE -> 0x78C4FF; case SUNFALL -> 0xFFD048; case PULL -> 0x58F0A8;
+            case WEIGH -> 0xF2EDD9; case STORM -> 0xB4D8FF; case MIRROR -> 0xFF2626; case FLASH -> 0xFFF4C8; case RAISE -> 0xFF73B3; case SWAP -> 0xFFBF40; case TIDE -> 0xB259FF; case SNUFF -> 0xFF6A2A; };
     }
 
     /** Dust in this Ophan's colour gives an attack its body; {@link #light} gives it its glow. */
@@ -195,7 +212,7 @@ public class LesserOphan extends Monster {
     }
 
     /** A mote of this Ophan's own light, bright in any darkness: it drifts by the given amount over its few ticks. */
-    private void light(ServerLevel level, double x, double y, double z, double spread, double drift, int ticks) {
+    void light(ServerLevel level, double x, double y, double z, double spread, double drift, int ticks) {
         x += random.nextGaussian() * spread;
         y += random.nextGaussian() * spread;
         z += random.nextGaussian() * spread;
@@ -203,7 +220,7 @@ public class LesserOphan extends Monster {
     }
 
     /** Flight is all its own doing, so slowness has to be taken off here to count. */
-    private void move(Vec3 wish, double ease) {
+    void move(Vec3 wish, double ease) {
         var slow = getEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
         if (slow != null) wish = wish.scale(Math.max(0.1, 1 - 0.15 * (slow.getAmplifier() + 1)));
         setDeltaMovement(getDeltaMovement().lerp(wish, ease));
@@ -239,7 +256,7 @@ public class LesserOphan extends Monster {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(reach))).inflate(1), e -> e instanceof Player && AbyssRules.canHurt(e)))
             if (e.getBoundingBox().inflate(0.35).clip(from, from.add(dir.scale(reach))).isPresent()) {
                 e.igniteForSeconds(3);
-                e.hurtServer(level, damageSources().mobAttack(this), GAZE_DAMAGE);
+                e.hurtServer(level, damageSources().mobAttack(this), GAZE_DAMAGE + FloorAngels.beam(this));
             }
         playSound(SoundEvents.BLAZE_SHOOT, 1.4f, 0.5f);
         rest = 60;
@@ -306,7 +323,7 @@ public class LesserOphan extends Monster {
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(waveFrom, waveFrom).inflate(wave + 1, 1.5, wave + 1))) {
             double d = Math.hypot(p.getX() - waveFrom.x, p.getZ() - waveFrom.z);
             if (d < before - 0.3 || d > wave + 0.3 || !p.onGround() || !AbyssRules.canHurt(p)) continue;
-            p.hurtServer(level, damageSources().mobAttack(this), SLAM_DAMAGE);
+            p.hurtServer(level, damageSources().mobAttack(this), SLAM_DAMAGE + FloorAngels.slam(this));
             p.push((p.getX() - waveFrom.x) / d * 0.5, 0.45, (p.getZ() - waveFrom.z) / d * 0.5);
             p.syncVelocity = true;
         }
@@ -339,7 +356,7 @@ public class LesserOphan extends Monster {
             level.playSound(null, BlockPos.containing(m), SoundEvents.FIRECHARGE_USE, getSoundSource(), 1f, 0.7f);
             for (Player p : level.getEntitiesOfClass(Player.class, new AABB(m, m).inflate(1.8), AbyssRules::canHurt)) {
                 p.igniteForSeconds(4);
-                p.hurtServer(level, damageSources().mobAttack(this), SUN_DAMAGE);
+                p.hurtServer(level, damageSources().mobAttack(this), SUN_DAMAGE + FloorAngels.beam(this));
             }
         }
         if (act < SUNS) return;
@@ -376,6 +393,24 @@ public class LesserOphan extends Monster {
     }
 
     // ---- The rest ----
+
+    private boolean returning;
+
+    /** While the eye of Gevurah's is open, a blow goes back to whoever struck it. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (returning || !FloorAngels.open(this, act) || !(source.getEntity() instanceof LivingEntity by) || by == this || !isAlive()) return super.hurtServer(level, source, amount);
+        returning = true;
+        FloorAngels.back(level, this, by, amount);
+        returning = false;
+        return false;
+    }
+
+    /** For tests: one tick of its attack, as if it had got so far. */
+    public void attack(ServerLevel level, LivingEntity at, int tick) {
+        act = tick;
+        FloorAngels.step(level, this, at, tick);
+    }
 
     @Override
     public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
