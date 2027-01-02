@@ -259,8 +259,10 @@ public final class AbyssSight {
             event.setFarPlaneDistance(look.far + (9 - look.far) * in);
             return;
         }
-        event.setNearPlaneDistance(look.near * (1 - w));
-        event.setFarPlaneDistance(look.far + (3 - look.far) * w);
+        // Each open eye pushes the edge of the dark back a little (abyss-eyes-spec.md section 3).
+        float eyes = darktorch.abyss.AbyssEyes.sight(Minecraft.getInstance().player);
+        event.setNearPlaneDistance(look.near * eyes * (1 - w));
+        event.setFarPlaneDistance(look.far * eyes + (3 - look.far * eyes) * w);
     }
 
     @SubscribeEvent

@@ -1786,5 +1786,8 @@
  "block.darktorch.half_globe": "Half Globe",
  "block.darktorch.ivory_hare": "Ivory Hare",
  "block.darktorch.small_throne": "Small Throne",
- "block.darktorch.bird_bath": "Bird Bath"
+ "block.darktorch.bird_bath": "Bird Bath",
+ "item.darktorch.sewn_lid": "Sewn Lid",
+ "item.darktorch.sewn_lid.does": "Carried, no eye opens on you.",
+ "item.darktorch.manna.does": "Eases a curse you already carry: halves what is left of the ascent curse, and keeps the eyes' glare off for 20 minutes."
 }

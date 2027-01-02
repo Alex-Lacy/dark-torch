@@ -318,8 +318,6 @@ final class RelicEvents {
 
     /** Tells the server the first time a one-of-a-kind relic is found. */
     private static void carried(ServerPlayer p) {
-        // Eyes the Blind Eye opened close again, until the eyes affliction is built and sets them.
-        if (Relics.eyes(p) != 0) p.setData(Relics.EYES, 0);
         for (ItemStack s : p.getInventory()) {
             if (s.getItem() instanceof RelicItem r && r.unique && !p.isCreative() && RelicRegister.of(p.level()).tell(r))
                 p.level().getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.darktorch.relic.found", p.getDisplayName(), s.getHoverName()), false);

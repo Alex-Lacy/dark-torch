@@ -386,15 +386,12 @@ public final class Relics {
     private static final Supplier<AttachmentType<List<ItemStack>>> WORN = ATTACHMENTS.register("relics", () -> AttachmentType.builder(() -> bare())
             .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(Relics::sized, l -> l).fieldOf("worn"), l -> l.stream().anyMatch(s -> !s.isEmpty()))
             .copyOnDeath().sync(ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()).map(Relics::sized, l -> l)).build());
-    /** How many eyes have opened on someone, for everyone who can see them. The Blind Eye that opened them is gone (AL, 24 December); the eyes affliction (abyss-eyes-spec.md) is to set this. */
     /** Whether someone is stone, under the Hiding Place: everybody near is told, so that they see two stones there. Not kept: logging out opens it. */
     public static final Supplier<AttachmentType<HidingPlace.Stone>> STONE = ATTACHMENTS.register("hiding_place", () -> AttachmentType.builder(() -> HidingPlace.Stone.OPEN)
             .sync(HidingPlace.Stone.STREAM).build());
     /** Who is under a Pall, for everyone who can see them. */
     public static final Supplier<AttachmentType<Pall.Over>> PALLED = ATTACHMENTS.register("palled", () -> AttachmentType.builder(() -> Pall.Over.NOTHING)
             .serialize(Pall.Over.CODEC, o -> o.since() >= 0).sync(Pall.Over.STREAM).build());
-    static final Supplier<AttachmentType<Integer>> EYES = ATTACHMENTS.register("blind_eyes", () -> AttachmentType.builder(() -> 0)
-            .sync(ByteBufCodecs.VAR_INT.cast()).build());
 
     /** What a Battery's guns are laid on, for everyone who sees its wearer. */
     public static final Supplier<AttachmentType<Battery.Laid>> LAID = ATTACHMENTS.register("battery_laid", () -> AttachmentType.builder(() -> Battery.Laid.NONE)
@@ -464,14 +461,6 @@ public final class Relics {
 
     static void clear(Player player) {
         player.setData(WORN, bare());
-    }
-
-    static int eyes(Player player) {
-        return player.getExistingData(EYES).orElse(0);
-    }
-
-    public static int blindEyes(Player player) {
-        return eyes(player);
     }
 
     // ---- Asking ----
