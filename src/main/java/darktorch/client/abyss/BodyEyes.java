@@ -19,7 +19,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -137,7 +136,9 @@ public final class BodyEyes {
                     // Undersides can't be seen.
                     if (n.y > 0.5f) continue;
                     Vector3f ro = rest.transformPosition(new Vector3f(a)), ru = rest.transformDirection(new Vector3f(u)).normalize(), rv = rest.transformDirection(new Vector3f(w)).normalize();
-                    faces.add(new Face(tag, a, u, w, uw, wh, n, 0, ro, ru, rv, humanoid && path.endsWith("head") && n.z < -0.5f));
+                    // On the skin itself, under a player skin's outer layer: lifted to that layer they float wherever it is clear.
+                    float over = 0;
+                    faces.add(new Face(tag, a, u, w, uw, wh, n, over, ro, ru, rv, humanoid && path.endsWith("head") && n.z < -0.5f));
                     uvs.add(new float[] {v[1].u(), v[1].v(), (v[0].u() - v[1].u()) / uw, (v[0].v() - v[1].v()) / uw, (v[2].u() - v[1].u()) / wh, (v[2].v() - v[1].v()) / wh});
                 }
             });
@@ -179,24 +180,6 @@ public final class BodyEyes {
             M model = getParentModel();
             // The renderer poses the model again when it draws, so pose it for this one before reading where its parts are.
             model.setupAnim(state);
-            if (model instanceof PlayerModel pm && state instanceof AvatarRenderState) {
-                boolean slim = state.getRenderDataOrDefault(SLIM, false);
-                List<Face> faces = EyePlacer.playerFaces(slim);
-                List<Eye> laid = layout(faces, faces, seed);
-                ModelPart[] parts = {pm.head, pm.body, pm.rightArm, pm.leftArm, pm.rightLeg, pm.leftLeg};
-                boolean[] covered = covered(state);
-                for (int i = 0; i < Math.min(eyes.all(), laid.size()); i++) {
-                    Eye e = laid.get(i);
-                    Face f = faces.get(e.face());
-                    if (!parts[f.tag()].visible || covered[f.tag()]) continue;
-                    pose.pushPose();
-                    model.root().translateAndRotate(pose);
-                    parts[f.tag()].translateAndRotate(pose);
-                    draw(pose, collector, f, e, eyes.isShut(i), state.ageInTicks, light);
-                    pose.popPose();
-                }
-                return;
-            }
             Body body = body(model);
             List<Eye> laid = layout(model, body.faces, seed);
             int n = Math.min(eyes.all(), laid.size());
@@ -271,7 +254,7 @@ public final class BodyEyes {
         for (int k = 0; k < 4; k++) {
             float x = (k & 1) == 0 ? -r : r, y = (k & 2) == 0 ? -r : r;
             float a = e.a() + x * cs - y * sn, b = e.b() + x * sn + y * cs;
-            if (a < 0 || b < 0 || a > f.w() || b > f.h()) inside = false;
+            if (a < -lift || b < -lift || a > f.w() + lift || b > f.h() + lift) inside = false;
         }
         int n = inside ? 1 : CUTS;
         Vector3f[] at = new Vector3f[4], nm = new Vector3f[4];
@@ -295,27 +278,38 @@ public final class BodyEyes {
         }
     }
 
-    /** A point of the decal in its face's own terms, put on the box: on the face, or folded round the nearest edge onto the next one. Null at a corner. */
+    /**
+     * A point of the decal in its face's own terms, put on the box it's drawn on: the face's box grown by lift all round (the skin's
+     * outer layer and a hair), so it folds at that box's edge onto that box's next face. Null at a corner or past the fold's reach.
+     */
     private static Vector3f fold(Face f, float a, float b, float lift, Vector3f normal) {
-        float over = 0;
-        Vector3f side = null, base = new Vector3f(f.o());
-        boolean outA = a < 0 || a > f.w(), outB = b < 0 || b > f.h();
+        boolean outA = a < -lift || a > f.w() + lift, outB = b < -lift || b > f.h() + lift;
         if (outA && outB) return null;
-        if (outA) {
-            over = a < 0 ? -a : a - f.w();
-            side = new Vector3f(f.u()).mul(a < 0 ? -1 : 1);
-            base.add(new Vector3f(f.u()).mul(a < 0 ? 0 : f.w())).add(new Vector3f(f.v()).mul(b));
-        } else if (outB) {
-            over = b < 0 ? -b : b - f.h();
-            side = new Vector3f(f.v()).mul(b < 0 ? -1 : 1);
-            base.add(new Vector3f(f.u()).mul(a)).add(new Vector3f(f.v()).mul(b < 0 ? 0 : f.h()));
-        } else {
+        Vector3f p = new Vector3f(f.o()).add(new Vector3f(f.n()).mul(lift));
+        if (!outA && !outB) {
             normal.set(f.n());
-            return base.add(new Vector3f(f.u()).mul(a)).add(new Vector3f(f.v()).mul(b)).add(new Vector3f(f.n()).mul(lift));
+            return p.add(new Vector3f(f.u()).mul(a)).add(new Vector3f(f.v()).mul(b));
+        }
+        Vector3f side, along;
+        float over, edge, keep;
+        if (outA) {
+            side = new Vector3f(f.u()).mul(a < 0 ? -1 : 1);
+            along = f.v();
+            keep = b;
+            edge = a < 0 ? -lift : f.w() + lift;
+            over = a < 0 ? -lift - a : a - f.w() - lift;
+            p.add(new Vector3f(f.u()).mul(edge));
+        } else {
+            side = new Vector3f(f.v()).mul(b < 0 ? -1 : 1);
+            along = f.u();
+            keep = a;
+            edge = b < 0 ? -lift : f.h() + lift;
+            over = b < 0 ? -lift - b : b - f.h() - lift;
+            p.add(new Vector3f(f.v()).mul(edge));
         }
         if (over > FOLD) return null;
         normal.set(side);
-        // Round the corner: down the next face, away from the edge, standing the same hair off it.
-        return base.add(new Vector3f(f.n()).mul(lift - over)).add(new Vector3f(side).mul(lift));
+        // Round the corner and down the next face, away from the edge.
+        return p.add(new Vector3f(along).mul(keep)).sub(new Vector3f(f.n()).mul(over));
     }
 }
