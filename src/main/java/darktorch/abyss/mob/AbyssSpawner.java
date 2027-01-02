@@ -105,6 +105,8 @@ public final class AbyssSpawner {
             if (type == ChokmahMobs.LESSER_OPHAN.get() && !wheels) type = ChokmahMobs.ZOMBIE.get();
             // One zombie in five on Star Dust is the Lidless instead, alone and buried (an assumption: the design gives no share).
             if (type == ChokmahMobs.ZOMBIE.get() && r.nextInt(5) == 0 && level.getBlockState(pos.below()).is(darktorch.abyss.AbyssBlocks.STAR_DUST.get())) type = ChokmahMobs.LIDLESS.get();
+            // Rare, and never two about the same place.
+            if (r.nextInt(BACKSTABBERS) == 0 && Backstabber.alone(level, pos)) type = ChokmahMobs.BACKSTABBER.get();
             int n = type == ChokmahMobs.ZOMBIE.get() ? Math.min(room, 1 + r.nextInt(3)) : 1;
             for (int i = 0; i < n; i++) {
                 BlockPos p = pos.immutable();
@@ -114,6 +116,9 @@ public final class AbyssSpawner {
             return;
         }
     }
+
+    /** One in this many of Chokmah's is a Backstabber, where there isn't one already. */
+    private static final int BACKSTABBERS = 20;
 
     /** Lower down there are more that pull, in two hundred, over and above the rest; and twice that where the wheels are. */
     private static final int WHEELS_LOW = 7;

@@ -84,6 +84,7 @@ public final class ChokmahRenderers {
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(BackstabberRenderer.LAYER, BackstabberRenderer::body);
         event.registerLayerDefinition(LIDLESS, darktorch.client.LidlessModel::createBodyLayer);
         event.registerLayerDefinition(AshRunnerRenderer.LAYER, darktorch.client.AshRunnerModel::createBodyLayer);
         event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
@@ -99,6 +100,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(darktorch.abyss.KeepsakeSeat.TYPE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.ZOMBIE.get(), GreyZombie::new);
         event.registerEntityRenderer(ChokmahMobs.LIDLESS.get(), Lidless::new);
+        event.registerEntityRenderer(ChokmahMobs.BACKSTABBER.get(), BackstabberRenderer::new);
         event.registerEntityRenderer(ChokmahMobs.SKELETON.get(), GreySkeleton::new);
         event.registerEntityRenderer(ChokmahMobs.SPIDER.get(), GreySpider::new);
         event.registerEntityRenderer(ChokmahMobs.CREEPER.get(), GreyCreeper::new);
