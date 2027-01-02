@@ -1165,14 +1165,18 @@ final class RelicGameTests {
         darktorch.relic.Grade best = null;
         for (var g : darktorch.relic.Grade.values()) if (darktorch.relic.RelicLoot.chance(darktorch.relic.RelicLoot.Floor.BINAH, g) > 0 && darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, g).stream().anyMatch(r -> !r.once() || !reg.isOut(r.item().get()))) best = g;
         ItemStack got = darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom());
-        check(helper, got.getItem() instanceof darktorch.relic.RelicItem r && r.grade == best, "one certain relic of the best grade Binah can still give (" + best + "): " + got);
+        // By the loot table's own list, since a placed relic (the coffin) is a block item, not a RelicItem.
+        final var bestGrade = best;
+        var gotRelic = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> r.item().get() == got.getItem()).findFirst();
+        check(helper, gotRelic.isPresent(), "one certain relic of the best grade Binah can still give (" + bestGrade + "): " + got);
         check(helper, chest.getLootTable() == null, "the chest is opened");
         boolean in = false;
         for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(got.getItem())) in = true;
         check(helper, in, "and it's in the chest");
         // Never one they hold: hold every one of that grade but one, and it gives the one.
+        // Give back the first one before counting what's left, or a once-only first wish is missing from the count but can still come.
+        if (gotRelic.get().once()) reg.lost(got.getItem());
         var pool = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> !r.once() || !reg.isOut(r.item().get())).toList();
-        if (got.getItem() instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(got.getItem());
         if (pool.size() > 1) {
             var left = pool.get(0).item().get();
             p.getInventory().clearContent();
@@ -1180,7 +1184,7 @@ final class RelicGameTests {
             chest.setLootTable(mausoleum, 3);
             ItemStack again = darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom());
             check(helper, again.is(left), "never one they hold: " + again + ", not " + left);
-            if (left instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(left);
+            if (pool.get(0).once()) reg.lost(left);
             p.getInventory().clearContent();
         }
         level.removeBlock(at, false);
