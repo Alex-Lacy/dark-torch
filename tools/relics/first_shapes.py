@@ -200,17 +200,6 @@ for name in ('the_cage', 'the_cage/charged'):
     n = w.on('body', (-3, 10.8, -3), (-2, 0, 0, 4, 6, 1, flat((240, 230, 168), 6)), over=OVER, sway=12, rot=(0, 0, 6))
     w.paint(n, 0, 'front', 0, 1, ['.##.', '.##.', '....', '.###'], {'#': (112, 98, 52)})
 
-# Dry Bones: knuckles on a cord.
-w = Worn('dry_bones', 115)
-wrap(w, 'body', 10.3, 1, cloth(ROPE, folds=.4), .4)
-for i, drop in enumerate((0, 1, 1.5, .75)):
-    w.on('body', (-4.4 + 1.4 * i, 10.6, -2.8),
-         (-.5, 0, 0, 1, 2 + drop, 1, cloth(ROPE, folds=.3)),
-         (-1, 2 + drop, -.5, 2, 1, 2, horn(OLD, ring=9)),
-         (-.5, 3 + drop, 0, 1, 2, 1, horn(OLD, ring=9)),
-         (-1, 5 + drop, -.6, 2, 1, 2, horn(OLD, ring=9)),
-         over=OVER, sway=7 + i, rot=(0, 0, 10 - 6 * i))
-
 # The Garland, fresh and going over.
 for name in ('garland', 'garland/wilting'):
     w, late = Worn(name, 116), name.endswith('wilting')

@@ -123,18 +123,6 @@ def fitted_band(w, height, foot, ramp):
 
 BROW = (0, -.5, -1)
 TIN = hexes('38475b 64758b 9aaec0 d2dce3 f5f8f8')
-# Four bronze page markers. Only the inset of the active one burns.
-w = Worn('clerks_crown', 38)
-BRONZE = hexes('43241a 75401d ac662b d89340 f2c576')
-fitted_band(w, 4, -5, BRONZE)
-for i, x in enumerate((-3.75, -1.25, 1.25, 3.75)):
-    tab = enamel(['343', '424', '323', '323', '212', '101'],
-                 '51291a 97451c ffffba ffc552 ffe590' if i == 1 else
-                 '43241a 75401d ac662b d89340 f2c576', '234' if i == 1 else '', rolled(BRONZE))
-    w.on('head', (x, -9.6, -4.95), (-1.5, 0, 0, 3, 6, 1, tab), over=BROW)
-w.on('head', (0, -6, -5.2), (-2, -2, 0, 4, 4, 1, enamel(
-    ['4332', '3510', '3210', '1000'], '582612 883510 b95116 d87d28 e8ad52 d6691f')), over=BROW)
-
 # The Crown of the Wood: bark, twigs, four gold leaves, and an empty setting.
 w = Worn('crown_of_the_wood', 39)
 BARK = hexes('2a1d14 45311f 64492e 866643')

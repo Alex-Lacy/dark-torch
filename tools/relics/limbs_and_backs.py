@@ -91,25 +91,6 @@ for state, ramp in LAST.items():
 
 BONE = hexes('695444 9d876c caba96 e9dfc3 fff7df')
 
-# The Second Hand. Frayed ribbing, doubled knuckles and one displaced contour.
-w = Worn('second_hand', 64)
-WOOL = hexes('34303a 514e59 767580 999ba6 c4c5ca')
-def knit(s):
-    if s.y < 2: return WOOL[1 + (s.x % 3 == 0)]
-    return pick(WOOL, 3 - (s.y >= 5) - (s.x in (2, 5) and s.y > 4) + (s.y == 2))
-
-for arm, sign in ARMS:
-    wrap(w, arm, 6.15, 8, knit, drop=1)
-    palm(w, arm, knit)
-    w.on(arm, (sign, 8.2, -2.37), *[
-        (2*i - 3.8, .3 if i in (0, 3) else 0, -.8, 2, 3, 1, bevel(WOOL), {'grow': -.12})
-        for i in range(4)], over=(0, .9, -1))
-
-def echo(s):
-    if s.face in ('front', 'left', 'bottom', 'back') and s.edge:
-        return (183, 202, 221) if s.y < 3 else (123, 149, 177)
-w.on('left_arm', (2.15, 5.2, -.95), (-4, 0, -4, 8, 8, 8, echo), over=(.95, .8, -1))
-
 # The Sealed Hand; and when an order waits.
 for name in ('sealed_hand', 'sealed_hand/order'):
     w = Worn(name, 65)
@@ -261,29 +242,8 @@ def pearl(s):
     return (pick(ramp, tone), True) if tone >= 3 else pick(ramp, tone)
 w.on('left_arm', stock, (.5, -1.5, -6.2, 3, 3, 3, pearl), over=mount)
 
-w = Worn('pearl_sling', 75)
 WOOD = hexes('3a2616 5b3f25 7f5b37 a37c50')
-wrap(w, 'left_arm', 5.35, 4, bevel(HIDE), .42)
 stock = bevel(WOOD)
-glass = bevel(hexes('163137 295455 47827c 89c7b3 d4f7de'))
-sling = w.on('left_arm', (3.43, 6.3, -1.65),
-             (-1, -1, -3, 2, 2, 10, stock),
-             (.65, -2, -2, 4, 4, 5, glass),
-             (1.2, -1.5, 2.6, 3, 3, 2, glass),
-             (1.65, -1, 4.3, 2, 2, 2, bevel(HIDE)),
-             (1.4, -1.5, -2.45, 3, 3, 1, glass),
-             rot=(0, -17, 0), over=(1.28, 0, -1))
-gleam = dict(zip('dghvp', hexes('183739 57968d c7ffe7 9e48d1 ee9cff')))
-w.paint(sling, 1, 'left', 0, 0, ['hhggg','gpgpg','dvdvd','ddddd'], gleam, 'pv')
-w.paint(sling, 4, 'front', 0, 0, ['hhg','ggd','ddd'], gleam)
-for k in (-1, 1):
-    w.on('left_arm', (3.95, 6.3, -3),
-         (-1 + k*.13, 0 if k > 0 else -6, -1, 2, 6, 2, stock),
-         (-.5, 5 if k > 0 else -8, -.5, 1, 3, 1, bevel(HIDE)),
-         rot=(k*33, 0, 0), over=(1.28, 0, -1))
-    w.on('left_arm', (3.95, 6.3, 1.42),
-         (-.5 + k*.12, 0 if k > 0 else -8, -.5, 1, 8, 1, bevel(LEATHER[:4]), {'grow': -.18}),
-         rot=(-k*34, 0, 0), over=(1.28, 0, -1))
 w = Worn('backblast', 76)
 OLIVE = hexes('202214 414524 686c31 98984d c5bf6b e1d98b')
 def tube(s):
@@ -329,45 +289,9 @@ for b, k in LEGS:
     w.on(b, (0, 4.2, -2.5), (-3, -3, -1, 6, 4, 1, metal(OLD_BRONZE, base=2.2, shine=.8)), (-2, -4, -1, 4, 6, 1, metal(OLD_BRONZE, base=2.6, shine=.8)), (-1, -2, -2, 2, 2, 1, metal(OLD_BRONZE, base=4)), rot=(-8, 0, 0))
     for y in (6.4, 9.2): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, lambda s: pick(hexes('3c2a1a 5a4028 7a5a3a'), 1 + s.r.uniform(-.5, .5)) if s.face == 'back' or s.face == 'right' and s.x < 3 or s.face == 'left' and s.x > 4 else None, {'grow': .5}))
 
-# Vulcan's Brace, on the left leg only.
-w = Worn('vulcans_brace', 78)
-# Turn the two rails around the front corners so both show in profile.
-for y in (2, 8.6):
-    for k in (-1, 1):
-        w.on('left_leg', (0, y, k*2.25), (-5, 0, -.5, 10, 3, 1, bevel(HIDE)),
-             over=(0, 0, k*.55))
-        w.on('left_leg', (k*2.26, y, 0), (-.5, -.25, -5, 1, 3, 10, bevel(HIDE)),
-             over=(k*.55, 0, 0))
-for k in (-1, 1):
-    w.on('left_leg', (k*1.86, 6, -2.57),
-         (-1, -9, -.6, 2, 9, 2, bevel(IRON)),
-         (-1, .4, -.6, 2, 9, 2, bevel(IRON)),
-         (-1.5, -1.5, -1.2, 3, 3, 3, bevel(IRON)),
-         (-.5, -.5, -1.7, 1, 1, 1, bevel(LEATHER[:4])),
-         rot=(0, -k*27, 0), over=(k*.55, 0, -.55))
-
 # Feet: the Shoes of Peace, the Hindering Step, the Winged Sandals, the Moon Boots, Bare Feet.
-w = Worn('shoes_of_peace', 79)
-def kidskin(s):
-    if s.face == 'top' and s.box['size'][2] > 5: return None
-    return pick(LEATHER, 3 + s.light - (s.x == s.w - 1) - (s.y == s.h - 1))
-
 def wraps(s):
     return pick(LEATHER, 1 + s.light + (s.y == 0) - ((s.round - s.y) % 5 == 0))
-
-for b, k in LEGS:
-    # Stagger overlapping soles slightly so they never share a plane at rest.
-    w.on(b, (.45 * k, 9.1 + .06 * k, .06 * k),
-         (-5, 0, -5.4, 10, 5, 11, kidskin),
-         (-4.5, 1.75, -7.5, 9, 3, 4, kidskin),
-         (-5.3, 4.6, -7.8, 11, 2, 14, wraps))
-    n = w.on(b, (2.95 * k, 8.8, -.6), (-.5, 0, -1, 1, 4, 3, flat(LEATHER[2])))
-    w.paint(n, 0, 'left' if k > 0 else 'right', 0, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
-    for direction in (-1, 1):
-        w.on(b, (.45 * k, 9.8, -2.9 - direction * .12), (-2, -.5, -.5, 4, 1, 1, flat(LEATHER[1])),
-             rot=(0, 0, direction * 28))
-w.on('left_leg', (.5, 9.8, -3), (-.5, 0, -.5, 1, 6, 1, flat(LEATHER[1])),
-     rot=(-28, 0, -50), sway=9)
 
 w = Worn('hindering_step', 80)
 STEEL = hexes('19202d 303e53 4a6076 71899e a6bac8 d4e1df')

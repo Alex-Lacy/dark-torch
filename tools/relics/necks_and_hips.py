@@ -240,20 +240,7 @@ def wrap(w, y, height, material):
 
 LEATHER = hexes('8a8172 b5aa96 d8cfbd efe8da')
 
-# The Belt of Truth: the rivet traps the tongue outside the steel frame.
-w = Worn('belt_of_truth', 12)
-def belt(s):
-    return LEATHER[1 if s.y == s.h - 1 else 2 if s.y == 0 else 3]
-
-wrap(w, 9.4, 4, belt)
 steel = rounded(STEEL)
-buckle = w.on('body', (0, 9, -2.65),
-              (-3, 0, -1, 6, 1, 1, steel), (-3, 5, -1, 6, 1, 1, steel),
-              (-3, 1, -1.25, 1, 4, 1, steel), (2, 1, -1.25, 1, 4, 1, steel),
-              (-6, 2, -1.6, 7, 2, 1, rounded(LEATHER)),
-              (-5, 2.3, -2, 1, 1, 1, steel), over=OVER)
-w.paint(buckle, 4, 'front', 5, 0, ['s', 'd'], {'s': STEEL[4], 'd': STEEL[1]})
-w.paint('p0', 0, 'front', 12, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
 
 # The Devourer: the jaw swells around a cold blue throat.
 for name in ('devourer', 'devourer/fed'):
