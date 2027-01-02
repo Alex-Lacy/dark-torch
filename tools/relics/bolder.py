@@ -86,20 +86,38 @@ for k in (-1, 1):
          rot=(-26, 0, k*12), over=(k, 0, 0))
 
 
-# A fitted steel skull, with the gold ridge folded over the brow.
+# One continuous steel skin. Cut the opening up to the brow at the front
+# and let the sides descend into the nape. The crest joins over both edges.
+def skull(s):
+    if s.face == 'bottom':
+        return None
+    if s.face == 'top':
+        return pick(STEEL, 4 - ((s.x-7)**2 + (s.y-7)**2)/74)
+    edge = min(s.x, s.w-1-s.x)
+    lip = 8 if s.face == 'front' else 15
+    if s.face in ('left', 'right'):
+        rear = s.x if s.face == 'left' else s.w-1-s.x
+        lip = min(15, 9 + rear//2)
+    if s.y >= lip:
+        return None
+    if s.y == lip-1:
+        return STEEL[0]
+    return pick(STEEL, 3.7 + s.light - .22*s.y - .55*max(0, 3-edge)
+                + (.9 if 4 <= s.x+s.y//3 <= 6 else 0))
+
+
 w = Worn('helmet_of_salvation_bold')
-wrap(w, 'head', -9.1, 9, lambda s: STEEL[(1, 2, 2, 3, 3, 2, 1, 3, 0)[s.y]])
-w.on('head', (0, -8.4, 0), (-10.5, -1, -10.5, 21, 2, 21, steel),
-     (-9, -2.5, -9, 18, 2, 18, steel), (-7, -3.7, -7, 14, 2, 14, steel),
-     (-1, -4.15, -7.5, 2, 1, 15, gold), over=(0, -1, 0))
-w.on('head', (0, -6.9, -4.53), (-1, -5, -1.65, 2, 10, 3, gold),
-     (-1.5, 1.2, -2.05, 3, 3, 2, gold), over=FRONT)
+w.on('head', (0, -8.55, 0), (-10.5, 0, -10.5, 21, 15, 21, skull),
+     (-1, -.85, -11, 2, 1, 22, gold),
+     (-1, -.55, -11.4, 2, 9, 2, gold, {'grow': .1}),
+     (-1, -.55, 9.4, 2, 14, 2, gold, {'grow': .1}), over=(0, -1, 0))
 for k in (-1, 1):
-    w.on('head', (4.38*k, -5.25, -2.7), (-1.25, -1, -3, 3, 9, 7, steel),
-         (-1, .5, -3.65, 2, 9, 3, bone), (-1.5, -.7, -4, 3, 3, 2, gold),
-         rot=(-8, 0, -k*4), over=(k, 0, -1))
-w.on('head', (0, -5.3, 4.4), (-9, -.8, -1, 18, 5, 2, steel),
-     (-8, 3.6, -.5, 16, 4, 2, iron), rot=(12, 0, 0), over=BACK, sway=3)
+    # The ivory facing turns in towards the jaw, leaving both eyes clear.
+    w.on('head', (k*4.22, -4.85, -4.22),
+         (-1, -1, -1, 2, 9, 6, steel),
+         (-1.25, .3, -1.6, 3, 7, 2, bone),
+         (-1.1, .3, -2.25, 2, 2, 2, gold),
+         rot=(6, -k*8, k*5), over=(k*.75, -.65, -.75))
 
 
 # Slung from the left shoulder. Three white flights with blue nocks.
@@ -207,37 +225,6 @@ for i in range(4):
            over=FRONT)
 
 
-# A forked tail. White tips sweep out from the ankles as the wearer runs.
-koi = hexes('641b15 a52a19 d84c1e f88b37 ffd383')
-pearl = hexes('775249 b58870 e7c8ac f8ead2 fffaf0')
-
-
-def scales(s):
-    row, y = divmod(s.y, 3)
-    x = (s.x + 2*(row % 2)) % 4
-    ramp = pearl if (row, s.x//4) in ((1, 1), (2, 1), (4, 0)) else koi
-    return ramp[((3, 4, 3, 2), (1, 3, 2, 0), (2, 0, 0, 2))[y][x]]
-
-
-def ray(s):
-    if s.face in ('front', 'back') and s.y == s.h-1 and s.x == 0:
-        return None
-    return pick(pearl if s.y >= s.h-4 else koi, 3.5+s.light-s.x)
-
-
-w = Worn('carps_tail_bold')
-for leg, k in (('left_leg', 1), ('right_leg', -1)):
-    wrap(w, leg, .25, 20, scales)
-    for i, angle in enumerate((21, 40, 61)):
-        w.on(leg, (k*(1.15+.31*i), 8.4-.4*i, 1.85-.48*i),
-             (-1.5, -1, -1, 3, 9+i, 2, ray), rot=(31, k*12, -angle*k),
-             over=(k*.53, 0, .45), hem=10, sway=4)
-    w.on(leg, (k*1.6, 2.2, 2.1), (-1, 0, -1, 2, 10, 2, ray),
-         rot=(28, 0, -k*23), over=(k*.52, 0, .55), hem=9)
-    w.on(leg, (k*.15, 9.45, -2.35), (-4, -1, -.6, 8, 4, 1, facet(pearl)),
-         rot=(-10, 0, -k*6), over=(0, 0, -.55))
-
-
 # Enoch's worn sandals. Pools of light break into toe prints at the heel.
 w = Worn('enochs_walk_bold')
 sand = facet(hexes('4f3625 785637 a88153 d5b381 f3dba8'))
@@ -258,25 +245,44 @@ for i in range(3):
            over=(0, 0, .55))
 
 
-# Bare Feet. A fired-clay footprint bound to one shin by a cracked clay cuff.
+# Holy ground. The clay breaks dry at the ankle, with softer red beneath.
 w = Worn('bare_feet_bold')
-earth = hexes('491e17 7e3221 af4929 d56b39 f8a464')
+earth = hexes('501f18 833021 ad4329 d5663b ef9359 ffc28a')
 clay = facet(earth)
 
 
-def fired(s):
-    crack = (2, 3, 3, 4, 3, 3, 2, 1)
-    if s.x == crack[s.y]:
+def cracked(s):
+    split = (2, 3, 3, 4, 5, 5, 4, 4)
+    if s.x == split[s.y] or (s.y, s.x) in ((3, 5), (2, 6), (2, 7)):
         return earth[0]
-    return earth[(4, 2, 1, 2, 2, 3, 1, 0)[s.y]]
+    return pick(earth, (4, 3, 3, 2, 2, 1, 2, 2)[s.y] + s.light
+                + (s.x == split[s.y]-1))
 
 
-wrap(w, 'left_leg', 7.3, 8, fired)
-w.on('left_leg', (.1, 8.2, -2.55), (-3.5, -2.5, -1, 7, 4, 2, clay),
-     (-1.6, .9, -.74, 4, 4, 2, clay), (-2, 4, -1.2, 4, 3, 2, clay),
-     (-2.6, -1.8, -1.4, 5, 2, 1, facet(hexes('451f15 672b1c 89381c a74a27 c55b2f'))),
-     rot=(0, 0, 12), over=(0, 0, -.55))
-for i, (x, y) in enumerate(((-1.28, 5.82), (.02, 5.96), (1.07, 6.18), (1.88, 6.63))):
-    size = 2 if i < 3 else 1
-    w.on('left_leg', (x, y, -2.65+.12*(i % 2)), (-size/2, -1, -.9, size, 3, 2, clay),
-         rot=(0, 0, 9*i-10), over=(0, 0, -.55))
+def toe(s):
+    if s.face == 'top':
+        return earth[5 if s.y == 0 else 3]
+    if s.face == 'front':
+        return earth[4 if s.y == 0 else 1 if s.y == s.h-1 else 3]
+    return pick(earth, 2 + s.light - s.y*.45)
+
+
+for leg in ('left_leg', 'right_leg'):
+    wrap(w, leg, 6.95, 8, cracked)
+
+# Arch, rounded heel and sloping instep. Keep the broad toe on the inside.
+w.pair('leg', (.37, 10.5, 0), (-5, -2.6, -5.6, 10, 6, 11, clay),
+       (-4, -2.2, 3.9, 8, 5, 3, clay), over=(.16, .55, 0))
+w.pair('leg', (.37, 10.42, -2.38), (-4.5, -2, -2.6, 9, 4, 4, clay),
+       rot=(31, 0, 0), over=(.16, .45, -.55))
+for i, (x, reach, height) in enumerate(((-1.23, 4.82, 3), (-.08, 4.68, 3),
+                                       (.91, 4.48, 3), (1.85, 4.19, 2), (2.69, 3.87, 2))):
+    shrink = (0, .13, .21, .26, .34)[i]
+    w.pair('leg', (x, 12.14, -reach), (-1, -height, 0, 2, height, 4, toe,
+           {'grow': -shrink}), over=(.16, .55, -.55))
+
+# Offset the pivots along the foot so a small swing lifts each flake.
+w.pair('leg', (1.37, 7.25, -1.25), (-1, -1, -3, 2, 2, 1, clay),
+       rot=(-14, 0, 23), over=(.3, 0, -.55), sway=15)
+w.pair('leg', (2.4, 8.1, .65), (-.5, -.5, 2, 1, 2, 1, clay),
+       rot=(17, 0, -22), over=(.55, 0, .55), sway=-12)
