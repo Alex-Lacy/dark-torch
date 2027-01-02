@@ -75,36 +75,6 @@ n = w.on('head', (2, -3.6, -4.5), (-3, -2.5, -1, 6, 5, 1, cloth(hexes('511316 80
 w.paint(n, 0, 'front', 0, 0, ['dddddd', 'dhhrrd', 'dhrrsd', 'drrssd', 'dssssd'],
         dict(zip('dsrh', hexes('481014 88151d b62a30 e85a50'))))
 
-# Psyche's Wings: two pairs, an eye on each; and bare of their dust.
-for name in ('psyches_wings', 'psyches_wings/bare'):
-    w, bare = Worn(name, 103), name.endswith('bare')
-    BLUE, ROSE = (hexes('3c4a78 5a6ca4 8494c8 b0bce0'), hexes('7a3a58 a85a78 cc849a e6b0bc')) if not bare else (hexes('77797f 8c8f95 a4a7ac bcbfc3'), hexes('7a7a7e 909094 a8a8ac c0c0c4'))
-    def wing(ramp, shape, eye, bare=bare):
-        """shape: for each row, from which column to which there is wing, counted out from the body."""
-        def at(s, ramp=ramp, shape=shape, eye=eye):
-            if s.face not in ('front', 'back'): return None
-            x = s.x if (s.face == 'back') == (s.box['at'][0] < 0) else s.w - 1 - s.x
-            if s.y >= len(shape): return None
-            a, b = shape[s.y]
-            if not a <= x < b: return None
-            inner = lambda i, j: 0 <= j < len(shape) and shape[j][0] <= i < shape[j][1]
-            if not all(inner(x + i, s.y + j) for i, j in ((1, 0), (0, -1), (0, 1), (-1, 0))): return (30, 24, 40) if not bare else (92, 94, 100)
-            d = math.hypot(x - eye[0], s.y - eye[1])
-            if d < 1.1: return (18, 14, 28) if not bare else (120, 122, 128)
-            if d < 2.3: return (255, 226, 140) if not bare else (176, 178, 184)
-            if d < 3.1: return (30, 24, 40) if not bare else (110, 112, 118)
-            # Veins run out from the shoulder.
-            v = math.atan2(s.y - 14 if shape is UP else s.y, x + 2) * 7
-            return None if bare and (x + s.y) % 11 in (0, 1) else pick(ramp, 1.4 + 1.6 * x / s.w + (abs(v - round(v)) < .1) * -1.2 + s.r.uniform(-.25, .25))
-        return at
-    UP = [(12, 19), (9, 22), (7, 24), (5, 25), (4, 25), (3, 25), (2, 25), (1, 24), (1, 24), (0, 23), (0, 22), (0, 21), (0, 20), (0, 18), (0, 16), (0, 13), (0, 10), (0, 6)]
-    LOW = [(0, 8), (0, 12), (0, 15), (0, 17), (0, 18), (1, 19), (1, 19), (2, 19), (2, 18), (3, 18), (4, 17), (5, 16), (6, 14), (7, 13), (8, 12), (8, 11)]
-    for k in (1, -1):
-        x0 = 0 if k > 0 else -26
-        w.on('body', (.3 * k, -5.4, 2.35), (x0, 0, 0, 26, 18, .01, wing(BLUE, UP, (17, 7))), rot=(4, -14 * k, 0), sway=5, over=(0, 0, 1))
-        w.on('body', (.3 * k, 3, 2.55), (x0 if k > 0 else -20, 0, 0, 20, 16, .01, wing(ROSE, LOW, (12, 6))), rot=(-3, -14 * k, -8 * k), sway=6, over=(0, 0, 1))
-    w.on('body', (0, -.2, 2.2), (-1.5, 0, 0, 3, 12, 2, fur(hexes('2a2038 40324e 5c4a68'))), over=(0, 0, 1))
-
 # The Thorn: a crystal above the left shoulder, held by nothing, point down.
 for name in ('the_thorn', 'the_thorn/low'):
     w, low = Worn(name, 104), name.endswith('low')

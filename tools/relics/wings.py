@@ -4,7 +4,6 @@ from PIL import Image
 from sculpt import hexes, pick
 from worn import ROOT, Worn
 
-UMBER, OCHRE, GOLD, HONEY, WAX = hexes('583325 99532c d88938 f6b84e ffdf89')
 SHELL = hexes('18151a 302526 394336 486854 82a377 d5d995')
 BRONZE = hexes('18151a 412925 774029 aa6736 d69b51 f7d887')
 DOWN = hexes('3b2318 5c4b40 95826c b9a88c ded2b8 f7f0dd')
@@ -77,15 +76,9 @@ HIND = [(0,3),(0,5),(0,7),(-1,8),(-2,9),(-2,10),(-3,11),(-3,12),
         (-4,12),(-4,13),(-4,13),(-5,14),(-5,14),(-5,14),(-5,14),(-5,14),
         (-5,13),(-5,12),(-5,13),(-5,13),(-4,13),(-4,12),(-3,11),(-4,11),
         (-4,10),(-3,10),(-3,9),(-2,8),(0,7),(1,6),(2,5)]
-LANCE = [(0,2)]*3 + [(0,3)]*3 + [(0,4)]*4 + [(-1,5)]*5 + [(-2,6)]*7 + [
-    (-3,7)]*7 + [(-3,6)]*4 + [(-2,6)]*3 + [(-1,5),(0,5),(1,4),(2,3)]
-FAN = [(0,2),(0,3),(0,4),(0,5),(-1,5),(-1,6),(-2,6),(-2,7),
-       (-3,7),(-3,8),(-4,8),(-4,8),(-5,8),(-5,8),(-6,8),(-6,8),
-       (-6,8),(-6,8),(-6,7),(-5,7),(-5,7),(-5,7),(-4,6),(-4,6),
-       (-4,6),(-3,5),(-3,5),(-2,4),(-1,4),(0,3),(1,3)]
 
 
-def membrane(w, side, at, angle, shape, moth=False):
+def membrane(w, side, at, angle, shape):
     lo, hi = min(a for a, b in shape), max(b for a, b in shape)
 
     def inside(x, y):
@@ -100,14 +93,7 @@ def membrane(w, side, at, angle, shape, moth=False):
         depth = next((i for i in range(1, 6) if not all(
             inside(x+u, y+v) for u,v in ((i,0),(-i,0),(0,i),(0,-i)))), 6)
         if depth == 1:
-            return CHAR if moth else UMBER
-        if not moth:
-            # Long spars dividing translucent-looking cells.
-            if x == shape[y][1]-2:
-                return WAX
-            if x == y//12 or (y > 15 and x == 1-(y-15)//5) or y+x == 30:
-                return OCHRE
-            return GOLD if depth == 2 or y < 10 else HONEY
+            return CHAR
         # The singe follows a succession of lobes, with a pale band inside it.
         outer = x > 6 or y > 20
         wave = (x + y//2) % 6
@@ -123,7 +109,7 @@ def membrane(w, side, at, angle, shape, moth=False):
         return CREAM if fold % 5 == 0 or depth == 3 or shape is HIND else IVORY
 
     w.on('body', (side*at[0], *at[1:]), *mirror(side, [(lo,0,0,hi-lo,len(shape),1,paint)]),
-         rot=(5 if moth else 3, 0, -side*angle), over=(0,0,1), hem=3 if moth and angle < 20 else 0)
+         rot=(5, 0, -side*angle), over=(0,0,1), hem=3 if angle < 20 else 0)
 
 
 def fluff(s):
@@ -136,30 +122,28 @@ def fluff(s):
     return pick(DOWN, 4.6 + s.light - (s.y+tip)*.39)
 
 
+def wing_case(beetle, side, flying):
+    # Both poses turn about the same pin near the middle of the shoulder.
+    def lacquer(s, side=side):
+        return shell(s, side)
+
+    beetle.on('body', (side*3.4, 1.7, 4.25), *mirror(side, [
+        (-6.5, 1, 0, 12, 17, 4, lacquer),
+        (-6.2,-2.45, .3, 10, 5, 3, lacquer),
+        (-6.3,15.85, .4, 10, 6, 3, lacquer),
+        (-6,20.7, .8, 6, 4, 2, lacquer),
+        (-5.9, .1, 3, 10, 20, 3, lacquer),
+        (-5.6, 3, 5, 7, 14, 2, lacquer),
+        (-5.3,18.5, 2.5, 5, 5, 2, lacquer)]),
+        rot=(3, 0, -side*131 if flying else 0), over=(0,0,1))
+
+
 for flying in (False, True):
     suffix = '/open' if flying else ''
-    beetle = Worn('elytron' + suffix)
     moth = Worn('moth_wings' + suffix)
     moth.on('body', (0,.35,2.2), (-7,0,0,14,7,6,fluff), (-4,1,4,8,10,4,fluff),
             over=(0,.85,1))
     for side in (-1,1):
-        leg(beetle, side)
-        # Both poses turn about the same pin near the middle of the shoulder.
-        def lacquer(s, side=side):
-            return shell(s, side)
-
-        beetle.on('body', (side*3.4, 1.7, 4.25), *mirror(side, [
-            (-6.5, 1, 0, 12, 17, 4, lacquer),
-            (-6.2,-2.45, .3, 10, 5, 3, lacquer),
-            (-6.3,15.85, .4, 10, 6, 3, lacquer),
-            (-6,20.7, .8, 6, 4, 2, lacquer),
-            (-5.9, .1, 3, 10, 20, 3, lacquer),
-            (-5.6, 3, 5, 7, 14, 2, lacquer),
-            (-5.3,18.5, 2.5, 5, 5, 2, lacquer)]),
-            rot=(3, 0, -side*131 if flying else 0), over=(0,0,1))
-        if flying:
-            membrane(beetle, side, (2.6,2.86,3.6), 91, LANCE)
-            membrane(beetle, side, (2,2.5,2.9), 56, FAN)
         moth.on('body', (side*3,1.24,3.3), *mirror(side, [(-3,0,-1,7,8,5,fluff)]),
                 rot=(0,0,-side*32), over=(0,1,1))
         moth.on('body', (side*4.85,.1,0),
@@ -167,8 +151,8 @@ for flying in (False, True):
                 over=(side*1.05,-.85,0))
         moth.on('body', (side*4.85,.1,-3.15), *mirror(side, [(-1.2,0,0,3,7,3,fluff)]),
                 over=(side*1.05,-.85,-1))
-        membrane(moth, side, (.85,1.2,4.25), 99 if flying else 4, FORE, True)
-        membrane(moth, side, (2.65 if flying else 1.55,2.8,3.4), 49 if flying else 12, HIND, True)
+        membrane(moth, side, (.85,1.2,4.25), 99 if flying else 4, FORE)
+        membrane(moth, side, (2.65 if flying else 1.55,2.8,3.4), 49 if flying else 12, HIND)
 
 
 def icon():
