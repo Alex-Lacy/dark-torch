@@ -42,10 +42,17 @@ public final class HodArms {
 
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+            // The gun does its own moving, so the arm doesn't swing.
+            if (!(player instanceof ServerPlayer p)) return InteractionResult.CONSUME;
             ItemStack gun = p.getItemInHand(hand);
-            if (p.isShiftKeyDown() || rounds(gun) == 0) return reload(p, gun) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
-            return fire(p, gun) != null || rounds(gun) >= 0 ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+            if (p.isShiftKeyDown() || rounds(gun) == 0) return reload(p, gun) ? InteractionResult.CONSUME : InteractionResult.FAIL;
+            return fire(p, gun) != null || rounds(gun) >= 0 ? InteractionResult.CONSUME : InteractionResult.FAIL;
+        }
+
+        /** A round fewer in it is no reason to put it away and take it out again. */
+        @Override
+        public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean slotChanged) {
+            return slotChanged || !before.is(after.getItem());
         }
 
         @Override
@@ -55,6 +62,7 @@ public final class HodArms {
             if (done != 0 && level.getGameTime() >= done) {
                 p.getPersistentData().remove(RELOADED_AT);
                 stack.set(Relics.ROUNDS.get(), ROUNDS);
+                stack.remove(Relics.RESTS_UNTIL.get());
                 level.playSound(null, p.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.8f, 1.4f);
             }
         }
@@ -77,6 +85,8 @@ public final class HodArms {
     public static boolean reload(ServerPlayer p, ItemStack gun) {
         if (reloading(p) || rounds(gun) == ROUNDS) return false;
         p.getPersistentData().putLong(RELOADED_AT, p.level().getGameTime() + RELOAD);
+        // For the eye: the cylinder swings out and is filled by then.
+        gun.set(Relics.RESTS_UNTIL.get(), p.level().getGameTime() + RELOAD);
         p.level().playSound(null, p.blockPosition(), SoundEvents.CROSSBOW_LOADING_START.value(), SoundSource.PLAYERS, 0.8f, 1.4f);
         return true;
     }
@@ -110,7 +120,6 @@ public final class HodArms {
             }
         }
         level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.5f, 2f);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, eye.x + look.x, eye.y + look.y - 0.1, eye.z + look.z, 4, 0.05, 0.05, 0.05, 0.01);
         RelicShow.at(level, RelicShow.Kind.SHOT, eye.add(look.scale(0.8)).add(look.cross(new Vec3(0, 1, 0)).normalize().scale(0.3)).add(0, -0.25, 0), at == null ? end : at, 30);
         if (heard) for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(HEARD), m -> m instanceof Enemy && m.getTarget() == null && m.distanceToSqr(p) < HEARD * HEARD))
             m.getNavigation().moveTo(p.getX(), p.getY(), p.getZ(), 1.0);

@@ -1,6 +1,21 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "darktorch:item/relic/sidearm"
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "fixed"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/colt_python"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "darktorch:python"
+  }
  }
 }
