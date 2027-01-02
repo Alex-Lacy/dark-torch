@@ -131,18 +131,24 @@ public class ZizWholeModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 0).addBox(-2.5F, -1.5F, -6.0F, 5.0F, 29.0F, 12.0F),
                 PartPose.offsetAndRotation(10.44F, -10.0F, 27.0F, 0.802851F, 0.0F, 0.0F));
 
-        // Left leg, hock and splayed toes
-        PartDefinition leftLeg = root.addOrReplaceChild("leftLeg", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-7.5F, -4.0F, -8.5F, 15.0F, 28.0F, 17.0F),
-                PartPose.offsetAndRotation(12.0F, -48.71F, 8.0F, 0.279253F, 0.0F, 0.0F));
-        PartDefinition leftShin = leftLeg.addOrReplaceChild("leftShin", CubeListBuilder.create()
-                .texOffs(168, 0).addBox(-4.5F, -2.0F, -5.0F, 9.0F, 46.0F, 10.0F)
-                .texOffs(168, 0).addBox(-6.0F, -5.5F, -6.5F, 12.0F, 11.0F, 13.0F),
-                PartPose.offsetAndRotation(0.0F, 26.0F, 0.0F, -0.383972F, 0.0F, 0.0F));
-        PartDefinition leftFoot = leftShin.addOrReplaceChild("leftFoot", CubeListBuilder.create()
-                .texOffs(168, 0).addBox(-6.5F, -4.5F, -7.0F, 13.0F, 9.0F, 14.0F)
-                .texOffs(168, 0).addBox(-2.5F, -1.5F, 3.0F, 5.0F, 5.0F, 10.0F),
-                PartPose.offsetAndRotation(0.0F, 43.0F, 0.0F, 0.10472F, 0.0F, 0.0F));
+        // Left feathered thigh, backward hock and grasping foot
+        PartDefinition thigh_left = root.addOrReplaceChild("thigh_left", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-8.0F, -23.0F, -7.5F, 16.0F, 26.0F, 19.0F)
+                .texOffs(0, 173).addBox(-6.5F, -11.0F, -8.5F, 13.0F, 16.0F, 15.0F),
+                PartPose.offsetAndRotation(14.0F, -35.655F, 8.0F, -0.20944F, 0.0F, 0.0F));
+        PartDefinition leftLeg = thigh_left.addOrReplaceChild("leftLeg", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-5.0F, 0.0F, -5.5F, 10.0F, 30.0F, 11.0F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.593412F, 0.0F, 0.0F));
+        PartDefinition shank_left = leftLeg.addOrReplaceChild("shank_left", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-4.5F, -0.5F, -5.0F, 9.0F, 31.0F, 10.0F)
+                .texOffs(168, 0).addBox(-6.0F, -5.5F, -6.0F, 12.0F, 11.0F, 14.0F),
+                PartPose.offsetAndRotation(0.0F, 29.0F, 0.0F, -0.767945F, 0.0F, 0.0F));
+        PartDefinition leftFoot = shank_left.addOrReplaceChild("leftFoot", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-6.5F, -4.5F, -7.0F, 13.0F, 9.0F, 14.0F),
+                PartPose.offsetAndRotation(0.0F, 30.0F, 0.0F, 0.383972F, 0.0F, 0.0F));
+        PartDefinition leftSpur = leftFoot.addOrReplaceChild("leftSpur", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-2.5F, -2.5F, -2.0F, 5.0F, 5.0F, 10.0F),
+                PartPose.offset(0.0F, 1.0F, 5.0F));
         PartDefinition leftToe0 = leftFoot.addOrReplaceChild("leftToe0", CubeListBuilder.create()
                 .texOffs(168, 0).addBox(-2.5F, -2.5F, -13.0F, 5.0F, 5.0F, 13.0F)
                 .texOffs(168, 96).addBox(-2.0F, -0.85F, -17.0F, 4.0F, 4.0F, 6.0F),
@@ -194,18 +200,24 @@ public class ZizWholeModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 0).addBox(-2.5F, -1.5F, -6.0F, 5.0F, 29.0F, 12.0F),
                 PartPose.offsetAndRotation(-10.44F, -10.0F, 27.0F, 0.802851F, 0.0F, 0.0F));
 
-        // Right leg, hock and splayed toes
-        PartDefinition rightLeg = root.addOrReplaceChild("rightLeg", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-7.5F, -4.0F, -8.5F, 15.0F, 28.0F, 17.0F),
-                PartPose.offsetAndRotation(-12.0F, -48.71F, -8.0F, 0.279253F, 0.0F, 0.0F));
-        PartDefinition rightShin = rightLeg.addOrReplaceChild("rightShin", CubeListBuilder.create()
-                .texOffs(168, 0).addBox(-4.5F, -2.0F, -5.0F, 9.0F, 46.0F, 10.0F)
-                .texOffs(168, 0).addBox(-6.0F, -5.5F, -6.5F, 12.0F, 11.0F, 13.0F),
-                PartPose.offsetAndRotation(0.0F, 26.0F, 0.0F, -0.383972F, 0.0F, 0.0F));
-        PartDefinition rightFoot = rightShin.addOrReplaceChild("rightFoot", CubeListBuilder.create()
-                .texOffs(168, 0).addBox(-6.5F, -4.5F, -7.0F, 13.0F, 9.0F, 14.0F)
-                .texOffs(168, 0).addBox(-2.5F, -1.5F, 3.0F, 5.0F, 5.0F, 10.0F),
-                PartPose.offsetAndRotation(0.0F, 43.0F, 0.0F, 0.10472F, 0.0F, 0.0F));
+        // Right feathered thigh, backward hock and grasping foot
+        PartDefinition thigh_right = root.addOrReplaceChild("thigh_right", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-8.0F, -23.0F, -7.5F, 16.0F, 26.0F, 19.0F)
+                .texOffs(0, 173).addBox(-6.5F, -11.0F, -8.5F, 13.0F, 16.0F, 15.0F),
+                PartPose.offsetAndRotation(-14.0F, -35.655F, -8.0F, -0.20944F, 0.0F, 0.0F));
+        PartDefinition rightLeg = thigh_right.addOrReplaceChild("rightLeg", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-5.0F, 0.0F, -5.5F, 10.0F, 30.0F, 11.0F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.593412F, 0.0F, 0.0F));
+        PartDefinition shank_right = rightLeg.addOrReplaceChild("shank_right", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-4.5F, -0.5F, -5.0F, 9.0F, 31.0F, 10.0F)
+                .texOffs(168, 0).addBox(-6.0F, -5.5F, -6.0F, 12.0F, 11.0F, 14.0F),
+                PartPose.offsetAndRotation(0.0F, 29.0F, 0.0F, -0.767945F, 0.0F, 0.0F));
+        PartDefinition rightFoot = shank_right.addOrReplaceChild("rightFoot", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-6.5F, -4.5F, -7.0F, 13.0F, 9.0F, 14.0F),
+                PartPose.offsetAndRotation(0.0F, 30.0F, 0.0F, 0.383972F, 0.0F, 0.0F));
+        PartDefinition rightSpur = rightFoot.addOrReplaceChild("rightSpur", CubeListBuilder.create()
+                .texOffs(168, 0).addBox(-2.5F, -2.5F, -2.0F, 5.0F, 5.0F, 10.0F),
+                PartPose.offset(0.0F, 1.0F, 5.0F));
         PartDefinition rightToe0 = rightFoot.addOrReplaceChild("rightToe0", CubeListBuilder.create()
                 .texOffs(168, 0).addBox(-2.5F, -2.5F, -13.0F, 5.0F, 5.0F, 13.0F)
                 .texOffs(168, 96).addBox(-2.0F, -0.85F, -17.0F, 4.0F, 4.0F, 6.0F),
