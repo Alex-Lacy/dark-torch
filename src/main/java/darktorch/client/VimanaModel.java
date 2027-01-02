@@ -29,9 +29,6 @@ public class VimanaModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 69).addBox(-12F, 13F, 0F, 24F, 1F, 28F)
                 .texOffs(156, 33).addBox(-9F, 14F, 0F, 18F, 3F, 28F)
                 .texOffs(104, 64).addBox(-7.5F, 17F, 0F, 15F, 1F, 28F)
-                .texOffs(190, 64).addBox(-5.5F, 18F, -24F, 11F, 3F, 16F)
-                .texOffs(190, 64).addBox(-5.5F, 18F, -8F, 11F, 3F, 16F)
-                .texOffs(190, 64).addBox(-5.5F, 18F, 8F, 11F, 3F, 16F)
                 .texOffs(190, 83).addBox(10.5F, 3F, -28F, 1F, 1F, 14F)
                 .texOffs(142, 124).addBox(10F, 4F, -22F, 2F, 2F, 2F)
                 .texOffs(190, 83).addBox(10.5F, 3F, -14F, 1F, 1F, 14F)
@@ -97,11 +94,6 @@ public class VimanaModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(92, 108).addBox(-5.5F, 6F, 28F, 11F, 6F, 4F)
                 .texOffs(28, 125).addBox(-6.5F, 5F, 28F, 13F, 1F, 4F)
                 .texOffs(32, 111).addBox(-3.5F, 8.5F, 32F, 7F, 3F, 4F)
-                .texOffs(54, 98).addBox(-4.5F, 21F, -5F, 9F, 2F, 10F)
-                .texOffs(104, 93).addBox(-2.5F, 21F, -21F, 5F, 1F, 14F)
-                .texOffs(142, 93).addBox(-1.5F, 22F, -20F, 3F, 1F, 12F)
-                .texOffs(104, 93).addBox(-2.5F, 21F, 7F, 5F, 1F, 14F)
-                .texOffs(142, 93).addBox(-1.5F, 22F, 8F, 3F, 1F, 12F)
                 .texOffs(142, 106).addBox(-4F, -2F, -38.5F, 8F, 6F, 5F)
                 .texOffs(152, 117).addBox(-2.5F, 0.5F, -40.5F, 5F, 3F, 3F)
                 .texOffs(0, 125).addBox(-1.5F, 2.5F, -40.8F, 3F, 3F, 1F)
@@ -109,33 +101,79 @@ public class VimanaModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(16, 119).addBox(-4.5F, 0F, -38.3F, 1F, 2F, 3F),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
 
-        root.addOrReplaceChild("leftPetal0", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, -20.79F, 0F, 0F, -0.593412F));
+        // Emerald bed, rim-lit hatch and the four hanging wing-root lamps.
+        root.addOrReplaceChild("keel", CubeListBuilder.create()
+                .texOffs(0, 136).addBox(-6.5F, 18F, -24F, 13F, 2F, 48F)
+                .texOffs(124, 136).addBox(-7.5F, 20F, -7.5F, 15F, 3F, 15F)
+                .texOffs(186, 136).addBox(9.5F, 13.7F, -18F, 4F, 6F, 6F)
+                .texOffs(186, 136).addBox(9.5F, 13.7F, 12F, 4F, 6F, 6F)
+                .texOffs(186, 136).addBox(-13.5F, 13.7F, -18F, 4F, 6F, 6F)
+                .texOffs(186, 136).addBox(-13.5F, 13.7F, 12F, 4F, 6F, 6F),
+                PartPose.offset(0F, 0F, 0F));
 
-        root.addOrReplaceChild("leftPetal1", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, -13.86F, 0F, 0F, -0.593412F));
+        root.addOrReplaceChild("leftPetal", CubeListBuilder.create()
+                .texOffs(0, 190).addBox(-4.5F, -1F, 0F, 9F, 2F, 11F),
+                PartPose.offsetAndRotation(4F, 21.6F, 0F, 0.436332F, 1.570796F, 0F));
 
-        root.addOrReplaceChild("leftPetal2", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, -6.93F, 0F, 0F, -0.593412F));
+        root.addOrReplaceChild("leftAftCrown", CubeListBuilder.create()
+                .texOffs(42, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 13F),
+                PartPose.offsetAndRotation(3F, 21.4F, 4F, 0.383972F, 0.942478F, 0F));
 
-        root.addOrReplaceChild("leftPetal3", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, 0F, 0F, 0F, -0.593412F));
+        root.addOrReplaceChild("leftAftFan", CubeListBuilder.create()
+                .texOffs(84, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 16F),
+                PartPose.offsetAndRotation(2.5F, 20.8F, 8F, 0.279253F, 0.593412F, 0F));
 
-        root.addOrReplaceChild("leftPetal4", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, 6.93F, 0F, 0F, -0.593412F));
+        root.addOrReplaceChild("leftAftBud", CubeListBuilder.create()
+                .texOffs(132, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 12F),
+                PartPose.offsetAndRotation(3F, 19.8F, 15F, 0.279253F, 0.506145F, 0F));
 
-        root.addOrReplaceChild("leftPetal5", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, 13.86F, 0F, 0F, -0.593412F));
+        root.addOrReplaceChild("leftForeCrown", CubeListBuilder.create()
+                .texOffs(42, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 13F),
+                PartPose.offsetAndRotation(3F, 21.4F, -4F, 0.383972F, 2.199115F, 0F));
 
-        root.addOrReplaceChild("leftPetal6", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-0.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(5F, 19.4F, 20.79F, 0F, 0F, -0.593412F));
+        root.addOrReplaceChild("leftForeFan", CubeListBuilder.create()
+                .texOffs(84, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 16F),
+                PartPose.offsetAndRotation(2.5F, 20.8F, -8F, 0.279253F, 2.548181F, 0F));
+
+        root.addOrReplaceChild("leftForeBud", CubeListBuilder.create()
+                .texOffs(132, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 12F),
+                PartPose.offsetAndRotation(3F, 19.8F, -15F, 0.279253F, 2.635447F, 0F));
+
+        root.addOrReplaceChild("sternBloom", CubeListBuilder.create()
+                .texOffs(172, 190).addBox(-4.5F, -1F, 0F, 9F, 2F, 22F),
+                PartPose.offsetAndRotation(0F, 21.8F, 5F, 0.174533F, 0.000000F, 0F));
+
+        root.addOrReplaceChild("rightPetal", CubeListBuilder.create()
+                .texOffs(0, 190).addBox(-4.5F, -1F, 0F, 9F, 2F, 11F),
+                PartPose.offsetAndRotation(-4F, 21.6F, 0F, 0.436332F, -1.570796F, 0F));
+
+        root.addOrReplaceChild("rightAftCrown", CubeListBuilder.create()
+                .texOffs(42, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 13F),
+                PartPose.offsetAndRotation(-3F, 21.4F, 4F, 0.383972F, -0.942478F, 0F));
+
+        root.addOrReplaceChild("rightAftFan", CubeListBuilder.create()
+                .texOffs(84, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 16F),
+                PartPose.offsetAndRotation(-2.5F, 20.8F, 8F, 0.279253F, -0.593412F, 0F));
+
+        root.addOrReplaceChild("rightAftBud", CubeListBuilder.create()
+                .texOffs(132, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 12F),
+                PartPose.offsetAndRotation(-3F, 19.8F, 15F, 0.279253F, -0.506145F, 0F));
+
+        root.addOrReplaceChild("rightForeCrown", CubeListBuilder.create()
+                .texOffs(42, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 13F),
+                PartPose.offsetAndRotation(-3F, 21.4F, -4F, 0.383972F, -2.199115F, 0F));
+
+        root.addOrReplaceChild("rightForeFan", CubeListBuilder.create()
+                .texOffs(84, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 16F),
+                PartPose.offsetAndRotation(-2.5F, 20.8F, -8F, 0.279253F, -2.548181F, 0F));
+
+        root.addOrReplaceChild("rightForeBud", CubeListBuilder.create()
+                .texOffs(132, 190).addBox(-3.5F, -1F, 0F, 7F, 2F, 12F),
+                PartPose.offsetAndRotation(-3F, 19.8F, -15F, 0.279253F, -2.635447F, 0F));
+
+        root.addOrReplaceChild("prowBloom", CubeListBuilder.create()
+                .texOffs(172, 190).addBox(-4.5F, -1F, 0F, 9F, 2F, 22F),
+                PartPose.offsetAndRotation(0F, 21.8F, -5F, 0.174533F, 3.141593F, 0F));
 
         root.addOrReplaceChild("left_gun", CubeListBuilder.create()
                 .texOffs(0, 119).addBox(-2F, -2F, -2F, 4F, 2F, 4F)
@@ -221,34 +259,6 @@ public class VimanaModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(122, 117).addBox(-1.5F, 4F, -1.5F, 3F, 4F, 3F)
                 .texOffs(8, 125).addBox(-1F, 8F, -1F, 2F, 1F, 2F),
                 PartPose.offsetAndRotation(5F, -4F, 32F, 0F, 0F, 0F));
-
-        root.addOrReplaceChild("rightPetal0", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, -20.79F, 0F, 0F, 0.593412F));
-
-        root.addOrReplaceChild("rightPetal1", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, -13.86F, 0F, 0F, 0.593412F));
-
-        root.addOrReplaceChild("rightPetal2", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, -6.93F, 0F, 0F, 0.593412F));
-
-        root.addOrReplaceChild("rightPetal3", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, 0F, 0F, 0F, 0.593412F));
-
-        root.addOrReplaceChild("rightPetal4", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, 6.93F, 0F, 0F, 0.593412F));
-
-        root.addOrReplaceChild("rightPetal5", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, 13.86F, 0F, 0F, 0.593412F));
-
-        root.addOrReplaceChild("rightPetal6", CubeListBuilder.create()
-                .texOffs(0, 111).addBox(-9.5F, -1F, -3F, 10F, 2F, 6F),
-                PartPose.offsetAndRotation(-5F, 19.4F, 20.79F, 0F, 0F, 0.593412F));
 
         root.addOrReplaceChild("right_gun", CubeListBuilder.create()
                 .texOffs(0, 119).addBox(-2F, -2F, -2F, 4F, 2F, 4F)

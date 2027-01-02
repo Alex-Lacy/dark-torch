@@ -161,6 +161,90 @@ for u, v, mat, w, h, d in NETS:
         face(u+i*(d+w), v+d, d, h, mat)
         face(u+i*(d+w)+d, v+d, w, h, mat)
 
+# Keep the first atlas pass stable so changing the keel never reshuffles
+# the seeded patina above deck. Retire the old keel nets before export.
+for u, v, mat, w, h, d in NETS:
+    if (u, v) in {(190, 64), (54, 98), (104, 93), (142, 93), (0, 111)}:
+        rect = (u, v, u+2*(w+d), v+d+h)
+        for layer in (skin, glow):
+            layer.paste((0, 0, 0, 0), rect)
+    if mat == "silk":
+        # Only the lower cap. Two green bands cross each flight feather.
+        for x in range(w):
+            a = min(x, w-1-x)
+            for y in range(d):
+                thread = (x+y) % 3
+                color = gold[7 if thread else 6]
+                if a in (2, 3):
+                    color = jade[3 + (a == 2) + (y == 2)]
+                elif not a:
+                    color = gold[5]
+                skin.putpixel((u+d+w+x, v+y), color)
+
+
+def underside(u, v, w, h, d, material):
+    for i in range(2):
+        face(u+d+i*w, v, w, d, "tile", True)
+        for start, length in ((u+i*(w+d), d), (u+i*(w+d)+d, w)):
+            face(start, v+d, length, h, "tile" if material == "bed" else "gold")
+            if material == "lantern":
+                for x in range(1, length-1):
+                    for y in range(1, h-1):
+                        for layer in (skin, glow):
+                            layer.putpixel((start+x, v+d+y), light[3 + (y in (2, 3))])
+    for y in range(d):
+        for x in range(w):
+            a, b = min(x, w-1-x), min(y, d-1-y)
+            lit = False
+            color = jade[3 + (x+y) % 2]
+            if material == "lantern":
+                lit = bool(a and b)
+                color = light[2+b] if lit else gold[5]
+            elif material == "hatch":
+                radius = (x-7)**2 + (y-7)**2
+                if radius > 56:
+                    color = (0, 0, 0, 0)
+                elif radius >= 43:
+                    color = gold[6 if (x+y) % 3 else 4]
+                elif radius >= 24:
+                    color, lit = light[4 if radius < 36 else 2], True
+                elif radius >= 16:
+                    color = gold[2]
+                else:
+                    color = jade[2 + (x % 3)]
+                    if x == 7:
+                        color = jade[0]
+                    if y in (5, 9) and x != 7:
+                        color = gold[5]
+                    if y == 7 and x in (6, 8):
+                        color = gold[7]
+            elif material == "petal":
+                # Local +Z points outwards. The tip occupies the first UV row.
+                mid = w//2
+                reach = min(mid, (y*7)//d, (d-y+2)//2)
+                vein = abs(x-mid)
+                if vein == 0:
+                    color = gold[7 if y < d-2 else 5]
+                elif vein == reach:
+                    color = gold[7 if y < d//2 else 5]
+                elif vein < reach:
+                    color = gold[5 + (x < mid) + (y < d//3)] if vein > 1 else gold[4]
+                elif vein == reach+1:
+                    color = jade[1]
+            pos = (u+d+w+x, v+y)
+            skin.putpixel(pos, color)
+            if lit:
+                glow.putpixel(pos, color)
+
+
+underside(0, 136, 13, 2, 48, "bed")
+underside(124, 136, 15, 3, 15, "hatch")
+underside(186, 136, 4, 6, 6, "lantern")
+for u, w, d in [(0, 9, 11), (42, 7, 13), (84, 7, 16), (132, 7, 12), (172, 9, 22)]:
+    underside(u, 190, w, 2, d, "petal")
+
+
+
 entity = ROOT / "entity/relic"
 entity.mkdir(parents=True, exist_ok=True)
 skin.save(entity / "vimana.png")
