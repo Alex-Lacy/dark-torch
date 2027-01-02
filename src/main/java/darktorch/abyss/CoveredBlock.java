@@ -236,10 +236,13 @@ public final class CoveredBlock extends Block implements EntityBlock {
             super.preRemoveSideEffects(pos, state);
             if (taken || !(level instanceof ServerLevel sl)) return;
             taken = true;
-            if (data != null && BlockEntity.loadStatic(pos, under, data, sl.registryAccess()) instanceof BlockEntity was) {
+            BlockEntity was = data == null ? null : BlockEntity.loadStatic(pos, under, data, sl.registryAccess());
+            if (was != null) {
                 was.setLevel(sl);
                 was.preRemoveSideEffects(pos, under);
             }
+            // And the thing itself, as if it had been broken: a shulker box keeps what's in it this way.
+            if (!under.isAir()) for (ItemStack s : Block.getDrops(under, sl, pos, was)) Block.popResource(sl, pos, s);
             for (ItemStack s : lying) Pall.drop(sl, pos, s);
             if (!pall.isEmpty()) Pall.goesBack(sl, pos, thrower, pall);
         }

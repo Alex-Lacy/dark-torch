@@ -322,7 +322,7 @@ public final class HodRelics {
             if (e instanceof net.minecraft.world.entity.Mob m) m.getNavigation().stop();
         }
         Player by = level.getPlayerByUUID(b.by);
-        ItemStack bell = new ItemStack(Relics.PASSING_BELL.get());
+        ItemStack bell = RelicRegister.of(level).again(Relics.PASSING_BELL.get());
         if (by != null && by.level() == level && by.distanceToSqr(b.at) <= BELL_CALLS * BELL_CALLS && by.getInventory().add(bell)) return;
         level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, b.at.x, b.at.y, b.at.z, bell));
     }

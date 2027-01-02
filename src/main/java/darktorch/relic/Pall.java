@@ -113,6 +113,11 @@ public final class Pall {
 
     /** Takes it off someone, and it goes back to whoever threw it. */
     public static void uncover(LivingEntity e) {
+        uncover(e, false);
+    }
+
+    /** Put away, it can't be left lying in a chunk that's already written: it's kept for its thrower instead, if they're away. */
+    private static void uncover(LivingEntity e, boolean putAway) {
         Over o = over(e);
         if (o.since < 0 || !(e.level() instanceof ServerLevel level)) return;
         e.setData(Relics.PALLED, Over.NOTHING);
@@ -120,7 +125,9 @@ public final class Pall {
         e.getPersistentData().putLong(OFF, level.getGameTime());
         e.removeEffect(MobEffects.BLINDNESS);
         level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 1, 0.7f);
-        goesBack(level, e.blockPosition(), o.thrower.orElse(null), o.pall);
+        UUID thrower = o.thrower.orElse(null);
+        if (putAway && thrower != null && !o.pall.isEmpty() && !(level.getServer().getPlayerList().getPlayer(thrower) instanceof ServerPlayer)) PallOwed.of(level).owe(thrower, o.pall);
+        else goesBack(level, e.blockPosition(), thrower, o.pall);
     }
 
     /** Into the pack of whoever threw it, whichever world they're in. If they're gone, or their hands are full, it lies there. */
@@ -175,11 +182,34 @@ public final class Pall {
     /** Whatever goes for good with it on leaves it behind: discarded, or unloaded when it isn't kept, as Sleepwalkers aren't. */
     @SubscribeEvent
     static void left(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity e && !(e instanceof Player) && gone(e)) uncover(e);
+        if (!(event.getEntity() instanceof LivingEntity e) || e instanceof Player) return;
+        if (e.getRemovalReason() == Entity.RemovalReason.DISCARDED) uncover(e);
+        else if (e.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK && unkept(e)) uncover(e, true);
     }
 
-    static boolean gone(Entity e) {
-        return e.getRemovalReason() == Entity.RemovalReason.DISCARDED || e.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK && !e.isPassenger() && !e.shouldBeSaved();
+    /** Whether the world forgets this creature when it's put away. */
+    public static boolean unkept(Entity e) {
+        return !e.isPassenger() && !e.shouldBeSaved();
+    }
+
+    /** Before the world is put away and its players leave, the cloth comes off whatever won't be kept, while it can still go back. */
+    @SubscribeEvent
+    static void stopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            List<LivingEntity> under = new ArrayList<>();
+            for (Entity e : level.getAllEntities()) if (e instanceof LivingEntity l && !(l instanceof Player) && covered(l) && unkept(l)) under.add(l);
+            under.forEach(Pall::uncover);
+        }
+    }
+
+    @SubscribeEvent
+    static void joins(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) PallOwed.of(p.level()).giveBack(p);
+    }
+
+    /** For tests: as when its chunk is put away. */
+    public static void putAway(LivingEntity e) {
+        if (unkept(e)) uncover(e, true);
     }
 
     // ---- Things ----
