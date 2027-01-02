@@ -40,23 +40,29 @@ public class StandardModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(110, 0).addBox(0.25F, -2.0F, 2.5F, 1.0F, 2.0F, 1.0F),
                 PartPose.offset(0.0F, -58.0F, 0.0F));
         PartDefinition hoist = staff.addOrReplaceChild("hoist", CubeListBuilder.create()
-                .texOffs(0, 66).addBox(-0.5F, 0.0F, -5.0F, 1.0F, 18.0F, 5.0F),
+                .texOffs(0, 64).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
                 PartPose.offset(0.0F, -54.5F, -1.0F));
         PartDefinition field = hoist.addOrReplaceChild("field", CubeListBuilder.create()
-                .texOffs(14, 66).addBox(-0.5F, 0.0F, -5.0F, 1.0F, 18.0F, 5.0F),
-                PartPose.offset(0.0F, 0.0F, -5.0F));
-        PartDefinition charge = field.addOrReplaceChild("charge", CubeListBuilder.create()
-                .texOffs(28, 66).addBox(-0.5F, 0.0F, -5.0F, 1.0F, 18.0F, 5.0F),
-                PartPose.offset(0.0F, 0.0F, -5.0F));
-        PartDefinition seam = charge.addOrReplaceChild("seam", CubeListBuilder.create()
-                .texOffs(42, 66).addBox(-0.5F, 0.0F, -5.0F, 1.0F, 18.0F, 5.0F),
-                PartPose.offset(0.0F, 0.0F, -5.0F));
+                .texOffs(20, 64).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
+        PartDefinition middle = field.addOrReplaceChild("middle", CubeListBuilder.create()
+                .texOffs(40, 64).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
+        PartDefinition seam = middle.addOrReplaceChild("seam", CubeListBuilder.create()
+                .texOffs(60, 64).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
         PartDefinition fork = seam.addOrReplaceChild("fork", CubeListBuilder.create()
-                .texOffs(56, 66).addBox(-0.5F, 0.0F, -5.0F, 1.0F, 18.0F, 5.0F),
-                PartPose.offset(0.0F, 0.0F, -5.0F));
-        PartDefinition points = fork.addOrReplaceChild("points", CubeListBuilder.create()
-                .texOffs(70, 66).addBox(-0.5F, 0.0F, -5.0F, 1.0F, 18.0F, 5.0F),
-                PartPose.offset(0.0F, 0.0F, -5.0F));
+                .texOffs(0, 94).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
+        PartDefinition tails = fork.addOrReplaceChild("tails", CubeListBuilder.create()
+                .texOffs(20, 94).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
+        PartDefinition taper = tails.addOrReplaceChild("taper", CubeListBuilder.create()
+                .texOffs(40, 94).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
+        PartDefinition points = taper.addOrReplaceChild("points", CubeListBuilder.create()
+                .texOffs(60, 94).addBox(-0.5F, 0.0F, -8.0F, 1.0F, 18.0F, 8.0F),
+                PartPose.offset(0.0F, 0.0F, -8.0F));
         return LayerDefinition.create(mesh, 128, 128);
     }
 }

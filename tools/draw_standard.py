@@ -54,39 +54,35 @@ for x in (98, 103):
         for i, c in enumerate(row):
             pen.point((x+i, 4+j), gold[int(c)])
 
-# Draw the whole textile first, then wrap each five-pixel section.
-cloth = Image.new("RGBA", (30, 18))
+# A single broad band crosses the field. The split runs back from both tips.
+cloth = Image.new("RGBA", (64, 18))
 ink = ImageDraw.Draw(cloth)
 for y in range(18):
-    for x in range(30):
+    for x in range(64):
         edge = min(y, 17-y)
-        depth = 29-x - int(edge*1.2)
+        depth = 63-x - int(edge*3.75)
         if depth < 0:
             continue
-        tone = [3, 4, 4, 5, 4, 4, 3, 3, 4][(x+y//6) % 9]
+        tone = [4, 4, 5, 4, 4, 4, 3, 3, 4, 4, 4][(x+y//7) % 11]
+        if 11 <= x < 19:
+            tone -= 2
         if edge == 0 or x == 0 or depth == 0:
-            tone = 1
-        elif edge == 2 or x == 2 or depth == 2:
-            tone = 2 if (x+y) % 4 else 5
+            tone = 2
         ink.point((x, y), linen[tone])
-for j, row in enumerate([" ###   ### ", "##  ###  ##", "# # ### # #", "###1###1###",
-                         "    ###    ", "    # #    ", "    ###    ", "     #     ", "     #     "]):
-    for i, c in enumerate(row):
-        if c != " ":
-            ink.point((7+i, 4+j), linen[0 if c == "1" else 1])
-for x, y, w, h in [(4, 11, 4, 5), (18, 3, 4, 3), (15, 13, 3, 4)]:
+for x, y, w, h in [(4, 11, 4, 5), (22, 2, 6, 4), (29, 12, 4, 5),
+                   (37, 3, 4, 3), (46, 15, 5, 2)]:
     ink.rectangle((x, y, x+w-1, y+h-1), linen[3], linen[2])
     for j in range(0, h, 2):
         ink.line((x-1, y+j, x, y+j), linen[5])
         ink.point((x+w-1, y+j), linen[1])
-for i in range(6):
-    u = 14*i
-    piece = cloth.crop((5*i, 0, 5*i+5, 18))
-    skin.paste(piece, (u, 71))
-    skin.paste(piece.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (u+6, 71))
-    skin.paste(piece.crop((4, 0, 5, 18)), (u+5, 71))
-    skin.paste(piece.crop((0, 0, 1, 18)), (u+11, 71))
-    pen.rectangle((u+5, 66, u+6, 70), linen[2])
+for i in range(8):
+    u, v = 20*(i % 4), 64+30*(i//4)
+    piece = cloth.crop((8*i, 0, 8*i+8, 18))
+    skin.paste(piece, (u, v+8))
+    skin.paste(piece.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (u+9, v+8))
+    # Only one end face at each hinge.
+    skin.paste(piece.crop((7, 0, 8, 18)), (u+8, v+8))
+    pen.rectangle((u+8, v, u+9, v+7), linen[2])
 save(skin, "entity/relic/standard")
 
 
@@ -103,12 +99,12 @@ sprite("standard", """
 ..00.0
 .054530
 .032300000
-..0408aaa800000
-..030997899aa80
-..060a77799880
-..06098080970
-..060998789880
-..0208879978880
+..040a77aa900000
+..030a77aaa9980
+..060977aa900
+..060a77990
+..060a77aa900
+..0209779aa9980
 ..03000008800000
 ..060....00
 ..060
@@ -118,42 +114,47 @@ sprite("standard", """
 ..00
 """, [wood[0], *gold[1:], wood[3], *linen[1:5]])
 sprite("gideons_fleece", """
-...........00
-..........0120
-.....000..0210
-...0056500430
-..05665656540
-.0455445665540
-.05654655445650
-045445654455540
-035556545554330
-.0344455533400
-..003333340d0
-....00000.0c0
-.......0...0
-......0d0
-......0b0
-.......0
-""", palette("30252a 503831 84604a b58c60 dbb77e f4dba3 fff5d5") + linen[:4] +
+............00
+.000.......0120
+.0650000000520
+..05656565650
+...0454654550
+..05656556540
+...0456556540
+..05654565650
+...0565654540
+..056544465b50
+.0655000004bc0
+.0400......0d0
+..0.........0
+...........0d0
+...........0b0
+............0
+""", palette("30252a 503831 84604a b58c60 c9bda7 eee5cf fffdf2") + linen[:4] +
        palette("367582 63b6be b6f3e3"))
 
-# Four wool tiles and smaller swatches for keratin, water and gloved hands.
+# Curl highlights turn around a small pocket of shadow.
 fleece = Image.new("RGBA", (32, 32))
-wool = palette("8f643e b68c58 cda873 e5c38a f2d9a6 fff1cc")
+wool = palette("786f64 a19683 c5baa4 ded6c3 f2ecd9 fffdf1")
+wet = palette("394848 455557 546a69 738a84 8b9f94 b1bdb0")
 water = palette("244c56 346575 509698 74c7bf a4e7d7 efffea")
-for tile, ramp in enumerate([wool, wool, wood, water, wool, wool, iron, gold]):
+pattern = ["45543444", "54254555", "54543425", "34425454",
+           "45543443", "52454554", "54435425", "34345443"]
+for tile, ramp in enumerate([wool, wool, wood, water, wool, wool, wet, wet,
+                             wool, wool, wet, wet, wool, wool]):
     for y in range(8):
         for x in range(8):
-            if ramp == wool:
-                pattern = ["34433443", "45544554", "45434543", "33243223",
-                           "24555434", "34544345", "43223454", "34344332"]
+            if ramp in (wool, wet):
                 k = int(pattern[(y+tile*3) % 8][(x+tile) % 8])
                 if tile in (4, 5):
-                    k -= y//4
+                    k -= min(2, y)
+                if tile == 6 and x < 2:
+                    ramp_here = wool
+                else:
+                    ramp_here = ramp
             else:
+                ramp_here = ramp
                 k = max(0, [2, 4, 3, 2, 1, 3, 4, 3][x] + (y == 0) - y//4)
             fleece.putpixel((8*(tile % 4)+x, 8*(tile//4)+y),
-                            tuple(bytes.fromhex(ramp[k][1:])) + (255,))
-# Extend the wool field for the broad underside.
-fleece.paste(fleece.crop((0, 0, 16, 16)), (0, 16))
+                            tuple(bytes.fromhex(ramp_here[k][1:])) + (255,))
 save(fleece, "block/gideons_fleece")
