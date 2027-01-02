@@ -14,6 +14,18 @@ public final class GreatZizFeatherAnimations {
                     new Keyframe(2F, KeyframeAnimations.degreeVec(4F, 7F, 3F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(4F, KeyframeAnimations.degreeVec(-2F, -4F, -2F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(6F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("midshaft", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.35F, KeyframeAnimations.degreeVec(-3F, 0F, -2F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.8F, KeyframeAnimations.degreeVec(3F, 0F, 2F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(4.9F, KeyframeAnimations.degreeVec(-2F, 0F, -1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(6F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("tipshaft", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.7F, KeyframeAnimations.degreeVec(-4F, 0F, -2F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(3.3F, KeyframeAnimations.degreeVec(4F, 0F, 3F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(5.3F, KeyframeAnimations.degreeVec(-2F, 0F, -2F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(6F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition LOWER = AnimationDefinition.Builder.withLength(2.8F)
@@ -27,6 +39,18 @@ public final class GreatZizFeatherAnimations {
                     new Keyframe(1F, KeyframeAnimations.degreeVec(-16F, 8F, -22F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.4F, KeyframeAnimations.degreeVec(6F, 0F, 3F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.8F, KeyframeAnimations.degreeVec(3F, 0F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("midshaft", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.95F, KeyframeAnimations.degreeVec(-9F, 0F, -4F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.85F, KeyframeAnimations.degreeVec(-14F, 0F, -12F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.5F, KeyframeAnimations.degreeVec(-2F, 0F, -4F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.8F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("tipshaft", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1F, KeyframeAnimations.degreeVec(-6F, 0F, -2F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-16F, 0F, -13F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.6F, KeyframeAnimations.degreeVec(-6F, 0F, -7F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.8F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition LIFT = AnimationDefinition.Builder.withLength(1.4F)
