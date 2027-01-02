@@ -92,6 +92,9 @@ final class FightGameTests {
         add(event, "beetle_starts_when_its_crust_is_struck", BeetleTests::struck);
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
         VesselTests.register(event);
+        add(event, "procession_edges", ProcessionTests::edges);
+        add(event, "procession_crossings", ProcessionTests::crossings);
+        add(event, "procession_loose", ProcessionTests::loose);
         add(event, "face_rises_before_it_wakes", FaceTests::rises);
         add(event, "face_counts_eyes_pupils_and_skin", FaceTests::counted);
         add(event, "face_blinks_on_who_stays", FaceTests::blinks);

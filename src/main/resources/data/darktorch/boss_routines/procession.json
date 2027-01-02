@@ -1,0 +1,9 @@
+{
+  "health": 1100,
+  "health_each": 0.5,
+  "travels": 0.7,
+  "runs": 0.5,
+  "forgets": 400,
+  "experience": 500,
+  "days_away": 3
+}

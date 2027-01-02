@@ -57,6 +57,7 @@ public final class FightRenderers {
         ChashmalBody.layers(event);
         FlockBody.layers(event);
         WatcherBody.layers(event);
+        ProcessionBody.layers(event);
     }
 
     @SubscribeEvent
@@ -129,6 +130,7 @@ public final class FightRenderers {
         PROPS.put(FightMobs.FACE_OF_THE_DEEP.get(), FaceBody::prop);
         event.registerEntityRenderer(FightMobs.WATCHER.get(), c -> new Played<>(c, WatcherBody.LOOK));
         PROPS.put(FightMobs.WATCHER.get(), WatcherBody::prop);
+        event.registerEntityRenderer(FightMobs.PROCESSION.get(), ProcessionBody::new);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         RingingShardRenderer.register(event);

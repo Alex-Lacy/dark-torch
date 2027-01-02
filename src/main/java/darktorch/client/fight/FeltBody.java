@@ -116,7 +116,7 @@ final class FeltBody {
 
     /** Light that no dark thins with distance, so that the lamps can be counted from anywhere in the chamber. What stands in front of one still hides it. */
     private static final RenderPipeline LAMP_PIPELINE = Shaders.plain("felt_dark_lamp").withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).build();
-    private static final RenderType LAMP = Shaders.type("darktorch_felt_dark_lamp", LAMP_PIPELINE);
+    static final RenderType LAMP = Shaders.type("darktorch_felt_dark_lamp", LAMP_PIPELINE);
 
     @SubscribeEvent
     public static void pipelines(RegisterRenderPipelinesEvent event) {
@@ -209,7 +209,7 @@ final class FeltBody {
         }
     }
 
-    private static void corner(PoseStack.Pose p, VertexConsumer out, float x, float y, float z, int colour, float much) {
+    static void corner(PoseStack.Pose p, VertexConsumer out, float x, float y, float z, int colour, float much) {
         out.addVertex(p, x, y, z).setColor((int) (Mth.clamp(much, 0, 1) * 255) << 24 | colour).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0);
     }
 
