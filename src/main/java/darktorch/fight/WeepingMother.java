@@ -374,7 +374,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
 
     /**
      * Who first brought all fourteen home in this world with none broken and mended, or null. AL, 31 December: "a stronger unique relic for the first player
-     * that gets all 14", and "Yes" to its being only with none mended. It's to be the Stone Child, who isn't made yet.
+     * that gets all 14", and "Yes" to its being only with none mended. She's the Stone Child (relic/StoneChild).
      */
     public static @Nullable UUID first(ServerLevel level) {
         return Lairs.Ledger.of(level).keys(FIRST).stream().findFirst().map(k -> UUID.fromString(k.substring(FIRST.length()))).orElse(null);
@@ -487,7 +487,11 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         c.seated = c.by;
         if (c.by != null && c.index != YOUNGEST) remember(level, "seat/" + k + "/" + c.by, 1);
         UUID earned = earned(c.by);
-        if (earned != null && first(level) == null) Lairs.Ledger.of(level).gone(FIRST + earned, System.currentTimeMillis());
+        if (earned != null && first(level) == null) {
+            Lairs.Ledger.of(level).gone(FIRST + earned, System.currentTimeMillis());
+            // The Stone Child, the relic for all fourteen, gets down and goes with them.
+            if (level.getPlayerByUUID(earned) instanceof net.minecraft.server.level.ServerPlayer p) darktorch.relic.StoneChild.goesWith(p, p.position().add(p.getLookAngle().multiply(1.5, 0, 1.5)));
+        }
         // The youngest goes in the middle, between her hands.
         puts(level, c, c.index == YOUNGEST ? home.add(0, 1, 3.2) : hollow(k));
         hushed = ticks("hush", 160);

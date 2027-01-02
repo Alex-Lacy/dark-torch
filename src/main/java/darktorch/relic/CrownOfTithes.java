@@ -74,6 +74,11 @@ public final class CrownOfTithes extends RelicItem {
         return !ClarentItem.great(m) && !ClarentItem.huge(m) && !m.getPersistentData().contains(PAID);
     }
 
+    /** Marked as paid by someone else's hand, Pickpocket's Gloves: it gives nothing more, but owes no peace to anyone. */
+    static void marked(Mob m) {
+        if (!m.getPersistentData().contains(PAID)) m.getPersistentData().putString(PAID, "");
+    }
+
     public static boolean paid(Mob m) {
         return m.getPersistentData().contains(PAID);
     }

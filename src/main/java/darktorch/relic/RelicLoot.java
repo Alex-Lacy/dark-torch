@@ -162,7 +162,8 @@ public final class RelicLoot {
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
             new Relic(Relics.MILE_A_MINUTE_SEED, Grade.YETZIRAH, Floor.NETZACH, true),
             new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
-            new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
+            new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false),
+            new Relic(Relics.PICKPOCKETS_GLOVES, Grade.YETZIRAH, Floor.HOD, false));
 
     public static double chance(Floor floor, Grade grade) {
         if (grade.ordinal() < Grade.ASSIAH.ordinal()) return 0;
@@ -201,6 +202,25 @@ public final class RelicLoot {
         Relic r = can.get(random.nextInt(can.size()));
         if (r.once() && register != null && !register.claim(r.item.get())) return ItemStack.EMPTY;
         return r.once() && register != null ? register.again(r.item.get()) : new ItemStack(r.item.get());
+    }
+
+    /**
+     * A Child's Favor's wish: one certain relic of the highest grade this floor can still give, never one the player holds. Only
+     * those a chest rolls for, so never one with a chance of its own, such as the Head. Empty if there is none left.
+     */
+    public static ItemStack wish(Floor floor, net.minecraft.util.RandomSource random, RelicRegister register, java.util.function.Predicate<Item> held) {
+        for (int g = Grade.ATZILUTH.ordinal(); g >= Grade.ASSIAH.ordinal(); g--) {
+            Grade grade = Grade.values()[g];
+            if (chance(floor, grade) <= 0) continue;
+            List<Relic> can = new ArrayList<>();
+            for (Relic r : pool(floor, grade)) if ((!r.once() || !register.isOut(r.item.get())) && !held.test(r.item.get())) can.add(r);
+            while (!can.isEmpty()) {
+                Relic r = can.remove(random.nextInt(can.size()));
+                if (!r.once()) return new ItemStack(r.item.get());
+                if (register.claim(r.item.get())) return register.again(r.item.get());
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     /** The loot function: whatever item the entry names is replaced by the roll's relic, or by nothing. */
