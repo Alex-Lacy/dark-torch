@@ -1317,6 +1317,7 @@ final class RelicGameTests {
         check(helper, p.getHealth() == p.getMaxHealth(), "it stops one whole blow: " + p.getHealth());
         check(helper, hid.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING) && !plain.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "and shows what's hidden near, only that");
         check(helper, !darktorch.relic.RingingShard.ready(p), "then it's dull");
+        check(helper, Relics.worn(p).stream().anyMatch(st -> st.is(Relics.RINGING_SHARD.get()) && st.getOrDefault(Relics.RESTS_UNTIL.get(), 0L) > level.getGameTime()), "and the worn shard shows it's dull, for everyone's client");
         p.setInvulnerableTime(0);
         p.hurtServer(level, level.damageSources().mobAttack(z), 2);
         check(helper, p.getHealth() < p.getMaxHealth(), "dull, the next blow lands");
