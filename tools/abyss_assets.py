@@ -1494,7 +1494,11 @@ named('spent_torch')
 drops('spent_torch', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
 state('carried_light', {'variants': {'': {'model': model('carried_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
 named('carried_light', name='Light')
-state('snuffed', {'variants': {'': {'model': model('snuffed', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
+state('snuffed', {'variants': {'look=0': {'model': model('snuffed', {'textures': {'particle': TEX + 'kingdomstone'}})},
+    'look=1': {'model': model('put_out_lantern', {'parent': MC + 'template_lantern', 'render_type': 'minecraft:cutout', 'textures': {'lantern': TEX + 'put_out_lantern'}})},
+    'look=2': {'model': model('put_out_lantern_hanging', {'parent': MC + 'template_hanging_lantern', 'render_type': 'minecraft:cutout', 'textures': {'lantern': TEX + 'put_out_lantern'}})},
+    'look=3': {'model': model('put_out_glowstone', {'parent': MC + 'cube_all', 'textures': {'all': TEX + 'put_out_glowstone'}})},
+    **{f'look={4 + n}': {'model': model('spent_torch_wall', {'parent': MC + 'template_torch_wall', 'render_type': 'minecraft:cutout', 'textures': {'torch': TEX + 'spent_torch'}}), 'y': n * 90} for n in range(4)}}})
 named('snuffed', name='Light')
 # ---- Paradise ----
 

@@ -1,7 +1,32 @@
 {
  "variants": {
-  "": {
+  "look=0": {
    "model": "darktorch:block/abyss/snuffed"
+  },
+  "look=1": {
+   "model": "darktorch:block/abyss/put_out_lantern"
+  },
+  "look=2": {
+   "model": "darktorch:block/abyss/put_out_lantern_hanging"
+  },
+  "look=3": {
+   "model": "darktorch:block/abyss/put_out_glowstone"
+  },
+  "look=4": {
+   "model": "darktorch:block/abyss/spent_torch_wall",
+   "y": 0
+  },
+  "look=5": {
+   "model": "darktorch:block/abyss/spent_torch_wall",
+   "y": 90
+  },
+  "look=6": {
+   "model": "darktorch:block/abyss/spent_torch_wall",
+   "y": 180
+  },
+  "look=7": {
+   "model": "darktorch:block/abyss/spent_torch_wall",
+   "y": 270
   }
  }
 }

@@ -33,6 +33,8 @@ final class Cast {
         Actors.add(new Actors.Part<>(darktorch.abyss.mob.NetzachMobs.GRIM, "binah/grim", GrimModel::createBodyLayer, GrimAnimations.IDLE, GrimAnimations.MOVE, GrimAnimations.SIT))
                 .acts(GrimAnimations.SIT, GrimAnimations.LOOK, GrimAnimations.LEAVE, GrimAnimations.GUARD, GrimAnimations.BITE).sized(1, 0.8f, 5.51f).runs(GrimAnimations.TROT, 2.4f)
                 .also((e, partial) -> root -> root.getChild("body").getChild("trunk").getChild("neck").getChild("rope").visible = e.roped());
+        Actors.add(new Actors.Part<>(darktorch.abyss.mob.NetzachMobs.STONE_CHILD, "binah/stone_child", StoneChildModel::createBodyLayer, StoneChildAnimations.IDLE, StoneChildAnimations.MOVE, StoneChildAnimations.SIT))
+                .acts(StoneChildAnimations.HOLD, StoneChildAnimations.SIT, StoneChildAnimations.GIVE, StoneChildAnimations.GLAD).sized(1, 0.35f, 3).runs(StoneChildAnimations.RUN, 2.4f).holds(0.6f, 0.35f).carries(0.55f, 0.3f);
         Actors.add(new Actors.Part<>(QuietBeasts.PALE_FISH, "binah/pale_fish", PaleFishModel::createBodyLayer, PaleFishAnimations.SWIM, PaleFishAnimations.SWIM, PaleFishAnimations.FLOP))
                 .acts(PaleFishAnimations.DART, PaleFishAnimations.FLOP).sized(0.8f, 0.2f, 2).looks("none", 0);
         Actors.add(new Actors.Part<>(QuietBeasts.WHITE_HART, "chesed/white_hart", WhiteHartModel::createBodyLayer, WhiteHartAnimations.IDLE, WhiteHartAnimations.MOVE, WhiteHartAnimations.DEATH))

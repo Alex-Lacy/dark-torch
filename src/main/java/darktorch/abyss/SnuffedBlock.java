@@ -21,7 +21,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -35,8 +37,17 @@ import org.jspecify.annotations.Nullable;
  * here and nowhere else, so nothing that happens to whatever put it out can lose it. Broken meanwhile, it leaves what it would have left.
  */
 public final class SnuffedBlock extends Block implements EntityBlock {
+    /** Which put-out thing of our own to draw: none, a lantern, a hanging lantern, glowstone, or a torch on a wall (facing east, south, west, north). Only for drawing: one in the world is always 0. */
+    public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 7);
+
     public SnuffedBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(LOOK, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LOOK);
     }
 
     /** Whether the light here can be put out this way: somebody's own, not a temple's, and not something that's working on what's in it. */
@@ -124,6 +135,10 @@ public final class SnuffedBlock extends Block implements EntityBlock {
 
         /** What to draw: the same thing with its flame out, if there's such a thing. */
         public BlockState looks() {
+            if (was.is(Blocks.LANTERN) || was.is(Blocks.SOUL_LANTERN)) return AbyssBlocks.SNUFFED.get().defaultBlockState().setValue(LOOK, was.getValue(BlockStateProperties.HANGING) ? 2 : 1);
+            if (was.is(Blocks.GLOWSTONE)) return AbyssBlocks.SNUFFED.get().defaultBlockState().setValue(LOOK, 3);
+            if (was.is(Blocks.WALL_TORCH) || was.is(Blocks.SOUL_WALL_TORCH) || was.is(Blocks.COPPER_WALL_TORCH))
+                return AbyssBlocks.SNUFFED.get().defaultBlockState().setValue(LOOK, 4 + (was.getValue(BlockStateProperties.HORIZONTAL_FACING).get2DDataValue() + 1) % 4);
             return was.hasProperty(BlockStateProperties.LIT) ? was.setValue(BlockStateProperties.LIT, false)
                     : was.is(Blocks.TORCH) || was.is(Blocks.SOUL_TORCH) || was.is(Blocks.COPPER_TORCH) ? AbyssBlocks.SPENT_TORCH.get().defaultBlockState() : was.is(net.minecraft.tags.BlockTags.FIRE) ? Blocks.AIR.defaultBlockState() : was;
         }
