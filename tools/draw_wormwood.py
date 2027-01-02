@@ -11,22 +11,25 @@ glow = Image.new("RGBA", skin.size)
 
 # Material, dimensions, then the origin of each shared box net.
 nets = [
-    ('iron', 4, 28, 4, 0, 0),
-    ('iron', 6, 16, 6, 0, 32),
-    ('band', 8, 3, 8, 0, 79),
-    ('band', 7, 2, 7, 4, 90),
-    ('seat', 10, 2, 10, 0, 67),
-    ('bar', 2, 11, 2, 0, 54),
-    ('tooth', 1, 4, 2, 16, 7),
-    ('light', 3, 3, 3, 16, 13),
-    ('ray', 1, 10, 1, 0, 90),
-    ('ray', 9, 1, 1, 4, 99),
-    ('ray', 1, 1, 9, 0, 101),
-    ('earth', 6, 4, 6, 0, 111),
-    ('earth', 4, 3, 4, 0, 121),
-    ('stake', 4, 4, 4, 8, 54),
-    ('edge', 1, 4, 3, 16, 0),
-    ('link', 3, 4, 1, 8, 62),
+    ('seat', 10, 2, 10, 0, 41),
+    ('band', 7, 2, 7, 0, 107),
+    ('iron', 8, 7, 8, 0, 0),
+    ('iron', 7, 6, 7, 0, 15),
+    ('iron', 6, 6, 6, 0, 53),
+    ('iron', 5, 6, 5, 0, 65),
+    ('iron', 4, 5, 4, 0, 116),
+    ('iron', 3, 5, 3, 4, 76),
+    ('bar', 2, 11, 2, 0, 28),
+    ('tooth', 1, 4, 2, 20, 65),
+    ('light', 3, 3, 3, 20, 83),
+    ('ray', 1, 10, 1, 0, 76),
+    ('ray', 9, 1, 1, 0, 125),
+    ('ray', 1, 1, 9, 0, 87),
+    ('earth', 6, 4, 6, 0, 97),
+    ('earth', 4, 3, 4, 16, 76),
+    ('stake', 4, 4, 4, 8, 28),
+    ('edge', 1, 4, 3, 16, 116),
+    ('link', 3, 4, 1, 8, 36),
 ]
 
 
@@ -78,16 +81,19 @@ def pixel(k, face, x, y, w, h, noise):
         return iron[[5, 4, 2, 1][y] if h == 4 else 3], False
     if k == "earth":
         return earth[max(0, min(4, 3-y//2+(noise < 6)-(noise > 14)))], False
-    if k == "seat" and (face == 0 or (y == 0 and edge in (1, 4))):
-        return acid[1+(noise < 7)], True
-    if k == "bar" and face >= 2 and (y in (2, 8) or (x == 0 and y in (3, 4, 7))):
-        return acid[2 if y in (2, 8) else 1], True
-    if k in ("band", "stake", "seat"):
-        tone = 5 if y == 0 else 1 if y == h-1 else 4 if edge == 1 else 2
+    if k == "bar" and face == 3 and y in (3, 4, 5) and x == 0:
+        return (69, 95, 38) if y == 4 else (49, 70, 34), True
+    if k in ("bar", "tooth"):
+        tone = 1 + (x == 0) + (y in (0, 6, 9))
+    elif k in ("band", "seat"):
+        tone = 3 if y == 0 else 1 + (edge == 1)
     elif k == "iron":
-        tone = (3 if not edge else 1 if edge == 1 else 2) - (y % 8 == 0)
+        bevel = (x + y//3) % w
+        tone = (4 if bevel == 0 else 1 if bevel == w-1 else 2)
+        if y == h-1:
+            tone = max(1, tone-1)
     else:
-        tone = 2 + (x == 0) + (y == 0)
+        tone = 5 if y == 0 else 1 if y == h-1 else 4 if edge == 1 else 2
     return iron[max(0, tone+(noise < 3)-(noise > 16))], False
 
 

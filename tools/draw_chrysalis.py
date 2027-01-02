@@ -11,27 +11,33 @@ glow = Image.new("RGBA", skin.size)
 
 # Material, dimensions, then the origin of each shared box net.
 nets = [
-    ('back', 14, 5, 4, 0, 111),
-    ('left', 3, 5, 12, 0, 40),
-    ('fold', 7, 5, 3, 0, 120),
-    ('right', 3, 5, 12, 0, 57),
-    ('fold', 9, 5, 3, 8, 92),
-    ('back', 18, 5, 4, 4, 74),
-    ('fold', 11, 5, 3, 12, 21),
-    ('ridge', 11, 2, 2, 16, 16),
-    ('ridge', 9, 2, 2, 20, 120),
-    ('back', 20, 5, 4, 4, 101),
-    ('fold', 10, 5, 3, 12, 29),
-    ('ridge', 10, 2, 2, 20, 124),
-    ('fold', 12, 5, 3, 16, 0),
-    ('ridge', 12, 2, 2, 30, 37),
-    ('back', 16, 5, 4, 8, 83),
-    ('fold', 8, 5, 3, 16, 8),
-    ('horn', 4, 17, 4, 0, 0),
-    ('horn', 3, 16, 3, 0, 21),
-    ('horn', 2, 11, 2, 0, 88),
-    ('silk', 1, 9, 1, 0, 101),
-    ('silk', 1, 13, 1, 0, 74),
+    ('back', 12, 5, 2, 20, 117),
+    ('left', 2, 5, 8, 0, 101),
+    ('fold', 5, 5, 2, 24, 71),
+    ('right', 2, 5, 8, 0, 114),
+    ('fold', 7, 5, 2, 24, 78),
+    ('back', 16, 5, 2, 24, 85),
+    ('left', 3, 5, 10, 0, 41),
+    ('fold', 9, 5, 2, 24, 92),
+    ('ridge', 8, 2, 2, 16, 9),
+    ('right', 3, 5, 10, 0, 56),
+    ('ridge', 6, 2, 2, 20, 124),
+    ('back', 18, 5, 2, 24, 109),
+    ('left', 2, 5, 10, 0, 71),
+    ('fold', 8, 5, 2, 26, 36),
+    ('ridge', 7, 2, 2, 26, 56),
+    ('right', 2, 5, 10, 0, 86),
+    ('fold', 10, 5, 2, 26, 43),
+    ('ridge', 9, 2, 2, 26, 60),
+    ('bud', 11, 2, 10, 12, 13),
+    ('bud', 8, 2, 7, 16, 0),
+    ('bud', 5, 3, 5, 20, 101),
+    ('bud', 3, 3, 3, 26, 50),
+    ('bud', 11, 1, 10, 12, 25),
+    ('horn', 3, 17, 3, 0, 21),
+    ('horn', 2, 19, 2, 0, 0),
+    ('horn', 2, 11, 2, 8, 0),
+    ('silk', 1, 7, 1, 20, 109),
 ]
 
 
@@ -74,11 +80,15 @@ lining = palette("4c2028 782e40 a74a59 c56571 e6868a f9abb0 ffe1cb")
 def pixel(k, face, x, y, w, h, noise):
     if k == "silk":
         return shell[5 + (noise < 6)], False
-    if k == "horn":
+    if k == "bud":
+        tone = 3 + ((x+y) % 3) - (y == h-1)
+    elif k == "horn":
         tone = 3 + (x == 0) + (y < 3) - (y % 6 == 5) - (x == w-1)
     elif k == "ridge":
         tone = 5 - 2*y + (x % 4 == 0)
     elif face == {"left": 2, "right": 4, "back": 3, "fold": 5}[k]:
+        if x == 0 or y == 0:
+            return shell[2 + (noise < 6)], False
         # Quilted pockets with a bright meniscus above each dimple.
         d = abs((x % 5)-2) + abs(y-2)
         tone = [4, 5, 3, 1, 2][d]
@@ -86,7 +96,7 @@ def pixel(k, face, x, y, w, h, noise):
             tone = 6
         return lining[tone - (noise < 3)], False
     elif k == "fold" and face in (2, 4):
-        return (lining[4] if x == 2 else shell[[2, 5][x]]), False
+        return shell[[2, 5][x]], False
     else:
         tone = [2, 4, 5, 4, 2][y] if h == 5 else 3
         tone += (x % 6 == y//2) - (x % 6 == 5)
