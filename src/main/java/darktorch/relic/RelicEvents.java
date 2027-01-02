@@ -54,6 +54,10 @@ final class RelicEvents {
         bus.addListener(Devourer::leaves);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Grim::drops);
         bus.addListener(Grim::joins);
+        bus.addListener(Wick::tick);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Wick::broke);
+        bus.addListener(Wick::taken);
+        bus.addListener(Wick::spawns);
         bus.addListener(StoneChild::blows);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
