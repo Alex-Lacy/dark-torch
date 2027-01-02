@@ -88,6 +88,7 @@ final class RelicGameTests {
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
+        add(event, env, "pickpockets_gloves_take_from_behind", RelicGameTests::pickpocket);
         add(event, env, "stone_child_follows_and_gives", RelicGameTests::stoneChild);
         add(event, env, "childs_favor_wishes_a_relic_into_a_chest", RelicGameTests::childsFavor);
         add(event, env, "weather_eye_sees_where_it_lands", RelicGameTests::weatherEye);
@@ -1049,6 +1050,54 @@ final class RelicGameTests {
         var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, g.getBoundingBox().inflate(2), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
         check(helper, g.isRemoved() && !left.isEmpty() && !darktorch.relic.Grim.hasOne(p), "time up, it leaves them and goes home; you may find another");
         left.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    static void pickpocket(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.PickpocketsGloves.forget(p);
+        p.getInventory().clearContent();
+        var pig = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 1, 2));
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.NOT_WORN, "nothing without the gloves");
+        wear(helper, p, Relics.PICKPOCKETS_GLOVES.get());
+        pig.setYRot(0);
+        pig.setYBodyRot(0);
+        p.snapTo(pig.getX(), pig.getY(), pig.getZ() + 1.5, 180, 0);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.NOT_BEHIND, "not from in front");
+        p.snapTo(pig.getX(), pig.getY(), pig.getZ() - 1.5, 0, 0);
+        var why = darktorch.relic.PickpocketsGloves.steal(p, pig);
+        check(helper, why == darktorch.relic.PickpocketsGloves.Why.TAKEN && p.getInventory().contains(s -> s.is(net.minecraft.world.item.Items.PORKCHOP)), "from behind, an extra roll of its drops: " + why);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.TOO_SOON, "10 seconds between thefts");
+        darktorch.relic.PickpocketsGloves.forget(p);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.ALREADY && darktorch.relic.CrownOfTithes.paid(pig), "once a day from a creature, and it's marked as paid");
+        pig.discard();
+        // A player: anything in the pack but what's in their hand, at most 16.
+        var v = helper.makeMockServerPlayerInLevel();
+        // A made-up player starts in creative, where nothing can be taken from them.
+        v.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        v.snapTo(p.getX() + 4, p.getY(), p.getZ(), 0, 0);
+        v.setYRot(0);
+        v.getInventory().clearContent();
+        v.getInventory().setSelectedSlot(0);
+        v.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        v.getInventory().setItem(12, new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 40));
+        v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        darktorch.relic.PickpocketsGloves.forget(p);
+        p.snapTo(v.getX(), v.getY(), v.getZ() - 1.5, 0, 0);
+        why = darktorch.relic.PickpocketsGloves.steal(p, v);
+        if (level.isPvpAllowed() && !v.isCreative()) {
+            check(helper, why == darktorch.relic.PickpocketsGloves.Why.TAKEN, "from a player's back: " + why);
+            check(helper, v.getInventory().getItem(12).getCount() == 24 && p.getInventory().countItem(net.minecraft.world.item.Items.GOLD_NUGGET) == 16, "16 of the stack, not the sword in their hand or their helmet");
+            p.getPersistentData().remove("darktorch_pickpocket_next");
+            check(helper, darktorch.relic.PickpocketsGloves.steal(p, v) == darktorch.relic.PickpocketsGloves.Why.ALREADY, "once a real day for each thief and victim");
+        }
+        v.getInventory().clearContent();
+        use(v, new ItemStack(Relics.BELT_OF_TRUTH.get()));
+        v.getInventory().setItem(12, new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 40));
+        darktorch.relic.PickpocketsGloves.forget(p);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, v) == darktorch.relic.PickpocketsGloves.Why.KEPT, "the Belt of Truth stops it");
+        level.getServer().getPlayerList().remove(v);
+        darktorch.relic.PickpocketsGloves.forget(p);
+        p.getInventory().clearContent();
     }
 
     static void stoneChild(GameTestHelper helper, ServerPlayer p) {

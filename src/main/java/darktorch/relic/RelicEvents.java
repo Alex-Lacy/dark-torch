@@ -54,6 +54,7 @@ final class RelicEvents {
         bus.addListener(Devourer::leaves);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Grim::drops);
         bus.addListener(Grim::joins);
+        bus.addListener(PickpocketsGloves::clicked);
         bus.addListener(StoneChild::blows);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
