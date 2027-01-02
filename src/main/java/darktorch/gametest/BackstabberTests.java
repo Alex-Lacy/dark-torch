@@ -40,7 +40,7 @@ final class BackstabberTests {
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
         String id = "backstabber_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 20), id, body));
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 2000, 0, true, Rotation.NONE, false, 1, 1, false, 20), id, body));
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {
@@ -100,12 +100,22 @@ final class BackstabberTests {
         });
     }
 
+    /** By its own ticks: the ground it walks onto may still be loading, and it stands still until that's done. */
+    private static void once(GameTestHelper helper, Backstabber b, int ticks, Runnable then) {
+        boolean[] done = {false};
+        helper.onEachTick(() -> {
+            if (done[0] || b.tickCount < ticks) return;
+            done[0] = true;
+            then.run();
+        });
+    }
+
     private static void waits(GameTestHelper helper) {
         var who = somebody(helper, 2);
         var b = after(helper, who);
         helper.onEachTick(() -> check(helper, b.act() <= Backstabber.FADED, "it went for somebody in the air"));
-        helper.runAfterDelay(300, () -> {
-            check(helper, b.act() == Backstabber.FADED && b.distanceTo(who) < 4, "it isn't waiting for them");
+        once(helper, b, 300, () -> {
+            check(helper, b.act() == Backstabber.FADED && b.distanceTo(who) < 4, "it isn't waiting for them: " + b.act() + " at " + helper.relativeVec(b.position()));
             b.discard();
             who.discard();
             helper.succeed();
@@ -115,7 +125,7 @@ final class BackstabberTests {
     private static void struck(GameTestHelper helper) {
         var who = somebody(helper, 1);
         var b = after(helper, who);
-        helper.runAfterDelay(50, () -> {
+        once(helper, b, 50, () -> {
             check(helper, b.act() == Backstabber.FADED, "it hasn't faded");
             b.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(who), 2);
             check(helper, b.act() == Backstabber.AFTER, "the blow didn't bring it out");
