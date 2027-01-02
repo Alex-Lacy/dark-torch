@@ -482,7 +482,7 @@ public final class PotBlockEntity extends BlockEntity {
             case RIPE -> new Steam(0.9f, 0xD0000000 | hue, 0);
             case BRIGHT -> new Steam(0.9f, 0xD0000000 | blend(hue, 0xFFFFFF, 0.35), 4);
             case TURNING -> new Steam(0.6f, 0xC0000000 | 0x4E3319, 0);
-            case DROSS -> new Steam(0.035f, 0x80000000 | 0x8A8883, 0);
+            case DROSS -> new Steam(0.15f, 0xD0000000 | 0xA3A19C, 0);
         };
     }
 

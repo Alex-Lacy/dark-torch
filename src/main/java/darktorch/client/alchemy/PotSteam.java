@@ -51,8 +51,9 @@ public final class PotSteam extends SingleQuadParticle {
                 turn = 0;
             }
             case DARK -> {
-                lifetime = 34 + random.nextInt(18);
-                yd = 0.03;
+                // Up over the rim, where someone on the ground can see it, and then it spills.
+                lifetime = 46 + random.nextInt(16);
+                yd = 0.065 + r * 0.02;
                 xd *= 3;
                 zd *= 3;
                 size = 0.07f + r * 0.05f;
