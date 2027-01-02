@@ -1,6 +1,6 @@
 {
  "parent": "minecraft:item/handheld",
  "textures": {
-  "layer0": "darktorch:item/relic/michaels_sword"
+  "layer0": "darktorch:item/michaels_sword"
  }
 }

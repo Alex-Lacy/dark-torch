@@ -37,6 +37,9 @@ import net.minecraft.world.item.ItemStack;
 public final class WornShapes {
     private static final Map<String, Shape> SHAPES = new HashMap<>();
 
+    /** After a name: burnt out and grey, or about to burn. */
+    static final String COLD = "#cold", READY = "#ready";
+
     static final ContextKey<List<String>> NAMES = new ContextKey<>(DarkTorchMod.id("worn_shapes"));
 
     /**
@@ -143,13 +146,42 @@ public final class WornShapes {
 
     /** Draws a relic by its name, if there is such a file. {@code slim}: the wearer has thin arms. */
     static void submit(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, String name, boolean slim, int light) {
-        Shape shape = SHAPES.get(name);
-        if (shape == null) return;
+        submit(pose, out, model, s, name, slim, light, 1);
+    }
+
+    /** The same, so many times its size. */
+    static void submit(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, String name, boolean slim, int light, float grown) {
+        int mark = name.indexOf('#');
+        Shape shape = SHAPES.get(mark < 0 ? name : name.substring(0, mark));
+        if (shape != null) submit(pose, out, model, s, name, shape, slim, light, grown);
+    }
+
+    /** Part of the way from one shape to another that has the same pieces in the same order, as wings open. It keeps the first one's skin. */
+    static void between(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, String from, String to, float way, int light, float grown) {
+        Shape a = SHAPES.get(from), b = SHAPES.get(to);
+        if (a == null || b == null || a.pieces.size() != b.pieces.size()) return;
+        List<Piece> pieces = new ArrayList<>();
+        for (int i = 0; i < a.pieces.size(); i++) {
+            Piece p = a.pieces.get(i), q = b.pieces.get(i);
+            pieces.add(new Piece(p.on, part(p.at, q.at, way), part(p.rot, q.rot, way), p.over, p.sway, p.spin, p.beat, p.hem, p.wide, p.gun, p.flash, p.work, p.part));
+        }
+        submit(pose, out, model, s, from, new Shape(a.skin, a.glow, pieces), false, light, grown);
+    }
+
+    private static float[] part(float[] a, float[] b, float way) {
+        float[] c = new float[a.length];
+        for (int i = 0; i < c.length; i++) c[i] = Mth.lerp(way, a[i], b[i]);
+        return c;
+    }
+
+    private static void submit(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, String name, Shape shape, boolean slim, int light, float grown) {
+        boolean cold = name.endsWith(COLD), ready = name.endsWith(READY);
         float run = Math.min(1, s.walkAnimationSpeed);
         Guns guns = s.getRenderData(GUNS);
         AtWork at = s.getRenderDataOrDefault(WORK, Map.<String, AtWork>of()).getOrDefault(name, AtWork.NOT);
         for (Piece p : shape.pieces) {
             boolean fired = guns != null && p.gun > 0 && guns.gun == p.gun;
+            if (p.on.endsWith("_leg") && s.getRenderData(CarpsTailLook.TAIL) != null) continue;
             if (p.flash && (!fired || guns.since > FLASH) || p.work.blink > 0 && Math.abs(s.ageInTicks % BLINKS - SHUT / 2) > SHUT / 2 - (p.work.blink - 1) * 2) continue;
             ModelPart body;
             EquipmentSlot slot;
@@ -178,11 +210,12 @@ public final class WornShapes {
             } else if (guns != null && p.gun > 0 && guns.at != null) pose.rotate(turned(p, guns.at, s.bodyRot));
             turn(pose, p, at, p.spin * s.ageInTicks,
                     p.sway * run * Mth.sin(s.walkAnimationPos * 0.66f + 0.6f) + p.hem * run + (p.sway + p.hem) * 0.06f * Mth.sin(s.ageInTicks * 0.09f));
-            float size = 0.5f * (1 + p.beat * (0.5f + 0.5f * Mth.sin(s.ageInTicks * 0.13f)));
+            float size = 0.5f * grown * (1 + p.beat * (0.5f + 0.5f * Mth.sin(s.ageInTicks * 0.13f)));
             pose.scale(size, size, size);
             if (fired) pose.translate(0, KICK / 16 * Math.min(1, guns.since * 1.5f) * (float) Math.exp(-Math.max(0, guns.since - 0.7f) * 0.45f), 0);
-            out.order(1).submitModelPart(p.part, pose, RenderTypes.entityCutout(shape.skin), p.flash ? LightCoordsUtil.FULL_BRIGHT : light, OverlayTexture.pack(0, s.hasRedOverlay ? 3 : 10), null);
-            if (shape.glow != null) out.order(2).submitModelPart(p.part, pose, RenderTypes.entityTranslucentEmissive(shape.glow), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+            out.order(1).submitModelPart(p.part, pose, RenderTypes.entityCutout(shape.skin), p.flash ? LightCoordsUtil.FULL_BRIGHT : light, OverlayTexture.pack(0, s.hasRedOverlay ? 3 : 10), null, cold ? 0xFF77777E : -1);
+            if (ready) out.order(2).submitModelPart(p.part, pose, RenderTypes.entityTranslucentEmissive(shape.skin), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, (int) (115 + 95 * Mth.sin(s.ageInTicks * 0.09f)) << 24 | 0xFFF1CC);
+            if (shape.glow != null && !cold) out.order(2).submitModelPart(p.part, pose, RenderTypes.entityTranslucentEmissive(shape.glow), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
             pose.popPose();
         }
     }

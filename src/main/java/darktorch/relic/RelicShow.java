@@ -58,6 +58,11 @@ public final class RelicShow {
         on(p, Kind.WORKS, ticks, net.minecraft.world.item.Item.getId(relic));
     }
 
+    /** The Whole Armour on somebody: lit for so long (0), going out (1, 20 ticks), or going out in one last blow along a line to {@code to} (2, 50 ticks). See client/relic/ArchangelLook for its beats. */
+    public static void armour(ServerPlayer p, int part, Vec3 to, int ticks) {
+        if (p.level() instanceof ServerLevel level) tell(level, new Show(Kind.WHOLE_ARMOUR.ordinal(), p.getId(), p.position(), to, ticks, part));
+    }
+
     /** From here to there, with a number of the kind's own. */
     static void at(ServerLevel level, Kind kind, Vec3 from, Vec3 to, int ticks, int with) {
         tell(level, new Show(kind.ordinal(), -1, from, to, ticks, with));

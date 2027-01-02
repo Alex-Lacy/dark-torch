@@ -73,12 +73,14 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             event.registerLayerDefinition(CROWN, WornRelics::crownShape);
             event.registerLayerDefinition(VEIL, WornRelics::veilShape);
             RelicLooks.register(event);
+            CarpsTailLook.register(event);
             SootShapes.register(event);
         }
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.AddLayers event) {
             WornShapes.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
+            CarpsTailLook.baked(event.getContext().getModelSet());
             ModelPart crown = event.getContext().bakeLayer(CROWN), veil = event.getContext().bakeLayer(VEIL);
             for (var skin : event.getSkins()) {
                 net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
@@ -102,7 +104,14 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
                     List<String> names = new java.util.ArrayList<>(Relics.worn(p).stream().filter(i -> i.getItem() instanceof darktorch.relic.RelicItem).map(i -> WornShapes.name(i, p)).toList());
                     if (chest.is(Relics.COAT_OF_MANY_COLOURS.get())) names.addFirst(WornShapes.name(chest, p));
+                    ItemStack legs = avatar.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS);
+                    if (legs.is(Relics.CARPS_TAIL.get())) names.addFirst(WornShapes.name(legs, p));
                     state.setRenderData(WornShapes.NAMES, names);
+                    CarpsTailLook.state(p, state, names);
+                    ArchangelLook.state(p, state, names);
+                    ArchangelLook.Lit lit = state.getRenderData(ArchangelLook.LOOK);
+                    // Nothing else shows through a harness of fire.
+                    if (lit != null && ArchangelLook.covers(lit)) state.setRenderData(WORN, List.of());
                     BatteryClient.state(p, state);
                     state.setRenderData(WornShapes.WORK, RelicShows.works(p.getId()));
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
@@ -141,7 +150,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Relics.MOURNERS_VEIL.get())) onHead(pose, collector, model, veil, "mourners_veil", light, 1);
         // One bronze sandal, on the right foot only; the Thread twice round the left wrist (the hand it's drawn from);
         // one of the eyes put out for the Graeae's; the Tear at the throat; scarabs over the heart.
-        if (worn.contains(Relics.EMPEDOCLES_SANDAL.get())) looks.sandal(pose, collector, model, s, light);
+        if (worn.contains(Relics.EMPEDOCLES_SANDAL.get()) && s.getRenderData(CarpsTailLook.TAIL) == null) looks.sandal(pose, collector, model, s, light);
         if (worn.contains(Relics.ARIADNES_THREAD.get())) looks.thread(pose, collector, model, s, light);
         if (worn.contains(Relics.GRAEAES_EYE.get())) looks.eye(pose, collector, model, s, light);
         if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light, worn.contains(Relics.SOOT_JAR.get()));
@@ -153,6 +162,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         SootShapes.Look shapes = s.getRenderData(SootShapes.LOOK);
         if (shapes != null) soot.submit(pose, collector, model, s, shapes, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
+        CarpsTailLook.submit(pose, collector, model, s, light);
+        ArchangelLook.submit(pose, collector, model, s, looks.slim());
         for (String name : s.getRenderDataOrDefault(WornShapes.NAMES, List.of())) WornShapes.submit(pose, collector, model, s, name, looks.slim(), light);
         boolean second = false;
         for (Item i : worn) {

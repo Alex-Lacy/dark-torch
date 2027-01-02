@@ -244,7 +244,7 @@ public final class Relics {
     public static final DeferredItem<CrownOfTheWood> CROWN_OF_THE_WOOD = item("crown_of_the_wood", CrownOfTheWood::new, p -> p.stacksTo(1));
     public static final DeferredItem<UnicornsBridle> UNICORNS_BRIDLE = item("unicorns_bridle", UnicornsBridle::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> CARPS_TAIL = item("carps_tail", p -> new RelicItem(p, Grade.YETZIRAH, true),
-            p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.DIAMOND, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
+            p -> p.humanoidArmor(YesodRelics.KOI_SCALES, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
     public static final DeferredItem<RelicItem> HALF_A_CROWN = relic("half_a_crown", Grade.HUSK, false);
     public static final DeferredItem<TiferetRelics.BlackSun> BLACK_SUN = item("black_sun", TiferetRelics.BlackSun::new, p -> p.stacksTo(1));
     public static final DeferredItem<BrassChoir> BRASS_CHOIR = item("brass_choir", BrassChoir::new, p -> p.stacksTo(1));
