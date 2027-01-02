@@ -1171,8 +1171,8 @@ final class RelicGameTests {
         for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(got.getItem())) in = true;
         check(helper, in, "and it's in the chest");
         // Never one they hold: hold every one of that grade but one, and it gives the one.
-        var pool = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> !r.once() || !reg.isOut(r.item().get())).toList();
         if (got.getItem() instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(got.getItem());
+        var pool = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> !r.once() || !reg.isOut(r.item().get())).toList();
         if (pool.size() > 1) {
             var left = pool.get(0).item().get();
             p.getInventory().clearContent();
