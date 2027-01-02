@@ -47,7 +47,7 @@ public class FurnaceGhast extends Ghast implements Acting {
     private static final int SPITS = 20, FIRE = 3, FIRED = 24, BURSTS = 3, HEAVES = 36;
     /** How far its breath draws and burns, and how wide, as the cosine of 25 degrees either side. */
     public static final double DRAWS = 18, BURNS = 15, WIDE = 0.906;
-    private static final float BREATH = 17, WEIGHT = 27, RETURNED = 40;
+    private static final float BREATH = 17, WEIGHT = 27, RETURNED = 50;
     /** How far to either side of it a fall can be, and how far down. */
     private static final double ACROSS = 9, DOWN = 26;
 

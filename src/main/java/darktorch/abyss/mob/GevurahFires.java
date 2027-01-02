@@ -59,7 +59,7 @@ public final class GevurahFires {
         TYPES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(BLAZE.get(), Blaze.createAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.ATTACK_DAMAGE, 10).build());
-            event.put(FURNACE.get(), Ghast.createAttributes().add(Attributes.MAX_HEALTH, 140).add(Attributes.ARMOR, 6).add(Attributes.FLYING_SPEED, 0.07).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.FOLLOW_RANGE, 64).build());
+            event.put(FURNACE.get(), Ghast.createAttributes().add(Attributes.MAX_HEALTH, 200).add(Attributes.ARMOR, 6).add(Attributes.FLYING_SPEED, 0.07).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.FOLLOW_RANGE, 64).build());
             event.put(GHAST.get(), Ghast.createAttributes().add(Attributes.MAX_HEALTH, 16).build());
         });
     }
