@@ -35,6 +35,7 @@ public class ChariotOfFireModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 32).addBox(9F, -12F, -1.23F, 2F, 2F, 25F)
                 .texOffs(226, 75).addBox(8.5F, -12.5F, -1.5F, 3F, 3F, 3F)
                 .texOffs(226, 75).addBox(8.5F, -12.5F, 19.5F, 3F, 3F, 3F)
+                .texOffs(202, 120).addBox(-9F, 3.65F, 20F, 18F, 2F, 2F)
                 .texOffs(54, 32).addBox(-11F, -7F, -1F, 2F, 10F, 12F)
                 .texOffs(112, 32).addBox(-11F, -2.5F, 11F, 2F, 5F, 14F)
                 .texOffs(100, 0).addBox(-11.5F, 3F, -2.5F, 3F, 2F, 29F)
@@ -43,6 +44,8 @@ public class ChariotOfFireModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 32).addBox(-11F, -12F, -1.23F, 2F, 2F, 25F)
                 .texOffs(226, 75).addBox(-11.5F, -12.5F, -1.5F, 3F, 3F, 3F)
                 .texOffs(226, 75).addBox(-11.5F, -12.5F, 19.5F, 3F, 3F, 3F)
+                .texOffs(202, 120).addBox(-9F, 3.65F, 0F, 18F, 2F, 2F)
+                .texOffs(0, 120).addBox(-8F, 3.85F, 3F, 16F, 1F, 16F)
                 .texOffs(58, 85).addBox(9F, -15F, 20F, 2F, 4F, 2F),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         car.addOrReplaceChild("cheekL", CubeListBuilder.create()
@@ -135,29 +138,42 @@ public class ChariotOfFireModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(62, 59).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 12F)
                 .texOffs(178, 59).addBox(-0.3F, 2F, -1F, 2F, 2F, 10F),
                 PartPose.offsetAndRotation(14F, -6F, 17F, 0.15708F, 0F, 0F));
+        PartDefinition flareL = chariot.addOrReplaceChild("flareL", CubeListBuilder.create()
+                .texOffs(154, 96).addBox(-1F, -2.5F, -2F, 2F, 5F, 14F),
+                PartPose.offsetAndRotation(16F, -5F, -1F, 0.628319F, 0.366519F, -0.314159F));
+        flareL.addOrReplaceChild("spurL", CubeListBuilder.create()
+                .texOffs(146, 120).addBox(-0.5F, -1.5F, -1F, 1F, 3F, 10F),
+                PartPose.offsetAndRotation(0.9F, 0F, 2F, -0.349066F, 0.087266F, 0F));
+        flareL.addOrReplaceChild("fleckL", CubeListBuilder.create()
+                .texOffs(64, 120).addBox(-1F, -2F, -1F, 2F, 4F, 12F),
+                PartPose.offsetAndRotation(-1.8F, 10F, -5F, -0.244346F, -0.15708F, 0F));
         PartDefinition draftL = car.addOrReplaceChild("draftL", CubeListBuilder.create()
-                .texOffs(164, 0).addBox(-2.5F, -3F, -22.5F, 5F, 6F, 23F)
-                .texOffs(202, 32).addBox(-1.5F, -0.5F, -13.5F, 3F, 3F, 15F)
-                .texOffs(32, 59).addBox(0.2F, -5F, -16.5F, 2F, 2F, 13F)
-                .texOffs(88, 75).addBox(-1.1F, -6.5F, -17F, 1F, 1F, 8F),
-                PartPose.offsetAndRotation(6F, -3F, -6F, -0.715585F, -0.087266F, 0F));
+                .texOffs(0, 96).addBox(-2F, -2.5F, -18.5F, 4F, 5F, 19F),
+                PartPose.offsetAndRotation(6F, -3F, -6F, -0.663225F, -0.087266F, 0F));
+        draftL.addOrReplaceChild("heartL", CubeListBuilder.create()
+                .texOffs(84, 96).addBox(-1.5F, -2F, -13.5F, 3F, 4F, 15F),
+                PartPose.offsetAndRotation(-0.5F, 1F, -5F, -0.20944F, 0F, 0F));
         PartDefinition crestL = draftL.addOrReplaceChild("crestL", CubeListBuilder.create()
-                .texOffs(92, 59).addBox(-2.24F, -3F, -7F, 5F, 6F, 8F)
-                .texOffs(66, 85).addBox(0.8F, -6F, -4F, 1F, 4F, 2F),
-                PartPose.offsetAndRotation(0F, 0F, -20F, 0.715585F, 0F, 0F));
-        crestL.addOrReplaceChild("curlL", CubeListBuilder.create()
-                .texOffs(154, 59).addBox(-2F, -2F, -7F, 4F, 4F, 8F)
-                .texOffs(72, 85).addBox(-1F, -0.4F, -9.2F, 2F, 2F, 4F),
-                PartPose.offsetAndRotation(0F, 0F, -5.7F, 0.506145F, 0F, 0F));
-        crestL.addOrReplaceChild("plumeL", CubeListBuilder.create()
-                .texOffs(164, 32).addBox(-2F, -1.5F, -0.5F, 4F, 3F, 15F)
-                .texOffs(0, 59).addBox(-0.4F, 2F, 3F, 2F, 2F, 14F)
-                .texOffs(118, 75).addBox(-1.3F, -2.1F, 10.5F, 1F, 1F, 7F),
-                PartPose.offsetAndRotation(0F, -2F, -4F, 0.244346F, 0F, 0F));
+                .texOffs(118, 120).addBox(-1.63F, -2.5F, -8F, 4F, 5F, 10F),
+                PartPose.offsetAndRotation(0F, 0F, -16F, 0.418879F, 0F, 0F));
+        PartDefinition curlL = crestL.addOrReplaceChild("curlL", CubeListBuilder.create()
+                .texOffs(92, 120).addBox(-1F, -2.5F, -9.5F, 2F, 4F, 11F),
+                PartPose.offsetAndRotation(0F, 0F, -5F, 0.453786F, 0F, 0F));
+        crestL.addOrReplaceChild("forkL", CubeListBuilder.create()
+                .texOffs(168, 120).addBox(-1F, -1F, -7.5F, 2F, 2F, 9F),
+                PartPose.offsetAndRotation(-0.6F, 1F, -4F, 0.837758F, 0F, 0F));
+        PartDefinition plumeL = crestL.addOrReplaceChild("plumeL", CubeListBuilder.create()
+                .texOffs(46, 96).addBox(-1.5F, -2.5F, -2F, 3F, 5F, 16F),
+                PartPose.offsetAndRotation(0F, -1F, -4F, 0.733038F, 0.401426F, 0F));
+        plumeL.addOrReplaceChild("rakeL", CubeListBuilder.create()
+                .texOffs(186, 96).addBox(-0.5F, -1.5F, -1.5F, 1F, 3F, 15F),
+                PartPose.offsetAndRotation(0.8F, 1F, 4F, -0.244346F, 0.15708F, 0F));
         draftL.addOrReplaceChild("lickL", CubeListBuilder.create()
-                .texOffs(126, 59).addBox(-1.5F, -1F, -0.5F, 3F, 2F, 11F)
-                .texOffs(134, 75).addBox(-0.2F, -2.5F, 6F, 1F, 2F, 6F),
-                PartPose.offsetAndRotation(-0.8F, -2F, -17F, 0.418879F, 0F, 0F));
+                .texOffs(120, 96).addBox(-1F, -2F, -1.5F, 2F, 4F, 15F),
+                PartPose.offsetAndRotation(1.6F, -1F, -14F, 0.733038F, 0.174533F, 0F));
+        curlL.addOrReplaceChild("emberL", CubeListBuilder.create()
+                .texOffs(190, 120).addBox(-0.5F, -1.5F, -1.5F, 1F, 3F, 5F),
+                PartPose.offsetAndRotation(0.5F, -1F, -7F, 2.6529F, 0.20944F, 0F));
         car.addOrReplaceChild("cheekR", CubeListBuilder.create()
                 .texOffs(144, 32).addBox(-3.5F, -7.5F, -1.5F, 7F, 15F, 3F)
                 .texOffs(0, 85).addBox(-4F, -9F, -2F, 8F, 2F, 4F),
@@ -248,29 +264,42 @@ public class ChariotOfFireModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(62, 59).addBox(-1.5F, -1.5F, -1F, 3F, 3F, 12F)
                 .texOffs(178, 59).addBox(-1.7F, 2F, -1F, 2F, 2F, 10F),
                 PartPose.offsetAndRotation(-14F, -6F, 17F, 0.15708F, 0F, 0F));
+        PartDefinition flareR = chariot.addOrReplaceChild("flareR", CubeListBuilder.create()
+                .texOffs(154, 96).addBox(-1F, -2.5F, -2F, 2F, 5F, 14F),
+                PartPose.offsetAndRotation(-16F, -5F, -1F, 0.628319F, -0.366519F, 0.314159F));
+        flareR.addOrReplaceChild("spurR", CubeListBuilder.create()
+                .texOffs(146, 120).addBox(-0.5F, -1.5F, -1F, 1F, 3F, 10F),
+                PartPose.offsetAndRotation(-0.9F, 0F, 2F, -0.349066F, -0.087266F, 0F));
+        flareR.addOrReplaceChild("fleckR", CubeListBuilder.create()
+                .texOffs(64, 120).addBox(-1F, -2F, -1F, 2F, 4F, 12F),
+                PartPose.offsetAndRotation(1.8F, 10F, -5F, -0.244346F, 0.15708F, 0F));
         PartDefinition draftR = car.addOrReplaceChild("draftR", CubeListBuilder.create()
-                .texOffs(164, 0).addBox(-2.5F, -3F, -22.5F, 5F, 6F, 23F)
-                .texOffs(202, 32).addBox(-1.5F, -0.5F, -13.5F, 3F, 3F, 15F)
-                .texOffs(32, 59).addBox(-2.2F, -5F, -16.5F, 2F, 2F, 13F)
-                .texOffs(88, 75).addBox(0.1F, -6.5F, -17F, 1F, 1F, 8F),
-                PartPose.offsetAndRotation(-6F, -3F, -6F, -0.715585F, 0.087266F, 0F));
+                .texOffs(0, 96).addBox(-2F, -2.5F, -18.5F, 4F, 5F, 19F),
+                PartPose.offsetAndRotation(-6F, -3F, -6F, -0.663225F, 0.087266F, 0F));
+        draftR.addOrReplaceChild("heartR", CubeListBuilder.create()
+                .texOffs(84, 96).addBox(-1.5F, -2F, -13.5F, 3F, 4F, 15F),
+                PartPose.offsetAndRotation(0.5F, 1F, -5F, -0.20944F, 0F, 0F));
         PartDefinition crestR = draftR.addOrReplaceChild("crestR", CubeListBuilder.create()
-                .texOffs(92, 59).addBox(-2.76F, -3F, -7F, 5F, 6F, 8F)
-                .texOffs(66, 85).addBox(-1.8F, -6F, -4F, 1F, 4F, 2F),
-                PartPose.offsetAndRotation(0F, 0F, -20F, 0.715585F, 0F, 0F));
-        crestR.addOrReplaceChild("curlR", CubeListBuilder.create()
-                .texOffs(154, 59).addBox(-2F, -2F, -7F, 4F, 4F, 8F)
-                .texOffs(72, 85).addBox(-1F, -0.4F, -9.2F, 2F, 2F, 4F),
-                PartPose.offsetAndRotation(0F, 0F, -5.7F, 0.506145F, 0F, 0F));
-        crestR.addOrReplaceChild("plumeR", CubeListBuilder.create()
-                .texOffs(164, 32).addBox(-2F, -1.5F, -0.5F, 4F, 3F, 15F)
-                .texOffs(0, 59).addBox(-1.6F, 2F, 3F, 2F, 2F, 14F)
-                .texOffs(118, 75).addBox(0.3F, -2.1F, 10.5F, 1F, 1F, 7F),
-                PartPose.offsetAndRotation(0F, -2F, -4F, 0.244346F, 0F, 0F));
+                .texOffs(118, 120).addBox(-2.37F, -2.5F, -8F, 4F, 5F, 10F),
+                PartPose.offsetAndRotation(0F, 0F, -16F, 0.418879F, 0F, 0F));
+        PartDefinition curlR = crestR.addOrReplaceChild("curlR", CubeListBuilder.create()
+                .texOffs(92, 120).addBox(-1F, -2.5F, -9.5F, 2F, 4F, 11F),
+                PartPose.offsetAndRotation(0F, 0F, -5F, 0.453786F, 0F, 0F));
+        crestR.addOrReplaceChild("forkR", CubeListBuilder.create()
+                .texOffs(168, 120).addBox(-1F, -1F, -7.5F, 2F, 2F, 9F),
+                PartPose.offsetAndRotation(0.6F, 1F, -4F, 0.837758F, 0F, 0F));
+        PartDefinition plumeR = crestR.addOrReplaceChild("plumeR", CubeListBuilder.create()
+                .texOffs(46, 96).addBox(-1.5F, -2.5F, -2F, 3F, 5F, 16F),
+                PartPose.offsetAndRotation(0F, -1F, -4F, 0.733038F, -0.401426F, 0F));
+        plumeR.addOrReplaceChild("rakeR", CubeListBuilder.create()
+                .texOffs(186, 96).addBox(-0.5F, -1.5F, -1.5F, 1F, 3F, 15F),
+                PartPose.offsetAndRotation(-0.8F, 1F, 4F, -0.244346F, -0.15708F, 0F));
         draftR.addOrReplaceChild("lickR", CubeListBuilder.create()
-                .texOffs(126, 59).addBox(-1.5F, -1F, -0.5F, 3F, 2F, 11F)
-                .texOffs(134, 75).addBox(-0.2F, -2.5F, 6F, 1F, 2F, 6F),
-                PartPose.offsetAndRotation(0.8F, -2F, -17F, 0.418879F, 0F, 0F));
+                .texOffs(120, 96).addBox(-1F, -2F, -1.5F, 2F, 4F, 15F),
+                PartPose.offsetAndRotation(-1.6F, -1F, -14F, 0.733038F, -0.174533F, 0F));
+        curlR.addOrReplaceChild("emberR", CubeListBuilder.create()
+                .texOffs(190, 120).addBox(-0.5F, -1.5F, -1.5F, 1F, 3F, 5F),
+                PartPose.offsetAndRotation(-0.5F, -1F, -7F, 2.6529F, -0.20944F, 0F));
         PartDefinition gun = car.addOrReplaceChild("gun", CubeListBuilder.create()
                 .texOffs(48, 75).addBox(-2.5F, -2F, -2.5F, 5F, 4F, 5F)
                 .texOffs(124, 85).addBox(-4.5F, -0.5F, 0F, 3F, 1F, 2F),
