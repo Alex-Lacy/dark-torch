@@ -224,6 +224,25 @@ egg("rain_skeleton", RAIN, """
   .....5......
 """)
 
+# Nothing of it but the wet outline, and an arrow.
+egg("unseen_skeleton", RAIN, """
+      7676
+     6....7
+    7......6
+   6........7
+   7........6
+  6..........7
+  7.......a..6
+  6......b...5
+  5.....b....6
+  6....b.....5
+  .5..b.....4.
+  .4.c......5.
+  ..5cc....4..
+  ...4....5...
+  ....5454....
+""", "b9c4c8 7c5a38 e8eef0")
+
 egg("rain_stray", RAIN, """
       aaaa
      abccba

@@ -66,6 +66,8 @@ public final class ChesedMobs {
 
     public static final DeferredHolder<EntityType<?>, EntityType<RainZombie>> ZOMBIE = type("rain_zombie", RainZombie::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<RainSkeleton>> SKELETON = type("rain_skeleton", RainSkeleton::new, 0.6f, 1.99f, 1.74f);
+    /** Nobody sees it: only its bow, the rain on it, and what has been shot into it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<UnseenSkeleton>> UNSEEN = type("unseen_skeleton", UnseenSkeleton::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<RainStray>> STRAY = type("rain_stray", RainStray::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<RainSpider>> SPIDER = type("rain_spider", RainSpider::new, 1.4f, 0.9f, 0.65f);
     public static final DeferredHolder<EntityType<?>, EntityType<StormCreeper>> CREEPER = type("rain_creeper", StormCreeper::new, 0.6f, 1.7f, 1.445f);
@@ -73,7 +75,7 @@ public final class ChesedMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<SisterOfMercy>> SISTER = type("sister_of_mercy", SisterOfMercy::new, 0.6f, 2.2f, 1.8f);
 
     static {
-        for (var type : java.util.List.of(ZOMBIE, SKELETON, STRAY, SPIDER, CREEPER, CHASHMAL, SISTER))
+        for (var type : java.util.List.of(ZOMBIE, SKELETON, UNSEEN, STRAY, SPIDER, CREEPER, CHASHMAL, SISTER))
             AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
     }
 
@@ -92,6 +94,7 @@ public final class ChesedMobs {
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(ZOMBIE.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).build());
         event.put(SKELETON.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 34).add(Attributes.FOLLOW_RANGE, 24).build());
+        event.put(UNSEEN.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 34).add(Attributes.FOLLOW_RANGE, 20).build());
         event.put(STRAY.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 34).add(Attributes.FOLLOW_RANGE, 24).build());
         event.put(SPIDER.get(), Spider.createAttributes().add(Attributes.MAX_HEALTH, 32).add(Attributes.ATTACK_DAMAGE, 5).build());
         event.put(CREEPER.get(), Creeper.createAttributes().add(Attributes.MAX_HEALTH, 26).build());
@@ -109,6 +112,8 @@ public final class ChesedMobs {
         if (scarred ? k < 70 : k < 44 && k >= 30) return charged(CREEPER.get().spawn(level, at, EntitySpawnReason.NATURAL), scarred || storm && r.nextInt(5) == 0);
         if (k >= 96) return SISTER.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k >= 82) return charged(SPIDER.get().spawn(level, at, EntitySpawnReason.NATURAL), storm && r.nextInt(5) == 0);
+        // One archer in five, where the rain will show it.
+        if (k >= 62 && !ice && r.nextInt(5) == 0 && UnseenSkeleton.rained(level, at)) return UNSEEN.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k >= 62) return charged((ice ? STRAY : SKELETON).get().spawn(level, at, EntitySpawnReason.NATURAL), storm && r.nextInt(5) == 0);
         if (ice && r.nextBoolean()) return darktorch.abyss.kin.UpperMobs.FROZEN.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         for (int i = 0, n = Math.min(room, 1 + r.nextInt(2)); i < n; i++) charged(ZOMBIE.get().spawn(level, at, EntitySpawnReason.NATURAL), storm && r.nextInt(5) == 0);

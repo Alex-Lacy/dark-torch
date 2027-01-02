@@ -85,6 +85,7 @@ public final class ChesedRenderers {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ChesedMobs.ZOMBIE.get(), Walker::new);
         event.registerEntityRenderer(ChesedMobs.SKELETON.get(), Archer::new);
+        event.registerEntityRenderer(ChesedMobs.UNSEEN.get(), UnseenRenderer::new);
         event.registerEntityRenderer(ChesedMobs.STRAY.get(), Snowed::new);
         event.registerEntityRenderer(ChesedMobs.SPIDER.get(), Crawler::new);
         event.registerEntityRenderer(ChesedMobs.CREEPER.get(), Fused::new);

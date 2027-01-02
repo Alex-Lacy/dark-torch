@@ -33,6 +33,7 @@ final class ChesedGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("chesed"));
         add(event, env, "bolts_charge", ChesedGameTests::charges);
+        add(event, env, "what_hits_the_unseen_stays_in_it", ChesedGameTests::unseen);
         add(event, env, "storm_chest_is_better", ChesedGameTests::stormChest);
         add(event, env, "bolt_arrow_arcs", ChesedGameTests::boltArrow);
         add(event, env, "bolts_hurt_others", ChesedGameTests::hurts);
@@ -55,6 +56,23 @@ final class ChesedGameTests {
         String id = "chesed_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    /** Arrows stay in it, and it's never seen, whatever it has drunk or worn off. */
+    private static void unseen(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var s = helper.spawnWithNoFreeWill(ChesedMobs.UNSEEN.get(), new BlockPos(1, 1, 1));
+        s.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 5));
+        var a = new net.minecraft.world.entity.projectile.arrow.Arrow(level, s.getX(), s.getY() + 1.2, s.getZ() - 1.2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        a.shoot(0, 0, 1, 1.5f, 0);
+        level.addFreshEntity(a);
+        helper.runAfterDelay(60, () -> {
+            check(helper, s.getArrowCount() == 1 && s.removeArrowTime > 500, "it has " + s.getArrowCount() + " arrows in it");
+            check(helper, s.isInvisible(), "it can be seen");
+            for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) check(helper, slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND || s.getItemBySlot(slot).isEmpty(), "it's wearing something");
+            s.discard();
+            helper.succeed();
+        });
     }
 
     /** A bolt arrow's arc reaches what's within 3 blocks of where it lands and nothing further, and eight arrows and a shard make eight. */
