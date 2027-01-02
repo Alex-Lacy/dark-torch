@@ -246,7 +246,12 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
                 case CHANGES -> s.t(8, 24, 60, 70);
                 default -> 0;
             };
-            if (s.is(Act.SLACK) && e.slack(plate)) p.limp = s.t(0, 6, about - 10, about);
+            if (s.is(Act.SLACK) && e.slack(plate)) {
+                p.limp = s.t(0, 6, about - 10, about);
+                // It comes down on its belly.
+                Vector3f down = p.turn.transform(new Vector3f(0, -0.7f * p.limp, 0));
+                p.at = p.at.add(down.x, down.y, down.z);
+            }
             if (s.is(Act.RAKES) && Math.abs(plate - (about & 0xFF)) <= 3) {
                 p.rakes = a < Procession.RAKE - 3 ? -s.t(0, 9) : Mth.lerp(s.t(Procession.RAKE - 3, Procession.RAKE + 1), -1, 1) * (1 - s.t(Procession.RAKE + 4, Procession.RAKE + 11));
                 p.rakeSide = (about >> 8 & 1) == 0 ? -1 : 1;
@@ -293,11 +298,11 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
     static void glows(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, float age) {
         float far = (float) Math.sqrt(pose.last().pose().getTranslation(new Vector3f()).lengthSquared()), big = Math.max(1, far / 45) * (1 + 0.06f * Mth.sin(age * 0.31f));
         pose.pushPose();
-        pose.translate(0, 0.4, 0);
+        pose.translate(0, 0.6, 0);
         pose.rotate(camera.orientation);
         collector.order(2).submitCustomGeometry(pose, FeltBody.LAMP, (q, out) -> {
-            disc(q, out, 2.1f * big, 0xB04A10, 0.34f);
-            disc(q, out, 0.62f * big, 0xFF9C38, 0.5f);
+            disc(q, out, 3.2f * big, 0xB04A10, 0.42f);
+            disc(q, out, 0.9f * big, 0xFF9C38, 0.6f);
         });
         pose.popPose();
     }

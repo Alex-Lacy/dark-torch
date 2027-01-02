@@ -276,6 +276,32 @@ final class ProcessionTests {
         });
     }
 
+    /** An empty hand going by takes whoever's standing there, and the head bites what it's holding up. */
+    static void takes(GameTestHelper helper) {
+        int[] at = {0, 0};
+        island(helper, 900, (b, p, t, o) -> {
+            if (t == 1) begins(b, p);
+            if (t < 60) return false;
+            if (at[0] == 0) {
+                for (int h = 4; h < 11; h++) {
+                    b.damageCooldownTime = 0;
+                    b.getParts()[Procession.PLATES + h].hurtServer(p.level(), p.damageSources().playerAttack(p), 25);
+                }
+                at[0] = t;
+            }
+            if (b.act() == Procession.Act.TAKES) at[1] = t;
+            if (at[1] == 0) {
+                if (b.act() != Procession.Act.RUNS) return false;
+                Vec3 by = b.hand(b.hand(4).distanceTo(o) < b.hand(5).distanceTo(o) ? 4 : 5).add(0, -0.9, 0);
+                p.snapTo(by.x, by.y, by.z);
+            }
+            if (at[1] == 0 || b.act() == Procession.Act.TAKES) return false;
+            check(helper, lost >= 1, "what the hand held was bitten: " + lost + "; " + b.says() + " they " + p.position());
+            check(helper, p.getVehicle() == null, "and let go");
+            return true;
+        });
+    }
+
     /** At half its hands close, and then it can be killed. */
     static void changes(GameTestHelper helper) {
         island(helper, 400, (b, p, t, o) -> {

@@ -200,7 +200,10 @@ public final class Procession extends Fight<Procession.Act> {
 
     /** Where a hand is. */
     public Vec3 hand(int h) {
-        if (body.length < JOINTS) return position();
+        return body.length < JOINTS ? position() : hand(body, h);
+    }
+
+    private static Vec3 hand(At[] body, int h) {
         At a = body[plate(h) + 1], b = body[plate(h) + 2];
         Vec3 way = a.pos().subtract(b.pos());
         way = way.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : way.normalize();
@@ -347,7 +350,7 @@ public final class Procession extends Fight<Procession.Act> {
         List<At> rough = new ArrayList<>(track.isEmpty() ? List.of() : track.from(keep));
         int from = track.isEmpty() ? 0 : track.end() - rough.size();
         for (At a : more) rough.add(new At(a.pos().add(land.off()), a.up()));
-        List<At> even = Track.even(rough, 4);
+        List<At> even = Track.even(rough, 6);
         track.put(from, even);
         if (level() instanceof ServerLevel level) FightNet.track(level, this, from, even);
     }
@@ -503,6 +506,7 @@ public final class Procession extends Fight<Procession.Act> {
     private @Nullable Zone zone;
     private @Nullable Seat held;
     private int heldBy = -1;
+    private int taken;
     private float armHurt;
     private final float[] legs = new float[PLATES], hands = new float[HANDS];
     private final int[] grown = new int[PLATES];
@@ -599,6 +603,8 @@ public final class Procession extends Fight<Procession.Act> {
             if (to == Act.CHANGES || to == Act.RUNS || to == Act.RESTS) {
                 super.does(what);
                 // Told to run, it runs for a while.
+                stops = -1;
+                loosens();
                 next = 400;
             }
             else if (level() instanceof ServerLevel level && foe(level) instanceof ServerPlayer p) {
@@ -659,7 +665,7 @@ public final class Procession extends Fight<Procession.Act> {
 
     /** For the tests: what it's about to do, and where. */
     public String says() {
-        return act() + " " + since + " aim " + aim + " zone " + zone + " head " + tip() + " out " + loose.out() + " ledge " + ledge;
+        return act() + " " + since + " aim " + aim + " zone " + zone + " head " + tip() + " out " + loose.out() + " ledge " + ledge + " along " + (int) along + " stops " + (int) stops + " end " + track.end() + " there " + there + " pace " + pace + (aloft(along + 6) ? " aloft" : "");
     }
 
     private boolean aloft(double at) {
@@ -723,6 +729,7 @@ public final class Procession extends Fight<Procession.Act> {
             Rim.Crossing best = null;
             double least = Double.MAX_VALUE;
             for (Rim.Crossing c : ways(number("gap", 45))) {
+                if (strung(c)) continue;
                 Island i = c.to().island;
                 double d = on != null && i.hash() == on.hash() ? here ? 1e6 : -1 : Math.sqrt(Mth.square(i.x() - v.x) + Mth.square((i.y() - v.y) * 1.5) + Mth.square(i.z() - v.z));
                 if (d < least) {
@@ -738,6 +745,17 @@ public final class Procession extends Fight<Procession.Act> {
         }
         keeps = below ? Rim.UNDER : Rim.LIP;
         run(10);
+    }
+
+    /** Whether some of it is still strung across there, and it'd be going back down itself. */
+    private boolean strung(Rim.Crossing c) {
+        Vec3 a = c.from().at(c.t(), c.in()).pos().add(land.off()), b = c.to().at(c.toT(), c.toIn()).pos().add(land.off());
+        for (int[] s : spans) for (int k = s[0]; k <= s[1] && k < track.end(); k += 3) {
+            Vec3 on = track.at(k).pos(), go = b.subtract(a);
+            double f = Math.clamp(on.subtract(a).dot(go) / Math.max(1, go.lengthSqr()), 0, 1);
+            if (on.distanceTo(a.add(go.scale(f))) < 6) return true;
+        }
+        return false;
     }
 
     /** What somebody stands on, or flies over, on the map. */
@@ -1072,7 +1090,13 @@ public final class Procession extends Fight<Procession.Act> {
                     calms(level);
                     return;
                 }
-                if (next > 0 || tickCount < spares || aloft(along)) return;
+                if (tickCount < spares || aloft(along)) return;
+                // An empty hand takes whoever it's going by, whatever else it had in mind.
+                if (tickCount >= taken && taking(level)) {
+                    taken = tickCount + ticks("takes_again", 160);
+                    return;
+                }
+                if (next > 0) return;
                 next = 10;
                 chooses(level, foe);
             }
@@ -1139,11 +1163,10 @@ public final class Procession extends Fight<Procession.Act> {
             // Up on something, and out of its way.
             if (at.y > tip().y + 5) for (int k = 0; k < 3; k++) may.add(Act.SNATCHES);
         }
-        if (form() > 0 || dropped.size() > 2) for (int k = 0; k < 2; k++) may.add(Act.TAKES);
         java.util.Collections.shuffle(may, new java.util.Random(getRandom().nextLong()));
         for (Act a : may) {
             if (a == did && a == didBefore) continue;
-            if (a == Act.PLUNGES ? under(p) : a == Act.TAKES ? taking(level) : tries(level, p, a)) return;
+            if (a == Act.PLUNGES ? under(p) : tries(level, p, a)) return;
         }
     }
 
@@ -1171,6 +1194,16 @@ public final class Procession extends Fight<Procession.Act> {
     /** Whether it has come to where the line stops. */
     private boolean there;
 
+    /** Whether setting off that way would take it back along its own side. */
+    private boolean beside(Vec3 from, Vec3 way) {
+        for (int k = 3; k < 16; k++) {
+            Vec3 off = body[k].pos().subtract(land.off()).subtract(from).multiply(1, 0, 1);
+            double on = off.dot(way);
+            if (on > 3 && off.subtract(way.scale(on)).length() < 3.6) return true;
+        }
+        return false;
+    }
+
     private void rises(ServerLevel level) {
         if (!there) {
             there = along >= stops - 0.5;
@@ -1185,12 +1218,14 @@ public final class Procession extends Fight<Procession.Act> {
             for (int k = 0; k < rim.length(); k++) {
                 Vec3 o = rim.at(k, Rim.LIP).pos().subtract(a.pos()).multiply(1, 0, 1);
                 double far = o.length(), by = far < 12 ? -1 : o.scale(1 / far).dot(to) * 4 + far / 200;
-                if (by > best) {
+                if (by > best && !beside(a.pos(), o.scale(1 / far))) {
                     best = by;
                     turn = k;
                 }
             }
-            if (best < 2) {
+            // Not worth going if it would only go past them.
+            Vec3 goes = rim.at(turn, Rim.LIP).pos().subtract(a.pos()).multiply(1, 0, 1).normalize(), them = v.subtract(a.pos()).multiply(1, 0, 1);
+            if (best < 2 || them.subtract(goes.scale(them.dot(goes))).length() > 3.5) {
                 ends(20);
                 return;
             }
@@ -1435,7 +1470,9 @@ public final class Procession extends Fight<Procession.Act> {
 
     /** An empty one that somebody's beside, near enough to the head for it to come round. */
     private boolean taking(ServerLevel level) {
-        for (int h = 4; h < 11; h++) if (!lit(h)) for (ServerPlayer p : fighters(level)) if (p.position().add(0, 0.9, 0).distanceTo(hand(h)) < 3) {
+        // It runs on while the hand opens, so it's the one that'll be passing them when it shuts.
+        At[] then = track.body(Math.min(along + pace * TAKE, track.end() - 2), JOINTS, GAP, loose);
+        for (int h = 4; h < 11; h++) if (!lit(h)) for (ServerPlayer p : fighters(level)) if (p.position().add(0, 0.9, 0).distanceTo(hand(then, h)) < 2.2) {
             goes(Act.TAKES);
             entityData.set(ABOUT, h);
             from(hand(h), SoundEvents.TURTLE_EGG_CRACK, 2, 0.5f);

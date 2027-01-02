@@ -105,6 +105,7 @@ final class FightGameTests {
         add(event, "procession_plunges", ProcessionTests::plunges);
         add(event, "procession_cut", ProcessionTests::cut);
         add(event, "procession_hands", ProcessionTests::hands);
+        add(event, "procession_takes", ProcessionTests::takes);
         add(event, "procession_changes", ProcessionTests::changes);
         add(event, "procession_rounds", ProcessionTests::rounds);
         add(event, "procession_dodges", ProcessionTests::dodges);
