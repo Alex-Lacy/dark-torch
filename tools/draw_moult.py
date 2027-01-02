@@ -12,39 +12,51 @@ NETS = [
     ('side', 1, 8, 7, 8, 0),
     ('breast', 8, 12, 1, 24, 0),
     ('back', 3, 12, 1, 42, 0),
-    ('arm', 3, 7, 3, 50, 0),
-    ('leg', 4, 6, 4, 24, 13),
-    ('mask', 8, 8, 1, 40, 13),
-    ('back', 3, 8, 1, 0, 15),
-    ('arm', 3, 6, 3, 8, 15),
-    ('leg', 3, 5, 3, 40, 22),
-    ('foot', 3, 2, 4, 20, 23),
-    ('roof', 2, 1, 4, 52, 22),
-    ('roof', 6, 1, 3, 0, 24),
+    ('curl', 1, 12, 1, 50, 0),
+    ('arm', 3, 7, 3, 24, 13),
+    ('leg', 4, 6, 4, 36, 13),
+    ('mask', 8, 8, 1, 0, 15),
+    ('back', 3, 8, 1, 54, 0),
+    ('curl', 1, 8, 1, 54, 9),
+    ('arm', 3, 6, 3, 52, 18),
+    ('leg', 3, 6, 3, 18, 23),
+    ('roof', 3, 1, 4, 30, 23),
+    ('roof', 8, 1, 3, 30, 28),
 ]
 
-AMBER = "562821 803921 9e4b20 c36a27 e99236 f8b94c ffdd80 fff1b2".split()
+AMBER = "925226 bd783a d99b51 e8b469 f4cb83 ffdf99 ffecb7 fff6cf".split()
 
 
 def paint(mat, side, x, y, w, h, rng):
-    # Dark inner surfaces, light-catching rims and scattered pinholes.
-    if (mat in ("breast", "mask") and side == 5) or (mat == "back" and side == 3):
-        return AMBER[rng.choice([0, 1, 1, 2])], None
-    if mat in ("leg", "arm", "foot") and side == 1:
-        return None, None
-    edge = x in (0, w-1) or y in (0, h-1)
-    value = 4 + rng.choice([-1, 0, 0, 0, 1])
-    if edge:
-        value += 1 + (y == 0)
-    elif mat != "mask":
-        if rng.randrange(10) == 0:
+    # Match the cutout on both surfaces of each thin panel.
+    if mat == "breast" and side in (3, 5):
+        u = x if side == 3 else w-1-x
+        if (u, y) in {(2, 4), (1, 5), (2, 5), (3, 5), (2, 6), (3, 6), (3, 7)}:
             return None, None
-        if (2*x+y) % 7 == 1:
-            value += 1
-    if mat in ("leg", "arm") and y in (1, h-2):
+        if (u, y) in {(1, 4), (2, 3), (3, 4), (4, 5), (4, 6)}:
+            return AMBER[2], None
+    if mat == "side" and side in (2, 4):
+        u = x if side == 4 else w-1-x
+        if (u, y) in {(4, 2), (4, 3), (5, 3), (4, 4), (3, 4)}:
+            return None, None
+    value = rng.choice([4, 5, 5, 5, 6])
+    if mat in ("arm", "leg"):
+        if side == 1:
+            return None, None
+        # Fold shadows run diagonally around the bent joints.
+        upper = h == 7 or w == 4
+        row = h-1-y if upper else y
+        crease = row - (x + side) // 3
+        if side >= 2 and crease in (0, 1, 2):
+            value = (2, 7, 3)[crease]
+        elif x == 0:
+            value = 6
+    elif mat == "curl":
+        value = 7 if side in (2, 4) else 3 + y % 2
+    elif (mat in ("mask", "breast") and side == 5) or (mat == "back" and side == 3):
         value -= 2
-    if mat == "back" and x == 1 and y % 4 == 1:
-        return None, None
+    elif x in (0, w-1) or y in (0, h-1):
+        value = 6 + (y == 0)
     return AMBER[value], None
 
 
