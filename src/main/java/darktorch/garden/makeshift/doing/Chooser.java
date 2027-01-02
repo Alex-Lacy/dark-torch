@@ -48,7 +48,7 @@ public final class Chooser {
             if (d == now) return;
             if (d != waiting && !d.wants(m)) continue;
             if (now != null) end(m);
-            int first = d == waiting ? 0 : Play.before(m, d.leadsTo());
+            int first = d == waiting ? 0 : Play.before(m, d.act());
             if (first > 0) {
                 after = d;
                 think = first;
