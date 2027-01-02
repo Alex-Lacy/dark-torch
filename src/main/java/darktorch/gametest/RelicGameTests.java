@@ -89,6 +89,7 @@ final class RelicGameTests {
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
         add(event, env, "ringing_shard_stops_a_blow_and_shows", RelicGameTests::ringingShard);
+        add(event, env, "queequegs_coffin_wakes_you_in_it", RelicGameTests::coffin);
         add(event, env, "pickpockets_gloves_take_from_behind", RelicGameTests::pickpocket);
         add(event, env, "stone_child_follows_and_gives", RelicGameTests::stoneChild);
         add(event, env, "childs_favor_wishes_a_relic_into_a_chest", RelicGameTests::childsFavor);
@@ -1051,6 +1052,45 @@ final class RelicGameTests {
         var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, g.getBoundingBox().inflate(2), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
         check(helper, g.isRemoved() && !left.isEmpty() && !darktorch.relic.Grim.hasOne(p), "time up, it leaves them and goes home; you may find another");
         left.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    static void coffin(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var C = darktorch.relic.QueequegsCoffin.class;
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 4; z++) level.setBlockAndUpdate(floor.offset(x - 1, 0, z - 1), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        p.snapTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() - 1.5, 0, 30);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.QUEEQUEGS_COFFIN.get()));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor).add(0, 0.5, 0), net.minecraft.core.Direction.UP, floor, false);
+        var r = p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        BlockPos foot = floor.above(), head = foot.south();
+        check(helper, r.consumesAction() && darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(foot)) && level.getBlockState(head).getValue(darktorch.relic.QueequegsCoffin.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD && darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(head)), "set down, two blocks long: " + r + " " + level.getBlockState(foot) + " " + level.getBlockState(head));
+        check(helper, darktorch.relic.QueequegsCoffin.has(p) && head.equals(darktorch.relic.QueequegsCoffin.coffin(p, null)), "and it's theirs");
+        check(helper, level.getBlockState(head).getDestroySpeed(level, head) < 0, "nothing breaks it");
+        darktorch.abyss.StarRules.take(level, head);
+        check(helper, darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(head)), "not even a star");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.QUEEQUEGS_COFFIN.get()));
+        BlockPos floor2 = helper.absolutePos(new BlockPos(3, 0, 1));
+        var hit2 = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor2).add(0, 0.5, 0), net.minecraft.core.Direction.UP, floor2, false);
+        p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit2));
+        check(helper, !darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(floor2.above())), "one to a player");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        // Dying: they wake in it, and the spawn they had is kept.
+        var before = new net.minecraft.world.level.portal.TeleportTransition(level, new net.minecraft.world.phys.Vec3(0, 100, 0), net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING);
+        var e = new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(p, before, false);
+        darktorch.relic.QueequegsCoffin.where(e);
+        check(helper, e.getTeleportTransition().position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(head)) < 1.2 && e.copyOriginalSpawnPosition(), "they wake in it: " + e.getTeleportTransition().position());
+        p.setHealth(2);
+        darktorch.relic.QueequegsCoffin.wake(p);
+        check(helper, p.getHealth() == p.getMaxHealth() && p.hasEffect(net.minecraft.world.effect.MobEffects.RESISTANCE), "at full health, with 10 safe seconds");
+        check(helper, level.getBlockState(head).getValue(darktorch.relic.QueequegsCoffin.OPEN), "and the lid swings open");
+        // Lifted, it's gone and they wake where they did before.
+        darktorch.relic.QueequegsCoffin.lift(level, foot);
+        check(helper, level.getBlockState(head).isAir() && level.getBlockState(foot).isAir() && !darktorch.relic.QueequegsCoffin.has(p), "lifted, both ends go");
+        var e2 = new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(p, before, false);
+        darktorch.relic.QueequegsCoffin.where(e2);
+        check(helper, e2.getTeleportTransition() == before, "and they wake where they did before");
+        p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
     }
 
     static void pickpocket(GameTestHelper helper, ServerPlayer p) {

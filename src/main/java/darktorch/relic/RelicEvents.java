@@ -55,6 +55,8 @@ final class RelicEvents {
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Grim::drops);
         bus.addListener(Grim::joins);
         bus.addListener(RingingShard::struck);
+        bus.addListener(QueequegsCoffin::where);
+        bus.addListener(QueequegsCoffin::woke);
         bus.addListener(PickpocketsGloves::clicked);
         bus.addListener(StoneChild::blows);
         bus.addListener(GevurahRelics::blast);
@@ -404,6 +406,17 @@ final class RelicEvents {
     /** For a unique relic lost in a way the mod can't see, such as a mod being removed with the relic in its slots. */
     private static void commands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("relic").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                // A coffin nothing else can lift, whose owner has gone.
+                .then(Commands.literal("lift_coffin").then(Commands.argument("at", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos()).executes(c -> {
+                    var at = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "at");
+                    if (!QueequegsCoffin.isCoffin(c.getSource().getLevel().getBlockState(at))) {
+                        c.getSource().sendFailure(Component.translatable("message.darktorch.relic.no_coffin"));
+                        return 0;
+                    }
+                    QueequegsCoffin.lift(c.getSource().getLevel(), at);
+                    c.getSource().sendSuccess(() -> Component.translatable("message.darktorch.relic.coffin_lifted"), true);
+                    return 1;
+                })))
                 .then(Commands.literal("release").then(Commands.argument("relic", ItemArgument.item(event.getBuildContext())).executes(c -> {
                     var item = ItemArgument.getItem(c, "relic").item().value();
                     RelicRegister.of(c.getSource().getLevel()).lost(item);
