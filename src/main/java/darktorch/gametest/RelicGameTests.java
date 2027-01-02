@@ -88,6 +88,7 @@ final class RelicGameTests {
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
+        add(event, env, "the_wick_burns_and_keeps_off_the_dark", RelicGameTests::wick);
         add(event, env, "hind_sight_sees_behind_until_music", RelicGameTests::hindSight);
         add(event, env, "ringing_shard_stops_a_blow_and_shows", RelicGameTests::ringingShard);
         add(event, env, "queequegs_coffin_wakes_you_in_it", RelicGameTests::coffin);
@@ -1230,6 +1231,51 @@ final class RelicGameTests {
             p.getInventory().clearContent();
         }
         level.removeBlock(at, false);
+    }
+
+    static void wick(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var lights = darktorch.relic.Wick.Lights.of(level);
+        lights.clear();
+        p.getInventory().clearContent();
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        BlockPos candle = floor.above();
+        level.setBlock(candle, net.minecraft.world.level.block.Blocks.CANDLE.defaultBlockState(), 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.THE_WICK.get()));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(candle), net.minecraft.core.Direction.UP, candle, false);
+        Relics.THE_WICK.get().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        var LIT = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+        check(helper, darktorch.relic.Wick.holds(level, candle) && level.getBlockState(candle).getValue(LIT) && p.getMainHandItem().isEmpty(), "the Wick goes into the candle, and it's lit");
+        // Put out any way, it's lit again.
+        level.setBlock(candle, level.getBlockState(candle).setValue(LIT, false), 3);
+        darktorch.relic.Wick.steady(level);
+        check(helper, level.getBlockState(candle).getValue(LIT), "it can never be put out");
+        check(helper, !darktorch.abyss.SnuffedBlock.takes(level, candle), "the floor's dark can't snuff it");
+        darktorch.abyss.Malkuth.out(level, candle, level.getBlockState(candle));
+        check(helper, level.getBlockState(candle).getValue(LIT) && level.getBlockState(candle).is(net.minecraft.world.level.block.Blocks.CANDLE), "nor anything that eats lights");
+        // One at a time.
+        BlockPos lantern = candle.east(2);
+        level.setBlock(lantern, net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.THE_WICK.get()));
+        Relics.THE_WICK.get().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(lantern), net.minecraft.core.Direction.UP, lantern, false)));
+        check(helper, !darktorch.relic.Wick.holds(level, lantern) && !p.getMainHandItem().isEmpty(), "one at a time");
+        p.getInventory().clearContent();
+        // Nothing spawns within 8 blocks, but a boss's own call still comes.
+        check(helper, darktorch.relic.Wick.near(level, candle.east(5)) && !darktorch.relic.Wick.near(level, candle.east(12)), "within 8 blocks");
+        var z = net.minecraft.world.entity.EntityTypes.ZOMBIE.spawn(level, candle.east(4), net.minecraft.world.entity.EntitySpawnReason.NATURAL);
+        check(helper, z == null, "nothing spawns near it");
+        var called = net.minecraft.world.entity.EntityTypes.ZOMBIE.spawn(level, candle.east(4), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        check(helper, called != null, "a summoned one still comes");
+        called.discard();
+        // Breaking the light gives it back.
+        level.destroyBlock(candle, false);
+        darktorch.relic.Wick.steady(level);
+        boolean back = false;
+        for (ItemStack s : p.getInventory()) if (s.is(Relics.THE_WICK.get())) back = true;
+        check(helper, back && !darktorch.relic.Wick.holds(level, candle), "breaking the light gives it back");
+        p.getInventory().clearContent();
+        level.setBlock(lantern, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        lights.clear();
     }
 
     static void hindSight(GameTestHelper helper, ServerPlayer p) {

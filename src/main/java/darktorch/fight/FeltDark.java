@@ -759,6 +759,9 @@ public class FeltDark extends Fight<FeltDark.Act> {
     protected void gone(ServerLevel level) {
         level.setBlock(BlockPos.containing(home).offset(nicheAt(1)), of("marah_lamp").defaultBlockState(), 3);
         spills(level, "binah_barrow", home.add(0, 1.2, -1), 1);
+        // The Wick, about 1 win in 3 (relics/round-2026-12-29-a.md 5).
+        for (net.minecraft.server.level.ServerPlayer f : fighters(level))
+            if (Chance.wins(f, "the_wick", 3)) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, home.x, home.y + 1.2, home.z - 1, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.THE_WICK.get())));
     }
 
     // ---- For the tests and the film ----

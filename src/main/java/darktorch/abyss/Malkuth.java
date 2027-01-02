@@ -187,6 +187,7 @@ public final class Malkuth {
 
     /** Puts one light out. What can be unlit is; a torch is burned down to its stick; anything else falls. */
     public static void out(ServerLevel level, BlockPos pos, BlockState s) {
+        if (darktorch.relic.Wick.holds(level, pos)) return;
         level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 8, 0.15, 0.15, 0.15, 0.01);
         level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1, 0.7f);
         if (s.hasProperty(BlockStateProperties.LIT)) level.setBlockAndUpdate(pos, s.setValue(BlockStateProperties.LIT, false));

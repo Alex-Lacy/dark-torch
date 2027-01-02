@@ -139,6 +139,8 @@ public final class AbyssSpawner {
      * wall. Outside the Abyss it is one of the overworld's own. Returns whether anything came.
      */
     public static boolean beside(ServerLevel level, ServerPlayer player, RandomSource r) {
+        // Not near the Wick (relics/round-2026-12-29-a.md 5).
+        if (darktorch.relic.Wick.near(level, player.blockPosition())) return false;
         // Nothing lives in Keter, and nothing fights in Da'at.
         if (level.dimension() == darktorch.abyss.Abyss.LEVEL) {
             int here = Slabs.slabAt((long) Math.floor(player.getX()), (long) Math.floor(player.getZ()));
