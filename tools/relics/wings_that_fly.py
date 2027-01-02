@@ -31,8 +31,30 @@ GLASS = hexes('383944 555962 777e87 9ea6ac c4ced2 eff6f4')
 EYE = hexes('161324 352544 b66955 f5bf68 fff0bd fffff7')
 
 
-def scales(hind, bare):
+# Closed wings are pleated along the veins. Draw the exposed scales in
+# the same UV rectangles, with the forewing swept outside the lower eye.
+CLOSED_FORE = [(-4,0),(2,0),(8,4),(12,10),(14,17),(14,27),(12,35),
+               (10,38),(8,37),(8,32),(6,30),(6,27),(2,24),(-1,20),
+               (-3,14),(-4,8)]
+CLOSED_HIND = [(-3,0),(2,0),(9,6),(13,17),(13,24),(11,31),(8,34),
+               (5,34),(3,36),(1,36),(0,33),(-2,31),(-3,24)]
+FOLDS = [[(0,1),(5,10),(10,13),(13,23)],[(5,10),(3,15),(-2,17)],
+         [(3,15),(2,23)],[(10,13),(11,7)],[(7,23),(10,31),(10,36)]]
+PLEATS = [[(0,1),(3,18),(0,26)],[(3,18),(8,23),(12,23)],
+          [(8,23),(6,30),(7,34)],[(3,18),(7,10)]]
+
+
+def scales(hind, bare, closed=False):
     outline, veins, eye = (HIND, FAN, (39, 8)) if hind else (FORE, RADIAL, (50, -14))
+    if closed:
+        outline, veins, eye = ((CLOSED_HIND, PLEATS, (3,28)) if hind else
+                               (CLOSED_FORE, FOLDS, (6,18)))
+        # Map the drawn widths to the transverse coordinate of each sheet.
+        def transverse(x):
+            return x if hind else -x-1
+        outline = [(y,transverse(x)) for x,y in outline]
+        veins = [[(y,transverse(x)) for x,y in line] for line in veins]
+        eye = eye[1], transverse(eye[0])
     ramp = GLASS if bare else ROSE if hind else BLUE
     iris = GLASS if bare else EYE
     mask = Image.new('1', (80, 64))
@@ -54,6 +76,8 @@ def scales(hind, bare):
             return
         u, v = x-eye[0], y-eye[1]
         radius = hypot(u, v) * (1.28 if hind else 1)
+        if closed:
+            radius *= 1.45
         if radius < (6 if hind else 7.6):
             if -2 <= u <= -1 and -2 <= v <= -1:
                 return iris[5]
@@ -99,15 +123,19 @@ def psyche(bare, state, sweep, drop):
         # both halves can use the very same patch of scales.
         for hind in (False,True):
             low, width, length = (-24,27,53) if hind else (-5,35,74)
-            w.on('body', (side*2, 3.6 if hind else 2, 5.85 if hind else 6.85),
-                 (low,0,-.5,width,length,1,scales(hind,bare),
+            at = (side*2, 3.6 if hind else 2, 5.85 if hind else 6.85)
+            rot = (side*sweep, 180 if side < 0 else 0, side*(drop-90 + (6 if hind else 0)))
+            if not state:
+                at = (side*(1.65 if hind else 2.5), 3.6 if hind else 2, 5.1 if hind else 6.35)
+                rot = (-side*sweep if hind else side*sweep, 180 if (side < 0) != hind else 0, 0)
+            w.on('body', at,
+                 (low,0,-.5,width,length,1,scales(hind,bare,not state),
                   {'share': 'lower' if hind else 'upper'}),
-                 rot=(side*sweep, 180 if side < 0 else 0,
-                      side*(drop-90 + (6 if hind else 0))), over=over)
+                 rot=rot, over=over)
 
 
 for bare in (False,True):
-    psyche(bare, '', 53, 20)
+    psyche(bare, '', 3, 90)
     psyche(bare, '/open', 0, 0)
     psyche(bare, '/beat', -17, 40)
 
@@ -115,28 +143,48 @@ for bare in (False,True):
 AMBER = hexes('472627 804226 b96627 e49734 ffcb62 fff1ac')
 
 
-def amber(panel):
+# Trace a single rounded hindwing across the two transverse creases.
+BEETLE = [(0,17),(9,13),(20,8),(26,4),(34,1),(39,0),(46,0),(51,2),
+          (55,5),(58,10),(59,14),(59,18),(57,22),(53,25),(46,27),
+          (31,27),(17,25),(8,23),(0,20)]
+SPARS = [[(0,19),(19,19),(31,20),(40,19),(51,20),(58,18)],
+         [(8,19),(20,14),(33,11),(40,12),(48,9),(53,4)],
+         [(20,14),(25,8),(33,2)],[(25,8),(33,11),(37,6),(39,0)],
+         [(31,20),(33,11)],[(40,19),(48,15),(48,9)],
+         [(48,15),(59,14)],[(51,20),(53,25)],[(19,19),(28,26)]]
+
+
+def amber(panel, closed):
+    skin = Image.new('L', (60,28))
+    pen = ImageDraw.Draw(skin)
+    pen.polygon(BEETLE, fill=1, outline=2)
+    for vein in SPARS:
+        pen.line(vein,fill=3)
+
     def paint(s):
         if s.face not in ('front','back'):
             return
-        x, y = s.x if s.face == 'front' else 11-s.x, s.y + panel*20
-        lo = max(0, 4-y//3, (y-49)//3)
-        hi = min(11, 7+y//4, 11-max(0,y-51)//2)
-        if not lo <= x <= hi:
+        x, y = int(s.X)+18, s.y + panel*20
+        if closed:
+            # The trailing fan gathers lengthwise under the narrow valve.
+            if not 12 <= x < 24:
+                return
+            x = (x-12)*27//11
+        cell = skin.getpixel((y,x))
+        if not cell:
             return
-        if x in (lo,hi) or y == 59:
+        if cell == 2 or y in (19,39):
             return AMBER[0]
-        if x == hi-1:
-            return AMBER[4]
-        # A long radial spar, branching towards the trailing edge.
-        if (x == 6+y//24 or x == 6-(y-10)//5 and y >= 10 or
-                x == 7-(y-29)//4 and y >= 29 or y+2*x in (23,47,61)):
+        if cell == 3:
             return AMBER[1]
-        if y in (19,39) or x == lo+1:
-            return AMBER[2]
-        if (y+x) % 18 in (3,4,5):
+        if y in (20,40):
             return AMBER[5]
-        return AMBER[3] if x < 4 or y < 9 else None
+        if y in (18,38) or x >= 24:
+            return AMBER[3]
+        if 3 <= (y+x//2)%19 <= 5:
+            return AMBER[5 if (y+x//2)%19 == 4 else 4]
+        if x >= 22 or y < 12 or skin.getpixel((y,max(0,x-1))) in (0,2,3):
+            return AMBER[4]
     return paint
 
 
@@ -156,7 +204,7 @@ def elytron(state, stroke):
             else:
                 at = (side*3.4, 11.75 if i == 1 else 1.75, 3.77-.6*i)
                 rot = (180 if i == 1 else 0, 0 if side > 0 else 180, 0)
-            w.on('body', at, (-6,0,-.5,12,20,1,amber(i),{'share': str(i)}),
+            w.on('body', at, (-18,0,-.5,28,20,1,amber(i,not state),{'share': str(i)}),
                  rot=rot, over=(0,0,1))
             reach += 10*cos(radians(bend))
             z += 10*sin(radians(bend))
@@ -215,5 +263,5 @@ for tilt, phase, speed, radius in ((12,-15,1.6,20),(53,35,-2.1,16)):
         boxes = [(-4.5,-radius-7,-1+offset,9,9,2,flame(i%2 == 0))]
         if i%4 == 1:
             boxes.append((-4.5,-radius-3.5,-1.8,9,7,4,watching))
-        halo.on('head', (0,-14.5,12.8), *boxes, rot=arc_rotation(tilt,22.5*i,phase),
+        halo.on('head', (0,-18,12.8), *boxes, rot=arc_rotation(tilt,22.5*i,phase),
                 spin=speed, over=(0,-1,1))
