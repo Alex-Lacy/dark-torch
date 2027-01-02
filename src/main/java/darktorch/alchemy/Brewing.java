@@ -110,7 +110,7 @@ public final class Brewing {
 
     // ---- What it looks like, and is called ----
 
-    /** Its virtues' colours, by how much of each there is, and a little of whose blood it is. */
+    /** Its virtues' colours, by how much of each there is. Blood takes over: half and half with Sight's green is only grey. */
     public static int colour(Brew brew) {
         double r = 0, g = 0, b = 0, n = 0;
         for (Brew.Part p : brew.parts()) {
@@ -121,7 +121,7 @@ public final class Brewing {
             n += p.strength();
         }
         int mixed = n == 0 ? 0x3F76E4 : (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
-        return brew.blood().map(x -> PotBlockEntity.blend(mixed, x.substance().colour, 0.4)).orElse(mixed);
+        return brew.blood().map(x -> PotBlockEntity.blend(mixed, x.substance().colour, 0.75)).orElse(mixed);
     }
 
     static MutableComponent name(Form form, Brew brew) {

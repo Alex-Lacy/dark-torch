@@ -1,13 +1,55 @@
 {
- "variants": {
-  "level=1": {
-   "model": "minecraft:block/water_cauldron_level1"
+ "multipart": [
+  {
+   "when": {
+    "level": "1"
+   },
+   "apply": {
+    "model": "minecraft:block/water_cauldron_level1"
+   }
   },
-  "level=2": {
-   "model": "minecraft:block/water_cauldron_level2"
+  {
+   "when": {
+    "level": "1",
+    "bright": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/alchemy/pot_bright_1"
+   }
   },
-  "level=3": {
-   "model": "minecraft:block/water_cauldron_full"
+  {
+   "when": {
+    "level": "2"
+   },
+   "apply": {
+    "model": "minecraft:block/water_cauldron_level2"
+   }
+  },
+  {
+   "when": {
+    "level": "2",
+    "bright": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/alchemy/pot_bright_2"
+   }
+  },
+  {
+   "when": {
+    "level": "3"
+   },
+   "apply": {
+    "model": "minecraft:block/water_cauldron_full"
+   }
+  },
+  {
+   "when": {
+    "level": "3",
+    "bright": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/alchemy/pot_bright_3"
+   }
   }
- }
+ ]
 }

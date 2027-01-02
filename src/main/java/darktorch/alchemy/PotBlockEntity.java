@@ -481,18 +481,29 @@ public final class PotBlockEntity extends BlockEntity {
         Stage stage = times.at(cook);
         double k = times.through(cook);
         List<Brew.Part> parts = returned.isPresent() && !brewing() ? returned.get().parts() : Brew.parts(virtues());
-        int full = parts.isEmpty() && blood.isPresent() ? blood.get().substance().colour : parts.isEmpty() ? water : Brewing.colour(new Brew(parts, blood, 0, Brew.Quality.RIPE, ""));
-        full = blend(water, full, parts.isEmpty() ? 0.5 : 0.6 + 0.15 * Math.min(3, parts.stream().mapToInt(Brew.Part::strength).sum()));
+        int full = !parts.isEmpty() ? tinted(water, parts, blood) : blood.isPresent() ? blend(water, blood.get().substance().colour, 0.5) : water;
         if (!brewing()) return full;
         int pale = blend(full, 0xFFFFFF, 0.3);
         return switch (stage) {
-            case STEEPING -> blend(water, pale, 0.35 + 0.65 * k);
+            // From what it was before the last measure, so that each one is a step on and never a step back to plain water.
+            case STEEPING -> blend(before(water), pale, 0.35 + 0.65 * k);
             case THIN -> blend(pale, full, k * 0.7);
             case RIPE -> full;
             case BRIGHT -> blend(full, 0xFFFBE8, 0.45);
             case TURNING -> blend(full, 0x4A3520, 0.3 + 0.7 * k);
             case DROSS -> 0x6B6964;
         };
+    }
+
+    /** The pale colour it had before the last thing went in: a measure, or the blood. */
+    private int before(int water) {
+        List<Virtue> in = virtues();
+        List<Brew.Part> parts = Brew.parts(blood.isPresent() || in.isEmpty() ? in : in.subList(0, in.size() - 1));
+        return parts.isEmpty() ? water : blend(tinted(water, parts, Optional.empty()), 0xFFFFFF, 0.3);
+    }
+
+    private static int tinted(int water, List<Brew.Part> parts, Optional<Blood> blood) {
+        return blend(water, Brewing.colour(new Brew(parts, blood, 0, Brew.Quality.RIPE, "")), 0.6 + 0.15 * Math.min(3, parts.stream().mapToInt(Brew.Part::strength).sum()));
     }
 
     // ---- Being seen and heard ----
