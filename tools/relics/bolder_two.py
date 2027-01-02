@@ -1,4 +1,6 @@
 """Alternative fittings for ten more relics. All anchors and centres in player pixels."""
+from math import asin, atan2, cos, degrees, radians, sin
+
 from sculpt import hexes, pick
 from worn import Worn
 
@@ -68,19 +70,32 @@ w.on('body', (-2.65, 10.48, -3.15), box(0, 1.85, 0, 3, 8, 1, punched),
 w.on('body', (0, 10.5, 2.5), *[box(x, 0, 0, 1, 5, 2, steel) for x in (-2.7, 2.7)],
      box(0, 0, .1, 3, 3, 1, gold), over=(0, 0, 1))
 
-# Broad oxhide turns with a separate lead tooth over each knuckle.
+# Rawhide wound in overlapping courses, tied off on the outside of each wrist.
 w = Worn('cestus_of_eryx_bold')
-lead = finish('302729 574d49 8c8279 c4bcaa f3ead7', 1)
-band(w, 'arm', 7.7, 9, hide, drop=.9)
+lead = finish('1b191e 302d32 494449 686166 918982')
+pewter = finish('29252a 4d4649 726b68 9f9486 c6bba9')
+
+
+def thongs(s):
+    if s.face in ('top', 'bottom'):
+        return strap(s)
+    row = (s.y + s.x//4) % 4
+    return (hide if row in (0, 1) else strap)(s)
+
+
+band(w, 'arm', 6.86, 13, thongs, drop=.86)
 for k in (-1, 1):
-    w.pair('arm', (1, 6.95, k*2.68), box(0, 0, 0, 10, 2, 1, strap),
-           rot=(0, 0, k*29), over=(0, .9, k))
-    w.pair('arm', (1, 7.23, k*2.96), box(0, 0, 0, 10, 2, 1, hide),
-           rot=(0, 0, -k*26), over=(0, .9, k))
-w.pair('arm', (1, 9, -2.77), box(0, 0, 0, 10, 3, 2, strap, -.22),
-       *[box((i-1.5)*1.22, dy, -.58, 2, 3, 3, lead, -.12)
-         for i, dy in enumerate((.11, -.18, .08, .23))], over=(0, .9, -1))
-w.pair('arm', (3.45, 9.25, 0), box(0, 0, 0, 1, 3, 10, strap), over=(1, .9, 0))
+    w.pair('arm', (1, 5.92, k*2.63), box(0, 0, 0, 10, 2, 1, hide),
+           rot=(0, 0, k*27), over=(0, .86, k))
+    w.pair('arm', (1, 6.28, k*2.95), box(0, 0, 0, 10, 2, 1, strap),
+           rot=(0, 0, -k*25), over=(0, .86, k))
+# A single cast weight. Short square tips step down from the two spike roots.
+w.pair('arm', (1, 8.84, -2.83), box(0, 0, 0, 10, 4, 2, lead, .22),
+       *[box(x, 0, -.79, 2, 2, 2, pewter) for x in (-1.28, 1.28)],
+       *[box(x, 0, -1.43, 1, 1, 1, lead) for x in (-1.28, 1.28)],
+       over=(0, .86, -1))
+w.pair('arm', (3.49, 6.34, -.42), box(0, 0, 0, 2, 2, 4, hide),
+       box(.36, 2.56, -.48, 1, 11, 2, hide), rot=(-13, 0, -10), sway=9, over=(1, .86, 0))
 
 # Windowed broad links threaded with narrow, proud connecting links.
 w = Worn('golden_chain_bold')
@@ -99,12 +114,16 @@ for k in (-1, 1):
          *[box(x, 0, k*.39, 4, 1, 2, gold) for x in (-1.66, 1.66)], over=(0, 0, k))
     w.on('body', (k*4.36, 10.24, 0), box(0, 0, 0, 2, 4, 6, link),
          *[box(-k*.08, .12, z, 3, 1, 5, gold) for z in (-2, 2)], over=(k, 0, 0))
-# A slack second loop, both ends caught in the main course.
-for x, angle in ((-.9, -26), (3.65, 22)):
-    w.on('body', (x, 10.51, -3.04), box(0, .65, 0, 1, 4, 2, gold),
-         box(0, 2.13, -.15, 4, 5, 2, link), box(0, 3.38, -.44, 1, 3, 2, gold),
-         rot=(-7, 0, angle), over=F, sway=3)
-w.on('body', (1.46, 14.19, -3.88), box(0, 0, 0, 6, 4, 2, link), over=F, sway=4)
+# Three pitches from the front left link, via the corner and side, to the rear connector.
+# Both runs swing from the same axis along the hip. The low link bridges their ends.
+for x, z, spread, lean in ((3.42, -2.65, -18, 8), (4.36, 2.04, -10, -7)):
+    w.on('body', (x, 10.34, z),
+         box(0, .7, -.18, 1, 4, 2, gold), box(0, 2.15, 0, 4, 5, 2, link),
+         box(0, 3.54, -.16, 1, 4, 2, gold), box(0, 5, 0, 4, 5, 2, link),
+         box(0, 6.46, -.16, 1, 4, 2, gold),
+         rot=(lean, 0, spread), over=(.8, 0, 0), sway=5)
+w.on('body', (5.58, 10.34, -.26), box(0, 7.34, 0, 2, 4, 7, link),
+     over=(.8, 0, 0), sway=5)
 
 # The blue spare hand climbs back up the left sleeve.
 w = Worn('second_hand_bold')
@@ -138,17 +157,52 @@ for i, (x, tilt, length, drop) in enumerate(((-3.7, 16, 4, 1), (-2.1, -21, 7, 2)
 w.on('body', (-2.6, 10.28, 2.52), box(0, 0, 0, 3, 3, 2, strap),
      box(0, 1.14, .2, 1, 4, 1, cord), rot=(12, 0, -19), over=(0, 0, 1), sway=7)
 
-# Continuous rail heads, copper dogs and five dark sleepers on each straight.
+# Two octagons in a plane tipped up at the front. Alternate the joint heights
+# slightly so neighbouring rail ends can overlap without sharing a face.
 w = Worn('iron_road_bold')
 copper = finish('602c16 9c4723 c67637 f2a65f ffd69a', 1)
+hub = (0, 14.38, 0)
+lift = (0, 1, 0)
+pitch = radians(9)
+
+
+def sleeper(s):
+    return copper(s) if s.x in (0, s.w-1) and s.w > 3 else hide(s)
+
+
+# Convert the tilted turn around the waist to the model's Z, Y, X rotation order.
+for i in range(8):
+    a = radians(i*45)
+    yaw = asin(cos(pitch)*sin(a))
+    roll = atan2(sin(pitch)*sin(a), cos(a))
+    bank = atan2(sin(pitch), cos(pitch)*cos(a))
+    h = .12*(i % 2)
+    ties = [] if i in (2, 6) else [box(0, .45, -6.44, 2, 1, 7, hide)]
+    w.on('body', hub, box(0, h, -5.67, 10, 1, 1, steel),
+         box(0, h, -7.22, 13, 1, 1, steel), *ties,
+         rot=(degrees(bank), degrees(yaw), degrees(roll)), over=lift)
+
+# The two long sleepers anchor the track to the hips. The first also supplies
+# the tilted local Z axis that spin needs for the trolley's orbit.
+axle = w.on('body', hub, box(5.64, 0, -.45, 10, 2, 1, sleeper),
+            box(-5.64, 0, -.45, 10, 2, 1, sleeper), rot=(99, 0, 0), over=lift)
+
 for k in (-1, 1):
-    w.on('body', (0, 10.42, k*2.37),
-         *[box(x, 0, 0, 2, 7, 1, strap) for x in (-4, -2, 0, 2, 4)],
-         *[box(0, y, k*.38, 19, 1, 1, steel, .17) for y in (-.92, .92)],
-         *[box(x, 0, k*.65, 1, 3, 1, copper) for x in (-4, -2, 0, 2, 4)],
-         over=(0, 0, k))
-    w.on('body', (k*4.36, 10.42, 0), box(0, 0, 0, 1, 7, 2, strap),
-         *[box(-k*.14, y, 0, 2, 1, 13, steel, .21) for y in (-.92, .92)], over=(k, 0, 0))
+    w.on('body', (k*4.04, 13, 0), box(0, 0, 0, 2, 8, 3, strap),
+         rot=(0, 0, -k*9), over=(k*.63, 1, 0))
+
+
+def hopper(s):
+    if s.face == 'back' and not s.edge:
+        return lead(s)
+    return copper(s)
+
+
+# The axles span both rails. A copper lip surrounds the dark load.
+w.on('body', (0, 0, 0),
+     *[box(x, -6.59, .47, 2, 5, 2, iron, -.18) for x in (-.94, .94)],
+     box(0, -6.59, 1, 5, 3, 1, iron),
+     box(0, -6.59, 1.43, 6, 4, 1, hopper, -.1), under=axle, spin=2, over=lift)
 
 # A hinged splint. The outer pivot sits on a diamond saddle.
 w = Worn('vulcans_brace_bold')
