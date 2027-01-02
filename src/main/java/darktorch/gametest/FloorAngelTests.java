@@ -290,6 +290,8 @@ final class FloorAngelTests {
         // Whatever happens to it, they come back.
         o.discard();
         for (int i = 0; i < 5; i++) check(helper, level.getBlockState(mid.offset(i - 2, 0, 0)).getLightEmission() == 0, were[i] + " is still alight");
+        // And look it: every one of these would be drawn burning if it were drawn as what it was.
+        for (int i = 0; i < 5; i++) check(helper, level.getBlockEntity(mid.offset(i - 2, 0, 0)) instanceof SnuffedBlock.Out out && out.looks() != were[i], were[i] + " still looks alight");
         helper.runAfterDelay(FloorAngels.DARK_FOR - 10, () -> check(helper, level.getBlockState(mid).is(AbyssBlocks.SNUFFED.get()), "they should still be out"));
         helper.runAfterDelay(FloorAngels.DARK_FOR + 5, () -> {
             boolean all = true;
