@@ -198,7 +198,12 @@ public final class RelicShows {
                     else soft(pose, out, (l, v) -> river(l, v, at, p.show.with(), age));
                 }
                 case WORKS -> {}
+                case TURNING -> {
+                    // Once the armour burns, the armour's own wheel goes on.
+                    if (armour(p.show.entity()) == null) turning(pose, out, at, age, left, own);
+                }
                 case WHOLE_ARMOUR -> {
+                    if (p.show.with() == ArchangelLook.LIT && age > ArchangelLook.WINGS) turning(pose, out, at, age - ArchangelLook.WINGS, left, own);
                     if (p.show.with() == ArchangelLook.LAST_BLOW) burning(pose, out, (l, v) -> lastBlow(l, v, p, cam, age));
                     if (p.show.with() == ArchangelLook.LIT && left > 0) {
                         burning(pose, out, (l, v) -> trodden(l, v, p, cam, time));
@@ -973,6 +978,50 @@ public final class RelicShows {
             double k = (age * 0.022 + noise(i, 38)) % 1, t = noise(i, 39) * Math.PI * 2 + k, r = 0.5 + 0.3 * noise(i, 40), big = 0.03 * (1 - k);
             box(l, out, at.add(Math.cos(t) * r, 0.3 + 2.4 * k, Math.sin(t) * r), big, big * 1.6, big, t, GOLD, (float) Math.min(1, k * 6));
         }
+    }
+
+    /** The Sword wheels about its bearer with its point out, turning every way as it goes, and drags its fire behind it. */
+    private static void turning(PoseStack pose, SubmitNodeCollector out, Vec3 at, double age, double left, boolean own) {
+        double grown = Math.clamp(age / 8, 0, 1) * Math.clamp((left + 4) / 8, 0, 1);
+        if (grown <= 0) return;
+        double turn = age * 0.42, tilt = own ? 0.1 : 0.34, sways = age * 0.06;
+        Vec3 n = new Vec3(Math.sin(tilt) * Math.cos(sways), Math.cos(tilt), Math.sin(tilt) * Math.sin(sways)), u = side(n), w = u.cross(n), c = at.add(0, own ? 0.75 : 1.05, 0);
+        Vec3 way = u.scale(Math.cos(turn)).add(w.scale(Math.sin(turn)));
+        pose.pushPose();
+        Vec3 hilt = c.add(way.scale(0.75 + 0.45 * grown));
+        pose.translate(hilt.x, hilt.y, hilt.z);
+        pose.rotate(new org.joml.Quaternionf().rotationTo(0, 1, 0, (float) way.x, (float) way.y, (float) way.z));
+        pose.rotate(Axis.YP.rotation((float) (age * 0.23)));
+        float big = (float) (0.4 + 0.75 * grown);
+        pose.scale(big, big, big);
+        pose.translate(0, 0.5, 0);
+        ItemStack sword = new ItemStack(Relics.MICHAELS_SWORD.get());
+        sword.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, DarkTorchMod.id("michaels_sword_wheels"));
+        Minecraft mc = Minecraft.getInstance();
+        ITEM.clear();
+        mc.getItemModelResolver().updateForTopItem(ITEM, sword, ItemDisplayContext.NONE, mc.level, null, 0);
+        ITEM.submit(pose, out, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+        pose.popPose();
+        glow(pose, out, (l, v) -> {
+            int parts = 26;
+            for (int i = 0; i < parts; i++) {
+                double t0 = turn - i * 0.13, t1 = turn - (i + 1) * 0.13, k = 1 - i / (double) parts, k1 = 1 - (i + 1) / (double) parts;
+                Vec3 a = u.scale(Math.cos(t0)).add(w.scale(Math.sin(t0))), b = u.scale(Math.cos(t1)).add(w.scale(Math.sin(t1)));
+                double near = 1.25, far = near + 1.75 * grown;
+                int edge = argb(k > 0.8 ? WHITE : k > 0.45 ? GOLD : AMBER, (float) (k * k * 0.5 * grown)), next = argb(k1 > 0.8 ? WHITE : k1 > 0.45 ? GOLD : AMBER, (float) (k1 * k1 * 0.5 * grown));
+                vertex(l, v, c.add(a.scale(far - 0.9 * k)), argb(GOLD, 0));
+                vertex(l, v, c.add(b.scale(far - 0.9 * k1)), argb(GOLD, 0));
+                vertex(l, v, c.add(b.scale(far)), next);
+                vertex(l, v, c.add(a.scale(far)), edge);
+            }
+        });
+        burning(pose, out, (l, v) -> {
+            for (int i = 0; i < 16; i++) {
+                double k = (i + (age * 0.5) % 1) / 16, t = turn - k * 2.6, r = 1.7 + 1.2 * noise(i, 59), big1 = 0.085 * (1 - k) * grown;
+                Vec3 a = u.scale(Math.cos(t)).add(w.scale(Math.sin(t)));
+                box(l, v, c.add(a.scale(r)).add(0, 0.5 * k + 0.1 * noise(i, 60), 0), big1, big1 * 1.7, big1, t, k < 0.3 ? WHITE : k < 0.65 ? GOLD : AMBER, 1);
+            }
+        });
     }
 
     /** The rush of wind that breaks the silence, ten blocks out along the ground. */

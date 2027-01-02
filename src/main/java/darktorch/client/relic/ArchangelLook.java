@@ -1,30 +1,44 @@
 package darktorch.client.relic;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
+import darktorch.relic.RelicShow;
+import darktorch.relic.Relics;
+import darktorch.relic.WholeArmour;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The Whole Armour, alight. The Sword goes up; after a silence each of the five pieces catches on its own beat, from the shoes to the helmet,
  * as a harness of white fire in place of everything worn; then the wings open. They half fold at rest, and open at a blow or in the air.
  * At the end it goes out from the head down. What it does to the ground about them is in {@link RelicShows}.
  */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class ArchangelLook {
     private ArchangelLook() {}
 
     /** When each piece catches, in ticks: shoes, belt, breastplate, shield, helmet. Then the wings. */
-    public static final int[] BEATS = {30, 38, 46, 54, 62};
+    static final int[] BEATS = WholeArmour.BEATS;
     public static final int WINGS = 78;
     /** What the last number of a WHOLE_ARMOUR show means: it's lit; it goes out; it goes out in one last blow, along the line it's given. */
     public static final int LIT = 0, OUT = 1, LAST_BLOW = 2;
@@ -36,6 +50,43 @@ public final class ArchangelLook {
     public record Lit(float age, float out, float blow, float wings) {}
 
     public static final ContextKey<Lit> LOOK = new ContextKey<>(DarkTorchMod.id("archangel"));
+
+    /** Michael's Sword burns in its bearer's hand for as long as the armour does, from the first piece that catches. */
+    public record Alight() implements ConditionalItemModelProperty {
+        static final MapCodec<Alight> CODEC = MapCodec.unit(new Alight());
+
+        @Override
+        public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed, ItemDisplayContext context) {
+            float[] now = owner == null ? null : RelicShows.armour(owner.getId());
+            return now != null && (now[1] == LIT ? now[0] >= BEATS[0] : now[1] == LAST_BLOW && now[0] < DARKENS);
+        }
+
+        @Override
+        public MapCodec<Alight> type() {
+            return CODEC;
+        }
+    }
+
+    /** It leaves the hand while it wheels about them; but once the armour burns it does both. */
+    public record Away() implements ConditionalItemModelProperty {
+        static final MapCodec<Away> CODEC = MapCodec.unit(new Away());
+
+        @Override
+        public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed, ItemDisplayContext context) {
+            return owner != null && RelicShows.playing(owner, RelicShow.Kind.TURNING) && RelicShows.armour(owner.getId()) == null;
+        }
+
+        @Override
+        public MapCodec<Away> type() {
+            return CODEC;
+        }
+    }
+
+    @SubscribeEvent
+    public static void readings(RegisterConditionalItemModelPropertyEvent event) {
+        event.register(DarkTorchMod.id("michaels_sword_alight"), Alight.CODEC);
+        event.register(DarkTorchMod.id("michaels_sword_away"), Away.CODEC);
+    }
 
     private static final class Spread {
         float at, open;
@@ -52,6 +103,7 @@ public final class ArchangelLook {
         float[] now = RelicShows.armour(p.getId());
         if (now == null) {
             SPREAD.remove(p);
+            resting(p, worn);
             return;
         }
         float age = now[1] == LIT ? now[0] : 10000, blow = now[1] == LAST_BLOW ? now[0] : -1;
@@ -76,6 +128,18 @@ public final class ArchangelLook {
             }
         }
         if (covers(lit)) worn.clear();
+    }
+
+    /** Before it's lit they shine together when they're ready; afterwards they're ash grey until they can burn again. */
+    private static void resting(Player p, List<String> worn) {
+        long now = p.level().getGameTime();
+        for (ItemStack stack : Relics.worn(p)) {
+            if (!WholeArmour.pieces().contains(stack.getItem())) continue;
+            int at = worn.indexOf(WornShapes.name(stack, p));
+            if (at < 0) continue;
+            if (now < stack.getOrDefault(Relics.COLD_UNTIL.get(), 0L)) worn.set(at, worn.get(at) + WornShapes.COLD);
+            else if (stack.getOrDefault(Relics.READY.get(), false) && now >= stack.getOrDefault(Relics.SET_COLD_UNTIL.get(), 0L)) worn.set(at, worn.get(at) + WornShapes.READY);
+        }
     }
 
     /** How much of a piece there is: it flares past its size as it catches, and goes out from the head down. */

@@ -1,0 +1,46 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "ground",
+     "fixed"
+    ],
+    "model": {
+     "type": "minecraft:condition",
+     "property": "darktorch:michaels_sword_alight",
+     "on_true": {
+      "type": "minecraft:model",
+      "model": "darktorch:item/relic/michaels_sword_lit"
+     },
+     "on_false": {
+      "type": "minecraft:model",
+      "model": "darktorch:item/relic/michaels_sword"
+     }
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:condition",
+   "property": "darktorch:michaels_sword_away",
+   "on_true": {
+    "type": "minecraft:empty"
+   },
+   "on_false": {
+    "type": "minecraft:condition",
+    "property": "darktorch:michaels_sword_alight",
+    "on_true": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/michaels_sword_lit_held"
+    },
+    "on_false": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/michaels_sword_held"
+    }
+   }
+  }
+ }
+}
