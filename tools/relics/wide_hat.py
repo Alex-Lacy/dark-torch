@@ -24,33 +24,44 @@ def cane(course, struck):
         under = s.face == 'bottom'
         # Hollow out the lap. Seen from below, each successive lip climbs
         # back towards the cap instead of closing off the hat with a disk.
-        if r < (0, 2, 6, 10, 13, 16, 18)[course]:
+        if r < (0, 1, 3, 7, 10, 14, 17)[course]:
             return None
 
-        # Splits across the grain, with raw cane showing on one bank.
-        if z < -13:
-            for start, slope, reach in ((-12, -.6, 18), (-4, .43, 18),
-                                        (2, -.55, 20), (10, .8, 17)):
-                cut = x - start - (z + 22) * slope
-                if r > reach and -1 < cut < 1:
-                    if struck and course == 6 and r > 21 and not under:
-                        return CANE[0 if cut < 0 else 4], HOT[2 if abs(cut) < .55 else 0]
-                    return CANE[0 if cut < 0 else 4]
-        if z > 15 and -8 < x + .6 * (z - 16) < -6:
-            return CANE[4 if x + .6 * (z - 16) > -7 else 0]
+        # Three sword cuts. The central bite crosses both overlapping
+        # courses, including the underside and the vertical binding.
+        if z < -8:
+            for start, slope, reach, torn in ((-14, .55, 12, False),
+                                              (-5, -.22, 14, True),
+                                              (16, -.32, 13, False)):
+                cut = x - start - (z + (22 if torn else 15)) * slope
+                if r < reach:
+                    continue
+                if torn and r > 18 and abs(cut) < (r - 16) * .29:
+                    return None
+                if -1.8 < cut < 2.6:
+                    return CANE[0 if cut < .15 else 5]
 
         angle = atan2(z, x)
         sheen = cos(angle + 2.15)
         reed = cos(32 * angle + .15 * r)
         if under:
             return CANE[3 if cos(12 * angle) > .91 else 1]
+        # A single broken reflection along the upper left of each lip.
+        gleam = 1.55 if cos(angle + 2.72) > .966 else 0
         if top:
-            return pick(CANE, 2.65 + .86 * sheen + .67 * reed - .7 * (int(r) % 3 == 0))
-        if s.y == 2:
-            return CANE[0]
-        if course == 6 and s.y == 0:
-            return pick(CANE, 3.6 + .6 * sheen + .45 * reed)
-        return pick(CANE, 2.2 + .65 * sheen + .5 * reed - .9 * s.y)
+            colour = pick(CANE, 2.4 + .55 * sheen + .56 * reed + gleam
+                          - .7 * (int(r) % 3 == 0))
+        elif s.y:
+            colour = CANE[0]
+        else:
+            colour = pick(CANE, (3.2 if course == 6 else 1.9)
+                          + .55 * sheen + .45 * reed + gleam)
+        if struck and course == 6 and r > 21 and z < -13:
+            for start, slope in ((-10, -.6), (-1, .43), (4, -.55), (10, .8)):
+                notch = abs(x - start - (z + 22) * slope)
+                if notch < 1:
+                    return colour, HOT[2 if notch < .55 else 0]
+        return colour
     return paint
 
 
@@ -73,16 +84,16 @@ def blade(s):
     return pick(IRON, 2 + 2 * (s.x == 0) + s.light - (s.y == 0))
 
 
-# The height and half widths of the overlapping chords of each course.
-# Keep the long edges of neighbouring courses out of each other's planes.
+# Equally spaced radii and a constant rise give a straight profile.
+# Each row lists half widths of the overlapping chords of one course.
 COURSES = (
-    (-21, (5, 4, 2)),
-    (-19.1, (9, 7, 3)),
-    (-17.35, (13, 10, 6)),
-    (-15.1, (16, 12, 7)),
-    (-12.85, (19, 17, 14, 10, 5)),
-    (-10.6, (22, 20, 16, 12, 6)),
-    (-8.35, (24, 22.5, 18, 13, 7)),
+    (3, 2, 1),
+    (6.5, 5, 2.5),
+    (10, 7.5, 4),
+    (13.5, 10.5, 6),
+    (17, 15, 12.5, 9, 5),
+    (20.5, 18.5, 15.5, 11, 6),
+    (24, 22.5, 18, 13, 7),
 )
 
 
@@ -91,11 +102,12 @@ def hat(struck):
     # Keep the cane intact under the additive colour of the flash.
     w.dot = Sculpt.dot
     courses = []
-    for i, (height, spans) in enumerate(COURSES):
+    for i, spans in enumerate(COURSES):
+        height = -21.45 + 1.45 * i - .105 * (len(spans) - 1)
         for j, (a, b) in enumerate(zip(spans, reversed(spans))):
             y = round(height + .21 * j, 2)
-            courses.append((-a, y, -b, 2*a, 3, 2*b, cane(i, struck), {'grow': .08}))
-    lift = (0, -1.65, 0)
+            courses.append((-a, y, -b, 2*a, 2, 2*b, cane(i, struck), {'grow': .08}))
+    lift = (0, -1.85, 0)
     w.on('head', (0, 0, 0), *courses, over=lift)
 
     # The brow and cheek plates slide out independently over a helmet.
@@ -103,15 +115,15 @@ def hat(struck):
     for side in (-1, 1):
         w.on('head', (side * 3.8, 0, 0),
              (-1, -16.6, -8.27, 2, 11, 17, steel), over=(side, 0, 0))
-        w.on('head', (side * 3.9, -3, -4.54),
-             (-.5, -.5, -.5, 1, 11, 1, lace, {'grow': .18}),
-             rot=(0, 0, side * 49), over=(0, 1, -1))
-    w.on('head', (0, .35, -4.65),
-         (-1, -.8, -.75, 2, 2, 2, lambda s: TIE[3 if s.y == 0 else 1]),
-         over=(0, 1, -1), sway=5)
+
+        # Sink the braid into the cheeks. The helmet covers it in place.
+        w.on('head', (side * 3.62, -2.94, -4.02),
+             (-.5, -.4, -.5, 1, 8, 1, lace, {'grow': .1}),
+             rot=(0, 0, side * 42))
+    w.on('head', (0, 0, 0), (-2.5, -.65, -8.45, 5, 1, 4, lace))
 
     # A snapped shaft and the two shoulders of a broadhead.
-    w.on('head', (6, -5.65, -8),
+    w.on('head', (6, -7.32, -8),
          (-.5, -8, -.5, 1, 5, 1, lambda s: CANE[5 if s.y == 0 else 3]),
          (-2, -3.5, -.75, 4, 2, 2, blade),
          (-1, -1.8, -.95, 2, 4, 2, blade),
