@@ -38,13 +38,14 @@ def beam(u, v, width, length, start, end):
 white = (255, 255, 255)
 cream = (255, 248, 205)
 gold = (255, 215, 125)
-beam(0, 20, 4, 2, white, white)
-beam(16, 20, 3, 8, (255, 255, 237), white)
-beam(28, 20, 2, 10, cream, (255, 255, 237))
-beam(0, 34, 2, 13, cream, (255, 235, 164))
-beam(8, 34, 2, 16, (255, 235, 164), gold)
-beam(16, 34, 1, 16, gold, (255, 238, 180))
-beam(20, 34, 1, 14, (255, 248, 218), (126, 195, 255))
+# UV rows run from the point back towards the white center.
+# UV rows run from the point back towards the white center.
+beam(0, 20, 2, 5, white, white)
+beam(8, 20, 2, 10, cream, white)
+beam(16, 20, 2, 10, gold, cream)
+beam(24, 20, 2, 10, (255, 237, 176), gold)
+beam(32, 20, 2, 10, (117, 190, 255), (255, 249, 214))
+beam(40, 20, 2, 10, (255, 236, 165), cream)
 for suffix in ("", "_glow"):
     skin.save(DEST / f"shining_one{suffix}.png")
 

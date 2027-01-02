@@ -29,50 +29,74 @@ public final class ShiningOneAnimations {
                     size(0F, 0.001F, 0.001F, 0.001F)))
             .addAnimation("outer", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("dawnRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("dawnBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -52.826709F)))
-            .addAnimation("dawnFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -26.906174F)))
-            .addAnimation("dawnFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            .addAnimation("riseARoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("riseBRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("riseCRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("eastRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("westRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("southRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("zenithRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("zenithBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 0.001F, 0.001F, 0.001F),
+                    size(0.05F, 0.42F, 1.4375F, 0.42F)))
+            .addAnimation("riseABlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(1.1F, -60.945396F),
+                    fold(1.32F, -55.945396F),
+                    fold(1.8F, -36.945396F),
+                    fold(2F, -34.945396F)))
+            .addAnimation("riseABlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(1.1F, 0.001F, 0.001F, 0.001F),
+                    size(1.25F, 0.32F, 0.78F, 0.32F),
+                    size(2F, 0.64F, 1F, 0.64F)))
+            .addAnimation("riseBBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(1.1F, -60.945396F),
+                    fold(1.32F, -55.945396F),
+                    fold(1.8F, -36.945396F),
+                    fold(2F, -34.945396F)))
+            .addAnimation("riseBBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(1.1F, 0.001F, 0.001F, 0.001F),
+                    size(1.25F, 0.32F, 0.78F, 0.32F),
+                    size(2F, 0.64F, 1F, 0.64F)))
+            .addAnimation("riseCBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(1.1F, -60.945396F),
+                    fold(1.32F, -55.945396F),
+                    fold(1.8F, -36.945396F),
+                    fold(2F, -34.945396F)))
+            .addAnimation("riseCBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(1.1F, 0.001F, 0.001F, 0.001F),
+                    size(1.25F, 0.32F, 0.78F, 0.32F),
+                    size(2F, 0.64F, 1F, 0.64F)))
+            .addAnimation("eastBeam", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("duskRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("duskBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -52.826709F),
-                    fold(0.85F, -52.826709F),
-                    fold(1.15F, -47.826709F),
-                    fold(1.8F, -27.826709F),
-                    fold(2F, -26.826709F)))
-            .addAnimation("dusk", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 0.001F, 1F, 0.001F),
-                    size(0.85F, 0.001F, 1F, 0.001F),
-                    size(1.3F, 1F, 1F, 1F)))
-            .addAnimation("duskFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -26.906174F)))
-            .addAnimation("duskFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            .addAnimation("eastBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -108.565051F)))
+            .addAnimation("eastFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -28.1394F)))
+            .addAnimation("eastFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 0.16F, 1F)))
+            .addAnimation("westBeam", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("noonRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("noonBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -52.826709F)))
-            .addAnimation("noon", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            .addAnimation("westBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -108.565051F)))
+            .addAnimation("westFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -28.1394F)))
+            .addAnimation("westFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 0.16F, 1F)))
+            .addAnimation("southBeam", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("noonFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -26.906174F)))
-            .addAnimation("noonFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("nightRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("nightBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -52.826709F)))
-            .addAnimation("night", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("nightFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -26.906174F)))
-            .addAnimation("nightFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 0.001F, 0.001F, 0.001F)))
+            .addAnimation("southBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -108.565051F)))
+            .addAnimation("southFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -28.1394F)))
+            .addAnimation("southFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 0.16F, 1F)))
             .build();
 
     public static final AnimationDefinition UNFOLD = AnimationDefinition.Builder.withLength(3F)
@@ -84,72 +108,86 @@ public final class ShiningOneAnimations {
                     size(0F, 0.001F, 0.001F, 0.001F)))
             .addAnimation("outer", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     size(0F, 0.001F, 0.001F, 0.001F)))
-            .addAnimation("dawnRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("dawnBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -52.826709F),
-                    fold(0.29F, -31.826709F),
-                    fold(0.48F, -26.826709F)))
-            .addAnimation("dawnFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.29F, -26.906174F),
-                    fold(0.6F, -8.56678F),
-                    fold(0.9F, -2.56678F)))
-            .addAnimation("dawnFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.29F, 0.001F, 0.001F, 0.001F),
-                    size(0.5F, 1F, 0.21F, 1F),
-                    size(0.8F, 1F, 0.571181F, 1F),
-                    size(0.9F, 1F, 0.607639F, 1F)))
-            .addAnimation("duskRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("duskBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0F, -26.826709F)))
-            .addAnimation("duskFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.97F, -26.906174F),
-                    fold(1.28F, -8.56678F),
-                    fold(1.58F, -2.56678F)))
-            .addAnimation("duskFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.97F, 0.001F, 0.001F, 0.001F),
-                    size(1.18F, 1F, 0.21F, 1F),
-                    size(1.48F, 1F, 0.571181F, 1F),
-                    size(1.58F, 1F, 0.607639F, 1F)))
-            .addAnimation("noonRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("noonBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(1.36F, -52.826709F),
-                    fold(1.65F, -31.826709F),
-                    fold(1.84F, -26.826709F)))
-            .addAnimation("noon", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(1.36F, 0.001F, 0.001F, 0.001F),
-                    size(1.54F, 0.6F, 0.83F, 0.6F),
-                    size(1.68F, 1F, 1F, 1F)))
-            .addAnimation("noonFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(1.65F, -26.906174F),
-                    fold(1.96F, -8.56678F),
-                    fold(2.26F, -2.56678F)))
-            .addAnimation("noonFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(1.65F, 0.001F, 0.001F, 0.001F),
-                    size(1.86F, 1F, 0.21F, 1F),
-                    size(2.16F, 1F, 0.571181F, 1F),
-                    size(2.26F, 1F, 0.607639F, 1F)))
-            .addAnimation("nightRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F)))
-            .addAnimation("nightBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(2.04F, -52.826709F),
-                    fold(2.33F, -31.826709F),
-                    fold(2.52F, -26.826709F)))
-            .addAnimation("night", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(2.04F, 0.001F, 0.001F, 0.001F),
-                    size(2.22F, 0.6F, 0.83F, 0.6F),
-                    size(2.36F, 1F, 1F, 1F)))
-            .addAnimation("nightFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(2.33F, -26.906174F),
-                    fold(2.64F, -8.56678F),
-                    fold(2.94F, -2.56678F)))
-            .addAnimation("nightFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(2.33F, 0.001F, 0.001F, 0.001F),
-                    size(2.54F, 1F, 0.21F, 1F),
-                    size(2.84F, 1F, 0.571181F, 1F),
-                    size(2.94F, 1F, 0.607639F, 1F)))
+            .addAnimation("riseARoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("riseBRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("riseCRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("eastRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("westRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("southRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("zenithRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F)))
+            .addAnimation("zenithBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 0.42F, 1.4375F, 0.42F),
+                    size(1.2F, 0.76F, 1.4375F, 0.76F)))
+            .addAnimation("riseABlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -34.945396F),
+                    fold(0.65F, -16.945396F),
+                    fold(1.6F, 0F)))
+            .addAnimation("riseABlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 0.64F, 1F, 0.64F),
+                    size(1.6F, 1F, 1F, 1F)))
+            .addAnimation("riseBBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -34.945396F),
+                    fold(0.65F, -16.945396F),
+                    fold(1.6F, 0F)))
+            .addAnimation("riseBBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 0.64F, 1F, 0.64F),
+                    size(1.6F, 1F, 1F, 1F)))
+            .addAnimation("riseCBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0F, -34.945396F),
+                    fold(0.65F, -16.945396F),
+                    fold(1.6F, 0F)))
+            .addAnimation("riseCBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 0.64F, 1F, 0.64F),
+                    size(1.6F, 1F, 1F, 1F)))
+            .addAnimation("eastBeam", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.14F, 0.001F, 0.001F, 0.001F),
+                    size(0.44F, 1F, 1F, 1F)))
+            .addAnimation("eastBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.14F, -108.565051F),
+                    fold(0.45F, -72.565051F),
+                    fold(0.97F, -53.130102F)))
+            .addAnimation("eastFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.46F, -28.1394F),
+                    fold(0.92F, 16.527057F)))
+            .addAnimation("eastFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.14F, 1F, 0.16F, 1F),
+                    size(0.57F, 1F, 0.46F, 1F),
+                    size(1.08F, 1F, 0.607879F, 1F)))
+            .addAnimation("westBeam", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.98F, 0.001F, 0.001F, 0.001F),
+                    size(1.28F, 1F, 1F, 1F)))
+            .addAnimation("westBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.98F, -108.565051F),
+                    fold(1.29F, -72.565051F),
+                    fold(1.81F, -53.130102F)))
+            .addAnimation("westFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(1.3F, -28.1394F),
+                    fold(1.76F, 16.527057F)))
+            .addAnimation("westFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.98F, 1F, 0.16F, 1F),
+                    size(1.41F, 1F, 0.46F, 1F),
+                    size(1.92F, 1F, 0.607879F, 1F)))
+            .addAnimation("southBeam", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(1.82F, 0.001F, 0.001F, 0.001F),
+                    size(2.12F, 1F, 1F, 1F)))
+            .addAnimation("southBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(1.82F, -108.565051F),
+                    fold(2.13F, -72.565051F),
+                    fold(2.65F, -53.130102F)))
+            .addAnimation("southFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(2.14F, -28.1394F),
+                    fold(2.6F, 16.527057F)))
+            .addAnimation("southFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(1.82F, 1F, 0.16F, 1F),
+                    size(2.25F, 1F, 0.46F, 1F),
+                    size(2.76F, 1F, 0.607879F, 1F)))
             .build();
 
     public static final AnimationDefinition STAND = AnimationDefinition.Builder.withLength(2F)
@@ -165,176 +203,156 @@ public final class ShiningOneAnimations {
                     lift(1.6F, 36.371323F),
                     lift(1.8F, 39.070074F),
                     lift(2.0F, 40.0F)))
-            .addAnimation("dawnRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F),
-                    size(0.35F, 1F, 3.5F, 1F),
-                    size(0.95F, 1F, 1F, 1F)))
-            .addAnimation("dawnBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -26.826709F),
-                    fold(0.2F, -26.170212F),
-                    fold(0.4F, -24.264986F),
-                    fold(0.6F, -21.297526F),
-                    fold(0.8F, -17.558309F),
-                    fold(1.0F, -13.413354F),
-                    fold(1.2F, -9.2684F),
-                    fold(1.4F, -5.529182F),
-                    fold(1.6F, -2.561723F),
-                    fold(1.8F, -0.656496F),
+            .addAnimation("zenithBlade", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 0.76F, 1.4375F, 0.76F),
+                    size(1F, 1F, 1.21875F, 1F),
+                    size(2F, 1F, 1F, 1F)))
+            .addAnimation("riseARoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("riseBRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("riseCRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("eastRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("westRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("southRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("zenithRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0F, 1F, 1.8F, 1F),
+                    size(0.4F, 1F, 1.8F, 1F),
+                    size(1F, 1F, 1F, 1F)))
+            .addAnimation("eastBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.0F, -53.130102F),
+                    fold(0.2F, -51.829916F),
+                    fold(0.4F, -48.056629F),
+                    fold(0.6F, -42.179596F),
+                    fold(0.8F, -34.774103F),
+                    fold(1.0F, -26.565051F),
+                    fold(1.2F, -18.355999F),
+                    fold(1.4F, -10.950506F),
+                    fold(1.6F, -5.073473F),
+                    fold(1.8F, -1.300186F),
                     fold(2.0F, 0.0F)))
-            .addAnimation("dawnFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -2.56678F),
-                    fold(0.2F, -2.00326F),
-                    fold(0.4F, -0.547082F),
-                    fold(0.6F, 1.203712F),
-                    fold(0.8F, 2.577118F),
-                    fold(1.0F, 3.149637F),
-                    fold(1.2F, 2.885683F),
-                    fold(1.4F, 2.055585F),
-                    fold(1.6F, 1.062283F),
-                    fold(1.8F, 0.288946F),
+            .addAnimation("eastFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.0F, 16.527057F),
+                    fold(0.2F, 16.733823F),
+                    fold(0.4F, 17.199013F),
+                    fold(0.6F, 17.433534F),
+                    fold(0.8F, 16.733875F),
+                    fold(1.0F, 14.616537F),
+                    fold(1.2F, 11.209054F),
+                    fold(1.4F, 7.20096F),
+                    fold(1.6F, 3.50177F),
+                    fold(1.8F, 0.923899F),
+                    fold(2.0F, 0.003041F)))
+            .addAnimation("eastFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.0F, 1F, 0.607879F, 1F),
+                    size(0.2F, 1F, 0.609964F, 1F),
+                    size(0.4F, 1F, 0.618996F, 1F),
+                    size(0.6F, 1F, 0.6413F, 1F),
+                    size(0.8F, 1F, 0.681924F, 1F),
+                    size(1.0F, 1F, 0.740474F, 1F),
+                    size(1.2F, 1F, 0.810557F, 1F),
+                    size(1.4F, 1F, 0.882024F, 1F),
+                    size(1.6F, 1F, 0.943645F, 1F),
+                    size(1.8F, 1F, 0.985336F, 1F),
+                    size(2.0F, 1F, 1.000075F, 1F)))
+            .addAnimation("westBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.0F, -53.130102F),
+                    fold(0.2F, -51.829916F),
+                    fold(0.4F, -48.056629F),
+                    fold(0.6F, -42.179596F),
+                    fold(0.8F, -34.774103F),
+                    fold(1.0F, -26.565051F),
+                    fold(1.2F, -18.355999F),
+                    fold(1.4F, -10.950506F),
+                    fold(1.6F, -5.073473F),
+                    fold(1.8F, -1.300186F),
                     fold(2.0F, 0.0F)))
-            .addAnimation("dawnFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.0F, 1F, 0.607639F, 1F),
-                    size(0.2F, 1F, 0.614426F, 1F),
-                    size(0.4F, 1F, 0.635518F, 1F),
-                    size(0.6F, 1F, 0.671969F, 1F),
-                    size(0.8F, 1F, 0.722861F, 1F),
-                    size(1.0F, 1F, 0.784011F, 1F),
-                    size(1.2F, 1F, 0.848593F, 1F),
-                    size(1.4F, 1F, 0.908823F, 1F),
-                    size(1.6F, 1F, 0.95752F, 1F),
-                    size(1.8F, 1F, 0.989082F, 1F),
-                    size(2.0F, 1F, 1.0F, 1F)))
-            .addAnimation("duskRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F),
-                    size(0.35F, 1F, 3.5F, 1F),
-                    size(0.95F, 1F, 1F, 1F)))
-            .addAnimation("duskBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -26.826709F),
-                    fold(0.2F, -26.170212F),
-                    fold(0.4F, -24.264986F),
-                    fold(0.6F, -21.297526F),
-                    fold(0.8F, -17.558309F),
-                    fold(1.0F, -13.413354F),
-                    fold(1.2F, -9.2684F),
-                    fold(1.4F, -5.529182F),
-                    fold(1.6F, -2.561723F),
-                    fold(1.8F, -0.656496F),
+            .addAnimation("westFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.0F, 16.527057F),
+                    fold(0.2F, 16.733823F),
+                    fold(0.4F, 17.199013F),
+                    fold(0.6F, 17.433534F),
+                    fold(0.8F, 16.733875F),
+                    fold(1.0F, 14.616537F),
+                    fold(1.2F, 11.209054F),
+                    fold(1.4F, 7.20096F),
+                    fold(1.6F, 3.50177F),
+                    fold(1.8F, 0.923899F),
+                    fold(2.0F, 0.003041F)))
+            .addAnimation("westFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.0F, 1F, 0.607879F, 1F),
+                    size(0.2F, 1F, 0.609964F, 1F),
+                    size(0.4F, 1F, 0.618996F, 1F),
+                    size(0.6F, 1F, 0.6413F, 1F),
+                    size(0.8F, 1F, 0.681924F, 1F),
+                    size(1.0F, 1F, 0.740474F, 1F),
+                    size(1.2F, 1F, 0.810557F, 1F),
+                    size(1.4F, 1F, 0.882024F, 1F),
+                    size(1.6F, 1F, 0.943645F, 1F),
+                    size(1.8F, 1F, 0.985336F, 1F),
+                    size(2.0F, 1F, 1.000075F, 1F)))
+            .addAnimation("southBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.0F, -53.130102F),
+                    fold(0.2F, -51.829916F),
+                    fold(0.4F, -48.056629F),
+                    fold(0.6F, -42.179596F),
+                    fold(0.8F, -34.774103F),
+                    fold(1.0F, -26.565051F),
+                    fold(1.2F, -18.355999F),
+                    fold(1.4F, -10.950506F),
+                    fold(1.6F, -5.073473F),
+                    fold(1.8F, -1.300186F),
                     fold(2.0F, 0.0F)))
-            .addAnimation("duskFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -2.56678F),
-                    fold(0.2F, -2.00326F),
-                    fold(0.4F, -0.547082F),
-                    fold(0.6F, 1.203712F),
-                    fold(0.8F, 2.577118F),
-                    fold(1.0F, 3.149637F),
-                    fold(1.2F, 2.885683F),
-                    fold(1.4F, 2.055585F),
-                    fold(1.6F, 1.062283F),
-                    fold(1.8F, 0.288946F),
-                    fold(2.0F, 0.0F)))
-            .addAnimation("duskFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.0F, 1F, 0.607639F, 1F),
-                    size(0.2F, 1F, 0.614426F, 1F),
-                    size(0.4F, 1F, 0.635518F, 1F),
-                    size(0.6F, 1F, 0.671969F, 1F),
-                    size(0.8F, 1F, 0.722861F, 1F),
-                    size(1.0F, 1F, 0.784011F, 1F),
-                    size(1.2F, 1F, 0.848593F, 1F),
-                    size(1.4F, 1F, 0.908823F, 1F),
-                    size(1.6F, 1F, 0.95752F, 1F),
-                    size(1.8F, 1F, 0.989082F, 1F),
-                    size(2.0F, 1F, 1.0F, 1F)))
-            .addAnimation("noonRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F),
-                    size(0.35F, 1F, 3.5F, 1F),
-                    size(0.95F, 1F, 1F, 1F)))
-            .addAnimation("noonBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -26.826709F),
-                    fold(0.2F, -26.170212F),
-                    fold(0.4F, -24.264986F),
-                    fold(0.6F, -21.297526F),
-                    fold(0.8F, -17.558309F),
-                    fold(1.0F, -13.413354F),
-                    fold(1.2F, -9.2684F),
-                    fold(1.4F, -5.529182F),
-                    fold(1.6F, -2.561723F),
-                    fold(1.8F, -0.656496F),
-                    fold(2.0F, 0.0F)))
-            .addAnimation("noonFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -2.56678F),
-                    fold(0.2F, -2.00326F),
-                    fold(0.4F, -0.547082F),
-                    fold(0.6F, 1.203712F),
-                    fold(0.8F, 2.577118F),
-                    fold(1.0F, 3.149637F),
-                    fold(1.2F, 2.885683F),
-                    fold(1.4F, 2.055585F),
-                    fold(1.6F, 1.062283F),
-                    fold(1.8F, 0.288946F),
-                    fold(2.0F, 0.0F)))
-            .addAnimation("noonFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.0F, 1F, 0.607639F, 1F),
-                    size(0.2F, 1F, 0.614426F, 1F),
-                    size(0.4F, 1F, 0.635518F, 1F),
-                    size(0.6F, 1F, 0.671969F, 1F),
-                    size(0.8F, 1F, 0.722861F, 1F),
-                    size(1.0F, 1F, 0.784011F, 1F),
-                    size(1.2F, 1F, 0.848593F, 1F),
-                    size(1.4F, 1F, 0.908823F, 1F),
-                    size(1.6F, 1F, 0.95752F, 1F),
-                    size(1.8F, 1F, 0.989082F, 1F),
-                    size(2.0F, 1F, 1.0F, 1F)))
-            .addAnimation("nightRoot", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0F, 1F, 3.5F, 1F),
-                    size(0.35F, 1F, 3.5F, 1F),
-                    size(0.95F, 1F, 1F, 1F)))
-            .addAnimation("nightBeam", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -26.826709F),
-                    fold(0.2F, -26.170212F),
-                    fold(0.4F, -24.264986F),
-                    fold(0.6F, -21.297526F),
-                    fold(0.8F, -17.558309F),
-                    fold(1.0F, -13.413354F),
-                    fold(1.2F, -9.2684F),
-                    fold(1.4F, -5.529182F),
-                    fold(1.6F, -2.561723F),
-                    fold(1.8F, -0.656496F),
-                    fold(2.0F, 0.0F)))
-            .addAnimation("nightFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    fold(0.0F, -2.56678F),
-                    fold(0.2F, -2.00326F),
-                    fold(0.4F, -0.547082F),
-                    fold(0.6F, 1.203712F),
-                    fold(0.8F, 2.577118F),
-                    fold(1.0F, 3.149637F),
-                    fold(1.2F, 2.885683F),
-                    fold(1.4F, 2.055585F),
-                    fold(1.6F, 1.062283F),
-                    fold(1.8F, 0.288946F),
-                    fold(2.0F, 0.0F)))
-            .addAnimation("nightFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.0F, 1F, 0.607639F, 1F),
-                    size(0.2F, 1F, 0.614426F, 1F),
-                    size(0.4F, 1F, 0.635518F, 1F),
-                    size(0.6F, 1F, 0.671969F, 1F),
-                    size(0.8F, 1F, 0.722861F, 1F),
-                    size(1.0F, 1F, 0.784011F, 1F),
-                    size(1.2F, 1F, 0.848593F, 1F),
-                    size(1.4F, 1F, 0.908823F, 1F),
-                    size(1.6F, 1F, 0.95752F, 1F),
-                    size(1.8F, 1F, 0.989082F, 1F),
-                    size(2.0F, 1F, 1.0F, 1F)))
+            .addAnimation("southFall", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    fold(0.0F, 16.527057F),
+                    fold(0.2F, 16.733823F),
+                    fold(0.4F, 17.199013F),
+                    fold(0.6F, 17.433534F),
+                    fold(0.8F, 16.733875F),
+                    fold(1.0F, 14.616537F),
+                    fold(1.2F, 11.209054F),
+                    fold(1.4F, 7.20096F),
+                    fold(1.6F, 3.50177F),
+                    fold(1.8F, 0.923899F),
+                    fold(2.0F, 0.003041F)))
+            .addAnimation("southFall", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    size(0.0F, 1F, 0.607879F, 1F),
+                    size(0.2F, 1F, 0.609964F, 1F),
+                    size(0.4F, 1F, 0.618996F, 1F),
+                    size(0.6F, 1F, 0.6413F, 1F),
+                    size(0.8F, 1F, 0.681924F, 1F),
+                    size(1.0F, 1F, 0.740474F, 1F),
+                    size(1.2F, 1F, 0.810557F, 1F),
+                    size(1.4F, 1F, 0.882024F, 1F),
+                    size(1.6F, 1F, 0.943645F, 1F),
+                    size(1.8F, 1F, 0.985336F, 1F),
+                    size(2.0F, 1F, 1.000075F, 1F)))
             .addAnimation("core", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     size(0F, 0.001F, 0.001F, 0.001F),
                     size(0.3F, 0.24F, 0.24F, 0.24F),
                     size(0.95F, 1F, 1F, 1F)))
             .addAnimation("inner", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.65F, 0.001F, 0.001F, 0.001F),
-                    size(1.45F, 1F, 1F, 1F)))
+                    size(1.57F, 0.001F, 0.001F, 0.001F),
+                    size(2.0F, 1F, 1F, 1F)))
             .addAnimation("outer", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    size(0.45F, 0.001F, 0.001F, 0.001F),
-                    size(1.25F, 1F, 1F, 1F)))
+                    size(1.49F, 0.001F, 0.001F, 0.001F),
+                    size(1.9F, 1F, 1F, 1F)))
             .build();
 
     public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(6F).looping()
