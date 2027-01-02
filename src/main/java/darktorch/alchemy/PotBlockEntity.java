@@ -495,15 +495,16 @@ public final class PotBlockEntity extends BlockEntity {
         };
     }
 
-    /** The pale colour it had before the last thing went in: a measure, or the blood. */
+    /** The pale colour it had before the last thing went in: a measure, or the blood. A brew poured back in keeps its own. */
     private int before(int water) {
+        if (returned.isPresent()) return tinted(water, returned.get().parts(), returned.get().blood());
         List<Virtue> in = virtues();
         List<Brew.Part> parts = Brew.parts(blood.isPresent() || in.isEmpty() ? in : in.subList(0, in.size() - 1));
         return parts.isEmpty() ? water : blend(tinted(water, parts, Optional.empty()), 0xFFFFFF, 0.3);
     }
 
     private static int tinted(int water, List<Brew.Part> parts, Optional<Blood> blood) {
-        return blend(water, Brewing.colour(new Brew(parts, blood, 0, Brew.Quality.RIPE, "")), 0.6 + 0.15 * Math.min(3, parts.stream().mapToInt(Brew.Part::strength).sum()));
+        return blend(water, Brewing.colour(new Brew(parts, blood, 0, Brew.Quality.RIPE, "")), blood.isPresent() ? 0.95 : 0.6 + 0.15 * Math.min(3, parts.stream().mapToInt(Brew.Part::strength).sum()));
     }
 
     // ---- Being seen and heard ----
