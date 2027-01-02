@@ -47,10 +47,11 @@ public final class GevurahFires {
 
     public static final DeferredHolder<EntityType<?>, EntityType<WarBlaze>> BLAZE = TYPES.register("war_blaze", key -> EntityType.Builder.of(WarBlaze::new, MobCategory.MONSTER).fireImmune().sized(0.6f, 1.8f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WarGhast>> GHAST = TYPES.register("war_ghast", key -> EntityType.Builder.of(WarGhast::new, MobCategory.MONSTER).fireImmune().sized(3.6f, 5).eyeHeight(2.2f).clientTrackingRange(10).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<FurnaceGhast>> FURNACE = TYPES.register("furnace_ghast", key -> EntityType.Builder.of(FurnaceGhast::new, MobCategory.MONSTER).fireImmune().sized(5, 7.5f).eyeHeight(4.6f).clientTrackingRange(10).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<RisingAir>> AIR = TYPES.register("rising_air", key -> EntityType.Builder.<RisingAir>of(RisingAir::new, MobCategory.MISC).fireImmune().noSave().noSummon().sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
-        for (var type : java.util.List.of(BLAZE, GHAST))
+        for (var type : java.util.List.of(BLAZE, GHAST, FURNACE))
             AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
     }
 
@@ -58,6 +59,7 @@ public final class GevurahFires {
         TYPES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(BLAZE.get(), Blaze.createAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.ATTACK_DAMAGE, 10).build());
+            event.put(FURNACE.get(), Ghast.createAttributes().add(Attributes.MAX_HEALTH, 200).add(Attributes.ARMOR, 6).add(Attributes.FLYING_SPEED, 0.07).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.FOLLOW_RANGE, 64).build());
             event.put(GHAST.get(), Ghast.createAttributes().add(Attributes.MAX_HEALTH, 16).build());
         });
     }

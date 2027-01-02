@@ -417,6 +417,23 @@ egg("war_ghast", CINDER, """
      000000
 """, "120d10 2b2024 41343a 6b5a5e ff6a1f ffb13d fff0a0")
 
+# The same iron, wider, with two flues and a great mouth.
+egg("furnace_ghast", CINDER, """
+00..3333..00
+04.033330.40
+04.044440.40
+0011551100
+012222222210
+014422224410
+01222222222210
+01255555555210
+01256666665210
+01255555555210
+012222222210
+0112222110
+0b00110.0b
+""", "120d10 2b2024 41343a 6b5a5e ff6a1f ffb13d fff0a0 000000 000000 000000 000000 c98a2e")
+
 egg("wither_archer", CINDER, """
       0000
      0bcba0

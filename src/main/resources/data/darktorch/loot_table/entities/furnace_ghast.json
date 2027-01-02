@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/furnace_ghast",
+ "pools": [
+  {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:ghast_tear", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 4}}, {"type": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]},
+  {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:gunpowder", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 8}}, {"type": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]},
+  {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:fire_charge", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 4}}, {"type": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]},
+  {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "darktorch:obol", "modifier": [{"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 8}}]}]}
+ ]
+}

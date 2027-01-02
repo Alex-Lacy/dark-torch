@@ -235,6 +235,8 @@ public final class GevurahSky {
                 Gevurah.lift(mc.player);
                 break;
             }
+        if (mc.level != null && mc.player != null && !mc.isPaused() && !mc.player.getAbilities().flying && !mc.player.isSpectator())
+            for (var furnace : mc.level.getEntitiesOfClass(darktorch.abyss.mob.FurnaceGhast.class, mc.player.getBoundingBox().inflate(24))) furnace.draws(mc.player);
         if (mc.level == null || mc.isPaused() || map == null || AbyssSight.slab() != AbyssMap.GEVURAH) return;
         Vec3 v = Slabs.virtual(mc.player.position());
         if (!mc.player.isSpectator() && !mc.player.getAbilities().flying)

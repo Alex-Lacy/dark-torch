@@ -50,6 +50,9 @@ final class GevurahGameTests {
         add(event, env, "gremlin_warns_first", GevurahGameTests::gremlin);
         add(event, env, "blaze_strikes_one_line", GevurahGameTests::stroke);
         add(event, env, "ghast_fire_leaves_rising_air", GevurahGameTests::rising);
+        add(event, env, "furnace_chokes_on_an_arrow", GevurahGameTests::chokes);
+        add(event, env, "furnace_draws_nobody_off_an_edge", GevurahGameTests::draws);
+        add(event, env, "furnace_falls_and_bursts", GevurahGameTests::falls);
         add(event, env, "sister_pours_before_it_heals", GevurahGameTests::sister);
     }
 
@@ -182,6 +185,99 @@ final class GevurahGameTests {
         check(helper, on.getHealth() < on.getMaxHealth() && on.isOnFire(), "the line missed what was on it");
         check(helper, off.getHealth() == off.getMaxHealth(), "the line struck what was beside it");
         helper.succeed();
+    }
+
+    /** The furnace, high over the test with nothing in its way, facing south. */
+    private static darktorch.abyss.mob.FurnaceGhast furnace(GameTestHelper helper, net.minecraft.world.phys.Vec3 at) {
+        var g = darktorch.abyss.mob.GevurahFires.FURNACE.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        g.setPos(at);
+        g.setNoAi(true);
+        g.setYRot(0);
+        g.setXRot(0);
+        helper.getLevel().addFreshEntity(g);
+        return g;
+    }
+
+    /** An arrow does for its breath only while its mouth is open, and only from in front. */
+    private static void chokes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var g = furnace(helper, net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 60, 1))));
+        int open = darktorch.abyss.mob.FurnaceGhast.DRAWING, choked = darktorch.abyss.mob.FurnaceGhast.CHOKE;
+        for (int k = 0; k < 3; k++) {
+            g.act(k == 0 ? darktorch.abyss.mob.FurnaceGhast.REST : open);
+            g.damageCooldownTime = 0;
+            var a = new net.minecraft.world.entity.projectile.arrow.Arrow(level, g.getX(), g.mouth().y, g.getZ() + (k == 1 ? -6 : 6), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            a.setDeltaMovement(0, 0, k == 1 ? 1.5 : -1.5);
+            check(helper, g.hurtServer(level, level.damageSources().arrow(a, null), 4), "the arrow didn't hurt it");
+            check(helper, g.act() == (k == 2 ? choked : k == 0 ? 0 : open), (k == 0 ? "shut" : k == 1 ? "from behind" : "open") + ", it was doing " + g.act());
+        }
+        g.discard();
+        helper.succeed();
+    }
+
+    /** It draws what's in front of it along the ground, and lets go at an edge. */
+    private static void draws(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 60, 1));
+        var g = furnace(helper, net.minecraft.world.phys.Vec3.atBottomCenterOf(at.north(11)));
+        // Ground from 7 to 12 blocks in front of it, and none nearer.
+        for (int z = -4; z <= 1; z++) for (int x = -1; x <= 1; x++) level.setBlockAndUpdate(at.offset(x, 2, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        pig.setPos(at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5);
+        pig.goalSelector.removeAllGoals(x -> true);
+        double from = pig.getZ();
+        g.act(darktorch.abyss.mob.FurnaceGhast.DRAWING);
+        // The pig is moved along by hand: the ground it crosses may not be moving yet. As many breaths as it would take to get it off.
+        for (int n = 0; n < 110; n++) {
+            g.draws(pig);
+            pig.tick();
+        }
+        double moved = from - pig.getZ(), up = pig.getY() - at.getY();
+        for (int z = -4; z <= 1; z++) for (int x = -1; x <= 1; x++) level.setBlockAndUpdate(at.offset(x, 2, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        g.discard();
+        pig.discard();
+        check(helper, moved > 2, "it was drawn only " + moved);
+        check(helper, up > 2.9, "it was drawn off the edge, to " + up);
+        helper.succeed();
+    }
+
+    /** It goes dark, falls where it said, hurts what's under it, and gets up again. It won't fall where there's nothing to fall on. */
+    private static void falls(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 60, 1));
+        for (int z = -5; z <= 5; z++) for (int x = -5; x <= 5; x++) level.setBlockAndUpdate(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var g = furnace(helper, net.minecraft.world.phys.Vec3.atBottomCenterOf(at.above(12)));
+        g.setNoAi(false);
+        g.goalSelector.removeAllGoals(x -> true);
+        g.targetSelector.removeAllGoals(x -> true);
+        var cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        cow.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        cow.setNoAi(true);
+        level.addFreshEntity(cow);
+        var there = g.over(cow);
+        check(helper, there != null, "it had nowhere to fall");
+        cow.setPos(at.getX() + 8.5, at.getY(), at.getZ() + 0.5);
+        check(helper, g.over(cow) == null, "it would have fallen past the edge");
+        cow.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        g.falls(there);
+        boolean[] seen = new boolean[2];
+        helper.onEachTick(() -> {
+            if (g.act() == darktorch.abyss.mob.FurnaceGhast.SNUFF) check(helper, !g.lit(), "it still shone");
+            if (g.act() == darktorch.abyss.mob.FurnaceGhast.LAND) {
+                seen[0] = true;
+                check(helper, Math.abs(g.getY() - at.getY()) < 8, "it landed at " + (g.getY() - at.getY()));
+                if (cow.isDeadOrDying()) seen[1] = true;
+            }
+            if (!seen[0] || g.act() != darktorch.abyss.mob.FurnaceGhast.REST) return;
+            double up = g.getY() - at.getY();
+            int air = level.getEntitiesOfClass(darktorch.abyss.mob.GevurahFires.RisingAir.class, new net.minecraft.world.phys.AABB(at).inflate(12)).size();
+            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(at).inflate(14), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
+            for (int z = -5; z <= 5; z++) for (int x = -5; x <= 5; x++) level.setBlockAndUpdate(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            check(helper, seen[1], "it didn't crush what it fell on");
+            check(helper, air == 4, air + " columns of air");
+            check(helper, up > 4, "it got up only " + up);
+            helper.succeed();
+        });
     }
 
     /** A spit that lands leaves air that carries something up. */
