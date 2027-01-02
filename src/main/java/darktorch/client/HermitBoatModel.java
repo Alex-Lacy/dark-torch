@@ -3,6 +3,7 @@ package darktorch.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -91,15 +92,15 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_0_left = crab.addOrReplaceChild("leg_0_left",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-3.0F, -5.0F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-3.0F, -5.0F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(16F, 2F, -8F, 0F, 0.5236F, -0.62832F));
         leg_0_left.addOrReplaceChild("leg_0_left_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(44.0F, -1.0F, 0.0F, 0.0F, 0.0F, -0.1745F));
         leg_0_left.addOrReplaceChild("leg_0_left_ridge",
                 CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
+                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F, new CubeDeformation(-1.65F)),
                 PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
 
         PartDefinition shin_0_left = leg_0_left.addOrReplaceChild("shin_0_left",
@@ -130,15 +131,15 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_1_left = crab.addOrReplaceChild("leg_1_left",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-3.0F, -4.88F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-3.0F, -4.88F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(16F, 2F, 0F, 0F, 0.13963F, -0.62832F));
         leg_1_left.addOrReplaceChild("leg_1_left_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(44.0F, -1.0F, 0.0F, 0.0F, 0.0F, -0.1745F));
         leg_1_left.addOrReplaceChild("leg_1_left_ridge",
                 CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
+                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F, new CubeDeformation(-1.65F)),
                 PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
 
         PartDefinition shin_1_left = leg_1_left.addOrReplaceChild("shin_1_left",
@@ -169,12 +170,12 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_2_left = crab.addOrReplaceChild("leg_2_left",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-3.0F, -4.76F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-3.0F, -4.76F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(16F, 2F, 8F, 0F, -0.24435F, -0.62832F));
         leg_2_left.addOrReplaceChild("leg_2_left_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
         leg_2_left.addOrReplaceChild("leg_2_left_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(44.0F, -1.0F, 0.0F, 0.0F, 0.0F, -0.1745F));
 
         PartDefinition shin_2_left = leg_2_left.addOrReplaceChild("shin_2_left",
@@ -205,12 +206,12 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_3_left = crab.addOrReplaceChild("leg_3_left",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-3.0F, -4.64F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-3.0F, -4.64F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(16F, 2F, 16F, 0F, -0.62832F, -0.62832F));
         leg_3_left.addOrReplaceChild("leg_3_left_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(23.0F, -4.5F, 0.0F, 0.0F, 0.0F, -0.1047F));
         leg_3_left.addOrReplaceChild("leg_3_left_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(44.0F, -1.0F, 0.0F, 0.0F, 0.0F, -0.1745F));
 
         PartDefinition shin_3_left = leg_3_left.addOrReplaceChild("shin_3_left",
@@ -262,15 +263,15 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_0_right = crab.addOrReplaceChild("leg_0_right",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-46.0F, -5.0F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-46.0F, -5.0F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-16F, 2F, -8F, 0F, -0.5236F, 0.62832F));
         leg_0_right.addOrReplaceChild("leg_0_right_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-44.0F, -1.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
         leg_0_right.addOrReplaceChild("leg_0_right_ridge",
                 CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
+                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F, new CubeDeformation(-1.65F)),
                 PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
 
         PartDefinition shin_0_right = leg_0_right.addOrReplaceChild("shin_0_right",
@@ -301,15 +302,15 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_1_right = crab.addOrReplaceChild("leg_1_right",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-46.0F, -4.88F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-46.0F, -4.88F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-16F, 2F, 0F, 0F, -0.13963F, 0.62832F));
         leg_1_right.addOrReplaceChild("leg_1_right_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-44.0F, -1.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
         leg_1_right.addOrReplaceChild("leg_1_right_ridge",
                 CubeListBuilder.create()
-                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F),
+                        .texOffs(90, 172).addBox(-18.0F, -2.5F, -2.5F, 36.0F, 5.0F, 5.0F, new CubeDeformation(-1.65F)),
                 PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
 
         PartDefinition shin_1_right = leg_1_right.addOrReplaceChild("shin_1_right",
@@ -340,12 +341,12 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_2_right = crab.addOrReplaceChild("leg_2_right",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-46.0F, -4.76F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-46.0F, -4.76F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-16F, 2F, 8F, 0F, 0.24435F, 0.62832F));
         leg_2_right.addOrReplaceChild("leg_2_right_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
         leg_2_right.addOrReplaceChild("leg_2_right_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-44.0F, -1.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
 
         PartDefinition shin_2_right = leg_2_right.addOrReplaceChild("shin_2_right",
@@ -376,12 +377,12 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leg_3_right = crab.addOrReplaceChild("leg_3_right",
                 CubeListBuilder.create()
-                        .texOffs(282, 136).addBox(-46.0F, -4.64F, -3.5F, 49.0F, 10.0F, 7.0F),
+                        .texOffs(282, 136).addBox(-46.0F, -4.64F, -3.5F, 49.0F, 10.0F, 7.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-16F, 2F, 16F, 0F, 0.62832F, 0.62832F));
         leg_3_right.addOrReplaceChild("leg_3_right_ridge", CubeListBuilder.create(), PartPose.offsetAndRotation(-23.0F, -4.5F, 0.0F, 0.0F, 0.0F, 0.1047F));
         leg_3_right.addOrReplaceChild("leg_3_right_cuff",
                 CubeListBuilder.create()
-                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F),
+                        .texOffs(218, 111).addBox(-6.0F, -6.5F, -5.0F, 12.0F, 13.0F, 10.0F, new CubeDeformation(-1.35F)),
                 PartPose.offsetAndRotation(-44.0F, -1.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
 
         PartDefinition shin_3_right = leg_3_right.addOrReplaceChild("shin_3_right",
@@ -654,34 +655,34 @@ public class HermitBoatModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(-2.0F, 0.0F, 6.0F, 0.0F, -0.5585F, 0.0F));
         PartDefinition house = body.addOrReplaceChild("house",
                 CubeListBuilder.create()
-                        .texOffs(166, 306).addBox(-22F, -16F, -42F, 44F, 5F, 88F)
-                        .texOffs(208, 200).addBox(-27F, -12F, -36F, 5F, 18F, 78F)
-                        .texOffs(0, 306).addBox(22F, -12F, -36F, 5F, 18F, 78F)
-                        .texOffs(0, 402).addBox(-15F, -14F, -52F, 30F, 18F, 12F)
-                        .texOffs(430, 306).addBox(-8F, -12F, -60F, 16F, 14F, 10F)
-                        .texOffs(84, 402).addBox(-22F, -12F, 40F, 44F, 18F, 5F)
-                        .texOffs(0, 200).addBox(-2F, -21F, -54F, 4F, 6F, 100F)
-                        .texOffs(328, 402).addBox(-27F, 4F, -36F, 54F, 2F, 4F),
+                        .texOffs(166, 306).addBox(-22F, -28F, -29.5F, 44F, 5F, 88F)
+                        .texOffs(208, 200).addBox(-27F, -24F, -23.5F, 5F, 18F, 78F)
+                        .texOffs(0, 306).addBox(22F, -24F, -23.5F, 5F, 18F, 78F)
+                        .texOffs(0, 402).addBox(-15F, -26F, -39.5F, 30F, 18F, 12F)
+                        .texOffs(430, 306).addBox(-8F, -24F, -47.5F, 16F, 14F, 10F)
+                        .texOffs(84, 402).addBox(-22F, -24F, 52.5F, 44F, 18F, 5F)
+                        .texOffs(0, 200).addBox(-2F, -33F, -41.5F, 4F, 6F, 100F)
+                        .texOffs(328, 402).addBox(-27F, -8.15F, -23.5F, 54F, 2F, 4F),
                 PartPose.offsetAndRotation(0F, -2F, 8F, -0.10472F, 0F, 0.12217F));
         house.addOrReplaceChild("barnacle_0",
                 CubeListBuilder.create()
-                        .texOffs(482, 306).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
-                        .texOffs(280, 402).addBox(2F, -2F, 1F, 4F, 3F, 4F),
+                        .texOffs(482, 306).addBox(-4F, -15F, 8.5F, 7F, 4F, 6F)
+                        .texOffs(280, 402).addBox(2F, -14.06F, 13.5F, 4F, 3F, 4F),
                 PartPose.offset(-14F, -16F, -20F));
         house.addOrReplaceChild("barnacle_34",
                 CubeListBuilder.create()
-                        .texOffs(228, 402).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
-                        .texOffs(296, 402).addBox(2F, -2F, 1F, 4F, 3F, 4F),
+                        .texOffs(228, 402).addBox(-4F, -15F, 8.5F, 7F, 4F, 6F)
+                        .texOffs(296, 402).addBox(2F, -14.06F, 13.5F, 4F, 3F, 4F),
                 PartPose.offset(6F, -16F, 14F));
         house.addOrReplaceChild("barnacle_52",
                 CubeListBuilder.create()
-                        .texOffs(254, 402).addBox(-4F, -3F, -4F, 7F, 4F, 6F)
-                        .texOffs(312, 402).addBox(2F, -2F, 1F, 4F, 3F, 4F),
+                        .texOffs(254, 402).addBox(-4F, -15F, 8.5F, 7F, 4F, 6F)
+                        .texOffs(312, 402).addBox(2F, -14.06F, 13.5F, 4F, 3F, 4F),
                 PartPose.offset(-4F, -16F, 32F));
         house.addOrReplaceChild("oar",
                 CubeListBuilder.create()
-                        .texOffs(374, 200).addBox(-1F, -1F, -34F, 2F, 2F, 60F)
-                        .texOffs(182, 402).addBox(-3F, -0.5F, -50F, 6F, 1F, 17F),
+                        .texOffs(374, 200).addBox(-3.26F, -10.08F, -19.44F, 2F, 2F, 60F)
+                        .texOffs(182, 402).addBox(-5.26F, -9.58F, -35.44F, 6F, 1F, 17F),
                 PartPose.offsetAndRotation(28F, -2F, 0F, 0.20944F, 0.17453F, 0F));
         return LayerDefinition.create(mesh, 512, 512);
     }

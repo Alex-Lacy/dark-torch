@@ -41,28 +41,28 @@ public class AshRamModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(108, 25).addBox(0.0F, -1.0F, 0.0F, 4.0F, 2.0F, 1.0F),
                 PartPose.offsetAndRotation(2.0F, 0.0F, 1.0F, 0.0F, -0.55851F, 0.20944F));
         PartDefinition leftHorn0 = head.addOrReplaceChild("leftHorn0", CubeListBuilder.create()
-                .texOffs(0, 40).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(0, 40).addBox(-1.15F, -1.25F, -0.39F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(3.8F, -2.0F, -2.0F, 0.62832F, 0.0F, 0.0F));
         PartDefinition leftHorn1 = head.addOrReplaceChild("leftHorn1", CubeListBuilder.create()
-                .texOffs(14, 40).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(14, 40).addBox(-0.95F, -2.25F, -0.55F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(4.3F, -4.0F, 0.14F, 0.0F, 0.0F, 0.0F));
         PartDefinition leftHorn2 = head.addOrReplaceChild("leftHorn2", CubeListBuilder.create()
-                .texOffs(28, 40).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(28, 40).addBox(-0.95F, -3.05F, -1.48F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(4.65F, -3.7F, 2.5F, -0.76794F, 0.0F, 0.0F));
         PartDefinition leftHorn3 = head.addOrReplaceChild("leftHorn3", CubeListBuilder.create()
-                .texOffs(42, 40).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(42, 40).addBox(-0.95F, -3.02F, -2.59F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(5.13F, -1.5F, 4.0F, -1.46608F, 0.0F, 0.0F));
         PartDefinition leftHorn4 = head.addOrReplaceChild("leftHorn4", CubeListBuilder.create()
-                .texOffs(56, 40).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
+                .texOffs(56, 40).addBox(-0.45F, -1.73F, -3.46F, 2.0F, 2.0F, 4.0F),
                 PartPose.offsetAndRotation(5.35F, 1.0F, 3.7F, -2.19911F, 0.0F, 0.0F));
         PartDefinition leftHorn5 = head.addOrReplaceChild("leftHorn5", CubeListBuilder.create()
-                .texOffs(68, 40).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
+                .texOffs(68, 40).addBox(-0.45F, -0.33F, -3.49F, 2.0F, 2.0F, 4.0F),
                 PartPose.offsetAndRotation(5.6F, 2.5F, 1.5F, -3.08923F, 0.0F, 0.0F));
         PartDefinition leftHorn6 = head.addOrReplaceChild("leftHorn6", CubeListBuilder.create()
-                .texOffs(80, 40).addBox(-0.5F, -0.5F, -1.5F, 1.0F, 1.0F, 3.0F),
+                .texOffs(80, 40).addBox(0.05F, 1.12F, -1.72F, 1.0F, 1.0F, 3.0F),
                 PartPose.offsetAndRotation(5.72F, 1.8F, -0.6F, -4.10152F, 0.0F, 0.0F));
         PartDefinition leftHorn7 = head.addOrReplaceChild("leftHorn7", CubeListBuilder.create()
-                .texOffs(88, 40).addBox(-0.5F, -0.5F, -1.0F, 1.0F, 1.0F, 2.0F),
+                .texOffs(88, 40).addBox(0.05F, 0.23F, 0.46F, 1.0F, 1.0F, 2.0F),
                 PartPose.offsetAndRotation(5.83F, 0.45F, -0.5F, -5.34071F, 0.0F, 0.0F));
         PartDefinition leftFore = body.addOrReplaceChild("leftFore", CubeListBuilder.create()
                 .texOffs(94, 40).addBox(-1.5F, -1.0F, -2.0F, 3.0F, 6.0F, 4.0F),
@@ -82,28 +82,28 @@ public class AshRamModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(34, 50).addBox(-4.0F, -1.0F, 0.0F, 4.0F, 2.0F, 1.0F),
                 PartPose.offsetAndRotation(-2.0F, 0.0F, 1.0F, 0.0F, 0.55851F, -0.20944F));
         PartDefinition rightHorn0 = head.addOrReplaceChild("rightHorn0", CubeListBuilder.create()
-                .texOffs(44, 50).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(44, 50).addBox(-1.85F, -1.25F, -0.39F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(-3.8F, -2.0F, -2.0F, 0.62832F, 0.0F, 0.0F));
         PartDefinition rightHorn1 = head.addOrReplaceChild("rightHorn1", CubeListBuilder.create()
-                .texOffs(58, 50).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(58, 50).addBox(-2.05F, -2.25F, -0.55F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(-4.3F, -4.0F, 0.14F, 0.0F, 0.0F, 0.0F));
         PartDefinition rightHorn2 = head.addOrReplaceChild("rightHorn2", CubeListBuilder.create()
-                .texOffs(72, 50).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(72, 50).addBox(-2.05F, -3.05F, -1.48F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(-4.65F, -3.7F, 2.5F, -0.76794F, 0.0F, 0.0F));
         PartDefinition rightHorn3 = head.addOrReplaceChild("rightHorn3", CubeListBuilder.create()
-                .texOffs(86, 50).addBox(-1.5F, -1.5F, -2.0F, 3.0F, 3.0F, 4.0F),
+                .texOffs(86, 50).addBox(-2.05F, -3.02F, -2.59F, 3.0F, 3.0F, 4.0F),
                 PartPose.offsetAndRotation(-5.13F, -1.5F, 4.0F, -1.46608F, 0.0F, 0.0F));
         PartDefinition rightHorn4 = head.addOrReplaceChild("rightHorn4", CubeListBuilder.create()
-                .texOffs(100, 50).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
+                .texOffs(100, 50).addBox(-1.55F, -1.73F, -3.46F, 2.0F, 2.0F, 4.0F),
                 PartPose.offsetAndRotation(-5.35F, 1.0F, 3.7F, -2.19911F, 0.0F, 0.0F));
         PartDefinition rightHorn5 = head.addOrReplaceChild("rightHorn5", CubeListBuilder.create()
-                .texOffs(112, 50).addBox(-1.0F, -1.0F, -2.0F, 2.0F, 2.0F, 4.0F),
+                .texOffs(112, 50).addBox(-1.55F, -0.33F, -3.49F, 2.0F, 2.0F, 4.0F),
                 PartPose.offsetAndRotation(-5.6F, 2.5F, 1.5F, -3.08923F, 0.0F, 0.0F));
         PartDefinition rightHorn6 = head.addOrReplaceChild("rightHorn6", CubeListBuilder.create()
-                .texOffs(0, 60).addBox(-0.5F, -0.5F, -1.5F, 1.0F, 1.0F, 3.0F),
+                .texOffs(0, 60).addBox(-1.05F, 1.12F, -1.72F, 1.0F, 1.0F, 3.0F),
                 PartPose.offsetAndRotation(-5.72F, 1.8F, -0.6F, -4.10152F, 0.0F, 0.0F));
         PartDefinition rightHorn7 = head.addOrReplaceChild("rightHorn7", CubeListBuilder.create()
-                .texOffs(8, 60).addBox(-0.5F, -0.5F, -1.0F, 1.0F, 1.0F, 2.0F),
+                .texOffs(8, 60).addBox(-1.05F, 0.23F, 0.46F, 1.0F, 1.0F, 2.0F),
                 PartPose.offsetAndRotation(-5.83F, 0.45F, -0.5F, -5.34071F, 0.0F, 0.0F));
         PartDefinition rightFore = body.addOrReplaceChild("rightFore", CubeListBuilder.create()
                 .texOffs(14, 60).addBox(-1.5F, -1.0F, -2.0F, 3.0F, 6.0F, 4.0F),

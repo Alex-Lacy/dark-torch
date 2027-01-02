@@ -89,24 +89,7 @@ for state, ramp in LAST.items():
     palm(w, 'right_arm', stain)
 
 
-# The Divider. Two banks of bone close around a recessed seam.
 BONE = hexes('695444 9d876c caba96 e9dfc3 fff7df')
-for name in ('divider', 'divider/resting'):
-    w = Worn(name, 63)
-    split = hexes('433b39')[0] if name.endswith('resting') else ((157, 234, 255), True)
-    def glove(s, split=split):
-        if s.face == 'bottom' and s.x in (3, 4): return split
-        if s.face == 'front': return BONE[0]
-        return pick(BONE, 3 - (s.y == 0) - (s.y > 4) + (s.x < 2))
-    wrap(w, 'right_arm', 6.65, 7, glove, .22, 1)
-    palm(w, 'right_arm', glove)
-    w.on('right_arm', (-1, 6.4, -2.28),
-         (-.5, .6, -.5, 1, 7, 1, lambda s, c=split: c),
-         (-4.35, 1, -.8, 4, 6, 1, bevel(BONE)),
-         (.35, .2, -1.1, 4, 7, 1, bevel(BONE)),
-         (-4.1, 5.3, -1.35, 1, 2, 1, bevel(BONE)),
-         (1, 5.6, -1.6, 2, 2, 1, bevel(BONE)), over=(0, .9, -1))
-
 
 # The Second Hand. Frayed ribbing, doubled knuckles and one displaced contour.
 w = Worn('second_hand', 64)
@@ -177,19 +160,7 @@ w.on('right_arm', (-.8, 7.55, -2.58), (-1, -1, -1, 2, 2, 2, ember),
      beat=.09, over=(0, 0, -1))
 wrap(w, 'right_arm', 8.2, 2, iron(hexes('120d0e 251b1b 3a2b29 55413d'), base=1.4), .25)
 
-# The Shield of Faith. A stepped iron bezel, inset enamel and a gold wick.
-w = Worn('shield_of_faith', 68)
-wrap(w, 'left_arm', 6.05, 2, bevel(LEATHER))
 steel = bevel(hexes('253343 49596e 728699 aec4d2 e6f3fa'))
-def enamel(s):
-    if s.face != 'front': return steel(s)
-    return LEATHER[4 if s.x + s.y < 4 else 3]
-disc = w.on('left_arm', (1.45, 6.55, -2.58),
-            (-3.5, -2.5, -.6, 7, 5, 1, steel),
-            (-2.5, -3.5, -.9, 5, 7, 1, steel),
-            (-2.5, -2.5, -1.25, 5, 5, 1, enamel),
-            rot=(0, -10, 0), over=(.25, 0, -1))
-w.paint(disc, 2, 'front', 1, 0, ['..b', '.bc', 'cbc', 'ab.', '.a.'], FLAME)
 
 # The Twin Bands: stone on one, gold on the other; and changed over.
 for name, flip in (('twin_bands', 0), ('twin_bands/changed', 1)):

@@ -141,16 +141,7 @@ w.on('body', (0, 4.6, -2.2), (-2, -1, -.6, 4, 4, 1, stone(hexes('5c0c10 901418 c
 w.paint('p0', 0, 'front', 0, 0, ['.aa.', 'abca', 'aBba', '.aa.'], {'a': (140, 20, 24), 'b': (236, 74, 48), 'c': (255, 190, 140), 'B': (200, 40, 34)}, 'bc')
 w.on('body', (0, 4.6, -2.05), (-4, -3, 0, 8, 8, .01, lambda s: (120, 60, 54) if s.face == 'front' and abs(abs(s.x - 3.5) - abs(s.y - 3.5)) < 1 and s.r.random() < .8 else None), over=OVER)
 
-# Enoch's Walk: worn sandals, and light where the sole meets the ground.
-w = Worn('enochs_walk', 109)
 HIDE = hexes('6b5238 8c6e4c ac8c64 c8aa80')
-for b, _ in LEGS:
-    w.on(b, (0, 11.25, 0), (-4.5, 0, -5.7, 9, 1, 10, cloth(HIDE, folds=.3)),
-         (-4.3, 1, -5.5, 9, .6, 10, lit(flat((250, 250, 255), 5))), over=(0, .5, -.4))
-    def sandal(s):
-        if s.y == 0 or s.y == 5 and s.face != 'back' or s.face == 'front' and abs(s.x - 3.5) == abs(3.5 - s.y):
-            return pick(HIDE, 2.5 + s.light - s.y * .25)
-    wrap(w, b, 8.2, 7, sandal, .32)
 
 # Marks: one colour each, bands and points on both arms and up the throat.
 for name, ink in (('marks', (168, 40, 36)), ('marks/blue', (52, 104, 190)), ('marks/green', (50, 140, 84)), ('marks/black', (30, 26, 36))):

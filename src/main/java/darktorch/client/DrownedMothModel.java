@@ -4,6 +4,7 @@ package darktorch.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -29,13 +30,13 @@ public class DrownedMothModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, -5F, 0F));
         PartDefinition head = trunk.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(50, 9).addBox(-1F, -1F, -2F, 2F, 2F, 2F)
-                        .texOffs(48, 25).addBox(-1.6F, -0.8F, -1.6F, 1F, 1F, 1F)
-                        .texOffs(52, 25).addBox(0.8F, -0.8F, -1.6F, 1F, 1F, 1F),
+                        .texOffs(50, 9).addBox(-1F, -1.09F, -2.4F, 2F, 2F, 2F, new CubeDeformation(0.39F, 0.34F, 0.45F))
+                        .texOffs(48, 25).addBox(-2.05F, -0.86F, -2.44F, 1F, 1F, 1F)
+                        .texOffs(52, 25).addBox(1.05F, -0.86F, -2.44F, 1F, 1F, 1F),
                 PartPose.offset(0F, 0F, -2.5F));
         head.addOrReplaceChild("feeler_left",
                 CubeListBuilder.create()
-                        .texOffs(0, 25).addBox(0F, -0.4F, -0.5F, 5F, 1F, 2F),
+                        .texOffs(0, 25).addBox(0F, -0.68F, -0.5F, 5F, 1F, 2F, new CubeDeformation(-0.12F, -0.17F, -0.51F)),
                 PartPose.offsetAndRotation(0.6F, -1F, -1.6F, -0.34907F, 0.69813F, -0.5236F));
         PartDefinition wingLeft = trunk.addOrReplaceChild("wing_left",
                 CubeListBuilder.create()
@@ -43,7 +44,7 @@ public class DrownedMothModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0.6F, -1.4F, -2F));
         wingLeft.addOrReplaceChild("tip_left",
                 CubeListBuilder.create()
-                        .texOffs(26, 0).addBox(0F, 0F, -1F, 4F, 1F, 8F),
+                        .texOffs(26, 0).addBox(0F, 0F, -0.92F, 4F, 1F, 8F),
                 PartPose.offsetAndRotation(5F, 0F, 0F, 0F, 0F, 0.38397F));
         trunk.addOrReplaceChild("hind_left",
                 CubeListBuilder.create()
@@ -59,11 +60,11 @@ public class DrownedMothModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(1F, 1F, -0.3F, 0F, 0F, -0.5236F));
         trunk.addOrReplaceChild("leg_2_left",
                 CubeListBuilder.create()
-                        .texOffs(18, 25).addBox(-0.3F, 0F, -0.3F, 1F, 2F, 1F),
+                        .texOffs(18, 25).addBox(-0.3F, 0.04F, -0.3F, 1F, 2F, 1F),
                 PartPose.offsetAndRotation(1F, 1F, 1F, 0F, 0F, -0.5236F));
         head.addOrReplaceChild("feeler_right",
                 CubeListBuilder.create()
-                        .texOffs(22, 25).addBox(-5F, -0.4F, -0.5F, 5F, 1F, 2F),
+                        .texOffs(22, 25).addBox(-5F, -0.68F, -0.5F, 5F, 1F, 2F, new CubeDeformation(-0.12F, -0.17F, -0.51F)),
                 PartPose.offsetAndRotation(-0.6F, -1F, -1.6F, -0.34907F, -0.69813F, 0.5236F));
         PartDefinition wingRight = trunk.addOrReplaceChild("wing_right",
                 CubeListBuilder.create()
@@ -71,11 +72,11 @@ public class DrownedMothModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(-0.6F, -1.4F, -2F));
         wingRight.addOrReplaceChild("tip_right",
                 CubeListBuilder.create()
-                        .texOffs(26, 9).addBox(-4F, 0F, -1F, 4F, 1F, 8F),
+                        .texOffs(26, 9).addBox(-4F, 0F, -0.92F, 4F, 1F, 8F),
                 PartPose.offsetAndRotation(-5F, 0F, 0F, 0F, 0F, -0.38397F));
         trunk.addOrReplaceChild("hind_right",
                 CubeListBuilder.create()
-                        .texOffs(40, 18).addBox(-6F, 0F, 0F, 6F, 1F, 6F),
+                        .texOffs(40, 18).addBox(-6F, 0.04F, 0F, 6F, 1F, 6F),
                 PartPose.offsetAndRotation(-1.2F, -0.6F, 2.5F, 0F, 0.24435F, 0F));
         trunk.addOrReplaceChild("leg_0_right",
                 CubeListBuilder.create()

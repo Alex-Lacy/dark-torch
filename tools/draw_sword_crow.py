@@ -92,5 +92,5 @@ paint(200, 0, 1, 1, 4, "ash")
 
 out = Path(__file__).resolve().parents[1] / "src/main/resources/assets/darktorch/textures/entity/gevurah"
 out.mkdir(parents=True, exist_ok=True)
-skin.save(out / "sword_crow.png")
+# The plumage has been repainted by hand since, so only the glow is written from here.
 glow.save(out / "sword_crow_glow.png")

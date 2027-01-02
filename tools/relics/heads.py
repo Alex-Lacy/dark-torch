@@ -123,18 +123,6 @@ def fitted_band(w, height, foot, ramp):
 
 BROW = (0, -.5, -1)
 TIN = hexes('38475b 64758b 9aaec0 d2dce3 f5f8f8')
-w = Worn('crown_of_tithes', 37)
-fitted_band(w, 9, -5, TIN)
-# Ten counters above the inert stone, in reading order.
-for row in range(2):
-    for col in range(5):
-        stud = enamel(['32', '21'], '263449 2364a4 58baff cbf5ff', '123') if 5*row + col < 6 else enamel(
-            ['01', '12'], '2c3849 526278 879aae')
-        w.on('head', ((col - 2)*1.65, -9.3 + row*1.3, -5.05), (-1, 0, 0, 2, 2, 1, stud), over=BROW)
-w.on('head', (0, -5.95, -5.25), (-2.5, -2.5, 0, 5, 5, 1, enamel(
-    ['.343.', '36551', '25571', '15770', '.101.'],
-    '212d40 536278 94a6b8 b8cbdc d9e3ea 284f83 517ba3 172d50')), over=BROW)
-
 # Four bronze page markers. Only the inset of the active one burns.
 w = Worn('clerks_crown', 38)
 BRONZE = hexes('43241a 75401d ac662b d89340 f2c576')
@@ -199,18 +187,6 @@ for k in (1, -1):
     side = lambda x, wide: x if k > 0 else -x - wide
     w.on('head', (0, -6.5, 5.7), (side(6, 2), -1.5, -.5, 2, 3, 1, metal(GOLD, base=1.2)), (side(3, 3), -2, -.4, 3, 4, 1, skin(HANDS, base=2.5 if k > 0 else 1.1, rough=.3)), (side(2, 2), -3, -.3, 2, 1, 1, skin(HANDS, base=2.9 if k > 0 else 1.6, rough=.3)),
          *[(side(-3, 6), y, -.3 if k > 0 else -.2, 6, 1, 1, lambda s, k=k: pick(HANDS, (3 if k > 0 else 1.5) - (.9 if s.x in ((0, 4) if k > 0 else (1, 5)) else 0))) for y in ((-2, 0) if k > 0 else (-1, 1))], over=UP)
-
-# Open steel brow, with the flame inlaid below the rim.
-w = Worn('helmet_of_salvation', 41)
-fitted_band(w, 5, -5, STEEL)
-w.on('head', (0, -7.6, -5.15), (-2, 0, 0, 4, 6, 1, enamel(
-    ['..2.', '.32.', '.321', '2431', '1320', '.10.'],
-    '724319 a56a24 c59237 e1b85b f6d783')), over=BROW)
-IVORY = hexes('656573 9f9f9d cccac0 e8e6dc fcf9ea')
-for k in (-1, 1):
-    w.on('head', (4.38*k, -4.9, -3.45),
-         (-1, 0, -2, 2, 8, 6, rolled(IVORY)),
-         (-1.5, -.3, -3.35, 3, 9, 2, rolled(IVORY)), over=(k, -.5, -1))
 
 # Nobody's Face.
 w = Worn('nobodys_face', 42)

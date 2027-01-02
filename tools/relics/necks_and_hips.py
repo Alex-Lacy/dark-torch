@@ -238,21 +238,7 @@ def wrap(w, y, height, material):
              over=(x, 0, 0))
 
 
-# The Pectoral of Righteousness: white enamel, matte.
-w = Worn('pectoral_of_righteousness', 11)
 LEATHER = hexes('8a8172 b5aa96 d8cfbd efe8da')
-wrap(w, 3.1, 2, rounded(LEATHER))
-for x in (-2, 2):
-    for z in (-1, 1):
-        w.on('body', (x, 0, z * 2.1), (-1, -.4, -.5, 2, 7, 1, rounded(LEATHER)),
-             over=(0, 0, z))
-    w.on('body', (x, -.1, 0), (-1, -.5, -6, 2, 1, 12, rounded(LEATHER)),
-         over=(0, -1, 0))
-plate = w.on('body', (0, 2, -2.8),
-             (-4, 0, -1, 8, 8, 1, rounded(GOLD)),
-             (-3, 1, -1.3, 6, 6, 1, rounded(hexes('b9b4a8 d6d1c4 e8e4d8 f6f3ea fffdf4'))),
-             over=OVER)
-w.paint(plate, 1, 'front', 1, 0, flame, FLAME)
 
 # The Belt of Truth: the rivet traps the tongue outside the steel frame.
 w = Worn('belt_of_truth', 12)
@@ -309,21 +295,10 @@ for name in ('canary', 'canary/asleep'):
          at=(-3.45, 11.3, -4), colour=IRON, rot=(-3, -20, 0))
     w.paint('p0', 14, 'front', 0, 1, ['xx.' if asleep else '.x.'], {'x': BLACK})
 
-# A single split flight stands proud of the rolled leather rim.
-w = Worn('full_quiver', 15)
 RUSSET = hexes('50200e 873815 ad5221 d17932 f1a651')
 hide = rounded(RUSSET)
 trim = rounded(GOLD)
 flight = rounded(hexes('ad6423 dd9d3f f3c466 ffe5a1 fff5d6'))
-w.on('body', (-3.6, 11, -3.65),
-     (-2, 0, -2, 4, 10, 4, hide), (-2.5, -.5, -2.5, 5, 2, 5, hide),
-     (-2.6, 1, -2.6, 5, 1, 5, trim), (-2.3, 8.6, -2.3, 5, 1, 5, hide),
-     (-1.5, 9.6, -1.5, 3, 1, 3, hide),
-     (-.5, -6.5, -.5, 1, 7, 1, rounded(ROPE)),
-     (-1.5, -6, -.3, 1, 3, 1, flight), (.5, -6, -.3, 1, 3, 1, flight),
-     (-.35, -5.6, -1.4, 1, 3, 1, flight),
-     (.5, 1.7, 1.6, 1, 2, 3, hide), over=OVER, sway=3, rot=(-2, 0, 13))
-w.paint('p0', 0, 'front', 0, 3, ['.h..', '.h..', '.h..', '.h..', 'h...'], {'h': RUSSET[4]})
 
 # The Tide Stone, half full.
 w = Worn('tide_stone', 16)
