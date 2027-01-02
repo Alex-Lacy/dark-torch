@@ -144,6 +144,11 @@ public final class ChesedMobs {
         archer.playSound(SoundEvents.SKELETON_SHOOT, 1, 1.5f);
     }
 
+    /** Whether an arrow is charged. Those already hit twice as hard, for flying twice as fast. */
+    static boolean bolt(AbstractArrow arrow) {
+        return arrow.getPersistentData().getBooleanOr(BOLT, false);
+    }
+
     private static void landed(ProjectileImpactEvent event) {
         if (!(event.getProjectile().level() instanceof ServerLevel level) || !event.getProjectile().getPersistentData().getBooleanOr(BOLT, false)) return;
         event.getProjectile().getPersistentData().remove(BOLT);

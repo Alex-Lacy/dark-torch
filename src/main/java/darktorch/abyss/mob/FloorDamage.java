@@ -9,6 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
@@ -90,6 +92,14 @@ public final class FloorDamage {
         hit(darktorch.abyss.kin.MalkuthBeasts.HAIRY_ONE, 12, 20);
     }
 
+    /** What an archer's arrow is worth at its ordinary speed: two thirds of its floor's hit (Part Y). Chokmah's stay the game's own. */
+    private static void shot(AbstractArrow arrow) {
+        if (!on() || !(arrow.getOwner() instanceof AbstractSkeleton archer) || ChesedMobs.bolt(arrow)) return;
+        EntityType<?> by = archer.getType();
+        if (by == BinahMobs.SKELETON.get() || by == ChesedMobs.SKELETON.get() || by == ChesedMobs.STRAY.get() || by == ChesedMobs.UNSEEN.get()) arrow.setBaseDamage(4.3);
+        else if (by == GevurahMobs.ARCHER.get()) arrow.setBaseDamage(5.6);
+    }
+
     public static void register(IEventBus bus) {
         bus.addListener(FloorDamage::joined);
     }
@@ -112,7 +122,9 @@ public final class FloorDamage {
     }
 
     private static void joined(EntityJoinLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel) || !(event.getEntity() instanceof Mob m)) return;
+        if (!(event.getLevel() instanceof ServerLevel)) return;
+        if (event.getEntity() instanceof AbstractArrow arrow) shot(arrow);
+        if (!(event.getEntity() instanceof Mob m)) return;
         apply(m);
     }
 

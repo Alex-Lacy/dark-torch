@@ -33,6 +33,7 @@ final class ChesedGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("chesed"));
         add(event, env, "bolts_charge", ChesedGameTests::charges);
+        add(event, env, "arrows_hit_as_hard_as_their_floor", ChesedGameTests::arrows);
         add(event, env, "what_hits_the_unseen_stays_in_it", ChesedGameTests::unseen);
         add(event, env, "storm_chest_is_better", ChesedGameTests::stormChest);
         add(event, env, "bolt_arrow_arcs", ChesedGameTests::boltArrow);
@@ -56,6 +57,29 @@ final class ChesedGameTests {
         String id = "chesed_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    /** An archer's arrow is worth what Balance says, and anybody else's is left alone. */
+    private static void arrows(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var types = new java.util.LinkedHashMap<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>, Double>();
+        types.put(ChesedMobs.UNSEEN.get(), 4.3);
+        types.put(ChesedMobs.SKELETON.get(), 4.3);
+        types.put(darktorch.abyss.mob.BinahMobs.SKELETON.get(), 4.3);
+        types.put(darktorch.abyss.mob.GevurahMobs.ARCHER.get(), 5.6);
+        types.put(darktorch.abyss.mob.ChokmahMobs.SKELETON.get(), 2.0);
+        types.forEach((type, want) -> {
+            var archer = helper.spawnWithNoFreeWill(type, new BlockPos(1, 1, 1));
+            var a = new net.minecraft.world.entity.projectile.arrow.Arrow(level, archer, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            level.addFreshEntity(a);
+            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+            a.saveWithoutId(out);
+            double is = out.buildResult().getDoubleOr("damage", 0);
+            a.discard();
+            archer.discard();
+            check(helper, Math.abs(is - want) < 0.01, type + "'s arrow is worth " + is);
+        });
+        helper.succeed();
     }
 
     /** Arrows stay in it, and it's never seen, whatever it has drunk or worn off. */

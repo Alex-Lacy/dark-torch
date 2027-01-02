@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
@@ -95,7 +96,7 @@ public class UnseenSkeleton extends Skeleton {
         super.reassessWeaponGoal();
         if (level() instanceof ServerLevel && goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof RangedBowAttackGoal<?>)) {
             goalSelector.removeAllGoals(g -> g instanceof RangedBowAttackGoal<?>);
-            goalSelector.addGoal(4, new RangedBowAttackGoal<>(this, 1, 30, 10));
+            goalSelector.addGoal(4, new RangedBowAttackGoal<>(this, 1, level().getDifficulty() == Difficulty.HARD ? 30 : 40, 10));
         }
     }
 
