@@ -624,6 +624,17 @@ final class AlchemyGameTests {
         Mob cow = k.helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, 2));
         tipped.get(DataComponents.POTION_CONTENTS).forEachEffect(e -> cow.addEffect(e), tipped.get(DataComponents.POTION_DURATION_SCALE));
         k.same(50, cow.getEffect(AlchemyEffects.BLINDED).getDuration(), "ticks blinded by an arrow");
+        // Mercy has no length to carry: an arrow of it heals once, by a quarter of a flask's.
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.MERCY, 3);
+        k.cook(Stage.RIPE);
+        p.getInventory().clearContent();
+        ItemStack kind = k.click(new ItemStack(Items.ARROW, 1));
+        if (kind.isEmpty()) for (ItemStack s : p.getInventory()) if (s.is(Items.TIPPED_ARROW)) kind = s;
+        cow.setHealth(1);
+        kind.get(DataComponents.POTION_CONTENTS).forEachEffect(e -> cow.addEffect(e), kind.get(DataComponents.POTION_DURATION_SCALE));
+        for (int i = 0; i < 5; i++) cow.tick();
+        k.same(4f, cow.getHealth(), "health after an arrow of Mercy III");
         cow.discard();
     }
 
