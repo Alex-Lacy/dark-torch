@@ -42,128 +42,190 @@ def step(x, y, z, face):
     put(x, y, z, f'stone_brick_stairs[facing={face},half=bottom]')
 
 
-# Battered plinth, recessed shaft and projecting galleries.
+# Six occupied levels under a continuous roof walk.
+def clear(x, y, z):
+    blocks.pop((x, y, z), None)
+
+
+def door(x, floor, z):
+    for h, half in enumerate(('lower', 'upper'), 1):
+        put(x, floor+h, z, f'dark_oak_door[facing=north,half={half},hinge=left,open=false]')
+
+
+moss = 'mossy_stone_bricks'
+red = 'red_wool'
 for x in range(21):
     for z in range(21):
         a, b = sorted((min(x, 20-x), min(z, 20-z)))
-        put(x, 0, z, dark if a < 2 else trim if x in (9, 11) else brick)
-        for y in range(1, 22):
-            inset = (0 if y < 3 else 1 if y < 5 else 2 if y < 7 else
-                     3 if y < 17 else 2 if y < 19 else 1 if y < 21 else 0)
+        put(x, 0, z, dark if a < 2 else brick)
+        for y in range(1, 25):
+            inset = (0 if y <= 3 else 1 if y <= 5 else 2 if y <= 7 else
+                     3 if y <= 19 else 2 if y <= 21 else 1 if y <= 23 else 0)
             if b <= 5:
                 inset = max(0, inset-1)
-            if inset <= a <= (6 if y == 21 else 3):
-                kind = {1: dark, 3: trim, 6: trim, 7: dark, 16: trim,
-                        17: dark, 19: trim, 21: trim}.get(y, brick)
-                if a == inset and b in (2, 5) and 7 < y < 16:
-                    kind = trim
+            if inset <= a <= 3:
+                kind = (dark if y in (1, 2, 20, 21) else
+                        trim if y in (4, 8, 19, 23, 24) else brick)
+                if a == inset and y <= 5 and rng.random() < .26:
+                    kind = moss
                 put(x, y, z, kind)
-        if b <= 6:
-            for y in range(22, 26):
-                if y == 25 or (1 <= a and b <= 3):
-                    put(x, y, z, trim if y in (24, 25) else brick)
-            if a == 0 or b == 6:
-                if not (a == 3 and b == 6):
-                    put(x, 26, z)
-                    if (a in (0, 1, 5, 6) and b in (0, 1, 5, 6)) or (a == 0 and b == 3):
-                        put(x, 27, z, trim)
-                        put(x, 28, z, cap)
-        elif a == 0:
-            put(x, 22, z)
-            if b in (7, 9, 10):
-                put(x, 23, z, trim)
-                put(x, 24, z, cap)
-
-for x in (4, 16, 8, 12, 10):
-    depth = 2 if x in (4, 16) else 3
-    for y in range(9, 15):
-        sides(x, y, depth, cap if y in (9, 14) else lamp if y == 11 and x in (4, 16, 10) else dark)
-    for y in (9, 14):
-        sides(x, y, depth-1, trim)
-for x in (3, 5, 7, 10, 13, 15, 17):
-    for y, z in [(17, 1), (18, 1), (19, 0), (20, 0)]:
-        sides(x, y, z, cap if y == 20 else brick)
-
-# Twin square gate piers and a raised grille in the throat.
-for x in range(6, 15):
-    for y in range(1, 10):
-        for z in range(4):
-            if 8 <= x <= 12 and y < 6:
-                blocks.pop((x, y, z), None)
-            elif x in (6, 7, 13, 14) or y < 8 or z >= 2:
-                put(x, y, z, dark if y in (1, 7) else trim if x in (7, 13) else brick)
-    if 8 <= x <= 12:
-        put(x, 5, 1, bars)
-        if x % 2 == 0:
-            put(x, 4, 1, 'iron_bars')
-        if x in (8, 12):
-            put(x, 5, 0, trim)
-    else:
-        put(x, 9, 0, cap)
-        put(x, 10, 0, trim)
-        put(x, 4, 0, lamp if x in (7, 13) else cap)
-put(10, 6, 0, cap)
-
-# Great hall, twin unassigned chambers, collar beams and gabled roof.
-for x in range(6, 15):
-    for z in range(10, 18):
-        put(x, 0, z, wood)
-        height = 5+min(x-6, 14-x)
-        put(x, height, z, dark)
-        if x in (6, 14) or z in (10, 17):
-            for y in range(1, height):
-                if z == 10 and x in (9, 10, 11) and y <= 3:
+            if a >= 4 and y % 4 == 0:
+                if y == 8 and 9 <= x <= 14 and 9 <= z <= 14:
                     continue
-                kind = post if x in (6, 8, 12, 14) else brick
-                if y in (2, 3) and (x in (7, 13) or z in (12, 14)):
-                    kind = 'glass'
-                put(x, y, z, kind)
-        if z == 14 and x not in (6, 14):
-            for level in range(1, 5):
-                if x not in (8, 12) or level > 2:
-                    put(x, level, z, wood)
-        if z in (10, 13, 17):
-            put(x, 4, z, 'stripped_spruce_log[axis=x]')
+                put(x, y, z, trim if y == 24 else brick if y == 4 or z <= 7 else wood)
+        if b <= 6:
+            for y in range(25, 29):
+                if y == 28 or 1 <= a <= b <= 3:
+                    put(x, y, z, trim if y >= 27 else brick)
+            if (a == 0 or b == 6) and not (a == 3 and b == 6):
+                put(x, 29, z)
+                if (a in (0, 1, 5, 6) and b in (0, 1, 5, 6)) or (a == 0 and b == 3):
+                    put(x, 30, z, trim)
+                    put(x, 31, z, cap)
+        elif a == 0:
+            put(x, 25, z)
+            if b in (7, 9, 10):
+                put(x, 26, z, trim)
+                put(x, 27, z, cap)
+
+# Stepped buttresses, corbels and forked wool hangings.
+for x in (4, 6, 14, 16):
+    for y in range(3, 20):
+        depth = 0 if y <= 7 else 1 if x in (4, 16) else 2
+        sides(x, y, depth, cap if y in (7, 19) else trim if y % 4 == 0 else brick)
+for x in (3, 5, 7, 10, 13, 15, 17):
+    for y, z in [(20, 1), (21, 1), (22, 0), (23, 0)]:
+        sides(x, y, z, cap if y == 23 else dark)
+for x in (9, 10, 11):
+    sides(x, 18, 2, post)
+    for y in range(12 if x == 10 else 11, 18):
+        sides(x, y, 2, red)
+
+# Deep, one-block-wide embrasures. Recess the firing positions into the wall.
+for floor in range(0, 24, 4):
+    for x in (7, 13):
+        for z in range(4):
+            for h in (2, 3):
+                clear(x, floor+h, z)
+        # A low lintel stops a jumper entering through a firing slit.
+        depth = {0: 0, 4: 2, 8: 3, 12: 3, 16: 3, 20: 1}[floor]
+        put(x, floor+3, depth, 'stone_brick_slab[type=top]')
+        if floor == 20:
+            for z in range(3):
+                if z < 2:
+                    clear(x, 20, z)
+                clear(x, 21, z)
+        if floor <= 4:
+            for z in (2, 3):
+                put(x, floor, z, trim)
+                clear(x, floor+1, z)
+    for z in (6, 10, 14):
+        for x in (3, 17):
+            if x == 3 and z == 14:
+                continue
+            for h in (2, 3):
+                put(x, floor+h, z, 'glass')
+
+# The cellar carries the entry stair. A right-angle passage hides the postern.
+for x in range(9, 12):
+    for z in range(5):
+        for y in range(1, 8):
+            clear(x, y, z)
+        if z:
+            for y in range(1, z):
+                put(x, y, z)
+            step(x, z, z, 'south')
+        put(x, 8, z, trim)
+        if z == 1:
+            for y in range(5, 8):
+                put(x, y, z, bars)
+            if x != 10:
+                put(x, 4, z, 'iron_bars')
 for x in (8, 12):
-    put(x, 4, 13, lamp)
-put(10, 5, 10, lamp)
-# Split the rear bay into two rooms.
-for y in range(1, 5):
-    for z in (15, 16):
-        put(10, y, z, wood)
+    for z in range(8):
+        for y in range(1, 9):
+            if z < 5 or y >= 5:
+                put(x, y, z, trim if z == 0 else brick)
+        if z in (4, 6):
+            clear(x, 6, z)
+    put(x, 5, 0, lamp)
+for x in range(8, 13):
+    for z in range(4):
+        put(x, 8, z, dark)
+    put(x, 8, 0, cap)
+for x in range(9, 12):
+    for y in (5, 6, 7):
+        put(x, y, 7)
+door(10, 4, 7)
+holes = [(9, 8, 4), (11, 8, 4), (10, 8, 6)]
+for p in holes:
+    clear(*p)
+for y in (1, 2):
+    for x, z in [(14, 20), (14, 19), (14, 18), (13, 18), (12, 18), (12, 17)]:
+        clear(x, y, z)
+door(14, 0, 19)
+for x in range(9, 12):
+    for z in range(10, 13):
+        put(x, 1, z, 'water[level=0]' if (x, z) == (10, 11) else trim)
+for x in (9, 11):
+    put(x, 2, 11, 'spruce_fence')
+    put(x, 3, 11, post)
+put(10, 3, 11, lamp)
 
-for x in range(10, 13):
-    for z in range(6, 9):
-        put(x, 1, z, 'water[level=0]' if (x, z) == (11, 7) else trim)
-for x in (10, 12):
-    for y in (2, 3):
-        put(x, y, 7, 'spruce_fence')
-    put(x, 4, 7, post)
-put(11, 4, 7, lamp)
+# Double-height hall with a timber gallery, balustrade and four piers.
+for x in range(8, 16):
+    for z in range(8, 16):
+        if x in (8, 15) or z in (8, 15):
+            put(x, 8, z, post)
+            put(x, 9, z, 'dark_oak_fence')
+            if x in (8, 15) and z in (8, 15):
+                for y in range(5, 12):
+                    put(x, y, z, post)
+                put(x, 11, z, lamp)
+# Six chambers open onto a cross passage. Vary the partition on each storey.
+rooms = []
+for y, split in [(12, 9), (16, 10), (20, 8)]:
+    for z, entry in [(split, 11), (split+2, 13)]:
+        for x in range(9, 17):
+            for h in (1, 2, 3):
+                put(x, y+h, z, post if x in (entry-1, entry+1) else wood)
+        door(entry, y, z)
+    for z in range(4, 17):
+        if z == split+1:
+            continue
+        for h in (1, 2, 3):
+            put(8, y+h, z, wood)
+    for start, stop in [(4, split), (split+3, 17)]:
+        room = {(x, y, z) for x in range(9, 17) for z in range(start, stop)}
+        rooms.append(room)
+        put(12, y+4, (start+stop)//2, lamp)
 
-# Three flights. Cut the stairwell through the gallery on the last turn.
-flight = ([(5, 15-z, z, 'north') for z in range(14, 5, -1)]
-          + [(5, 9, 5, None)]
-          + [(x, x+4, 5, 'east') for x in range(6, 15)]
-          + [(15, 18, 5, None)]
-          + [(15, z+13, z, 'south') for z in range(6, 9)])
-for x, y, z, face in flight:
-    for dy in range(1, 4):
-        blocks.pop((x, y+dy, z), None)
-    put(x, y-1, z)
-    if face:
+# Return stair in the southwest turret. Each landing opens to the east.
+flights = []
+for i, floor in enumerate(range(0, 24, 4)):
+    x, dz, start, face = (4, -1, 16, 'north') if i % 2 == 0 else (6, 1, 11, 'south')
+    for z in range(12, 16):
+        for h in range(1, 4):
+            put(5, floor+h, z, lamp if z == 13 and h == 3 else brick)
+            put(7, floor+h, z)
+    if floor == 16:
+        for h in (1, 2):
+            clear(8, floor+h, 16)
+    for j in range(1, 5):
+        y, z = floor+j, start+dz*j
+        for level in range(floor+1, floor+5):
+            clear(x, level, z)
+        for level in range(floor+1, y):
+            put(x, level, z)
         step(x, y, z, face)
-    else:
-        put(x, y, z, trim)
-    if y >= 6 and y % 3 == 0:
-        put(x-1 if x == 5 else x+1 if x == 15 else x, y-1,
-            z if x in (5, 15) else z-1, trim)
+        flights.append((x, y, z))
 for z in (3, 17):
     for i in range(4):
         for x, direction in ((9-i, 'west'), (11+i, 'east')):
-            for y in range(22, 22+i):
+            for y in range(25, 25+i):
                 put(x, y, z)
-            step(x, 22+i, z, direction)
+            step(x, 25+i, z, direction)
+            flights.append((x, 25+i, z))
 
 palette = sorted(set(blocks.values()))
 data = dict(palette=['minecraft:'+k for k in palette],
@@ -173,13 +235,23 @@ path.write_text(json.dumps(data, separators=(',', ':')))
 data = json.loads(path.read_text())
 world = {(x, y, z): data['palette'][idx][10:] for x, y, z, idx in data['blocks']}
 assert len(world) == len(data['blocks'])
-assert all(0 <= x <= 20 and 0 <= z <= 20 and 0 <= y <= 30 for x, y, z in world)
+assert all(0 <= x <= 20 and 0 <= z <= 20 and 0 <= y <= 31 for x, y, z in world)
 
 
 def walk():
-    """Flood from the threshold. Each rise must climb the high side of a stair."""
+    """Flood with doors opened. Cross each stair along its uphill axis."""
     moves = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}
+
+    def free(point):
+        return point not in world or world[point].startswith('dark_oak_door')
+
+    def stand(x, y, z):
+        k = world.get((x, y, z), '')
+        return (k and not k.startswith(('water', 'iron', 'spruce_fence', 'dark_oak_door', 'dark_oak_fence'))
+                and free((x, y+1, z)) and free((x, y+2, z)))
+
     start = (10, 0, 0)
+    assert stand(*start)
     seen = {start}
     queue = deque(seen)
     while queue:
@@ -187,30 +259,48 @@ def walk():
         for (dx, dz), direction in moves.items():
             for rise in (-1, 0, 1):
                 a, b, c = nxt = x+dx, y+rise, z+dz
-                k = world.get(nxt, '')
-                if not k or nxt in seen or k.startswith(('water', 'iron', 'spruce_fence')):
+                if nxt in seen or not stand(*nxt):
                     continue
-                if any((a, b+h, c) in world for h in (1, 2)):
+                if rise == 1 and (direction not in world[nxt] or not free((x, y+3, z))):
                     continue
-                if rise == 1 and (direction not in k or (x, y+3, z) in world):
+                if rise == -1 and (moves[-dx, -dz] not in world[x, y, z] or not free((a, b+3, c))):
                     continue
-                if rise == -1 and (moves[-dx, -dz] not in world[x, y, z] or (a, b+3, c) in world):
+                if rise == 0 and any('stairs' in world[p] and d not in world[p]
+                                     for p, d in [((x, y, z), direction), (nxt, moves[-dx, -dz])]):
                     continue
                 seen.add(nxt)
                 queue.append(nxt)
-    goals = [(11, 0, 9), (10, 0, 12), (8, 0, 15), (12, 0, 15), (5, 0, 15)]
-    goals += [(x, y, z) for x, y, z, _ in flight]
-    goals += [(x, 21, z) for x, z in [(10, 3), (10, 17), (3, 10), (17, 10)]]
-    goals += [(x, 25, z) for x in (3, 17) for z in (3, 17)]
-    # A continuous circuit on the gallery, including around the open stair.
+    goals = set(flights) | {(10, 0, 9), (14, 0, 20), (10, 4, 7), (11, 4, 11)}
+    goals.update((x, 28, z) for x in (3, 17) for z in (3, 17))
     for i in range(4, 17):
-        for a, c in ((i, 4), (i, 16), (4, i), (16, i)):
-            assert (a, 21, c) in seen
-    assert not set(goals)-seen, set(goals)-seen
-    print(len(world), 'blocks,', len(seen), 'reachable floor cells, all waypoints reached')
+        goals.update((x, 24, z) for x, z in [(i, 4), (i, 16), (4, i), (16, i)])
+    for i in range(7, 17):
+        goals.update((x, 8, z) for x, z in [(i, 7), (i, 16), (7, i), (16, i)]
+                     if not (x == 7 and 12 <= z <= 15))
+    assert not goals-seen, sorted(goals-seen)
+    for room in rooms:
+        assert room <= seen, sorted(room-seen)
+    for x, y, z in holes:
+        assert all((x, h, z) not in world for h in range(5, 9))
+        assert (x, y, z+1) in seen
+    # Sight along both flanks of the approach from standing eye height.
+    for floor in range(0, 24, 4):
+        for x in (7, 13):
+            assert (x, floor, 4) in seen, (x, floor)
+            distance = (12, 30, 20, 30, 39, 50)[floor//4]
+            for i in range(441):
+                z = 4.4-i/100
+                y = floor+2.62-(floor+1.62)*(4.4-z)/(4.4+distance)
+                assert (x, int(y), int(z)) not in world, (x, floor, y, z)
+    print(len(world), 'blocks,', len(seen), 'reachable cells, room areas', list(map(len, rooms)))
 
 
 walk()
+
+# Keep the original carving's stone grain independent of the building's masonry.
+rng = random.Random(249)
+for _ in range(2349):
+    rng.randrange(32)
 
 # A separate flat inventory painting and an atlas for the held carving.
 icon = Image.new('RGBA', (16, 16))
@@ -260,7 +350,7 @@ model = dict(parent='minecraft:block/block', textures=dict(stone='darktorch:item
 (assets/'models/item/rook.json').write_text(json.dumps(model, indent=2)+'\n')
 
 # Orthographic sections and oblique masonry elevations, from the serialized map.
-colors = {trim: 'c4c1b3', brick: 'a9a8a0', cap: 'dad2b8', dark: '434957',
+colors = {'stone_brick_slab': 'a9a8a0', red: 'af2934', 'dark_oak_door': '713925', 'dark_oak_fence': '68412c', trim: 'c4c1b3', brick: 'a9a8a0', cap: 'dad2b8', dark: '434957',
           'andesite': '969791', 'cracked_stone_bricks': '898887',
           'mossy_stone_bricks': '808863', lamp: 'ffce59', post: '77523b',
           wood: '92643e', 'glass': '81b6be', 'water': '418cbd',
@@ -280,19 +370,19 @@ def view(ox, oy, name, mode, unit):
         if mode == 'back':
             x, z = 20-x, 20-z
         elif mode == 'top':
-            x, y, z = x, 20-z, 29-y
+            x, y, z = x, 20-z, 32-y
         elif mode == 'gate':
             if x != 10:
                 continue
             x, z = z, 0
         elif mode == 'stair':
-            if z != 5:
+            if z != 13:
                 continue
             z = 0
         cells[x, y, z] = kind.split('[')[0]
     skew = mode in ('front', 'back')
     dx, dy = (.29*unit, -.21*unit) if skew else (0, 0)
-    base = oy+46+unit*(21 if mode == 'top' else 29)+(-20*dy)
+    base = oy+46+unit*(21 if mode == 'top' else 32)+(-20*dy)
     for (x, y, z), k in sorted(cells.items(), key=lambda a: (-a[0][2], a[0][1], a[0][0])):
         l, t = ox+x*unit+dx*z, base-(y+1)*unit+dy*z
         r, b = l+unit, t+unit
@@ -304,6 +394,8 @@ def view(ox, oy, name, mode, unit):
         if skew:
             fill([(l, t), (r, t), (r+dx, t+dy), (l+dx, t+dy)], 1.12)
             fill([(r, t), (r, b), (r+dx, b+dy), (r+dx, t+dy)], .66)
+        if k == 'stone_brick_slab' and mode != 'top':
+            b = (t+b)/2
         fill([(l, t), (r, t), (r, b), (l, b)], 1)
         if k == cap:
             pen.rectangle((l+4, t+4, r-4, b-4), outline='#857764')
@@ -316,12 +408,50 @@ def view(ox, oy, name, mode, unit):
         title(x+20, base-27, '1.8 m', 16)
 
 
-title(45, 22, 'THE ROOK     /     21 x 21 x 29', 34)
-view(45, 95, '01   Gate', 'front', 18)
-view(640, 95, '02   Rear', 'back', 18)
+title(45, 22, 'THE ROOK     /     21 x 21 x 32', 34)
+view(45, 95, '01   Gate', 'front', 16)
+view(640, 95, '02   Rear', 'back', 16)
 view(1240, 95, '03   Crown', 'top', 23)
-view(45, 800, '04   Gate to hall   /   x = 10', 'gate', 18)
-view(640, 800, '05   Stair gallery   /   z = 5', 'stair', 18)
+view(45, 800, '04   Gate to hall   /   x = 10', 'gate', 16)
+view(640, 800, '05   Turret and hall   /   z = 13', 'stair', 16)
 title(1240, 800, '06   The token')
 sheet.paste(icon.resize((320, 320), 0), (1260, 890), icon.resize((320, 320), 0))
 sheet.save(result/'keep.png')
+
+
+# Floor plans show the first two blocks above each deck and the steps below it.
+sheet = Image.new('RGB', (1560, 1160), '#192330')
+pen = ImageDraw.Draw(sheet)
+title(44, 26, 'THE ROOK     /     Floor plans from the gate side', 32)
+title(44, 79, 'Gold steps     /     Blue well     /     Black openings     /     Red doors     /     Gate at top', 20)
+for i, name in enumerate(('Cellar and postern', 'Gate and great hall', 'Gallery and murder holes',
+                          'West stair and chambers I', 'Chambers II', 'Chambers III')):
+    level = i*4
+    left, top = 44+510*(i % 3), 142+505*(i//3)
+    title(left, top, f'+{level:02}    {name}')
+    for x in range(21):
+        for z in range(21):
+            px, py = left+21*x, top+43+21*z
+            tile = world.get((x, level, z), '')
+            above = world.get((x, level+1, z), '')
+            color = '#846b50' if tile == wood else '#72767a' if tile else '#0c121b'
+            if above:
+                color = '#c6c3b6'
+                if above.startswith('dark_oak_door'):
+                    color = '#cb4244'
+                elif above.startswith('water'):
+                    color = '#4db7eb'
+                elif above.endswith('fence'):
+                    color = '#483325'
+                elif above == lamp:
+                    color = '#ffe89f'
+            steps = [world.get((x, level+h, z), '') for h in range(4, -4, -1)]
+            stair = next((k for k in steps if 'stairs' in k), '')
+            if stair and (x in (4, 6) or level <= 4):
+                color = '#e7ab4b'
+            pen.rectangle((px, py, px+20, py+20), color, '#3b414a')
+            if color == '#e7ab4b':
+                d = -1 if 'north' in stair else 1
+                pen.line([(px+5, py+10-d*3), (px+10, py+10+d*3),
+                          (px+15, py+10-d*3)], '#563b25', 2)
+sheet.save(result/'floors.png')
