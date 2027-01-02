@@ -1016,17 +1016,17 @@ public final class RelicShows {
             }
             return;
         }
-        int n = (int) Math.min(200, far * 1.6);
+        int n = (int) Math.min(260, far * 2.6);
         if (p.ground == null) p.ground = lie(from, on, far, n);
         double since = age - ArchangelLook.FALLS, side = Math.atan2(on.x, on.z);
         for (int i = 1; i < n; i++) {
             double d = far * i / n, lit = since - d / 3.2;
             if (lit < 0 || lit > 26 || Double.isNaN(p.ground[i])) continue;
-            double k = lit < 3 ? lit / 3 : Math.pow(1 - (lit - 3) / 23, 1.6), high = (2.2 + 2.6 * noise(i, 49)) * (1 - 0.35 * d / far);
+            double k = lit < 3 ? lit / 3 : Math.pow(1 - (lit - 3) / 23, 1.6), high = (1.5 + 2.9 * noise(i, 49) * noise(i, 58)) * (1 - 0.35 * d / far);
             Vec3 at = new Vec3(from.x + on.x * d, p.ground[i], from.z + on.z * d).subtract(cam);
             double off = (noise(i, 50) - 0.5) * 0.5;
             Vec3 foot = at.add(on.z * off, 0, -on.x * off);
-            tongue(l, out, foot, high * k * (0.9 + 0.1 * Math.sin(age * 0.9 + i)), 0.3 * (0.4 + 0.6 * k), side, 1);
+            tongue(l, out, foot, high * k * (0.9 + 0.1 * Math.sin(age * 0.9 + i)), 0.27 * (0.4 + 0.6 * k), side + noise(i, 57), 1);
             for (int j = -1; j < 2; j += 2) tongue(l, out, at.add(on.z * j * (0.55 + 0.3 * noise(i, 51)), 0, -on.x * j * (0.55 + 0.3 * noise(i, 52))), high * 0.38 * k, 0.16 * k, side + j, 1);
         }
     }

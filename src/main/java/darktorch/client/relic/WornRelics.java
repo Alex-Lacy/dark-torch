@@ -105,6 +105,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
                     List<String> names = new java.util.ArrayList<>(Relics.worn(p).stream().filter(i -> i.getItem() instanceof darktorch.relic.RelicItem).map(i -> WornShapes.name(i, p)).toList());
                     if (chest.is(Relics.COAT_OF_MANY_COLOURS.get())) names.addFirst(WornShapes.name(chest, p));
+                    ItemStack legs = avatar.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS);
+                    if (legs.is(Relics.CARPS_TAIL.get())) names.addFirst(WornShapes.name(legs, p));
                     state.setRenderData(WornShapes.NAMES, names);
                     CarpsTailLook.state(p, state, names);
                     ArchangelLook.state(p, state, names);
