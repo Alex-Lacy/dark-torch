@@ -120,7 +120,6 @@ public final class HodArms {
             }
         }
         level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.5f, 2f);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, eye.x + look.x, eye.y + look.y - 0.1, eye.z + look.z, 4, 0.05, 0.05, 0.05, 0.01);
         RelicShow.at(level, RelicShow.Kind.SHOT, eye.add(look.scale(0.8)).add(look.cross(new Vec3(0, 1, 0)).normalize().scale(0.3)).add(0, -0.25, 0), at == null ? end : at, 30);
         if (heard) for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(HEARD), m -> m instanceof Enemy && m.getTarget() == null && m.distanceToSqr(p) < HEARD * HEARD))
             m.getNavigation().moveTo(p.getX(), p.getY(), p.getZ(), 1.0);

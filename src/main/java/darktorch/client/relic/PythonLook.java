@@ -1,6 +1,7 @@
 package darktorch.client.relic;
 
 import com.google.common.base.Suppliers;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
 import darktorch.relic.HodArms;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
@@ -18,9 +20,12 @@ import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.item.ModelRenderProperties;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -29,6 +34,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
@@ -164,6 +171,43 @@ public final class PythonLook {
         public MapCodec<Unbaked> type() {
             return CODEC;
         }
+    }
+
+    /** How long ago someone's went off, as far as has been seen here. */
+    private static double since(@Nullable LivingEntity holder) {
+        Seen seen = holder == null || holder.level() == null ? null : SEEN.get(holder);
+        return seen == null ? 1000 : holder.level().getGameTime() - seen.fired;
+    }
+
+    private static final class Hands implements IClientItemExtensions {
+        /** Held out at arm's length for a while after a shot, and down at the side otherwise. */
+        @Override
+        public HumanoidModel.@Nullable ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) {
+            return since(holder) < 30 ? HumanoidModel.ArmPose.BOW_AND_ARROW : null;
+        }
+
+        private int drawnFrom = -1;
+        private boolean up;
+
+        /** The game drops whatever you've just used out of sight and brings it back. Once it's drawn, this one stays up until you put it away. */
+        @Override
+        public boolean applyForgeHandTransform(PoseStack pose, PlayerRenderState state, HumanoidArm arm, ItemStack stack, float partial, float lowered, float swing) {
+            var player = Minecraft.getInstance().player;
+            int slot = player == null ? -1 : player.getInventory().getSelectedSlot();
+            if (slot != drawnFrom) {
+                drawnFrom = slot;
+                up = false;
+            }
+            if (lowered < 0.01f) up = true;
+            if (!up) return false;
+            pose.translate(arm == HumanoidArm.RIGHT ? 0.56f : -0.56f, -0.52f, -0.72f);
+            return true;
+        }
+    }
+
+    @SubscribeEvent
+    public static void hands(RegisterClientExtensionsEvent event) {
+        event.registerItem(new Hands(), Relics.SIDEARM.get());
     }
 
     @SubscribeEvent
