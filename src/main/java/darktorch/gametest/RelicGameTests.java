@@ -1072,6 +1072,8 @@ final class RelicGameTests {
         pig.discard();
         // A player: anything in the pack but what's in their hand, at most 16.
         var v = helper.makeMockServerPlayerInLevel();
+        // A made-up player starts in creative, where nothing can be taken from them.
+        v.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         v.snapTo(p.getX() + 4, p.getY(), p.getZ(), 0, 0);
         v.setYRot(0);
         v.getInventory().clearContent();
@@ -1082,7 +1084,7 @@ final class RelicGameTests {
         darktorch.relic.PickpocketsGloves.forget(p);
         p.snapTo(v.getX(), v.getY(), v.getZ() - 1.5, 0, 0);
         why = darktorch.relic.PickpocketsGloves.steal(p, v);
-        if (level.isPvpAllowed()) {
+        if (level.isPvpAllowed() && !v.isCreative()) {
             check(helper, why == darktorch.relic.PickpocketsGloves.Why.TAKEN, "from a player's back: " + why);
             check(helper, v.getInventory().getItem(12).getCount() == 24 && p.getInventory().countItem(net.minecraft.world.item.Items.GOLD_NUGGET) == 16, "16 of the stack, not the sword in their hand or their helmet");
             p.getPersistentData().remove("darktorch_pickpocket_next");
