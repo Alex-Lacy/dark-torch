@@ -357,7 +357,8 @@ public final class GevurahFires {
     /** A column of hot air that lasts ten seconds. It lifts as the floor's own does, and harms nobody. */
     public static class RisingAir extends Entity {
         public static final double WIDE = 2.5, TALL = 24;
-        private static final int LASTS = 200;
+        /** It sinks over its last three seconds, and lets down whoever it's holding. */
+        private static final int LASTS = 200, SINKS = 60;
 
         public RisingAir(EntityType<? extends RisingAir> type, Level level) {
             super(type, level);
@@ -371,10 +372,14 @@ public final class GevurahFires {
             level.addFreshEntity(air);
         }
 
+        private double tall() {
+            return TALL * Math.clamp((LASTS - tickCount) / (double) SINKS, 0, 1);
+        }
+
         /** Whether it has hold of something. */
         public boolean lifts(Entity e) {
             double up = e.getY() - getY();
-            return up > -3 && up < TALL && Math.hypot(e.getX() - getX(), e.getZ() - getZ()) < WIDE && !e.isSpectator();
+            return up > -3 && up < tall() && Math.hypot(e.getX() - getX(), e.getZ() - getZ()) < WIDE && !e.isSpectator();
         }
 
         @Override
@@ -399,7 +404,7 @@ public final class GevurahFires {
 
         private void drift() {
             for (int i = 0; i < 5; i++) {
-                double a = random.nextDouble() * Math.TAU, r = Math.sqrt(random.nextDouble()) * WIDE, h = random.nextDouble() * random.nextDouble() * TALL;
+                double a = random.nextDouble() * Math.TAU, r = Math.sqrt(random.nextDouble()) * WIDE, h = random.nextDouble() * random.nextDouble() * tall();
                 level().addParticle(i == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : random.nextInt(3) == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, getX() + Math.cos(a) * r, getY() + h, getZ() + Math.sin(a) * r, 0, i == 0 ? 0.25 : 0.38, 0);
             }
         }
