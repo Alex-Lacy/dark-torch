@@ -354,6 +354,16 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return true;
     }
 
+    /** Whether somebody near it sees its bar. */
+    protected boolean barred(ServerPlayer p) {
+        return true;
+    }
+
+    /** What's written on its bar. */
+    protected void calls(Component what) {
+        bar.setName(what);
+    }
+
     private void crowd(ServerLevel level) {
         long now = level.getGameTime(), away = looked < 0 ? 0 : now - looked;
         looked = now;
@@ -368,7 +378,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         }
         bar.setVisible(barred() && bars() && !joined.isEmpty());
         bar.setProgress(Math.clamp(shown(), 0, 1));
-        for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80) bar.addPlayer(p);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80 && barred(p)) bar.addPlayer(p);
         else bar.removePlayer(p);
         if (barred() && tickCount % 10 == 0) for (ServerPlayer p : all) MusicNet.fight(p, song(), getId(), true, music());
         if (joined.isEmpty()) return;

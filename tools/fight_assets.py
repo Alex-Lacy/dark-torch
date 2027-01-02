@@ -21,6 +21,7 @@ BOSSES = {
     'ladon': ('Ladon', 'ravager'),
     'atalanta': ('Atalanta', 'player'),
     'argus': ('Argus', 'ravager'),
+    'procession': ('The Procession', 'ravager'),
     'tide_hunter': ('The Hunter in the Tide', 'glow_squid'),
     'lamp_eater': ('The Lamp-eater', 'phantom'),
     'amanuensis': ('The Amanuensis', 'iron_golem'),

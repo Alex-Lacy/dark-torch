@@ -141,6 +141,11 @@ public final class Rim {
         return new Rim(island, out == m ? ox : Arrays.copyOf(ox, out), out == m ? oz : Arrays.copyOf(oz, out));
     }
 
+    /** Where it is from above, so far round and so far in. */
+    public double[] in(double t, double in) {
+        return new double[] {of(x, t) + of(ix, t) * in, of(z, t) + of(iz, t) * in};
+    }
+
     private double of(double[] what, double t) {
         int n = what.length, k = (int) Math.floor(t);
         double f = t - k;
@@ -215,6 +220,21 @@ public final class Rim {
         return out;
     }
 
+    /** Along the underside from a place on it to under a place in the middle. */
+    public List<At> beneath(double t, double in, double px, double pz) {
+        Vec3 a = at(t, in).pos();
+        int n = Math.max(2, (int) Math.ceil(Math.hypot(px - a.x, pz - a.z)));
+        List<At> out = new ArrayList<>();
+        double y = a.y;
+        for (int k = 0; k <= n; k++) {
+            double x = a.x + (px - a.x) * k / n, z = a.z + (pz - a.z) * k / n;
+            double[] c = land(x, z);
+            if (c != null) y = c[1];
+            out.add(new At(new Vec3(x, y, z), new Vec3(0, -1, 0)));
+        }
+        return out;
+    }
+
     /** The place round the edge that's nearest something. */
     public double nearest(double px, double pz) {
         int best = 0;
@@ -254,6 +274,11 @@ public final class Rim {
 
     /** The shortest way over to another that goes through nobody's land, or null if that's further than it can reach. */
     public @Nullable Crossing to(Rim other, List<Island> about, double reach) {
+        return to(other, about, reach, c -> true);
+    }
+
+    /** The same, of those that will do. */
+    public @Nullable Crossing to(Rim other, List<Island> about, double reach, java.util.function.Predicate<Crossing> will) {
         List<Crossing> all = new ArrayList<>();
         double[] ins = {LIP, UNDER};
         At[][] theirs = new At[2][other.length() / 5 + 1];
@@ -268,7 +293,7 @@ public final class Rim {
             if (best != null) all.add(best);
         }
         all.sort(java.util.Comparator.comparingDouble(Crossing::far));
-        for (Crossing c : all.subList(0, Math.min(24, all.size()))) if (clear(c, about)) return c;
+        for (Crossing c : all.subList(0, Math.min(24, all.size()))) if (clear(c, about) && will.test(c)) return c;
         return null;
     }
 

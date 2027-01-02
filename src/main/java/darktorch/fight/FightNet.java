@@ -71,7 +71,8 @@ public final class FightNet {
     }
 
     static void track(ServerLevel level, Procession of, int from, java.util.List<Track.At> line) {
-        PacketDistributor.sendToPlayersTrackingEntity(of, new Line(of.getId(), from, line));
+        // A little further than it can be seen from. Whoever comes to see it later is told all of it then.
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(of) < 320 * 320) track(p, of, from, line);
     }
 
     static void track(ServerPlayer p, Procession of, int from, java.util.List<Track.At> line) {

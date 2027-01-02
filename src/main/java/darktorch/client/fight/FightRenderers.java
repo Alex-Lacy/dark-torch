@@ -131,6 +131,7 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.WATCHER.get(), c -> new Played<>(c, WatcherBody.LOOK));
         PROPS.put(FightMobs.WATCHER.get(), WatcherBody::prop);
         event.registerEntityRenderer(FightMobs.PROCESSION.get(), ProcessionBody::new);
+        PROPS.put(FightMobs.PROCESSION.get(), ProcessionBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         RingingShardRenderer.register(event);
@@ -284,6 +285,7 @@ public final class FightRenderers {
             Rig rig = new Rig();
             body.accept(rig, s);
             rig.submit(pose, collector, s.lightCoords, false);
+            if (s instanceof PropState p && p.kind.equals("camp")) ProcessionBody.glows(pose, collector, camera, p.age);
         }
     }
 

@@ -3,6 +3,7 @@ package darktorch.client.fight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
 import darktorch.fight.Procession;
+import darktorch.fight.Procession.Act;
 import darktorch.fight.Track.At;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -48,10 +49,15 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
         /** The side its arm is on, or 0. */
         int arm;
         boolean lit, last;
+        /** From 0 to 1: how limp it is, how wide its jaws are, how far its legs rake and on which side, how high its lamp is held, how open an empty hand is, and how shut a full one. */
+        float limp, jaws, rakes, lifts, opens, shuts;
+        int rakeSide;
     }
 
     private static final class Plates extends EntityModel<Piece> {
         private final ModelPart[] legs = new ModelPart[2], shins = new ModelPart[2], arms = new ModelPart[2], fores = new ModelPart[2], lamps = new ModelPart[2];
+        private final ModelPart[] hands = new ModelPart[2];
+        private final ModelPart[][] fingers = new ModelPart[2][4], tips = new ModelPart[2][4];
         private final ModelPart tail;
 
         Plates(ModelPart root) {
@@ -63,7 +69,12 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
                 shins[k] = legs[k].getChild("shin" + of);
                 arms[k] = body.getChild("arm" + of);
                 fores[k] = arms[k].getChild("fore" + of);
-                lamps[k] = fores[k].getChild("hand" + of).getChild("lamp" + of);
+                hands[k] = fores[k].getChild("hand" + of);
+                lamps[k] = hands[k].getChild("lamp" + of);
+                for (int j = 0; j < 4; j++) {
+                    fingers[k][j] = hands[k].getChild("finger" + j + of);
+                    tips[k][j] = fingers[k][j].getChild("tip" + j + of);
+                }
             }
             tail = body.getChild("tail");
         }
@@ -79,6 +90,21 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
                 legs[k].yRot = Mth.sin(t) * 0.55f * go * -side;
                 legs[k].zRot -= side * lift * 0.45f;
                 shins[k].zRot += side * lift * 0.2f;
+                // With nothing to hold, they hang every way.
+                if (s.limp > 0) {
+                    float w = Mth.sin(s.sways * 0.23f + s.which * 1.7f + k * 2) * 0.16f;
+                    legs[k].zRot += side * s.limp * (-0.35f + w);
+                    shins[k].zRot += side * s.limp * (-0.95f + w);
+                    legs[k].yRot += s.limp * 0.25f * Mth.sin(s.which * 2.3f + k);
+                }
+                // Up and back over its shoulder, and then right out along the ground.
+                if (s.rakes != 0 && s.rakeSide == side) {
+                    float up = Math.max(0, -s.rakes), down = Math.max(0, s.rakes);
+                    legs[k].zRot -= side * (up * 1.1f - down * 0.1f);
+                    shins[k].zRot -= side * (up * 0.5f + down * 1.15f);
+                    legs[k].xScale = shins[k].xScale = 1 + 0.9f * down + 0.25f * up;
+                    legs[k].yRot += down * 0.5f * Mth.sin(s.sways * 0.9f);
+                }
                 arms[k].visible = s.arm == side;
                 if (!arms[k].visible) continue;
                 float a = s.sways;
@@ -89,6 +115,20 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
                 lamps[k].xRot = 0.1f * Mth.sin(a * 0.17f) + 0.35f * go;
                 lamps[k].zRot = -side * (0.15f) + 0.07f * Mth.sin(a * 0.14f + 2);
                 lamps[k].visible = s.lit;
+                arms[k].zRot -= side * s.lifts * 0.85f;
+                fores[k].zRot -= side * s.lifts * 0.35f;
+                arms[k].zRot += side * s.limp * 0.5f;
+                // An empty hand turns over and opens. One that means to keep its lamp closes round it.
+                ModelPart hand = hands[k];
+                float open = s.lit ? 0 : 0.35f + 0.65f * s.opens;
+                hand.zRot -= side * open * 0.75f;
+                hand.xRot += s.opens * 2.6f;
+                for (int j = 0; j < 4; j++) {
+                    fingers[k][j].zRot -= side * (open * 1.05f - s.shuts * 0.5f);
+                    fingers[k][j].xScale = 1 + 0.9f * s.shuts + 0.25f * s.opens;
+                    tips[k][j].zRot -= side * open * 1.05f;
+                    tips[k][j].xScale = 1 + 1.2f * s.shuts + 0.3f * s.opens;
+                }
             }
         }
     }
@@ -114,7 +154,9 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
             float a = s.sways;
             for (int k = 0; k < 2; k++) {
                 int side = k == 0 ? 1 : -1;
-                jaws[k].yRot += side * (0.12f + 0.1f * Mth.sin(a * 0.16f));
+                jaws[k].yRot += side * (0.12f + 0.1f * Mth.sin(a * 0.16f) + 0.75f * s.jaws);
+                legs[k].yRot -= side * 0.5f * s.jaws;
+                legs[k].zRot -= side * 0.5f * s.jaws;
                 legs[k].zRot += side * 0.1f * Mth.sin(a * 0.5f + k * 2);
                 for (int j = 0; j < 4; j++) {
                     feelers[k * 4 + j].xRot += 0.07f * Mth.sin(a * 0.21f - j * 0.8f + k);
@@ -179,11 +221,49 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
             p.last = k == Procession.PLATES;
             for (int h = 0; h < Procession.HANDS; h++) if (Procession.plate(h) == k - 1) {
                 p.arm = Procession.side(h);
-                p.lit = e.lit(h);
+                p.lit = e.lit(h) && !s.is(Act.RESTS);
             }
             p.ageInTicks = s.ageInTicks;
         }
+        poses(e, s, pieces);
         s.pieces = pieces;
+    }
+
+    /** What the act it's in has each length of it do. */
+    private static void poses(Procession e, State s, Piece[] pieces) {
+        float a = s.age;
+        int about = e.about();
+        for (Piece p : pieces) {
+            int plate = p.which - 1;
+            p.shuts = (s.form > 0 ? 1 : s.is(Act.CHANGES) ? s.t(34, 40) : 0) * 0.82f;
+            if (p.which == 0) p.jaws = switch ((Act) s.act) {
+                case LUNGES -> s.t(6, 18, Procession.LUNGE + 3, Procession.LUNGE + 6);
+                case SNATCHES -> s.t(4, 16, Procession.SNATCH + 3, Procession.SNATCH + 5);
+                case SWINGS -> s.t(8, 24, Procession.SWING + 12, Procession.SWING + 20);
+                case BURSTS -> 1;
+                case RISES, OVERS -> 0.7f;
+                case TAKES -> s.t(62, 76, 82, 86);
+                case CHANGES -> s.t(8, 24, 60, 70);
+                default -> 0;
+            };
+            if (s.is(Act.SLACK) && e.slack(plate)) p.limp = s.t(0, 6, about - 10, about);
+            if (s.is(Act.RAKES) && Math.abs(plate - (about & 0xFF)) <= 3) {
+                p.rakes = a < Procession.RAKE - 3 ? -s.t(0, 9) : Mth.lerp(s.t(Procession.RAKE - 3, Procession.RAKE + 1), -1, 1) * (1 - s.t(Procession.RAKE + 4, Procession.RAKE + 11));
+                p.rakeSide = (about >> 8 & 1) == 0 ? -1 : 1;
+                p.lifts = s.t(0, 9, Procession.RAKE, Procession.RAKE + 6);
+            }
+            if (s.is(Act.TAKES) && p.arm != 0 && Procession.plate(about) == plate) p.opens = s.t(0, 8, Procession.TAKE + 2, Procession.TAKE + 7);
+            if (s.dying >= 0) {
+                // From the tail forward they let go, and it slides off into the dark.
+                float gone = (e.deathTime + s.ageInTicks - (int) s.ageInTicks) - (Procession.PLATES - p.which) * 1.7f;
+                p.limp = Mth.clamp(gone / 6 + 1, 0, 1);
+                p.lit &= gone < 4;
+                if (gone > 0) {
+                    p.at = p.at.add(Mth.sin(p.which * 1.3f) * gone * 0.05, -0.022 * gone * gone, Mth.cos(p.which * 1.9f) * gone * 0.05);
+                    p.turn.rotateX(gone * 0.012f * Mth.sin(p.which)).rotateZ(gone * 0.02f);
+                }
+            }
+        }
     }
 
     @Override
@@ -196,10 +276,30 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
             pose.scale(-1, -1, p.stretch);
             EntityModel<Piece> of = p.which == 0 ? head : plate;
             collector.submitModel(of, p, pose, of.renderType(SKIN), p.light, OverlayTexture.pack(0, p.hasRedOverlay), -1, null, s.outlineColor);
-            if (p.which == 0 || p.arm != 0 && p.lit) collector.order(1).submitModel(of, p, pose, RenderTypes.eyes(GLOW), p.light, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
+            if (p.which == 0 || p.arm != 0 && p.lit && p.shuts < 0.95f) collector.order(1).submitModel(of, p, pose, RenderTypes.eyes(GLOW), p.light, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
             pose.popPose();
-            if (p.arm != 0 && p.lit) shines(p, pose, collector, camera);
+            if (p.arm != 0 && p.lit && p.shuts < 0.95f) shines(p, pose, collector, camera);
         }
+    }
+
+    /** The lamp a hand has set down where its head will come up. */
+    static void prop(Rig r, FightRenderers.PropState s) {
+        if (!s.kind.equals("lamp") && !s.kind.equals("camp")) return;
+        double y = s.kind.equals("camp") ? 0 : Math.max(0, 1.2 - s.age * 0.16);
+        r.push().move(0, y, 0).stand("netherite_block", 0.6, 0.12, 0.6).move(0, 0.12, 0).bright(true).tint(0xFFFFB448).stand("shroomlight", 0.46, 0.5, 0.46).plain().move(0, 0.5, 0).stand("netherite_block", 0.6, 0.12, 0.6).pop();
+    }
+
+    /** The light of one that's been set down. */
+    static void glows(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, float age) {
+        float far = (float) Math.sqrt(pose.last().pose().getTranslation(new Vector3f()).lengthSquared()), big = Math.max(1, far / 45) * (1 + 0.06f * Mth.sin(age * 0.31f));
+        pose.pushPose();
+        pose.translate(0, 0.4, 0);
+        pose.rotate(camera.orientation);
+        collector.order(2).submitCustomGeometry(pose, FeltBody.LAMP, (q, out) -> {
+            disc(q, out, 2.1f * big, 0xB04A10, 0.34f);
+            disc(q, out, 0.62f * big, 0xFF9C38, 0.5f);
+        });
+        pose.popPose();
     }
 
     /** Where a lamp hangs, from the middle of its plate's foot. */
@@ -208,7 +308,7 @@ final class ProcessionBody extends EntityRenderer<Procession, ProcessionBody.Sta
     /** Its light: round the lamp itself, which is seen from as far as it can be, and on the rock under it. */
     private static void shines(Piece p, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         Vector3f at = p.turn.transform(new Vector3f(-p.arm * LAMP_OUT, LAMP_UP, LAMP_ON));
-        float beat = 1 + 0.06f * Mth.sin(p.sways * 0.31f + p.which) + 0.04f * Mth.sin(p.sways * 0.83f);
+        float beat = (1 - p.shuts) * (1 + 0.06f * Mth.sin(p.sways * 0.31f + p.which) + 0.04f * Mth.sin(p.sways * 0.83f));
         Vec3 there = p.at.add(at.x, at.y, at.z).add(p.from);
         // Far off it's a point of light, and never less than one.
         float far = (float) there.distanceTo(camera.pos), big = Math.max(1, far / 45) * beat;
