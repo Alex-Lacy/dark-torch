@@ -38,6 +38,9 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
  * one volatile load and a hash lookup, and nothing at all while the level has no dark blocks.
  */
 public final class DarknessField {
+    /** Set on the client when Sodium is in but the hooks made for it couldn't attach: light then reaches it darkened another way (LightEngineMixin). */
+    public static volatile boolean sodiumFallback;
+
     private static final Map<Level, DarknessField> FIELDS = new WeakHashMap<>();
 
     /** The client level's field, for render threads that can't afford the lookup. */

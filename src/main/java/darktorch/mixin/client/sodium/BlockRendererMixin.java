@@ -23,7 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The abyssal blackout in Sodium's chunk builder (which Iris shaders run on): each quad is shaded from the
  * cell its face looks into as its vertex colours are written. One renderer per build thread, so the
  * per-block and per-quad state lives on the instance. Only applies when Sodium is installed; the mod
- * doesn't compile against Sodium, so the quad's face is read through a method handle.
+ * doesn't compile against Sodium, so the quad's face is read through a method handle. Each hook is left off if its
+ * target has changed, and {@link darktorch.client.SodiumCheck} tells the player.
  */
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer")
@@ -37,13 +38,13 @@ abstract class BlockRendererMixin {
     @Unique private static volatile MethodHandle darktorch$nominalFace;
     @Unique private static volatile MethodHandle[] darktorch$corner;
 
-    @Inject(method = "renderModel", at = @At("HEAD"))
+    @Inject(method = "renderModel", at = @At("HEAD"), require = 0)
     private void darktorch$block(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo ci) {
         darktorch$state = state;
         darktorch$pos = pos.immutable();
     }
 
-    @Inject(method = "processQuad", at = @At("HEAD"))
+    @Inject(method = "processQuad", at = @At("HEAD"), require = 0)
     private void darktorch$quad(@Coerce Object quad, CallbackInfo ci) {
         Direction face = darktorch$state == null ? null : darktorch$face(quad);
         darktorch$keep = darktorch$state == null ? null : Abyss.keep(darktorch$state, darktorch$pos, face);
@@ -100,7 +101,7 @@ abstract class BlockRendererMixin {
         }
     }
 
-    @WrapOperation(method = "bufferQuad", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/api/util/ColorARGB;toABGR(I)I"))
+    @WrapOperation(method = "bufferQuad", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/api/util/ColorARGB;toABGR(I)I"), require = 0)
     private int darktorch$colour(int argb, Operation<Integer> original, @Local(ordinal = 1) int corner) {
         return original.call(Abyss.scale(darktorch$keep == null ? argb : Abyss.scale(argb, darktorch$keep), darktorch$sun[corner]));
     }
