@@ -101,6 +101,29 @@ public final class HindSight {
         }
     }
 
+    /** Film helper: it's put on, a zombie stands still behind you, a pig off to one side behind. */
+    public static void film(ServerPlayer p) {
+        quiet();
+        Relics.putOn(p, new net.minecraft.world.item.ItemStack(Relics.HIND_SIGHT.get()));
+        ServerLevel level = p.level();
+        var look = p.getLookAngle().multiply(1, 0, 1).normalize();
+        var z = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        z.snapTo(p.getX() - look.x * 5, p.getY(), p.getZ() - look.z * 5, p.getYRot(), 0);
+        z.setNoAi(true);
+        level.addFreshEntity(z);
+        var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        pig.snapTo(p.getX() - look.x * 8 + look.z * 4, p.getY(), p.getZ() - look.z * 8 - look.x * 4, 0, 0);
+        level.addFreshEntity(pig);
+    }
+
+    /** Film helper: a note block plays beside you. */
+    public static void filmNote(ServerPlayer p) {
+        BlockPos at = p.blockPosition().offset(2, 0, 0);
+        p.level().setBlock(at, net.minecraft.world.level.block.Blocks.NOTE_BLOCK.defaultBlockState(), 3);
+        p.level().blockEvent(at, net.minecraft.world.level.block.Blocks.NOTE_BLOCK, 0, 0);
+        played(p.level(), at);
+    }
+
     public static void quiet() {
         synchronized (NOTES) {
             NOTES.clear();
