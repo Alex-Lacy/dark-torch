@@ -6,31 +6,40 @@ from PIL import Image
 
 DEST = Path("src/main/resources/assets/darktorch/textures/entity/gevurah")
 BOXES = [
-    (0, 0, 12, 15, 11, "skin"),
-    (46, 0, 11, 12, 10, "skin"),
-    (88, 0, 10, 11, 9, "skin"),
-    (126, 0, 8, 14, 8, "skin"),
-    (158, 0, 3, 12, 2, "sinew"),
-    (168, 0, 2, 10, 2, "sinew"),
-    (176, 0, 10, 9, 10, "linen"),
-    (216, 0, 5, 4, 3, "knot"),
-    (0, 26, 11, 4, 11, "hem"),
-    (44, 26, 3, 7, 1, "rag"),
-    (52, 26, 8, 12, 6, "palm"),
-    (80, 26, 5, 14, 5, "palm"),
-    (100, 26, 5, 7, 4, "skin"),
-    (118, 26, 5, 3, 3, "joint"),
-    (134, 26, 6, 3, 3, "pad"),
-    (152, 26, 3, 2, 1, "nail"),
-    (160, 26, 4, 3, 3, "joint"),
-    (174, 26, 5, 3, 3, "pad"),
-    (190, 26, 5, 6, 4, "glass"),
-    (208, 26, 6, 1, 5, "iron"),
-    (230, 26, 5, 1, 4, "bronze"),
-    (0, 45, 4, 1, 3, "bronze"),
-    (14, 45, 7, 1, 1, "ring"),
-    (30, 45, 1, 5, 1, "ring"),
-    (34, 45, 1, 7, 1, "iron"),
+    (0, 0, 7, 34, 5, "hollow"),
+    (24, 0, 6, 18, 6, "skin"),
+    (48, 0, 8, 9, 8, "linen"),
+    (80, 0, 5, 4, 3, "knot"),
+    (96, 0, 10, 11, 9, "bone"),
+    (134, 0, 5, 6, 7, "bone"),
+    (158, 0, 5, 7, 10, "skin"),
+    (188, 0, 4, 33, 8, "ridge"),
+    (212, 0, 5, 8, 9, "bone"),
+    (0, 41, 4, 32, 7, "ridge"),
+    (22, 41, 5, 7, 8, "bone"),
+    (48, 41, 6, 13, 10, "skin"),
+    (80, 41, 5, 9, 9, "ridge"),
+    (108, 41, 5, 12, 10, "skin"),
+    (138, 41, 1, 24, 2, "sinew"),
+    (144, 41, 4, 5, 6, "bone"),
+    (164, 41, 9, 4, 9, "hem"),
+    (200, 41, 3, 7, 1, "rag"),
+    (208, 41, 8, 12, 6, "palm"),
+    (236, 41, 5, 14, 5, "palm"),
+    (0, 80, 5, 7, 4, "skin"),
+    (18, 80, 4, 3, 7, "palm"),
+    (40, 80, 5, 3, 3, "joint"),
+    (56, 80, 6, 3, 3, "pad"),
+    (74, 80, 3, 2, 1, "nail"),
+    (82, 80, 4, 3, 3, "joint"),
+    (96, 80, 5, 3, 3, "pad"),
+    (112, 80, 5, 5, 4, "glass"),
+    (130, 80, 6, 1, 5, "vent"),
+    (152, 80, 6, 1, 5, "iron"),
+    (174, 80, 5, 1, 4, "bronze"),
+    (192, 80, 8, 1, 1, "ring"),
+    (210, 80, 1, 8, 1, "ring"),
+    (214, 80, 1, 7, 1, "iron"),
 ]
 rng = Random(279)
 skin = "716664 968881 afa398 c3b9a9 d6cdb9 e8dfcb"
@@ -45,7 +54,7 @@ def paint(u, v, w, h, material, side):
     palette = skin
     if material in ("linen", "hem", "knot", "rag"):
         palette = cloth
-    elif material in ("iron", "ring", "bronze"):
+    elif material in ("iron", "ring", "bronze", "vent"):
         palette = metal
     elif material == "glass":
         palette = fire
@@ -63,6 +72,12 @@ def paint(u, v, w, h, material, side):
                         tone -= 1
                 elif material == "nail":
                     tone = 5 if x else 3
+                elif material == "hollow":
+                    tone = max(0, tone - 2)
+                elif material in ("ridge", "bone"):
+                    tone += (x == w // 2) - (x == 0)
+                    if material == "bone" and y < 2:
+                        tone += 1
                 elif material == "sinew":
                     tone += 1
                 elif x == w // 3 + y // 4 and y > 2:
@@ -79,12 +94,17 @@ def paint(u, v, w, h, material, side):
                     tone += 1
             else:
                 tone = 1
+                if side in (2, 4):
+                    tone = (2, 3, 5, 3, 2)[y]
                 if side in (3, 5):
                     tone = int(("11211", "12321", "12431", "13421", "24532", "12321")[y][x])
             color = bytes.fromhex(palette.split()[max(0, min(5, tone))])
             point = (u + x, v + y)
+            if material == "vent" and side == 3 and x in (2, 3):
+                color = bytes.fromhex("ff9825")
+                glow.putpixel(point, tuple(color))
             base.putpixel(point, tuple(color))
-            if palette == fire and side == 3 and 0 < x < w - 1:
+            if palette == fire and 0 < x < w - 1 and (side == 3 or (side in (2, 4) and y == 2)):
                 glow.putpixel(point, tuple(color))
 
 
