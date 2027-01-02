@@ -336,5 +336,6 @@
   "item.darktorch.music_disc_paradise_2": "Music Disc",
   "jukebox_song.darktorch.paradise_2": "For the Beauty of the Earth",
   "item.darktorch.music_disc_paradise_3": "Music Disc",
-  "jukebox_song.darktorch.paradise_3": "In the Sweet By and By"
+  "jukebox_song.darktorch.paradise_3": "In the Sweet By and By",
+  "darktorch.sodium.unsupported": "Dark Torch doesn't support Sodium %s yet, so darkness will look a little plainer."
 }
