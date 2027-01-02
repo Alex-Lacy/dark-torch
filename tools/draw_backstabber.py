@@ -1,93 +1,101 @@
-"""The Backstabber's skin and the order it fades in. A first draft of look A, for Astra to finish. Run from the repository root."""
-import random
+"""Run from any directory to rebuild the three Backstabber textures."""
+from pathlib import Path
+from random import Random
 from PIL import Image
 
-OUT = "src/main/resources/assets/darktorch/textures/entity/chokmah/backstabber"
-random.seed(11)
-skin, fade = Image.new("RGBA", (64, 64)), Image.new("RGBA", (64, 64))
-s, f = skin.load(), fade.load()
-CLOTH, FACE, UNDER = [(97, 103, 118), (88, 94, 109), (106, 112, 127)], [(110, 116, 130), (104, 110, 124), (114, 120, 134)], [(33, 36, 47), (38, 41, 53), (29, 31, 41)]
-INK, STEEL, EDGE, GRIP = (16, 17, 24), (168, 184, 192), (226, 236, 240), (52, 42, 40)
+TEX = Path(__file__).resolve().parents[1] / "src/main/resources/assets/darktorch/textures"
+skin = Image.new("RGBA", (64, 64))
+fade = Image.new("RGBA", skin.size)
+palette = dict(zip("0123456789abcdefiGgSstWE", """
+10121e 171a29 1e2233 25293b 2d3144 383d52 474e65 596178
+69728a 7b849b 8f99af a3aec1 b5c2d1 737b91 80889d 8a93a7
+101118 392e31 594348 606e86 889eb5 b2c8d8 d2e4ec f6fcff""".split()))
+rng = Random(225)
 
 
-def dot(x, y, c):
-    s[x, y] = (*c, 255)
+def paint(u, v, rows, level, spread=19):
+    """One irregular cell shares a threshold, including its projecting pixels."""
+    w, h = len(rows[0]), len(rows)
+    seeds = [(x+rng.random()*2.4, y+rng.random()*2.4, rng.randint(-spread, spread))
+             for x in range(0, w, 2) for y in range(0, h, 2)]
+    for y, row in enumerate(rows):
+        assert len(row) == w
+        for x, key in enumerate(row):
+            if key == '.':
+                continue
+            _, cy, jitter = min(seeds, key=lambda p: (x+.5-p[0])**2+(y+.5-p[1])**2)
+            alpha = min(253, max(1, round(level(min(cy, h))+jitter)))
+            skin.putpixel((u+x, v+y), (*bytes.fromhex(palette[key]), 255))
+            fade.putpixel((u+x, v+y), (255, 255, 255, alpha))
 
 
-def box(u, v, w, h, d, top, paint):
-    """One box of a model. Its feet end goes first and its head last."""
-    def put(x, y, high, c):
-        if c is None:
-            return
-        dot(x, y, c)
-        at = 0.2 + 0.72 * (top + high) / 32 + random.uniform(-0.08, 0.08)
-        f[x, y] = (255, 255, 255, round(255 * min(0.98, at)))
-    for x in range(w):
-        for z in range(d):
-            put(u + d + x, v + z, 0, paint("top", x, z))
-            put(u + d + w + x, v + z, h, paint("under", x, z))
-    at = u
-    for side, wide in (("right", d), ("front", w), ("left", d), ("back", w)):
-        for x in range(wide):
-            for y in range(h):
-                put(at + x, v + d + y, y, paint(side, x, y))
-        at += wide
+def box(u, v, w, h, d, start, top, bottom, sides):
+    def order(y):
+        return 69+5.4*(start+y)
+    paint(u+d, v, top, lambda y: order(0))
+    paint(u+d+w, v, bottom, lambda y: order(h))
+    for width, rows in zip((d,w,d,w), sides):
+        assert len(rows)==h and len(rows[0])==width
+        paint(u, v+d, rows, order)
+        u += width
 
 
-def head(side, x, y):
-    if side == "front":
-        if y == 4 and x in (2, 5) or y == 5 and x in (3, 4):
-            return INK
-        return UNDER[1] if y < 2 or x in (0, 7) else random.choice(FACE)
-    return random.choice(UNDER if side == "under" else CLOTH)
+face = """22222222 23333332 35677653 36deeed3 37ieei73 37eiie73 36deeed3 35677653""".split()
+box(0,0,8,8,8,0, ["55555555"]*8, ["22211222"]*8,
+    [["45555554"]*8, face, ["45555554"]*8, ["55566555"]*8])
+crown = """89999998 999aa999 9aa99aa9 a999999a a998899a 99999999 aaaaaaaa bbcbbcbb""".split()
+rim = ["bbaaaabb","a9....9a","9......9","9......9","9......9","8......8","8......8","7......7"]
+profile = """899999aa 8899999a 78889989 77888889 87788879 88778878 98877778 89887667""".split()
+nape = """99999999 89999998 88899888 78888887 67788776 86777768 98666689 89866898""".split()
+box(32,0,8,8,8,0,crown,["........"]*8,
+    [profile,rim,[r[::-1] for r in profile],nape])
 
+chest = """77622677 89822898 89722798 98622689 96422469 63322336
+33222233 32222223 32211223 22211222 22222222 12222221""".split()
+mantle = """89877898 98966989 87988978 86999968 768aa867 43899834
+33388333 32377323 32262223 32212223 22222222 12222221""".split()
+flank = """7887 8898 8798 7687 4264 2222 2222 2112 2112 2112 1221 1111""".split()
+box(16,16,8,12,4,8,["77888877"]*4,["11111111"]*4,[flank,chest,flank,mantle])
+sleeve = """9998 a989 9879 8679 6328 3226 3222 3222 2222 2232 2222 1112""".split()
+outer = """999a 8999 7799 6488 3267 3222 3222 2222 2223 2223 2222 1111""".split()
+box(40,16,4,12,4,8,["8999","999a","99aa","aaa9"],["1111"]*4,
+    [outer,sleeve,flank,["8999","9899","9778","8746","6322"]+outer[5:]])
+leg = """2221 3221 3321 3221 3221 2221 2221 3221 3221 2221 1111 1001""".split()
+box(0,16,4,12,4,20,["1111"]*4,["0000"]*4,
+    [outer[5:9]+["2222","2222","2222","3222","3222","2222","1111","1001"],
+     leg,["1111"]*12,[r[::-1] for r in leg]])
 
-def hood(side, x, y):
-    if side == "under":
-        return None
-    if side == "front" and y >= (1 if 2 <= x <= 5 else 2) and 0 < x < 7:
-        return None
-    c = random.choice(CLOTH)
-    return tuple(q + 9 for q in c) if side == "top" or y == 0 else c
+# Preserve the draft's grip and guard rectangles. The two long sides
+# of the blade run in opposite directions around its one-pixel tip.
+paint(0,32,["G"*10,"g"*10,"GGgGGgGGgG","ggGggGggGg","G"*10],lambda y:36,4)
+paint(0,38,["SSSSSS","stssst","SSSSSS","555555"],lambda y:27,3)
+paint(12,32,["........"+r+"........" for r in
+             ["sE","sE","5E","sE","5E","sE","sW","SW"]]+
+      [".W5t5ttt" + "s" + "ttt5t5W." + "s",
+       "WEEEEEEWWWEEEEEEEW"],lambda y:14,7)
 
-
-def ragged(deep):
-    """Torn cloth down from the shoulder, over the dark."""
-    def paint(side, x, y):
-        torn = deep[(x + {"right": 0, "front": 3, "left": 5, "back": 1}.get(side, 0)) % len(deep)]
-        if side == "top" or side != "under" and y < torn:
-            return random.choice(CLOTH) if side == "top" or y < torn - 1 else tuple(q - 16 for q in random.choice(CLOTH))
-        return random.choice(UNDER)
-    return paint
-
-
-def body(side, x, y):
-    if side == "front" and 3 <= x <= 4:
-        return random.choice(UNDER)
-    return ragged([5, 3, 6, 4, 5, 3])(side, x, y)
-
-
-box(0, 0, 8, 8, 8, 0, head)
-box(32, 0, 8, 8, 8, 0, hood)
-box(16, 16, 8, 12, 4, 8, body)
-box(40, 16, 4, 12, 4, 8, ragged([4, 5, 3, 4, 3]))
-box(0, 16, 4, 12, 4, 20, lambda side, x, y: random.choice(UNDER))
-
-
-def knife(x0, y0, w, h, c, edge=()):
-    for x in range(x0, x0 + w):
-        for y in range(y0, y0 + h):
-            dot(x, y, EDGE if y in edge else c)
-            f[x, y] = (255, 255, 255, round(255 * random.uniform(0.04, 0.16)))
-
-
-# Of its own, last to go and first to come.
-knife(0, 32, 10, 5, GRIP)
-knife(0, 38, 6, 4, (70, 76, 90))
-knife(12, 32, 18, 10, STEEL, (40,))
-# Its point, and the notches down its back. Each side of a blade is 8 along by 2 high.
-for a, tip in ((12, 0), (21, 7)):
-    for i in (tip, *range(2 if tip else 1, 7, 2)):
-        s[a + i, 40] = (*((0, 0, 0) if i == tip else (120, 134, 146)), 0 if i == tip else 255)
-skin.save(OUT + ".png")
-fade.save(OUT + "_fade.png")
+egg = """......7777......
+.....7aaab7.....
+....7abbbaa7....
+...79a9999a97...
+...9a766667a9...
+..79a6dddd6a97..
+..89eedeedee98..
+..89eeieeiee98..
+..78eeeiieee87..
+...87edddde78...
+...7876666787...
+....678888765...
+.....56666567...
+..........675...
+.........565....
+................""".split()
+icon = Image.new("RGBA",(16,16))
+for y,row in enumerate(egg):
+    assert len(row)==16
+    for x,k in enumerate(row):
+        if k!='.':
+            icon.putpixel((x,y),(*bytes.fromhex(palette[k]),255))
+skin.save(TEX/"entity/chokmah/backstabber.png")
+fade.save(TEX/"entity/chokmah/backstabber_fade.png")
+icon.save(TEX/"item/backstabber_spawn_egg.png")

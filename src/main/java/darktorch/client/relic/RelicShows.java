@@ -100,6 +100,12 @@ public final class RelicShows {
         return best == null ? null : mc.getEntityRenderDispatcher().extractEntity(best, 1);
     }
 
+    /** Whether one of these is playing on someone. */
+    static boolean playing(Entity on, RelicShow.Kind kind) {
+        for (Playing p : PLAYING) if (p.kind == kind && p.show.entity() == on.getId() && now() < p.ends) return true;
+        return false;
+    }
+
     private static double now() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0 : mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -157,7 +163,9 @@ public final class RelicShows {
                 }
                 case DECREE -> decree(pose, out, at, p.show.with(), age, left);
                 case GLORY -> {
-                    if (!own) glow(pose, out, (l, v) -> glory(l, v, at, p.yaw, age, left));
+                    // The hand's own fingers burn while it's held. Put away, its flame stays at your side.
+                    boolean held = mc.level.getEntity(p.show.entity()) instanceof LivingEntity l && l.isHolding(darktorch.relic.Relics.HAND_OF_GLORY.get());
+                    if (!own && !held) glow(pose, out, (l, v) -> glory(l, v, at, p.yaw, age, left));
                 }
                 case ASH -> {
                     if (!own) soft(pose, out, (l, v) -> ash(l, v, at, p.yaw, age, left));
