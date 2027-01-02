@@ -1,4 +1,6 @@
 """Michael's five vestments and the two attitudes of the sword wings."""
+from math import atan2, cos, pi, radians, sin
+
 from sculpt import hexes, pick
 from worn import Worn
 
@@ -10,6 +12,8 @@ class Vestment(Worn):
         packed = []
         for x, y, z, w, h, d, paint in boxes:
             trim = min(6, min(w, h, d)-1) if d >= 5 and w >= 4 else 0
+            if paint is boss:
+                trim = 1
             if paint is mask:
                 trim = 2
             grow = trim / 2
@@ -19,7 +23,7 @@ class Vestment(Worn):
         return super().part(name, parent, at, *packed, rot=rot)
 
 
-silver = hexes('383630 746f63 aaa89e d5d6cf f4f3e9 fffffb')
+silver = hexes('363b40 717a81 a4adb2 d6dcde f2f5f4 fffffb')
 gold = hexes('5a3818 986125 ce9032 f4c252 ffe398 fff6cf')
 fire = hexes('df8820 ffb92e ffda57 fff293 fffcd9 fffffa')
 
@@ -51,10 +55,10 @@ def steel(s):
 def plate(s):
     if s.face not in ('top', 'bottom'):
         y = s.y + int(abs(s.x - (s.w - 1) / 2) * .46)
-        if y == s.h - 3:
+        if y == s.h - 3 and s.h >= 6:
             return gold[3]
         if y == s.h - 2:
-            return gold[1]
+            return silver[2]
         if y >= s.h - 1:
             return silver[1 if y == s.h - 1 else 2]
     return steel(s)
@@ -86,27 +90,31 @@ def boots(w):
 
 
 def skirts(w):
-    w.on('body', (0, 10, 0), (-9, -1, -6.2, 18, 5, 12, gilt),
+    w.on('body', (0, 11.2, 0), (-9, -1, -6.2, 18, 5, 12, steel),
          (-4, -1.5, -7, 8, 6, 2, steel), (-2, 0, -7.5, 4, 3, 1, gilt))
     for side in (-1, 1):
         for z in (-1, 1):
-            w.on('body', (side*3.2, 11, z*2.7), (-3.5, 0, -1, 7, 12, 2, plate),
+            w.on('body', (side*2.8, 12.8, z*2.8), (-3.5, 0, -1, 7, 12, 2, plate),
                  (-2.5, 4, z*1.25-.5, 5, 9, 1, tongue),
-                 rot=(z*15, -side*z*16, -side*13), sway=3, hem=6 if z>0 else 0)
-        w.on('body', (side*4.2, 11, 0), (-1, 0, -5, 2, 10, 10, plate),
-             rot=(0, 0, -side*19), sway=3)
-    w.on('body', (0, 11.7, -3.25), (-3, 0, -1, 6, 14, 2, gilt),
-         (-2, 3, -1.4, 4, 11, 1, blaze), rot=(-12, 0, 0), sway=4)
+                 rot=(z*9, -side*z*10, -side*6), sway=3, hem=6 if z>0 else 0)
+        w.on('body', (side*4.35, 12.8, 0), (-1, 0, -5, 2, 10, 10, plate),
+             rot=(0, 0, -side*7), sway=3)
+    w.on('body', (0, 13.2, -3.4), (-3, 0, -1, 6, 14, 2, gilt),
+         (-2, 3, -1.4, 4, 11, 1, blaze), rot=(-8, 0, 0), sway=4)
+
+
+def waist(s):
+    return silver[4 if s.x < s.w*.65 else 3]
 
 
 def cuirass(w):
-    w.on('body', (0, 0, 0), (-8.5, -.4, -5, 17, 22, 10, plate),
+    w.on('body', (0, 0, 0), (-8.5, -.4, -5, 17, 22, 10, waist),
          (-10, -.7, -6, 20, 15, 12, plate),
          (-6, .2, -6.6, 12, 15, 2, steel),
          (-5, .5, -7, 10, 14, 1, tongue))
     w.pair('arm', (1, 0, 0), (-5, -4.3, -5, 10, 25, 10, plate),
            (-5.5, 7, -5.5, 11, 10, 11, plate),
-           (-6, 6, -6, 12, 3, 12, gilt), wide=True)
+           (-6, 6, -6, 12, 3, 12, steel), wide=True)
     w.pair('arm', (1, -1, 0), (-4, -3, -6.5, 13, 10, 13, plate),
            (-3, -5, -6, 11, 4, 12, gilt),
            (0, -6, -5, 6, 3, 10, steel), rot=(0, 0, -13), wide=True)
@@ -117,12 +125,23 @@ def cuirass(w):
 def sun(s):
     if s.face not in ('front', 'back'):
         return fire[2], True
-    r = (s.X**2 + s.Y**2)**.5
-    if r > 10:
+    x, y = s.X - .5, s.Y - .5
+    radius = (x*x + y*y)**.5
+    # A continuous white-hot edge, with short golden tongues pointing inward.
+    wave = (atan2(y, x) * 14 / (2 * pi)) % 1
+    edge = 10.3 - 3.2 * max(0, 1 - abs(wave - .4)*2.8)
+    if radius >= edge:
+        return pick(fire, 1.5 + (radius-edge)*1.7), True
+    if radius < 6:
         return gold[3]
-    if r > 8.6:
-        return fire[2], True
-    return fire[5 if r < 7.5 else 4], True
+    return silver[3 if y > x else 4]
+
+
+def boss(s):
+    if s.face not in ('front', 'back'):
+        return silver[2]
+    x, y = s.X - .5, s.Y - .5
+    return pick(silver, 5 - (x+y)*.24 - (abs(x)+abs(y) > 5))
 
 
 def shield(w):
@@ -132,7 +151,7 @@ def shield(w):
         for sign in ((1, -1) if i else (1,)):
             disc.append((.5-width/2, .5+sign*y-h/2, -2+i*.24, width, h, 4, sun))
     w.on('left_arm', (4.45, 5.8, -1.4), *disc,
-         (-3, -3, -3, 7, 7, 2, gilt), (-1, -4, -3.4, 3, 7, 1, tongue),
+         (-4, -3, -3, 9, 7, 2, boss), (-2, -4, -3.35, 5, 9, 2, boss),
          rot=(0, -64, 0), wide=True)
 
 
@@ -158,9 +177,13 @@ def crown(w):
     for side in (-1, 1):
         w.on('head', (side*4, -4.5, -3.6), (-2, -1, -2.5, 4, 11, 6, plate),
              rot=(9, side*17, -side*6))
-    w.on('head', (0, -9, 0), (-3, -7, -5, 6, 8, 10, blaze),
-         (-2, -12, -3, 4, 7, 7, blaze), (-1, -17, -.5, 2, 7, 4, blaze),
-         rot=(-10, 0, 0), sway=3, beat=.045)
+    w.on('head', (0, 0, 0), (-1.5, -18, 7, 3, 10, 3, gilt))
+    # Root each tongue in the brow band, with a finer point swept aft.
+    for i, (y, height) in enumerate(((-9, 5), (-9, 7), (-8.6, 7), (-9, 10), (-7.8, 14))):
+        tip = [(-.5, -height-3, -.5, 1, 5, 1, blaze)] if i >= 2 else []
+        w.on('head', (0, y, -4 + i*2),
+             (-1, 1-height, -1.5, 2, height, 3, blaze), *tip,
+             rot=(-10-4*i, 0, 0), beat=.03, hem=2)
 
 
 whole = Vestment('archangel')
@@ -169,19 +192,49 @@ for index, dress in enumerate((boots, skirts, cuirass, shield, crown), 1):
     dress(Vestment(f'archangel_{index}'))
 
 
-def quill(s):
+def feather(s):
+    # The bright cutting edge follows the taper all the way to the point.
+    t = (s.y + .5) / s.h
     if s.face not in ('front', 'back'):
+        if s.face == 'left' and t < .7:
+            return silver[4]
+        if s.face == 'right' and t < .31:
+            return fire[3], True
+        return None
+    low = int(s.w * .78 * t**2.55)
+    high = s.w - 1 - int(s.w * .22 * t**4)
+    x = int(s.X + s.w/2)
+    if x < low or x > high:
+        return None
+    if x == low:
+        return fire[3 if t < .65 else 2], True
+    if x == low + 1:
+        return silver[2]
+    if x == high:
+        return silver[5]
+    if x == high-1:
+        return silver[2]
+    ridge = (x - low) / (high - low)
+    return silver[5 if ridge > .78 else 4 if ridge > .48 else 3]
+
+
+def mantle(s):
+    if s.face not in ('front', 'back'):
+        if s.face == 'left' and 8 < s.y < 29:
+            return silver[4]
+        return None
+    x = int(s.X + s.w/2)
+    t = s.y / s.h
+    cut = int(6*max(0, 1-4*t) + 9*max(0, 8*t-7))
+    if min(x, s.w-1-x) < cut:
+        return None
+    if x == cut:
+        return gold[3] if t < .3 else (fire[3], True)
+    if x == s.w-2:
+        return silver[2]
+    if s.y < 6:
         return gilt(s)
-    x = min(s.x, s.w-1-s.x)
-    if s.y > s.h - 11 and x == 0:
-        return fire[4], True
-    if s.y < 5:
-        return gilt(s)
-    if x == 0:
-        return fire[2 if s.y < s.h*.5 else 4], True
-    if x == 1:
-        return gold[2 if s.y < s.h*.55 else 4]
-    return steel(s)
+    return silver[2 if x < cut+2 else 3 if x < 8 else 4]
 
 
 for spread in (False, True):
@@ -189,11 +242,18 @@ for spread in (False, True):
     for side in (-1, 1):
         wings.on('body', (side*2.8, 3, 4.7), (-4, -5, -4, 8, 12, 9, gilt),
                  (-3, -4, 4, 6, 10, 3, plate))
-        for i, length in enumerate((46, 44, 39, 33, 26, 19)):
-            angle = 125-14*i if spread else 30-5*i
-            wings.on('body', (side*3.1, 3+i*.45, 6.7-i*.42),
-                     (-4, 0, -1, 8, length, 2, quill),
-                     (-2.5+side*.65, length-1, -.75, 5, 10, 1, blaze),
-                     (-1+side*1.6, length+8, -.45, 2, 8, 1, blaze),
-                     rot=(5 if spread else 45, 0, -side*angle),
-                     sway=2, hem=3, open=(0, 0, -side*3), late=i*.07)
+        # Each blade slides under its coverts when the wing closes.
+        for i, length in enumerate((44, 41, 38, 35, 32)):
+            angle = 117-11*i if spread else 4-1.5*i
+            sweep = 10 if spread else 0
+            turn = (side*sweep, 0 if side == 1 else 180, -side*angle)
+            x, y, z = (3.2 if spread else 4.7), 3+i*.38, 7.15-i*.68
+            extension = (28-4*i if spread else i*.8) / 2
+            wings.on('body', (side*x, y, z),
+                     (-9, 0, -.5, 18, 32, 1, mantle), rot=turn, sway=1)
+            reach = extension*cos(radians(sweep))
+            tip = (side*(x + reach*sin(radians(angle))),
+                   y + reach*cos(radians(angle)) - (0 if spread else 1.6),
+                   z + .31 + extension*sin(radians(sweep)))
+            wings.on('body', tip,
+                     (-9, 0, -.5, 18, length, 1, feather), rot=turn, sway=1)
