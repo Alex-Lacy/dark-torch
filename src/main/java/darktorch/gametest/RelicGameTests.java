@@ -1260,9 +1260,12 @@ final class RelicGameTests {
         darktorch.relic.WholeArmour.tick(p, level.getGameTime());
         check(helper, darktorch.relic.WholeArmour.burning(p) && Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - 20) < 1e-3
                 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) >= 1, "lit: the best armour, and you stand");
-        var hurt = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().generic(), 10));
+        // Their own enchantments had taken 2 of 10: that's put back, and Protection IV's 64% taken instead.
+        var hit = new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().generic(), 10);
+        hit.setReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ENCHANTMENTS, 2);
+        var hurt = new net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre(p, hit);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hurt);
-        check(helper, hurt.getAmount() < 4, "and it takes what Protection IV would: " + hurt.getAmount());
+        check(helper, Math.abs(hurt.getNewDamage() - 3.6f) < 1e-3, "and it takes what Protection IV would, in place of their own: " + hurt.getNewDamage());
         var kb = new net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent(p, 1, 1, 0);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(kb);
         check(helper, kb.isCanceled(), "nothing throws you back");
@@ -1276,6 +1279,7 @@ final class RelicGameTests {
         p.getMainHandItem().getItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
         check(helper, !darktorch.relic.WholeArmour.locked(p), "and it can't be lit again for now");
         check(helper, lit > 0, "lit at a time");
+        check(helper, !darktorch.relic.Devourer.eats(new ItemStack(Relics.BELT_OF_TRUTH.get())) && !darktorch.relic.Devourer.eats(new ItemStack(Relics.MICHAELS_SWORD.get())), "no piece can be eaten");
         p.setShiftKeyDown(false);
         for (Item i : darktorch.relic.WholeArmour.pieces()) Relics.takeOff(p, i);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);

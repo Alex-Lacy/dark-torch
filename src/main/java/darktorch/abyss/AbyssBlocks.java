@@ -242,8 +242,10 @@ public final class AbyssBlocks {
     public static final DeferredBlock<net.minecraft.world.level.block.LilyPadBlock> BLUE_LOTUS = block("blue_lotus", net.minecraft.world.level.block.LilyPadBlock::new, p -> p.mapColor(MapColor.COLOR_BLUE).instabreak().sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<AbyssPlantBlock> RAIN_REEDS = block("rain_reeds", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_CYAN).sound(SoundType.WET_GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<AbyssPlantBlock> FROST_FERN = block("frost_fern", AbyssPlantBlock::new, p -> plant(p, MapColor.ICE).sound(SoundType.GLASS).offsetType(BlockBehaviour.OffsetType.XZ));
-    /** The bread from heaven: fills you completely, and can always be eaten. */
-    public static final DeferredItem<Item> MANNA = item("manna", p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 20, true)));
+    /** Left by the cure for the eyes: while it is carried, none open (AbyssEyes). */
+    public static final DeferredItem<Item> SEWN_LID = item("sewn_lid", p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    /** The bread from heaven: medicine for a curse already taken (AL, 23 December and 2 January). It feeds a little and can always be eaten; see AbyssEyes.ateManna. */
+    public static final DeferredItem<Item> MANNA = item("manna", p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(6, 3.6f, true)));
     public static final DeferredBlock<MannaBlock> MANNA_BLOCK = bare("manna", MannaBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.POWDER_SNOW).noLootTable());
 
     // ---- Gevurah ----
@@ -502,6 +504,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<ShutDoorBlock> SHUT_DOOR_LEAF = block("shut_door_leaf", ShutDoorBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().dynamicShape().sound(SoundType.DEEPSLATE));
     /** What a torch is when the dark has put it out. */
     public static final DeferredBlock<AbyssPlantBlock> SPENT_TORCH = bare("spent_torch", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WOOD));
+    /** Any light that's out for a few seconds. */
+    public static final DeferredBlock<SnuffedBlock> SNUFFED = bare("snuffed", SnuffedBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3f).noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOD).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SnuffedBlock.Out>> SNUFFED_ENTITY = BLOCK_ENTITIES.register("snuffed", () -> new BlockEntityType<>(SnuffedBlock.Out::new, SNUFFED.get()));
     public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> s.getValue(CarriedLightBlock.FAINT) ? 3 : 14));
 
     /** A light that won't be there long, and what a Pitch creeper leaves on the ground. */
