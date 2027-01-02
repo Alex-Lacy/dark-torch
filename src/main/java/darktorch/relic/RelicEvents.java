@@ -55,6 +55,7 @@ final class RelicEvents {
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Grim::drops);
         bus.addListener(Grim::joins);
         bus.addListener(PickpocketsGloves::clicked);
+        bus.addListener(StoneChild::blows);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
@@ -268,6 +269,7 @@ final class RelicEvents {
         Scrip.tick(p);
         CarpsTail.tick(p);
         WholeArmour.tick(p);
+        StoneChild.tick(p);
         GoldenChain.tick(p);
         if (p.tickCount % 10 != 0) return;
         Recall.sweep(p);
