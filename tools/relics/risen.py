@@ -63,85 +63,113 @@ def hood(s):
     return velvet(s)
 
 
-def fall(phase, eyes):
+# Each motif starts on the upper fold. Stagger the lids by a texel.
+LIDS = {
+    'shut': ('#.....#', '.##.##.'),
+    'breast': ('.##......', '#o+#..##.', '.##..#+o#', '......##.'),
+    'low': ('.......###.', '.###..#++o#', '#o++#..###.', '.###.......'),
+    'spine': ('..###..........', '##+o+##...###..', '.##.##..##+o+##',
+              '...#.....##.##.', '...........#...'),
+}
+
+
+def fold(index, tip, eye):
     def paint(s):
+        x, y = s.x, s.y
         if s.face not in ('front', 'back'):
+            if not tip and s.face in ('left', 'right'):
+                return INK[1]
             return None
-        x, y = s.X + .5, s.y
-        t = y / s.h
-        # Unequal forks at the foot of each fold.
-        u = x + 1.6*sin(phase + 7*t)*t
-        if abs(u) > s.w*.5*(1-t**2.6) + .5 or t > .78 and -2 < u < -.6:
-            return None
-        for face, height, closed in eyes:
-            if s.face == face:
-                dx = abs(x)
-                dy = y - int(height*s.h)
-                if 1 < dx < 5 and dy == (0 if dx < 4 else -1):
-                    return LIGHT[0 if closed or dx > 3 else 1]
-                if not closed and dx == 2.5 and dy == 1:
+        if eye and s.face == eye[0]:
+            motif = LIDS[eye[1]]
+            row = y - round((s.h - len(motif))*eye[2])
+            col = x - (s.w - len(motif[0])) // 2
+            if 0 <= row < len(motif) and 0 <= col < len(motif[row]):
+                mark = motif[row][col]
+                if mark == '#':
+                    return LIGHT[0 if eye[1] == 'shut' or row > 2 else 1]
+                if mark == '+':
                     return LIGHT[0]
-        ridge = abs(u + 1.4*sin(phase + 5*t))
-        return INK[3 if ridge < 1.3 and t < .56 else 2 if ridge < 3 else 1 if ridge < 5 else 0]
+                if mark == 'o':
+                    return INK[0]
+        t = y / s.h
+        u = s.X + .5 + sin(index + (t + tip)*4)*1.1
+        if tip:
+            if abs(u) > s.w*.5*(1-t**2.2) or (t > .64 and -2.6 < s.X < -1):
+                return None
+        ridge = abs(u - sin(index*2 + (t + tip)*3))
+        if ridge < 1.1 and t < .67 and not tip:
+            return INK[3]
+        return INK[2 if ridge < 2.5 else 1 if ridge < 4 else 0]
     return paint
+
+
+def mantle(w, first):
+    # x, depth, width, length, pitch, twist, parting below the knee, sleeper.
+    # A close lining, a second longer fall over it, then the side and chest folds.
+    strips = [
+        (-5, 3.65, 11, 58, 2, -7, -13, None),
+        (-2, 3.95, 10, 62, 3, 6, -5, None),
+        (2, 3.55, 11, 59, 2, -6, 7, None),
+        (5, 3.85, 10, 56, 3, 8, 14, None),
+        (-6, 4.5, 11, 62, 3, -6, -20, ('back', 'shut', .79)),
+        (6, 4.6, 11, 65, 3, 7, 16, ('back', 'shut', .82)),
+        (-2.7, 4.42, 10, 67, 3, -3, -11, None),
+        (2.7, 4.35, 10, 63, 3, 4, 8, None),
+        (0, 5.16, 17, 71, 4, 0, -2, ('back', 'spine', .83 if first else .68)),
+        (-5.5, .6, 14, 54, 1, -78, -10, None),
+        (5.5, .9, 14, 57, 2, 77, 13, None),
+        (-2.85, -4.4, 11, 55, -4, -5, -10, ('front', 'low', .63 if first else .78)),
+        (2.75, -4.55, 10, 52, -3, 6, 13, ('front', 'breast', .28)),
+        (0, -3.86, 8, 59, -3, 0, 3, None),
+    ]
+    for i, (x, z, width, length, pitch, twist, spread, eye) in enumerate(strips):
+        knee = 15 if first else 36
+        end = 23 if first else length
+        # Parent sway isn't inherited. Overlap the knee and keep the upper
+        # swing small so the lower fold can lift without opening a seam.
+        root = w.on('body', (x, .4, z),
+                    (-width/2, 0, -1, width, knee+2, 2, fold(i, False, eye)),
+                    rot=(pitch, twist, 0), sway=.45, hem=.6)
+        w.on('body', (0, knee/2, .18 if z > 0 else -.18),
+             (-width/2, -2, -1, width, end-knee+2, 2, fold(i, True, None)),
+             rot=(1 if first else 4, 0, -spread*(.2 if first else 1)),
+             under=root, sway=2+i%3, hem=5 if z < 0 else 12+i%4)
+
+
+def glove(s):
+    if s.face == 'front':
+        return INK[3 if s.x == 0 else 2]
+    return velvet(s)
 
 
 def rise(first):
     w = Worn('araphel/risen_1' if first else 'araphel/risen')
     r = 20 if first else 44
-    w.on('body', (0, -2 if first else -6, 7 if first else 8.5),
-         (-r, -r, -.5, 2*r, 2*r, 1, eclipse),
-         (-.5, -14 if first else -30, -.5, 1, 28 if first else 60, 1, sun_edge),
-         over=(0, 0, 1))
+    w.on('body', (0, -.7 if first else -6, 6.15),
+         (-r, -r, -.5, 2*r, 2*r, 1, eclipse, {'grow': .04}),
+         (-.5, -14 if first else -30, -.5, 1, 28 if first else 60, 1, sun_edge))
 
     w.on('head', (0, 0, 0), (-11, -19, -11, 22, 21, 22, hood),
          (-10, -18, -13, 20, 19, 4, hood),
          (-9, -21, -10, 18, 4, 20, velvet),
          (-6, -22, -6, 12, 3, 14, velvet))
-    w.on('body', (0, 0, 0), (-10.5, -1, -6.5, 21, 28, 13, velvet))
+    w.on('body', (0, 0, 0), (-10.5, -2.5, -6.5, 21, 29, 13, velvet))
     for leg, offset in (('left_leg', .3), ('right_leg', -.3)):
-        w.on(leg, (0, offset, offset), (-5.5, 0, -5.5, 11, 26, 11, velvet))
+        w.on(leg, (0, offset, offset), (-6, -2, -6, 12, 29, 12, velvet))
 
     for side in (-1, 1):
         # Two turns of the cowl, then the narrower ends hanging down the chest.
         w.on('body', (side*3.4, 1, -.65 + side*.23),
              (-8, -3, -8, 16, 7, 16, velvet), rot=(0, 0, -side*17))
-        w.on('body', (side*2.4, 1, -4.9),
-             (-6, 0, -1, 12, 19 if first else 42 + side*4, 2, fall(side, [])),
-             rot=(-4, side*14, -side*(3 if first else 9)), sway=2, hem=3)
-
     w.pair('arm', (0, 0, 0),
-           (-4.5, -5, -6.5, 13, 13, 13, velvet),
-           (-4.25, 6, -6.25, 13, 17, 13, velvet),
+           (-4.5, -6.5, -6.5, 13, 15, 13, velvet),
+           (-4.25, 6, -6.25, 14, 17, 13, velvet),
            (-5, 5, -7, 14, 5, 14, velvet),
-           *[(x, 22, -3, 2, h, 6, velvet) for x, h in
-             ((-2.6, 4), (-.2, 6), (2.2, 5), (4.6, 3))], wide=True)
+           *[(x, 22, -6.6, 2, h, 6, glove) for x, h in
+             ((-.9, 6), (1.8, 8), (4.5, 7), (7.2, 5))], wide=True)
 
-    for side in (-1, 1):
-        # A return down either flank closes the profile between arm and train.
-        w.on('body', (side*6, 2, 1),
-             (-5, 0, -1, 10, 18 if first else 51 + 3*side, 2, fall(4*side, [])),
-             rot=(6, side*72, -side*(6 if first else 17)), sway=3, hem=12)
-
-    # From the spine outwards. Front and back have different sleepers.
-    train = [
-        (0, 5, 16, 80, 19, 2, [('back', .42, False)]),
-        (-2, 4.6, 14, 73, 15, -10, []),
-        (2, 4.3, 14, 69, 13, 12, []),
-        (-4, 4, 14, 65, 21, -18, [('back', .51, True)]),
-        (4, 3.7, 14, 61, 23, 21, [('back', .41, False)]),
-        (-5, 3.3, 14, 55, 12, -25, [('front', .58, False)]),
-        (5, 3, 14, 59, 10, 23, [('front', .55, True)]),
-        (-6, 2, 11, 39, 19, -34, []),
-        (6, 1.7, 11, 51, 15, 29, []),
-    ]
-    twist = (5, -22, 26, 11, -13, -16, 14, -38, 44)
-    for i, (x, z, width, length, pitch, spread, eyes) in enumerate(train):
-        height = round(length*.31) if first else length
-        w.on('body', (x, .3, z),
-             (-width/2, 0, -1, width, height, 2, fall(i*2, eyes)),
-             rot=(pitch*.4 if first else pitch, twist[i], -spread*(.25 if first else 1)),
-             over=(0, 0, 1), sway=2 + i%3, hem=9 + i)
+    mantle(w, first)
 
 
 rise(False)
