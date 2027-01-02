@@ -35,9 +35,9 @@ def draw():
 
     # Each eye is lit on the side of the head and only catches a little light round the corner, so it doesn't stare.
     for x in (4, 5, 10, 11):
-        lit = x in (4, 11)
-        skin.putpixel((x, 37), grey(235 if lit else 128))
-        glow.putpixel((x, 37), grey(235) if lit else (0, 0, 0, 0))
+        eye = grey(235 if x in (4, 11) else 166)
+        skin.putpixel((x, 37), eye)
+        glow.putpixel((x, 37), eye)
         skin.putpixel((x, 38), grey(26))
     for x in (25, 28):
         skin.putpixel((x, 35), grey(32))

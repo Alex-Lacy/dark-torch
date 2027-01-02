@@ -4,6 +4,7 @@ package darktorch.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -125,12 +126,12 @@ public class TreeSerpentModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 22F, 100F));
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        .texOffs(0, 32).addBox(-3F, -1.4F, -4F, 6F, 1.8F, 5F)
-                        .texOffs(22, 32).addBox(-2F, -1.2F, -7F, 4F, 1.6F, 3F)
-                        .texOffs(36, 32).addBox(-3F, 0.4F, -4F, 6F, 0.3F, 5F)
-                        .texOffs(58, 32).addBox(-2F, 0.4F, -7F, 4F, 0.3F, 3F)
-                        .texOffs(72, 32).addBox(-3F, 0.7F, -4F, 6F, 0.7F, 5F)
-                        .texOffs(94, 32).addBox(-2F, 0.7F, -7F, 4F, 0.7F, 3F),
+                        .texOffs(0, 32).addBox(-3F, -1.59F, -3.58F, 6F, 1.8F, 5F, new CubeDeformation(0.28F, 0.19F, 0.42F))
+                        .texOffs(22, 32).addBox(-2F, -1.37F, -7F, 4F, 1.6F, 3F, new CubeDeformation(-0.08F, 0.17F, 0F))
+                        .texOffs(36, 32).addBox(-3F, 0.4F, -3.58F, 6F, 0.3F, 5F, new CubeDeformation(0.28F, 0F, 0.42F))
+                        .texOffs(58, 32).addBox(-2F, 0.4F, -7F, 4F, 0.3F, 3F, new CubeDeformation(-0.08F, 0F, 0F))
+                        .texOffs(72, 32).addBox(-3F, 0.7F, -3.58F, 6F, 0.7F, 5F, new CubeDeformation(0.28F, 0F, 0.42F))
+                        .texOffs(94, 32).addBox(-2F, 0.7F, -7F, 4F, 0.7F, 3F, new CubeDeformation(-0.08F, 0F, 0F)),
                 PartPose.offset(0F, 22F, -4F));
         head.addOrReplaceChild("tongue",
                 CubeListBuilder.create()

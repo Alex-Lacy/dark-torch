@@ -39,32 +39,27 @@ public class StoneSonModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition dress = torso.addOrReplaceChild("dress",
                 CubeListBuilder.create()
-                        .texOffs(104, 0).addBox(-3.5F, -0.62F, -2.5F, 7.0F, 3.0F, 5.0F, new CubeDeformation(-0.06F)),
+                        .texOffs(104, 0).addBox(-3.5F, -1.17F, -2.5F, 7.0F, 3.0F, 5.0F, new CubeDeformation(-0.06F)),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.069813F, 0.0F, 0.0F));
 
         dress.addOrReplaceChild("train_cut",
-                CubeListBuilder.create()
-                        .texOffs(0, 11).addBox(-3.5F, -2.5F, -1.5F, 7.0F, 5.0F, 3.0F, new CubeDeformation(-0.12F)),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 2.3F, 2.0F, 0.384F, 0.0F, 0.0F));
 
         dress.addOrReplaceChild("fold_1_cut",
-                CubeListBuilder.create()
-                        .texOffs(20, 11).addBox(-1.0F, -2.5F, -2.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(-0.15F)),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-3.0F, 1.6F, 0.75F, 0.4538F, 0.0F, 0.1571F));
 
         dress.addOrReplaceChild("pleat_1_cut",
-                CubeListBuilder.create()
-                        .texOffs(32, 11).addBox(-1.5F, -2.0F, -1.0F, 3.0F, 4.0F, 2.0F, new CubeDeformation(-0.15F)),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(-1.65F, 1.2F, -1.76F, -0.1571F, -0.17453F, 0.17453F));
 
         dress.addOrReplaceChild("fold1_cut",
-                CubeListBuilder.create()
-                        .texOffs(42, 11).addBox(-1.0F, -2.5F, -2.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(-0.15F)),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(3.0F, 1.6F, 0.75F, 0.4538F, 0.0F, -0.1571F));
 
         dress.addOrReplaceChild("pleat1_cut",
-                CubeListBuilder.create()
-                        .texOffs(54, 11).addBox(-1.5F, -2.0F, -1.0F, 3.0F, 4.0F, 2.0F, new CubeDeformation(-0.15F)),
+                CubeListBuilder.create(),
                 PartPose.offsetAndRotation(1.65F, 1.2F, -1.76F, -0.1571F, 0.17453F, -0.17453F));
 
         PartDefinition head = torso.addOrReplaceChild("head",
@@ -112,12 +107,12 @@ public class StoneSonModel extends EntityModel<LivingEntityRenderState> {
 
         veil.addOrReplaceChild("curl_cut",
                 CubeListBuilder.create()
-                        .texOffs(72, 34).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.15F)),
+                        .texOffs(72, 34).addBox(-0.6F, -1.72F, -0.95F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.15F)),
                 PartPose.offsetAndRotation(0.65F, 0.52F, -3.05F, 0.0F, 0.0F, -0.4538F));
 
         veil.addOrReplaceChild("knot_cut",
                 CubeListBuilder.create()
-                        .texOffs(80, 34).addBox(-1.5F, -1.5F, -1.0F, 3.0F, 3.0F, 2.0F, new CubeDeformation(-0.18F)),
+                        .texOffs(80, 34).addBox(-3.5F, -5.6F, -3.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.09F)),
                 PartPose.offsetAndRotation(0.6F, 3.29F, 3.3F, 0.0F, 0.0F, 0.3491F));
 
         head.addOrReplaceChild("cracks_head",
@@ -192,7 +187,7 @@ public class StoneSonModel extends EntityModel<LivingEntityRenderState> {
 
         arm_left.addOrReplaceChild("sleeve1_cut",
                 CubeListBuilder.create()
-                        .texOffs(58, 42).addBox(-1.5F, -1.5F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(-0.19F)),
+                        .texOffs(58, 42).addBox(-1.5F, -1.5F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.12F)),
                 PartPose.offsetAndRotation(0.0F, 0.02F, 0.0F, 0.0F, 0.0F, -0.1571F));
 
         PartDefinition arm_right = torso.addOrReplaceChild("arm_right",
@@ -217,7 +212,7 @@ public class StoneSonModel extends EntityModel<LivingEntityRenderState> {
 
         arm_right.addOrReplaceChild("sleeve_1_cut",
                 CubeListBuilder.create()
-                        .texOffs(90, 34).addBox(-1.5F, -1.5F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(-0.19F)),
+                        .texOffs(90, 34).addBox(-1.5F, -1.5F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.12F)),
                 PartPose.offsetAndRotation(0.0F, 0.02F, 0.0F, 0.0F, 0.0F, 0.1571F));
 
         torso.addOrReplaceChild("cracks",
