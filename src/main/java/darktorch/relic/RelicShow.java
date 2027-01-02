@@ -16,7 +16,7 @@ public final class RelicShow {
     private RelicShow() {}
 
     /** BELL and the rest: a place, or something it stays with, and how long it lasts. */
-    public enum Kind { BELL, GAS, HOLE, TAPE, SHOT, POISON, SLING, ECHO, SHIELD, BLAST, DECREE, GLORY, ASH, COIN, HORN, LADDER, OFFENDED, STEP, BURN, SWARM, RIVER, LANDING, WORKS, GULP, SPIT, BREATH, WHOLE_ARMOUR, TURNING }
+    public enum Kind { BELL, GAS, HOLE, TAPE, SHOT, POISON, SLING, ECHO, SHIELD, BLAST, DECREE, GLORY, ASH, COIN, HORN, LADDER, OFFENDED, STEP, BURN, SWARM, RIVER, LANDING, WORKS, GULP, SPIT, BREATH, WHOLE_ARMOUR, TURNING, CHILDS_FAVOR, COFFIN }
 
     /** entity: what it stays with, or -1. from, to: where, and which way or how far. with: a number of the kind's own. */
     public record Show(int kind, int entity, Vec3 from, Vec3 to, int ticks, int with) implements CustomPacketPayload {
