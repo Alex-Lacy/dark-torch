@@ -330,79 +330,127 @@ public class PottersHandGreatAnimations {
                     r(2F, 1.8F, 0F, 0F)))
             .build();
 
-    public static final AnimationDefinition GO = AnimationDefinition.Builder.withLength(1.2F)
+    // The tips give way first. The heel rolls over the planted fingers,
+    // then the short, wide roots pool around the heavier back of the hand.
+    // The tips give way first. The heel rolls over the planted fingers,
+    // then the short, wide roots pool around the heavier back of the hand.
+    public static final AnimationDefinition GO = AnimationDefinition.Builder.withLength(1.4F)
             .addAnimation("palm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.25F, 0F, -4F, 1F),
-                    p(0.48F, 0F, -14F, 1F), p(0.64F, 0F, -18F, 1F),
-                    p(0.89F, 0F, -20F, 1F), p(1.2F, 0F, -21.5F, 1F)))
+                    p(0F, 0F, 0F, 0F), p(0.28F, -0.5F, -0.5F, 0F),
+                    p(0.49F, -1F, -3F, 0F), p(0.72F, 1F, -10F, -2F),
+                    p(0.96F, 4F, -16F, -4F), p(1.17F, 5F, -18F, -4F),
+                    p(1.4F, 5.5F, -19F, -4F)))
             .addAnimation("palm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.25F, 4F, 0F, -4F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 0F, 0F, 0F), r(0.28F, 1F, -3F, -1F),
+                    r(0.49F, 3F, -6F, -2F), r(0.72F, 6F, -1F, 3F),
+                    r(0.96F, 2F, 10F, 1F), r(1.17F, 0F, 15F, 0F),
+                    r(1.4F, 0F, 17F, 0F)))
             .addAnimation("palm", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    s(0F, 1F, 1F, 1F), s(0.25F, 0.98F, 1.1F, 1F),
-                    s(0.48F, 1F, 0.95F, 1F), s(0.64F, 1.07F, 0.62F, 1F),
-                    s(0.89F, 1.08F, 0.29F, 0.89F), s(1.2F, 1.11F, 0.075F, 0.74F)))
+                    s(0F, 1F, 1F, 1F), s(0.28F, 1F, 1F, 1F),
+                    s(0.49F, 0.99F, 1F, 1F), s(0.72F, 0.97F, 0.98F, 1F),
+                    s(0.96F, 1.03F, 0.79F, 1.1F), s(1.17F, 1.05F, 0.61F, 1.18F),
+                    s(1.4F, 1.07F, 0.5F, 1.23F)))
             .addAnimation("little", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 8F, 13F, 0F), r(0.25F, 11F, 13F, 0F),
-                    r(0.48F, 0F, 13F, 0F), r(0.64F, 0F, 13F, 0F),
-                    r(0.89F, 0F, 13F, 0F), r(1.2F, 0F, 13F, 0F)))
+                    r(0F, 8F, 13F, 0F), r(0.23F, 17.1F, 31F, 0F),
+                    r(0.446F, 21.66F, 31F, 0F), r(0.72F, 8F, 26.35F, 0F),
+                    r(0.96F, 2F, 17.05F, 0F), r(1.4F, 0F, 5.2F, 0F)))
             .addAnimation("littleFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 6.8F, 0F, 0F), r(0.25F, 9.8F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 6.8F, 0F, 0F), r(0.23F, 14.82F, 0F, 0F),
+                    r(0.446F, 6.84F, 0F, 0F), r(0.72F, -7F, 0F, 0F),
+                    r(0.96F, -3F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
             .addAnimation("littleTip", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 5.6F, 0F, 0F), r(0.25F, 8.6F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 5.6F, 0F, 0F), r(0.23F, 12.54F, 0F, 0F),
+                    r(0.446F, 2.28F, 0F, 0F), r(0.72F, -4F, 0F, 0F),
+                    r(0.96F, 0F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
+            .addAnimation("little", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    s(0F, 1F, 1F, 1F), s(0.46F, 1F, 1F, 1F),
+                    s(0.72F, 1.05F, 0.94F, 0.91F), s(0.96F, 1.12F, 0.8F, 0.58F),
+                    s(1.17F, 1.19F, 0.74F, 0.36F), s(1.4F, 1.22F, 0.69F, 0.14F)))
+            .addAnimation("little", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    p(0F, 0F, 0F, 0F), p(0.72F, 0F, -0.4F, 0F),
+                    p(0.96F, 0F, -1.3F, 0F), p(1.4F, 0F, -2.8F, 0F)))
             .addAnimation("ring", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 6F, 4F, 0F), r(0.25F, 9F, 4F, 0F),
-                    r(0.48F, 0F, 4F, 0F), r(0.64F, 0F, 4F, 0F),
-                    r(0.89F, 0F, 4F, 0F), r(1.2F, 0F, 4F, 0F)))
+                    r(0F, 6F, 4F, 0F), r(0.3F, 13.8F, 12F, 0F),
+                    r(0.474F, 17.48F, 12F, 0F), r(0.72F, 8F, 10.2F, 0F),
+                    r(0.96F, 2F, 6.6F, 0F), r(1.4F, 0F, 1.6F, 0F)))
             .addAnimation("ringFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 5.1F, 0F, 0F), r(0.25F, 8.1F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 5.1F, 0F, 0F), r(0.3F, 11.96F, 0F, 0F),
+                    r(0.474F, 5.52F, 0F, 0F), r(0.72F, -7F, 0F, 0F),
+                    r(0.96F, -3F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
             .addAnimation("ringTip", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 4.2F, 0F, 0F), r(0.25F, 7.2F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 4.2F, 0F, 0F), r(0.3F, 10.12F, 0F, 0F),
+                    r(0.474F, 1.84F, 0F, 0F), r(0.72F, -4F, 0F, 0F),
+                    r(0.96F, 0F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
+            .addAnimation("ring", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    s(0F, 1F, 1F, 1F), s(0.46F, 1F, 1F, 1F),
+                    s(0.72F, 1.05F, 0.94F, 0.91F), s(0.96F, 1.12F, 0.8F, 0.58F),
+                    s(1.17F, 1.19F, 0.74F, 0.36F), s(1.4F, 1.22F, 0.69F, 0.23F)))
+            .addAnimation("ring", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    p(0F, 0F, 0F, 0F), p(0.72F, 0F, -0.4F, 0F),
+                    p(0.96F, 0F, -1.3F, 0F), p(1.4F, 0F, -2.8F, 0F)))
             .addAnimation("middle", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 4F, -3F, 0F), r(0.25F, 7F, -3F, 0F),
-                    r(0.48F, 0F, -3F, 0F), r(0.64F, 0F, -3F, 0F),
-                    r(0.89F, 0F, -3F, 0F), r(1.2F, 0F, -3F, 0F)))
+                    r(0F, 4F, -3F, 0F), r(0.36F, 12.9F, -6F, 0F),
+                    r(0.498F, 16.34F, -6F, 0F), r(0.72F, 8F, -5.1F, 0F),
+                    r(0.96F, 2F, -3.3F, 0F), r(1.4F, 0F, -1.2F, 0F)))
             .addAnimation("middleFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 3.4F, 0F, 0F), r(0.25F, 6.4F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 3.4F, 0F, 0F), r(0.36F, 11.18F, 0F, 0F),
+                    r(0.498F, 5.16F, 0F, 0F), r(0.72F, -7F, 0F, 0F),
+                    r(0.96F, -3F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
             .addAnimation("middleTip", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 2.8F, 0F, 0F), r(0.25F, 5.8F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 2.8F, 0F, 0F), r(0.36F, 9.46F, 0F, 0F),
+                    r(0.498F, 1.72F, 0F, 0F), r(0.72F, -4F, 0F, 0F),
+                    r(0.96F, 0F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
+            .addAnimation("middle", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    s(0F, 1F, 1F, 1F), s(0.46F, 1F, 1F, 1F),
+                    s(0.72F, 1.05F, 0.94F, 0.91F), s(0.96F, 1.12F, 0.8F, 0.58F),
+                    s(1.17F, 1.19F, 0.74F, 0.36F), s(1.4F, 1.22F, 0.69F, 0.25F)))
+            .addAnimation("middle", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    p(0F, 0F, 0F, 0F), p(0.72F, 0F, -0.4F, 0F),
+                    p(0.96F, 0F, -1.3F, 0F), p(1.4F, 0F, -2.8F, 0F)))
             .addAnimation("index", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 3F, -10F, 0F), r(0.25F, 6F, -10F, 0F),
-                    r(0.48F, 0F, -10F, 0F), r(0.64F, 0F, -10F, 0F),
-                    r(0.89F, 0F, -10F, 0F), r(1.2F, 0F, -10F, 0F)))
+                    r(0F, 3F, -10F, 0F), r(0.315F, 13.95F, -26F, 0F),
+                    r(0.48F, 17.67F, -26F, 0F), r(0.72F, 8F, -22.1F, 0F),
+                    r(0.96F, 2F, -14.3F, 0F), r(1.4F, 0F, -4F, 0F)))
             .addAnimation("indexFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 2.55F, 0F, 0F), r(0.25F, 5.55F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 2.55F, 0F, 0F), r(0.315F, 12.09F, 0F, 0F),
+                    r(0.48F, 5.58F, 0F, 0F), r(0.72F, -7F, 0F, 0F),
+                    r(0.96F, -3F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
             .addAnimation("indexTip", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 2.1F, 0F, 0F), r(0.25F, 5.1F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 2.1F, 0F, 0F), r(0.315F, 10.23F, 0F, 0F),
+                    r(0.48F, 1.86F, 0F, 0F), r(0.72F, -4F, 0F, 0F),
+                    r(0.96F, 0F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
+            .addAnimation("index", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    s(0F, 1F, 1F, 1F), s(0.46F, 1F, 1F, 1F),
+                    s(0.72F, 1.05F, 0.94F, 0.91F), s(0.96F, 1.12F, 0.8F, 0.58F),
+                    s(1.17F, 1.19F, 0.74F, 0.36F), s(1.4F, 1.22F, 0.69F, 0.17F)))
+            .addAnimation("index", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    p(0F, 0F, 0F, 0F), p(0.72F, 0F, -0.4F, 0F),
+                    p(0.96F, 0F, -1.3F, 0F), p(1.4F, 0F, -2.8F, 0F)))
             .addAnimation("thumb", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 5F, 16F, 0F), r(0.25F, 8F, 16F, 0F),
-                    r(0.48F, 0F, 16F, 0F), r(0.64F, 0F, 16F, 0F),
-                    r(0.89F, 0F, 16F, 0F), r(1.2F, 0F, 16F, 0F)))
+                    r(0F, 5F, 16F, 0F), r(0.255F, 17.4F, -4F, 0F),
+                    r(0.456F, 22.04F, -4F, 0F), r(0.72F, 8F, -3.4F, 0F),
+                    r(0.96F, 2F, -2.2F, 0F), r(1.4F, 0F, 6.4F, 0F)))
             .addAnimation("thumbFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 4.25F, 14.72F, 0F), r(0.25F, 7.25F, 14.72F, 0F),
-                    r(0.48F, 0F, 14.72F, 0F), r(0.64F, 0F, 14.72F, 0F),
-                    r(0.89F, 0F, 14.72F, 0F), r(1.2F, 0F, 14.72F, 0F)))
+                    r(0F, 4.25F, 14.72F, 0F), r(0.255F, 15.08F, 14.72F, 0F),
+                    r(0.456F, 6.96F, 14.72F, 0F), r(0.72F, -7F, 12.512F, 0F),
+                    r(0.96F, -3F, 8.096F, 0F), r(1.4F, 0F, 5.888F, 0F)))
             .addAnimation("thumbTip", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 3.5F, 0F, 0F), r(0.25F, 6.5F, 0F, 0F),
-                    r(0.48F, 0F, 0F, 0F), r(0.64F, 0F, 0F, 0F),
-                    r(0.89F, 0F, 0F, 0F), r(1.2F, 0F, 0F, 0F)))
+                    r(0F, 3.5F, 0F, 0F), r(0.255F, 12.76F, 0F, 0F),
+                    r(0.456F, 2.32F, 0F, 0F), r(0.72F, -4F, 0F, 0F),
+                    r(0.96F, 0F, 0F, 0F), r(1.4F, 0F, 0F, 0F)))
+            .addAnimation("thumb", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    s(0F, 1F, 1F, 1F), s(0.46F, 1F, 1F, 1F),
+                    s(0.72F, 1.05F, 0.94F, 0.91F), s(0.96F, 1.12F, 0.8F, 0.58F),
+                    s(1.17F, 1.19F, 0.74F, 0.36F), s(1.4F, 1.22F, 0.69F, 0.2F)))
+            .addAnimation("thumb", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    p(0F, 0F, 0F, 0F), p(0.72F, 0F, -0.4F, 0F),
+                    p(0.96F, 0F, -1.3F, 0F), p(1.4F, 0F, -2.8F, 0F)))
+            .addAnimation("wrist", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    p(0F, 0F, 0F, 0F), p(0.78F, 0F, -0.4F, 0F),
+                    p(1.4F, 0F, -1.55F, 0F)))
+            .addAnimation("wrist", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    s(0F, 1F, 1F, 1F), s(0.58F, 1F, 1F, 1F),
+                    s(0.78F, 1.05F, 0.92F, 0.93F), s(1F, 1.13F, 0.85F, 0.7F),
+                    s(1.4F, 1.21F, 0.74F, 0.33F)))
             .build();
-
 }

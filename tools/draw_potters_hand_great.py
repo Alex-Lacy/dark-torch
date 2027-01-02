@@ -163,6 +163,45 @@ def icon():
     sprite.save(ITEM / "potters_hand.png")
 
 
+RIVER = ["#" + c for c in "604b40 755e51 876f60 988170 aa9582 bfa995".split()]
+
+
+def river_tile(w, h, seed, part):
+    # Low contrast swipes of slip. The last patches are the wet cuff and drops.
+    tile = Image.new("RGBA", (w, h))
+    draw = ImageDraw.Draw(tile)
+    for y in range(h):
+        for x in range(w):
+            swipe = sin(x * .91 + sin(y * .65) + seed) + sin(y * .8 + seed)
+            shade = 3 + int(swipe > 1) - int(swipe < -.6)
+            if part < 0 and y >= h * .55:
+                shade -= 1
+            if seed >= 38 or part == 2:
+                shade -= 1
+            if x == 0 and y < h * .4 and swipe > .5:
+                shade += 1
+            draw.point((x, y), RIVER[shade])
+    if part == 0:
+        for y, row in enumerate([
+            "33334443332",
+            "34455544322",
+            "34522224432",
+            "34244432433",
+            "43242242332",
+            "43243443221",
+            "33242222132",
+            "32334443312",
+            "22233332321",
+            "23223222221",
+        ]):
+            for x, value in enumerate(row):
+                draw.point((x, y), RIVER[int(value)])
+    if (w, h) == (10, 11):
+        draw.line([(1,0),(4,3),(3,5),(6,8)], RIVER[0])
+        draw.line([(3,5),(1,6)], RIVER[1])
+    return tile
+
+
 def held():
     sheet = Image.new("RGBA", (128, 128))
     # Atlas entries in held model order. Side faces of equal size share clay.
@@ -175,10 +214,9 @@ def held():
         (10, 5, -1),
         (10, 10, -1),
         (5, 10, -1),
-        (12, 2, 2),
-        (12, 2, -1),
-        (12, 12, -1),
-        (2, 12, -1),
+        (11, 3, 2),
+        (11, 3, -1),
+        (3, 11, -1),
         (2, 4, 3),
         (2, 4, -1),
         (2, 5, -1),
@@ -205,32 +243,29 @@ def held():
         (6, 5, -1),
         (3, 4, 16),
         (3, 4, -1),
-        (2, 4, 17),
-        (2, 1, -1),
-        (4, 1, -1),
-        (3, 3, 18),
-        (3, 1, -1),
-        (1, 4, 19),
-        (1, 4, -1),
-        (1, 2, -1),
-        (4, 2, -1),
-        (1, 3, 20),
-        (1, 3, -1),
-        (2, 4, 21),
-        (2, 3, 22),
+        (2, 6, 17),
         (2, 2, -1),
+        (6, 2, -1),
+        (3, 4, 18),
+        (3, 1, -1),
+        (4, 1, -1),
+        (1, 5, 19),
+        (1, 5, -1),
+        (1, 3, -1),
+        (5, 3, -1),
+        (1, 3, 20),
+        (1, 2, -1),
         (3, 2, -1),
-        (2, 2, 23),
-        (1, 1, 24),
+        (3, 2, 21),
+        (2, 2, 22),
+        (4, 4, 23),
+        (2, 5, 24),
+        (2, 3, 25),
+        (1, 1, 26),
         (1, 1, -1),
     ]
     for i, (w, h, part) in enumerate(tiles):
-        tile = slip(w, h, i, part >= 0, part == 0)
-        if part == 0:
-            split(tile, [(10,1),(8,3),(9,5),(7,7),(7,9)])
-        if (w, h) == (10, 11):
-            split(tile, [(1,0),(4,3),(3,5),(6,8)])
-            split(tile, [(3,5),(1,6)])
+        tile = river_tile(w, h, i, part)
         sheet.paste(tile, (i % 8 * 16, i // 8 * 16))
     sheet.save(ITEM / "potters_hand_held.png")
 
