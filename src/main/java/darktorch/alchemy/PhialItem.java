@@ -1,6 +1,8 @@
 package darktorch.alchemy;
 
 import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +17,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** A phial of blood, or of whatever it has instead. Drawn with an empty bottle (alchemy-spec.md section 6.1). */
@@ -41,6 +45,11 @@ public final class PhialItem extends Item {
     public Component getName(ItemStack stack) {
         Blood b = stack.get(Alchemy.BLOOD);
         return b == null ? super.getName(stack) : Component.translatable("item.darktorch.phial." + b.substance().name().toLowerCase(java.util.Locale.ROOT), b.title());
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
+        out.accept(Component.translatable("item.darktorch.phial.does").withStyle(ChatFormatting.GRAY));
     }
 
     /** An empty bottle used on a living creature. Not on a player yet. */

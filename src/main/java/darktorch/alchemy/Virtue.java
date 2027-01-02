@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 /** What a thing is, and so what it does in the pot (alchemy-spec.md section 3). Seven of the twelve are built. */
 public enum Virtue implements StringRepresentable {
-    LIGHTNESS(0xDDEBF7), LIGHT(0xFFD24A), DARK(0x1D1629), FIRE(0xEE5A1C), MERCY(0xF598B4), HARDNESS(0xC9B98F), SIGHT(0x2FB79A);
+    LIGHTNESS(0xCDB7F5), LIGHT(0xFFD24A), DARK(0x1D1629), FIRE(0xEE5A1C), MERCY(0xF598B4), HARDNESS(0xD8C79A), SIGHT(0x2FB79A);
 
     public static final Codec<Virtue> CODEC = StringRepresentable.fromEnum(Virtue::values);
 

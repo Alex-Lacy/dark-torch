@@ -57,9 +57,9 @@ public final class Pots {
         if (who instanceof ServerPlayer p) use(p, event.getHand(), pos);
     }
 
-    /** Whether a click with this is meant for the pot: anything with a virtue, blood, gunpowder, and whatever the game has no use for there itself. */
+    /** Whether a click with this is meant for the pot: anything with a virtue, blood, gunpowder, a finished draught (refused, where a click would drink it), and whatever the game has no use for there itself. */
     private static boolean forThePot(ItemStack stack) {
-        if (Ingredients.of(stack) != null || stack.is(Alchemy.PHIAL.get()) || stack.is(Items.GUNPOWDER)) return true;
+        if (Ingredients.of(stack) != null || PotBlockEntity.returnable(stack) || stack.is(Alchemy.PHIAL.get()) || stack.is(Items.GUNPOWDER)) return true;
         return !(stack.getItem() instanceof BlockItem) && !stack.isDamageableItem() && !stack.is(Items.GLASS_BOTTLE) && !stack.is(Items.ARROW) && CauldronInteractions.WATER.get(stack) == CauldronInteraction.DEFAULT;
     }
 
@@ -100,7 +100,7 @@ public final class Pots {
         boolean fresh = level.getBlockState(pos).is(Blocks.CAULDRON);
         if (fresh) level.setBlockAndUpdate(pos, Alchemy.POT.get().defaultBlockState());
         PotBlockEntity pot = at(level, pos);
-        return pot != null && pot.pour(p, draught);
+        return pot != null && pot.pour(p, draught, fresh);
     }
 
     /** Puts some of a stack in, making a pot of a water cauldron if it has to. Returns how many went in. */

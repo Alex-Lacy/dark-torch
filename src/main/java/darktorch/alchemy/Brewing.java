@@ -25,6 +25,8 @@ public final class Brewing {
 
     /** A gift lasts 3 minutes, and 8, 20 and 60 once it has been returned. */
     private static final double[] RETURNED = {1, 8 / 3.0, 20 / 3.0, 20};
+    /** Mercy is short on purpose, and a return adds less to it. */
+    private static final double[] MERCY_RETURNED = {1, 1.5, 2, 3};
     private static final int GIFT = 3 * 60 * 20, DROSS = 5 * 20, DROSS_GREY = 0x77746E;
     /** An arrow carries a hurt for a quarter of its time. */
     private static final float ON_ARROW = 0.25f;
@@ -50,6 +52,8 @@ public final class Brewing {
         out.set(Alchemy.BREW, brew);
         out.set(DataComponents.CUSTOM_NAME, name(form, brew).withStyle(s -> s.withItalic(false)));
         List<Component> lore = new ArrayList<>();
+        if (brew.blood().isPresent() && brew.parts().size() > 1) lore.add(line(Component.translatable("brew.darktorch.with", list(brew.parts().stream().filter(p -> p.virtue() != Virtue.SIGHT).toList()))));
+        if (!dross && brew.returns() > 0) lore.add(line(Component.translatable("brew.darktorch.returned." + Math.min(3, brew.returns()))));
         if (brew.quality() == Brew.Quality.SCORCHED) lore.add(line(Component.translatable("brew.darktorch.scorched")));
         if (!brew.maker().isEmpty()) lore.add(line(Component.translatable("brew.darktorch.by", brew.maker())));
         out.set(DataComponents.LORE, new ItemLore(lore));
@@ -80,7 +84,7 @@ public final class Brewing {
                 add(out, MobEffects.FIRE_RESISTANCE, ticks, 0);
                 if (n > 1) add(out, AlchemyEffects.LIVE_COALS, ticks, n - 2);
             }
-            case MERCY -> add(out, MobEffects.REGENERATION, (n == 3 ? 40 : 20) * 20 * more, n == 1 ? 0 : 1);
+            case MERCY -> add(out, MobEffects.REGENERATION, (n == 3 ? 40 : 20) * 20 * brew.quality().lasts * MERCY_RETURNED[Math.clamp(brew.returns(), 0, 3)], n == 1 ? 0 : 1);
             case HARDNESS -> {
                 add(out, MobEffects.RESISTANCE, ticks, n == 3 ? 1 : 0);
                 if (n > 1) add(out, AlchemyEffects.STEADFAST, ticks, 0);
@@ -124,22 +128,33 @@ public final class Brewing {
         return brew.blood().map(x -> PotBlockEntity.blend(mixed, x.substance().colour, 0.75)).orElse(mixed);
     }
 
+    /**
+     * Short enough for one line of a tooltip, wherever it's held. Only a brew of one virtue says what it's in, as the bottle
+     * shows that anyway; one with blood goes by its scent, and the rest of it is told below.
+     */
     static MutableComponent name(Form form, Brew brew) {
         String kind = form.name().toLowerCase(java.util.Locale.ROOT);
         if (brew.quality() == Brew.Quality.DROSS) return Component.translatable("brew.darktorch.dross." + kind);
-        MutableComponent of = null;
-        for (Brew.Part p : brew.parts()) {
-            Component numeral = Component.literal(NUMERALS[p.strength() - 1]);
-            MutableComponent one = p.virtue() == Virtue.SIGHT && brew.blood().isPresent() ? Component.translatable("brew.darktorch.scent", brew.blood().get().title(), numeral) : Component.translatable("brew.darktorch.part", p.virtue().title(), numeral);
-            of = of == null ? one : Component.translatable("brew.darktorch.with", of, one);
-        }
-        MutableComponent name = Component.translatable("brew.darktorch." + kind, of == null ? Component.empty() : of);
-        name = switch (brew.quality()) {
+        MutableComponent name = brew.blood().isPresent() ? Component.translatable("brew.darktorch.scent", brew.blood().get().title(), numeral(brew.strength(Virtue.SIGHT)))
+                : brew.parts().size() == 1 ? Component.translatable("brew.darktorch." + kind, list(brew.parts())) : list(brew.parts());
+        return switch (brew.quality()) {
             case THIN, SCORCHED -> Component.translatable("brew.darktorch.thin", name);
             case BRIGHT, FIERCE -> Component.translatable("brew.darktorch.bright", name);
             default -> name;
         };
-        return brew.returns() > 0 ? Component.translatable("brew.darktorch.returned." + Math.min(3, brew.returns()), name) : name;
     }
 
+    private static Component numeral(int strength) {
+        return Component.literal(NUMERALS[Math.clamp(strength, 1, 3) - 1]);
+    }
+
+    /** "Lightness II, Hardness I". */
+    private static MutableComponent list(List<Brew.Part> parts) {
+        MutableComponent out = Component.empty();
+        for (Brew.Part p : parts) {
+            if (!out.getSiblings().isEmpty()) out.append(", ");
+            out.append(Component.translatable("brew.darktorch.part", p.virtue().title(), numeral(p.strength())));
+        }
+        return out;
+    }
 }

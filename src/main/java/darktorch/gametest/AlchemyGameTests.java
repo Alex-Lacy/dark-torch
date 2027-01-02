@@ -92,6 +92,7 @@ final class AlchemyGameTests {
         add(event, env, "blood_is_of_a_kind", AlchemyGameTests::blood);
         add(event, env, "scent_is_the_drinkers_alone", AlchemyGameTests::scent);
         add(event, env, "returns_three_times", AlchemyGameTests::returns);
+        add(event, env, "a_draught_goes_back_only_into_an_empty_cauldron", AlchemyGameTests::poured);
         add(event, env, "balm_wants_its_page", AlchemyGameTests::receipt);
         add(event, env, "the_page_is_found_in_chesed", AlchemyGameTests::receiptLoot);
         add(event, env, "a_pot_is_kept_with_the_world", AlchemyGameTests::kept);
@@ -438,6 +439,12 @@ final class AlchemyGameTests {
             colours.add(k.pot().colour(0x3F76E4));
         }
         k.same(6, colours.size(), "colours for six stages");
+        // So does the steam, for whoever can't see into it, for every virtue.
+        for (Virtue v : Virtue.values()) {
+            k.fresh(Blocks.CAMPFIRE);
+            k.measures(v, 1);
+            k.same(6L, java.util.Arrays.stream(stages).map(s -> java.util.Optional.ofNullable(k.pot().steam(s))).distinct().count(), "columns of steam for six stages of " + v);
+        }
     }
 
     private static void qualities(Kit k, ServerPlayer p) {
@@ -478,7 +485,7 @@ final class AlchemyGameTests {
         k.cook(Stage.RIPE);
         ItemStack d = k.bottle();
         k.same("resistance:1:3600 steadfast:1:3600 regeneration:1:400", told(d), "hardness and mercy");
-        k.same("Draught of Hardness II with Mercy I", d.getHoverName().getString(), "its name");
+        k.same("Hardness II, Mercy I", d.getHoverName().getString(), "its name");
     }
 
     private static void giftsWork(Kit k, ServerPlayer p) {
@@ -689,7 +696,7 @@ final class AlchemyGameTests {
         k.same(8, k.left(Items.ARROW, 8), "arrows in a brew with blood");
         ItemStack d = k.bottle();
         k.same("scent:2:3600", told(d), "Sight with blood in it");
-        k.same("Draught of the Scent of the Shambling Dead II", d.getHoverName().getString(), "its name");
+        k.same("Scent of the Shambling Dead II", d.getHoverName().getString(), "its name");
     }
 
     private static void scent(Kit k, ServerPlayer p) {
@@ -724,7 +731,7 @@ final class AlchemyGameTests {
     private static void returns(Kit k, ServerPlayer p) {
         ItemStack d = k.brewed(Virtue.LIGHTNESS, 1, false);
         int[] lasts = {3600, 9600, 24000, 72000};
-        String[] said = {"", ", once returned", ", twice returned", ", thrice returned"};
+        String[] said = {"", "Once returned.", "Twice returned.", "Thrice returned."};
         for (int n = 1; n <= 3; n++) {
             k.level.setBlockAndUpdate(k.pos, Blocks.CAULDRON.defaultBlockState());
             k.check(k.click(d.copy()).is(Items.GLASS_BOTTLE) && k.water() == 1 && k.pot().isReturned(), "a draught should pour back into an empty cauldron");
@@ -738,7 +745,8 @@ final class AlchemyGameTests {
             k.cook(Stage.RIPE);
             d = k.bottle();
             k.same("slow_falling:1:" + lasts[n], told(d), "returned " + n + " times");
-            k.same("Draught of Lightness I" + said[n], d.getHoverName().getString(), "its name");
+            k.same("Draught of Lightness I", d.getHoverName().getString(), "its name");
+            k.same(said[n], d.get(DataComponents.LORE).lines().getFirst().getString(), "told under it");
         }
         k.level.setBlockAndUpdate(k.pos, Blocks.CAULDRON.defaultBlockState());
         k.check(k.click(d.copy()).is(Items.POTION) && k.state().is(Blocks.CAULDRON), "a fourth return should be refused");
@@ -755,6 +763,51 @@ final class AlchemyGameTests {
         k.measures(Virtue.LIGHTNESS, 1);
         k.cook(Stage.DROSS);
         k.same(Quality.DROSS, k.bottle().get(Alchemy.BREW).quality(), "a returned brew left too long");
+    }
+
+    /** As many doses out as draughts poured in, whatever the cauldron held before: water, or anything lying in it, would be draughts for nothing. */
+    private static void poured(Kit k, ServerPlayer p) {
+        ItemStack d = k.brewed(Virtue.LIGHTNESS, 1, false);
+        k.fresh(Blocks.CAMPFIRE);
+        k.check(ItemStack.matches(d, k.click(d.copy())) && k.state().is(Blocks.WATER_CAULDRON) && k.water() == 3, "a draught into plain water should stay in the hand");
+        k.left(Items.FEATHER, 1);
+        k.check(ItemStack.matches(d, k.click(d.copy())) && !k.pot().isReturned() && k.water() == 3, "into a full pot with one feather loose");
+        k.fresh(Blocks.CAMPFIRE);
+        k.left(Items.GUNPOWDER, 1);
+        k.check(ItemStack.matches(d, k.click(d.copy())) && !k.pot().isReturned(), "into a pot with gunpowder in it");
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.LIGHTNESS, 1);
+        k.check(ItemStack.matches(d, k.click(d.copy())) && !k.pot().isReturned(), "into a brew");
+        k.fresh(Blocks.STONE);
+        k.level.setBlockAndUpdate(k.pos, Blocks.CAULDRON.defaultBlockState());
+        k.check(ItemStack.matches(d, k.click(d.copy())) && k.state().is(Blocks.CAULDRON), "into a cold cauldron");
+        for (int n = 1; n <= 3; n++) {
+            k.fire(Blocks.CAMPFIRE);
+            k.level.setBlockAndUpdate(k.pos, Blocks.CAULDRON.defaultBlockState());
+            for (int i = 1; i <= n; i++) {
+                k.check(k.click(d.copy()).is(Items.GLASS_BOTTLE), "draught " + i + " should go in");
+                k.same(i, k.water(), "the level after so many");
+            }
+            k.measures(Virtue.LIGHTNESS, 1);
+            k.cook(Stage.RIPE);
+            int out = 0;
+            while (k.state().is(Alchemy.POT.get()) && out < 9) {
+                k.check(k.bottle().is(Items.POTION), "a dose should come out");
+                out++;
+            }
+            k.same(n, out, "doses out for so many draughts in");
+        }
+        // Mercy's gift is short on purpose, and a return adds less to it.
+        ItemStack mercy = k.brewed(Virtue.MERCY, 1, false);
+        int[] lasts = {400, 600, 800, 1200};
+        for (int n = 1; n <= 3; n++) {
+            k.level.setBlockAndUpdate(k.pos, Blocks.CAULDRON.defaultBlockState());
+            k.click(mercy.copy());
+            k.measures(Virtue.MERCY, 1);
+            k.cook(Stage.RIPE);
+            mercy = k.bottle();
+            k.same("regeneration:1:" + lasts[n], told(mercy), "Mercy returned " + n + " times");
+        }
     }
 
     // ---- A receipt ----
@@ -786,6 +839,13 @@ final class AlchemyGameTests {
         k.cook(Stage.BRIGHT);
         k.same(1, k.bottle().getCount(), "but only once");
         k.check(p.getInventory().getItem(20).is(Alchemy.RECEIPT.get()), "the page isn't used up");
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.MERCY, 2);
+        k.left(blossom, 1);
+        k.cook(Stage.DROSS);
+        ItemStack spoiled = k.bottle();
+        k.same("Dross", spoiled.getHoverName().getString(), "a great work left too long");
+        k.same("Brewed by " + p.getGameProfile().name(), spoiled.get(DataComponents.LORE).lines().getFirst().getString(), "whose it is");
     }
 
     private static void receiptLoot(Kit k, ServerPlayer p) {

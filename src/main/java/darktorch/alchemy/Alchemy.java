@@ -1,5 +1,6 @@
 package darktorch.alchemy;
 
+import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
 import darktorch.ModBlocks;
 import darktorch.ModParticles;
@@ -8,6 +9,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
@@ -58,7 +60,7 @@ public final class Alchemy {
     public static final Identifier BALM = DarkTorchMod.id("balm_of_gilead");
 
     public static final DeferredBlock<PotBlock> POT = ModBlocks.BLOCKS.register("pot", key -> new PotBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.WATER_CAULDRON).setId(ResourceKey.create(Registries.BLOCK, key))
-            .overrideLootTable(Blocks.CAULDRON.getLootTable()).pushReaction(PushReaction.IMMOVEABLE).lightLevel(s -> s.getValue(PotBlock.BRIGHT) ? 11 : 0)));
+            .overrideLootTable(Blocks.CAULDRON.getLootTable()).pushReaction(PushReaction.IMMOVEABLE).lightLevel(s -> s.getValue(PotBlock.BRIGHT) ? 15 : 0)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PotBlockEntity>> POT_ENTITY = BLOCK_ENTITIES.register("pot", () -> new BlockEntityType<>(PotBlockEntity::new, POT.get()));
     /** The light round somebody Shining. */
     public static final DeferredBlock<ShiningBlock> SHINING_LIGHT = ModBlocks.BLOCKS.register("shining_light", key -> new ShiningBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key))
@@ -69,6 +71,23 @@ public final class Alchemy {
 
     /** Steam with nothing in it, and each virtue's own, so that two colours are never confused. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STEAM = ModParticles.PARTICLES.register("pot_steam", () -> new SimpleParticleType(false));
+    /** What tells how the brew is coming along to somebody who can't see over the rim: a column of steam in its colour, sparks at its bright moment, and its bubbles. */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<ColorParticleOption>> COLUMN = coloured("pot_column"), SPARK = coloured("pot_spark"), BUBBLE = coloured("pot_bubble");
+
+    private static DeferredHolder<ParticleType<?>, ParticleType<ColorParticleOption>> coloured(String id) {
+        return ModParticles.PARTICLES.register(id, () -> new ParticleType<ColorParticleOption>(false) {
+            @Override
+            public MapCodec<ColorParticleOption> codec() {
+                return ColorParticleOption.codec(this);
+            }
+
+            @Override
+            public StreamCodec<? super net.minecraft.network.RegistryFriendlyByteBuf, ColorParticleOption> streamCodec() {
+                return ColorParticleOption.streamCodec(this);
+            }
+        });
+    }
+
     private static final Map<Virtue, DeferredHolder<ParticleType<?>, SimpleParticleType>> STEAMS = new EnumMap<>(Virtue.class);
 
     static {

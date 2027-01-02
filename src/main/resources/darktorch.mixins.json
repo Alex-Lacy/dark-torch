@@ -44,6 +44,7 @@
   },
   "client": [
     "client.LightmapMixin",
+    "client.CampfireBlockMixin",
     "client.SkinTextureDownloaderMixin",
     "client.LevelRendererMixin",
     "client.SoundBufferLibraryMixin",

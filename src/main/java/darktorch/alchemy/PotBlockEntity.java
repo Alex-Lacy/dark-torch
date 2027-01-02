@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -246,11 +247,12 @@ public final class PotBlockEntity extends BlockEntity {
 
     // ---- Pouring back ----
 
-    /** A finished draught into an empty cauldron, or beside another of the same. */
-    boolean pour(ServerPlayer who, ItemStack draught) {
+    /** A finished draught into an empty cauldron, which is a pot at one level from then on (fresh), or beside another of the same, a level each. Into anything else, never: it would come out as more than went in. */
+    boolean pour(ServerPlayer who, ItemStack draught, boolean fresh) {
         Brew brew = draught.get(Alchemy.BREW);
         if (!returnable(draught) || drawn || heat() == Heat.NONE) return false;
         boolean first = returned.isEmpty();
+        if (first && !fresh) return false;
         if (!first && (!returned.get().same(brew) || getBlockState().getValue(LayeredCauldronBlock.LEVEL) >= HOLDS || !measures.isEmpty() || !loose.isEmpty() || blood.isPresent())) return false;
         returned = Optional.of(brew);
         poured.add(draught.copyWithCount(1));
@@ -294,18 +296,18 @@ public final class PotBlockEntity extends BlockEntity {
             lower();
             return back;
         }
-        if (work.isPresent()) return great(quality);
+        if (work.isPresent()) return great(quality, who);
         ItemStack out = Brewing.make(gunpowder ? Brewing.Form.FLASK : Brewing.Form.DRAUGHT, brew(quality, who), 1);
         dose(SoundEvents.BOTTLE_FILL);
         return out;
     }
 
     /** A great work is drawn when it's ripe or after, never thin. Drawn bright it gives something over, once. */
-    private ItemStack great(Brew.Quality quality) {
+    private ItemStack great(Brew.Quality quality, ServerPlayer who) {
         Receipts.Receipt r = Receipts.get(work.orElseThrow());
         if (r == null || quality == Brew.Quality.THIN) return ItemStack.EMPTY;
         ItemStack out;
-        if (quality == Brew.Quality.DROSS) out = Brewing.make(Brewing.Form.DRAUGHT, new Brew(List.of(), Optional.empty(), 0, quality, ""), 1);
+        if (quality == Brew.Quality.DROSS) out = Brewing.make(Brewing.Form.DRAUGHT, new Brew(List.of(), Optional.empty(), 0, quality, who.getGameProfile().name()), 1);
         else {
             boolean more = !extraGiven && (quality == Brew.Quality.BRIGHT || quality == Brew.Quality.FIERCE);
             out = new ItemStack(r.makes(), more ? 1 + r.brightExtra() : 1);
@@ -444,19 +446,56 @@ public final class PotBlockEntity extends BlockEntity {
             case TURNING -> 0.3f;
             case DROSS -> 0f;
         };
+        List<Virtue> in = virtues();
         if (r.nextFloat() < bubbles) {
-            level.addParticle(ParticleTypes.BUBBLE_POP, in(pos.getX(), r), pos.getY() + top + 0.03, in(pos.getZ(), r), 0, 0.01, 0);
+            level.addParticle(bubble(in.isEmpty() ? 0xFFFFFF : hue()), in(pos.getX(), r), pos.getY() + top + 0.03, in(pos.getZ(), r), 0, 0.01, 0);
             if (r.nextInt(6) == 0) level.playLocalSound(pos, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.BLOCKS, 0.5f, 0.6f + r.nextFloat() * 0.5f, false);
         }
-        if (stage == Stage.DROSS) {
-            if (r.nextInt(30) == 0) level.addParticle(ParticleTypes.ASH, in(pos.getX(), r), pos.getY() + 1, in(pos.getZ(), r), 0, 0.01, 0);
-            return;
+        Steam steam = stage == null ? null : steam(stage);
+        if (steam != null) {
+            if (r.nextFloat() < steam.often) level.addParticle(ColorParticleOption.create(Alchemy.COLUMN.get(), steam.argb), in(pos.getX(), r), pos.getY() + 0.95, in(pos.getZ(), r), 0, 0, 0);
+            for (int i = 0; i < steam.sparks; i++) level.addParticle(ColorParticleOption.create(Alchemy.SPARK.get(), 0xFF000000 | blend(vivid(hue()), 0xFFFFFF, 0.2)), in(pos.getX(), r), pos.getY() + 1, in(pos.getZ(), r), 0, 0, 0);
         }
-        float steam = stage == null ? 0.05f : stage == Stage.BRIGHT ? 0.3f : 0.15f;
-        if (r.nextFloat() >= steam) return;
-        List<Virtue> in = virtues();
-        var type = in.isEmpty() || r.nextInt(4) == 0 ? Alchemy.STEAM.get() : Alchemy.steam(in.get(r.nextInt(in.size())));
-        level.addParticle(type, in(pos.getX(), r), pos.getY() + top + 0.05, in(pos.getZ(), r), 0, 0, 0);
+        if (stage == Stage.TURNING || stage == Stage.DROSS || r.nextFloat() >= (stage == Stage.BRIGHT ? 0.3f : 0.15f)) return;
+        if (in.isEmpty() && r.nextInt(3) > 0) return;
+        level.addParticle(in.isEmpty() ? Alchemy.STEAM.get() : Alchemy.steam(in.get(r.nextInt(in.size()))), in(pos.getX(), r), pos.getY() + top + 0.05, in(pos.getZ(), r), 0, 0, 0);
+    }
+
+    /** A bubble in this colour, or nearly. */
+    public static ColorParticleOption bubble(int colour) {
+        return ColorParticleOption.create(Alchemy.BUBBLE.get(), 0xFF000000 | blend(colour, 0xFFFFFF, 0.45));
+    }
+
+    /** The column over the rim: how often a puff of it, its colour and how thick, and how many sparks a tick. */
+    public record Steam(float often, int argb, int sparks) {}
+
+    /**
+     * A pot over a fire is two blocks tall, so most who tend one never see the water. The steam says what the water does:
+     * none while it steeps, sparse and pale while thin, thick and its own colour when ripe, sparks at the bright moment,
+     * brown as it turns, and a grey wisp of dross.
+     */
+    public @Nullable Steam steam(Stage stage) {
+        int hue = hue();
+        return switch (stage) {
+            case STEEPING -> null;
+            case THIN -> new Steam(0.14f, 0x66000000 | blend(hue, 0xFFFFFF, 0.55), 0);
+            case RIPE -> new Steam(0.9f, 0xD0000000 | hue, 0);
+            case BRIGHT -> new Steam(0.9f, 0xD0000000 | blend(hue, 0xFFFFFF, 0.35), 4);
+            case TURNING -> new Steam(0.6f, 0xC0000000 | 0x4E3319, 0);
+            case DROSS -> new Steam(0.035f, 0x80000000 | 0x8A8883, 0);
+        };
+    }
+
+    /** The brew's own colour with no water in it, and never so dark that it's lost against the night. */
+    private int hue() {
+        int c = Brewing.colour(new Brew(Brew.parts(virtues()), blood, 0, Brew.Quality.RIPE, ""));
+        return Math.max(Math.max(c >> 16 & 255, c >> 8 & 255), c & 255) < 90 ? blend(c, vivid(c), 0.3) : c;
+    }
+
+    /** The same colour as bright as it goes. */
+    private static int vivid(int c) {
+        double k = 255.0 / Math.max(1, Math.max(Math.max(c >> 16 & 255, c >> 8 & 255), c & 255));
+        return (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k);
     }
 
     private static double in(int at, RandomSource r) {
@@ -504,7 +543,7 @@ public final class PotBlockEntity extends BlockEntity {
     }
 
     private static int tinted(int water, List<Brew.Part> parts, Optional<Blood> blood) {
-        return blend(water, Brewing.colour(new Brew(parts, blood, 0, Brew.Quality.RIPE, "")), blood.isPresent() ? 0.95 : 0.6 + 0.15 * Math.min(3, parts.stream().mapToInt(Brew.Part::strength).sum()));
+        return blend(water, Brewing.colour(new Brew(parts, blood, 0, Brew.Quality.RIPE, "")), blood.isPresent() ? 0.95 : 0.8 + 0.07 * Math.min(3, parts.stream().mapToInt(Brew.Part::strength).sum()));
     }
 
     // ---- Being seen and heard ----
