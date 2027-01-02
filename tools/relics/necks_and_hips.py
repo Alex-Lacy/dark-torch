@@ -238,36 +238,9 @@ def wrap(w, y, height, material):
              over=(x, 0, 0))
 
 
-# The Pectoral of Righteousness: white enamel, matte.
-w = Worn('pectoral_of_righteousness', 11)
 LEATHER = hexes('8a8172 b5aa96 d8cfbd efe8da')
-wrap(w, 3.1, 2, rounded(LEATHER))
-for x in (-2, 2):
-    for z in (-1, 1):
-        w.on('body', (x, 0, z * 2.1), (-1, -.4, -.5, 2, 7, 1, rounded(LEATHER)),
-             over=(0, 0, z))
-    w.on('body', (x, -.1, 0), (-1, -.5, -6, 2, 1, 12, rounded(LEATHER)),
-         over=(0, -1, 0))
-plate = w.on('body', (0, 2, -2.8),
-             (-4, 0, -1, 8, 8, 1, rounded(GOLD)),
-             (-3, 1, -1.3, 6, 6, 1, rounded(hexes('b9b4a8 d6d1c4 e8e4d8 f6f3ea fffdf4'))),
-             over=OVER)
-w.paint(plate, 1, 'front', 1, 0, flame, FLAME)
 
-# The Belt of Truth: the rivet traps the tongue outside the steel frame.
-w = Worn('belt_of_truth', 12)
-def belt(s):
-    return LEATHER[1 if s.y == s.h - 1 else 2 if s.y == 0 else 3]
-
-wrap(w, 9.4, 4, belt)
 steel = rounded(STEEL)
-buckle = w.on('body', (0, 9, -2.65),
-              (-3, 0, -1, 6, 1, 1, steel), (-3, 5, -1, 6, 1, 1, steel),
-              (-3, 1, -1.25, 1, 4, 1, steel), (2, 1, -1.25, 1, 4, 1, steel),
-              (-6, 2, -1.6, 7, 2, 1, rounded(LEATHER)),
-              (-5, 2.3, -2, 1, 1, 1, steel), over=OVER)
-w.paint(buckle, 4, 'front', 5, 0, ['s', 'd'], {'s': STEEL[4], 'd': STEEL[1]})
-w.paint('p0', 0, 'front', 12, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
 
 # The Devourer: the jaw swells around a cold blue throat.
 for name in ('devourer', 'devourer/fed'):
@@ -309,21 +282,10 @@ for name in ('canary', 'canary/asleep'):
          at=(-3.45, 11.3, -4), colour=IRON, rot=(-3, -20, 0))
     w.paint('p0', 14, 'front', 0, 1, ['xx.' if asleep else '.x.'], {'x': BLACK})
 
-# A single split flight stands proud of the rolled leather rim.
-w = Worn('full_quiver', 15)
 RUSSET = hexes('50200e 873815 ad5221 d17932 f1a651')
 hide = rounded(RUSSET)
 trim = rounded(GOLD)
 flight = rounded(hexes('ad6423 dd9d3f f3c466 ffe5a1 fff5d6'))
-w.on('body', (-3.6, 11, -3.65),
-     (-2, 0, -2, 4, 10, 4, hide), (-2.5, -.5, -2.5, 5, 2, 5, hide),
-     (-2.6, 1, -2.6, 5, 1, 5, trim), (-2.3, 8.6, -2.3, 5, 1, 5, hide),
-     (-1.5, 9.6, -1.5, 3, 1, 3, hide),
-     (-.5, -6.5, -.5, 1, 7, 1, rounded(ROPE)),
-     (-1.5, -6, -.3, 1, 3, 1, flight), (.5, -6, -.3, 1, 3, 1, flight),
-     (-.35, -5.6, -1.4, 1, 3, 1, flight),
-     (.5, 1.7, 1.6, 1, 2, 3, hide), over=OVER, sway=3, rot=(-2, 0, 13))
-w.paint('p0', 0, 'front', 0, 3, ['.h..', '.h..', '.h..', '.h..', 'h...'], {'h': RUSSET[4]})
 
 # The Tide Stone, half full.
 w = Worn('tide_stone', 16)
@@ -350,39 +312,6 @@ hooked(w, (-1.5, -.8, -1.5, 3, 2, 3, rounded(ROPE)),
 w.paint('p0', 5, 'front', 0, 0, ['.a...h.', '.a.h..s', '.a..sh.', '..shssh', '.sshhss'],
         dict(zip('ahs', hexes('aecfdc f6fcff 879bae'))))
 w.paint('p0', 7, 'front', 0, 1, ['###', '##.'], {'#': (84, 60, 41)})
-
-# The Iron Road: paired rails with timber ties and copper clips.
-w = Worn('iron_road', 18)
-timber = rounded(hexes('502c1c 784120 a96937 e1a45b'))
-def rails(s):
-    if s.y in (0, 3):
-        return STEEL[1 if s.x % 8 == 7 else 4 if s.y == 0 else 3]
-    return (119, 66, 34) if s.x % 4 < 2 else None
-
-wrap(w, 9.3, 4, rails)
-for z in (-1, 1):
-    w.on('body', (0, 9, 2.6*z),
-         *[(x, 0, -.5, 2, 5, 1, timber) for x in (-7, -3, 1, 5)],
-         *[(-8, y, -.8 if z < 0 else -.2, 16, 1, 1, rounded(STEEL)) for y in (.6, 3.5)],
-         over=(0, 0, z))
-    for i in (4, 5):
-        w.paint(f'p{len(w.pieces)-1}', i, 'front' if z < 0 else 'back', 0, 0,
-                ['.c...c.dd.c...c.'], {'c': (229, 150, 66), 'd': STEEL[1]})
-
-# Two staggered courses, alternating open and edge-on links.
-w = Worn('golden_chain', 19)
-def links(s):
-    row, y = divmod(s.y, 3)
-    x = (s.x + row * 2) % 4
-    if y == 1:
-        return None if x == 1 else GOLD[3 if x == 3 else 1]
-    return None if x == 3 else GOLD[(3 if x == 0 else 2) - y // 2]
-
-wrap(w, 8.8, 6, links)
-loop = vane(['hhh', 'g.g', 'ggd'], dict(zip('hgd', GOLD[3:0:-1])))
-w.on('body', (2.6, 11.45, -2.85),
-     (-1.5, 0, -.5, 3, 3, 1, loop), (-.5, 2, -.9, 1, 3, 2, rounded(GOLD)),
-     (-1.5, 4.1, -.5, 3, 3, 1, loop), over=OVER, sway=5, rot=(-9, 0, -9))
 
 # Saturn's Hourglass: lead at both ends, and pale sand still running, on the left of the belt.
 w = Worn('saturns_hourglass', 40)

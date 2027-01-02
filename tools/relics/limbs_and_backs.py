@@ -47,21 +47,6 @@ def palm(w, arm, mat, drop=.12):
          over=(0, 1, 0))
 
 
-# The Cestus. The last turn crosses the first under the lead bosses.
-w = Worn('cestus_of_eryx', 61)
-ox = hexes('381911 632f1a 944924 c0733d e5a76b')
-def rawhide(s):
-    return ox[(2, 3, 1, 2, 0, 3, 2, 1)[s.y]]
-lead = bevel(hexes('373239 655c58 908780 bdb6a7 e3dac5'))
-for arm, sign in ARMS:
-    wrap(w, arm, 6.15, 8, rawhide, .25, .85)
-    for i, angle in enumerate((21, -24)):
-        w.on(arm, (sign, 7.67, -2.36 - i*.24), (-4, -1, -.65, 8, 2, 1, bevel(ox)),
-             rot=(0, 0, sign*angle), over=(0, .85, -1))
-    w.on(arm, (sign, 9.39, -2.46), (-4.5, -1, -.5, 9, 2, 1, bevel(ox)), *[
-        (i*2.2 - 4.3, -1.35, -1.45, 2, 2, 2, lead, {'grow': -.14})
-        for i in range(4)], over=(0, .85, -1))
-
 # The Cupped Hand. A curling waterline and a branching fault in the crust.
 LAST = {'': None, '/water': hexes('113857 166590 269bc2 75d9ed d6ffff'),
         '/lava': hexes('260f11 57190e b62c0b ff6818 ffd564'),
@@ -89,43 +74,7 @@ for state, ramp in LAST.items():
     palm(w, 'right_arm', stain)
 
 
-# The Divider. Two banks of bone close around a recessed seam.
 BONE = hexes('695444 9d876c caba96 e9dfc3 fff7df')
-for name in ('divider', 'divider/resting'):
-    w = Worn(name, 63)
-    split = hexes('433b39')[0] if name.endswith('resting') else ((157, 234, 255), True)
-    def glove(s, split=split):
-        if s.face == 'bottom' and s.x in (3, 4): return split
-        if s.face == 'front': return BONE[0]
-        return pick(BONE, 3 - (s.y == 0) - (s.y > 4) + (s.x < 2))
-    wrap(w, 'right_arm', 6.65, 7, glove, .22, 1)
-    palm(w, 'right_arm', glove)
-    w.on('right_arm', (-1, 6.4, -2.28),
-         (-.5, .6, -.5, 1, 7, 1, lambda s, c=split: c),
-         (-4.35, 1, -.8, 4, 6, 1, bevel(BONE)),
-         (.35, .2, -1.1, 4, 7, 1, bevel(BONE)),
-         (-4.1, 5.3, -1.35, 1, 2, 1, bevel(BONE)),
-         (1, 5.6, -1.6, 2, 2, 1, bevel(BONE)), over=(0, .9, -1))
-
-
-# The Second Hand. Frayed ribbing, doubled knuckles and one displaced contour.
-w = Worn('second_hand', 64)
-WOOL = hexes('34303a 514e59 767580 999ba6 c4c5ca')
-def knit(s):
-    if s.y < 2: return WOOL[1 + (s.x % 3 == 0)]
-    return pick(WOOL, 3 - (s.y >= 5) - (s.x in (2, 5) and s.y > 4) + (s.y == 2))
-
-for arm, sign in ARMS:
-    wrap(w, arm, 6.15, 8, knit, drop=1)
-    palm(w, arm, knit)
-    w.on(arm, (sign, 8.2, -2.37), *[
-        (2*i - 3.8, .3 if i in (0, 3) else 0, -.8, 2, 3, 1, bevel(WOOL), {'grow': -.12})
-        for i in range(4)], over=(0, .9, -1))
-
-def echo(s):
-    if s.face in ('front', 'left', 'bottom', 'back') and s.edge:
-        return (183, 202, 221) if s.y < 3 else (123, 149, 177)
-w.on('left_arm', (2.15, 5.2, -.95), (-4, 0, -4, 8, 8, 8, echo), over=(.95, .8, -1))
 
 # The Sealed Hand; and when an order waits.
 for name in ('sealed_hand', 'sealed_hand/order'):
@@ -177,19 +126,7 @@ w.on('right_arm', (-.8, 7.55, -2.58), (-1, -1, -1, 2, 2, 2, ember),
      beat=.09, over=(0, 0, -1))
 wrap(w, 'right_arm', 8.2, 2, iron(hexes('120d0e 251b1b 3a2b29 55413d'), base=1.4), .25)
 
-# The Shield of Faith. A stepped iron bezel, inset enamel and a gold wick.
-w = Worn('shield_of_faith', 68)
-wrap(w, 'left_arm', 6.05, 2, bevel(LEATHER))
 steel = bevel(hexes('253343 49596e 728699 aec4d2 e6f3fa'))
-def enamel(s):
-    if s.face != 'front': return steel(s)
-    return LEATHER[4 if s.x + s.y < 4 else 3]
-disc = w.on('left_arm', (1.45, 6.55, -2.58),
-            (-3.5, -2.5, -.6, 7, 5, 1, steel),
-            (-2.5, -3.5, -.9, 5, 7, 1, steel),
-            (-2.5, -2.5, -1.25, 5, 5, 1, enamel),
-            rot=(0, -10, 0), over=(.25, 0, -1))
-w.paint(disc, 2, 'front', 1, 0, ['..b', '.bc', 'cbc', 'ab.', '.a.'], FLAME)
 
 # The Twin Bands: stone on one, gold on the other; and changed over.
 for name, flip in (('twin_bands', 0), ('twin_bands/changed', 1)):
@@ -290,29 +227,8 @@ def pearl(s):
     return (pick(ramp, tone), True) if tone >= 3 else pick(ramp, tone)
 w.on('left_arm', stock, (.5, -1.5, -6.2, 3, 3, 3, pearl), over=mount)
 
-w = Worn('pearl_sling', 75)
 WOOD = hexes('3a2616 5b3f25 7f5b37 a37c50')
-wrap(w, 'left_arm', 5.35, 4, bevel(HIDE), .42)
 stock = bevel(WOOD)
-glass = bevel(hexes('163137 295455 47827c 89c7b3 d4f7de'))
-sling = w.on('left_arm', (3.43, 6.3, -1.65),
-             (-1, -1, -3, 2, 2, 10, stock),
-             (.65, -2, -2, 4, 4, 5, glass),
-             (1.2, -1.5, 2.6, 3, 3, 2, glass),
-             (1.65, -1, 4.3, 2, 2, 2, bevel(HIDE)),
-             (1.4, -1.5, -2.45, 3, 3, 1, glass),
-             rot=(0, -17, 0), over=(1.28, 0, -1))
-gleam = dict(zip('dghvp', hexes('183739 57968d c7ffe7 9e48d1 ee9cff')))
-w.paint(sling, 1, 'left', 0, 0, ['hhggg','gpgpg','dvdvd','ddddd'], gleam, 'pv')
-w.paint(sling, 4, 'front', 0, 0, ['hhg','ggd','ddd'], gleam)
-for k in (-1, 1):
-    w.on('left_arm', (3.95, 6.3, -3),
-         (-1 + k*.13, 0 if k > 0 else -6, -1, 2, 6, 2, stock),
-         (-.5, 5 if k > 0 else -8, -.5, 1, 3, 1, bevel(HIDE)),
-         rot=(k*33, 0, 0), over=(1.28, 0, -1))
-    w.on('left_arm', (3.95, 6.3, 1.42),
-         (-.5 + k*.12, 0 if k > 0 else -8, -.5, 1, 8, 1, bevel(LEATHER[:4]), {'grow': -.18}),
-         rot=(-k*34, 0, 0), over=(1.28, 0, -1))
 w = Worn('backblast', 76)
 OLIVE = hexes('202214 414524 686c31 98984d c5bf6b e1d98b')
 def tube(s):
@@ -358,45 +274,9 @@ for b, k in LEGS:
     w.on(b, (0, 4.2, -2.5), (-3, -3, -1, 6, 4, 1, metal(OLD_BRONZE, base=2.2, shine=.8)), (-2, -4, -1, 4, 6, 1, metal(OLD_BRONZE, base=2.6, shine=.8)), (-1, -2, -2, 2, 2, 1, metal(OLD_BRONZE, base=4)), rot=(-8, 0, 0))
     for y in (6.4, 9.2): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, lambda s: pick(hexes('3c2a1a 5a4028 7a5a3a'), 1 + s.r.uniform(-.5, .5)) if s.face == 'back' or s.face == 'right' and s.x < 3 or s.face == 'left' and s.x > 4 else None, {'grow': .5}))
 
-# Vulcan's Brace, on the left leg only.
-w = Worn('vulcans_brace', 78)
-# Turn the two rails around the front corners so both show in profile.
-for y in (2, 8.6):
-    for k in (-1, 1):
-        w.on('left_leg', (0, y, k*2.25), (-5, 0, -.5, 10, 3, 1, bevel(HIDE)),
-             over=(0, 0, k*.55))
-        w.on('left_leg', (k*2.26, y, 0), (-.5, -.25, -5, 1, 3, 10, bevel(HIDE)),
-             over=(k*.55, 0, 0))
-for k in (-1, 1):
-    w.on('left_leg', (k*1.86, 6, -2.57),
-         (-1, -9, -.6, 2, 9, 2, bevel(IRON)),
-         (-1, .4, -.6, 2, 9, 2, bevel(IRON)),
-         (-1.5, -1.5, -1.2, 3, 3, 3, bevel(IRON)),
-         (-.5, -.5, -1.7, 1, 1, 1, bevel(LEATHER[:4])),
-         rot=(0, -k*27, 0), over=(k*.55, 0, -.55))
-
 # Feet: the Shoes of Peace, the Hindering Step, the Winged Sandals, the Moon Boots, Bare Feet.
-w = Worn('shoes_of_peace', 79)
-def kidskin(s):
-    if s.face == 'top' and s.box['size'][2] > 5: return None
-    return pick(LEATHER, 3 + s.light - (s.x == s.w - 1) - (s.y == s.h - 1))
-
 def wraps(s):
     return pick(LEATHER, 1 + s.light + (s.y == 0) - ((s.round - s.y) % 5 == 0))
-
-for b, k in LEGS:
-    # Stagger overlapping soles slightly so they never share a plane at rest.
-    w.on(b, (.45 * k, 9.1 + .06 * k, .06 * k),
-         (-5, 0, -5.4, 10, 5, 11, kidskin),
-         (-4.5, 1.75, -7.5, 9, 3, 4, kidskin),
-         (-5.3, 4.6, -7.8, 11, 2, 14, wraps))
-    n = w.on(b, (2.95 * k, 8.8, -.6), (-.5, 0, -1, 1, 4, 3, flat(LEATHER[2])))
-    w.paint(n, 0, 'left' if k > 0 else 'right', 0, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
-    for direction in (-1, 1):
-        w.on(b, (.45 * k, 9.8, -2.9 - direction * .12), (-2, -.5, -.5, 4, 1, 1, flat(LEATHER[1])),
-             rot=(0, 0, direction * 28))
-w.on('left_leg', (.5, 9.8, -3), (-.5, 0, -.5, 1, 6, 1, flat(LEATHER[1])),
-     rot=(-28, 0, -50), sway=9)
 
 w = Worn('hindering_step', 80)
 STEEL = hexes('19202d 303e53 4a6076 71899e a6bac8 d4e1df')

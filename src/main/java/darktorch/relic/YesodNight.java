@@ -135,6 +135,8 @@ public final class YesodNight {
                 p.onUpdateAbilities();
             }
         }
+        // Whoever is near sees the dark come over its wearer (client/relic/AraphelLook).
+        if (worn && abilities.flying && !p.isSpectator() && p.tickCount % 5 == 0) RelicShow.on(p, RelicShow.Kind.RISEN, 8);
     }
 
     /** Every second: the dark breeds. */

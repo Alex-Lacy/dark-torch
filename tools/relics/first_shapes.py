@@ -141,16 +141,7 @@ w.on('body', (0, 4.6, -2.2), (-2, -1, -.6, 4, 4, 1, stone(hexes('5c0c10 901418 c
 w.paint('p0', 0, 'front', 0, 0, ['.aa.', 'abca', 'aBba', '.aa.'], {'a': (140, 20, 24), 'b': (236, 74, 48), 'c': (255, 190, 140), 'B': (200, 40, 34)}, 'bc')
 w.on('body', (0, 4.6, -2.05), (-4, -3, 0, 8, 8, .01, lambda s: (120, 60, 54) if s.face == 'front' and abs(abs(s.x - 3.5) - abs(s.y - 3.5)) < 1 and s.r.random() < .8 else None), over=OVER)
 
-# Enoch's Walk: worn sandals, and light where the sole meets the ground.
-w = Worn('enochs_walk', 109)
 HIDE = hexes('6b5238 8c6e4c ac8c64 c8aa80')
-for b, _ in LEGS:
-    w.on(b, (0, 11.25, 0), (-4.5, 0, -5.7, 9, 1, 10, cloth(HIDE, folds=.3)),
-         (-4.3, 1, -5.5, 9, .6, 10, lit(flat((250, 250, 255), 5))), over=(0, .5, -.4))
-    def sandal(s):
-        if s.y == 0 or s.y == 5 and s.face != 'back' or s.face == 'front' and abs(s.x - 3.5) == abs(3.5 - s.y):
-            return pick(HIDE, 2.5 + s.light - s.y * .25)
-    wrap(w, b, 8.2, 7, sandal, .32)
 
 # Marks: one colour each, bands and points on both arms and up the throat.
 for name, ink in (('marks', (168, 40, 36)), ('marks/blue', (52, 104, 190)), ('marks/green', (50, 140, 84)), ('marks/black', (30, 26, 36))):
@@ -208,17 +199,6 @@ for name in ('the_cage', 'the_cage/charged'):
     w.on('body', (3.2, 11.6, 2.4), (-.5, 0, 0, 1, 25, 1, cloth(hexes('1c1e22 2e3238 444a52'), folds=.3)), over=(0, 0, 1), sway=14, rot=(12, 0, -4))
     n = w.on('body', (-3, 10.8, -3), (-2, 0, 0, 4, 6, 1, flat((240, 230, 168), 6)), over=OVER, sway=12, rot=(0, 0, 6))
     w.paint(n, 0, 'front', 0, 1, ['.##.', '.##.', '....', '.###'], {'#': (112, 98, 52)})
-
-# Dry Bones: knuckles on a cord.
-w = Worn('dry_bones', 115)
-wrap(w, 'body', 10.3, 1, cloth(ROPE, folds=.4), .4)
-for i, drop in enumerate((0, 1, 1.5, .75)):
-    w.on('body', (-4.4 + 1.4 * i, 10.6, -2.8),
-         (-.5, 0, 0, 1, 2 + drop, 1, cloth(ROPE, folds=.3)),
-         (-1, 2 + drop, -.5, 2, 1, 2, horn(OLD, ring=9)),
-         (-.5, 3 + drop, 0, 1, 2, 1, horn(OLD, ring=9)),
-         (-1, 5 + drop, -.6, 2, 1, 2, horn(OLD, ring=9)),
-         over=OVER, sway=7 + i, rot=(0, 0, 10 - 6 * i))
 
 # The Garland, fresh and going over.
 for name in ('garland', 'garland/wilting'):

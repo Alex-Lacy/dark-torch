@@ -35,26 +35,6 @@ w.on('body', (3, 9.9, -2.85),
      *[(x, 4.9, -1.1, 1, 2, 2, bead) for x in (-1.9, .9)],
      sway=4, over=(0, 0, -1))
 
-# Og's Measure. The square ends slide out from under the face on a gauntlet.
-w = Worn('ogs_measure')
-iron = hexes('15191e 29303a 414d59 667583 95a5af c8d3d5')
-steel = metal(iron)
-
-
-def bar(s):
-    if s.face == 'front':
-        if s.y == 1 and 3 <= s.x <= 5:
-            return (209, 140, 53) if s.x != 4 else (255, 224, 130)
-        return iron[(5, 3, 1)[s.y] - int(s.x > 5)]
-    return steel(s)
-
-
-w.pair('arm', (1, 8.75, -2.6), (-4.5, -1.5, -1, 9, 3, 2, bar), over=(0, .85, -1))
-for side in (-1, 1):
-    w.pair('arm', (1 + side*2.16, 8.75, -2.28),
-           (-1.5 - side, -1.3, -.8, 3, 3, 2, steel),
-           (-.5, -1, .8, 1, 2, 3, steel), over=(side*1.25, .85, -1))
-
 # The Scrip. Running stitch cinches the folds under the turned lip.
 w = Worn('scrip')
 hide = hexes('2e1915 53291c 7c3b20 a85429 c87539 e79b54')
