@@ -165,6 +165,7 @@ public final class Relics {
                     .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE), true));
     public static final DeferredItem<WholeArmour.Sword> MICHAELS_SWORD = item("michaels_sword", WholeArmour.Sword::new, p -> p.sword(WholeArmour.MATERIAL, WholeArmour.BASELINE, -2.4f).fireResistant());
     public static final DeferredItem<Wick> THE_WICK = item("the_wick", Wick::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> HIND_SIGHT = relic("hind_sight", Grade.YETZIRAH, false);
     public static final DeferredItem<RingingShard> RINGING_SHARD = item("the_ringing_shard", RingingShard::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<QueequegsCoffin> QUEEQUEGS_COFFIN_BLOCK = darktorch.ModBlocks.BLOCKS.register("queequegs_coffin", key -> new QueequegsCoffin(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
