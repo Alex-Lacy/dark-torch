@@ -52,6 +52,8 @@ public final class FloorDamage {
 
     static {
         hit(ChokmahMobs.ZOMBIE, 3, 6);
+        // Twice its zombie (Part X).
+        hit(ChokmahMobs.BACKSTABBER, 6, 12);
         hit(BinahMobs.ZOMBIE, 8, 10);
         hit(BinahMobs.DROWNED, 8, 10);
         hit(BinahMobs.SHROUD, 6, 10);
