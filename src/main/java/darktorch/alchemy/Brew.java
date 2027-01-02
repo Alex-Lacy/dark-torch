@@ -20,9 +20,9 @@ public record Brew(List<Part> parts, Optional<Blood> blood, int returns, Quality
         static final Codec<Part> CODEC = RecordCodecBuilder.create(i -> i.group(Virtue.CODEC.fieldOf("virtue").forGetter(Part::virtue), Codec.intRange(1, 3).fieldOf("strength").forGetter(Part::strength)).apply(i, Part::new));
     }
 
-    /** How well a dose was drawn, and how long it lasts for it. */
+    /** How well a dose was drawn, and how long it lasts for it. Thin is drawn too soon; cold, off the fire; and scorched, too late. All three are called thin. */
     public enum Quality implements StringRepresentable {
-        THIN("thin", 0.5), SCORCHED("scorched", 0.5), RIPE("ripe", 1), BRIGHT("bright", 1.5), FIERCE("fierce", 2), DROSS("dross", 0);
+        THIN("thin", 0.5), COLD("cold", 0.5), SCORCHED("scorched", 0.5), RIPE("ripe", 1), BRIGHT("bright", 1.5), FIERCE("fierce", 2), DROSS("dross", 0);
 
         static final Codec<Quality> CODEC = StringRepresentable.fromEnum(Quality::values);
         private final String id;

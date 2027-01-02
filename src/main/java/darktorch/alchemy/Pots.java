@@ -1,18 +1,19 @@
 package darktorch.alchemy;
 
 import darktorch.compat.Claims;
+import java.util.function.Supplier;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.core.cauldron.CauldronInteractions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
@@ -50,27 +51,39 @@ public final class Pots {
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty() || who.isSecondaryUseActive() || who.isSpectator()) return;
         BlockState state = level.getBlockState(pos);
-        boolean mine = state.is(Blocks.WATER_CAULDRON) ? forThePot(stack) : state.is(Blocks.CAULDRON) && stack.is(Items.POTION) && stack.has(Alchemy.BREW);
-        if (!mine || Heat.under(level, pos) == Heat.NONE) return;
+        boolean water = state.is(Blocks.WATER_CAULDRON);
+        if (!water && !(state.is(Blocks.CAULDRON) && stack.is(Items.POTION) && stack.has(Alchemy.BREW)) || Heat.under(level, pos) == Heat.NONE) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
+        if (water && !forThePot(stack)) {
+            // The game's own use for it on a cauldron of water, if it has one just now. If not, the click ends here all the same: nothing is placed, eaten or poured.
+            ItemStack used = stack.copy();
+            InteractionResult done = CauldronInteractions.WATER.get(stack).interact(state, level, pos, who, event.getHand(), stack);
+            if (done.consumesAction()) {
+                event.setCancellationResult(done);
+                if (who instanceof ServerPlayer p) CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(p, pos, used);
+                return;
+            }
+        }
         if (who instanceof ServerPlayer p) use(p, event.getHand(), pos);
     }
 
-    /** Whether a click with this is meant for the pot: anything with a virtue, blood, gunpowder, a finished draught (refused, where a click would drink it), and whatever the game has no use for there itself. */
+    /** Whether the pot has the say before the game does: anything with a virtue, blood, gunpowder and a finished draught, which it refuses where a click would drink it. */
     private static boolean forThePot(ItemStack stack) {
-        if (Ingredients.of(stack) != null || PotBlockEntity.returnable(stack) || stack.is(Alchemy.PHIAL.get()) || stack.is(Items.GUNPOWDER)) return true;
-        return !(stack.getItem() instanceof BlockItem) && !stack.isDamageableItem() && !stack.is(Items.GLASS_BOTTLE) && !stack.is(Items.ARROW) && CauldronInteractions.WATER.get(stack) == CauldronInteraction.DEFAULT;
+        return Ingredients.of(stack) != null || PotBlockEntity.returnable(stack) || stack.is(Alchemy.PHIAL.get()) || stack.is(Items.GUNPOWDER);
     }
 
     /** One click, decided here. */
     static void use(ServerPlayer p, InteractionHand hand, BlockPos pos) {
         ServerLevel level = p.level();
-        if (!may(p, pos)) return;
         ItemStack stack = p.getItemInHand(hand);
+        if (!may(p, pos)) {
+            refuse(level, pos, stack);
+            return;
+        }
         if (level.getBlockState(pos).is(Blocks.CAULDRON) || PotBlockEntity.returnable(stack) && at(level, pos) != null) {
             if (pour(p, pos, stack)) p.setItemInHand(hand, ItemUtils.createFilledResult(stack, p, new ItemStack(Items.GLASS_BOTTLE), false));
-            else blip(level, pos);
+            else refuse(level, pos, stack);
             return;
         }
         PotBlockEntity pot = at(level, pos);
@@ -82,14 +95,15 @@ public final class Pots {
             int n = Math.min(ARROWS, stack.getCount());
             ItemStack tipped = pot.dip(p, n);
             if (tipped.isEmpty()) {
-                clink(level, pos);
+                if (pot.takesArrows()) clink(level, pos);
+                else refuse(level, pos, stack);
                 return;
             }
             stack.consume(n, p);
             if (!p.getInventory().add(tipped)) p.drop(tipped, false, net.minecraft.util.Prediction.SERVER_ONLY);
         } else {
             int took = offer(p, pos, stack);
-            if (took == 0) blip(level, pos);
+            if (took == 0) refuse(level, pos, stack);
             else stack.consume(took, p);
         }
     }
@@ -116,16 +130,35 @@ public final class Pots {
         return took;
     }
 
-    /** Nothing goes in: a flat blip, and a little splash. */
-    private static void blip(ServerLevel level, BlockPos pos) {
-        level.playSound(null, pos, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.BLOCKS, 1f, 0.5f);
-        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.5f, 0.6f);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 6, 0.15, 0, 0.15, 0.05);
+    /** Nothing goes in, and it tells why: a flat blip and a little splash; a lower note and water over the rim when it's full; or a sigh and a puff of steam when it's too late. */
+    private static void refuse(ServerLevel level, BlockPos pos, ItemStack stack) {
+        PotBlockEntity pot = at(level, pos);
+        double x = pos.getX() + 0.5, y = pos.getY() + 1, z = pos.getZ() + 0.5;
+        switch (pot == null ? PotBlockEntity.Refusal.USELESS : pot.refusal(stack)) {
+            case USELESS -> {
+                play(level, pos, PotSounds.POP, 1f, 0.5f);
+                play(level, pos, PotSounds.SPITS, 0.5f, 0.6f);
+                level.sendParticles(ParticleTypes.SPLASH, x, y, z, 6, 0.15, 0, 0.15, 0.05);
+            }
+            case FULL -> {
+                play(level, pos, PotSounds.FULL, 0.7f, 0.5f);
+                level.sendParticles(ParticleTypes.SPLASH, x, y + 0.03, z, 20, 0.3, 0, 0.3, 0.1);
+            }
+            case PAST -> {
+                play(level, pos, PotSounds.PAST, 1f, 0.7f);
+                level.sendParticles(Alchemy.STEAM.get(), x, y + 0.05, z, 8, 0.18, 0.03, 0.18, 0);
+            }
+        }
     }
 
-    /** Nothing comes out: the bottle clinks. */
+    private static void play(ServerLevel level, BlockPos pos, Supplier<SoundEvent> sound, float volume, float pitch) {
+        level.playSound(null, pos, sound.get(), SoundSource.BLOCKS, volume, pitch);
+    }
+
+    /** Nothing comes out yet: the glass clinks, and a wisp goes up. */
     private static void clink(ServerLevel level, BlockPos pos) {
-        level.playSound(null, pos, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.8f, 1.6f);
+        play(level, pos, PotSounds.UNREADY, 0.8f, 1.6f);
+        level.sendParticles(Alchemy.STEAM.get(), pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 2, 0.15, 0.03, 0.15, 0);
     }
 
     // ---- What's thrown in ----
@@ -139,7 +172,7 @@ public final class Pots {
         if (!(e.getOwner() instanceof ServerPlayer p) || Heat.under(level, pos) == Heat.NONE || !may(p, pos)) return;
         ItemStack stack = e.getItem().copy();
         int took = offer(p, pos, stack);
-        if (took == 0) blip(level, pos);
+        if (took == 0) refuse(level, pos, stack);
         stack.shrink(took);
         if (stack.isEmpty()) e.discard();
         else {

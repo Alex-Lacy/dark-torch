@@ -117,6 +117,7 @@ public final class Alchemy {
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
         AlchemyEffects.register(modBus, gameBus);
+        PotSounds.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").playToClient(Table.TYPE, Table.CODEC, (m, c) -> Ingredients.received(m.lines)));
         gameBus.addListener((AddServerReloadListenersEvent e) -> {
             e.addListener(DarkTorchMod.id("alchemy_ingredients"), new Ingredients.Listener());
@@ -129,6 +130,7 @@ public final class Alchemy {
         gameBus.addListener(EventPriority.LOW, Pots::onCauldron);
         gameBus.addListener(EventPriority.LOW, PhialItem::prick);
         gameBus.addListener(Pots::thrown);
+        gameBus.addListener(Brewing::explain);
         gameBus.addListener(Scent::drunk);
         gameBus.addListener(Scent::gone);
         gameBus.addListener(Scent::taken);

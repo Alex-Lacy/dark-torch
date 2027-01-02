@@ -1,0 +1,196 @@
+{
+  "pot.waits": {
+    "subtitle": "subtitles.darktorch.pot.waits",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.gulps": {
+    "subtitle": "subtitles.darktorch.pot.gulps",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.drink",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.powder": {
+    "subtitle": "subtitles.darktorch.pot.powder",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.ash": {
+    "subtitle": "subtitles.darktorch.pot.ash",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.cancels": {
+    "subtitle": "subtitles.darktorch.pot.cancels",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.page": {
+    "subtitle": "subtitles.darktorch.pot.page",
+    "sounds": [
+      {
+        "name": "minecraft:item.book.page_turn",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.blood": {
+    "subtitle": "subtitles.darktorch.pot.blood",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.spits": {
+    "subtitle": "subtitles.darktorch.pot.spits",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.full": {
+    "subtitle": "subtitles.darktorch.pot.full",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.didgeridoo",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.past": {
+    "subtitle": "subtitles.darktorch.pot.past",
+    "sounds": [
+      {
+        "name": "minecraft:block.candle.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.unready": {
+    "subtitle": "subtitles.darktorch.pot.unready",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.hums": {
+    "subtitle": "subtitles.darktorch.pot.hums",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.beats": {
+    "subtitle": "subtitles.darktorch.pot.beats",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.rings": {
+    "subtitle": "subtitles.darktorch.pot.rings",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.sours": {
+    "subtitle": "subtitles.darktorch.pot.sours",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.spoils": {
+    "subtitle": "subtitles.darktorch.pot.spoils",
+    "sounds": [
+      {
+        "name": "minecraft:block.mud.step",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.plops": {
+    "subtitle": "subtitles.darktorch.pot.plops",
+    "sounds": [
+      {
+        "name": "minecraft:block.mud.step",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.dips": {
+    "subtitle": "subtitles.darktorch.pot.dips",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.swirl": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_inside",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.glint": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.quench": {
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event"
+      }
+    ]
+  },
+  "pot.pop": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.bubble_pop",
+        "type": "event"
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 package darktorch.alchemy;
 
+import darktorch.DarkTorchMod;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,11 +12,13 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemLore;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /** Turns a brew into something to hold: the game's own potion, splash potion or tipped arrow, with its effects, colour and name. */
 public final class Brewing {
@@ -29,7 +32,7 @@ public final class Brewing {
     private static final double[] MERCY_RETURNED = {1, 1.5, 2, 3};
     private static final int GIFT = 3 * 60 * 20, DROSS = 5 * 20, DROSS_GREY = 0x77746E;
     /** An arrow carries a hurt for a quarter of its time. */
-    private static final float ON_ARROW = 0.25f;
+    private static final double ON_ARROW = 0.25;
     /** The game drops a splash that would last a second or less, so a thin Lightness gets a little more. */
     private static final int LEAST = 30;
     private static final String[] NUMERALS = {"I", "II", "III"};
@@ -42,19 +45,25 @@ public final class Brewing {
         }, count);
         boolean dross = brew.quality() == Brew.Quality.DROSS;
         List<MobEffectInstance> effects = new ArrayList<>();
-        if (dross) effects.add(new MobEffectInstance(form == Form.DRAUGHT ? MobEffects.NAUSEA : MobEffects.SLOWNESS, DROSS));
+        if (dross) effects.add(new MobEffectInstance(form == Form.DRAUGHT ? MobEffects.NAUSEA : MobEffects.SLOWNESS, form == Form.ARROW ? (int) (DROSS * ON_ARROW) : DROSS));
         else for (Brew.Part p : brew.parts()) {
             if (form == Form.DRAUGHT) gift(effects, p, brew);
-            else hurt(effects, p, brew.quality().lasts);
+            else hurt(effects, p, brew.quality().lasts, form);
         }
         out.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(dross ? DROSS_GREY : colour(brew)), List.copyOf(effects), Optional.empty()));
-        if (form == Form.ARROW) out.set(DataComponents.POTION_DURATION_SCALE, ON_ARROW);
+        // The game would take an arrow for an eighth of what it says. Ours says what it does.
+        if (form == Form.ARROW) out.set(DataComponents.POTION_DURATION_SCALE, 1f);
         out.set(Alchemy.BREW, brew);
         out.set(DataComponents.CUSTOM_NAME, name(form, brew).withStyle(s -> s.withItalic(false)));
         List<Component> lore = new ArrayList<>();
         if (brew.blood().isPresent() && brew.parts().size() > 1) lore.add(line(Component.translatable("brew.darktorch.with", list(brew.parts().stream().filter(p -> p.virtue() != Virtue.SIGHT).toList()))));
         if (!dross && brew.returns() > 0) lore.add(line(Component.translatable("brew.darktorch.returned." + Math.min(3, brew.returns()))));
-        if (brew.quality() == Brew.Quality.SCORCHED) lore.add(line(Component.translatable("brew.darktorch.scorched")));
+        switch (brew.quality()) {
+            case THIN -> lore.add(line(Component.translatable("brew.darktorch.raw")));
+            case COLD -> lore.add(line(Component.translatable("brew.darktorch.cold")));
+            case SCORCHED -> lore.add(line(Component.translatable("brew.darktorch.scorched")));
+            default -> {}
+        }
         if (!brew.maker().isEmpty()) lore.add(line(Component.translatable("brew.darktorch.by", brew.maker())));
         out.set(DataComponents.LORE, new ItemLore(lore));
         return out;
@@ -62,6 +71,26 @@ public final class Brewing {
 
     private static Component line(MutableComponent text) {
         return text.withStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GRAY));
+    }
+
+    /**
+     * Under each effect that isn't the game's own, a line of what it does. And the game leaves the time off anything of a
+     * second or less, so what lasts a second exactly gets its time back.
+     */
+    static void explain(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!stack.has(Alchemy.BREW)) return;
+        List<Component> lines = event.getToolTip();
+        float scale = stack.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1f), rate = event.getContext().tickRate();
+        for (MobEffectInstance e : stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).customEffects()) {
+            List<Component> told = new ArrayList<>();
+            PotionContents.addPotionTooltip(List.of(e), told::add, scale, rate);
+            int at = lines.indexOf(told.getFirst());
+            if (at < 0) continue;
+            MobEffect effect = e.getEffect().value();
+            if (e.getDuration() == 20 && scale == 1) lines.set(at, Component.translatable("potion.withDuration", PotionContents.getPotionDescription(e.getEffect(), e.getAmplifier()), MobEffectUtil.formatDuration(e, scale, rate)).withStyle(effect.getCategory().getTooltipFormatting()));
+            if (e.getEffect().unwrapKey().filter(k -> k.identifier().getNamespace().equals(DarkTorchMod.MODID)).isPresent()) lines.add(at + 1, line(Component.translatable(effect.getDescriptionId() + ".does")));
+        }
     }
 
     // ---- What it does ----
@@ -99,10 +128,12 @@ public final class Brewing {
         }
     }
 
-    private static void hurt(List<MobEffectInstance> out, Brew.Part p, double more) {
+    /** An arrow keeps the time its target really suffers, so that what it says is so. */
+    private static void hurt(List<MobEffectInstance> out, Brew.Part p, double more, Form form) {
         int i = p.strength() - 1;
+        if (form == Form.ARROW) more *= ON_ARROW;
         switch (p.virtue()) {
-            case LIGHTNESS -> add(out, AlchemyEffects.LIFTED, Math.max(LEAST, AlchemyEffects.LIFTS[i] * 20 * more), i);
+            case LIGHTNESS -> add(out, AlchemyEffects.LIFTED, Math.max(form == Form.FLASK ? LEAST : 1, AlchemyEffects.LIFTS[i] * 20 * more), i);
             case LIGHT -> add(out, AlchemyEffects.DAYLIT, AlchemyEffects.LIGHTS[i] * 20 * more, i);
             case DARK -> add(out, AlchemyEffects.BLINDED, AlchemyEffects.DAZES[i] * 20 * more, i);
             case FIRE -> add(out, AlchemyEffects.ALIGHT, AlchemyEffects.BURNS[i] * 20 * more, i);
@@ -129,16 +160,16 @@ public final class Brewing {
     }
 
     /**
-     * Short enough for one line of a tooltip, wherever it's held. Only a brew of one virtue says what it's in, as the bottle
-     * shows that anyway; one with blood goes by its scent, and the rest of it is told below.
+     * Always what it's in, a draught, a flask or an arrow: "Draught of Fire II", or "Draught: Fire II, Dark I" if it's mixed.
+     * Only one with blood goes by its scent alone, and the rest of it is told below.
      */
     static MutableComponent name(Form form, Brew brew) {
         String kind = form.name().toLowerCase(java.util.Locale.ROOT);
         if (brew.quality() == Brew.Quality.DROSS) return Component.translatable("brew.darktorch.dross." + kind);
         MutableComponent name = brew.blood().isPresent() ? Component.translatable("brew.darktorch.scent", brew.blood().get().title(), numeral(brew.strength(Virtue.SIGHT)))
-                : brew.parts().size() == 1 ? Component.translatable("brew.darktorch." + kind, list(brew.parts())) : list(brew.parts());
+                : Component.translatable("brew.darktorch." + kind + (brew.parts().size() == 1 ? "" : ".mixed"), list(brew.parts()));
         return switch (brew.quality()) {
-            case THIN, SCORCHED -> Component.translatable("brew.darktorch.thin", name);
+            case THIN, COLD, SCORCHED -> Component.translatable("brew.darktorch.thin", name);
             case BRIGHT, FIERCE -> Component.translatable("brew.darktorch.bright", name);
             default -> name;
         };

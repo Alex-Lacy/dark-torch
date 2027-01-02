@@ -59,6 +59,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
@@ -96,6 +97,12 @@ final class AlchemyGameTests {
         add(event, env, "balm_wants_its_page", AlchemyGameTests::receipt);
         add(event, env, "the_page_is_found_in_chesed", AlchemyGameTests::receiptLoot);
         add(event, env, "a_pot_is_kept_with_the_world", AlchemyGameTests::kept);
+        add(event, env, "subtitles_say_what_the_pot_does", AlchemyGameTests::subtitles);
+        add(event, env, "a_refused_thing_does_nothing_else", AlchemyGameTests::refused);
+        add(event, env, "names_say_what_it_is_in", AlchemyGameTests::names);
+        add(event, env, "a_thin_bottle_says_why", AlchemyGameTests::why);
+        add(event, env, "an_arrow_says_how_long_it_lasts", AlchemyGameTests::arrows);
+        add(event, env, "effects_explain_themselves", AlchemyGameTests::explained);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<Kit, ServerPlayer> body) {
@@ -316,13 +323,17 @@ final class AlchemyGameTests {
         k.fire(Blocks.STONE);
         k.tick(2000);
         k.same(Stage.RIPE, k.pot().stage(), "after standing cold");
-        k.same(Quality.THIN, k.bottle().get(Alchemy.BREW).quality(), "a ripe brew drawn cold");
+        k.same(Quality.COLD, k.bottle().get(Alchemy.BREW).quality(), "a ripe brew drawn cold");
     }
 
     private static void loose(Kit k, ServerPlayer p) {
         k.fresh(Blocks.CAMPFIRE);
         k.same(0, k.left(Items.FEATHER, 3), "three feathers go in");
         k.check(k.pot().virtues().isEmpty() && k.pot().looseOf(Items.FEATHER) == 3, "three feathers should lie loose");
+        k.same(List.of(Items.FEATHER), k.pot().waiting(), "what bobs on the water");
+        PotBlockEntity seen = new PotBlockEntity(k.pos, k.state());
+        seen.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, k.level.registryAccess(), k.pot().getUpdateTag(k.level.registryAccess())));
+        k.same(List.of(Items.FEATHER), seen.waiting(), "what a client is told is waiting");
         k.same(0, k.left(Items.FEATHER, 6), "six more go in");
         k.check(k.pot().virtues().equals(List.of(Virtue.LIGHTNESS)) && k.pot().looseOf(Items.FEATHER) == 1, "nine should be a measure and one over, is " + k.pot().virtues() + " and " + k.pot().looseOf(Items.FEATHER));
         k.same(0, k.left(Items.BREAD, 2), "two loaves go in");
@@ -485,7 +496,7 @@ final class AlchemyGameTests {
         k.cook(Stage.RIPE);
         ItemStack d = k.bottle();
         k.same("resistance:1:3600 steadfast:1:3600 regeneration:1:400", told(d), "hardness and mercy");
-        k.same("Hardness II, Mercy I", d.getHoverName().getString(), "its name");
+        k.same("Draught: Hardness II, Mercy I", d.getHoverName().getString(), "its name");
     }
 
     private static void giftsWork(Kit k, ServerPlayer p) {
@@ -625,8 +636,8 @@ final class AlchemyGameTests {
         k.same(2, k.water(), "the level after");
         k.same("Arrow of Dark I", tipped.getHoverName().getString(), "an arrow's name");
         k.same("Brewed by " + p.getGameProfile().name(), tipped.get(DataComponents.LORE).lines().getFirst().getString(), "whose it is");
-        k.same("blinded:1:200", told(tipped), "what it does");
-        k.same(0.25f, tipped.get(DataComponents.POTION_DURATION_SCALE), "how much of its time it carries");
+        k.same("blinded:1:50", told(tipped), "what it does, for a quarter of a flask's time");
+        k.same(1f, tipped.get(DataComponents.POTION_DURATION_SCALE), "how much of that time reaches its target");
         // One loosed at something does it, for a quarter as long.
         Mob cow = k.helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, 2));
         tipped.get(DataComponents.POTION_CONTENTS).forEachEffect(e -> cow.addEffect(e), tipped.get(DataComponents.POTION_DURATION_SCALE));
@@ -879,5 +890,275 @@ final class AlchemyGameTests {
         k.same(p.getGameProfile().name(), is.tendedBy(), "who tended it, kept");
         // Broken, it's a cauldron.
         k.check(Block.getDrops(k.state(), k.level, k.pos, k.pot(), p, new ItemStack(Items.IRON_PICKAXE)).stream().anyMatch(s -> s.is(Items.CAULDRON)), "a broken pot should drop a cauldron");
+    }
+
+    // ---- What the cold play found (2 January 2027) ----
+
+    private static final com.google.gson.JsonObject SOUNDS = json("sounds.json");
+
+    private static com.google.gson.JsonObject json(String file) {
+        try (var in = new java.io.InputStreamReader(AlchemyGameTests.class.getResourceAsStream("/assets/darktorch_alchemy/" + file), java.nio.charset.StandardCharsets.UTF_8)) {
+            return com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** The subtitles of everything heard at the pot while this runs: the pot's own in words, and the game's by their ids. Those with none are left out. */
+    private static List<String> heard(Kit k, Runnable run) {
+        List<String> out = new ArrayList<>();
+        Consumer<net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition> ear = e -> {
+            if (e.getLevel() != k.level || !BlockPos.containing(e.getPosition()).equals(k.pos)) return;
+            var id = e.getSound().value().location();
+            if (!id.getNamespace().equals("darktorch_alchemy")) out.add(id.toString());
+            else if (SOUNDS.getAsJsonObject(id.getPath()).has("subtitle")) out.add(Component.translatable(SOUNDS.getAsJsonObject(id.getPath()).get("subtitle").getAsString()).getString());
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(EventPriority.LOWEST, false, net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition.class, ear);
+        try {
+            run.run();
+        } finally {
+            bus.unregister(ear);
+        }
+        return out;
+    }
+
+    private static Item mod(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(DarkTorchMod.id(id));
+    }
+
+    private static void subtitles(Kit k, ServerPlayer p) {
+        BiConsumer<String, Runnable> says = (want, run) -> k.same(List.of(want), heard(k, run), "what's heard");
+        k.fresh(Blocks.CAMPFIRE);
+        says.accept("Pot hisses: not yet a measure", () -> k.left(Items.FEATHER, 3));
+        says.accept("Pot gulps", () -> k.left(Items.FEATHER, 5));
+        says.accept("Powder fizzes in the pot", () -> k.left(Items.GUNPOWDER, 1));
+        says.accept("Pot spits it out", () -> k.left(Items.STICK, 1));
+        says.accept("Nothing to draw yet", k::bottle);
+        says.accept("Ash settles the pot", () -> k.left(mod("ash"), 8));
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.LIGHT, 2);
+        says.accept("Virtues cancel", () -> k.measures(Virtue.DARK, 1));
+        k.measures(Virtue.LIGHT, 2);
+        says.accept("Pot is full", () -> k.same(8, k.left(Items.FEATHER, 8), "a fourth measure"));
+        says.accept("Pot is full", () -> k.same(2, k.left(Items.FEATHER, 2), "two feathers more"));
+        says.accept("Pot spits it out", () -> k.left(Items.STICK, 1));
+        k.cook(Stage.BRIGHT);
+        says.accept("Pot rings bright", () -> k.tick(1));
+        says.accept("minecraft:item.bottle.fill", k::bottle);
+        says.accept("Pot is past adding to", () -> k.same(8, k.left(Items.FEATHER, 8), "feathers after a dose is drawn"));
+        says.accept("Pot is past adding to", () -> k.same(1, k.left(Items.GUNPOWDER, 1), "gunpowder after a dose is drawn"));
+        says.accept("Arrows dipped", () -> k.left(Items.ARROW, 8));
+        // A receipt's own thing, and after it nothing more.
+        p.getInventory().clearContent();
+        p.getInventory().setItem(20, new ItemStack(Alchemy.RECEIPT.get()));
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.MERCY, 2);
+        says.accept("Page turns", () -> k.left(mod("mercy_blossom"), 1));
+        says.accept("Pot is past adding to", () -> k.left(Items.BREAD, 8));
+        p.getInventory().clearContent();
+        // Thrown in, it's told the same way.
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.LIGHTNESS, 3);
+        ItemEntity thrown = p.drop(new ItemStack(Items.FEATHER, 8), true, net.minecraft.util.Prediction.SERVER_ONLY);
+        thrown.setPos(Vec3.atBottomCenterOf(k.pos).add(0, 0.5, 0));
+        says.accept("Pot is full", () -> net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(tickTo(thrown, 0))));
+        // Cooking, from first to last, with blood and without, it never makes a sound that says it's something else.
+        for (boolean blood : new boolean[] {false, true}) {
+            k.fresh(Blocks.CAMPFIRE);
+            k.measures(Virtue.SIGHT, 1);
+            if (blood) says.accept("Blood goes into the pot", () -> k.click(PhialItem.of(new Blood(DarkTorchMod.id("kin/dead"), java.util.Optional.empty()))));
+            k.same(blood ? java.util.Set.of("Pot beats like a heart", "Pot rings bright", "Brew turns to dross", "Dross plops") : java.util.Set.of("Pot hums", "Pot rings bright", "Pot hums sourly", "Brew turns to dross", "Dross plops"),
+                    new java.util.HashSet<>(heard(k, () -> k.tick(1100))), "all that's heard of a brew");
+        }
+        // Every sound has words for its subtitle.
+        for (var e : SOUNDS.entrySet()) if (e.getValue().getAsJsonObject().has("subtitle")) {
+            String key = e.getValue().getAsJsonObject().get("subtitle").getAsString();
+            k.check(!Component.translatable(key).getString().equals(key), "no words for " + key);
+        }
+        k.same(SOUNDS.keySet(), net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.keySet().stream().filter(i -> i.getNamespace().equals("darktorch_alchemy")).map(i -> i.getPath()).collect(Collectors.toSet()), "sounds registered");
+    }
+
+    /** Clicks the top of it, where a block would go, and says whether the click ends there. */
+    private static boolean ends(Kit k, ItemStack stack) {
+        k.p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        return k.p.gameMode.useItemOn(k.p, k.level, stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(k.pos).add(0, 0.5, 0), Direction.UP, k.pos, false)).consumesAction();
+    }
+
+    private static void refused(Kit k, ServerPlayer p) {
+        p.getFoodData().setFoodLevel(5);
+        // The test's own lid is in the way of anything put on top.
+        BlockState lid = k.level.getBlockState(k.pos.above());
+        k.level.setBlockAndUpdate(k.pos.above(), Blocks.AIR.defaultBlockState());
+        for (boolean brew : new boolean[] {false, true}) {
+            k.fresh(Blocks.CAMPFIRE);
+            if (brew) k.measures(Virtue.LIGHTNESS, 1);
+            for (ItemStack s : List.of(new ItemStack(Items.STRING, 8), new ItemStack(Items.ROTTEN_FLESH, 8), new ItemStack(Items.POTATO, 8), new ItemStack(Items.APPLE, 2), new ItemStack(Items.STICK), new ItemStack(Items.DIRT, 3),
+                    new ItemStack(Items.FLINT_AND_STEEL), new ItemStack(Items.IRON_SWORD), new ItemStack(Items.ARROW, 4), new ItemStack(Items.SHULKER_BOX), new ItemStack(Items.LEATHER_HELMET),
+                    PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.HEALING), PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER))) {
+                ItemStack was = s.copy();
+                BlockState stood = k.state();
+                boolean[] ended = {false};
+                List<String> heard = heard(k, () -> ended[0] = ends(k, s));
+                // An arrow in a brew is only too soon.
+                k.same(List.of(brew && s.is(Items.ARROW) ? "Nothing to draw yet" : "Pot spits it out"), heard, "what's heard of " + was);
+                k.check(ended[0], "a click with " + was + " should end at the pot");
+                k.check(ItemStack.matches(was, p.getMainHandItem()), was + " should stay in the hand, which holds " + p.getMainHandItem());
+                k.check(k.level.getBlockState(k.pos.above()).isAir() && k.state().equals(stood), was + " should change nothing there");
+                k.check(!p.isUsingItem(), was + " should not be eaten or drunk");
+            }
+        }
+        // Sneaking, somebody can still build against it.
+        for (boolean brew : new boolean[] {false, true}) {
+            k.fresh(Blocks.CAMPFIRE);
+            if (brew) k.measures(Virtue.LIGHTNESS, 1);
+            p.setShiftKeyDown(true);
+            ends(k, new ItemStack(Items.DIRT, 3));
+            p.setShiftKeyDown(false);
+            k.check(k.level.getBlockState(k.pos.above()).is(Blocks.DIRT) && p.getMainHandItem().getCount() == 2, "a sneaking player should put dirt on top of it");
+            k.level.setBlockAndUpdate(k.pos.above(), Blocks.AIR.defaultBlockState());
+        }
+        // And what the game does with plain water in a cauldron, it still does over a fire.
+        k.fresh(Blocks.CAMPFIRE);
+        k.check(ends(k, new ItemStack(Items.GLASS_BOTTLE)) && p.getMainHandItem().is(Items.POTION) && k.water() == 2, "a bottle should fill with plain water");
+        k.check(ends(k, PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER)) && p.getMainHandItem().is(Items.GLASS_BOTTLE) && k.water() == 3, "and a bottle of water go back");
+        k.check(ends(k, new ItemStack(Items.BUCKET)) && p.getMainHandItem().is(Items.WATER_BUCKET) && k.state().is(Blocks.CAULDRON), "a bucket should take it all");
+        k.level.setBlockAndUpdate(k.pos.above(), lid);
+    }
+
+    /** One dose of a brew already in the pot, on one arrow. */
+    private static ItemStack dipped(Kit k) {
+        k.p.getInventory().clearContent();
+        ItemStack held = k.click(new ItemStack(Items.ARROW));
+        if (held.is(Items.TIPPED_ARROW)) return held;
+        for (ItemStack s : k.p.getInventory()) if (s.is(Items.TIPPED_ARROW)) return s;
+        throw k.helper.assertionException(Component.literal("an arrow should be dipped"));
+    }
+
+    private static void names(Kit k, ServerPlayer p) {
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.LIGHTNESS, 2);
+        k.measures(Virtue.HARDNESS, 1);
+        k.cook(Stage.BRIGHT);
+        k.same("Bright Draught: Lightness II, Hardness I", k.bottle().getHoverName().getString(), "a bright one of two virtues");
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.FIRE, 2);
+        k.measures(Virtue.DARK, 1);
+        k.cook(Stage.THIN);
+        k.same("Thin Arrow: Fire II, Dark I", dipped(k).getHoverName().getString(), "a thin arrow of two");
+        k.same("Thin Draught: Fire II, Dark I", k.bottle().getHoverName().getString(), "a thin draught of two");
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.FIRE, 2);
+        k.measures(Virtue.DARK, 1);
+        k.left(Items.GUNPOWDER, 1);
+        k.cook(Stage.THIN);
+        k.same("Thin Flask: Fire II, Dark I", k.bottle().getHoverName().getString(), "a thin flask of two");
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.LIGHTNESS, 3);
+        k.cook(Stage.BRIGHT);
+        k.same("Bright Draught of Lightness III", k.bottle().getHoverName().getString(), "one virtue");
+    }
+
+    private static List<String> lore(ItemStack s) {
+        return s.get(DataComponents.LORE).lines().stream().map(Component::getString).toList();
+    }
+
+    private static void why(Kit k, ServerPlayer p) {
+        String by = "Brewed by " + p.getGameProfile().name();
+        Map<Stage, List<String>> want = Map.of(Stage.THIN, List.of("Raw: drawn too soon.", by), Stage.RIPE, List.of(by), Stage.BRIGHT, List.of(by), Stage.TURNING, List.of("Scorched: left on the fire too long.", by));
+        for (var w : want.entrySet()) {
+            k.fresh(Blocks.CAMPFIRE);
+            k.measures(Virtue.FIRE, 1);
+            k.cook(w.getKey());
+            k.same(w.getValue(), lore(k.bottle()), "told under a draught drawn " + w.getKey());
+            k.same(w.getValue(), lore(dipped(k)), "told under an arrow dipped " + w.getKey());
+        }
+        // Off the fire it wasn't too soon.
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.FIRE, 1);
+        k.cook(Stage.RIPE);
+        k.fire(Blocks.STONE);
+        ItemStack cold = k.bottle();
+        k.same("Thin Draught of Fire I", cold.getHoverName().getString(), "one drawn cold");
+        k.same(List.of("Cold: drawn off the fire.", by), lore(cold), "told under it");
+        // With blood in, dross comes out thin, and it was still left too long.
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.SIGHT, 1);
+        k.click(PhialItem.of(new Blood(DarkTorchMod.id("kin/dead"), java.util.Optional.empty())));
+        k.cook(Stage.DROSS);
+        ItemStack blood = k.bottle();
+        k.same("scent:1:1800", told(blood), "dross with blood in it");
+        k.same(List.of("Scorched: left on the fire too long.", by), lore(blood), "told under that");
+    }
+
+    private static List<String> tooltip(Kit k, ItemStack s) {
+        return s.getTooltipLines(Item.TooltipContext.of(k.level), k.p, net.minecraft.world.item.TooltipFlag.NORMAL).stream().map(Component::getString).toList();
+    }
+
+    /** Shoots a real arrow at a fresh cow, and compares how long its effect lasts there with what the arrow says. */
+    private static void arrows(Kit k, ServerPlayer p) {
+        record Want(Virtue virtue, int strength, Stage stage, Holder<MobEffect> effect, int ticks, String says) {}
+        for (Want w : List.of(new Want(Virtue.LIGHTNESS, 1, Stage.RIPE, AlchemyEffects.LIFTED, 10, "Lifted"), new Want(Virtue.LIGHTNESS, 1, Stage.THIN, AlchemyEffects.LIFTED, 5, "Lifted"),
+                new Want(Virtue.LIGHTNESS, 3, Stage.RIPE, AlchemyEffects.LIFTED, 20, "Lifted III (00:01)"), new Want(Virtue.FIRE, 2, Stage.RIPE, AlchemyEffects.ALIGHT, 50, "Alight II (00:02)"),
+                new Want(Virtue.FIRE, 2, Stage.THIN, AlchemyEffects.ALIGHT, 25, "Alight II (00:01)"), new Want(Virtue.FIRE, 3, Stage.BRIGHT, AlchemyEffects.ALIGHT, 113, "Alight III (00:05)"),
+                new Want(Virtue.DARK, 3, Stage.RIPE, AlchemyEffects.BLINDED, 100, "Blinded III (00:05)"), new Want(Virtue.LIGHT, 1, Stage.RIPE, AlchemyEffects.DAYLIT, 50, "Daylit (00:02)"),
+                new Want(Virtue.HARDNESS, 2, Stage.RIPE, AlchemyEffects.STIFF, 75, "Stiff II (00:03)"), new Want(Virtue.SIGHT, 3, Stage.RIPE, AlchemyEffects.SEEN, 600, "Seen III (00:30)"),
+                new Want(Virtue.MERCY, 2, Stage.RIPE, AlchemyEffects.MERCY, 1, "Mercy II"), new Want(Virtue.LIGHTNESS, 1, Stage.DROSS, MobEffects.SLOWNESS, 25, "Slowness (00:01)"))) {
+            k.fresh(Blocks.CAMPFIRE);
+            k.measures(w.virtue, w.strength);
+            k.cook(w.stage);
+            ItemStack arrow = dipped(k);
+            String what = w.virtue + " " + w.strength + ", " + w.stage;
+            k.same(w.says, tooltip(k, arrow).get(1), "what an arrow says: " + what);
+            k.clear();
+            Mob cow = k.helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(1, 1, 2));
+            var shot = new net.minecraft.world.entity.projectile.arrow.Arrow(k.level, p, arrow.copyWithCount(1), null);
+            shot.setPos(cow.getX(), cow.getY() + 0.7, cow.getZ() - 1.5);
+            shot.setDeltaMovement(0, 0, 0.6);
+            k.level.addFreshEntity(shot);
+            for (int i = 0; i < 10 && !shot.isRemoved(); i++) shot.tick();
+            k.check(shot.isRemoved() && cow.getHealth() < cow.getMaxHealth(), "the arrow should strike: " + what);
+            MobEffectInstance has = cow.getEffect(w.effect);
+            k.check(has != null, "a struck cow should have it: " + what + ", has " + cow.getActiveEffects());
+            k.same(w.ticks, has.getDuration(), "ticks on what it struck: " + what);
+            if (w.virtue == Virtue.FIRE) k.same(w.ticks, cow.getRemainingFireTicks(), "ticks it burns: " + what);
+            if (w.effect == AlchemyEffects.LIFTED) k.same(w.ticks, cow.getEffect(MobEffects.LEVITATION).getDuration(), "ticks it rises: " + what);
+            cow.discard();
+            shot.discard();
+        }
+    }
+
+    private static void explained(Kit k, ServerPlayer p) {
+        List<ItemStack> all = new ArrayList<>();
+        for (Virtue v : Virtue.values()) for (int n = 1; n <= 3; n++) {
+            all.add(k.brewed(v, n, false));
+            all.add(dipped(k));
+            all.add(k.brewed(v, n, true));
+        }
+        k.fresh(Blocks.CAMPFIRE);
+        k.measures(Virtue.SIGHT, 1);
+        k.click(PhialItem.of(new Blood(DarkTorchMod.id("kin/dead"), java.util.Optional.empty())));
+        k.cook(Stage.RIPE);
+        all.add(k.bottle());
+        java.util.Set<String> told = new java.util.HashSet<>();
+        for (ItemStack s : all) {
+            List<String> lines = tooltip(k, s);
+            int at = 1;
+            for (MobEffectInstance e : effects(s)) {
+                String name = e.getEffect().value().getDisplayName().getString();
+                k.check(lines.get(at).startsWith(name), "line " + at + " should be " + name + ": " + lines);
+                at++;
+                if (!e.getEffect().unwrapKey().orElseThrow().identifier().getNamespace().equals(DarkTorchMod.MODID)) continue;
+                k.check(lines.get(at).startsWith(name + ": ") && lines.get(at).length() <= 40, "line " + at + " should say what " + name + " does: " + lines);
+                told.add(name);
+                at++;
+            }
+            k.check(lines.stream().noneMatch(l -> l.contains(".does")), "no words for something in " + lines);
+        }
+        k.same(13, told.size(), "effects explained, of thirteen");
+        // The game's own get nothing.
+        k.same("Slow Falling (03:00)", tooltip(k, all.getFirst()).get(1), "a vanilla effect");
+        k.same("Brewed by " + p.getGameProfile().name(), tooltip(k, all.getFirst()).get(2), "and nothing under it");
+        k.check(tooltip(k, k.brewed(Virtue.FIRE, 2, false)).contains("Live Coals: what strikes you burns"), "Live Coals should explain itself");
     }
 }

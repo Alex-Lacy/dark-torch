@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -99,6 +100,11 @@ public final class PotBlockEntity extends BlockEntity {
         return loose.stream().filter(l -> l.item == item).mapToInt(Loose::count).sum();
     }
 
+    /** Everything in it that's short of a measure, and waits for more. */
+    public List<Item> waiting() {
+        return loose.stream().map(Loose::item).toList();
+    }
+
     public String tendedBy() {
         return tendedBy;
     }
@@ -146,14 +152,24 @@ public final class PotBlockEntity extends BlockEntity {
         return took;
     }
 
+    /** Why it was spat out: it's nothing for a pot, or not for this one; or there's no room for it; or it comes too late. */
+    enum Refusal { USELESS, FULL, PAST }
+
+    Refusal refusal(ItemStack stack) {
+        Ingredients.Line line = Ingredients.of(stack);
+        if (line == null && !stack.is(Items.GUNPOWDER) && !stack.is(Alchemy.PHIAL.get())) return Refusal.USELESS;
+        if (drawn || work.isPresent() || measures.stream().anyMatch(m -> m.virtue.isEmpty())) return Refusal.PAST;
+        return line != null && !line.ash() && (measures.size() >= HOLDS || returned.isPresent() && brewing()) ? Refusal.FULL : Refusal.USELESS;
+    }
+
     private int take(ServerPlayer who, ItemStack stack, Heat heat, ServerLevel server) {
         int asked = Receipts.takes(who, this, stack, heat);
         if (asked > 0) {
             measures.add(new Measure(Optional.empty(), stack.getItem()));
             work = Receipts.finished(who, this, heat);
             again();
-            sound(SoundEvents.BOOK_PAGE_TURN, 1f, 0.9f);
-            sound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 0.6f, 0.8f);
+            sound(PotSounds.PAGE.get(), 1f, 0.9f);
+            sound(PotSounds.SWIRL.get(), 0.6f, 0.8f);
             steam(server, null, 10);
             return asked;
         }
@@ -189,7 +205,7 @@ public final class PotBlockEntity extends BlockEntity {
             whole(item, line, server);
         } else {
             loose.add(new Loose(item, now));
-            sound(SoundEvents.FIRE_EXTINGUISH, 0.2f, 1.9f);
+            sound(PotSounds.WAITS.get(), 0.2f, 1.9f);
             steam(server, line.virtue(), 2);
         }
         return stack.getCount();
@@ -200,17 +216,17 @@ public final class PotBlockEntity extends BlockEntity {
         if (line.ash()) {
             measures.removeLast();
             work = Optional.empty();
-            fizz(server);
+            fizz(server, PotSounds.ASH.get());
         } else {
             int against = -1;
             for (int i = 0; i < measures.size(); i++) if (measures.get(i).virtue.equals(Optional.ofNullable(line.virtue().opposite()))) against = i;
             if (against >= 0) {
                 measures.remove(against);
-                fizz(server);
+                fizz(server, PotSounds.CANCELS.get());
             } else {
                 measures.add(new Measure(Optional.of(line.virtue()), item));
-                sound(SoundEvents.GENERIC_DRINK.value(), 1f, 0.5f);
-                sound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 0.7f, 0.6f);
+                sound(PotSounds.GULPS.get(), 1f, 0.5f);
+                sound(PotSounds.SWIRL.get(), 0.7f, 0.6f);
                 steam(server, line.virtue(), 14);
             }
         }
@@ -225,7 +241,7 @@ public final class PotBlockEntity extends BlockEntity {
         if (gunpowder || blood.isPresent() || returned.flatMap(Brew::blood).isPresent()) return 0;
         gunpowder = true;
         again();
-        sound(SoundEvents.FIRE_EXTINGUISH, 0.5f, 0.7f);
+        sound(PotSounds.POWDER.get(), 0.5f, 0.7f);
         server.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 10, 0.2, 0.05, 0.2, 0.01);
         return 1;
     }
@@ -235,7 +251,7 @@ public final class PotBlockEntity extends BlockEntity {
         if (returned.isPresent() ? !returned.get().blood().equals(Optional.of(phial)) : !measures.isEmpty() && !virtues().contains(Virtue.SIGHT)) return 0;
         blood = Optional.of(phial);
         again();
-        sound(SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.9f);
+        sound(PotSounds.BLOOD.get(), 1.2f, 0.9f);
         server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(phial.substance().colour, 1f), worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 12, 0.2, 0.05, 0.2, 0);
         return 1;
     }
@@ -277,11 +293,11 @@ public final class PotBlockEntity extends BlockEntity {
         Heat heat = heat();
         return switch (stage) {
             case STEEPING -> null;
-            case DROSS -> blood.isPresent() ? Brew.Quality.THIN : Brew.Quality.DROSS;
+            case DROSS -> blood.isPresent() ? Brew.Quality.SCORCHED : Brew.Quality.DROSS;
             case TURNING -> Brew.Quality.SCORCHED;
             case THIN -> Brew.Quality.THIN;
-            case RIPE -> heat == Heat.NONE ? Brew.Quality.THIN : Brew.Quality.RIPE;
-            case BRIGHT -> heat == Heat.NONE ? Brew.Quality.THIN : heat == Heat.MARTIAL ? Brew.Quality.FIERCE : Brew.Quality.BRIGHT;
+            case RIPE -> heat == Heat.NONE ? Brew.Quality.COLD : Brew.Quality.RIPE;
+            case BRIGHT -> heat == Heat.NONE ? Brew.Quality.COLD : heat == Heat.MARTIAL ? Brew.Quality.FIERCE : Brew.Quality.BRIGHT;
         };
     }
 
@@ -305,7 +321,7 @@ public final class PotBlockEntity extends BlockEntity {
     /** A great work is drawn when it's ripe or after, never thin. Drawn bright it gives something over, once. */
     private ItemStack great(Brew.Quality quality, ServerPlayer who) {
         Receipts.Receipt r = Receipts.get(work.orElseThrow());
-        if (r == null || quality == Brew.Quality.THIN) return ItemStack.EMPTY;
+        if (r == null || quality == Brew.Quality.THIN || quality == Brew.Quality.COLD) return ItemStack.EMPTY;
         ItemStack out;
         if (quality == Brew.Quality.DROSS) out = Brewing.make(Brewing.Form.DRAUGHT, new Brew(List.of(), Optional.empty(), 0, quality, who.getGameProfile().name()), 1);
         else {
@@ -317,12 +333,17 @@ public final class PotBlockEntity extends BlockEntity {
         return out;
     }
 
+    /** A great work isn't for arrows, nor is a brew with blood in it, however ripe. */
+    boolean takesArrows() {
+        return work.isEmpty() && blood.isEmpty();
+    }
+
     /** Arrows dipped in it: so many of them, for one dose. */
     ItemStack dip(ServerPlayer who, int arrows) {
         Brew.Quality quality = now();
-        if (quality == null || work.isPresent() || blood.isPresent()) return ItemStack.EMPTY;
+        if (quality == null || !takesArrows()) return ItemStack.EMPTY;
         ItemStack out = Brewing.make(Brewing.Form.ARROW, brew(quality, who), arrows);
-        dose(SoundEvents.GENERIC_SPLASH);
+        dose(PotSounds.DIPS.get());
         return out;
     }
 
@@ -369,8 +390,8 @@ public final class PotBlockEntity extends BlockEntity {
                 pot.clock = 0;
                 pot.said();
                 if (is == Stage.DROSS) {
-                    pot.sound(SoundEvents.MUD_STEP, 1f, 0.5f);
-                    pot.sound(SoundEvents.FIRE_EXTINGUISH, 0.3f, 0.6f);
+                    pot.sound(PotSounds.SPOILS.get(), 1f, 0.5f);
+                    pot.sound(PotSounds.QUENCH.get(), 0.3f, 0.6f);
                 }
             } else if (pot.clock % SAY == SAY - 1) pot.said();
             pot.sounds(times, is);
@@ -393,23 +414,24 @@ public final class PotBlockEntity extends BlockEntity {
         float note = Ripening.note(times, cook);
         int at = clock % every;
         if (stage == Stage.DROSS) {
-            if (at == every - 1) sound(SoundEvents.MUD_STEP, 0.5f, 0.5f);
+            if (at == every - 1) sound(PotSounds.PLOPS.get(), 0.5f, 0.5f);
         } else if (blood.isPresent()) {
             boolean beats = switch (stage) {
                 case RIPE -> at % 10 == 0;
                 case BRIGHT -> at == 0 || at == 5;
                 default -> at == 0;
             };
-            if (beats) sound(SoundEvents.WARDEN_HEARTBEAT, stage == Stage.BRIGHT ? 2f : 1.4f, stage == Stage.BRIGHT ? 1.3f : stage == Stage.TURNING ? 0.7f : 1f);
-            if (stage == Stage.BRIGHT && at == 0) sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.5f, note);
+            if (beats) sound(PotSounds.BEATS.get(), stage == Stage.BRIGHT ? 2f : 1.4f, stage == Stage.BRIGHT ? 1.3f : stage == Stage.TURNING ? 0.7f : 1f);
+            if (stage == Stage.BRIGHT && at == 0) sound(PotSounds.RINGS.get(), 0.5f, note);
         } else if (at == 0) {
             if (stage == Stage.BRIGHT) {
-                sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1f, note);
-                sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.4f);
+                sound(PotSounds.RINGS.get(), 1f, note);
+                sound(PotSounds.GLINT.get(), 1f, 1.4f);
             } else {
-                sound(SoundEvents.NOTE_BLOCK_HARP.value(), 0.6f, note);
+                SoundEvent hum = (stage == Stage.TURNING ? PotSounds.SOURS : PotSounds.HUMS).get();
+                sound(hum, 0.6f, note);
                 // Sour: the same note again, not quite true.
-                if (stage == Stage.TURNING) sound(SoundEvents.NOTE_BLOCK_HARP.value(), 0.5f, note * 1.05f);
+                if (stage == Stage.TURNING) sound(hum, 0.5f, note * 1.05f);
             }
         }
     }
@@ -428,11 +450,20 @@ public final class PotBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_IMMEDIATE);
             }
         }
+        if (level.getGameTime() % 20 == 0) pot.crumbs(level, pos, state);
         if (heat != Heat.NONE) pot.bubbles(level, pos, state, brews ? pot.stage() : null);
     }
 
     private static boolean far(int a, int b) {
         return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 8;
+    }
+
+    /** What lies loose bobs up now and then, over the rim where it can be seen: the pot hasn't eaten it. */
+    private void crumbs(Level level, BlockPos pos, BlockState state) {
+        RandomSource r = level.getRandom();
+        double top = surface(state) + 0.03, up = Math.sqrt(0.08 * (1.2 - top)) + 0.02;
+        for (Item item : waiting()) for (int i = 0; i < 3; i++)
+            level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, item), in(pos.getX(), r), pos.getY() + top, in(pos.getZ(), r), 0, up + r.nextDouble() * 0.03, 0);
     }
 
     private void bubbles(Level level, BlockPos pos, BlockState state, @Nullable Stage stage) {
@@ -552,8 +583,8 @@ public final class PotBlockEntity extends BlockEntity {
         level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, volume, pitch);
     }
 
-    private void fizz(ServerLevel server) {
-        sound(SoundEvents.LAVA_EXTINGUISH, 0.5f, 1.3f);
+    private void fizz(ServerLevel server, SoundEvent heard) {
+        sound(heard, 0.5f, 1.3f);
         server.sendParticles(ParticleTypes.WHITE_ASH, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 30, 0.25, 0.1, 0.25, 0.02);
         server.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 12, 0.2, 0.05, 0.2, 0.01);
     }
