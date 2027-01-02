@@ -229,6 +229,12 @@ public final class GevurahSky {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         AbyssMap map = AbyssLight.client();
+        // What a ghast leaves rises wherever it is.
+        if (mc.level != null && mc.player != null && !mc.isPaused() && !mc.player.getAbilities().flying)
+            for (var air : mc.level.getEntitiesOfClass(darktorch.abyss.mob.GevurahFires.RisingAir.class, mc.player.getBoundingBox().inflate(4, 26, 4))) if (air.lifts(mc.player)) {
+                Gevurah.lift(mc.player);
+                break;
+            }
         if (mc.level == null || mc.isPaused() || map == null || AbyssSight.slab() != AbyssMap.GEVURAH) return;
         Vec3 v = Slabs.virtual(mc.player.position());
         if (!mc.player.isSpectator() && !mc.player.getAbilities().flying)

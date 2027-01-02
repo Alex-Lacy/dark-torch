@@ -1,9 +1,14 @@
 package darktorch.client.abyss;
 
+import darktorch.abyss.mob.GevurahFires;
 import darktorch.abyss.kin.ArchiveMobs;
 import darktorch.abyss.kin.BeastMobs;
 import darktorch.abyss.kin.MalkuthBeasts;
 import darktorch.abyss.kin.QuietBeasts;
+import darktorch.client.GevurahBlazeAnimations;
+import darktorch.client.GevurahBlazeModel;
+import darktorch.client.GevurahGhastAnimations;
+import darktorch.client.GevurahGhastModel;
 import darktorch.client.*;
 
 /** Who {@link Actors} draws. */
@@ -66,5 +71,9 @@ final class Cast {
                 .acts(VultureAnimations.SOAR, VultureAnimations.LAND, VultureAnimations.FEED).sized(1, 0.4f, 2).far(3).falls();
         Actors.add(new Actors.Part<>(MalkuthBeasts.RUST_OSTRICH, "malkuth/rust_ostrich", RustOstrichModel::createBodyLayer, RustOstrichAnimations.IDLE, RustOstrichAnimations.RUN, RustOstrichAnimations.IDLE))
                 .acts(RustOstrichAnimations.KICK, RustOstrichAnimations.PECK).sized(1, 0.6f, 2).far(3).falls();
+        Actors.add(new Actors.Part<>(GevurahFires.BLAZE, "gevurah/gevurah_blaze", GevurahBlazeModel::createBodyLayer, GevurahBlazeAnimations.IDLE, GevurahBlazeAnimations.MOVE, GevurahBlazeAnimations.DEATH))
+                .acts(GevurahBlazeAnimations.WIND, GevurahBlazeAnimations.STROKE).sized(1, 0.3f, 2).far(4);
+        Actors.add(new Actors.Part<>(GevurahFires.GHAST, "gevurah/gevurah_ghast", GevurahGhastModel::createBodyLayer, GevurahGhastAnimations.IDLE, GevurahGhastAnimations.MOVE, GevurahGhastAnimations.DEATH))
+                .acts(GevurahGhastAnimations.SWELL, GevurahGhastAnimations.SPIT).sized(3.3f, 1.5f, 2).far(8).looks("head", 0.3f);
     }
 }

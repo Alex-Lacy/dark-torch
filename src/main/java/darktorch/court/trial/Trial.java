@@ -325,7 +325,7 @@ public final class Trial {
                     }
                 }
                 spawn(f, GevurahMobs.ARCHER.get(), f.arena.gate(far), 0);
-                for (int k : Arena.PERCHES) spawn(f, EntityTypes.BLAZE, f.arena.perch(k), 30);
+                for (int k : Arena.PERCHES) spawn(f, darktorch.abyss.mob.GevurahFires.BLAZE.get(), f.arena.perch(k), 30);
             }
             case 3 -> {
                 spawn(f, Court.BAILIFF.get(), f.arena.gate(0), 0);
