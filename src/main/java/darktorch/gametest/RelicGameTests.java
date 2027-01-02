@@ -78,6 +78,8 @@ final class RelicGameTests {
         add(event, env, "hindering_step_raises_walls", RelicGameTests::hinderingStep);
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
+        add(event, env, "michaels_sword_burns_and_strikes_all_round", RelicGameTests::michaelsSword);
+        add(event, env, "whole_armour_lights_and_goes_cold", RelicGameTests::wholeArmour);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
         add(event, env, "crown_of_the_wood_challenger_and_handover", RelicGameTests::woodCrown);
         add(event, env, "fletchers_pattern_stays_and_makes_arrows", RelicGameTests::fletcher);
@@ -1201,6 +1203,86 @@ final class RelicGameTests {
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
         check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - speed) < 1e-6, "taken off, the legs come back");
+    }
+
+    /** 10 damage; what it hits burns; a full swing strikes all round at three quarters; the Turning can't be swung through, and burns what's near. */
+    static void michaelsSword(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack sword = new ItemStack(Relics.MICHAELS_SWORD.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        // What it gives in the hand (the player's own attributes only take it up on their next tick).
+        double dmg = sword.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
+                .compute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 1, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        check(helper, Math.abs(dmg - 10) < 1e-3 && sword.has(net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT) && sword.getMaxDamage() > 2031, "10 damage, fireproof, harder-wearing than netherite: " + dmg);
+        var aimed = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(1, 2, 1));
+        var near = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 2, 1));
+        aimed.setPos(p.getX() + 1, p.getY(), p.getZ());
+        near.setPos(p.getX() - 1.5, p.getY(), p.getZ());
+        aimed.hurtServer(level, p.damageSources().playerAttack(p), 1);
+        check(helper, aimed.getRemainingFireTicks() > 0, "what it hits burns");
+        float before = near.getHealth();
+        darktorch.relic.WholeArmour.round(p, aimed);
+        check(helper, near.getHealth() < before && near.getRemainingFireTicks() > 0, "a full swing strikes and burns what's round you");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 2));
+        var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 4));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        check(helper, Math.abs(e.getAmount() - 6) < 1e-3, "the undead take half again: " + e.getAmount());
+        check(helper, sword.getItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction(), "used, it turns");
+        check(helper, p.getCooldowns().isOnCooldown(sword), "and then not for a minute");
+        var swing = new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p, aimed);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(swing);
+        check(helper, swing.isCanceled(), "it can't be swung while it wheels");
+        aimed.discard();
+        near.discard();
+        z.discard();
+        p.getPersistentData().remove("darktorch_michael_turns");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    /** Five worn together for ten minutes and the Sword: it lights, burns as the best armour, locks on, and goes out cold. */
+    static void wholeArmour(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        for (Item i : darktorch.relic.WholeArmour.pieces()) wear(helper, p, i);
+        ItemStack sword = new ItemStack(Relics.MICHAELS_SWORD.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        p.setShiftKeyDown(true);
+        long now = level.getGameTime();
+        darktorch.relic.WholeArmour.tick(p, now);
+        sword.getItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(helper, !darktorch.relic.WholeArmour.locked(p), "not before they've been worn together ten minutes");
+        p.getPersistentData().putInt("darktorch_whole_together", darktorch.relic.WholeArmour.TOGETHER);
+        darktorch.relic.WholeArmour.tick(p, now);
+        sword.getItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(helper, darktorch.relic.WholeArmour.locked(p), "ready, sneaking and using the Sword lights it");
+        long lit = p.getPersistentData().getLongOr("darktorch_whole_lit", 0L);
+        // Burning, as if it were a little after the wind.
+        p.getPersistentData().putLong("darktorch_whole_lit", level.getGameTime() - darktorch.relic.WholeArmour.SILENCE - 5);
+        darktorch.relic.WholeArmour.tick(p, level.getGameTime());
+        check(helper, darktorch.relic.WholeArmour.burning(p) && Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - 20) < 1e-3
+                && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) >= 1, "lit: the best armour, and you stand");
+        // Their own enchantments had taken 2 of 10: that's put back, and Protection IV's 64% taken instead.
+        var hit = new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().generic(), 10);
+        hit.setReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ENCHANTMENTS, 2);
+        var hurt = new net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre(p, hit);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hurt);
+        check(helper, Math.abs(hurt.getNewDamage() - 3.6f) < 1e-3, "and it takes what Protection IV would, in place of their own: " + hurt.getNewDamage());
+        var kb = new net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent(p, 1, 1, 0);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(kb);
+        check(helper, kb.isCanceled(), "nothing throws you back");
+        // Burnt out.
+        p.getPersistentData().putLong("darktorch_whole_lit", level.getGameTime() - darktorch.relic.WholeArmour.BURN);
+        darktorch.relic.WholeArmour.tick(p, level.getGameTime());
+        check(helper, !darktorch.relic.WholeArmour.locked(p) && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) < 20, "after 90 seconds it goes out");
+        check(helper, !Relics.isWorn(p, Relics.BELT_OF_TRUTH.get()) && darktorch.relic.WholeArmour.worn(p) == 0, "cold, the pieces have no powers of their own");
+        check(helper, darktorch.relic.WholeArmour.cold(p.getMainHandItem(), level.getGameTime()), "and the Sword is a plain sword");
+        p.getPersistentData().putInt("darktorch_whole_together", darktorch.relic.WholeArmour.TOGETHER);
+        p.getMainHandItem().getItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(helper, !darktorch.relic.WholeArmour.locked(p), "and it can't be lit again for now");
+        check(helper, lit > 0, "lit at a time");
+        check(helper, !darktorch.relic.Devourer.eats(new ItemStack(Relics.BELT_OF_TRUTH.get())) && !darktorch.relic.Devourer.eats(new ItemStack(Relics.MICHAELS_SWORD.get())), "no piece can be eaten");
+        p.setShiftKeyDown(false);
+        for (Item i : darktorch.relic.WholeArmour.pieces()) Relics.takeOff(p, i);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     static void blackSun(GameTestHelper helper, ServerPlayer p) {

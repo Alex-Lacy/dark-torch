@@ -1795,6 +1795,13 @@
  "block.darktorch.ivory_hare": "Ivory Hare",
  "block.darktorch.small_throne": "Small Throne",
  "block.darktorch.bird_bath": "Bird Bath",
+ "item.darktorch.michaels_sword": "Michael's Sword",
+ "item.darktorch.michaels_sword.does": "It burns what it strikes, and a full swing strikes all round you. Use it, and it wheels about you for 6 seconds. What it kills leaves only ash.",
+ "item.darktorch.michaels_sword.lore": "A flaming sword which turned every way.",
+ "relic.darktorch.whole_armour.one_of_six": "One of six. With all of them, sneak and raise the Sword. Worn together: %s of 5.",
+ "relic.darktorch.whole_armour.ready": "They glow together.",
+ "relic.darktorch.whole_armour.cold": "Cold: its power comes back in %s min.",
+ "relic.darktorch.whole_armour.set_cold": "The set can't be lit again for %s min.",
  "item.darktorch.sewn_lid": "Sewn Lid",
  "item.darktorch.sewn_lid.does": "Carried, no eye opens on you.",
  "item.darktorch.manna.does": "Eases a curse you already carry: halves what is left of the ascent curse, and keeps the eyes' glare off for 20 minutes."

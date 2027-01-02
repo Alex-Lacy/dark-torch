@@ -148,6 +148,14 @@ final class RelicEvents {
         bus.addListener(HodRelics::noExperience);
         bus.addListener(HodRelics::unnoticed);
         bus.addListener(HodRelics::struckPutsOut);
+        bus.addListener(WholeArmour::struck);
+        bus.addListener(WholeArmour::protected_);
+        bus.addListener(WholeArmour::swing);
+        bus.addListener(WholeArmour::ash);
+        bus.addListener(WholeArmour::stand);
+        bus.addListener(WholeArmour::unmoved);
+        bus.addListener(WholeArmour::died);
+        bus.addListener(WholeArmour::tooltip);
         bus.addListener(HodRelics::tiedCantStrike);
         bus.addListener(HodRelics::tolls);
         bus.addListener(OffendingEye::struck);
@@ -258,6 +266,7 @@ final class RelicEvents {
         HinderingStep.tick(p);
         Scrip.tick(p);
         CarpsTail.tick(p);
+        WholeArmour.tick(p);
         GoldenChain.tick(p);
         if (p.tickCount % 10 != 0) return;
         Recall.sweep(p);

@@ -55,6 +55,10 @@ public final class Relics {
     /** Until when a thread that was ridden back on is gone (game time). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
+    /** The Whole Armour: a piece's own powers are cold until then; it can't be lit again until then; worn together long enough to light. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> COLD_UNTIL = COMPONENTS.registerComponentType("cold_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SET_COLD_UNTIL = COMPONENTS.registerComponentType("set_cold_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> READY = COMPONENTS.registerComponentType("whole_armour_ready", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** What a Reading-Glass has counted. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ReadingGlass.Count>> COUNTED = COMPONENTS.registerComponentType("counted", b -> b.persistent(ReadingGlass.Count.CODEC).networkSynchronized(ReadingGlass.Count.STREAM));
@@ -159,6 +163,7 @@ public final class Relics {
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(0.66f, 3f).sound(net.minecraft.world.level.block.SoundType.NETHERITE_BLOCK).noLootTable()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE), true));
+    public static final DeferredItem<WholeArmour.Sword> MICHAELS_SWORD = item("michaels_sword", WholeArmour.Sword::new, p -> p.sword(WholeArmour.MATERIAL, WholeArmour.BASELINE, -2.4f).fireResistant());
     public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
     public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));
     public static final DeferredItem<PareidoliaItem> PAREIDOLIA = item("pareidolia", PareidoliaItem::new, p -> p.stacksTo(1).fireResistant());
@@ -473,7 +478,9 @@ public final class Relics {
     public static int count(LivingEntity entity, Item item) {
         if (!(entity instanceof Player player)) return 0;
         int n = 0;
-        for (ItemStack s : worn(player)) if (s.is(item)) n++;
+        long now = player.level().getGameTime();
+        // A piece of the Whole Armour gone cold has no powers of its own for a while.
+        for (ItemStack s : worn(player)) if (s.is(item) && !WholeArmour.cold(s, now)) n++;
         return n;
     }
 
