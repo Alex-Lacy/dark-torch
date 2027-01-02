@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/alchemy/phial",
+  "layer1": "darktorch:item/alchemy/phial_blood"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "fire": "civil",
+ "steps": [
+  {
+   "virtue": "mercy",
+   "measures": 2
+  },
+  {
+   "item": "darktorch:mercy_blossom",
+   "count": 1
+  }
+ ],
+ "makes": "darktorch:balm_of_gilead",
+ "bright_extra": 1
+}

@@ -1,0 +1,145 @@
+package darktorch.alchemy;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.ItemLore;
+
+/** Turns a brew into something to hold: the game's own potion, splash potion or tipped arrow, with its effects, colour and name. */
+public final class Brewing {
+    private Brewing() {}
+
+    public enum Form { DRAUGHT, FLASK, ARROW }
+
+    /** A gift lasts 3 minutes, and 8, 20 and 60 once it has been returned. */
+    private static final double[] RETURNED = {1, 8 / 3.0, 20 / 3.0, 20};
+    private static final int GIFT = 3 * 60 * 20, DROSS = 5 * 20, DROSS_GREY = 0x77746E;
+    /** An arrow carries a hurt for a quarter of its time. */
+    private static final float ON_ARROW = 0.25f;
+    /** The game drops a splash that would last a second or less, so a thin Lightness gets a little more. */
+    private static final int LEAST = 30;
+    private static final String[] NUMERALS = {"I", "II", "III"};
+
+    public static ItemStack make(Form form, Brew brew, int count) {
+        ItemStack out = new ItemStack(switch (form) {
+            case DRAUGHT -> Items.POTION;
+            case FLASK -> Items.SPLASH_POTION;
+            case ARROW -> Items.TIPPED_ARROW;
+        }, count);
+        boolean dross = brew.quality() == Brew.Quality.DROSS;
+        List<MobEffectInstance> effects = new ArrayList<>();
+        if (dross) effects.add(new MobEffectInstance(form == Form.DRAUGHT ? MobEffects.NAUSEA : MobEffects.SLOWNESS, DROSS));
+        else for (Brew.Part p : brew.parts()) {
+            if (form == Form.DRAUGHT) gift(effects, p, brew);
+            else hurt(effects, p, brew.quality().lasts);
+        }
+        out.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(dross ? DROSS_GREY : colour(brew)), List.copyOf(effects), Optional.empty()));
+        if (form == Form.ARROW) out.set(DataComponents.POTION_DURATION_SCALE, ON_ARROW);
+        out.set(Alchemy.BREW, brew);
+        out.set(DataComponents.CUSTOM_NAME, name(form, brew).withStyle(s -> s.withItalic(false)));
+        List<Component> lore = new ArrayList<>();
+        if (brew.quality() == Brew.Quality.SCORCHED) lore.add(line(Component.translatable("brew.darktorch.scorched")));
+        if (!brew.maker().isEmpty()) lore.add(line(Component.translatable("brew.darktorch.by", brew.maker())));
+        out.set(DataComponents.LORE, new ItemLore(lore));
+        return out;
+    }
+
+    private static Component line(MutableComponent text) {
+        return text.withStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GRAY));
+    }
+
+    // ---- What it does ----
+
+    private static void add(List<MobEffectInstance> out, Holder<MobEffect> effect, double ticks, int amp) {
+        out.add(new MobEffectInstance(effect, Math.max(1, (int) Math.round(ticks)), amp));
+    }
+
+    private static void gift(List<MobEffectInstance> out, Brew.Part p, Brew brew) {
+        double more = brew.quality().lasts * RETURNED[Math.clamp(brew.returns(), 0, 3)], ticks = GIFT * more;
+        int n = p.strength();
+        switch (p.virtue()) {
+            case LIGHTNESS -> {
+                add(out, MobEffects.SLOW_FALLING, ticks, 0);
+                if (n > 1) add(out, MobEffects.JUMP_BOOST, ticks, n - 2);
+            }
+            case LIGHT -> add(out, AlchemyEffects.SHINING, ticks, n - 1);
+            case DARK -> add(out, AlchemyEffects.UNNOTICED, ticks, n - 1);
+            case FIRE -> {
+                add(out, MobEffects.FIRE_RESISTANCE, ticks, 0);
+                if (n > 1) add(out, AlchemyEffects.LIVE_COALS, ticks, n - 2);
+            }
+            case MERCY -> add(out, MobEffects.REGENERATION, (n == 3 ? 40 : 20) * 20 * more, n == 1 ? 0 : 1);
+            case HARDNESS -> {
+                add(out, MobEffects.RESISTANCE, ticks, n == 3 ? 1 : 0);
+                if (n > 1) add(out, AlchemyEffects.STEADFAST, ticks, 0);
+            }
+            case SIGHT -> {
+                if (brew.blood().isPresent()) add(out, AlchemyEffects.SCENT, ticks, n - 1);
+                else {
+                    add(out, MobEffects.NIGHT_VISION, ticks, 0);
+                    if (n > 1) add(out, AlchemyEffects.KEEN_SIGHT, ticks, n - 2);
+                }
+            }
+        }
+    }
+
+    private static void hurt(List<MobEffectInstance> out, Brew.Part p, double more) {
+        int i = p.strength() - 1;
+        switch (p.virtue()) {
+            case LIGHTNESS -> add(out, AlchemyEffects.LIFTED, Math.max(LEAST, AlchemyEffects.LIFTS[i] * 20 * more), i);
+            case LIGHT -> add(out, AlchemyEffects.DAYLIT, AlchemyEffects.LIGHTS[i] * 20 * more, i);
+            case DARK -> add(out, AlchemyEffects.BLINDED, AlchemyEffects.DAZES[i] * 20 * more, i);
+            case FIRE -> add(out, AlchemyEffects.ALIGHT, AlchemyEffects.BURNS[i] * 20 * more, i);
+            case MERCY -> add(out, AlchemyEffects.MERCY, 1, i);
+            case HARDNESS -> add(out, AlchemyEffects.STIFF, AlchemyEffects.STIFFENS[i] * 20 * more, i);
+            case SIGHT -> add(out, AlchemyEffects.SEEN, AlchemyEffects.SHOWS[i] * 20 * more, i);
+        }
+    }
+
+    // ---- What it looks like, and is called ----
+
+    /** Its virtues' colours, by how much of each there is, and a little of whose blood it is. */
+    public static int colour(Brew brew) {
+        double r = 0, g = 0, b = 0, n = 0;
+        for (Brew.Part p : brew.parts()) {
+            int c = p.virtue().colour;
+            r += (c >> 16 & 255) * p.strength();
+            g += (c >> 8 & 255) * p.strength();
+            b += (c & 255) * p.strength();
+            n += p.strength();
+        }
+        int mixed = n == 0 ? 0x3F76E4 : (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+        return brew.blood().map(x -> PotBlockEntity.blend(mixed, x.substance().colour, 0.4)).orElse(mixed);
+    }
+
+    static MutableComponent name(Form form, Brew brew) {
+        String kind = form.name().toLowerCase(java.util.Locale.ROOT);
+        if (brew.quality() == Brew.Quality.DROSS) return Component.translatable("brew.darktorch.dross." + kind);
+        MutableComponent of = null;
+        for (Brew.Part p : brew.parts()) {
+            Component numeral = Component.literal(NUMERALS[p.strength() - 1]);
+            MutableComponent one = p.virtue() == Virtue.SIGHT && brew.blood().isPresent() ? Component.translatable("brew.darktorch.scent", brew.blood().get().title(), numeral) : Component.translatable("brew.darktorch.part", p.virtue().title(), numeral);
+            of = of == null ? one : Component.translatable("brew.darktorch.with", of, one);
+        }
+        MutableComponent name = Component.translatable("brew.darktorch." + kind, of == null ? Component.empty() : of);
+        name = switch (brew.quality()) {
+            case THIN, SCORCHED -> Component.translatable("brew.darktorch.thin", name);
+            case BRIGHT, FIERCE -> Component.translatable("brew.darktorch.bright", name);
+            default -> name;
+        };
+        return brew.returns() > 0 ? Component.translatable("brew.darktorch.returned." + Math.min(3, brew.returns()), name) : name;
+    }
+
+}

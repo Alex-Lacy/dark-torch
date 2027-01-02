@@ -28,4 +28,11 @@ abstract class EntityMixin {
         Entity self = (Entity) (Object) this;
         if (self.level().isClientSide() && darktorch.relic.Wedjat.outlined(self)) cir.setReturnValue(true);
     }
+
+    /** Scent and Keen Sight, from the pot: on the drinker's own screen only. */
+    @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
+    private void darktorch$scent(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self.level().isClientSide() && darktorch.alchemy.Scent.outlined(self)) cir.setReturnValue(true);
+    }
 }

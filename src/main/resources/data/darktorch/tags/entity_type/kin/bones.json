@@ -1,0 +1,15 @@
+{
+ "values": [
+  "#minecraft:skeletons",
+  "darktorch:grey_skeleton",
+  "darktorch:rain_skeleton",
+  "darktorch:rain_stray",
+  "darktorch:unseen_skeleton",
+  "darktorch:blackwater_bogged",
+  "darktorch:grave_skeleton",
+  "darktorch:immured",
+  "darktorch:wither_archer",
+  "darktorch:pitch_bow",
+  "darktorch:blind_archer"
+ ]
+}
