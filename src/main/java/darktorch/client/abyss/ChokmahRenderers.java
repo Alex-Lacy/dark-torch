@@ -371,8 +371,10 @@ public final class ChokmahRenderers {
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
             if (!(state instanceof OphanState s)) return;
-            int k = s.kind.ordinal();
-            for (LesserOphan.Kind each : LesserOphan.Kind.values()) ophan.getChild(each.name().toLowerCase(java.util.Locale.ROOT)).visible = each == s.kind;
+            // A floor's own has the rings of Sunfall, in its own colours.
+            LesserOphan.Kind shape = s.kind.own() ? LesserOphan.Kind.SUNFALL : s.kind;
+            int k = shape.ordinal();
+            for (LesserOphan.Kind each : LesserOphan.Kind.values()) if (!each.own()) ophan.getChild(each.name().toLowerCase(java.util.Locale.ROOT)).visible = each == shape;
             if (s.acting) attack[k].apply((long) (s.since * 50), 1f);
             else idle[k].apply((long) (s.ageInTicks * 50), 1f);
         }
@@ -381,13 +383,18 @@ public final class ChokmahRenderers {
     private static final class Ophan extends MobRenderer<LesserOphan, LivingEntityRenderState, LesserOphanModel> {
         Ophan(EntityRendererProvider.Context context) {
             super(context, new OphanModel(context.bakeLayer(OPHAN)), 0f);
-            Identifier glow = skin("lesser_ophan_glow");
             addLayer(new RenderLayer<LivingEntityRenderState, LesserOphanModel>(this) {
                 @Override
                 public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
-                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin(sheet(state) + "_glow")), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
                 }
             });
+        }
+
+        /** Chokmah's five share a sheet. */
+        private static String sheet(LivingEntityRenderState state) {
+            LesserOphan.Kind kind = ((OphanState) state).kind;
+            return kind.own() ? "lesser_ophan_" + kind.name().toLowerCase(java.util.Locale.ROOT) : "lesser_ophan";
         }
 
         @Override
@@ -397,7 +404,7 @@ public final class ChokmahRenderers {
 
         @Override
         public Identifier getTextureLocation(LivingEntityRenderState state) {
-            return skin("lesser_ophan");
+            return skin(sheet(state));
         }
 
         @Override
