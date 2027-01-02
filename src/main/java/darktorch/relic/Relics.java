@@ -171,6 +171,7 @@ public final class Relics {
     public static final DeferredItem<QueequegsCoffin.CoffinItem> QUEEQUEGS_COFFIN = item("queequegs_coffin", p -> new QueequegsCoffin.CoffinItem(QUEEQUEGS_COFFIN_BLOCK.get(), p), p -> p.stacksTo(1).useBlockDescriptionPrefix());
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<QueequegsCoffin.Lid>> COFFIN_LID =
             BLOCK_ENTITIES.register("queequegs_coffin", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(QueequegsCoffin.Lid::new, QUEEQUEGS_COFFIN_BLOCK.get()));
+    public static final DeferredItem<RelicItem> PICKPOCKETS_GLOVES = relic("pickpockets_gloves", Grade.YETZIRAH, false);
     public static final DeferredItem<ChildsFavor> CHILDS_FAVOR = item("childs_favor", ChildsFavor::new, p -> p.stacksTo(1));
     public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
     public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));

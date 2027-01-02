@@ -56,6 +56,7 @@ final class RelicEvents {
         bus.addListener(Grim::joins);
         bus.addListener(QueequegsCoffin::where);
         bus.addListener(QueequegsCoffin::woke);
+        bus.addListener(PickpocketsGloves::clicked);
         bus.addListener(StoneChild::blows);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);

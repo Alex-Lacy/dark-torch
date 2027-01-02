@@ -89,6 +89,7 @@ final class RelicGameTests {
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
         add(event, env, "queequegs_coffin_wakes_you_in_it", RelicGameTests::coffin);
+        add(event, env, "pickpockets_gloves_take_from_behind", RelicGameTests::pickpocket);
         add(event, env, "stone_child_follows_and_gives", RelicGameTests::stoneChild);
         add(event, env, "childs_favor_wishes_a_relic_into_a_chest", RelicGameTests::childsFavor);
         add(event, env, "weather_eye_sees_where_it_lands", RelicGameTests::weatherEye);
@@ -1091,6 +1092,54 @@ final class RelicGameTests {
         p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
     }
 
+    static void pickpocket(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.PickpocketsGloves.forget(p);
+        p.getInventory().clearContent();
+        var pig = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 1, 2));
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.NOT_WORN, "nothing without the gloves");
+        wear(helper, p, Relics.PICKPOCKETS_GLOVES.get());
+        pig.setYRot(0);
+        pig.setYBodyRot(0);
+        p.snapTo(pig.getX(), pig.getY(), pig.getZ() + 1.5, 180, 0);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.NOT_BEHIND, "not from in front");
+        p.snapTo(pig.getX(), pig.getY(), pig.getZ() - 1.5, 0, 0);
+        var why = darktorch.relic.PickpocketsGloves.steal(p, pig);
+        check(helper, why == darktorch.relic.PickpocketsGloves.Why.TAKEN && p.getInventory().contains(s -> s.is(net.minecraft.world.item.Items.PORKCHOP)), "from behind, an extra roll of its drops: " + why);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.TOO_SOON, "10 seconds between thefts");
+        darktorch.relic.PickpocketsGloves.forget(p);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, pig) == darktorch.relic.PickpocketsGloves.Why.ALREADY && darktorch.relic.CrownOfTithes.paid(pig), "once a day from a creature, and it's marked as paid");
+        pig.discard();
+        // A player: anything in the pack but what's in their hand, at most 16.
+        var v = helper.makeMockServerPlayerInLevel();
+        // A made-up player starts in creative, where nothing can be taken from them.
+        v.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        v.snapTo(p.getX() + 4, p.getY(), p.getZ(), 0, 0);
+        v.setYRot(0);
+        v.getInventory().clearContent();
+        v.getInventory().setSelectedSlot(0);
+        v.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        v.getInventory().setItem(12, new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 40));
+        v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        darktorch.relic.PickpocketsGloves.forget(p);
+        p.snapTo(v.getX(), v.getY(), v.getZ() - 1.5, 0, 0);
+        why = darktorch.relic.PickpocketsGloves.steal(p, v);
+        if (level.isPvpAllowed() && !v.isCreative()) {
+            check(helper, why == darktorch.relic.PickpocketsGloves.Why.TAKEN, "from a player's back: " + why);
+            check(helper, v.getInventory().getItem(12).getCount() == 24 && p.getInventory().countItem(net.minecraft.world.item.Items.GOLD_NUGGET) == 16, "16 of the stack, not the sword in their hand or their helmet");
+            p.getPersistentData().remove("darktorch_pickpocket_next");
+            check(helper, darktorch.relic.PickpocketsGloves.steal(p, v) == darktorch.relic.PickpocketsGloves.Why.ALREADY, "once a real day for each thief and victim");
+        }
+        v.getInventory().clearContent();
+        use(v, new ItemStack(Relics.BELT_OF_TRUTH.get()));
+        v.getInventory().setItem(12, new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 40));
+        darktorch.relic.PickpocketsGloves.forget(p);
+        check(helper, darktorch.relic.PickpocketsGloves.steal(p, v) == darktorch.relic.PickpocketsGloves.Why.KEPT, "the Belt of Truth stops it");
+        level.getServer().getPlayerList().remove(v);
+        darktorch.relic.PickpocketsGloves.forget(p);
+        p.getInventory().clearContent();
+    }
+
     static void stoneChild(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         darktorch.relic.StoneChild.forget(p);
@@ -1156,14 +1205,18 @@ final class RelicGameTests {
         darktorch.relic.Grade best = null;
         for (var g : darktorch.relic.Grade.values()) if (darktorch.relic.RelicLoot.chance(darktorch.relic.RelicLoot.Floor.BINAH, g) > 0 && darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, g).stream().anyMatch(r -> !r.once() || !reg.isOut(r.item().get()))) best = g;
         ItemStack got = darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom());
-        check(helper, got.getItem() instanceof darktorch.relic.RelicItem r && r.grade == best, "one certain relic of the best grade Binah can still give (" + best + "): " + got);
+        // By the loot table's own list, since a placed relic (the coffin) is a block item, not a RelicItem.
+        final var bestGrade = best;
+        var gotRelic = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> r.item().get() == got.getItem()).findFirst();
+        check(helper, gotRelic.isPresent(), "one certain relic of the best grade Binah can still give (" + bestGrade + "): " + got);
         check(helper, chest.getLootTable() == null, "the chest is opened");
         boolean in = false;
         for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(got.getItem())) in = true;
         check(helper, in, "and it's in the chest");
         // Never one they hold: hold every one of that grade but one, and it gives the one.
+        // Give back the first one before counting what's left, or a once-only first wish is missing from the count but can still come.
+        if (gotRelic.get().once()) reg.lost(got.getItem());
         var pool = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> !r.once() || !reg.isOut(r.item().get())).toList();
-        if (got.getItem() instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(got.getItem());
         if (pool.size() > 1) {
             var left = pool.get(0).item().get();
             p.getInventory().clearContent();
@@ -1171,7 +1224,7 @@ final class RelicGameTests {
             chest.setLootTable(mausoleum, 3);
             ItemStack again = darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom());
             check(helper, again.is(left), "never one they hold: " + again + ", not " + left);
-            if (left instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(left);
+            if (pool.get(0).once()) reg.lost(left);
             p.getInventory().clearContent();
         }
         level.removeBlock(at, false);
