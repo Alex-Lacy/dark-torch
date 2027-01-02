@@ -15,8 +15,7 @@
    }
   ],
   "fallback": {
-   "type": "minecraft:model",
-   "model": "darktorch:item/relic/colt_python/held"
+   "type": "darktorch:python"
   }
  }
 }

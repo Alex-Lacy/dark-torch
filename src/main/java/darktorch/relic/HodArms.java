@@ -42,10 +42,17 @@ public final class HodArms {
 
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+            // The gun does its own moving, so the arm doesn't swing.
+            if (!(player instanceof ServerPlayer p)) return InteractionResult.CONSUME;
             ItemStack gun = p.getItemInHand(hand);
-            if (p.isShiftKeyDown() || rounds(gun) == 0) return reload(p, gun) ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
-            return fire(p, gun) != null || rounds(gun) >= 0 ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+            if (p.isShiftKeyDown() || rounds(gun) == 0) return reload(p, gun) ? InteractionResult.CONSUME : InteractionResult.FAIL;
+            return fire(p, gun) != null || rounds(gun) >= 0 ? InteractionResult.CONSUME : InteractionResult.FAIL;
+        }
+
+        /** A round fewer in it is no reason to put it away and take it out again. */
+        @Override
+        public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean slotChanged) {
+            return slotChanged || !before.is(after.getItem());
         }
 
         @Override
@@ -55,6 +62,7 @@ public final class HodArms {
             if (done != 0 && level.getGameTime() >= done) {
                 p.getPersistentData().remove(RELOADED_AT);
                 stack.set(Relics.ROUNDS.get(), ROUNDS);
+                stack.remove(Relics.RESTS_UNTIL.get());
                 level.playSound(null, p.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.8f, 1.4f);
             }
         }
@@ -77,6 +85,8 @@ public final class HodArms {
     public static boolean reload(ServerPlayer p, ItemStack gun) {
         if (reloading(p) || rounds(gun) == ROUNDS) return false;
         p.getPersistentData().putLong(RELOADED_AT, p.level().getGameTime() + RELOAD);
+        // For the eye: the cylinder swings out and is filled by then.
+        gun.set(Relics.RESTS_UNTIL.get(), p.level().getGameTime() + RELOAD);
         p.level().playSound(null, p.blockPosition(), SoundEvents.CROSSBOW_LOADING_START.value(), SoundSource.PLAYERS, 0.8f, 1.4f);
         return true;
     }

@@ -147,8 +147,14 @@ public final class RelicShows {
                 }
                 case TAPE -> soft(pose, out, (l, v) -> tape(l, v, at, p, age, left));
                 case SHOT -> {
-                    glow(pose, out, (l, v) -> shot(l, v, at, to.subtract(cam), age));
-                    soft(pose, out, (l, v) -> brass(l, v, at, to.subtract(p.show.from()), age));
+                    // Your own goes off at the end of the barrel you're looking along, and small, being so near.
+                    boolean near = mc.player != null && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == mc.player && p.show.from().distanceTo(mc.player.getEyePosition(part)) < 1.4;
+                    Vec3 look = near ? mc.player.getViewVector(part) : to.subtract(p.show.from()).normalize(), right = side(look);
+                    Vec3 muzzle = near ? look.add(right.scale(0.5)).add(right.cross(look).scale(-0.1)) : at.add(look.scale(0.25));
+                    double size = near ? 0.17 : 0.36;
+                    glow(pose, out, (l, v) -> shot(l, v, muzzle, to.subtract(cam), age));
+                    soft(pose, out, (l, v) -> smoke(l, v, muzzle, look, size, age));
+                    if (age < 4) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(FLASH), (l, v) -> flash(l, v, muzzle, size, (int) age));
                 }
                 case POISON -> {
                     // The fang goes first.
@@ -370,15 +376,6 @@ public final class RelicShows {
             float a = (float) (1 - age / 5);
             line(l, out, from, to, 0.05 * a + 0.012, argb(0xFFE7A8, a), argb(0xFFC766, a * 0.6f));
         }
-        if (age < 3) {
-            double r = 0.34 * (1 - age / 4);
-            Vec3 n = to.subtract(from).normalize(), u = side(n), w = u.cross(n);
-            for (int i = 0; i < 6; i++) {
-                double t = i * Math.PI / 3 + 0.3;
-                Vec3 d = u.scale(Math.cos(t)).add(w.scale(Math.sin(t))).scale(i % 2 == 0 ? r * 1.7 : r);
-                line(l, out, from, from.add(d).add(n.scale(0.25)), 0.16, argb(0xFFF2C4, 1), argb(0xFF8A2A, 0));
-            }
-        }
         // Where it struck: sparks.
         if (age < 7) for (int i = 0; i < 8; i++) {
             double k = age / 7;
@@ -387,16 +384,24 @@ public final class RelicShows {
         }
     }
 
-    /** The empty case, out to the right, and down, and rolling. */
-    private static void brass(PoseStack.Pose l, VertexConsumer out, Vec3 from, Vec3 way, double age) {
-        Vec3 r = way.cross(new Vec3(0, 1, 0)).normalize();
-        double t = age, y = 0.02 + 0.13 * t - 0.016 * t * t, floor = -1.32;
-        double lies = Math.max(floor, y), d = 0.09 * Math.min(t, 13) + 0.025 * Math.max(0, t - 13);
-        box(l, out, from.add(r.scale(d)).add(0, lies, 0), 0.075, 0.035, 0.035, t * (lies > floor ? 0.9 : 0.25), 0xD9A441, (float) Math.clamp((54 - age) / 12, 0, 1));
-        // The smoke of it.
+    private static final net.minecraft.resources.Identifier FLASH = darktorch.DarkTorchMod.id("textures/entity/python_flash.png");
+
+    /** The burst at the muzzle, facing whoever looks: four pictures, one a tick. */
+    private static void flash(PoseStack.Pose l, VertexConsumer out, Vec3 at, double size, int frame) {
+        Vec3 n = at.normalize(), r = side(n).scale(size), u = r.cross(n);
         for (int i = 0; i < 4; i++) {
-            double k = Math.clamp((age - i) / 20, 0, 1);
-            if (k > 0 && k < 1) box(l, out, from.add(0, k * 0.8 + i * 0.05, 0).add(way.normalize().scale(0.2 + 0.4 * k)), 0.1 + 0.16 * k, 0.1 + 0.16 * k, 0.1 + 0.16 * k, i + k, 0xB9B4AC, (float) (0.4 * (1 - k)));
+            boolean right = i == 1 || i == 2, up = i > 1;
+            Vec3 c = at.add(r.scale(right ? 1 : -1)).add(u.scale(up ? 1 : -1));
+            out.addVertex(l, (float) c.x, (float) c.y, (float) c.z).setColor(-1).setUv((frame + (right ? 1 : 0)) / 4f, up ? 0 : 1).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .setLight(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT).setNormal(l, 0, 1, 0);
+        }
+    }
+
+    /** A few small puffs of it, off the end of the barrel and up. */
+    private static void smoke(PoseStack.Pose l, VertexConsumer out, Vec3 at, Vec3 way, double size, double age) {
+        for (int i = 0; i < 5; i++) {
+            double k = Math.clamp((age - 1 - i) / 20, 0, 1), s = size * (0.1 + 0.16 * k);
+            if (k > 0 && k < 1) box(l, out, at.add(way.scale(size * (0.3 + 1.4 * k))).add((noise(i, 1) - 0.5) * size * k, size * (2 * k + i * 0.1), (noise(i, 2) - 0.5) * size * k), s, s, s, i + k, 0xB9B4AC, (float) (0.35 * (1 - k)));
         }
     }
 
