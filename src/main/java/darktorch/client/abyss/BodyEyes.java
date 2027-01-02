@@ -57,13 +57,26 @@ public final class BodyEyes {
 
     public static final double SHOWN = 48;
 
-    /** Visual's sheet (eyes/ways-to-vary-2027-01-02): one row per piece, columns open, half, shut, then the same in the off colour. */
-    private static final Identifier SHEET = DarkTorchMod.id("textures/entity/eyes/flat_eyes.png");
-    private static final float CW = 32 / 192f, CH = 32 / 1504f;
+    /**
+     * Visual's sheets (eyes/follow-and-match-2027-01-02), one row per piece. The eye, and the same in the off colour: columns 0 to 24
+     * open, column = up * 5 + right, each step one of -1, -0.5, 0, 0.5, 1; 25 to 29 half shut, by right only; 30 shut. The skin: lids,
+     * rims and folds in grey, columns open, half, shut, multiplied by the colour of the skin the eye sits on.
+     */
+    private static final Identifier SHEET = DarkTorchMod.id("textures/entity/eyes/flat_eyes.png"),
+            ODD = DarkTorchMod.id("textures/entity/eyes/flat_eyes_odd.png"), SKIN = DarkTorchMod.id("textures/entity/eyes/flat_eyes_skin.png");
+    private static final float CW = 32 / 992f, CH = 32 / 1408f, SW = 32 / 96f;
+    private static final int HALF_AT = 25, SHUT_AT = 30;
 
     static final ContextKey<AbyssEyes.Eyes> EYES = new ContextKey<>(DarkTorchMod.id("eyes"));
     static final ContextKey<Long> SEED = new ContextKey<>(DarkTorchMod.id("eye_seed"));
     static final ContextKey<Boolean> SLIM = new ContextKey<>(DarkTorchMod.id("eye_slim"));
+    /** Where its eyes look: the nearest other player's eyes, or else the camera, followed a few ticks behind. */
+    static final ContextKey<Vec3> LOOK = new ContextKey<>(DarkTorchMod.id("eye_look"));
+
+    /** Each body's lagging gaze: x, y, z and the tick it was last moved. */
+    private static final Map<LivingEntity, double[]> GAZE = Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** How much of the way it turns each tick: about three or four ticks behind. */
+    private static final double FOLLOW = 0.3;
 
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -77,6 +90,27 @@ public final class BodyEyes {
         if (eyes.all() == 0) return;
         state.setRenderData(SEED, AbyssEyes.seed(e));
         state.setRenderData(SLIM, e instanceof net.minecraft.client.player.AbstractClientPlayer c && c.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM);
+        Player near = null;
+        double best = SHOWN * SHOWN;
+        for (Player p : e.level().players()) {
+            double d = p.distanceToSqr(e);
+            if (p != e && !p.isSpectator() && d < best) {
+                best = d;
+                near = p;
+            }
+        }
+        Vec3 to = near == null ? Minecraft.getInstance().gameRenderer.mainCamera().position() : near.getEyePosition();
+        double[] g = GAZE.computeIfAbsent(e, k -> new double[] {to.x, to.y, to.z, Double.NaN});
+        long now = e.level().getGameTime();
+        // A tick behind at a time; after a long gap it starts where it's looking.
+        int steps = Double.isNaN(g[3]) || now - g[3] > 20 || now < g[3] ? 20 : (int) (now - g[3]);
+        for (int i = 0; i < steps; i++) {
+            g[0] += (to.x - g[0]) * FOLLOW;
+            g[1] += (to.y - g[1]) * FOLLOW;
+            g[2] += (to.z - g[2]) * FOLLOW;
+        }
+        g[3] = now;
+        state.setRenderData(LOOK, new Vec3(g[0], g[1], g[2]));
     }
 
     private static AbyssEyes.Eyes mob(LivingEntity e) {
@@ -162,6 +196,59 @@ public final class BodyEyes {
         return LAID.computeIfAbsent(System.identityHashCode(body) + ":" + seed, k -> EyePlacer.layout(faces, seed, AbyssEyes.MOST));
     }
 
+    // ---- The colour of the skin under each eye ----
+
+    /** Each laid-out body's eyes' skin colours on a texture, worked out once per eye (0 until then). */
+    private static final Map<List<Eye>, Map<Identifier, int[]>> TONES = Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<Identifier, Optional<NativeImage>> FILES = Collections.synchronizedMap(new java.util.HashMap<>());
+
+    /** A texture's pixels: a downloaded skin's from the texture itself, anything else's from its file. */
+    private static NativeImage pixels(Identifier id) {
+        if (Minecraft.getInstance().getTextureManager().getTexture(id) instanceof net.minecraft.client.renderer.texture.DynamicTexture d && d.getPixels() != null) return d.getPixels();
+        return FILES.computeIfAbsent(id, k -> {
+            try (var in = Minecraft.getInstance().getResourceManager().open(k)) {
+                return Optional.of(NativeImage.read(in));
+            } catch (Exception x) {
+                return Optional.empty();
+            }
+        }).orElse(null);
+    }
+
+    private static int tone(List<Eye> laid, Body body, Identifier texture, int i) {
+        int[] tones = TONES.computeIfAbsent(laid, k -> Collections.synchronizedMap(new java.util.HashMap<>())).computeIfAbsent(texture, k -> new int[laid.size()]);
+        if (tones[i] == 0) tones[i] = 0xFF000000 | sample(pixels(texture), body, laid.get(i));
+        return tones[i];
+    }
+
+    /** The median of nine pixels round the eye's middle on its face, two pixels apart, leaving out clear ones; times 1.2. */
+    static int sample(NativeImage img, Body body, Eye e) {
+        int grey = 0x6C6C6C;
+        if (img == null) return grey;
+        Face f = body.faces.get(e.face());
+        float[] uv = body.uvs.get(e.face());
+        int[][] got = new int[3][9];
+        int n = 0;
+        for (int x = -2; x <= 2; x += 2) for (int y = -2; y <= 2; y += 2) {
+            float a = Math.clamp(e.a() + x, 0.01f, f.w() - 0.01f), b = Math.clamp(e.b() + y, 0.01f, f.h() - 0.01f);
+            float u = uv[0] + uv[2] * a + uv[4] * b, v = uv[1] + uv[3] * a + uv[5] * b;
+            int c = img.getPixel(Math.clamp((int) (u * img.getWidth()), 0, img.getWidth() - 1), Math.clamp((int) (v * img.getHeight()), 0, img.getHeight() - 1));
+            if ((c >>> 24) <= 100) continue;
+            // NativeImage is ABGR.
+            got[0][n] = c & 255;
+            got[1][n] = c >> 8 & 255;
+            got[2][n] = c >> 16 & 255;
+            n++;
+        }
+        if (n == 0) return grey;
+        int out = 0;
+        for (int ch = 0; ch < 3; ch++) {
+            int[] one = java.util.Arrays.copyOf(got[ch], n);
+            java.util.Arrays.sort(one);
+            out = out << 8 | Math.min(255, Math.round(one[n / 2] * 1.2f));
+        }
+        return out;
+    }
+
     // ---- Drawing ----
 
     private static final class Layer<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
@@ -184,19 +271,25 @@ public final class BodyEyes {
             List<Eye> laid = layout(model, body.faces, seed);
             int n = Math.min(eyes.all(), laid.size());
             if (n == 0) return;
+            Identifier texture = renderer.getTextureLocation(state);
+            Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position(), look = state.getRenderDataOrDefault(LOOK, cam);
+            Vector3f to = new Vector3f((float) (look.x - cam.x), (float) (look.y - cam.y), (float) (look.z - cam.z));
             boolean[] covered = state instanceof HumanoidRenderState ? covered(state) : null;
             int[] cube = {0};
             pose.pushPose();
             model.root().visit(pose, (p, path, index, c) -> {
                 int tag = cube[0]++;
                 if (covered != null && coveredPath(path, covered)) return;
+                Vector3f here = null;
                 for (int i = 0; i < n; i++) {
                     Eye e = laid.get(i);
                     Face f = body.faces.get(e.face());
                     if (f.tag() != tag) continue;
+                    // Where it's looking, in this box's own pixels.
+                    if (here == null) here = new Matrix4f(p.pose()).scale(1 / 16f).invert().transformPosition(new Vector3f(to));
                     PoseStack own = new PoseStack();
                     own.last().set(p);
-                    draw(own, collector, f, e, eyes.isShut(i), state.ageInTicks, light);
+                    draw(own, collector, f, e, eyes.isShut(i), state.ageInTicks, light, here, tone(laid, body, texture, i));
                 }
             });
             pose.popPose();
@@ -224,21 +317,48 @@ public final class BodyEyes {
     }
 
     /** A variation: each of its pieces drawn over the same square, the whole turned to its angle, lying a hair off its face and folding round its edges. */
-    private static void draw(PoseStack pose, SubmitNodeCollector collector, Face f, Eye e, boolean shut, float age, int light) {
+    private static void draw(PoseStack pose, SubmitNodeCollector collector, Face f, Eye e, boolean shut, float age, int light, Vector3f look, int tone) {
         int[] rows = e.kind().rows();
+        int[] gaze = gaze(f, e, look);
         for (int m = 0; m < rows.length; m++) {
-            int col = EyePlacer.OPEN;
-            if (shut) col = EyePlacer.SHUT;
-            else {
+            int col = gaze[1] * 5 + gaze[0], skin = 0;
+            if (shut) {
+                col = SHUT_AT;
+                skin = 2;
+            } else {
                 long h = (e.hash() + 7919L * m) >>> 3;
                 int period = 90 + (int) Math.floorMod(h, 150L), t = (int) Math.floorMod((long) age + Math.floorMod(h >>> 8, 997L), period);
-                if (t < 2 || t >= 5 && t < 7) col = EyePlacer.HALF;
-                else if (t < 5) col = EyePlacer.SHUT;
+                if (t < 2 || t >= 5 && t < 7) {
+                    col = HALF_AT + gaze[0];
+                    skin = 1;
+                } else if (t < 5) {
+                    col = SHUT_AT;
+                    skin = 2;
+                }
             }
-            if (e.odd()) col += EyePlacer.ODD;
-            float u0 = col * CW, v0 = rows[m] * CH, lift = f.out() + 0.03f + 0.004f * m;
-            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(SHEET), (p, out) -> decal(p, out, f, e, lift, u0, v0, light));
+            float u0 = col * CW, v0 = rows[m] * CH, s0 = skin * SW, lift = f.out() + 0.03f + 0.008f * m;
+            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(SKIN), (p, out) -> decal(p, out, f, e, lift, s0, v0, SW, light, tone));
+            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(e.odd() ? ODD : SHEET), (p, out) -> decal(p, out, f, e, lift + 0.003f, u0, v0, CW, light, -1));
         }
+    }
+
+    /**
+     * Which way it looks, as the sheet's steps (0 to 4 right, 0 to 4 up, 2 ahead): towards where it's looking, along the eye's own
+     * right and up on its face, times 1.5, to the nearest half. Anything behind its face: straight ahead.
+     */
+    static int[] gaze(Face f, Eye e, Vector3f look) {
+        Vector3f d = new Vector3f(look).sub(new Vector3f(f.o()).add(new Vector3f(f.u()).mul(e.a())).add(new Vector3f(f.v()).mul(e.b())));
+        if (d.lengthSquared() < 1e-6f || d.dot(f.n()) <= 0) return new int[] {2, 2};
+        d.normalize();
+        double th = Math.toRadians(e.angle());
+        float cs = (float) Math.cos(th), sn = (float) Math.sin(th);
+        // The cell's right, and its up (the sheet runs downwards, along the face's v).
+        Vector3f ax = new Vector3f(f.u()).mul(cs).add(new Vector3f(f.v()).mul(sn)), ay = new Vector3f(f.u()).mul(-sn).add(new Vector3f(f.v()).mul(cs));
+        return new int[] {step(d.dot(ax)), step(-d.dot(ay))};
+    }
+
+    private static int step(float g) {
+        return Math.round(Math.clamp(g * 1.5f, -1, 1) * 2) + 2;
     }
 
     /** How finely a decal that hangs over an edge is cut, so it bends round the corner. */
@@ -246,7 +366,7 @@ public final class BodyEyes {
     /** How far round a corner it may fold, in pixels. */
     private static final float FOLD = 4;
 
-    private static void decal(PoseStack.Pose p, VertexConsumer out, Face f, Eye e, float lift, float u0, float v0, int light) {
+    private static void decal(PoseStack.Pose p, VertexConsumer out, Face f, Eye e, float lift, float u0, float v0, float cw, int light, int colour) {
         double th = Math.toRadians(e.angle());
         float cs = (float) Math.cos(th), sn = (float) Math.sin(th), r = e.r();
         // Whether it's all on its own face: then one square does.
@@ -269,12 +389,12 @@ public final class BodyEyes {
                 at[k] = fold(f, a, b, lift, normal);
                 if (at[k] == null) skip = true;
                 nm[k] = normal;
-                uv[k][0] = u0 + fx * CW;
+                uv[k][0] = u0 + fx * cw;
                 uv[k][1] = v0 + fy * CH;
             }
             if (skip) continue;
             for (int k = 0; k < 4; k++)
-                out.addVertex(p, at[k].x / 16, at[k].y / 16, at[k].z / 16).setColor(-1).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nm[k].x, nm[k].y, nm[k].z);
+                out.addVertex(p, at[k].x / 16, at[k].y / 16, at[k].z / 16).setColor(colour).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nm[k].x, nm[k].y, nm[k].z);
         }
     }
 

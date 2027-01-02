@@ -51,8 +51,9 @@ public final class EyePlacer {
     public record Variation(String name, float weight, int[] rows, float reach, float[] small, float[] large, float largeShare) {}
 
     /** Once a body is nearly full, small single eyes fill it in: the first eight, this small. */
-    static final int FILLERS = 8;
-    static final float[] FILL = {1.4f, 2.2f};
+    /** The fill: small single eyes, drawn from these variations (Plain twice over), for the gaps once a body is nearly full. */
+    static final int[] FILLERS = {0, 0, 1, 2, 4, 5, 6, 7};
+    static final float[] FILL = {1.5f, 2.5f};
 
     public static final List<Variation> variationsFromFile = read();
 
@@ -115,7 +116,7 @@ public final class EyePlacer {
             for (int t = 0; t < TRIES && placed == null; t++) {
                 // After half the tries, only small single eyes, to fill the gaps.
                 boolean fill = t >= TRIES / 2;
-                int variation = pick(kinds, fill ? Math.min(FILLERS, kinds.size()) : kinds.size(), r);
+                int variation = fill ? Math.min(FILLERS[r.nextInt(FILLERS.length)], kinds.size() - 1) : pick(kinds, kinds.size(), r);
                 Variation kind = kinds.get(variation);
                 float[] sizes = fill ? FILL : r.nextFloat() < kind.largeShare() ? kind.large() : kind.small();
                 float radius = sizes[0] + r.nextFloat() * (sizes[1] - sizes[0]), spread = radius * kind.reach();
@@ -133,6 +134,8 @@ public final class EyePlacer {
                     if (pick <= 0) break;
                 }
                 Face f = faces.get(fi);
+                // Nothing much wider than its face: it may fold round the edges, not swallow the box.
+                if (radius > 0.75f * Math.min(f.w, f.h) + 1.2f) continue;
                 float a = margin + r.nextFloat() * (f.w - 2 * margin), b = margin + r.nextFloat() * (f.h - 2 * margin);
                 if (f.face && overFace(f.at(a, b), spread)) continue;
                 Vector3f rest = f.restAt(a, b);

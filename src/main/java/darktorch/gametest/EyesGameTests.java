@@ -98,6 +98,7 @@ final class EyesGameTests {
                 var f = faces.get(e.face());
                 float edge = darktorch.abyss.EyePlacer.EDGE;
                 check(helper, e.a() >= edge && e.b() >= edge && e.a() <= f.w() - edge && e.b() <= f.h() - edge, "an eye's middle is off its face: " + e);
+                check(helper, e.r() <= 0.75f * Math.min(f.w(), f.h()) + 1.2f + 1e-3, "an eye much wider than its face: " + e);
                 check(helper, Math.abs(e.angle()) <= 90 && e.variation() >= 0 && e.variation() < darktorch.abyss.EyePlacer.variations.size(), "bad angle or variation: " + e);
                 plain |= e.variation() == 0;
                 other |= e.variation() != 0;
@@ -120,6 +121,8 @@ final class EyesGameTests {
         for (long seed = 1; seed < 40 && !grouped; seed++)
             for (var e : darktorch.abyss.EyePlacer.layout(faces, seed, AbyssEyes.MOST)) grouped |= e.kind().rows().length > 1;
         check(helper, grouped, "some bodies should carry a group");
+        // No mouths (AL, 2 January 09:17).
+        check(helper, kinds.stream().noneMatch(v -> v.name().toLowerCase(java.util.Locale.ROOT).contains("grin")), "the mouths should be gone");
         helper.succeed();
     }
 

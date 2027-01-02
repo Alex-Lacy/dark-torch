@@ -7,14 +7,14 @@
   ],
   "reach": 0.78,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Wide open",
@@ -24,48 +24,48 @@
   ],
   "reach": 0.74,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Half asleep",
-  "weight": 1,
+  "weight": 0.8,
   "rows": [
    2
   ],
   "reach": 0.78,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Shut",
-  "weight": 0.7,
+  "weight": 0.3,
   "rows": [
    3
   ],
   "reach": 0.78,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Slit",
@@ -75,14 +75,14 @@
   ],
   "reach": 0.78,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Long",
@@ -92,14 +92,14 @@
   ],
   "reach": 0.92,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Sly",
@@ -109,14 +109,14 @@
   ],
   "reach": 0.87,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Glare",
@@ -126,14 +126,14 @@
   ],
   "reach": 0.84,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Small over big",
@@ -144,14 +144,14 @@
   ],
   "reach": 0.95,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Big and its shadow",
@@ -162,14 +162,14 @@
   ],
   "reach": 0.97,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Odd pair",
@@ -180,14 +180,14 @@
   ],
   "reach": 1.08,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "A few small",
@@ -199,14 +199,14 @@
   ],
   "reach": 1.01,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Stacked",
@@ -218,14 +218,14 @@
   ],
   "reach": 0.94,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Fan",
@@ -237,14 +237,14 @@
   ],
   "reach": 1.1,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "One and a crowd",
@@ -260,18 +260,18 @@
   ],
   "reach": 1.1,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "String",
-  "weight": 0.8,
+  "weight": 0.7,
   "rows": [
    30,
    31,
@@ -280,18 +280,18 @@
   ],
   "reach": 1.14,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Swarm",
-  "weight": 0.6,
+  "weight": 0.7,
   "rows": [
    34,
    35,
@@ -305,65 +305,30 @@
   ],
   "reach": 1.05,
   "small": [
-   3.2,
-   3.8
+   3.6,
+   4.4
   ],
   "large": [
-   3.8,
-   4.8
+   4.4,
+   5.4
   ],
-  "large_share": 0.45
+  "large_share": 0.5
  },
  {
   "name": "Two in one",
-  "weight": 0.7,
+  "weight": 0.8,
   "rows": [
    43
   ],
   "reach": 0.91,
   "small": [
-   1.7,
-   2.6
+   2.2,
+   3.2
   ],
   "large": [
-   2.6,
-   4.6
+   3.4,
+   5.2
   ],
-  "large_share": 0.45
- },
- {
-  "name": "Grin",
-  "weight": 0.35,
-  "rows": [
-   44
-  ],
-  "reach": 1.04,
-  "small": [
-   3.2,
-   3.8
-  ],
-  "large": [
-   3.8,
-   4.8
-  ],
-  "large_share": 0.45
- },
- {
-  "name": "Eye and grin",
-  "weight": 0.35,
-  "rows": [
-   45,
-   46
-  ],
-  "reach": 0.95,
-  "small": [
-   3.2,
-   3.8
-  ],
-  "large": [
-   3.8,
-   4.8
-  ],
-  "large_share": 0.45
+  "large_share": 0.5
  }
 ]
