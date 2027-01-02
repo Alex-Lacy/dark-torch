@@ -144,7 +144,7 @@ public final class ChokmahRenderers {
     private static final List<Spot> SPIDER = List.of(Spot.front("head", 0, -1.5f, -8.1f, 1.8f), new Spot("head", 0, -4.1f, -4, 0, -90, 2.4f), new Spot("body1", 0, -4.1f, 0, 0, -90, 3f), Spot.back("body1", 0, 0, 6.1f, 2.6f),
             new Spot("body1", -5.1f, 0, 0, -90, 0, 2.2f), new Spot("body1", 5.1f, 0, 0, 90, 0, 2.2f));
 
-    /** Star specks over the skin and the one eye, both at full brightness. */
+    /** Star specks over the skin, at full brightness. */
     private static final class Marks<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
         private final Identifier specks;
         private final List<Spot> spots;
@@ -159,23 +159,7 @@ public final class ChokmahRenderers {
         public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
             if (!state.isInvisible && !state.isBaby)
                 collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(specks), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-            long hash = state.getRenderDataOrDefault(HASH, 0L);
-            Spot spot = spots.get((int) Math.floorMod(hash >>> 5, (long) spots.size()));
-            ModelPart root = getParentModel().root();
-            if (!root.hasChild(spot.part)) return;
-            // The renderer sets the model up again when it draws, so pose it for this mob before reading where the part is.
-            getParentModel().setupAnim(state);
-            pose.pushPose();
-            root.translateAndRotate(pose);
-            root.getChild(spot.part).translateAndRotate(pose);
-            pose.translate(spot.x / 16, spot.y / 16, spot.z / 16);
-            pose.rotate(Axis.YP.rotationDegrees(spot.yaw));
-            pose.rotate(Axis.XP.rotationDegrees(spot.pitch));
-            // Models are built upside down.
-            pose.rotate(Axis.ZP.rotationDegrees(180));
-            double t = time(state);
-            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, EyeArt.Look.of(hash), spot.size / 16, t, hash, true, EyeArt.GREY, light));
-            pose.popPose();
+            // Its one eye is placed and drawn with every other creature's (BodyEyes, abyss-eyes-spec.md section 5).
         }
     }
 

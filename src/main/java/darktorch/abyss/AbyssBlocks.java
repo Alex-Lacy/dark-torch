@@ -242,8 +242,10 @@ public final class AbyssBlocks {
     public static final DeferredBlock<net.minecraft.world.level.block.LilyPadBlock> BLUE_LOTUS = block("blue_lotus", net.minecraft.world.level.block.LilyPadBlock::new, p -> p.mapColor(MapColor.COLOR_BLUE).instabreak().sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<AbyssPlantBlock> RAIN_REEDS = block("rain_reeds", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_CYAN).sound(SoundType.WET_GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<AbyssPlantBlock> FROST_FERN = block("frost_fern", AbyssPlantBlock::new, p -> plant(p, MapColor.ICE).sound(SoundType.GLASS).offsetType(BlockBehaviour.OffsetType.XZ));
-    /** The bread from heaven: fills you completely, and can always be eaten. */
-    public static final DeferredItem<Item> MANNA = item("manna", p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 20, true)));
+    /** Left by the cure for the eyes: while it is carried, none open (AbyssEyes). */
+    public static final DeferredItem<Item> SEWN_LID = item("sewn_lid", p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    /** The bread from heaven: medicine for a curse already taken (AL, 23 December and 2 January). It feeds a little and can always be eaten; see AbyssEyes.ateManna. */
+    public static final DeferredItem<Item> MANNA = item("manna", p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(6, 3.6f, true)));
     public static final DeferredBlock<MannaBlock> MANNA_BLOCK = bare("manna", MannaBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.POWDER_SNOW).noLootTable());
 
     // ---- Gevurah ----

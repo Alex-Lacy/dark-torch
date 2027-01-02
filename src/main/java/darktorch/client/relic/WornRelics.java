@@ -41,7 +41,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
     private static final ContextKey<Integer> SPARKS = new ContextKey<>(DarkTorchMod.id("thunder_sparks"));
     /** How long the Breastplate has been dull, in ticks; less than 0 if it isn't. */
     private static final ContextKey<Float> DULL = new ContextKey<>(DarkTorchMod.id("breastplate_dull"));
-    private static final ContextKey<Integer> EYES = new ContextKey<>(DarkTorchMod.id("blind_eyes"));
 
     private final ModelPart crown, veil;
     private final RelicLooks looks;
@@ -107,7 +106,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     BatteryClient.state(p, state);
                     state.setRenderData(WornShapes.WORK, RelicShows.works(p.getId()));
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
-                    state.setRenderData(EYES, Relics.blindEyes(p));
                 }
             });
         }
@@ -133,12 +131,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         mesh.getRoot().addOrReplaceChild("veil", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 11, 8, new CubeDeformation(0.55f)), PartPose.ZERO);
         return LayerDefinition.create(mesh, 32, 32);
     }
-
-    /** Where the eight eyes open, in order: a part, a point on it in model pixels, which way it looks, and its size. */
-    private record Spot(int part, float x, float y, float z, float yaw, float pitch, float size) {}
-
-    private static final List<Spot> SPOTS = List.of(new Spot(0, 0, -6.4f, -4.7f, 180, 0, 1.7f), new Spot(1, 0, 5, 2.3f, 0, 0, 2.6f), new Spot(2, -3.3f, 1, 0, -90, 0, 1.7f), new Spot(1, 1.8f, 3.4f, -2.3f, 180, 0, 1.7f),
-            new Spot(0, 0, -3.6f, 4.7f, 0, 0, 2.2f), new Spot(3, 3.3f, 5, 0, 90, 0, 1.6f), new Spot(4, -0.2f, 5, -2.3f, 180, 0, 1.6f), new Spot(5, 0.2f, 3, 2.3f, 0, 0, 1.6f));
 
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S s, float yRot, float xRot) {
@@ -173,19 +165,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Endgame.HALO_OF_FLAME.get())) WornGear.halo(pose, collector, model, s, false);
         else if (worn.contains(Endgame.ABYSSAL_HALO.get())) WornGear.halo(pose, collector, model, s, true);
         if (worn.contains(Endgame.DIVINE_WINGS.get())) WornGear.wings(pose, collector, model, s);
-        int eyes = Math.min(SPOTS.size(), s.getRenderDataOrDefault(EYES, 0));
-        ModelPart[] parts = {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
-        for (int i = 0; i < eyes; i++) {
-            Spot spot = SPOTS.get(i);
-            pose.pushPose();
-            parts[spot.part].translateAndRotate(pose);
-            pose.translate(spot.x / 16, spot.y / 16, spot.z / 16);
-            pose.rotate(Axis.YP.rotationDegrees(spot.yaw));
-            pose.rotate(Axis.XP.rotationDegrees(spot.pitch));
-            pose.rotate(Axis.ZP.rotationDegrees(180));
-            OpenEye.submit(collector.order(2), pose, spot.size / 16, s.ageInTicks, i * 37L, light);
-            pose.popPose();
-        }
     }
 
     private static void onHead(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, ModelPart part, String name, int light, float wide) {

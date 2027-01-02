@@ -59,6 +59,7 @@ public final class Abyss {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         GENERATORS.register(modBus);
         BIOMES.register(modBus);
+        AbyssEyes.register(modBus);
         darktorch.abyss.mob.ChokmahMobs.register(modBus);
         darktorch.abyss.mob.BinahMobs.register(modBus);
         darktorch.abyss.mob.ChesedMobs.register(modBus);
