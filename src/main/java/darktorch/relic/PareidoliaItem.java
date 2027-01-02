@@ -273,7 +273,7 @@ public final class PareidoliaItem extends RelicItem {
         }
         if (next != null && host(next) == null) take(next);
         else {
-            ItemEntity stone = new ItemEntity(dead.level(), dead.getX(), dead.getY() + 0.5, dead.getZ(), new ItemStack(Relics.PAREIDOLIA.get()));
+            ItemEntity stone = new ItemEntity(dead.level(), dead.getX(), dead.getY() + 0.5, dead.getZ(), dead.level() instanceof net.minecraft.server.level.ServerLevel sl ? RelicRegister.of(sl).again(Relics.PAREIDOLIA.get()) : new ItemStack(Relics.PAREIDOLIA.get()));
             stone.setDefaultPickUpDelay();
             event.getDrops().add(stone);
         }

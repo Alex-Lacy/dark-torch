@@ -40,6 +40,8 @@ final class BinahGameTests {
         add(event, env, "pall_thrown_up_covers_you", PallTests::yourself);
         add(event, env, "pall_mound_taken_away_leaves_its_things", PallTests::removed);
         add(event, env, "pall_plays_fair", PallTests::fair);
+        add(event, env, "pall_mound_taken_away_leaves_a_shulker_box_whole", PallTests::shulker);
+        add(event, env, "pall_on_an_unkept_creature_is_kept_for_its_thrower", PallTests::owed);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
