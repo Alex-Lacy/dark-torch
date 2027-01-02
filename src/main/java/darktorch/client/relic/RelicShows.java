@@ -935,9 +935,22 @@ public final class RelicShows {
     /** An upright tongue of fire, broad below and fine above, standing on a point. */
     private static void tongue(PoseStack.Pose l, VertexConsumer out, Vec3 foot, double high, double wide, double yaw, float a) {
         if (high < 0.03) return;
-        box(l, out, foot.add(0, high * 0.21, 0), wide, high * 0.21, wide, yaw, WHITE, a);
-        box(l, out, foot.add(0, high * 0.58, 0), wide * 0.66, high * 0.16, wide * 0.66, yaw, GOLD, a);
-        box(l, out, foot.add(0, high * 0.87, 0), wide * 0.34, high * 0.13, wide * 0.34, yaw, AMBER, a);
+        flare(l, out, foot.add(0, high * 0.16, 0), wide, high * 0.16, yaw, WHITE, a);
+        flare(l, out, foot.add(0, high * 0.45, 0), wide * 0.74, high * 0.14, yaw, GOLD, a);
+        flare(l, out, foot.add(0, high * 0.71, 0), wide * 0.48, high * 0.13, yaw, 0xFFBC4A, a);
+        flare(l, out, foot.add(0, high * 0.92, 0), wide * 0.24, high * 0.1, yaw, AMBER, a);
+    }
+
+    /** A block of fire, which lights itself. */
+    private static void flare(PoseStack.Pose l, VertexConsumer out, Vec3 c, double wide, double high, double yaw, int rgb, float a) {
+        double s = Math.sin(yaw), k = Math.cos(yaw);
+        Vec3 x = new Vec3(k * wide, 0, -s * wide), y = new Vec3(0, high, 0), z = new Vec3(s * wide, 0, k * wide);
+        int front = argb(rgb, a), side = argb(shade(rgb, 0.93), a);
+        face(l, out, c.add(y), x, z, front);
+        face(l, out, c.add(z), x, y, front);
+        face(l, out, c.subtract(z), x, y, front);
+        face(l, out, c.add(x), z, y, side);
+        face(l, out, c.subtract(x), z, y, side);
     }
 
     /** Light is drawn to the raised Sword in the silence; then a ring at each piece as it catches, and a great one for the wings. */
@@ -1073,10 +1086,10 @@ public final class RelicShows {
             if (lit < 0 || lit > 26 || Double.isNaN(p.ground[i])) continue;
             double k = lit < 3 ? lit / 3 : Math.pow(1 - (lit - 3) / 23, 1.6), high = (1.5 + 2.9 * noise(i, 49) * noise(i, 58)) * (1 - 0.35 * d / far);
             Vec3 at = new Vec3(from.x + on.x * d, p.ground[i], from.z + on.z * d).subtract(cam);
-            double off = (noise(i, 50) - 0.5) * 0.5;
+            double off = (noise(i, 50) - 0.5) * 0.8;
             Vec3 foot = at.add(on.z * off, 0, -on.x * off);
-            tongue(l, out, foot, high * k * (0.9 + 0.1 * Math.sin(age * 0.9 + i)), 0.27 * (0.4 + 0.6 * k), side + noise(i, 57), 1);
-            for (int j = -1; j < 2; j += 2) tongue(l, out, at.add(on.z * j * (0.55 + 0.3 * noise(i, 51)), 0, -on.x * j * (0.55 + 0.3 * noise(i, 52))), high * 0.38 * k, 0.16 * k, side + j, 1);
+            tongue(l, out, foot, high * k * (0.9 + 0.1 * Math.sin(age * 0.9 + i)), 0.2 * (0.4 + 0.6 * k), side + noise(i, 57), 1);
+            for (int j = -1; j < 2; j += 2) tongue(l, out, at.add(on.z * j * (0.55 + 0.3 * noise(i, 51)), 0, -on.x * j * (0.55 + 0.3 * noise(i, 52))), high * (0.25 + 0.3 * noise(i, 61)) * k, 0.12 * k, side + j, 1);
         }
     }
 
