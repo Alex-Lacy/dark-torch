@@ -3,6 +3,7 @@ package darktorch.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -18,10 +19,17 @@ public class CentipedeHeadModel extends EntityModel<LivingEntityRenderState> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         PartDefinition neck = root.addOrReplaceChild("neck", CubeListBuilder.create()
-                .texOffs(0, 52).addBox(-16F, -6F, -19F, 32F, 18F, 30F),
+                .texOffs(0, 52).addBox(-16F, -6F, -19F, 32F, 18F, 30F, new CubeDeformation(-0.2F)),
                 PartPose.offsetAndRotation(0F, 3F, 23F, 0F, 0F, 0F));
+        // These sleeves slide back relative to the advancing head to cover the joint.
+        neck.addOrReplaceChild("neck_middle", CubeListBuilder.create()
+                .texOffs(0, 164).addBox(-15F, -5F, -16F, 30F, 16F, 26F, new CubeDeformation(-0.15F)),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
+        neck.addOrReplaceChild("neck_base", CubeListBuilder.create()
+                .texOffs(112, 164).addBox(-14F, -4F, -14F, 28F, 14F, 24F, new CubeDeformation(-0.1F)),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         PartDefinition skull = neck.addOrReplaceChild("skull", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-18F, -4F, -15F, 36F, 18F, 34F)
+                .texOffs(0, 0).addBox(-18F, -4F, -15F, 36F, 18F, 34F, new CubeDeformation(-0.05F, 0F, 0F))
                 .texOffs(140, 0).addBox(-14F, 12F, -12F, 28F, 6F, 28F)
                 .texOffs(168, 140).addBox(-13F, 3.35F, -18.7F, 26F, 10F, 6F)
                 .texOffs(140, 34).addBox(-14F, -8F, -13F, 28F, 9F, 24F),
@@ -33,25 +41,31 @@ public class CentipedeHeadModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 122).addBox(-17F, -1F, -2F, 34F, 6F, 13F),
                 PartPose.offsetAndRotation(0F, -4F, -18F, 0.261799F, 0F, 0F));
         PartDefinition left_leg = skull.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(90, 152).addBox(-1F, -2.5F, -2.5F, 17F, 5F, 5F)
+                .texOffs(112, 202).addBox(-1F, -2.5F, -2.5F, 23F, 5F, 5F)
                 .texOffs(232, 123).addBox(0F, -3F, -3F, 5F, 6F, 6F),
-                PartPose.offsetAndRotation(16F, 1F, 9F, 0F, 0F, 0.279253F));
+                PartPose.offsetAndRotation(16F, 1F, 9F, 0F, 0F, -0.41231F));
         PartDefinition left_knee = left_leg.addOrReplaceChild("left_knee", CubeListBuilder.create()
-                .texOffs(0, 156).addBox(-2F, -2F, -2F, 14F, 4F, 4F),
-                PartPose.offsetAndRotation(15F, 0F, 0F, 0F, 0F, 1.01229F));
+                .texOffs(168, 202).addBox(-2F, -2F, -2F, 25F, 4F, 4F)
+                .texOffs(216, 164).addBox(-2.7F, -2.6F, -2.5F, 6F, 5F, 5F, new CubeDeformation(-0.1F)),
+                PartPose.offsetAndRotation(21F, 0F, 0F, 0F, 0F, 1.43117F));
         left_knee.addOrReplaceChild("left_claw", CubeListBuilder.create()
-                .texOffs(150, 152).addBox(0F, -1.5F, -1.5F, 5F, 3F, 3F),
-                PartPose.offsetAndRotation(11F, 0F, 0F, 0F, 0F, 0.418879F));
+                .texOffs(238, 164).addBox(-0.5F, -1.5F, -1.5F, 5F, 3F, 3F)
+                .texOffs(238, 170).addBox(4F, -1F, -1F, 4F, 2F, 2F)
+                .texOffs(226, 174).addBox(7F, -0.5F, -0.5F, 3F, 1F, 1F),
+                PartPose.offsetAndRotation(22F, 0F, 0F, 0F, 0F, 0.244346F));
         PartDefinition right_leg = skull.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                .texOffs(90, 152).addBox(-16F, -2.5F, -2.5F, 17F, 5F, 5F)
+                .texOffs(112, 202).addBox(-22F, -2.5F, -2.5F, 23F, 5F, 5F)
                 .texOffs(232, 123).addBox(-5F, -3F, -3F, 5F, 6F, 6F),
-                PartPose.offsetAndRotation(-16F, 1F, 9F, 0F, 0F, -0.279253F));
+                PartPose.offsetAndRotation(-16F, 1F, 9F, 0F, 0F, 0.41231F));
         PartDefinition right_knee = right_leg.addOrReplaceChild("right_knee", CubeListBuilder.create()
-                .texOffs(0, 156).addBox(-12F, -2F, -2F, 14F, 4F, 4F),
-                PartPose.offsetAndRotation(-15F, 0F, 0F, 0F, 0F, -1.01229F));
+                .texOffs(168, 202).addBox(-23F, -2F, -2F, 25F, 4F, 4F)
+                .texOffs(216, 164).addBox(-3.3F, -2.6F, -2.5F, 6F, 5F, 5F, new CubeDeformation(-0.1F)),
+                PartPose.offsetAndRotation(-21F, 0F, 0F, 0F, 0F, -1.43117F));
         right_knee.addOrReplaceChild("right_claw", CubeListBuilder.create()
-                .texOffs(150, 152).addBox(-5F, -1.5F, -1.5F, 5F, 3F, 3F),
-                PartPose.offsetAndRotation(-11F, 0F, 0F, 0F, 0F, -0.418879F));
+                .texOffs(238, 164).addBox(-4.5F, -1.5F, -1.5F, 5F, 3F, 3F)
+                .texOffs(238, 170).addBox(-8F, -1F, -1F, 4F, 2F, 2F)
+                .texOffs(226, 174).addBox(-10F, -0.5F, -0.5F, 3F, 1F, 1F),
+                PartPose.offsetAndRotation(-22F, 0F, 0F, 0F, 0F, -0.244346F));
         skull.addOrReplaceChild("left_cheek", CubeListBuilder.create()
                 .texOffs(124, 67).addBox(-3F, -6F, -14F, 10F, 9F, 22F),
                 PartPose.offsetAndRotation(15F, 0F, 0F, 0F, 0F, 0.401426F));
