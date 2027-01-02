@@ -98,7 +98,7 @@ public final class HindSightView {
     /** The Abyss is dark, and an eye that never shuts has got used to it. */
     private static final int[] BRIGHT = new int[256];
     static {
-        for (int i = 0; i < 256; i++) BRIGHT[i] = (int) (255 * Math.pow(i / 255.0, 0.6));
+        for (int i = 0; i < 256; i++) BRIGHT[i] = (int) (255 * Math.pow(i / 255.0, 0.46));
     }
 
     private static int tone(double v) {
