@@ -40,7 +40,7 @@ final class PotColumn extends SingleQuadParticle {
                 lifetime = 22 + random.nextInt(14);
                 yd = 0.15 + r * 0.12;
                 out *= 0.06;
-                size = 0.08f + random.nextFloat() * 0.07f;
+                size = 0.06f + random.nextFloat() * 0.0525f;
                 turn = 0;
             }
             default -> {

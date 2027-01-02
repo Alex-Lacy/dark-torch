@@ -68,7 +68,7 @@ public final class PotSteam extends SingleQuadParticle {
             case HARDNESS -> {
                 lifetime = 22 + random.nextInt(6);
                 yd = 0.1 + r * 0.03;
-                size = 0.05f + r * 0.03f;
+                size = 0.075f + r * 0.045f;
                 turn = (r - 0.5f) * 0.5f;
             }
             case SIGHT -> {
