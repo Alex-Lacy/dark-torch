@@ -9,7 +9,8 @@ palettes = {
     "loam": "301d1a 422821 613826 895637 b5794b",
     "fur": "171b20 262328 352e2c 504036 776150",
     "pink": "842e32 b44743 d66a5e f49881 ffc49c",
-    "skin": "874735 b66e56 e3a881 f8d1ab fff0c9",
+    "skin": "b57f72 dba997 f4d2ba ffe8ce fff8e5",
+    "wrist": "352e2c 504036 c28e7d eac0aa f9dfc7",
     "eye": "251411 813817 a96328 e79447 ffe898",
 }
 
@@ -39,7 +40,7 @@ boxes = [
     (34, 42, 1, 2, 1, "pink"),
     (38, 42, 1, 2, 1, "pink"),
     (42, 42, 1, 2, 1, "pink"),
-    (102, 21, 4, 7, 3, "fur"),
+    (102, 21, 4, 7, 3, "wrist"),
     (42, 33, 5, 5, 2, "skin"),
     (72, 33, 1, 4, 1, "skin"),
     (56, 33, 1, 5, 1, "skin"),
@@ -69,8 +70,14 @@ def face(u, v, width, height, material, side):
                     tone = 3 - y * 3 // height + rng.choice([-1, 0, 0, 1])
                 if rng.randrange(11) == 0:
                     tone = rng.choice((0, 4))
-            if material == "skin" and side == "back" and height >= 3:
-                tone = 4 if y == 0 else tone - (y == 2)
+            if material == "wrist":
+                tone = 4 if side == "top" else 0 if side == "bottom" else max(0, 4 - y)
+            if material == "skin" and height >= 3:
+                if width == 5 and side == "front":
+                    # Two broken palm lines and a shadow at the thumb pad.
+                    tone = 1 if (x, y) in {(1, 1), (2, 1), (3, 2), (1, 3)} else 3
+                elif width == 1 or side == "back":
+                    tone = 4 if y == 0 else 1 if y == 2 else 3
             if material == "eye":
                 tone, lit = 4, True
 
