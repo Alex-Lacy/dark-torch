@@ -690,7 +690,12 @@ public class Argus extends Fight<Argus.Act> {
             sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2, 0.6f);
         }
         if (since < END + 40) return;
-        if (left() < 0.01f) spills(level, "chokmah_find", position().add(0, 1, 0), 4);
+        if (left() < 0.01f) {
+            spills(level, "chokmah_find", position().add(0, 1, 0), 4);
+            // The Hind Sight, one win in eight for each who fought (relics/round-2026-12-28-c.md, section 3).
+            for (ServerPlayer p : fighters(level))
+                if (Chance.wins(p, "hind_sight", darktorch.relic.HindSight.ONE_IN)) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, getX(), getY() + 0.6, getZ(), new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.HIND_SIGHT.get()), 0, 0.2, 0));
+        }
         beaten(level);
         gone(level);
         discard();
