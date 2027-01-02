@@ -1,0 +1,10 @@
+{
+ "values": [
+  "minecraft:campfire",
+  "minecraft:magma_block",
+  "darktorch:dark_campfire",
+  "darktorch:dark_soul_campfire",
+  "darktorch:abyssal_campfire",
+  "darktorch:abyssal_soul_campfire"
+ ]
+}

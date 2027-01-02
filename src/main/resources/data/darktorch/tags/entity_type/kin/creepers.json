@@ -1,0 +1,11 @@
+{
+ "values": [
+  "minecraft:creeper",
+  "darktorch:dark_creeper",
+  "darktorch:abyssal_creeper",
+  "darktorch:grey_creeper",
+  "darktorch:rain_creeper",
+  "darktorch:war_creeper",
+  "darktorch:pitch_creeper"
+ ]
+}

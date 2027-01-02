@@ -1,0 +1,10 @@
+{
+ "values": [
+  "minecraft:spider",
+  "minecraft:cave_spider",
+  "darktorch:grey_spider",
+  "darktorch:rain_spider",
+  "darktorch:shade_spider",
+  "darktorch:canopy_weaver"
+ ]
+}

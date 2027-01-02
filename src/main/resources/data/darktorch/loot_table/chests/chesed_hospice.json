@@ -236,6 +236,25 @@
      "value": "darktorch:discs/chesed"
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.12
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:receipt",
+     "modifier": {
+      "type": "minecraft:set_components",
+      "components": {
+       "darktorch:receipt": "darktorch:balm_of_gilead"
+      }
+     }
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/chesed_hospice"

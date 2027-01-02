@@ -1,0 +1,10 @@
+{
+ "values": [
+  "#minecraft:zombies",
+  "darktorch:grey_zombie",
+  "darktorch:rain_zombie",
+  "darktorch:war_husk",
+  "darktorch:risen_player",
+  "darktorch:hollow"
+ ]
+}
