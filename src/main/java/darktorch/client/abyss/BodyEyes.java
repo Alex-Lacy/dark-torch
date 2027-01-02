@@ -233,10 +233,10 @@ public final class BodyEyes {
             float u = uv[0] + uv[2] * a + uv[4] * b, v = uv[1] + uv[3] * a + uv[5] * b;
             int c = img.getPixel(Math.clamp((int) (u * img.getWidth()), 0, img.getWidth() - 1), Math.clamp((int) (v * img.getHeight()), 0, img.getHeight() - 1));
             if ((c >>> 24) <= 100) continue;
-            // NativeImage is ABGR.
-            got[0][n] = c & 255;
+            // getPixel gives ARGB.
+            got[0][n] = c >> 16 & 255;
             got[1][n] = c >> 8 & 255;
-            got[2][n] = c >> 16 & 255;
+            got[2][n] = c & 255;
             n++;
         }
         if (n == 0) return grey;
