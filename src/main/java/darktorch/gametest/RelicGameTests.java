@@ -1036,7 +1036,11 @@ final class RelicGameTests {
         check(helper, p.getUUID().equals(g.owner) && darktorch.relic.Grim.hasOne(p), "a bone, and it's yours");
         check(helper, darktorch.relic.Grim.of(p) == g, "it's the one that will guard");
         g.guard(level, p.position(), java.util.List.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3)));
-        check(helper, g.guarding() && g.until > level.getGameTime(), "it lies down on your things");
+        check(helper, g.guarding() && g.until - System.currentTimeMillis() > darktorch.relic.Grim.GUARDS - 60_000, "it lies down on your things, for 24 real hours");
+        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        g.hurtServer(level, level.damageSources().mobAttack(zombie), 1000);
+        check(helper, g.guarding() && !g.isRemoved(), "creatures can't hurt it");
+        zombie.discard();
         g.goHome(level, false);
         var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, g.getBoundingBox().inflate(2), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
         check(helper, g.isRemoved() && !left.isEmpty() && !darktorch.relic.Grim.hasOne(p), "time up, it leaves them and goes home; you may find another");
