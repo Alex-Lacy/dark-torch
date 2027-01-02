@@ -22,7 +22,7 @@ public final class FlameStroke {
     /** How far it reaches, how many ticks it takes to get there and to be gone, and how long a piece of it is. */
     private static final double REACH = 24, RUNS = 1.5, LASTS = 11, PIECE = 0.25;
     /** From its edges in. Shader packs brighten light, and would burn the first three out to white. */
-    private static final int[] PLAIN = {0xC8321A, 0xFF922C, 0xFFF2B4}, PACK = {0x8A160C, 0xC8501A, 0xE8A040};
+    private static final int[] PLAIN = {0xC8321A, 0xFF922C, 0xFFF2B4}, PACK = {0x4A0A06, 0x7A220A, 0xB8641C};
 
     @SubscribeEvent
     public static void draw(SubmitCustomGeometryEvent event) {
@@ -60,11 +60,11 @@ public final class FlameStroke {
         }
     }
 
+    /** One piece of it, open toward the next on either side: seen through the flame, those ends would be bars across it. */
     private static void box(PoseStack.Pose pose, VertexConsumer out, Vec3 c, Vec3 x, Vec3 y, Vec3 z, int colour) {
         for (int s = -1; s <= 1; s += 2) {
             face(pose, out, c.add(z.scale(s)), x, y, colour);
             face(pose, out, c.add(y.scale(s)), x, z, colour);
-            face(pose, out, c.add(x.scale(s)), y, z, colour);
         }
     }
 
