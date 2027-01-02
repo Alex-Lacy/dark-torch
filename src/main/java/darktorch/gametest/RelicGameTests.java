@@ -88,6 +88,10 @@ final class RelicGameTests {
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
+        add(event, env, "the_wick_burns_and_keeps_off_the_dark", RelicGameTests::wick);
+        add(event, env, "hind_sight_sees_behind_until_music", RelicGameTests::hindSight);
+        add(event, env, "ringing_shard_stops_a_blow_and_shows", RelicGameTests::ringingShard);
+        add(event, env, "queequegs_coffin_wakes_you_in_it", RelicGameTests::coffin);
         add(event, env, "pickpockets_gloves_take_from_behind", RelicGameTests::pickpocket);
         add(event, env, "stone_child_follows_and_gives", RelicGameTests::stoneChild);
         add(event, env, "childs_favor_wishes_a_relic_into_a_chest", RelicGameTests::childsFavor);
@@ -1052,6 +1056,45 @@ final class RelicGameTests {
         left.forEach(net.minecraft.world.entity.Entity::discard);
     }
 
+    static void coffin(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var C = darktorch.relic.QueequegsCoffin.class;
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 4; z++) level.setBlockAndUpdate(floor.offset(x - 1, 0, z - 1), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        p.snapTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() - 1.5, 0, 30);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.QUEEQUEGS_COFFIN.get()));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor).add(0, 0.5, 0), net.minecraft.core.Direction.UP, floor, false);
+        var r = p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        BlockPos foot = floor.above(), head = foot.south();
+        check(helper, r.consumesAction() && darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(foot)) && level.getBlockState(head).getValue(darktorch.relic.QueequegsCoffin.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD && darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(head)), "set down, two blocks long: " + r + " " + level.getBlockState(foot) + " " + level.getBlockState(head));
+        check(helper, darktorch.relic.QueequegsCoffin.has(p) && head.equals(darktorch.relic.QueequegsCoffin.coffin(p, null)), "and it's theirs");
+        check(helper, level.getBlockState(head).getDestroySpeed(level, head) < 0, "nothing breaks it");
+        darktorch.abyss.StarRules.take(level, head);
+        check(helper, darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(head)), "not even a star");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.QUEEQUEGS_COFFIN.get()));
+        BlockPos floor2 = helper.absolutePos(new BlockPos(3, 0, 1));
+        var hit2 = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor2).add(0, 0.5, 0), net.minecraft.core.Direction.UP, floor2, false);
+        p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit2));
+        check(helper, !darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(floor2.above())), "one to a player");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        // Dying: they wake in it, and the spawn they had is kept.
+        var before = new net.minecraft.world.level.portal.TeleportTransition(level, new net.minecraft.world.phys.Vec3(0, 100, 0), net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING);
+        var e = new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(p, before, false);
+        darktorch.relic.QueequegsCoffin.where(e);
+        check(helper, e.getTeleportTransition().position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(head)) < 1.2 && e.copyOriginalSpawnPosition(), "they wake in it: " + e.getTeleportTransition().position());
+        p.setHealth(2);
+        darktorch.relic.QueequegsCoffin.wake(p);
+        check(helper, p.getHealth() == p.getMaxHealth() && p.hasEffect(net.minecraft.world.effect.MobEffects.RESISTANCE), "at full health, with 10 safe seconds");
+        check(helper, level.getBlockState(head).getValue(darktorch.relic.QueequegsCoffin.OPEN), "and the lid swings open");
+        // Lifted, it's gone and they wake where they did before.
+        darktorch.relic.QueequegsCoffin.lift(level, foot);
+        check(helper, level.getBlockState(head).isAir() && level.getBlockState(foot).isAir() && !darktorch.relic.QueequegsCoffin.has(p), "lifted, both ends go");
+        var e2 = new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(p, before, false);
+        darktorch.relic.QueequegsCoffin.where(e2);
+        check(helper, e2.getTeleportTransition() == before, "and they wake where they did before");
+        p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
+    }
+
     static void pickpocket(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         darktorch.relic.PickpocketsGloves.forget(p);
@@ -1188,6 +1231,121 @@ final class RelicGameTests {
             p.getInventory().clearContent();
         }
         level.removeBlock(at, false);
+    }
+
+    static void wick(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var lights = darktorch.relic.Wick.Lights.of(level);
+        lights.clear();
+        p.getInventory().clearContent();
+        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+        BlockPos candle = floor.above();
+        level.setBlock(candle, net.minecraft.world.level.block.Blocks.CANDLE.defaultBlockState(), 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.THE_WICK.get()));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(candle), net.minecraft.core.Direction.UP, candle, false);
+        Relics.THE_WICK.get().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        var LIT = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+        check(helper, darktorch.relic.Wick.holds(level, candle) && level.getBlockState(candle).getValue(LIT) && p.getMainHandItem().isEmpty(), "the Wick goes into the candle, and it's lit");
+        // Put out any way, it's lit again.
+        level.setBlock(candle, level.getBlockState(candle).setValue(LIT, false), 3);
+        darktorch.relic.Wick.steady(level);
+        check(helper, level.getBlockState(candle).getValue(LIT), "it can never be put out");
+        check(helper, !darktorch.abyss.SnuffedBlock.takes(level, candle), "the floor's dark can't snuff it");
+        darktorch.abyss.Malkuth.out(level, candle, level.getBlockState(candle));
+        check(helper, level.getBlockState(candle).getValue(LIT) && level.getBlockState(candle).is(net.minecraft.world.level.block.Blocks.CANDLE), "nor anything that eats lights");
+        // One at a time.
+        BlockPos lantern = candle.east(2);
+        level.setBlock(lantern, net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.THE_WICK.get()));
+        Relics.THE_WICK.get().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(lantern), net.minecraft.core.Direction.UP, lantern, false)));
+        check(helper, !darktorch.relic.Wick.holds(level, lantern) && !p.getMainHandItem().isEmpty(), "one at a time");
+        p.getInventory().clearContent();
+        // Nothing spawns within 8 blocks, but a boss's own call still comes.
+        check(helper, darktorch.relic.Wick.near(level, candle.east(5)) && !darktorch.relic.Wick.near(level, candle.east(12)), "within 8 blocks");
+        var z = net.minecraft.world.entity.EntityTypes.ZOMBIE.spawn(level, candle.east(4), net.minecraft.world.entity.EntitySpawnReason.NATURAL);
+        check(helper, z == null, "nothing spawns near it");
+        var called = net.minecraft.world.entity.EntityTypes.ZOMBIE.spawn(level, candle.east(4), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        check(helper, called != null, "a summoned one still comes");
+        called.discard();
+        // Breaking the light gives it back.
+        level.destroyBlock(candle, false);
+        darktorch.relic.Wick.steady(level);
+        boolean back = false;
+        for (ItemStack s : p.getInventory()) if (s.is(Relics.THE_WICK.get())) back = true;
+        check(helper, back && !darktorch.relic.Wick.holds(level, candle), "breaking the light gives it back");
+        p.getInventory().clearContent();
+        level.setBlock(lantern, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        lights.clear();
+    }
+
+    static void hindSight(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.HindSight.quiet();
+        check(helper, !darktorch.relic.HindSight.open(p), "nothing without it");
+        wear(helper, p, Relics.HIND_SIGHT.get());
+        check(helper, darktorch.relic.HindSight.open(p), "worn, it sees");
+        darktorch.relic.HindSight.played(level, p.blockPosition().offset(10, 0, 0));
+        check(helper, !darktorch.relic.HindSight.open(p), "a note played 10 blocks off shuts it");
+        darktorch.relic.HindSight.quiet();
+        darktorch.relic.HindSight.played(level, p.blockPosition().offset(20, 0, 0));
+        check(helper, darktorch.relic.HindSight.open(p), "20 blocks off it doesn't");
+        darktorch.relic.HindSight.quiet();
+        BlockPos box = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(box, net.minecraft.world.level.block.Blocks.BELL.defaultBlockState());
+        if (level.getBlockEntity(box) instanceof net.minecraft.world.level.block.entity.BellBlockEntity b) {
+            b.shaking = true;
+            check(helper, !darktorch.relic.HindSight.open(p), "a ringing bell shuts it");
+            b.shaking = false;
+        }
+        level.removeBlock(box, false);
+        p.setYHeadRot(0);
+        check(helper, darktorch.relic.HindSight.fromBehind(p, p.position().add(0, 0, -2)) && !darktorch.relic.HindSight.fromBehind(p, p.position().add(0, 0, 2)), "it knows behind from in front");
+    }
+
+    static void ringingShard(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.RingingShard.forget(p);
+        wear(helper, p, Relics.RINGING_SHARD.get());
+        p.setHealth(p.getMaxHealth());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        var hid = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(3, 1, 3));
+        hid.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 200));
+        var plain = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(4, 1, 3));
+        check(helper, darktorch.relic.RingingShard.ready(p), "ready");
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, level.damageSources().mobAttack(z), 4);
+        check(helper, p.getHealth() == p.getMaxHealth(), "it stops one whole blow: " + p.getHealth());
+        check(helper, hid.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING) && !plain.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "and shows what's hidden near, only that");
+        check(helper, !darktorch.relic.RingingShard.ready(p), "then it's dull");
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, level.damageSources().mobAttack(z), 2);
+        check(helper, p.getHealth() < p.getMaxHealth(), "dull, the next blow lands");
+        p.setHealth(p.getMaxHealth());
+        darktorch.relic.RingingShard.forget(p);
+        p.setInvulnerableTime(0);
+        var ds = level.damageSources();
+        check(helper, !darktorch.relic.RingingShard.stops(ds.onFire()) && !darktorch.relic.RingingShard.stops(ds.inFire()) && !darktorch.relic.RingingShard.stops(ds.fall()) && !darktorch.relic.RingingShard.stops(ds.magic()) && !darktorch.relic.RingingShard.stops(ds.fellOutOfWorld()), "fire, poison, falls and the void aren't blows it stops");
+        p.hurtServer(level, ds.fall(), 4);
+        check(helper, p.getHealth() < p.getMaxHealth() && darktorch.relic.RingingShard.ready(p), "a fall neither spends it nor is stopped: " + p.getHealth());
+        p.setHealth(p.getMaxHealth());
+        // Rung true: its key just before the blow, back in 45 seconds, not 90.
+        ((darktorch.relic.RingingShard) Relics.RINGING_SHARD.get()).power(p, ItemStack.EMPTY);
+        long now = level.getGameTime();
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, level.damageSources().mobAttack(z), 4);
+        long dull = p.getPersistentData().getLongOr("darktorch_shard_dull", 0) - now;
+        check(helper, p.getHealth() == p.getMaxHealth() && dull <= darktorch.relic.RingingShard.TRUE && dull > darktorch.relic.RingingShard.TRUE - 5, "rung true, back in 45 seconds: " + dull);
+        // A press that no blow follows dulls it for 20.
+        darktorch.relic.RingingShard.forget(p);
+        ((darktorch.relic.RingingShard) Relics.RINGING_SHARD.get()).power(p, ItemStack.EMPTY);
+        p.getPersistentData().putLong("darktorch_shard_pressed", level.getGameTime() - darktorch.relic.RingingShard.READY - 1);
+        darktorch.relic.RingingShard.tickForTests(p);
+        dull = p.getPersistentData().getLongOr("darktorch_shard_dull", 0) - level.getGameTime();
+        check(helper, !darktorch.relic.RingingShard.ready(p) && dull <= darktorch.relic.RingingShard.MISTIMED && dull > darktorch.relic.RingingShard.MISTIMED - 5, "mistimed, dull for 20: " + dull);
+        darktorch.relic.RingingShard.forget(p);
+        z.discard();
+        hid.discard();
+        plain.discard();
     }
 
     static void devourer(GameTestHelper helper, ServerPlayer p) {

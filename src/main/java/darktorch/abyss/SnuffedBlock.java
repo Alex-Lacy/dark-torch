@@ -53,6 +53,8 @@ public final class SnuffedBlock extends Block implements EntityBlock {
     /** Whether the light here can be put out this way: somebody's own, not a temple's, and not something that's working on what's in it. */
     public static boolean takes(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
+        // A light with the Wick in it is never put out.
+        if (darktorch.relic.Wick.holds(level, pos)) return false;
         return s.getLightEmission() > 0 && Malkuth.setDown(s) && s.getFluidState().isEmpty() && !(s.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) && !(level.getBlockEntity(pos) instanceof Container) && !Malkuth.kept(level, pos);
     }
 
