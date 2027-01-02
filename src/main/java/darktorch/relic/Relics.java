@@ -165,6 +165,7 @@ public final class Relics {
                     .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE), true));
     public static final DeferredItem<WholeArmour.Sword> MICHAELS_SWORD = item("michaels_sword", WholeArmour.Sword::new, p -> p.sword(WholeArmour.MATERIAL, WholeArmour.BASELINE, -2.4f).fireResistant());
     public static final DeferredItem<RingingShard> RINGING_SHARD = item("the_ringing_shard", RingingShard::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> PICKPOCKETS_GLOVES = relic("pickpockets_gloves", Grade.YETZIRAH, false);
     public static final DeferredItem<ChildsFavor> CHILDS_FAVOR = item("childs_favor", ChildsFavor::new, p -> p.stacksTo(1));
     public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
     public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));
