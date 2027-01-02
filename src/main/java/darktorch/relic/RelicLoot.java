@@ -203,6 +203,25 @@ public final class RelicLoot {
         return r.once() && register != null ? register.again(r.item.get()) : new ItemStack(r.item.get());
     }
 
+    /**
+     * A Child's Favor's wish: one certain relic of the highest grade this floor can still give, never one the player holds. Only
+     * those a chest rolls for, so never one with a chance of its own, such as the Head. Empty if there is none left.
+     */
+    public static ItemStack wish(Floor floor, net.minecraft.util.RandomSource random, RelicRegister register, java.util.function.Predicate<Item> held) {
+        for (int g = Grade.ATZILUTH.ordinal(); g >= Grade.ASSIAH.ordinal(); g--) {
+            Grade grade = Grade.values()[g];
+            if (chance(floor, grade) <= 0) continue;
+            List<Relic> can = new ArrayList<>();
+            for (Relic r : pool(floor, grade)) if ((!r.once() || !register.isOut(r.item.get())) && !held.test(r.item.get())) can.add(r);
+            while (!can.isEmpty()) {
+                Relic r = can.remove(random.nextInt(can.size()));
+                if (!r.once()) return new ItemStack(r.item.get());
+                if (register.claim(r.item.get())) return register.again(r.item.get());
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** The loot function: whatever item the entry names is replaced by the roll's relic, or by nothing. */
     public record Roll(Floor floor, Grade grade, boolean big, boolean sure) implements LootItemFunction {
         static final MapCodec<Roll> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(

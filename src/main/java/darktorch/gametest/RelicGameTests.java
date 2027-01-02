@@ -88,6 +88,8 @@ final class RelicGameTests {
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
+        add(event, env, "stone_child_follows_and_gives", RelicGameTests::stoneChild);
+        add(event, env, "childs_favor_wishes_a_relic_into_a_chest", RelicGameTests::childsFavor);
         add(event, env, "weather_eye_sees_where_it_lands", RelicGameTests::weatherEye);
         add(event, env, "golden_chain_forged_and_hauls", RelicGameTests::goldenChain);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
@@ -1047,6 +1049,92 @@ final class RelicGameTests {
         var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, g.getBoundingBox().inflate(2), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
         check(helper, g.isRemoved() && !left.isEmpty() && !darktorch.relic.Grim.hasOne(p), "time up, it leaves them and goes home; you may find another");
         left.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    static void stoneChild(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.StoneChild.forget(p);
+        darktorch.relic.StoneChild.goesWith(p, p.position().add(1, 0, 0));
+        var c = darktorch.relic.StoneChild.of(p);
+        check(helper, darktorch.relic.StoneChild.hasHer(p) && c != null, "the first to bring all fourteen home: she goes with them");
+        int w = darktorch.relic.StoneChild.waits(p);
+        check(helper, w >= darktorch.relic.StoneChild.SOONEST && w <= darktorch.relic.StoneChild.LATEST, "her first gift is 15 to 25 minutes off: " + w);
+        c.offer(p);
+        ItemStack gift = darktorch.relic.StoneChild.holding(p);
+        check(helper, !gift.isEmpty() && ItemStack.isSameItemSameComponents(gift, c.getMainHandItem()), "she holds it up in both hands: " + gift);
+        check(helper, c.take(p) && darktorch.relic.StoneChild.holding(p).isEmpty() && c.getMainHandItem().isEmpty(), "it's theirs");
+        check(helper, p.getInventory().contains(s -> ItemStack.isSameItemSameComponents(s, gift)), "in their pack");
+        check(helper, !darktorch.relic.StoneChild.walked(p), "the next only once they've walked 16 blocks from here");
+        w = darktorch.relic.StoneChild.waits(p);
+        check(helper, w >= darktorch.relic.StoneChild.SOONEST && w <= darktorch.relic.StoneChild.LATEST, "and 15 to 25 minutes after: " + w);
+        // Her pool: nothing from Dominion's home-region list, nothing unique or above Assiah, and something new while any is left.
+        for (int band = 0; band < 3; band++) {
+            var pool = darktorch.relic.StoneChild.pool(p, band);
+            check(helper, pool.size() >= (band == 0 ? 60 : 15), "band " + band + " has a large pool: " + pool.size());
+            java.util.Set<Item> seen = new java.util.HashSet<>();
+            for (int i = 0; i < Math.min(pool.size(), 30); i++) {
+                ItemStack s = darktorch.relic.StoneChild.from(p, band, level.getRandom());
+                check(helper, !s.isEmpty() && darktorch.relic.StoneChild.allowed(s.getItem()), "band " + band + " gave " + s);
+                if (band == 0) check(helper, seen.add(s.getItem()), "she gives something she hasn't given before: " + s);
+            }
+        }
+        check(helper, darktorch.relic.StoneChild.from(p, 2, level.getRandom()) != null, "fine things");
+        check(helper, !darktorch.relic.StoneChild.allowed(net.minecraft.world.item.Items.IRON_INGOT) && !darktorch.relic.StoneChild.allowed(net.minecraft.world.item.Items.OAK_LOG), "no ingots, no logs");
+        ItemStack favor = darktorch.relic.ChildsFavor.of(p);
+        var who = favor.get(net.minecraft.core.component.DataComponents.PROFILE);
+        check(helper, who != null && who.partialProfile().id().equals(p.getUUID()), "A Child's Favor is a drawing of them");
+        // The rule of peace.
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        darktorch.relic.StoneChild.struck(p, z, level.getGameTime());
+        check(helper, darktorch.relic.StoneChild.sulks(p), "strike something that hasn't struck you and she sits");
+        p.hurtServer(level, level.damageSources().mobAttack(z), 0.5f);
+        check(helper, !darktorch.relic.StoneChild.sulks(p), "until it strikes you back");
+        darktorch.relic.StoneChild.struck(p, z, level.getGameTime());
+        check(helper, !darktorch.relic.StoneChild.sulks(p), "striking back at what struck you is fine");
+        var pig = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 1, 2));
+        darktorch.relic.StoneChild.struck(p, pig, level.getGameTime());
+        check(helper, darktorch.relic.StoneChild.sulks(p), "a pig that never struck you");
+        z.discard();
+        pig.discard();
+        c.discard();
+        darktorch.relic.StoneChild.forget(p);
+    }
+
+    static void childsFavor(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var reg = darktorch.relic.RelicRegister.of(level);
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 2));
+        level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at);
+        var mausoleum = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("chests/binah_mausoleum"));
+        check(helper, darktorch.relic.ChildsFavor.floor(level.getServer(), mausoleum) == darktorch.relic.RelicLoot.Floor.BINAH, "a Binah chest's table rolls for Binah");
+        var barrel = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("chests/binah_camp_barrel"));
+        check(helper, darktorch.relic.ChildsFavor.floor(level.getServer(), barrel) == null, "a camp barrel rolls for no relic");
+        chest.setLootTable(barrel, 1);
+        check(helper, darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom()).isEmpty() && chest.getLootTable() != null, "not spent on a chest that can't hold a relic, and the chest is untouched");
+        chest.setLootTable(mausoleum, 2);
+        darktorch.relic.Grade best = null;
+        for (var g : darktorch.relic.Grade.values()) if (darktorch.relic.RelicLoot.chance(darktorch.relic.RelicLoot.Floor.BINAH, g) > 0 && darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, g).stream().anyMatch(r -> !r.once() || !reg.isOut(r.item().get()))) best = g;
+        ItemStack got = darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom());
+        check(helper, got.getItem() instanceof darktorch.relic.RelicItem r && r.grade == best, "one certain relic of the best grade Binah can still give (" + best + "): " + got);
+        check(helper, chest.getLootTable() == null, "the chest is opened");
+        boolean in = false;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(got.getItem())) in = true;
+        check(helper, in, "and it's in the chest");
+        // Never one they hold: hold every one of that grade but one, and it gives the one.
+        var pool = darktorch.relic.RelicLoot.pool(darktorch.relic.RelicLoot.Floor.BINAH, best).stream().filter(r -> !r.once() || !reg.isOut(r.item().get())).toList();
+        if (got.getItem() instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(got.getItem());
+        if (pool.size() > 1) {
+            var left = pool.get(0).item().get();
+            p.getInventory().clearContent();
+            for (var r : pool) if (r.item().get() != left) p.getInventory().add(new ItemStack(r.item().get()));
+            chest.setLootTable(mausoleum, 3);
+            ItemStack again = darktorch.relic.ChildsFavor.wish(level, p, chest, level.getRandom());
+            check(helper, again.is(left), "never one they hold: " + again + ", not " + left);
+            if (left instanceof darktorch.relic.RelicItem r && r.unique) reg.lost(left);
+            p.getInventory().clearContent();
+        }
+        level.removeBlock(at, false);
     }
 
     static void devourer(GameTestHelper helper, ServerPlayer p) {
