@@ -63,6 +63,7 @@ public final class Abyss {
         darktorch.abyss.mob.BinahMobs.register(modBus);
         darktorch.abyss.mob.ChesedMobs.register(modBus);
         darktorch.abyss.mob.GevurahMobs.register(modBus);
+        darktorch.abyss.mob.GevurahFires.register(modBus);
         darktorch.abyss.mob.GevurahBeasts.register(modBus);
         darktorch.abyss.mob.ChesedBeasts.register(modBus);
         ChesedOil.TYPES.register(modBus);

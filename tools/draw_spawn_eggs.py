@@ -362,6 +362,42 @@ egg("war_creeper", CINDER, """
      000000
 """)
 
+# A burning blade, point down under a dark face.
+egg("war_blaze", CINDER, """
+      0000
+     011110
+    01222210
+   0124224210
+   0122222210
+  001555555100
+  015555555510
+  001156651100
+   0115665110
+   0115665110
+    01566510
+    01156110
+     011510
+      0000
+""", "1b0f12 3a1d1f 5c2b28 7d3a2e ffe27a ff8a2b fff3b8")
+
+# Black rock with a mouth of fire, and a lid on it.
+egg("war_ghast", CINDER, """
+      3333
+     033330
+     044440
+    01155110
+    01222210
+   0122222210
+   0144224410
+  012222222210
+  012255552210
+  012256652210
+  001225522100
+   0112222110
+    00111100
+     000000
+""", "120d10 2b2024 41343a 6b5a5e ff6a1f ffb13d fff0a0")
+
 egg("wither_archer", CINDER, """
       0000
      0bcba0

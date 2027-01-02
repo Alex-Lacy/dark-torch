@@ -48,6 +48,8 @@ final class GevurahGameTests {
         add(event, env, "crucible_pours_once", GevurahGameTests::crucible);
         add(event, env, "ash_ram_butts_once", GevurahGameTests::ram);
         add(event, env, "gremlin_warns_first", GevurahGameTests::gremlin);
+        add(event, env, "blaze_strikes_one_line", GevurahGameTests::stroke);
+        add(event, env, "ghast_fire_leaves_rising_air", GevurahGameTests::rising);
         add(event, env, "sister_pours_before_it_heals", GevurahGameTests::sister);
     }
 
@@ -167,6 +169,44 @@ final class GevurahGameTests {
         helper.runAfterDelay(25, () -> {
             helper.assertEntityNotPresent(EntityTypes.ITEM);
             helper.succeed();
+        });
+    }
+
+    /** Whoever's on the line is struck, and whoever's a step to the side of it isn't. */
+    private static void stroke(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var b = helper.spawnWithNoFreeWill(darktorch.abyss.mob.GevurahFires.BLAZE.get(), 0, 1, 1);
+        var on = helper.spawnWithNoFreeWill(EntityTypes.COW, 2, 1, 1);
+        var off = helper.spawnWithNoFreeWill(EntityTypes.COW, 2, 1, 4);
+        b.strike(level, on.getBoundingBox().getCenter().subtract(b.position().add(0, 1.1, 0)).normalize());
+        check(helper, on.getHealth() < on.getMaxHealth() && on.isOnFire(), "the line missed what was on it");
+        check(helper, off.getHealth() == off.getMaxHealth(), "the line struck what was beside it");
+        helper.succeed();
+    }
+
+    /** A spit that lands leaves air that carries something up. */
+    private static void rising(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var g = darktorch.abyss.mob.GevurahFires.GHAST.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        g.setPos(at.getX() + 0.5, at.getY() + 8, at.getZ() + 0.5);
+        g.setNoAi(true);
+        level.addFreshEntity(g);
+        g.setXRot(90);
+        g.spit(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
+        helper.runAfterDelay(50, () -> {
+            var air = level.getEntitiesOfClass(darktorch.abyss.mob.GevurahFires.RisingAir.class, new net.minecraft.world.phys.AABB(at).inflate(6));
+            check(helper, air.size() == 1, "its fire left " + air.size() + " columns of air");
+            var item = new net.minecraft.world.entity.item.ItemEntity(level, air.get(0).getX(), air.get(0).getY() + 1, air.get(0).getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK), 0, 0, 0);
+            level.addFreshEntity(item);
+            double from = item.getY();
+            g.discard();
+            helper.runAfterDelay(20, () -> {
+                check(helper, item.getY() > from + 3, "the air didn't carry it: " + (item.getY() - from));
+                item.discard();
+                air.get(0).discard();
+                helper.succeed();
+            });
         });
     }
 

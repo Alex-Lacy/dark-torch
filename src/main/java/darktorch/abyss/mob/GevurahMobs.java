@@ -48,7 +48,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jspecify.annotations.Nullable;
 
-/** Gevurah's own creatures. The rest of what lives there is the Nether's: wither skeletons, blazes, magma cubes and ghasts. */
+/** Gevurah's own creatures. The rest of what lives there is the Nether's: wither skeletons and magma cubes, and its blaze and ghast, a little changed ({@link GevurahFires}). */
 public final class GevurahMobs {
     private GevurahMobs() {}
 
@@ -94,7 +94,7 @@ public final class GevurahMobs {
                 return darktorch.court.Court.BAILIFF.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         }
         if (lava && k < 45) {
-            if (r.nextBoolean()) return tough(EntityTypes.BLAZE.spawn(level, at.above(2), EntitySpawnReason.NATURAL), 30);
+            if (r.nextBoolean()) return GevurahFires.BLAZE.get().spawn(level, at.above(2), EntitySpawnReason.NATURAL) != null;
             MagmaCube cube = EntityTypes.MAGMA_CUBE.spawn(level, at, EntitySpawnReason.NATURAL);
             return cube != null;
         }
@@ -102,7 +102,7 @@ public final class GevurahMobs {
         if (k >= 93) {
             // A ghast needs the open air between islands.
             BlockPos up = at.above(16);
-            return level.noCollision(EntityTypes.GHAST.getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && tough(EntityTypes.GHAST.spawn(level, up, EntitySpawnReason.NATURAL), 16);
+            return level.noCollision(GevurahFires.GHAST.get().getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && GevurahFires.GHAST.get().spawn(level, up, EntitySpawnReason.NATURAL) != null;
         }
         // A Seraph, uncommon, and only one near anyone at a time: it circles high over the island.
         if (k >= 90 && level.getEntitiesOfClass(darktorch.court.Seraph.class, new net.minecraft.world.phys.AABB(at).inflate(96)).isEmpty())
