@@ -56,6 +56,7 @@ final class RelicEvents {
         bus.addListener(Grim::joins);
         bus.addListener(HindSight::note);
         bus.addListener(HindSight::shield);
+        bus.addListener(RingingShard::struck);
         bus.addListener(QueequegsCoffin::where);
         bus.addListener(QueequegsCoffin::woke);
         bus.addListener(PickpocketsGloves::clicked);
@@ -274,6 +275,7 @@ final class RelicEvents {
         CarpsTail.tick(p);
         WholeArmour.tick(p);
         HindSight.tick(p);
+        RingingShard.tick(p);
         StoneChild.tick(p);
         GoldenChain.tick(p);
         if (p.tickCount % 10 != 0) return;

@@ -89,6 +89,7 @@ final class RelicGameTests {
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
         add(event, env, "hind_sight_sees_behind_until_music", RelicGameTests::hindSight);
+        add(event, env, "ringing_shard_stops_a_blow_and_shows", RelicGameTests::ringingShard);
         add(event, env, "queequegs_coffin_wakes_you_in_it", RelicGameTests::coffin);
         add(event, env, "pickpockets_gloves_take_from_behind", RelicGameTests::pickpocket);
         add(event, env, "stone_child_follows_and_gives", RelicGameTests::stoneChild);
@@ -1253,6 +1254,52 @@ final class RelicGameTests {
         level.removeBlock(box, false);
         p.setYHeadRot(0);
         check(helper, darktorch.relic.HindSight.fromBehind(p, p.position().add(0, 0, -2)) && !darktorch.relic.HindSight.fromBehind(p, p.position().add(0, 0, 2)), "it knows behind from in front");
+    }
+
+    static void ringingShard(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.RingingShard.forget(p);
+        wear(helper, p, Relics.RINGING_SHARD.get());
+        p.setHealth(p.getMaxHealth());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        var hid = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(3, 1, 3));
+        hid.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 200));
+        var plain = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(4, 1, 3));
+        check(helper, darktorch.relic.RingingShard.ready(p), "ready");
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, level.damageSources().mobAttack(z), 4);
+        check(helper, p.getHealth() == p.getMaxHealth(), "it stops one whole blow: " + p.getHealth());
+        check(helper, hid.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING) && !plain.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "and shows what's hidden near, only that");
+        check(helper, !darktorch.relic.RingingShard.ready(p), "then it's dull");
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, level.damageSources().mobAttack(z), 2);
+        check(helper, p.getHealth() < p.getMaxHealth(), "dull, the next blow lands");
+        p.setHealth(p.getMaxHealth());
+        darktorch.relic.RingingShard.forget(p);
+        p.setInvulnerableTime(0);
+        var ds = level.damageSources();
+        check(helper, !darktorch.relic.RingingShard.stops(ds.onFire()) && !darktorch.relic.RingingShard.stops(ds.inFire()) && !darktorch.relic.RingingShard.stops(ds.fall()) && !darktorch.relic.RingingShard.stops(ds.magic()) && !darktorch.relic.RingingShard.stops(ds.fellOutOfWorld()), "fire, poison, falls and the void aren't blows it stops");
+        p.hurtServer(level, ds.fall(), 4);
+        check(helper, p.getHealth() < p.getMaxHealth() && darktorch.relic.RingingShard.ready(p), "a fall neither spends it nor is stopped: " + p.getHealth());
+        p.setHealth(p.getMaxHealth());
+        // Rung true: its key just before the blow, back in 45 seconds, not 90.
+        ((darktorch.relic.RingingShard) Relics.RINGING_SHARD.get()).power(p, ItemStack.EMPTY);
+        long now = level.getGameTime();
+        p.setInvulnerableTime(0);
+        p.hurtServer(level, level.damageSources().mobAttack(z), 4);
+        long dull = p.getPersistentData().getLongOr("darktorch_shard_dull", 0) - now;
+        check(helper, p.getHealth() == p.getMaxHealth() && dull <= darktorch.relic.RingingShard.TRUE && dull > darktorch.relic.RingingShard.TRUE - 5, "rung true, back in 45 seconds: " + dull);
+        // A press that no blow follows dulls it for 20.
+        darktorch.relic.RingingShard.forget(p);
+        ((darktorch.relic.RingingShard) Relics.RINGING_SHARD.get()).power(p, ItemStack.EMPTY);
+        p.getPersistentData().putLong("darktorch_shard_pressed", level.getGameTime() - darktorch.relic.RingingShard.READY - 1);
+        darktorch.relic.RingingShard.tickForTests(p);
+        dull = p.getPersistentData().getLongOr("darktorch_shard_dull", 0) - level.getGameTime();
+        check(helper, !darktorch.relic.RingingShard.ready(p) && dull <= darktorch.relic.RingingShard.MISTIMED && dull > darktorch.relic.RingingShard.MISTIMED - 5, "mistimed, dull for 20: " + dull);
+        darktorch.relic.RingingShard.forget(p);
+        z.discard();
+        hid.discard();
+        plain.discard();
     }
 
     static void devourer(GameTestHelper helper, ServerPlayer p) {
