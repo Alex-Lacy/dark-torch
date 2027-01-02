@@ -12,50 +12,84 @@ rng = Random(282)
 boxes = [
     ('brass', 0, 0, 4, 2, 4),
     ('iron', 16, 0, 2, 3, 2),
-    ('brass', 24, 0, 8, 2, 2),
-    ('hide', 44, 0, 5, 5, 7),
-    ('brass', 68, 0, 6, 6, 1),
-    ('brass', 82, 0, 4, 4, 2),
-    ('iron', 94, 0, 3, 3, 1),
-    ('brass', 102, 0, 4, 4, 6),
-    ('iron', 0, 12, 6, 6, 2),
-    ('lens', 16, 12, 8, 8, 2),
-    ('star', 36, 12, 7, 7, 1),
-    ('wood', 52, 12, 2, 7, 2),
-    ('brass', 60, 12, 3, 2, 3),
-    ('iron', 72, 12, 1, 7, 1),
-    ('brass', 76, 12, 2, 2, 2),
-    ('wood', 84, 12, 2, 7, 2),
-    ('brass', 92, 12, 3, 2, 3),
-    ('iron', 104, 12, 1, 7, 1),
-    ('brass', 108, 12, 2, 2, 2),
-    ('wood', 116, 12, 2, 7, 2),
-    ('brass', 0, 22, 3, 2, 3),
-    ('iron', 12, 22, 1, 7, 1),
-    ('brass', 16, 22, 2, 2, 2)
+    ('brass', 24, 0, 6, 2, 2),
+    ('middle', 40, 0, 4, 4, 9),
+    ('brass', 66, 0, 5, 5, 1),
+    ('narrow', 78, 0, 3, 3, 5),
+    ('brass', 94, 0, 4, 4, 1),
+    ('iron', 104, 0, 2, 2, 2),
+    ('brass', 112, 0, 3, 3, 1),
+    ('wide', 0, 13, 5, 5, 9),
+    ('brass', 28, 13, 6, 6, 1),
+    ('rim', 42, 13, 5, 1, 2),
+    ('rim', 56, 13, 5, 1, 2),
+    ('rim', 70, 13, 5, 1, 2),
+    ('rim', 84, 13, 5, 1, 2),
+    ('rim', 98, 13, 5, 1, 2),
+    ('rim', 112, 13, 5, 1, 2),
+    ('rim', 0, 27, 5, 1, 2),
+    ('rim', 14, 27, 5, 1, 2),
+    ('eye', 28, 27, 9, 9, 2),
+    ('lens', 50, 27, 9, 9, 1),
+    ('upper', 70, 27, 9, 5, 1),
+    ('lower', 90, 27, 9, 4, 1),
+    ('wood', 110, 27, 2, 9, 2),
+    ('brass', 118, 27, 2, 2, 2),
+    ('iron', 0, 38, 1, 9, 1),
+    ('brass', 4, 38, 1, 2, 1),
+    ('wood', 8, 38, 2, 9, 2),
+    ('brass', 16, 38, 2, 2, 2),
+    ('iron', 24, 38, 1, 9, 1),
+    ('brass', 28, 38, 1, 2, 1),
+    ('wood', 32, 38, 2, 9, 2),
+    ('brass', 40, 38, 2, 2, 2),
+    ('iron', 48, 38, 1, 9, 1),
+    ('brass', 52, 38, 1, 2, 1)
 ]
 
 
+EYE = [
+    "..aaabb..",
+    ".awwwwba.",
+    "awwhggwwb",
+    "bwhgsggwb",
+    "bwgsssgwb",
+    "bwlgsglwb",
+    "abwlglwba",
+    ".abwwwba.",
+    "..aabaa..",
+]
+EYE_COLORS = {
+    "a": "879fa3", "b": "c1d8d5", "w": "edf9eb",
+    "g": "737b81", "l": "abb4b3", "h": "ffffff", "s": "101724",
+}
+
+
 def paint(material, face, x, y, width, height):
-    edge = x in (0, width - 1)
-    if material == "lens" and face == "front":
-        return ("ffdb87" if y == 0 else "bc7938") if edge or y in (0, 7) else (
-            "638f98" if x + y in (4, 5) else "182d3b")
-    if material == "star" and face == "front":
-        pattern = [
-            "dddbddd",
-            "dbbsbbd",
-            "wwbsbww",
-            "wsscssw",
-            "wwbsbww",
-            "dbbsbbd",
-            "dddbddd",
-        ]
-        return dict(d="132231", b="689ba0", w="dbfff5", s="10283b", c="fff7ab")[pattern[y][x]]
-    if material == "hide":
-        return "886041" if face == "top" and y % 2 == 0 else "48343a"
-    if material == "star":
-        return "17313c"
+    if material in ("upper", "lower", "eye", "lens"):
+        if face not in ("front", "back"):
+            return None
+        row = y + 5 if material == "lower" else y
+        if abs(x - 4) + abs(row - 4) > 6:
+            return None
+        if face == "back":
+            return "a36d34" if material == "eye" else None
+        if material == "eye":
+            return EYE_COLORS[EYE[y][x]]
+        if material == "lens":
+            if (x, y) in [(1, 3), (2, 2), (3, 1), (6, 6)]:
+                return "96c9cc"
+            return "315165" if x + y < 6 else "122634"
+        if (material == "upper" and y == 4) or (material == "lower" and y == 0):
+            return "754522"
+        return "ffda84" if x in (2, 3) else "cd8b39"
+    if material in ("wide", "middle", "narrow"):
+        stripe = y if face in ("top", "bottom") else x
+        if stripe in (0, height - 1 if face in ("top", "bottom") else width - 1):
+            return "805020"
+        return {"wide": "daa14c", "middle": "b87832", "narrow": "efbb62"}[material]
+    if material == "rim":
+        return "ffdb87" if face in ("front", "top") else "a56527"
     colors = {
         "wood": "72432b",
         "brass": "d29a4f",
@@ -67,6 +101,7 @@ def paint(material, face, x, y, width, height):
     if material == "brass" and y == 0:
         return "ffcf75"
     return colors[material]
+
 
 
 for material, u, v, w, h, d in boxes:
@@ -85,7 +120,7 @@ for material, u, v, w, h, d in boxes:
                 pixel = tuple(max(0, min(255, c + shade)) for c in bytes.fromhex(color)) + (255,)
                 point = (u + dx + x, v + dy + y)
                 skin.putpixel(point, pixel)
-                if color in ['dbfff5', 'fff7ab', 'ffffff']:
+                if color in ['edf9eb', 'c1d8d5', 'ffffff']:
                     glow.putpixel(point, pixel)
 
 skin.save(folder / "stargazers_glass.png")
