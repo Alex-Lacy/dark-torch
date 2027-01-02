@@ -13,6 +13,9 @@ palette = dict(zip('Kabcdef123456GHIJLmnopq', hexes(
     '63361d a25b2f d58a43 f4bc55 ffe99e 311c19 532b1d 814328 a85730 ce7841')))
 
 
+palette.update(zip('rstuvw', hexes('081f26 0c343b 125054 207070 40968a 7bc6a6')))
+
+
 def icon(name, rows):
     im = Image.new('RGBA', (16, 16))
     for y, row in enumerate(rows):
@@ -33,12 +36,12 @@ icon('lotus', [
     '1651265LJ452561.',
     '.165435JI34551..',
     '..14453334531...',
-    'KKK122444221KKK.',
-    'Kdcba1111aabcbaK',
-    'KbaabccccbbbaaKK',
-    '.KbaaaaaaaaKaK..',
-    '..KKbaaaaaaKK...',
-    '....KKKKKKK.....',
+    'rrs122444221srr.',
+    'rvutttsssttuvvtr',
+    'rsuvutssutuvutsr',
+    '.rstuvutr.ruttr.',
+    '..rssttr...rsr..',
+    '....rrr.........',
     '................'])
 icon('cupbearer', [
     '......KKK.......',
@@ -65,15 +68,15 @@ icon('spring_heels', [
     '.mqoppppdfopm...',
     '.mpoooonceonm...',
     '..mnnooonnnm....',
-    '...KKKKKKKK.....',
-    '...KfeeddcbK....',
-    '....KKKbcddcK...',
-    '...KfedcbKKK....',
-    '..KdbKKKccdK....',
-    '...KKceddcbaK...',
-    '..KfeccKKKKK....',
-    '...KKKK.........',
-    '................'])
+    '..KbbbbbbbbK....',
+    '..KfffeeeddK....',
+    '...KbbdddeefK...',
+    '..KdeeddbbbK....',
+    '..KffeeddccK....',
+    '.KbbbbbddefeK...',
+    '.KddcccccccbK...',
+    '.KbaaaaaaaabK...',
+    '..KKKKKKKKKK....'])
 
 # Each patch is eight texels across. Separate the dark interior from the lip.
 patches = ['Kabaabca', 'bbcdccbb', 'defeedcd', 'aacbbcba',
@@ -98,12 +101,22 @@ def box(x, y, z, w, h, d, patch, rx=0, ry=0, rz=0, top=None):
 def save(name, scale, lift):
     texture = name if name.endswith('_held') else name + '_held'
     im = Image.new('RGBA', (32, 32))
-    for i, row in enumerate(patches):
+    for i, row in enumerate(patches + ({
+            'lotus_held': ['sttuutts', 'tuuvvuut', 'rsssstsr'],
+            'spring_heels': ['defffeed', 'abccdcba']
+    }).get(name, [])):
         for y in range(8):
             for x, c in enumerate(row):
                 if i in (8, 9, 10):
                     ramp = '123456'
                     c = ramp[max(0, min(5, int(c) - 1 + (y < 3) - y // 4))]
+                elif name == 'lotus_held' and i >= 12:
+                    if i == 13 and y == 0:
+                        c = 'v'
+                    elif x == 3 or (y < 4 and abs(x - 3) == 4 - y):
+                        c = 'v' if i == 13 else 'u'
+                    elif y >= 5:
+                        c = 's'
                 elif y == 7:
                     c = row[0]
                 elif y == 0:
@@ -124,11 +137,15 @@ def save(name, scale, lift):
 
 
 elements = []
-box(0, 3, 0, 6, 1, 6, 0)
-box(0, 4, 0, 9, 1.2, 9, 0)
-box(0, 5, 0, 11, 1.1, 11, 0, top=3)
-box(0, 5.6, 0, 11.3, .45, 11.3, 1, top=0)
-# Two staggered whorls. The outer petals fold back over the bowl.
+# Seven rising facets leave a wedge open on the near edge of the pad.
+box(0, 5, 0, 7.6, .62, 6.5, 14, top=12)
+for angle in range(0, 360, 45):
+    if angle == 180:
+        continue
+    a = math.radians(angle)
+    box(4.85 * math.sin(a), 5.64, 4.85 * math.cos(a),
+        5.65, .56, 4.35, 12, -24, angle, top=13)
+# The two staggered whorls rise from the centre of the leaf.
 for count, phase, radius, height, lean, width, length, colour in [
         (8, 0, 3.7, 7.2, 53, 3.3, 5.8, 8), (6, 30, 2.1, 8, 21, 2.3, 5.6, 9)]:
     for i in range(count):
@@ -137,7 +154,7 @@ for count, phase, radius, height, lean, width, length, colour in [
         box(radius * math.sin(a), height, radius * math.cos(a),
             width, length, 1.15, colour, lean, angle, top=9)
 box(0, 8, 0, 2.7, 5, 2.7, 4, top=11)
-save('lotus_held', .43, 1.4)
+save('lotus_held', .43, .48)
 
 box(0, 2, 0, 5, .85, 4, 2)
 box(0, 3.4, 0, 1.7, 2.4, 1.7, 4)
@@ -159,8 +176,10 @@ for side in (-1, 1):
     box(side * 4, 12, 0, 1, 3, 7.3, 6)
 box(2, 12, -4.69, 3.2, 3.4, .56, 5)
 box(2, 12, -5, 1.6, 1.6, .5, 6)
-for i in range(12):
-    x, z, rx, rz = [(0, 4, 0, -6), (3, 1, -6, 0),
-                    (0, -2, 0, 6), (-3, 1, 6, 0)][i % 4]
-    box(x, 10.35 - i * .63, z, 1 if rx else 6.8, 1, 6.8 if rx else 1, 7, rx, 0, rz)
+box(0, 10, 0, 9.7, 1.25, 9.7, 13)
+for i, (x, z, rx, rz) in enumerate([
+        (0, -3.7, 0, -10), (3.7, 0, 10, 0), (0, 3.7, 0, 10),
+        (-3.7, 0, -10, 0), (0, -3.7, 0, -10)]):
+    box(x, 8.45 - i * 1.31, z, 1.8 if rx else 9.1, 1.8, 9.1 if rx else 1.8, 12, rx, 0, rz)
+box(0, 1.65, 0, 10, 1.8, 10, 13)
 save('spring_heels', .4, 1.25)
