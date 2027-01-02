@@ -36,6 +36,8 @@ final class EyesGameTests {
         add(event, env, "grow_deep_and_close_outside", EyesGameTests::grow);
         add(event, env, "the_spring_washes_them_and_leaves_the_lid", EyesGameTests::spring);
         add(event, env, "manna_eases_a_curse_already_taken", EyesGameTests::manna);
+        add(event, env, "placed_by_rule", EyesGameTests::placed);
+        add(event, env, "creatures_are_born_with_them_by_floor", EyesGameTests::born);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -64,30 +66,87 @@ final class EyesGameTests {
         check(helper, malkuth == AbyssEyes.MOST, "Malkuth should reach the cap in 12 hours, grew " + malkuth);
         check(helper, grown(AbyssMap.MALKUTH, 720, true) == 0, "none open while the Lid is carried");
         // A Minecraft day outside closes one, and nothing opens it again, even back in the Abyss.
-        Eyes e = new Eyes(3, 0, 0, 0);
+        Eyes e = Eyes.of(3, 0);
         RandomSource r = RandomSource.create(1);
         for (int t = 0; t < AbyssEyes.CLOSES / 100; t++) e = AbyssEyes.step(e, false, -1, false, r);
         check(helper, e.open() == 2 && e.closed() == 1, "a day outside should close one: " + e);
-        Eyes back = new Eyes(0, 5, 0, 0);
+        Eyes back = Eyes.of(0, 5);
         for (int t = 0; t < 12_000 * 6 / 100; t++) back = AbyssEyes.step(back, true, AbyssMap.KETER, true, r);
         check(helper, back.closed() == 5 && back.open() == 0, "closed eyes stay shut in the Abyss: " + back);
+        // A shut eye keeps its own place: growing more leaves the same ones shut.
+        Eyes some = Eyes.of(3, 0);
+        for (int t = 0; t < AbyssEyes.CLOSES / 100; t++) some = AbyssEyes.step(some, false, -1, false, r);
+        long shut = some.shut();
+        for (int t = 0; t < 20_000 && some.count() < 10; t++) some = AbyssEyes.step(some, true, AbyssMap.MALKUTH, false, r);
+        check(helper, some.shut() == shut && some.count() == 10, "new eyes shouldn't open a shut one: " + Long.toBinaryString(shut) + " -> " + Long.toBinaryString(some.shut()));
+        check(helper, grown(AbyssMap.PARADISE, 720, false) == 0, "none open in Pardes");
+        Eyes full = Eyes.NONE;
+        for (int t = 0; t < 20_000; t++) full = AbyssEyes.step(full, true, AbyssMap.MALKUTH, false, r, 7);
+        check(helper, full.count() == 7, "no more grow than the body has room for: " + full.count());
+        helper.succeed();
+    }
+
+    private static void placed(GameTestHelper helper) {
+        var faces = darktorch.abyss.EyePlacer.playerFaces(false);
+        for (long seed = 1; seed < 40; seed++) {
+            var all = darktorch.abyss.EyePlacer.layout(faces, seed, AbyssEyes.MOST);
+            check(helper, all.size() >= 5, "a player should have room for a good few: " + all.size());
+            var few = darktorch.abyss.EyePlacer.layout(faces, seed, 4);
+            check(helper, all.subList(0, 4).equals(few), "more eyes mustn't move the first ones");
+            boolean plain = false, other = false;
+            for (var e : all) {
+                var f = faces.get(e.face());
+                check(helper, e.a() >= e.r() && e.b() >= e.r() && e.a() <= f.w() - e.r() && e.b() <= f.h() - e.r(), "an eye hangs over its face's edge: " + e);
+                check(helper, Math.abs(e.angle()) <= 90 && e.variation() >= 0 && e.variation() < darktorch.abyss.EyePlacer.variations.size(), "bad angle or variation: " + e);
+                plain |= e.variation() == 0;
+                other |= e.variation() != 0;
+            }
+            for (int i = 0; i < all.size(); i++) for (int j = 0; j < i; j++) {
+                var a = all.get(i);
+                var b = all.get(j);
+                var fa = faces.get(a.face());
+                var fb = faces.get(b.face());
+                var pa = new org.joml.Vector3f(fa.ro()).add(new org.joml.Vector3f(fa.ru()).mul(a.a())).add(new org.joml.Vector3f(fa.rv()).mul(a.b()));
+                var pb = new org.joml.Vector3f(fb.ro()).add(new org.joml.Vector3f(fb.ru()).mul(b.a())).add(new org.joml.Vector3f(fb.rv()).mul(b.b()));
+                check(helper, pa.distance(pb) >= 0.92f * (a.r() + b.r()) - 1e-3, "two eyes too close: " + a + " " + b);
+            }
+            if (all.size() > 10) check(helper, plain && other, "a mix of plain and other variations");
+        }
+        // A group takes one spot, one angle and one radius as a whole.
+        var was = darktorch.abyss.EyePlacer.variations;
+        try {
+            var group = new darktorch.abyss.EyePlacer.Variation("crowd", 1, new float[] {2.5f, 3, 3, 3.3f}, 0.3f, java.util.List.of(new darktorch.abyss.EyePlacer.Member(0, 0, 0.6f, 0),
+                    new darktorch.abyss.EyePlacer.Member(0.5f, 0.4f, 0.35f, 0), new darktorch.abyss.EyePlacer.Member(-0.5f, 0.4f, 0.35f, 0)));
+            darktorch.abyss.EyePlacer.variations = java.util.List.of(group);
+            var laid = darktorch.abyss.EyePlacer.layout(faces, 5, AbyssEyes.MOST);
+            check(helper, !laid.isEmpty() && laid.stream().allMatch(e -> e.kind() == group && e.r() >= 2.5f), "groups should be placed whole: " + laid.size());
+        } finally {
+            darktorch.abyss.EyePlacer.variations = was;
+        }
+        helper.succeed();
+    }
+
+    private static void born(GameTestHelper helper) {
+        check(helper, AbyssEyes.born(AbyssMap.KETER) == 0 && AbyssEyes.born(AbyssMap.CHOKMAH) == 1, "none in Keter, one in Chokmah");
+        check(helper, AbyssEyes.born(AbyssMap.MALKUTH) >= 12, "a dozen or more in Malkuth");
+        for (int s = AbyssMap.CHOKMAH; s < AbyssMap.YESOD; s++) check(helper, AbyssEyes.born(s + 1) >= AbyssEyes.born(s), "more the deeper, at " + s);
         helper.succeed();
     }
 
     private static void spring(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
-        AbyssEyes.set(p, new Eyes(4, 2, 0, 0));
+        AbyssEyes.set(p, Eyes.of(4, 2));
         Paradise.wash(p);
         check(helper, AbyssEyes.of(p).all() == 0, "the spring should wash every eye away: " + AbyssEyes.of(p));
         check(helper, AbyssEyes.lidded(p), "and leave the Sewn Lid");
-        AbyssEyes.set(p, new Eyes(1, 0, 0, 0));
+        AbyssEyes.set(p, Eyes.of(1, 0));
         Paradise.wash(p);
         int lids = 0;
         for (ItemStack s : p.getInventory()) if (s.is(AbyssBlocks.SEWN_LID.get())) lids += s.getCount();
         check(helper, lids == 1, "only one Lid while one is carried, found " + lids);
         // Dropping the last open eye closing is no cure.
-        AbyssEyes.set(p, new Eyes(0, 3, 0, 0));
+        AbyssEyes.set(p, Eyes.of(0, 3));
         check(helper, AbyssEyes.of(p).closed() == 3, "closed eyes stay until washed");
         helper.succeed();
     }
@@ -97,7 +156,7 @@ final class EyesGameTests {
         p.setGameMode(GameType.SURVIVAL);
         AbyssRules.charge(p, AbyssMap.GEVURAH);
         int was = p.getEffect(MobEffects.WEAKNESS).getDuration();
-        AbyssEyes.set(p, new Eyes(20, 0, 0, 0));
+        AbyssEyes.set(p, Eyes.of(20, 0));
         AbyssEyes.ateManna(p);
         int now = p.getEffect(MobEffects.WEAKNESS).getDuration();
         check(helper, Math.abs(now - was / 2) <= 1, "manna should halve what's left: " + was + " -> " + now);

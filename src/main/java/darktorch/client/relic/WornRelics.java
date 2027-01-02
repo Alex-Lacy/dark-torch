@@ -41,9 +41,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
     private static final ContextKey<Integer> SPARKS = new ContextKey<>(DarkTorchMod.id("thunder_sparks"));
     /** How long the Breastplate has been dull, in ticks; less than 0 if it isn't. */
     private static final ContextKey<Float> DULL = new ContextKey<>(DarkTorchMod.id("breastplate_dull"));
-    private static final ContextKey<darktorch.abyss.AbyssEyes.Eyes> EYES = new ContextKey<>(DarkTorchMod.id("eyes"));
-    private static final ContextKey<Long> EYE_SEED = new ContextKey<>(DarkTorchMod.id("eye_seed"));
-    private static final ContextKey<Boolean> SLIM = new ContextKey<>(DarkTorchMod.id("eye_slim"));
 
     private final ModelPart crown, veil;
     private final RelicLooks looks;
@@ -109,9 +106,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     BatteryClient.state(p, state);
                     state.setRenderData(WornShapes.WORK, RelicShows.works(p.getId()));
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
-                    state.setRenderData(EYES, darktorch.abyss.AbyssEyes.of(p));
-                    state.setRenderData(EYE_SEED, p.getUUID().getMostSignificantBits() ^ p.getUUID().getLeastSignificantBits());
-                    state.setRenderData(SLIM, p instanceof net.minecraft.client.player.AbstractClientPlayer c && c.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM);
                 }
             });
         }
@@ -137,7 +131,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         mesh.getRoot().addOrReplaceChild("veil", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 11, 8, new CubeDeformation(0.55f)), PartPose.ZERO);
         return LayerDefinition.create(mesh, 32, 32);
     }
-
 
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S s, float yRot, float xRot) {
@@ -172,9 +165,6 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Endgame.HALO_OF_FLAME.get())) WornGear.halo(pose, collector, model, s, false);
         else if (worn.contains(Endgame.ABYSSAL_HALO.get())) WornGear.halo(pose, collector, model, s, true);
         if (worn.contains(Endgame.DIVINE_WINGS.get())) WornGear.wings(pose, collector, model, s);
-        if (s.distanceToCameraSq < darktorch.client.abyss.BodyEyes.SHOWN * darktorch.client.abyss.BodyEyes.SHOWN)
-            darktorch.client.abyss.BodyEyes.draw(pose, collector, model, s.getRenderDataOrDefault(EYES, darktorch.abyss.AbyssEyes.Eyes.NONE), s.getRenderDataOrDefault(EYE_SEED, 0L), s.getRenderDataOrDefault(SLIM, false), s.ageInTicks, light,
-                    new boolean[] {!s.headEquipment.isEmpty(), !s.chestEquipment.isEmpty(), !s.legsEquipment.isEmpty(), !s.feetEquipment.isEmpty()});
     }
 
     private static void onHead(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, ModelPart part, String name, int light, float wide) {

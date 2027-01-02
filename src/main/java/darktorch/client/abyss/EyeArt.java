@@ -27,7 +27,7 @@ final class EyeArt {
         }
     }
 
-    private static final int LEAF = 0xE2AE48, LINE = 0x140C08, IVORY = 0xF4E6C4, BONE = 0xD9C39A, BLOOD = 0xA8382A, AMBER = 0xF0A02A, DEEP = 0x8E3F10, ODD = 0x9CC8E8, ODD_DEEP = 0x3C6488, PUPIL = 0x0A0506;
+    private static final int LEAF = 0xE2AE48, LINE = 0x140C08, IVORY = 0xF4E6C4, BONE = 0xD9C39A, BLOOD = 0xA8382A, AMBER = 0xF0A02A, DEEP = 0x8E3F10, PUPIL = 0x0A0506;
 
     /** Lids to match the wheels, Chokmah's grey creatures, and skin. */
     static final int WHEEL = 0x4A5672, GREY = 0x8492AE, SKIN = 0x8A5A44;
@@ -38,23 +38,6 @@ final class EyeArt {
      */
     static void draw(PoseStack.Pose pose, VertexConsumer out, Look look, float r, double time, long hash, boolean follow, int lids, int light) {
         draw(pose, out, look, r, time, hash, follow ? Vec3.ZERO : null, lids, light);
-    }
-
-    /** As above, shut for good (a closed lid, which stays), or with the odd iris: pale where the rest are amber. */
-    static void draw(PoseStack.Pose pose, VertexConsumer out, Look look, float r, double time, long hash, boolean follow, int lids, int light, boolean shut, boolean odd) {
-        if (!shut && !odd) {
-            draw(pose, out, look, r, time, hash, follow, lids, light);
-            return;
-        }
-        int lidColour = shade(lids, 0.65f + 0.35f * Math.max(LightCoordsUtil.block(light), LightCoordsUtil.sky(light)) / 15f);
-        Vector3f eye = new Matrix4f(pose.pose()).invert().transformPosition(new Vector3f());
-        float d = Math.max(0.001f, eye.length()), x = follow ? eye.x / d : 0, y = follow ? eye.y / d : 0;
-        float lid = shut ? 0 : lid(time, hash);
-        int iris = odd ? ODD : AMBER, deep = odd ? ODD_DEEP : DEEP;
-        switch (look) {
-            case ICON -> icon(pose, out, r, x, y, lid);
-            case BALL -> ball(pose, out, r, x, y, lid, lidColour, iris, deep);
-        }
     }
 
     /** As above, but looking at something: a place measured from the camera, or null to look at nothing. */
@@ -91,10 +74,6 @@ final class EyeArt {
 
     /** A ball in a socket, stepped like everything else here. */
     private static void ball(PoseStack.Pose pose, VertexConsumer out, float r, float lookX, float lookY, float lid, int lids) {
-        ball(pose, out, r, lookX, lookY, lid, lids, AMBER, DEEP);
-    }
-
-    private static void ball(PoseStack.Pose pose, VertexConsumer out, float r, float lookX, float lookY, float lid, int lids, int iris, int deep) {
         int n = 22;
         double gx = lookX * 0.8, gy = lookY * 0.7, gz = Math.sqrt(1 - gx * gx - gy * gy);
         for (int i = 0; i < n; i++)
@@ -110,7 +89,7 @@ final class EyeArt {
                     double a = Math.acos(Math.clamp(u * gx + v * gy + w * gz, -1, 1));
                     // Blood in the white, thickest at the corners.
                     boolean vein = a > 0.5 && Math.sin(Math.atan2(v, u) * 13 + q * 6) > 1.25 - q;
-                    c = a < 0.11 ? PUPIL : a < 0.25 ? iris : a < 0.34 ? deep : a < 0.42 ? LINE : vein ? BLOOD : q > 0.72 ? BONE : IVORY;
+                    c = a < 0.11 ? PUPIL : a < 0.25 ? AMBER : a < 0.34 ? DEEP : a < 0.42 ? LINE : vein ? BLOOD : q > 0.72 ? BONE : IVORY;
                     if (Math.hypot(u + 0.2, v - 0.2) < 0.07) {
                         c = 0xFFFFFF;
                         light = 1;
