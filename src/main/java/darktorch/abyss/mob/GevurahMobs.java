@@ -76,6 +76,9 @@ public final class GevurahMobs {
         modBus.addListener(GevurahMobs::attributes);
     }
 
+    /** One ghast in this many is the furnace. */
+    private static final int FURNACES = 25;
+
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(HUSK.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
         event.put(GREMLIN.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
@@ -102,6 +105,9 @@ public final class GevurahMobs {
         if (k >= 93) {
             // A ghast needs the open air between islands.
             BlockPos up = at.above(16);
+            // Now and then it's the big one, and never two of those anywhere near each other.
+            if (r.nextInt(FURNACES) == 0 && level.noCollision(GevurahFires.FURNACE.get().getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && level.getEntitiesOfClass(FurnaceGhast.class, new net.minecraft.world.phys.AABB(at).inflate(256)).isEmpty())
+                return GevurahFires.FURNACE.get().spawn(level, up, EntitySpawnReason.NATURAL) != null;
             return level.noCollision(GevurahFires.GHAST.get().getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && GevurahFires.GHAST.get().spawn(level, up, EntitySpawnReason.NATURAL) != null;
         }
         // A Seraph, uncommon, and only one near anyone at a time: it circles high over the island.

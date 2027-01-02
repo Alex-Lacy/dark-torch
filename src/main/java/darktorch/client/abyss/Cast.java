@@ -7,6 +7,8 @@ import darktorch.abyss.kin.MalkuthBeasts;
 import darktorch.abyss.kin.QuietBeasts;
 import darktorch.client.GevurahBlazeAnimations;
 import darktorch.client.GevurahBlazeModel;
+import darktorch.client.FurnaceGhastAnimations;
+import darktorch.client.FurnaceGhastModel;
 import darktorch.client.GevurahGhastAnimations;
 import darktorch.client.GevurahGhastModel;
 import darktorch.client.*;
@@ -75,5 +77,13 @@ final class Cast {
                 .acts(GevurahBlazeAnimations.WIND, GevurahBlazeAnimations.STROKE).sized(1, 0.3f, 2).far(4);
         Actors.add(new Actors.Part<>(GevurahFires.GHAST, "gevurah/gevurah_ghast", GevurahGhastModel::createBodyLayer, GevurahGhastAnimations.IDLE, GevurahGhastAnimations.MOVE, GevurahGhastAnimations.DEATH))
                 .acts(GevurahGhastAnimations.SWELL, GevurahGhastAnimations.SPIT).sized(3.3f, 1.5f, 2).far(8).looks("head", 0.3f);
+        Actors.add(new Actors.Part<>(GevurahFires.FURNACE, "gevurah/furnace_ghast", FurnaceGhastModel::createBodyLayer, FurnaceGhastAnimations.IDLE, FurnaceGhastAnimations.MOVE, FurnaceGhastAnimations.DEATH))
+                .acts(FurnaceGhastAnimations.SHOOT, FurnaceGhastAnimations.DRAW, FurnaceGhastAnimations.DRAWING, FurnaceGhastAnimations.BLAST, FurnaceGhastAnimations.CHOKE, FurnaceGhastAnimations.SNUFF, FurnaceGhastAnimations.FALL, FurnaceGhastAnimations.LAND)
+                .sized(5, 2.5f, 2).far(12).looks("head", 0.3f).glows(darktorch.abyss.mob.FurnaceGhast::lit)
+                // It points its whole self at whoever it breathes on.
+                .also((e, partial) -> {
+                    float in = e.act() == 0 || e.act() > 4 ? 0 : e.act() > 2 ? 1 : Math.min(1, (e.tickCount - e.since() + partial) / 10), down = e.getXRot(partial) * in;
+                    return root -> root.getChild("body").xRot += down * net.minecraft.util.Mth.DEG_TO_RAD;
+                });
     }
 }
