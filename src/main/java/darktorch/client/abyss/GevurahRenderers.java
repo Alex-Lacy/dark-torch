@@ -53,9 +53,6 @@ public final class GevurahRenderers {
         event.registerEntityRenderer(GevurahMobs.GREMLIN.get(), Gremlin::new);
         event.registerEntityRenderer(GevurahMobs.CREEPER.get(), Fused::new);
         event.registerEntityRenderer(GevurahMobs.ARCHER.get(), Archer::new);
-        // Borrowed until Visuals' own are in.
-        event.registerEntityRenderer(darktorch.abyss.mob.GevurahFires.BLAZE.get(), net.minecraft.client.renderer.entity.BlazeRenderer::new);
-        event.registerEntityRenderer(darktorch.abyss.mob.GevurahFires.GHAST.get(), net.minecraft.client.renderer.entity.GhastRenderer::new);
         event.registerEntityRenderer(darktorch.abyss.mob.GevurahFires.AIR.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(GevurahBeasts.RAM.get(), GevurahRenderers::ram);
         event.registerEntityRenderer(GevurahBeasts.SALAMANDER.get(), GevurahRenderers::salamander);

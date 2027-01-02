@@ -46,7 +46,7 @@ public final class GevurahFires {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<WarBlaze>> BLAZE = TYPES.register("war_blaze", key -> EntityType.Builder.of(WarBlaze::new, MobCategory.MONSTER).fireImmune().sized(0.6f, 1.8f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
-    public static final DeferredHolder<EntityType<?>, EntityType<WarGhast>> GHAST = TYPES.register("war_ghast", key -> EntityType.Builder.of(WarGhast::new, MobCategory.MONSTER).fireImmune().sized(4, 4).eyeHeight(2.6f).clientTrackingRange(10).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<WarGhast>> GHAST = TYPES.register("war_ghast", key -> EntityType.Builder.of(WarGhast::new, MobCategory.MONSTER).fireImmune().sized(3.6f, 5).eyeHeight(2.2f).clientTrackingRange(10).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<RisingAir>> AIR = TYPES.register("rising_air", key -> EntityType.Builder.<RisingAir>of(RisingAir::new, MobCategory.MISC).fireImmune().noSave().noSummon().sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
@@ -69,7 +69,7 @@ public final class GevurahFires {
     public static class WarBlaze extends Blaze implements Acting {
         private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(WarBlaze.class, EntityDataSerializers.INT);
         /** When its aim is fixed and when the line falls, in ticks from its lifting the fire, and when it's done. */
-        public static final int AIMS = 14, FALLS = 26, ENDS = 40;
+        public static final int AIMS = 14, FALLS = 26, ENDS = 44;
         /** How long it waits between strokes, and how far one reaches. */
         private static final int WAITS = 45;
         private static final double REACH = 24, WIDE = 0.7;
@@ -111,11 +111,17 @@ public final class GevurahFires {
 
         @Override
         public int dies() {
-            return 20;
+            return 32;
         }
 
         private void act(int what) {
             entityData.set(ACT, what);
+        }
+
+        /** Its smoke, which a blaze's whole body gives off, comes only from its crown, or nobody would see the sword. */
+        @Override
+        public double getRandomY() {
+            return getY() + 2.3 + 0.3 * random.nextDouble();
         }
 
         /** Where the line comes from. */
@@ -144,7 +150,7 @@ public final class GevurahFires {
             for (int i = 0; i <= n; i++) {
                 Vec3 at = from.add(way.scale((double) i / n));
                 // Tall and thin, as a blade would leave it.
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 3, 0.04, 0.45, 0.04, 0.01);
+                if (i % 3 == 0) level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 1, 0.04, 0.5, 0.04, 0.01);
                 if (i % 6 == 0) level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             }
             playSound(SoundEvents.BLAZE_SHOOT, 2, 0.6f);
@@ -232,7 +238,7 @@ public final class GevurahFires {
     public static class WarGhast extends Ghast implements Acting {
         private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(WarGhast.class, EntityDataSerializers.INT);
         /** When it spits, in ticks from its starting to, and when it's done. */
-        public static final int SPITS = 24, ENDS = 40;
+        public static final int SPITS = 24, ENDS = 44;
         private static final int WAITS = 30;
 
         private int since;
@@ -273,7 +279,7 @@ public final class GevurahFires {
 
         @Override
         public int dies() {
-            return 20;
+            return 48;
         }
 
         private void act(int what) {
@@ -282,7 +288,7 @@ public final class GevurahFires {
         }
 
         public void spit(ServerLevel level, Vec3 at) {
-            Vec3 look = getViewVector(1), from = new Vec3(getX() + look.x * 3, getY(0.5) + 0.5, getZ() + look.z * 3);
+            Vec3 look = getViewVector(1), from = new Vec3(getX() + look.x * 2.4, getY() + 1, getZ() + look.z * 2.4);
             LargeFireball fire = new LargeFireball(level, this, at.subtract(from).normalize(), getExplosionPower()) {
                 @Override
                 protected void onHit(HitResult hit) {
