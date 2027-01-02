@@ -134,7 +134,7 @@ public class SleepingLionModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leftFront = body.addOrReplaceChild("leftFront", CubeListBuilder.create()
                 .texOffs(226, 28).addBox(-3.5F, -4F, -4F, 7F, 14F, 8F),
-                PartPose.offsetAndRotation(7F, 0F, -11F, -0.00126F, 0F, 0F));
+                PartPose.offsetAndRotation(7F, -0.02F, -11F, -0.00126F, 0F, 0F));
 
         PartDefinition leftFrontShin = leftFront.addOrReplaceChild("leftFrontShin", CubeListBuilder.create()
                 .texOffs(230, 0).addBox(-3F, -1.3F, -1.94F, 6F, 13F, 4F),
@@ -149,7 +149,7 @@ public class SleepingLionModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition leftRear = body.addOrReplaceChild("leftRear", CubeListBuilder.create()
                 .texOffs(104, 30).addBox(-4.5F, -5F, -5.5F, 9F, 16F, 9F),
-                PartPose.offsetAndRotation(8F, 0F, 16F, -0.72858F, 0F, 0F));
+                PartPose.offsetAndRotation(8F, -0.02F, 16F, -0.72858F, 0F, 0F));
 
         PartDefinition leftRearShin = leftRear.addOrReplaceChild("leftRearShin", CubeListBuilder.create()
                 .texOffs(140, 46).addBox(-3F, -1.3F, -1.94F, 6F, 12F, 4F),
@@ -164,7 +164,7 @@ public class SleepingLionModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition rightFront = body.addOrReplaceChild("rightFront", CubeListBuilder.create()
                 .texOffs(226, 28).addBox(-3.5F, -4F, -4F, 7F, 14F, 8F),
-                PartPose.offsetAndRotation(-7F, 0F, -11F, -0.00126F, 0F, 0F));
+                PartPose.offsetAndRotation(-7F, -0.02F, -11F, -0.00126F, 0F, 0F));
 
         PartDefinition rightFrontShin = rightFront.addOrReplaceChild("rightFrontShin", CubeListBuilder.create()
                 .texOffs(230, 0).addBox(-3F, -1.3F, -1.94F, 6F, 13F, 4F),
@@ -179,7 +179,7 @@ public class SleepingLionModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition rightRear = body.addOrReplaceChild("rightRear", CubeListBuilder.create()
                 .texOffs(104, 30).addBox(-4.5F, -5F, -5.5F, 9F, 16F, 9F),
-                PartPose.offsetAndRotation(-8F, 0F, 16F, -0.72858F, 0F, 0F));
+                PartPose.offsetAndRotation(-8F, -0.02F, 16F, -0.72858F, 0F, 0F));
 
         PartDefinition rightRearShin = rightRear.addOrReplaceChild("rightRearShin", CubeListBuilder.create()
                 .texOffs(140, 46).addBox(-3F, -1.3F, -1.94F, 6F, 12F, 4F),
