@@ -45,32 +45,36 @@ box(80, 0, ['beec', 'dffd'], ['bc', 'cd'], bottom='d')
 # Soft fins with milky, frayed ends.
 box(26, 10, ['b', 'c', 'c', 'b', '.'],
     ['ab..', 'cdeb', 'defq', 'bfrs', '..qt'], top='.', bottom='.')
-fin = ['bc.', 'ded', 'efc', 'rde', 'str', '.qs']
+# The two narrow roots open into a scalloped fan. Carry the red margins
+# around the sides only where the membrane reaches the edge of the box.
+fin = ['.b.', '.c.', '.dr', 'crc', 'csc', '.t.']
 for u, sign in ((38, 1), (48, -1)):
-    box(u, 10, [row[::sign] for row in fin], ['.', 'b', 'c', 'q', 'r', '.'],
-        top='.', bottom='.')
+    rows = [row[::sign] for row in fin]
+    box(u, 10, rows, ['.'] * 6, top='.', bottom='.')
+    stamp(u, 11, [row[0] for row in rows])
+    stamp(u + 4, 11, [row[-1] for row in rows])
+    stamp(u + 5, 10, ['t'])
 
 # From the cleft to the leading edge of one lobe. Leave gaps between rays.
 lobe = [
-    'ccc.........',
-    'deedb.......',
-    'cfdfed......',
-    'bcdefedb....',
-    '.bcdedfedb..',
-    '..bcdecfefd.',
-    '...bcqedfsrq',
-    '.....prqrsts',
-    '......q.rqst',
-    '.........p.r',
+    'bcc.........',
+    'decb........',
+    'cfrdcb......',
+    'brcfrd......',
+    '.brcdrc.....',
+    '..cscrscr...',
+    '...crsccsr..',
+    '....c.trcrc.',
+    '.......c.sc.',
+    '..........rc',
 ]
-outer = [row[-1] for row in lobe]
+# Leave the thin web open at the edges so the last texel of the curl
+# doesn't appear detached when viewed edge-on.
 reverse = [row[::-1] for row in lobe]
 box(0, 22, reverse, ['.'] * 10, lobe, top='.', bottom='.')
 box(26, 22, lobe, ['.'] * 10, reverse, top='.', bottom='.')
-stamp(39, 23, outer)
-stamp(0, 23, outer)
-ray = list('bcdeefefrs')
-box(52, 22, ray, ray, top='b', bottom='r')
+ray = list('bccddcccbc')
+box(52, 22, ray, ray, top='b', bottom='c')
 
 skin.save(OUT / 'carps_tail_swim.png')
 Image.new('RGBA', skin.size).save(OUT / 'carps_tail_swim_glow.png')

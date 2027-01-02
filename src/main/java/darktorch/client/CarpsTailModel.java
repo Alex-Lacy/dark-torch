@@ -27,10 +27,10 @@ public class CarpsTailModel extends EntityModel<LivingEntityRenderState> {
             PartPose.offsetAndRotation(0, 0, 1.6F, 0.3F, 0, 0));
         hips.addOrReplaceChild("left_fin", CubeListBuilder.create()
             .texOffs(38, 10).addBox(-1, 0, -0.5F, 3, 6, 1),
-            PartPose.offsetAndRotation(3.1F, 1.5F, -0.8F, 0.35F, 0, -0.55F));
+            PartPose.offsetAndRotation(3.1F, 1.5F, -0.8F, 0.56F, 0.08F, -0.72F));
         hips.addOrReplaceChild("right_fin", CubeListBuilder.create()
             .texOffs(48, 10).addBox(-2, 0, -0.5F, 3, 6, 1),
-            PartPose.offsetAndRotation(-3.1F, 1.5F, -0.8F, 0.35F, 0, 0.55F));
+            PartPose.offsetAndRotation(-3.1F, 1.5F, -0.8F, 0.56F, -0.08F, 0.72F));
 
         PartDefinition tail1 = hips.addOrReplaceChild("tail1", CubeListBuilder.create()
             .texOffs(26, 0).addBox(-3.5F, -0.7F, -2, 7, 5, 4, new CubeDeformation(0, 0, -0.23F)),

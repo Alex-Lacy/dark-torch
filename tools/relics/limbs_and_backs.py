@@ -589,12 +589,17 @@ def koi(s):
     return ramp[((3, 4, 3, 2), (0, 3, 2, 0), (2, 0, 0, 2))[y][x]]
 
 
-def koi_fin(s):
-    if s.face == 'top': return KOI[1]
-    if s.face == 'bottom' or s.w == 1: return None
-    x = s.x if s.face == 'front' else 5 - s.x
-    if s.y >= (5, 7, 6, 8, 8, 4)[x]: return None
-    return (KOI if s.y < 3 + x % 2 else PEARL)[(1, 3, 2, 4, 3, 1)[x]]
+def koi_fin(side):
+    fan = ('..bb..', '..cc..', '.cerc.', '.brcrc',
+           'cscrsb', 'brctsc', '.tcss.', '...r..')
+    colours = dict(zip('bcerst', [KOI[1], KOI[2], KOI[4], *PEARL[2:]]))
+
+    def paint(s):
+        if s.face in ('top', 'bottom'): return None
+        x = {'front': s.x, 'back': 5 - s.x, 'right': 0, 'left': 5}[s.face]
+        return colours.get(fan[s.y][x if side > 0 else 5 - x])
+
+    return paint
 
 
 for k in (-1, 1):
@@ -603,8 +608,8 @@ for k in (-1, 1):
     for z in (-1, 1):
         w.on('body', (4.46 * k, 10, 2.3 * z), (-2, -1.3, -.5, 4, 5, 1, koi),
              rot=(0, 45 * k * z, 0), over=(.6 * k, 0, .6 * z))
-    w.on('body', (3.1 * k, 11.8, -2.72), (-3, 0, -.5, 6, 8, 1, koi_fin),
-         rot=(-12, 10 * k, -23 * k), over=(.25 * k, 0, -1), sway=4)
+    w.on('body', (3.1 * k, 11.8, -2.72), (-3, 0, -.5, 6, 8, 1, koi_fin(k)),
+         rot=(13, -16 * k, -36 * k), over=(.25 * k, 0, -1), sway=4)
 
 # The Six Wings, folded: two up beside the head, two at the back, two down about the legs, with eyes among the feathers.
 w = Worn('six_wings', 91)
