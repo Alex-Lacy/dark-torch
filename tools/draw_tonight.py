@@ -59,68 +59,65 @@ icon('the_wick', 'kabcdrstw', '191520 36303b 61515a 9a8173 ffc18a e85829 5392ab 
 ....aaa
 """)
 
-icon('the_ringing_shard', 'kabcdeft', '301a20 71402a b36324 eb9e27 ffd85b fff6b1 b48156 ffe99a', """
-.........
-.....ffa....a
-....f...f..a
-...f.....aa
-...a....dcb
-.......ekac
-......edcdb
-......edcb
-.....edcba
-.....edcb
+icon('the_ringing_shard', 'kabcdef', '301a20 71402a b36324 eb9e27 ffd85b fff6b1 b48156', """
+................
+..af......fa
+...af...cfa
+....feddca
+.....ekbc
+....edcc
+....edcba
+.....dcbba
 .....dcb
-....edca
-....dcb
-....db
-....c
+....edc
+....edccb
+...edccba
+...eddccba
+..edddcccb
+...cccbba
 """)
-# A single wave, hidden where it passes behind the brass.
+# One isolated sound wave, with a warm shadow on the outside.
 wave = Image.open(ITEM / 'the_ringing_shard.png').convert('RGBA')
 pen = ImageDraw.Draw(wave)
-for y, xs in [(6, (3, 11)), (7, (2, 12)), (8, (1, 13)), (9, (1, 13)),
-              (10, (2, 3, 11, 12)), (11, range(4, 11))]:
-    for x in xs:
-        pen.point((x, y), '#fff6b1' if x < 7 else '#ffd85b')
-        if not wave.getpixel((x, y + 1))[3]:
-            pen.point((x, y + 1), '#874523')
+for y, x in enumerate((12, 13, 14, 14, 14, 13, 12), 5):
+    pen.point((x + 1, y), '#8c4923')
+    pen.point((x, y), '#fff6b1' if y < 9 else '#ffd85b')
 wave.save(ITEM / 'the_ringing_shard.png')
 
-icon('queequegs_coffin', 'kabcdrst', '161421 302733 50404a 806458 c6874a ffd384 458989 91d5bc', """
-........
-.........cc
-........cbabc
-......rbatbabd
-.....rdattakabd
-.....cbbsattbda
-....catsaakbdba
-...cbattstacada
-..rcakbataakara
-.rdattkabdaada
-.cbatsabdrdra
-.akabbbdadba
-..aakcaarra
-....aaadba
-.....aaa
+icon('queequegs_coffin', 'kabcdrst', '13111b 241f2a 39303a 64504a c28443 ffd484 92c5bc e3ebcd', """
+................
+.......ccc
+......cbbabc
+.....cbaabab
+....cbbatabbb
+...cbaatstabaa
+...cbabatatbaa
+...cbaabttaba
+...cbaabaabard
+...cbabbabadr.d
+...cattstaab..d
+...cbbaasbr..d
+...cattsabrdd
+...cbaaaa
+.....aa
 """)
 
 icon('pickpockets_gloves', 'kabcdrst', '191824 383341 5c5865 898794 c1c3c7 b35921 f9aa24 ffe674', """
 ................
-.....d
-...d.b.d...tt
-.d.bka.c..tssr
-.bkckbka..tsrr
-.akbcbba.dbrdd
-..ccbbba.cbkbbb
-..cbbba..akbdba
-..bbaa..dcbakba
-..cdda..cbacbba
-.bccba..abbaaab
-.aaaa....baaab
-.........dccba
-..........bbba
-...........aa
+.....d.....dcc
+...d.b.d..dcabb
+.d.bka.c..tt..b
+.bkckbka.tssr.b
+.akbcbba.tssr.b
+..ccbbba..rr.ba
+..cbbba...dccba
+..bbaa....bbaba
+..cdda.....cbaa
+.bccba....cbaa
+.aaaa.....cba
+.........dcba
+.........bbaa
+..........aa
 """)
 
 
@@ -212,14 +209,12 @@ def wish():
     stroke('#ff9437', (3,24),(11,23),(4,26),(12,25),(8,27))
     stroke(sun, (7,22),(7,24),(9,23),(8,21))
     frame(0)
-    stroke(blue, (2,21),(1,16),(3,14),(11,13),(13,15),(14,20))
-    stroke(green, (2,20),(9,18),(14,20))
-    stroke(sun, (6,17),(5,12))
-    stroke(sun, (10,16),(11,11),(13,10))
+    stroke(blue, (2,21),(6,18),(13,13))
+    stroke(green, (2,20),(9,19),(14,20))
     frame(1)
-    stroke(sun, (3,6),(7,5),(8,1),(10,5),(14,5),(11,8),(12,12),(8,9),(5,11),(6,8),(3,6))
-    stroke(pink, (14,12),(17,9),(17,7))
-    stroke(blue, (3,12),(1,10))
+    stroke(sun, (3,4),(7,4),(8,0),(10,4),(14,4),(11,6),(12,9),(8,7),(5,9),(6,6),(3,4))
+    stroke(pink, (14,11),(16,9),(16,7))
+    stroke(blue, (4,14),(2,12),(2,10))
     frame(2)
 
     def person(x, y, colour, smile):

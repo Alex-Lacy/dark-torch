@@ -59,13 +59,13 @@ def circlet(shut):
          """)), over=(0, 0, -1))
 
     eye = """
-        ...kgggggk...
-        .kggtttgggfk.
-        kftgggggggffk
-        .kffgggggffk.
-        ..akkkkkkka..
-        ...bafffab...
-        .....aba.....
+        ...fgggggf...
+        .fggttgggggf.
+        ppgtgggggggpp
+        gfpppppppppfg
+        .ggffpppffgg.
+        ..ffgggggff..
+        ....fffff....
     """ if shut else """
         ...kkkkkkk...
         .kssfffffssk.
@@ -116,29 +116,41 @@ def shard(dull):
     for sign in (-1, 1):
         w.on('body', (sign*3.25, -.2, 0),
              (-.5, -.5, -5, 1, 1, 10, leather), over=(0, -1, 0))
-    for end in (-1, 1):
+        for end in (-1, 1):
             w.on('body', (sign*3.25, -.35, end*2.3),
                  (-.65, -.5, -1.5, 1, 1, 3, leather), over=(0, -1, end*.6))
     w.on('body', (0, 0, 2.35), (-7, -.5, -.5, 14, 1, 1, leather), over=(0, -1, 1))
     w.on('body', (0, -1.25, -2.35), (-7, 0, -.5, 14, 10, 1, loop), over=(0, 0, -1))
 
-    def brass(*rows):
+    # The middle of the bell wall bows forward. Each outer strip
+    # steps back towards the wearer, ending in the unbroken lower lip.
+    def wall(*rows):
         def paint(s):
-            if s.face == 'front':
-                i = int(rows[s.y][s.x])
-                return gold[i], i == 4 and not dull
-            return gold[{'top': 3, 'bottom': 0, 'right': 2}.get(s.face, 1)]
+            if s.face in ('front', 'back'):
+                key = rows[s.y][s.x if s.face == 'front' else -1-s.x]
+                if key != '.':
+                    return gold[int(key)], key == '4' and not dull and s.face == 'front'
+            elif s.face == 'bottom':
+                return gold[1]
+            elif s.face == 'top':
+                if rows[0][s.x] != '.':
+                    return gold[3]
+            elif rows[s.y][0 if s.face == 'right' else -1] != '.':
+                return gold[2 if s.face == 'right' else 0]
         return paint
 
-    # A narrow bail above the broken lip of the bell. The last facet
-    # continues down one edge, ending off axis.
-    w.on('body', (0, 2.85, -2.72),
-         (-1, 0, -.8, 2, 2, 2, brass('43', '21')),
-         (-1.6, 1.7, -1.1, 3, 2, 2, brass('443', '210')),
-         (-1.75, 3.4, -.7, 3, 2, 1, brass('432', '432')),
-         (-1.55, 5.1, -.95, 2, 2, 1, brass('32', '31')),
-         (-1.3, 6.8, -.65, 1, 2, 1, brass('3', '2')),
-         rot=(0, 0, 12), over=(0, 0, -1), sway=8)
+    # Pivot at the drilling. The leather passes through the missing
+    # texel and loops over the broken edge to meet the neck cord.
+    w.on('body', (0, 3.2, -2.85),
+         (-1.5, -1.5, -.85, 3, 9, 1, wall(
+             '432', '4.2', '432', '432', '322', '332', '332', '332', '443')),
+         (-2.4, -.3, -.48, 1, 8, 1, wall(
+             '.', '4', '4', '.', '.', '4', '4', '3')),
+         (1.35, -1.75, -.48, 1, 9, 1, wall(
+             '2', '1', '.', '.', '.', '1', '.', '1', '2')),
+         (-.5, -.5, -1.15, 1, 1, 2, leather),
+         (-.5, -1.8, -1.38, 1, 2, 1, leather),
+         rot=(0, 0, 6), over=(0, 0, -1), sway=7)
 
 
 for sleeping in (False, True):
