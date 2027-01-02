@@ -53,7 +53,7 @@ public record Blood(Identifier kind, Optional<UUID> only) {
         return e.typeHolder().is(BOSSES);
     }
 
-    static Blood drawn(LivingEntity from, UUID by) {
+    public static Blood drawn(LivingEntity from, UUID by) {
         return new Blood(kind(from), boss(from) ? Optional.of(by) : Optional.empty());
     }
 
