@@ -1,0 +1,369 @@
+[
+ {
+  "name": "Plain",
+  "weight": 4,
+  "rows": [
+   0
+  ],
+  "reach": 0.78,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Wide open",
+  "weight": 1,
+  "rows": [
+   1
+  ],
+  "reach": 0.74,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Half asleep",
+  "weight": 1,
+  "rows": [
+   2
+  ],
+  "reach": 0.78,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Shut",
+  "weight": 0.7,
+  "rows": [
+   3
+  ],
+  "reach": 0.78,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Slit",
+  "weight": 1,
+  "rows": [
+   4
+  ],
+  "reach": 0.78,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Long",
+  "weight": 1,
+  "rows": [
+   5
+  ],
+  "reach": 0.92,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Sly",
+  "weight": 1,
+  "rows": [
+   6
+  ],
+  "reach": 0.87,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Glare",
+  "weight": 1,
+  "rows": [
+   7
+  ],
+  "reach": 0.84,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Small over big",
+  "weight": 1,
+  "rows": [
+   8,
+   9
+  ],
+  "reach": 0.95,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Big and its shadow",
+  "weight": 1,
+  "rows": [
+   10,
+   11
+  ],
+  "reach": 0.97,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Odd pair",
+  "weight": 1,
+  "rows": [
+   12,
+   13
+  ],
+  "reach": 1.08,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "A few small",
+  "weight": 1,
+  "rows": [
+   14,
+   15,
+   16
+  ],
+  "reach": 1.01,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Stacked",
+  "weight": 1,
+  "rows": [
+   17,
+   18,
+   19
+  ],
+  "reach": 0.94,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Fan",
+  "weight": 1,
+  "rows": [
+   20,
+   21,
+   22
+  ],
+  "reach": 1.1,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "One and a crowd",
+  "weight": 1,
+  "rows": [
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29
+  ],
+  "reach": 1.1,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "String",
+  "weight": 0.8,
+  "rows": [
+   30,
+   31,
+   32,
+   33
+  ],
+  "reach": 1.14,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Swarm",
+  "weight": 0.6,
+  "rows": [
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42
+  ],
+  "reach": 1.05,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Two in one",
+  "weight": 0.7,
+  "rows": [
+   43
+  ],
+  "reach": 0.91,
+  "small": [
+   1.7,
+   2.6
+  ],
+  "large": [
+   2.6,
+   4.6
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Grin",
+  "weight": 0.35,
+  "rows": [
+   44
+  ],
+  "reach": 1.04,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ },
+ {
+  "name": "Eye and grin",
+  "weight": 0.35,
+  "rows": [
+   45,
+   46
+  ],
+  "reach": 0.95,
+  "small": [
+   3.2,
+   3.8
+  ],
+  "large": [
+   3.8,
+   4.8
+  ],
+  "large_share": 0.45
+ }
+]

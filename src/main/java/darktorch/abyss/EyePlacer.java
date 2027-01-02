@@ -8,8 +8,8 @@ import org.joml.Vector3f;
 /**
  * Where the flat eyes go on a body (abyss-eyes-spec.md section 1, AL 23 December): each eye gets a random spot on a face of one of
  * the body's boxes, picked by the face's area, a random angle up to 90 degrees each way, one of the variations (a single eye or a
- * group, which is placed as a whole), a size, and 1 in 20 is in the off colour. It keeps its radius inside its face, so it
- * never folds over an edge, and at least 0.92 of the two radii from every eye already placed anywhere on the body. Numbers are the
+ * group, which is placed as a whole), a size, and 1 in 20 is in the off colour. Its middle keeps half a pixel inside its face, and
+ * what hangs over folds round the corner, as in the sheets AL picked; it keeps 0.92 of the two reaches from every eye on the body. Numbers are the
  * ones in the pictures AL saw (concept-sheets/eye-mockup-source/index4.html, infest). After 400 tries in a row without room the body
  * is full and further eyes do nothing; the spec's "about 30" filled a body to only about half what the pictures showed. The layout comes from a seed, so every side places them alike and a new eye
  * never moves the old ones. Sizes are in skin pixels.
@@ -17,8 +17,10 @@ import org.joml.Vector3f;
 public final class EyePlacer {
     private EyePlacer() {}
 
-    public static final int TRIES = 400, PLAIN = 0, HALF = 2, SHUT = 3;
+    public static final int TRIES = 400, OPEN = 0, HALF = 1, SHUT = 2, ODD = 3;
     static final float APART = 0.92f;
+    /** How near a face's edge an eye's middle may be, in pixels: the rest of it folds round the corner onto the next face. */
+    public static final float EDGE = 0.5f;
 
     /**
      * A face of a box, in its part's own pixels: a corner, the two edges from it (unit length), its size along them, its outward
@@ -40,47 +42,64 @@ public final class EyePlacer {
     }
 
     /**
-     * One eye in a variation: where it sits from the variation's middle and how big it is, in the variation's radius, and which column
-     * of the eye sheet it's drawn from. A group (a few small ones, one big one and a crowd, a stack) has several; each blinks by itself.
+     * A way an eye can look: a single eye or a group, which takes one spot, one angle and one spacing radius as a whole (AL, 2 January).
+     * Rows are its pieces on the eye sheet, each drawn in its own place in the cell, so laid on one another they make the group; each
+     * piece blinks by itself. Sizes are half the cell, in skin pixels, small from and to and large from and to; large is how often it's
+     * large. Reach is how far the drawing goes from the middle, as a share of the half cell: size times reach keeps it apart from others.
+     * Read from data/darktorch/eyes/flat_eyes.json (Visual's sheet), so the list can be swapped.
      */
-    public record Member(float dx, float dy, float scale, int cell) {}
+    public record Variation(String name, float weight, int[] rows, float reach, float[] small, float[] large, float largeShare) {}
 
-    /**
-     * A way an eye can look. It takes one spot, one angle and one spacing radius as a whole. Weight is how often it's picked; sizes are
-     * the radius in skin pixels, small from and to, then large from and to, and large is how often it's large. This list is data:
-     * Visual's agreed sheet replaces it (AL, 2 January: each variation replaces the single eye at its spot).
-     */
-    public record Variation(String name, float weight, float[] sizes, float large, List<Member> members) {
-        static Variation single(String name, float weight, int cell) {
-            return new Variation(name, weight, SIZES, 0.3f, List.of(new Member(0, 0, 1, cell)));
+    /** Once a body is nearly full, small single eyes fill it in: the first eight, this small. */
+    static final int FILLERS = 8;
+    static final float[] FILL = {1.4f, 2.2f};
+
+    public static final List<Variation> variationsFromFile = read();
+
+    /** The variations in use. Server and client must agree, so it changes only with the mod (tests may swap it). */
+    public static volatile List<Variation> variations = variationsFromFile;
+
+    private static List<Variation> read() {
+        try (var in = EyePlacer.class.getResourceAsStream("/data/darktorch/eyes/flat_eyes.json")) {
+            var all = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray();
+            List<Variation> out = new ArrayList<>();
+            for (var e : all) {
+                var o = e.getAsJsonObject();
+                var rows = o.getAsJsonArray("rows");
+                int[] r = new int[rows.size()];
+                for (int i = 0; i < r.length; i++) r[i] = rows.get(i).getAsInt();
+                out.add(new Variation(o.get("name").getAsString(), o.get("weight").getAsFloat(), r, o.get("reach").getAsFloat(), pair(o, "small"), pair(o, "large"), o.get("large_share").getAsFloat()));
+            }
+            return List.copyOf(out);
+        } catch (Exception x) {
+            throw new IllegalStateException("Dark Torch couldn't read its eye variations", x);
         }
     }
 
-    /** The sizes in the pictures AL saw: small from, small to, large from, large to. */
-    public static final float[] SIZES = {1.5f, 2.2f, 2.5f, 3.3f};
+    private static float[] pair(com.google.gson.JsonObject o, String key) {
+        var a = o.getAsJsonArray(key);
+        return new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat()};
+    }
 
-    /** Until the new sheet is agreed: the eleven single eyes of the 23 December sheet, a third of them plain. */
-    public static final List<Variation> FIRST = List.of(Variation.single("plain", 1 / 3f + 2 / 33f, PLAIN), Variation.single("wide", 2 / 33f, 1), Variation.single("half_asleep", 2 / 33f, HALF),
-            Variation.single("shut", 2 / 33f, SHUT), Variation.single("slit", 2 / 33f, 4), Variation.single("goat", 2 / 33f, 5), Variation.single("two_pupils", 2 / 33f, 6), Variation.single("star", 2 / 33f, 7),
-            Variation.single("blind", 2 / 33f, 8), Variation.single("bloodshot", 2 / 33f, 9), Variation.single("weeping", 2 / 33f, 10));
-
-    /** The variations in use. Server and client must agree, so it changes only with the mod. */
-    public static volatile List<Variation> variations = FIRST;
-
-    /** One placed variation: its face (by index), where on the face, its angle in degrees, radius, which variation, whether it's the odd colour. */
+    /** One placed variation: its face (by index), where on the face, its angle in degrees, size (half the cell), which variation, and whether it's the odd colour. */
     public record Eye(int face, float a, float b, float angle, float r, int variation, boolean odd, long hash) {
         public Variation kind() {
             List<Variation> all = variations;
             return all.get(Math.min(variation, all.size() - 1));
         }
+
+        /** How far it reaches, for keeping others away. */
+        public float spread() {
+            return r * kind().reach();
+        }
     }
 
-    private static int pick(List<Variation> all, RandomSource r) {
+    private static int pick(List<Variation> all, int upTo, RandomSource r) {
         float total = 0;
-        for (Variation v : all) total += v.weight();
+        for (int i = 0; i < upTo; i++) total += all.get(i).weight();
         float t = r.nextFloat() * total;
-        for (int i = 0; i < all.size(); i++) if ((t -= all.get(i).weight()) <= 0) return i;
-        return all.size() - 1;
+        for (int i = 0; i < upTo; i++) if ((t -= all.get(i).weight()) <= 0) return i;
+        return upTo - 1;
     }
 
     /** The first eyes of a body with this seed, as many as fit, up to most. */
@@ -94,13 +113,14 @@ public final class EyePlacer {
             Vector3f at = null;
             // Each try is a new eye: its size, look and spot are drawn again, so a large one that won't fit doesn't stop a small one.
             for (int t = 0; t < TRIES && placed == null; t++) {
-                int variation = pick(kinds, r);
+                // After half the tries, only small single eyes, to fill the gaps.
+                boolean fill = t >= TRIES / 2;
+                int variation = pick(kinds, fill ? Math.min(FILLERS, kinds.size()) : kinds.size(), r);
                 Variation kind = kinds.get(variation);
-                float[] sizes = kind.sizes();
-                boolean large = r.nextFloat() < kind.large();
-                float radius = large ? sizes[2] + r.nextFloat() * (sizes[3] - sizes[2]) : sizes[0] + r.nextFloat() * (sizes[1] - sizes[0]);
+                float[] sizes = fill ? FILL : r.nextFloat() < kind.largeShare() ? kind.large() : kind.small();
+                float radius = sizes[0] + r.nextFloat() * (sizes[1] - sizes[0]), spread = radius * kind.reach();
                 boolean odd = r.nextInt(20) == 0;
-                float angle = (r.nextFloat() * 2 - 1) * 90, margin = radius, total = 0;
+                float angle = (r.nextFloat() * 2 - 1) * 90, margin = EDGE, total = 0;
                 for (Face f : faces) if (f.w >= 2 * margin && f.h >= 2 * margin) total += f.area();
                 if (total <= 0) continue;
                 float pick = r.nextFloat() * total;
@@ -114,10 +134,10 @@ public final class EyePlacer {
                 }
                 Face f = faces.get(fi);
                 float a = margin + r.nextFloat() * (f.w - 2 * margin), b = margin + r.nextFloat() * (f.h - 2 * margin);
-                if (f.face && overFace(f.at(a, b), radius)) continue;
+                if (f.face && overFace(f.at(a, b), spread)) continue;
                 Vector3f rest = f.restAt(a, b);
                 boolean room = true;
-                for (int i = 0; i < eyes.size() && room; i++) if (where.get(i).distance(rest) < APART * (eyes.get(i).r() + radius)) room = false;
+                for (int i = 0; i < eyes.size() && room; i++) if (where.get(i).distance(rest) < APART * (eyes.get(i).spread() + spread)) room = false;
                 if (room) {
                     placed = new Eye(fi, a, b, angle, radius, variation, odd, seed * 1_000_003L + k);
                     at = rest;

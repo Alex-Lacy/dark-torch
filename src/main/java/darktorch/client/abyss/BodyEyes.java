@@ -46,10 +46,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * The flat eyes on players and creatures (abyss-eyes-spec.md section 1; the art AL saw on 23 December, cut into sheets by Visual:
- * dark-torch/eyes/agreed-flat-eyes/). Placed by EyePlacer from the body's own seed; each is a decal lying flat on a face of one of the
- * model's boxes, a hair off the skin, at its own angle, as one of the variations (EyePlacer.variations), a single eye or a group. Each blinks on its own timing and looks towards
- * the nearest player. Shut ones stay shut where they are. Under armour they're hidden (AL, 2 January). Nothing past 48 blocks.
+ * The flat eyes on players and creatures (abyss-eyes-spec.md section 1; the plain original flat eye AL picked, and Visual's sheet of
+ * ways to vary it, 2 January). Placed by EyePlacer from the body's own seed; each is a decal lying flat on a face of one of the
+ * model's boxes, a hair off the skin, at its own angle, as one of the variations (a single eye or a group), folding round the edges
+ * of the box. Each piece blinks on its own timing. Shut ones stay shut where they are. Under armour they're hidden (AL, 2 January).
+ * Nothing is drawn past 48 blocks.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class BodyEyes {
@@ -57,28 +58,13 @@ public final class BodyEyes {
 
     public static final double SHOWN = 48;
 
-    /** The three cut styles AL liked (AL hasn't picked): the original with the texture pass, the blend, and grown in. */
-    public enum Style {
-        TEXTURED("textured", false), BLEND("blend", true), GROWN("grown", true);
-
-        final Identifier sheet, rim;
-        Style(String name, boolean rim) {
-            this.sheet = DarkTorchMod.id("textures/entity/eyes/" + name + ".png");
-            this.rim = rim ? DarkTorchMod.id("textures/entity/eyes/" + name + "_rim.png") : null;
-        }
-    }
-
-    /** Visual's pick until AL chooses. /darktorch_eye_style switches it on one client, for the comparison. */
-    public static volatile Style style = Style.TEXTURED;
-
-    /** The sheets: eleven columns of variations, ten rows (five ways to look, then the same in the off colour), cells of 32. */
-    private static final float CW = 32 / 352f, CH = 32 / 320f;
-    private static final int LOOKS = 5, AT_YOU = 0, LEFT = 1, RIGHT = 2, UP = 3, DOWN = 4;
+    /** Visual's sheet (eyes/ways-to-vary-2027-01-02): one row per piece, columns open, half, shut, then the same in the off colour. */
+    private static final Identifier SHEET = DarkTorchMod.id("textures/entity/eyes/flat_eyes.png");
+    private static final float CW = 32 / 192f, CH = 32 / 1504f;
 
     static final ContextKey<AbyssEyes.Eyes> EYES = new ContextKey<>(DarkTorchMod.id("eyes"));
     static final ContextKey<Long> SEED = new ContextKey<>(DarkTorchMod.id("eye_seed"));
     static final ContextKey<Boolean> SLIM = new ContextKey<>(DarkTorchMod.id("eye_slim"));
-    static final ContextKey<Vec3> LOOK = new ContextKey<>(DarkTorchMod.id("eye_look"));
 
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -92,17 +78,6 @@ public final class BodyEyes {
         if (eyes.all() == 0) return;
         state.setRenderData(SEED, AbyssEyes.seed(e));
         state.setRenderData(SLIM, e instanceof net.minecraft.client.player.AbstractClientPlayer c && c.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM);
-        // They look at the nearest player other than whoever they're on.
-        Player near = null;
-        double best = SHOWN * SHOWN;
-        for (Player p : e.level().players()) {
-            double d = p.distanceToSqr(e);
-            if (p != e && !p.isSpectator() && d < best) {
-                best = d;
-                near = p;
-            }
-        }
-        state.setRenderData(LOOK, near == null ? null : near.getEyePosition());
     }
 
     private static AbyssEyes.Eyes mob(LivingEntity e) {
@@ -118,16 +93,6 @@ public final class BodyEyes {
 
     private static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void add(LivingEntityRenderer<?, S, M> r) {
         r.addLayer(new Layer<>(r));
-    }
-
-    @SubscribeEvent
-    public static void commands(RegisterClientCommandsEvent event) {
-        var literal = net.minecraft.commands.Commands.literal("darktorch_eye_style");
-        for (Style s : Style.values()) literal.then(net.minecraft.commands.Commands.literal(s.name().toLowerCase(java.util.Locale.ROOT)).executes(c -> {
-            style = s;
-            return 1;
-        }));
-        event.getDispatcher().register(literal);
     }
 
     // ---- The faces of a model ----
@@ -192,29 +157,8 @@ public final class BodyEyes {
         }
     });
 
-    private static List<Eye> layout(Object body, List<Face> faces, long seed, Style s) {
-        return LAID.computeIfAbsent(System.identityHashCode(body) + ":" + seed + ":" + s, k -> EyePlacer.layout(faces, seed, AbyssEyes.MOST));
-    }
-
-    // ---- Skin colour, for the rims of the blend and grown in ----
-
-    private static final Map<Identifier, Optional<NativeImage>> SKINS = Collections.synchronizedMap(new java.util.HashMap<>());
-
-    private static int skin(Identifier texture, float u, float v) {
-        Optional<NativeImage> img = SKINS.computeIfAbsent(texture, id -> {
-            try (var in = Minecraft.getInstance().getResourceManager().open(id)) {
-                return Optional.of(NativeImage.read(in));
-            } catch (Exception e) {
-                return Optional.empty();
-            }
-        });
-        if (img.isEmpty()) return 0xB08A70;
-        NativeImage i = img.get();
-        int c = i.getPixel(Math.clamp((int) (u * i.getWidth()), 0, i.getWidth() - 1), Math.clamp((int) (v * i.getHeight()), 0, i.getHeight() - 1));
-        if ((c >>> 24) < 16) return 0xB08A70;
-        // The rim's mid grey should come out near the skin.
-        int r = Math.min(255, (c >> 16 & 255) * 2), g = Math.min(255, (c >> 8 & 255) * 2), b = Math.min(255, (c & 255) * 2);
-        return r << 16 | g << 8 | b;
+    private static List<Eye> layout(Object body, List<Face> faces, long seed) {
+        return LAID.computeIfAbsent(System.identityHashCode(body) + ":" + seed, k -> EyePlacer.layout(faces, seed, AbyssEyes.MOST));
     }
 
     // ---- Drawing ----
@@ -231,20 +175,16 @@ public final class BodyEyes {
         public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
             AbyssEyes.Eyes eyes = state.getRenderDataOrDefault(EYES, AbyssEyes.Eyes.NONE);
             if (eyes.all() == 0 || state.isInvisible || state.distanceToCameraSq > SHOWN * SHOWN) return;
-            Style s = style;
             long seed = state.getRenderDataOrDefault(SEED, 0L);
-            Vec3 look = state.getRenderData(LOOK);
             M model = getParentModel();
-            Identifier texture = s.rim == null ? null : renderer.getTextureLocation(state);
             // The renderer poses the model again when it draws, so pose it for this one before reading where its parts are.
             model.setupAnim(state);
             if (model instanceof PlayerModel pm && state instanceof AvatarRenderState) {
                 boolean slim = state.getRenderDataOrDefault(SLIM, false);
                 List<Face> faces = EyePlacer.playerFaces(slim);
-                List<Eye> laid = layout(faces, faces, seed, s);
+                List<Eye> laid = layout(faces, faces, seed);
                 ModelPart[] parts = {pm.head, pm.body, pm.rightArm, pm.leftArm, pm.rightLeg, pm.leftLeg};
                 boolean[] covered = covered(state);
-                Body uvBody = texture == null ? null : body(model);
                 for (int i = 0; i < Math.min(eyes.all(), laid.size()); i++) {
                     Eye e = laid.get(i);
                     Face f = faces.get(e.face());
@@ -252,14 +192,13 @@ public final class BodyEyes {
                     pose.pushPose();
                     model.root().translateAndRotate(pose);
                     parts[f.tag()].translateAndRotate(pose);
-                    int tint = texture == null ? -1 : skin(texture, playerUv(uvBody, f, e));
-                    draw(pose, collector, f, e, eyes.isShut(i), state.ageInTicks, look, light, s, tint);
+                    draw(pose, collector, f, e, eyes.isShut(i), state.ageInTicks, light);
                     pose.popPose();
                 }
                 return;
             }
             Body body = body(model);
-            List<Eye> laid = layout(model, body.faces, seed, s);
+            List<Eye> laid = layout(model, body.faces, seed);
             int n = Math.min(eyes.all(), laid.size());
             if (n == 0) return;
             boolean[] covered = state instanceof HumanoidRenderState ? covered(state) : null;
@@ -274,35 +213,11 @@ public final class BodyEyes {
                     if (f.tag() != tag) continue;
                     PoseStack own = new PoseStack();
                     own.last().set(p);
-                    float[] uv = body.uvs.get(e.face());
-                    int tint = texture == null ? -1 : skin(texture, uv[0] + uv[2] * e.a() + uv[4] * e.b(), uv[1] + uv[3] * e.a() + uv[5] * e.b());
-                    draw(own, collector, f, e, eyes.isShut(i), state.ageInTicks, look, light, s, tint);
+                    draw(own, collector, f, e, eyes.isShut(i), state.ageInTicks, light);
                 }
             });
             pose.popPose();
         }
-    }
-
-    private static int skin(Identifier texture, float[] uv) {
-        return uv == null ? 0xB08A70 : skin(texture, uv[0], uv[1]);
-    }
-
-    /** Where on the skin texture a player's eye sits, read from the model's own box for that part. */
-    private static float[] playerUv(Body body, Face f, Eye e) {
-        if (body == null) return null;
-        String[] names = {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
-        // The player's six base boxes are visited in the model's order; find the face with the same normal on the same part.
-        Vector3f at = new Vector3f(f.o()).add(new Vector3f(f.u()).mul(e.a())).add(new Vector3f(f.v()).mul(e.b()));
-        for (int i = 0; i < body.faces.size(); i++) {
-            Face g = body.faces.get(i);
-            if (g.n().distance(f.n()) > 0.01f || !g.face() && f.tag() == EyePlacer.HEAD && f.n().z < -0.5f) continue;
-            Vector3f d = new Vector3f(at).sub(g.o());
-            float a = d.dot(g.u()), b = d.dot(g.v());
-            if (Math.abs(d.dot(g.n())) > 0.6f || a < 0 || b < 0 || a > g.w() || b > g.h()) continue;
-            float[] uv = body.uvs.get(i);
-            return new float[] {uv[0] + uv[2] * a + uv[4] * b, uv[1] + uv[3] * a + uv[5] * b};
-        }
-        return null;
     }
 
     /** Which of head, body, arms and legs armour covers: a helmet, a chestplate (not wings), leggings. */
@@ -325,20 +240,11 @@ public final class BodyEyes {
                 || (path.startsWith("/right_leg") || path.startsWith("/left_leg")) && c[EyePlacer.RIGHT_LEG];
     }
 
-    /** A variation: each of its eyes as a square decal the size of its cell, the whole turned to its angle, lying a hair off its face. */
-    private static void draw(PoseStack pose, SubmitNodeCollector collector, Face f, Eye e, boolean shut, float age, Vec3 look, int light, Style s, int tint) {
-        double th = Math.toRadians(e.angle());
-        float cs = (float) Math.cos(th), sn = (float) Math.sin(th);
-        Vector3f ax = new Vector3f(f.u()).mul(cs).add(new Vector3f(f.v()).mul(sn)), ay = new Vector3f(f.u()).mul(-sn).add(new Vector3f(f.v()).mul(cs));
-        Vector3f middle = new Vector3f(f.o()).add(new Vector3f(f.u()).mul(e.a())).add(new Vector3f(f.v()).mul(e.b())).add(new Vector3f(f.n()).mul(f.out() + 0.03f));
-        int row = lookRow(pose, middle, ax, ay, f.n(), look) + (e.odd() ? LOOKS : 0);
-        List<EyePlacer.Member> members = e.kind().members();
-        for (int m = 0; m < members.size(); m++) {
-            EyePlacer.Member one = members.get(m);
-            float r = e.r() * one.scale();
-            // Later ones in a group lie a little over earlier ones.
-            Vector3f at = new Vector3f(middle).add(new Vector3f(ax).mul(one.dx() * e.r())).add(new Vector3f(ay).mul(one.dy() * e.r())).add(new Vector3f(f.n()).mul(0.004f * m));
-            int col = one.cell();
+    /** A variation: each of its pieces drawn over the same square, the whole turned to its angle, lying a hair off its face and folding round its edges. */
+    private static void draw(PoseStack pose, SubmitNodeCollector collector, Face f, Eye e, boolean shut, float age, int light) {
+        int[] rows = e.kind().rows();
+        for (int m = 0; m < rows.length; m++) {
+            int col = EyePlacer.OPEN;
             if (shut) col = EyePlacer.SHUT;
             else {
                 long h = (e.hash() + 7919L * m) >>> 3;
@@ -346,32 +252,70 @@ public final class BodyEyes {
                 if (t < 2 || t >= 5 && t < 7) col = EyePlacer.HALF;
                 else if (t < 5) col = EyePlacer.SHUT;
             }
-            float u0 = col * CW, v0 = row * CH;
-            if (s.rim != null) {
-                Vector3f under = new Vector3f(at).sub(new Vector3f(f.n()).mul(0.01f));
-                collector.submitCustomGeometry(pose, RenderTypes.entityCutout(s.rim), (p, out) -> quad(p, out, under, ax, ay, r, u0, v0, f.n(), light, 0xFF000000 | tint));
+            if (e.odd()) col += EyePlacer.ODD;
+            float u0 = col * CW, v0 = rows[m] * CH, lift = f.out() + 0.03f + 0.004f * m;
+            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(SHEET), (p, out) -> decal(p, out, f, e, lift, u0, v0, light));
+        }
+    }
+
+    /** How finely a decal that hangs over an edge is cut, so it bends round the corner. */
+    private static final int CUTS = 8;
+    /** How far round a corner it may fold, in pixels. */
+    private static final float FOLD = 4;
+
+    private static void decal(PoseStack.Pose p, VertexConsumer out, Face f, Eye e, float lift, float u0, float v0, int light) {
+        double th = Math.toRadians(e.angle());
+        float cs = (float) Math.cos(th), sn = (float) Math.sin(th), r = e.r();
+        // Whether it's all on its own face: then one square does.
+        boolean inside = true;
+        for (int k = 0; k < 4; k++) {
+            float x = (k & 1) == 0 ? -r : r, y = (k & 2) == 0 ? -r : r;
+            float a = e.a() + x * cs - y * sn, b = e.b() + x * sn + y * cs;
+            if (a < 0 || b < 0 || a > f.w() || b > f.h()) inside = false;
+        }
+        int n = inside ? 1 : CUTS;
+        Vector3f[] at = new Vector3f[4], nm = new Vector3f[4];
+        float[][] uv = new float[4][2];
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+            boolean skip = false;
+            int[][] corner = {{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}};
+            for (int k = 0; k < 4 && !skip; k++) {
+                float fx = corner[k][0] / (float) n, fy = corner[k][1] / (float) n, x = (fx * 2 - 1) * r, y = (fy * 2 - 1) * r;
+                float a = e.a() + x * cs - y * sn, b = e.b() + x * sn + y * cs;
+                Vector3f normal = new Vector3f();
+                at[k] = fold(f, a, b, lift, normal);
+                if (at[k] == null) skip = true;
+                nm[k] = normal;
+                uv[k][0] = u0 + fx * CW;
+                uv[k][1] = v0 + fy * CH;
             }
-            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(s.sheet), (p, out) -> quad(p, out, at, ax, ay, r, u0, v0, f.n(), light, -1));
+            if (skip) continue;
+            for (int k = 0; k < 4; k++)
+                out.addVertex(p, at[k].x / 16, at[k].y / 16, at[k].z / 16).setColor(-1).setUv(uv[k][0], uv[k][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nm[k].x, nm[k].y, nm[k].z);
         }
     }
 
-    /** Which way it looks, as the sheet's rows: at you, to the picture's left or right, up or down. */
-    private static int lookRow(PoseStack pose, Vector3f at, Vector3f ax, Vector3f ay, Vector3f n, Vec3 look) {
-        Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
-        Vec3 to = look == null ? cam : look;
-        Matrix4f inv = new Matrix4f(pose.last().pose()).scale(1 / 16f).invert();
-        Vector3f d = inv.transformPosition(new Vector3f((float) (to.x - cam.x), (float) (to.y - cam.y), (float) (to.z - cam.z))).sub(at);
-        float dn = d.dot(n), dx = d.dot(ax), dy = d.dot(ay);
-        if (dn <= 0 || Math.max(Math.abs(dx), Math.abs(dy)) < 0.6f * dn) return AT_YOU;
-        if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? LEFT : RIGHT;
-        return dy < 0 ? UP : DOWN;
-    }
-
-    private static void quad(PoseStack.Pose p, VertexConsumer out, Vector3f at, Vector3f ax, Vector3f ay, float r, float u0, float v0, Vector3f n, int light, int colour) {
-        float[][] corner = {{-1, -1, 0, 0}, {-1, 1, 0, 1}, {1, 1, 1, 1}, {1, -1, 1, 0}};
-        for (float[] c : corner) {
-            float x = at.x + r * (c[0] * ax.x + c[1] * ay.x), y = at.y + r * (c[0] * ax.y + c[1] * ay.y), z = at.z + r * (c[0] * ax.z + c[1] * ay.z);
-            out.addVertex(p, x / 16, y / 16, z / 16).setColor(colour).setUv(u0 + c[2] * CW, v0 + c[3] * CH).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, n.x, n.y, n.z);
+    /** A point of the decal in its face's own terms, put on the box: on the face, or folded round the nearest edge onto the next one. Null at a corner. */
+    private static Vector3f fold(Face f, float a, float b, float lift, Vector3f normal) {
+        float over = 0;
+        Vector3f side = null, base = new Vector3f(f.o());
+        boolean outA = a < 0 || a > f.w(), outB = b < 0 || b > f.h();
+        if (outA && outB) return null;
+        if (outA) {
+            over = a < 0 ? -a : a - f.w();
+            side = new Vector3f(f.u()).mul(a < 0 ? -1 : 1);
+            base.add(new Vector3f(f.u()).mul(a < 0 ? 0 : f.w())).add(new Vector3f(f.v()).mul(b));
+        } else if (outB) {
+            over = b < 0 ? -b : b - f.h();
+            side = new Vector3f(f.v()).mul(b < 0 ? -1 : 1);
+            base.add(new Vector3f(f.u()).mul(a)).add(new Vector3f(f.v()).mul(b < 0 ? 0 : f.h()));
+        } else {
+            normal.set(f.n());
+            return base.add(new Vector3f(f.u()).mul(a)).add(new Vector3f(f.v()).mul(b)).add(new Vector3f(f.n()).mul(lift));
         }
+        if (over > FOLD) return null;
+        normal.set(side);
+        // Round the corner: down the next face, away from the edge, standing the same hair off it.
+        return base.add(new Vector3f(f.n()).mul(lift - over)).add(new Vector3f(side).mul(lift));
     }
 }

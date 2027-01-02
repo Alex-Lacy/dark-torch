@@ -96,7 +96,8 @@ final class EyesGameTests {
             boolean plain = false, other = false;
             for (var e : all) {
                 var f = faces.get(e.face());
-                check(helper, e.a() >= e.r() && e.b() >= e.r() && e.a() <= f.w() - e.r() && e.b() <= f.h() - e.r(), "an eye hangs over its face's edge: " + e);
+                float edge = darktorch.abyss.EyePlacer.EDGE;
+                check(helper, e.a() >= edge && e.b() >= edge && e.a() <= f.w() - edge && e.b() <= f.h() - edge, "an eye's middle is off its face: " + e);
                 check(helper, Math.abs(e.angle()) <= 90 && e.variation() >= 0 && e.variation() < darktorch.abyss.EyePlacer.variations.size(), "bad angle or variation: " + e);
                 plain |= e.variation() == 0;
                 other |= e.variation() != 0;
@@ -108,21 +109,17 @@ final class EyesGameTests {
                 var fb = faces.get(b.face());
                 var pa = new org.joml.Vector3f(fa.ro()).add(new org.joml.Vector3f(fa.ru()).mul(a.a())).add(new org.joml.Vector3f(fa.rv()).mul(a.b()));
                 var pb = new org.joml.Vector3f(fb.ro()).add(new org.joml.Vector3f(fb.ru()).mul(b.a())).add(new org.joml.Vector3f(fb.rv()).mul(b.b()));
-                check(helper, pa.distance(pb) >= 0.92f * (a.r() + b.r()) - 1e-3, "two eyes too close: " + a + " " + b);
+                check(helper, pa.distance(pb) >= 0.92f * (a.spread() + b.spread()) - 1e-3, "two eyes too close: " + a + " " + b);
             }
             if (all.size() > 10) check(helper, plain && other, "a mix of plain and other variations");
         }
-        // A group takes one spot, one angle and one radius as a whole.
-        var was = darktorch.abyss.EyePlacer.variations;
-        try {
-            var group = new darktorch.abyss.EyePlacer.Variation("crowd", 1, new float[] {2.5f, 3, 3, 3.3f}, 0.3f, java.util.List.of(new darktorch.abyss.EyePlacer.Member(0, 0, 0.6f, 0),
-                    new darktorch.abyss.EyePlacer.Member(0.5f, 0.4f, 0.35f, 0), new darktorch.abyss.EyePlacer.Member(-0.5f, 0.4f, 0.35f, 0)));
-            darktorch.abyss.EyePlacer.variations = java.util.List.of(group);
-            var laid = darktorch.abyss.EyePlacer.layout(faces, 5, AbyssEyes.MOST);
-            check(helper, !laid.isEmpty() && laid.stream().allMatch(e -> e.kind() == group && e.r() >= 2.5f), "groups should be placed whole: " + laid.size());
-        } finally {
-            darktorch.abyss.EyePlacer.variations = was;
-        }
+        // A group takes one spot, one angle and one reach as a whole; the sheet has several.
+        var kinds = darktorch.abyss.EyePlacer.variations;
+        check(helper, kinds.size() >= 8 && kinds.stream().anyMatch(v -> v.rows().length > 1), "the variations should load, groups among them: " + kinds.size());
+        boolean grouped = false;
+        for (long seed = 1; seed < 40 && !grouped; seed++)
+            for (var e : darktorch.abyss.EyePlacer.layout(faces, seed, AbyssEyes.MOST)) grouped |= e.kind().rows().length > 1;
+        check(helper, grouped, "some bodies should carry a group");
         helper.succeed();
     }
 
