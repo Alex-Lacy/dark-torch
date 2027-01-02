@@ -82,7 +82,7 @@ public final class FoldingBoat extends ChestBoat {
             if (!getPassengers().isEmpty() || !isChestVehicleEmpty()) return InteractionResult.FAIL;
             if (level() instanceof ServerLevel) {
                 discard();
-                ItemStack folded = new ItemStack(Relics.FOLDING_BOAT.get());
+                ItemStack folded = RelicRegister.of((ServerLevel) level()).again(Relics.FOLDING_BOAT.get());
                 if (!player.getInventory().add(folded)) spawnAtLocation((ServerLevel) level(), folded);
                 level().playSound(null, blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1f, 0.8f);
             }

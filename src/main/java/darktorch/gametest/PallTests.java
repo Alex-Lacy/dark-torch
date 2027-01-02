@@ -218,4 +218,44 @@ final class PallTests {
         loose(helper).forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
     }
+
+    /** A covered shulker box taken away some other way is left as a box with its things still in it. */
+    static void shulker(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        floor(helper);
+        helper.setBlock(AT, Blocks.SHULKER_BOX);
+        BlockPos at = helper.absolutePos(AT);
+        ((net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity) level.getBlockEntity(at)).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        CoveredBlock.cover(level, at, List.of(), null, null);
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        check(helper, loose(helper).stream().anyMatch(i -> i.getItem().is(Items.SHULKER_BOX) && i.getItem().getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).nonEmptyItemCopyStream().anyMatch(d -> d.is(Items.DIAMOND) && d.getCount() == 5)), "the box should be left with its diamonds: " + loose(helper));
+        loose(helper).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    /** On something the world doesn't keep, put away while its thrower is gone, the Pall is kept for them until they come. */
+    static void owed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        floor(helper);
+        ServerPlayer p = player(helper, new Vec3(0.2, 1, 0.2));
+        var w = darktorch.abyss.mob.NetzachMobs.SLEEPWALKER.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        w.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+        level.addFreshEntity(w);
+        check(helper, Pall.unkept(w), "a Sleepwalker isn't kept");
+        check(helper, Pall.cover(level, w, new ItemStack(Relics.PALL.get()), p), "it should go on a Sleepwalker");
+        java.util.UUID thrower = p.getUUID();
+        gone(p);
+        var owed = darktorch.relic.PallOwed.of(level);
+        int before = owed.owedTo(thrower);
+        Pall.putAway(w);
+        w.discard();
+        check(helper, owed.owedTo(thrower) == before + 1, "the cloth should be kept for its thrower");
+        check(helper, loose(helper).stream().noneMatch(i -> i.getItem().is(Relics.PALL.get())), "not dropped where it would be lost");
+        ServerPlayer back = player(helper, new Vec3(0.2, 1, 0.2));
+        owed.owe(back.getUUID(), new ItemStack(Relics.PALL.get()));
+        owed.giveBack(back);
+        check(helper, back.getInventory().countItem(Relics.PALL.get()) == 1 && owed.owedTo(back.getUUID()) == 0, "and given back when they come");
+        gone(back);
+        helper.succeed();
+    }
 }
