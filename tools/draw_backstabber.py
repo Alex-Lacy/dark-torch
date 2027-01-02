@@ -69,10 +69,9 @@ box(0,16,4,12,4,20,["1111"]*4,["0000"]*4,
 # of the blade run in opposite directions around its one-pixel tip.
 paint(0,32,["G"*10,"g"*10,"GGgGGgGGgG","ggGggGggGg","G"*10],lambda y:36,4)
 paint(0,38,["SSSSSS","stssst","SSSSSS","555555"],lambda y:27,3)
-paint(12,32,["........"+r+"........" for r in
-             ["sE","sE","5E","sE","5E","sE","sW","SW"]]+
-      [".W5t5ttt" + "s" + "ttt5t5W." + "s",
-       "WEEEEEEWWWEEEEEEEW"],lambda y:14,7)
+paint(12,32,["........sE........"]*8 +
+      [".tttttWW" + "W" + "WWttttt." + "t",
+       "EEEEEEEEEEEEEEEEEE"],lambda y:14,7)
 
 egg = """......7777......
 .....7aaab7.....
