@@ -162,7 +162,8 @@ public final class RelicLoot {
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
             new Relic(Relics.MILE_A_MINUTE_SEED, Grade.YETZIRAH, Floor.NETZACH, true),
             new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
-            new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
+            new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false),
+            new Relic(Relics.QUEEQUEGS_COFFIN, Grade.BRIAH, Floor.BINAH, false));
 
     public static double chance(Floor floor, Grade grade) {
         if (grade.ordinal() < Grade.ASSIAH.ordinal()) return 0;

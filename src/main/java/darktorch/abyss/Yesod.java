@@ -273,7 +273,7 @@ public final class Yesod {
             if (!AbyssRules.ready(level, pos)) continue;
             it.remove();
             a.setDirty();
-            if (level.getBlockState(pos).getBlock() instanceof MoonBlock || level.isEmptyBlock(pos)) continue;
+            if (level.getBlockState(pos).getBlock() instanceof MoonBlock || level.isEmptyBlock(pos) || darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(pos))) continue;
             level.destroyBlock(pos, true);
             most--;
         }
