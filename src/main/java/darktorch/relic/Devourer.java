@@ -78,6 +78,8 @@ public final class Devourer extends RelicItem implements RelicItem.Power {
         Grade g = Grade.of(food);
         if (g == null || g == Grade.HUSK || food.getItem() instanceof Devourer) return false;
         if (food.has(Relics.BOND.get()) || food.has(Relics.REIGN.get())) return false;
+        // None of the Whole Armour: one eaten piece would end the set for the whole world (the Relics thread's default, 2 January).
+        if (WholeArmour.piece(food)) return false;
         return !food.isDamageableItem() || food.getDamageValue() == 0;
     }
 

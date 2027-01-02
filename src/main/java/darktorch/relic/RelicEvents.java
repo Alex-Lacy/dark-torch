@@ -149,6 +149,7 @@ final class RelicEvents {
         bus.addListener(HodRelics::unnoticed);
         bus.addListener(HodRelics::struckPutsOut);
         bus.addListener(WholeArmour::struck);
+        bus.addListener(WholeArmour::protected_);
         bus.addListener(WholeArmour::swing);
         bus.addListener(WholeArmour::ash);
         bus.addListener(WholeArmour::stand);

@@ -302,15 +302,23 @@ public final class WholeArmour {
 
     // ---- Events ----
 
-    /** What it hits burns, and the undead take half again; lit, the armour takes what Protection IV would. */
+    /** What it hits burns, and the undead take half again. */
     static void struck(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         LivingEntity e = event.getEntity();
-        if (e instanceof ServerPlayer p && burning(p) && !event.getSource().is(DamageTypeTags.BYPASSES_ENCHANTMENTS) && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))
-            event.setAmount(event.getAmount() * PROTECTED);
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getSource().getDirectEntity() != p || !holds(p)) return;
         e.igniteForSeconds(BURNS);
         e.getPersistentData().putLong(BURNT, p.level().getGameTime() + 200);
         if (e.is(EntityTypeTags.UNDEAD)) event.setAmount(event.getAmount() * UNDEAD);
+    }
+
+    /**
+     * Lit, the armour's enchantment is Protection IV on all four, in place of their own: what their own enchantments took off is put
+     * back, and Protection IV's share taken instead. (Armour and effects have already had their turn; enchantments come last.)
+     */
+    static void protected_(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !burning(p) || event.getSource().is(DamageTypeTags.BYPASSES_ENCHANTMENTS)) return;
+        float before = event.getNewDamage() + event.getContainer().getReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ENCHANTMENTS);
+        event.setNewDamage(before * PROTECTED);
     }
 
     /** A full swing strikes all round; while it wheels on its own it can't be swung. */
