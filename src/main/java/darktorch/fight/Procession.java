@@ -207,7 +207,7 @@ public final class Procession extends Fight<Procession.Act> {
         At a = body[plate(h) + 1], b = body[plate(h) + 2];
         Vec3 way = a.pos().subtract(b.pos());
         way = way.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : way.normalize();
-        return a.pos().lerp(b.pos(), 0.5).add(a.up().cross(way).scale(-side(h) * 2.6)).add(a.up().scale(0.8));
+        return a.pos().lerp(b.pos(), 0.5).add(a.up().cross(way).scale(-side(h) * 2.9)).add(a.up().scale(0.8));
     }
 
     public boolean still() {
@@ -1053,11 +1053,16 @@ public final class Procession extends Fight<Procession.Act> {
             case LUNGES -> {
                 Vec3 to = at.subtract(head);
                 if (to.horizontalDistance() > number("lunge_far", 15) || to.horizontalDistance() < 2 || Math.abs(to.y) > 5 || body[0].up().y < 0.4 || !sees(level, head.add(0, 2, 0), p)) return false;
-                goes(what);
                 Vec3 run = to.multiply(1, 0, 1).normalize();
                 double far = number("lunge_far", 15);
                 aim = ground(level, head.add(run.scale(far))).add(0, 0.2, 0);
                 if (Math.abs(aim.y - head.y) > 7) aim = new Vec3(aim.x, at.y, aim.z);
+                // It lies over what's between, and not through it.
+                double over = aim.y;
+                for (double f = 0.35; f < 1; f += 0.1) over = Math.max(over, head.y + (ground(level, head.lerp(aim, f)).y + 0.2 - head.y) / f);
+                if (over > aim.y + 2) return false;
+                aim = new Vec3(aim.x, over, aim.z);
+                goes(what);
                 zone = Zone.lane(head, Zone.yaw(run), far, 3.4).tall(4, 6);
                 mark(level, zone, LUNGE);
                 cry(SoundEvents.RAVAGER_ATTACK, 3, 0.5f);
