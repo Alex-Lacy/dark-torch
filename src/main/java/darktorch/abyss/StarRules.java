@@ -430,6 +430,8 @@ public final class StarRules {
 
     /** One block of theirs, and what was in it: all of it burns but what can't, which is left lying where it was. */
     public static void take(ServerLevel level, BlockPos p) {
+        // Queequeg's Coffin is the one thing set down that nothing breaks (relics/round-2026-12-30-a.md).
+        if (darktorch.relic.QueequegsCoffin.isCoffin(level.getBlockState(p))) return;
         if (level.getBlockEntity(p) instanceof Container c) for (int k = 0; k < c.getContainerSize(); k++) {
             ItemStack stack = c.removeItemNoUpdate(k);
             if (stack.isEmpty()) continue;
