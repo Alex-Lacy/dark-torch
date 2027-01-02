@@ -1,0 +1,12 @@
+{
+  "values": [
+    "#minecraft:leaves",
+    "#minecraft:moss_blocks",
+    "#minecraft:wart_blocks",
+    "minecraft:hay_block",
+    "minecraft:dried_kelp_block",
+    "minecraft:sponge",
+    "minecraft:wet_sponge",
+    "minecraft:target"
+  ]
+}
