@@ -111,6 +111,8 @@ public final class FightMobs {
     /** The bridge in Gevurah, and whoever is met on it. */
     public static final DeferredHolder<EntityType<?>, EntityType<Separator>> SEPARATOR = boss("separator", Separator::new, 0.9f, 2.5f);
     public static final net.neoforged.neoforge.registries.DeferredBlock<EdgeBlock> BEAM_EDGE = AbyssBlocks.block("beam_edge", EdgeBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(-1, 3600000).noLootTable().noOcclusion().dynamicShape().sound(net.minecraft.world.level.block.SoundType.IRON));
+    /** This is only its head; see {@link Procession}. It's seen from as far off as there's land. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Procession>> PROCESSION = boss("procession", Procession::new, 2.8f, 2.4f);
     /** Moonstone that's there whatever the Moon does, and what his horse leaves of it. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> FIRM_MOONSTONE = AbyssBlocks.block("firm_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(2, 6).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE)),
             CRACKED_MOONSTONE = AbyssBlocks.block("cracked_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(1, 3).lightLevel(s -> 5).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE));
@@ -156,7 +158,7 @@ public final class FightMobs {
 
     private static <T extends Fight<?>> DeferredHolder<EntityType<?>, EntityType<T>> eggless(String id, EntityType.EntityFactory<T> make, float w, float h) {
         DeferredHolder<EntityType<?>, EntityType<T>> type = TYPES.register(id, key -> EntityType.Builder.of(make, MobCategory.MONSTER).noLootTable().sized(w, h).eyeHeight(h * 0.8f)
-                .clientTrackingRange(10).updateInterval(1).fireImmune().notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+                .clientTrackingRange(id.equals("procession") ? 16 : 10).updateInterval(1).fireImmune().notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
         BOSSES.put(id, type);
         return type;
     }

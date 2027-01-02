@@ -26,6 +26,7 @@ public final class Fights {
         gameBus.addListener(Fights::commands);
         Lame.register(modBus, gameBus);
         Lairs.register(gameBus);
+        Rounds.register(gameBus);
         Arena.register(gameBus);
         Watch.register(gameBus);
         Keeper.register(gameBus);

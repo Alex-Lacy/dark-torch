@@ -86,6 +86,7 @@ final class CountryLand {
                 if (s != null) b.put(x, hi - deep, z, s);
             }
         });
+        if (i.slab() == AbyssMap.GEVURAH && darktorch.fight.Rounds.walked(b.map, i)) groove(b, i);
         double level = i.find() >= 0 ? 0 : AbyssMap.flat(i);
         // Nothing stands between the throne and whoever is walking up to it.
         boolean throne = i.kind() == Kind.REMNANT && AbyssPlaces.remnant(i) == 0;
@@ -109,6 +110,25 @@ final class CountryLand {
                 k.placed();
             }
         }
+    }
+
+    /** A worn track just in from the edge, all the way round, where something very long has gone by every day for a very long time. */
+    private static void groove(Builder b, Island i) {
+        darktorch.fight.Rim r = darktorch.fight.Rounds.rim(i);
+        if (r == null) return;
+        BlockState[] worn = Kit.states("granite|granite|polished_granite|cracked_wrathstone");
+        java.util.Set<Long> on = new java.util.HashSet<>();
+        for (int t = 0; t < r.length(); t++) for (int k = 0; k < 3; k++) {
+            double[] at = r.in(t, darktorch.fight.Rim.LIP - 0.9 + k);
+            long x = (long) Math.floor(at[0]), z = (long) Math.floor(at[1]);
+            if (x >= b.vx && x <= b.vx + 15 && z >= b.vz && z <= b.vz + 15) on.add(net.minecraft.world.level.ChunkPos.pack((int) (x - b.vx), (int) (z - b.vz)));
+        }
+        if (on.isEmpty()) return;
+        b.columns(i, (x, z, hi, lo, n) -> {
+            if (!on.contains(net.minecraft.world.level.ChunkPos.pack((int) (x - b.vx), (int) (z - b.vz)))) return;
+            double u = b.hash(x, hi, z, 609);
+            if (u < 0.86) b.put(x, hi, z, worn[(int) (u / 0.86 * worn.length)]);
+        });
     }
 
     /** Rows of dead vines on their stakes, all one way over the whole of an island, whatever the slope, with gaps where some have been pulled up. */

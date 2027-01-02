@@ -37,11 +37,56 @@ public final class FightNet {
         }
     }
 
+    /** More of the line that something long goes along, from one place on it: see {@link Track}. */
+    public record Line(int of, int from, java.util.List<Track.At> line) implements CustomPacketPayload {
+        static final Type<Line> TYPE = new Type<>(DarkTorchMod.id("fight_line"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Line> CODEC = StreamCodec.of((buf, l) -> {
+            buf.writeVarInt(l.of);
+            buf.writeVarInt(l.from);
+            buf.writeVarInt(l.line.size());
+            Vec3 o = l.line.isEmpty() ? Vec3.ZERO : l.line.getFirst().pos();
+            buf.writeDouble(o.x);
+            buf.writeDouble(o.y);
+            buf.writeDouble(o.z);
+            for (Track.At a : l.line) {
+                buf.writeFloat((float) (a.pos().x - o.x));
+                buf.writeFloat((float) (a.pos().y - o.y));
+                buf.writeFloat((float) (a.pos().z - o.z));
+                buf.writeByte((int) Math.round(a.up().x * 127));
+                buf.writeByte((int) Math.round(a.up().y * 127));
+                buf.writeByte((int) Math.round(a.up().z * 127));
+            }
+        }, buf -> {
+            int of = buf.readVarInt(), from = buf.readVarInt(), n = Math.min(4096, buf.readVarInt());
+            Vec3 o = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            java.util.List<Track.At> line = new java.util.ArrayList<>(n);
+            for (int k = 0; k < n; k++) line.add(new Track.At(o.add(buf.readFloat(), buf.readFloat(), buf.readFloat()), new Vec3(buf.readByte(), buf.readByte(), buf.readByte()).normalize()));
+            return new Line(of, from, line);
+        });
+
+        @Override
+        public Type<Line> type() {
+            return TYPE;
+        }
+    }
+
+    static void track(ServerLevel level, Procession of, int from, java.util.List<Track.At> line) {
+        // A little further than it can be seen from. Whoever comes to see it later is told all of it then.
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(of) < 320 * 320) track(p, of, from, line);
+    }
+
+    static void track(ServerPlayer p, Procession of, int from, java.util.List<Track.At> line) {
+        if (p.connection.hasChannel(Line.TYPE)) PacketDistributor.sendToPlayer(p, new Line(of.getId(), from, line));
+    }
+
     /** Set by the client. */
     public static Consumer<Mark> mark = m -> {};
 
     static void payloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(Mark.TYPE, Mark.CODEC, (payload, context) -> mark.accept(payload));
+        event.registrar("1").playToClient(Line.TYPE, Line.CODEC, (l, context) -> {
+            if (context.player().level().getEntity(l.of) instanceof Procession p) p.told(l.from, l.line);
+        });
     }
 
     public static void mark(ServerLevel level, Zone zone, int ticks, int colour) {
