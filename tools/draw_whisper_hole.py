@@ -5,40 +5,36 @@ from random import Random
 from PIL import Image, ImageColor
 
 PALETTE = {
-    "a": "#201c19",
-    "b": "#493229",
-    "c": "#775135",
-    "d": "#ac753d",
-    "e": "#dca854",
-    "f": "#ffdb83",
-    "g": "#658778",
-    "h": "#304d49",
-    "k": "#090e11",
-    "i": "#33232a",
+    "a": "#34291d",
+    "b": "#71502e",
+    "c": "#946b36",
+    "d": "#b58a48",
+    "e": "#c9a15b",
+    "f": "#e6c47d",
+    "g": "#8e8758",
+    "k": "#090a0b",
+    "i": "#382626",
     "j": "#94514b",
     "l": "#db8970",
     "m": "#f5ae85",
     "W": "#fff4c7",
-    "G": "#f7ad37",
+    "G": "#eda22c",
+    "r": "#88491c",
 }
 
 # UV origin, width, height, depth, material and optional front pixel rows.
 # A dot cuts out a pixel. Capitals emit light.
 BOXES = [
-    (0, 0, 8, 14, 1, 'b', 'bcdeeedb', 'cdeffedc', 'decaaced', 'ecakkace', 'dakkkkad', 'dakkkkad', 'dcakkacd', 'dcakkacd', 'ecakkacd', 'ecakkacd', 'dgkkkkgd', 'chaaaahc', 'bgcddcgb', 'abccccba'),
-    (18, 0, 6, 2, 1, 'c', 'cdeedc', 'bcddcb'),
-    (32, 0, 6, 2, 1, 'c', 'cdeedc', 'bccdcb'),
-    (46, 0, 2, 2, 1, 'd', 'fe', 'ab'),
-    (52, 0, 2, 2, 1, 'c', 'ed', 'ab'),
-    (58, 0, 6, 5, 1, '.', 'ceeeec', 'ekkkke', 'dkkkkd', 'dkkkkd', 'bckkcb'),
-    (72, 0, 4, 4, 1, '.', 'dkkd', 'ckkc', 'kkkk', 'bccb'),
-    (82, 0, 4, 3, 1, 'i', 'jGGj', 'WGkW', 'jWWj'),
-    (92, 0, 2, 1, 5, 'j'),
-    (106, 0, 2, 1, 5, 'l'),
-    (0, 15, 2, 1, 5, 'm'),
-    (14, 15, 3, 3, 1, 'e', 'efe', 'f.e', 'ded'),
-    (22, 15, 1, 4, 1, 'd'),
-    (26, 15, 1, 2, 1, 'e'),
+    (0, 0, 12, 16, 1, 'c', 'efffffeeeeed', 'eddeeeddeddc', 'edddc..cdddc', 'eedd....ddec', 'eed......dec', 'edd......ddc', 'eddc....edec', 'edddf..eeddc', 'dedde..ddddc', 'ededd..edddc', 'eddd....dedc', 'eddc....dddc', 'ddc......cdc', 'gddfeeeeeddb', 'cdddddcdgdcb', 'bcccccbbccbb'),
+    (26, 0, 8, 13, 1, 'k'),
+    (44, 0, 2, 2, 1, 'b', 'fa', 'ad'),
+    (50, 0, 2, 2, 1, 'b', 'af', 'da'),
+    (56, 0, 2, 2, 1, 'b', 'ae', 'da'),
+    (62, 0, 2, 2, 1, 'b', 'ea', 'ac'),
+    (68, 0, 6, 6, 1, 'i', 'iijjii', 'jWrrWj', 'WWGkGW', 'WGkkGW', 'jWGGWj', 'iiWWii'),
+    (82, 0, 2, 1, 5, 'j'),
+    (96, 0, 2, 1, 5, 'l'),
+    (110, 0, 2, 1, 5, 'm'),
 ]
 
 skin = Image.new("RGBA", (128, 128))

@@ -10,13 +10,13 @@ public final class WhisperHoleAnimations {
         .addAnimation("eye", new AnimationChannel(AnimationChannel.Targets.SCALE,
             new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 0.01F, 1.0F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(1.65F, KeyframeAnimations.scaleVec(1.0F, 0.01F, 1.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.0F, KeyframeAnimations.scaleVec(1.0F, 0.11F, 1.0F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(2.0F, KeyframeAnimations.scaleVec(1.0F, 0.05F, 1.0F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(2.25F, KeyframeAnimations.scaleVec(1.0F, 0.01F, 1.0F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(4.0F, KeyframeAnimations.scaleVec(1.0F, 0.01F, 1.0F), AnimationChannel.Interpolations.LINEAR)))
         .addAnimation("eye", new AnimationChannel(AnimationChannel.Targets.POSITION,
             new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
             new Keyframe(1.6F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(2.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.43F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(2.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.25F), AnimationChannel.Interpolations.CATMULLROM),
             new Keyframe(2.22F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
             new Keyframe(4.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
         .build();
@@ -34,12 +34,12 @@ public final class WhisperHoleAnimations {
             new Keyframe(2.0F, KeyframeAnimations.scaleVec(1.0F, 1.0F, 1.0F), AnimationChannel.Interpolations.LINEAR)))
         .addAnimation("eye", new AnimationChannel(AnimationChannel.Targets.POSITION,
             new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(0.55F, KeyframeAnimations.posVec(0.1F, 0.0F, -0.62F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.62F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.24F, KeyframeAnimations.posVec(-0.38F, 0.0F, -0.62F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.45F, KeyframeAnimations.posVec(-0.38F, 0.0F, -0.62F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.62F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.62F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(2.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.62F), AnimationChannel.Interpolations.CATMULLROM)))
+            new Keyframe(0.55F, KeyframeAnimations.posVec(0.1F, 0.0F, -0.38F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.38F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(1.24F, KeyframeAnimations.posVec(-0.38F, 0.0F, -0.38F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(1.45F, KeyframeAnimations.posVec(-0.38F, 0.0F, -0.38F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(1.62F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.38F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(2.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.38F), AnimationChannel.Interpolations.CATMULLROM)))
         .build();
 
     public static final AnimationDefinition TONGUE = AnimationDefinition.Builder.withLength(2.5F)
@@ -98,11 +98,22 @@ public final class WhisperHoleAnimations {
             new Keyframe(2.03F, KeyframeAnimations.posVec(0.0F, 0.0F, -2.75F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(2.38F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.005F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(2.5F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.005F), AnimationChannel.Interpolations.LINEAR)))
+        .addAnimation("grip", new AnimationChannel(AnimationChannel.Targets.POSITION,
+            new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.005F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(0.2F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.005F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(0.57F, KeyframeAnimations.posVec(0.0F, 0.0F, -3.15F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(0.95F, KeyframeAnimations.posVec(0.0F, 0.0F, -4.1F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(1.26F, KeyframeAnimations.posVec(0.0F, 0.0F, -3.7F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(1.57F, KeyframeAnimations.posVec(0.0F, 0.0F, -5.0F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(1.68F, KeyframeAnimations.posVec(0.0F, 0.0F, -5.0F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(2.03F, KeyframeAnimations.posVec(0.0F, 0.0F, -2.75F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(2.38F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.005F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(2.5F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.005F), AnimationChannel.Interpolations.LINEAR)))
         .addAnimation("tongue", new AnimationChannel(AnimationChannel.Targets.POSITION,
             new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(0.2F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.68F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.31F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.68F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.25F), AnimationChannel.Interpolations.LINEAR),
+            new Keyframe(2.31F, KeyframeAnimations.posVec(0.0F, 0.0F, -0.25F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(2.38F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
             new Keyframe(2.5F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR)))
         .addAnimation("hinge", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -122,28 +133,5 @@ public final class WhisperHoleAnimations {
             new Keyframe(1.68F, KeyframeAnimations.degreeVec(-14.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
             new Keyframe(2.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
             new Keyframe(2.5F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
-        .addAnimation("key", new AnimationChannel(AnimationChannel.Targets.SCALE,
-            new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.0F, 1.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(1.04F, KeyframeAnimations.scaleVec(1.0F, 1.0F, 1.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(1.28F, KeyframeAnimations.scaleVec(1.999F, 1.999F, 1.999F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.12F, KeyframeAnimations.scaleVec(1.999F, 1.999F, 1.999F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.37F, KeyframeAnimations.scaleVec(1.0F, 1.0F, 1.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.5F, KeyframeAnimations.scaleVec(1.0F, 1.0F, 1.0F), AnimationChannel.Interpolations.LINEAR)))
-        .addAnimation("key", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, 4.0F, -14.13F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(1.04F, KeyframeAnimations.posVec(0.0F, 4.0F, -14.13F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(1.47F, KeyframeAnimations.posVec(0.0F, 0.0F, -14.13F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(1.68F, KeyframeAnimations.posVec(0.0F, 0.45F, -14.13F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.03F, KeyframeAnimations.posVec(0.0F, 0.0F, -7.53F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.38F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
-            new Keyframe(2.5F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR)))
-        .addAnimation("key", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.28F, KeyframeAnimations.degreeVec(0.0F, 0.0F, -18.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.57F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(1.8F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, 19.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(2.13F, KeyframeAnimations.degreeVec(-23.0F, 0.0F, -12.0F), AnimationChannel.Interpolations.CATMULLROM),
-            new Keyframe(2.38F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
         .build();
 }
