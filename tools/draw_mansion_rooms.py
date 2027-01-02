@@ -40,9 +40,9 @@ def room(name):
         put(x, bottom, z, 'lantern[hanging=true]')
 
     # Unbroken outer shell. Keep the border identical on every rotation.
-    floor = dict(hall='spruce_planks', store='oak_planks', forge='polished_basalt',
+    floor = dict(hall='oak_planks', store='mud_bricks', forge='blackstone',
                  library='dark_oak_planks', garden='moss_block', rain='prismarine',
-                 upside_down='birch_planks')[name]
+                 upside_down='moss_block')[name]
     for x in range(17):
         for z in range(17):
             d = min(x, z, 16-x, 16-z)
@@ -55,9 +55,13 @@ def room(name):
                 continue
             tile = floor
             if name == 'forge':
-                tile = rng.choice(['deepslate_tiles', 'polished_deepslate', floor])
+                tile = 'polished_blackstone' if x % 4 == 0 or z % 4 == 0 else floor
             if name == 'garden' and (abs(x-8)<2 or abs(z-8)<2):
                 tile = rng.choice(['packed_mud', 'mud_bricks'])
+            if name == 'hall' and x in (5, 11):
+                tile = 'dark_oak_planks'
+            if name == 'store' and (x == 8 or z == 8):
+                tile = 'packed_mud'
             if d == 1:
                 tile = 'polished_andesite'
             put(x, 0, z, tile)
@@ -66,12 +70,21 @@ def room(name):
                 put(x, 10, z, 'sea_lantern')
                 put(x, 9, z, 'light_blue_stained_glass')
             elif name == 'hall':
-                # Stepped stone vault with two intersecting timber ribs.
-                h = min(10, 5+d)
-                column(x, z, h, 10, 'tuff_bricks')
+                h = min(10, 7 + d)
+                column(x, z, h, 10, 'oak_planks')
                 if x in (5, 11) or z in (5, 11):
                     put(x, h-1, z, 'dark_oak_planks')
-            elif name not in ('rain', 'upside_down'):
+            elif name == 'store':
+                # A shallow barrel vault, reinforced with transverse arches.
+                h = min(7, 4 + min(x, 16-x))
+                column(x, z, h, 10, 'dripstone_block')
+                if z in (5, 11):
+                    put(x, h-1, z, 'polished_granite')
+            elif name == 'forge':
+                column(x, z, 9, 10, 'polished_blackstone_bricks')
+                if x in (4, 12) or z in (4, 12):
+                    put(x, 8, z, 'polished_basalt[axis=x]')
+            elif name == 'library':
                 put(x, 9, z, 'spruce_planks')
                 put(x, 8, z, 'dark_oak_planks' if x in (4, 12) else 'spruce_planks')
                 if z in (4, 12):
@@ -88,27 +101,56 @@ def room(name):
             put(x, 5, 1, 'polished_tuff', q)
             put(x, 2, 2, f'wall_torch[facing={facing}]', q)
         put(8, 6, 1, 'chiseled_tuff', q)
-        if name in ('store', 'forge', 'library', 'garden'):
+        # Lining stops at the jambs. Neighbours still share the same shell.
+        if name in ('hall', 'forge', 'store'):
+            for x in range(1, 16):
+                for y in range(1, 9):
+                    if 6 <= x <= 10 and y <= 6:
+                        if y < 6 or x == 8:
+                            continue
+                    if name == 'hall':
+                        material = 'stripped_oak_log' if x % 3 else 'dark_oak_log'
+                        if y in (1, 4, 7):
+                            material = 'stripped_dark_oak_log[axis=x]'
+                    elif name == 'forge':
+                        material = 'polished_basalt' if x % 4 == 1 else 'blackstone'
+                        if y == 4:
+                            material = 'polished_blackstone_bricks'
+                    else:
+                        material = rng.choice(['granite', 'dripstone_block', 'dripstone_block'])
+                    put(x, y, 1, material, q)
+        if name in ('forge', 'library', 'garden'):
             pendant(*turn(4, 4, q), 5, 9 if name == 'garden' else 7)
 
-    def hearth(q, industrial=False):
-        brick = 'deepslate_bricks' if industrial else 'bricks'
-        for x in range(1, 6):
-            column(x, 1, 1, 4, brick, q)
-            put(x, 0, 3, 'polished_blackstone' if industrial else 'bricks', q)
-            put(x, 3, 2, brick, q)
-            put(x, 4, 2, 'polished_andesite', q)
-            if x in (1, 5):
-                column(x, 2, 1, 2, brick, q)
-            else:
-                column(x, 1, 5, 7 if industrial else 5, brick, q)
-                put(x, 1, 2, 'campfire[lit=true]', q)
-                if industrial:
-                    put(x, 2, 2, 'iron_bars[east=true,west=true]', q)
-        put(3, 5, 2, 'lantern', q)
-
     if name == 'hall':
-        hearth(0)
+        for x in range(1, 6):
+            column(x, 1, 1, 5, 'bricks')
+            put(x, 0, 3, 'bricks')
+            put(x, 3, 2, 'bricks')
+            put(x, 4, 2, 'polished_andesite')
+            if x in (1, 5):
+                column(x, 2, 1, 2, 'bricks')
+            else:
+                put(x, 1, 2, 'campfire[lit=true]')
+        put(3, 5, 2, 'lantern')
+        # East gallery, with a break in the rail for the ladder.
+        for z in range(3, 14):
+            for x in (13, 14):
+                put(x, 5, z, 'dark_oak_planks')
+                if z in (3, 13) or (x == 13 and z != 11):
+                    links = []
+                    if x == 13 and z not in (3, 12):
+                        links.append('north=true')
+                    if x == 13 and z not in (10, 13):
+                        links.append('south=true')
+                    if z in (3, 13):
+                        links.append('east=true' if x == 13 else 'west=true')
+                    put(x, 6, z, 'oak_fence[' + ','.join(links) + ']')
+            if z in (4, 12):
+                column(13, z, 1, 4, 'dark_oak_log')
+                put(13, 7, z, 'lantern')
+        column(13, 11, 1, 4, 'stripped_oak_log')
+        column(12, 11, 1, 5, 'ladder[facing=west]')
         for x in (5, 11):
             for z in (5, 11):
                 pendant(x, z, 5, 9)
@@ -128,6 +170,13 @@ def room(name):
         put(12, 2, 3, 'lantern')
     elif name == 'store':
         for q in range(4):
+            pendant(*turn(5, 5, q), 4, 6)
+            # Cured joints on the rafters, with pale bone tips.
+            for x in ((2, 3) if q % 2 else (2,)):
+                put(x, 6, 4, 'iron_chain', q)
+                put(x, 5, 4, 'red_nether_brick_wall', q)
+                put(x, 4, 4, 'red_terracotta', q)
+                put(x, 3, 4, 'end_rod[facing=down]', q)
             for x in range(1, 6):
                 height = rng.randrange(2, 5)
                 column(x, 1, 1, height, f'barrel[facing={DIRECTIONS[q]}]', q)
@@ -138,15 +187,26 @@ def room(name):
             put(2, 1, 3, 'composter[level=3]', q)
             put(3, 1, 2, 'crafting_table', q)
     elif name == 'forge':
-        hearth(0, True)
-        hearth(2, True)
-        for q in (1, 3):
-            for x in range(2, 6):
-                put(x, 1, 1, f'blast_furnace[facing={DIRECTIONS[q]}]', q)
-                put(x, 2, 1, 'cut_copper', q)
+        # Copper lip, stepped smoke hood and a basalt flue.
+        for x in range(1, 6):
+            for z in (2, 3):
+                put(x, 3, z, 'cut_copper')
+                put(x, 4, z, 'polished_blackstone_bricks')
+            if x in (1, 5):
+                column(x, 2, 1, 2, 'polished_basalt')
+            else:
+                put(x, 1, 2, 'polished_blackstone_bricks')
+                put(x, 2, 2, 'blast_furnace[facing=south,lit=true]')
+                put(x, 5, 2, 'blackstone')
+        column(3, 2, 6, 8, 'polished_basalt')
+        for x in range(10, 14):
+            for z in range(6, 10):
+                put(x, 0, z, 'shroomlight' if (x+z) % 3 == 0 else 'magma_block')
+                put(x, 1, z, 'copper_grate')
+        for q in range(4):
             put(4, 1, 4, 'anvil', q)
-            put(3, 1, 3, 'water_cauldron[level=3]', q)
-            put(5, 1, 3, 'smithing_table', q)
+            put(2, 1, 5, 'water_cauldron[level=3]', q)
+            put(5, 1, 4, 'smithing_table', q)
     elif name == 'library':
         for q in range(4):
             for x in range(1, 6):
@@ -186,22 +246,67 @@ def room(name):
         for q in range(4):
             pendant(*turn(3, 3, q), 4, 10)
     else:
+        # A cross of garden paths beneath the reflected parlour.
+        for x in range(1, 16):
+            for z in range(1, 16):
+                if abs(x-8) <= 1 or abs(z-8) <= 1:
+                    put(x, 0, z, rng.choice(['andesite', 'packed_mud', 'mud_bricks']))
+                column(x, z, 9, 10, 'spruce_planks')
+                if 4 <= x <= 12 and 4 <= z <= 12:
+                    edge = min(x, z, 16-x, 16-z)
+                    put(x, 9, z, ['red_wool', 'yellow_wool', 'red_wool'][min(2, edge-4)])
+                if x in (2, 14) and 4 <= z <= 12:
+                    put(x, 9, z, 'green_wool')
         for q in range(4):
             for x in range(2, 6):
-                column(x, 1, 7, 9, 'bookshelf', q)
-                put(x, 9, 4, 'spruce_stairs[half=top,facing='+DIRECTIONS[q]+']', q)
-            for x in (6, 10):
-                put(x, 9, 6, 'dark_oak_planks', q)
-                put(x, 8, 6, 'dark_oak_fence', q)
-            put(4, 1, 4, 'iron_chain[axis=y]', q)
-            put(4, 2, 4, 'lantern', q)
+                column(1, x, 6, 8, 'bookshelf', q)
+                put(x, 1, 1, 'flowering_azalea_leaves[persistent=true]', q)
+            put(6, 1, 3, 'dark_oak_fence', q)
+            put(6, 2, 3, 'lantern', q)
+            # Four upright chandeliers with branching arms.
+            column(5, 5, 1, 4, 'iron_chain', q)
+            put(5, 3, 5, 'gold_block', q)
+            put(5, 5, 5, 'lantern', q)
+            for x, z in ((4, 5), (6, 5), (5, 4), (5, 6)):
+                toward = {(4, 5): 3, (6, 5): 1, (5, 4): 0, (5, 6): 2}
+                side = DIRECTIONS[(toward[x, z] + q) % 4]
+                put(x, 3, z, f'dark_oak_fence[{side}=true]', q)
+                put(x, 4, z, 'lantern', q)
+        # The mantel faces down. A bank of coals stays in the firebox.
+        for x in range(1, 6):
+            column(x, 1, 5, 8, 'bricks')
+            put(x, 5, 2, 'dark_oak_planks')
+            if x in (1, 5):
+                column(x, 2, 6, 8, 'bricks')
+            else:
+                put(x, 8, 2, 'shroomlight')
+                put(x, 7, 2, 'magma_block')
         for x in range(6, 11):
-            for z in range(6, 11):
-                put(x, 7, z, 'oak_planks')
-        put(8, 6, 8, 'lantern[hanging=true]')
-        for y in range(1, 5):
-            put(8, y, 8, 'iron_chain[axis=y]')
-        put(8, 5, 8, 'lantern')
+            for z in range(6, 9):
+                put(x, 6, z, 'oak_slab[type=top]')
+                if x in (6, 10) and z in (6, 8):
+                    column(x, z, 7, 8, 'dark_oak_fence')
+        put(8, 6, 7, 'oak_planks')
+        put(8, 5, 7, 'lantern[hanging=true]')
+        for x in range(6, 11):
+            put(x, 8, 10, 'spruce_stairs[half=top,facing=south]')
+            put(x, 7, 11, 'red_wool')
+            put(x, 8, 11, 'red_wool')
+        for x in (5, 11):
+            column(x, 10, 7, 8, 'spruce_planks')
+
+    # Light boxes stay inside the shared wall. Each pair has its own sky.
+    skies = dict(hall=('orange', 'cyan'), store=('yellow', 'lime'),
+                 forge=('red', 'blue'), garden=('pink', 'yellow'),
+                 library=('purple', 'orange'), rain=('cyan', 'magenta'),
+                 upside_down=('lime', 'pink'))
+    low = 4 if name == 'store' else 6
+    starts = (5, 10) if name == 'upside_down' else (4, 11)
+    for start, color in zip(starts, skies[name]):
+        for x in (start, start+1):
+            for y in (low, low+1):
+                put(x, y, 1, 'sea_lantern')
+                put(x, y, 2, color+'_stained_glass')
 
     palette = sorted(set(blocks.values()))
     return dict(palette=['minecraft:'+s for s in palette],
