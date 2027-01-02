@@ -101,6 +101,22 @@ public final class RingingShard extends RelicItem implements RelicItem.Power {
         return e.isInvisible() || e.hasEffect(MobEffects.INVISIBILITY);
     }
 
+    /** Film helper: the shard on, a zombie coming, and a pig made invisible off to the side. */
+    public static void film(ServerPlayer p) {
+        forget(p);
+        Relics.putOn(p, new ItemStack(Relics.RINGING_SHARD.get()));
+        ServerLevel level = p.level();
+        var look = p.getLookAngle().multiply(1, 0, 1).normalize();
+        var z = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        z.snapTo(p.getX() + look.x * 4, p.getY(), p.getZ() + look.z * 4, p.getYRot() + 180, 0);
+        z.setTarget(p);
+        level.addFreshEntity(z);
+        var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        pig.snapTo(p.getX() + look.x * 7 - look.z * 2, p.getY(), p.getZ() + look.z * 7 + look.x * 2, 0, 0);
+        pig.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 60, 0, false, false));
+        level.addFreshEntity(pig);
+    }
+
     public static void tickForTests(ServerPlayer p) {
         tick(p);
     }

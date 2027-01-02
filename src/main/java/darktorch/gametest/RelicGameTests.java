@@ -1152,20 +1152,26 @@ final class RelicGameTests {
         hid.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 200));
         var plain = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(4, 1, 3));
         check(helper, darktorch.relic.RingingShard.ready(p), "ready");
+        p.setInvulnerableTime(0);
         p.hurtServer(level, level.damageSources().mobAttack(z), 4);
         check(helper, p.getHealth() == p.getMaxHealth(), "it stops one whole blow: " + p.getHealth());
         check(helper, hid.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING) && !plain.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "and shows what's hidden near, only that");
         check(helper, !darktorch.relic.RingingShard.ready(p), "then it's dull");
+        p.setInvulnerableTime(0);
         p.hurtServer(level, level.damageSources().mobAttack(z), 2);
         check(helper, p.getHealth() < p.getMaxHealth(), "dull, the next blow lands");
         p.setHealth(p.getMaxHealth());
         darktorch.relic.RingingShard.forget(p);
-        p.hurtServer(level, level.damageSources().onFire(), 1);
-        check(helper, p.getHealth() < p.getMaxHealth() && darktorch.relic.RingingShard.ready(p), "fire neither spends it nor is stopped");
+        p.setInvulnerableTime(0);
+        var ds = level.damageSources();
+        check(helper, !darktorch.relic.RingingShard.stops(ds.onFire()) && !darktorch.relic.RingingShard.stops(ds.inFire()) && !darktorch.relic.RingingShard.stops(ds.fall()) && !darktorch.relic.RingingShard.stops(ds.magic()) && !darktorch.relic.RingingShard.stops(ds.fellOutOfWorld()), "fire, poison, falls and the void aren't blows it stops");
+        p.hurtServer(level, ds.fall(), 4);
+        check(helper, p.getHealth() < p.getMaxHealth() && darktorch.relic.RingingShard.ready(p), "a fall neither spends it nor is stopped: " + p.getHealth());
         p.setHealth(p.getMaxHealth());
         // Rung true: its key just before the blow, back in 45 seconds, not 90.
         ((darktorch.relic.RingingShard) Relics.RINGING_SHARD.get()).power(p, ItemStack.EMPTY);
         long now = level.getGameTime();
+        p.setInvulnerableTime(0);
         p.hurtServer(level, level.damageSources().mobAttack(z), 4);
         long dull = p.getPersistentData().getLongOr("darktorch_shard_dull", 0) - now;
         check(helper, p.getHealth() == p.getMaxHealth() && dull <= darktorch.relic.RingingShard.TRUE && dull > darktorch.relic.RingingShard.TRUE - 5, "rung true, back in 45 seconds: " + dull);
