@@ -47,21 +47,6 @@ def palm(w, arm, mat, drop=.12):
          over=(0, 1, 0))
 
 
-# The Cestus. The last turn crosses the first under the lead bosses.
-w = Worn('cestus_of_eryx', 61)
-ox = hexes('381911 632f1a 944924 c0733d e5a76b')
-def rawhide(s):
-    return ox[(2, 3, 1, 2, 0, 3, 2, 1)[s.y]]
-lead = bevel(hexes('373239 655c58 908780 bdb6a7 e3dac5'))
-for arm, sign in ARMS:
-    wrap(w, arm, 6.15, 8, rawhide, .25, .85)
-    for i, angle in enumerate((21, -24)):
-        w.on(arm, (sign, 7.67, -2.36 - i*.24), (-4, -1, -.65, 8, 2, 1, bevel(ox)),
-             rot=(0, 0, sign*angle), over=(0, .85, -1))
-    w.on(arm, (sign, 9.39, -2.46), (-4.5, -1, -.5, 9, 2, 1, bevel(ox)), *[
-        (i*2.2 - 4.3, -1.35, -1.45, 2, 2, 2, lead, {'grow': -.14})
-        for i in range(4)], over=(0, .85, -1))
-
 # The Cupped Hand. A curling waterline and a branching fault in the crust.
 LAST = {'': None, '/water': hexes('113857 166590 269bc2 75d9ed d6ffff'),
         '/lava': hexes('260f11 57190e b62c0b ff6818 ffd564'),

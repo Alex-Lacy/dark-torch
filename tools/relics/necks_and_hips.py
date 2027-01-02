@@ -313,39 +313,6 @@ w.paint('p0', 5, 'front', 0, 0, ['.a...h.', '.a.h..s', '.a..sh.', '..shssh', '.s
         dict(zip('ahs', hexes('aecfdc f6fcff 879bae'))))
 w.paint('p0', 7, 'front', 0, 1, ['###', '##.'], {'#': (84, 60, 41)})
 
-# The Iron Road: paired rails with timber ties and copper clips.
-w = Worn('iron_road', 18)
-timber = rounded(hexes('502c1c 784120 a96937 e1a45b'))
-def rails(s):
-    if s.y in (0, 3):
-        return STEEL[1 if s.x % 8 == 7 else 4 if s.y == 0 else 3]
-    return (119, 66, 34) if s.x % 4 < 2 else None
-
-wrap(w, 9.3, 4, rails)
-for z in (-1, 1):
-    w.on('body', (0, 9, 2.6*z),
-         *[(x, 0, -.5, 2, 5, 1, timber) for x in (-7, -3, 1, 5)],
-         *[(-8, y, -.8 if z < 0 else -.2, 16, 1, 1, rounded(STEEL)) for y in (.6, 3.5)],
-         over=(0, 0, z))
-    for i in (4, 5):
-        w.paint(f'p{len(w.pieces)-1}', i, 'front' if z < 0 else 'back', 0, 0,
-                ['.c...c.dd.c...c.'], {'c': (229, 150, 66), 'd': STEEL[1]})
-
-# Two staggered courses, alternating open and edge-on links.
-w = Worn('golden_chain', 19)
-def links(s):
-    row, y = divmod(s.y, 3)
-    x = (s.x + row * 2) % 4
-    if y == 1:
-        return None if x == 1 else GOLD[3 if x == 3 else 1]
-    return None if x == 3 else GOLD[(3 if x == 0 else 2) - y // 2]
-
-wrap(w, 8.8, 6, links)
-loop = vane(['hhh', 'g.g', 'ggd'], dict(zip('hgd', GOLD[3:0:-1])))
-w.on('body', (2.6, 11.45, -2.85),
-     (-1.5, 0, -.5, 3, 3, 1, loop), (-.5, 2, -.9, 1, 3, 2, rounded(GOLD)),
-     (-1.5, 4.1, -.5, 3, 3, 1, loop), over=OVER, sway=5, rot=(-9, 0, -9))
-
 # Saturn's Hourglass: lead at both ends, and pale sand still running, on the left of the belt.
 w = Worn('saturns_hourglass', 40)
 LEAD = hexes('252d38 3d4858 5c6a7c 8494a6')
