@@ -37,9 +37,9 @@ def plumage(eye, bone):
     return paint
 
 
-def quill(width, length, eye=0, depth=1, bone=False):
-    return (-width/2, -1, -depth/2, width, length, depth, plumage(eye, bone),
-            {'share': (width, length, eye, depth, bone)})
+def quill(width, length, eye=0, depth=1, bone=False, *, grow=0, offset=0):
+    return (-width/2, -1, offset-depth/2, width, length, depth, plumage(eye, bone),
+            {'share': (width, length, eye, depth, bone), 'grow': grow})
 
 
 def flight(state, down):
@@ -66,14 +66,18 @@ def flight(state, down):
         # A crook round each temple carries both the crest and the crossing brow.
         temple = joint(None, (3.6, -2, 2.6), -141, quill(7, 12, 3, 3, True), head=True)
         bridge = joint(temple, (0, 5.4, 0), 141, quill(7, 18, 5, 3, True), -90, True)
-        crown = joint(bridge, (0, 7.8, 0), 0, quill(7, 9, 2, 2, True), 90, True)
-        for i, angle in enumerate((-119, -139, -158, -177)):
-            joint(crown, (0, 0, .68-i*.32), angle, quill(7, 30 if i < 2 else 22), -44+i*6, True)
-        joint(crown, (0, -.65, -.52+side*.34), 103, quill(5, 25), head=True)
+        crown = joint(bridge, (0, 7.8, 0), 0, quill(7, 9, 2, 2, True, grow=-.3), 90, True)
+        # Fan towards the centre. Stagger the two long tips where they cross.
+        for i, (angle, lift, width, length) in enumerate((
+                (-160, -32, 7, 22), (179, -38, 7, 30),
+                (157, -43, 11, 30), (132, -46+side*4, 11, 38))):
+            joint(crown, (0, 0, .62-i*.34), angle, quill(width, length), lift, True)
+        joint(crown, (0, -.65, -.52+side*.34), 103, quill(5, 25), 3, True)
 
         # The tail opens outside the calves and closes again past the soles.
         hip = joint(None, (1.4, 8, 2.85), -31, quill(9, 26, 6, 3, True), 6)
-        heel = joint(hip, (0, 12, 0), 51, quill(7, 14, 4, 3, True))
+        # Centre the cover on its staggered fan without moving the feather pivots.
+        heel = joint(hip, (0, 12, 0), 51, quill(7, 14, 4, 3, True, grow=.28, offset=side*.72))
         for i, angle in enumerate((-49, -32, -14, 4, 24, 45)):
             joint(heel, (0, 4, .81-i*.32+side*.36), angle, quill(7, 30 if i < 4 else 36))
 
