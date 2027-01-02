@@ -1104,6 +1104,9 @@ public final class Watcher extends Fight<Watcher.Act> {
         level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.4, at.z, new ItemStack(AbyssBlocks.OBOL.get(), ticks("obols", 6))));
         // Nothing yet but what's put in its table.
         spills(level, "watcher", at.add(0, 0.4, 0), 1);
+        // The Ringing Shard, certain and once for each player (relics/round-2027-01-02-a.md).
+        for (ServerPlayer f : fighters(level))
+            if (OncePerPlayer.gives(f, "ringing_shard")) level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.5, at.z, new ItemStack(darktorch.relic.Relics.RINGING_SHARD.get())));
         if (p != null) {
             SeatedCast.put(level, seat().add(0, 0.5, 0), p);
             // So that they look round and see who's there.
