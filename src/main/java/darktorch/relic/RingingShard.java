@@ -45,7 +45,20 @@ public final class RingingShard extends RelicItem implements RelicItem.Power {
     }
 
     static void dull(ServerPlayer p, int ticks) {
-        p.getPersistentData().putLong(DULL_UNTIL, p.level().getGameTime() + ticks);
+        long until = p.level().getGameTime() + ticks;
+        p.getPersistentData().putLong(DULL_UNTIL, until);
+        mark(p, until);
+    }
+
+    /** The worn shard carries its dull time too, so everyone's client can draw it dull. 0 clears it. */
+    private static void mark(ServerPlayer p, long until) {
+        var places = Relics.places(p);
+        for (int i = 0; i < places.size(); i++) if (places.get(i).is(Relics.RINGING_SHARD.get())) {
+            var shard = places.get(i).copy();
+            if (until > 0) shard.set(Relics.RESTS_UNTIL.get(), until);
+            else shard.remove(Relics.RESTS_UNTIL.get());
+            Relics.put(p, i, shard);
+        }
     }
 
     /** Its key, just before a blow: rings true if a blow comes within half a second; if none does, it's dull for 20. */
@@ -122,6 +135,7 @@ public final class RingingShard extends RelicItem implements RelicItem.Power {
     }
 
     public static void forget(ServerPlayer p) {
+        mark(p, 0);
         p.getPersistentData().remove(DULL_UNTIL);
         p.getPersistentData().remove(PRESSED);
     }
