@@ -47,6 +47,8 @@ public final class ChesedStorms {
     static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, DarkTorchMod.MODID);
     /** The lightning's hold on you: wings and elytra lock shut. */
     public static final DeferredHolder<MobEffect, MobEffect> SHOCKED = EFFECTS.register("shocked", () -> new Plain(MobEffectCategory.HARMFUL, 0xBFE6FF));
+    /** What Binah's angel lays on you: no jumping, and no wings (the wings are {@link darktorch.warden.Grounding}'s business). */
+    public static final DeferredHolder<MobEffect, MobEffect> WEIGHED = EFFECTS.register("weighed", () -> new Plain(MobEffectCategory.HARMFUL, 0xF2EDD9).addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH, DarkTorchMod.id("weighed"), -1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     /** Shown while Chesed has no second mercy for you yet. */
     public static final DeferredHolder<MobEffect, MobEffect> MERCY_SPENT = EFFECTS.register("mercy_spent", () -> new Plain(MobEffectCategory.NEUTRAL, 0x4C6C9A));
 

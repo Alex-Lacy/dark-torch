@@ -66,6 +66,7 @@ public final class AbyssSpawner {
             int floor = pos.getY() - 34;
             while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
             if (pos.getY() <= floor || !clear(map, pos)) continue;
+            if (FloorAngels.come(level, pos.immutable(), r)) return;
             if (binah) {
                 if (BinahMobs.spawn(level, pos.immutable(), r, room, country(map, slab, pos))) return;
                 continue;

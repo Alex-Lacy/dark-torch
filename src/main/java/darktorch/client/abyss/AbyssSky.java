@@ -75,6 +75,7 @@ public final class AbyssSky {
             });
             return;
         }
+        if (slab != AbyssMap.CHOKMAH && darktorch.abyss.mob.FloorAngels.own(slab) != null) event.getSubmitNodeCollector().order(1).submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> wheels(pose, out, mc, cam, veil));
         if (slab == AbyssMap.BINAH) {
             look(map, slab, v);
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
@@ -140,16 +141,21 @@ public final class AbyssSky {
         event.getSubmitNodeCollector().order(1).submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
             for (AbyssMap.Star s : stars) if (!StarSky.glow(pose, out, map, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil)) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
             camps(pose, out, v, veil);
-            float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            for (var e : mc.level.entitiesForRendering()) {
-                if (!(e instanceof darktorch.abyss.mob.LesserOphan o) || !o.isAlive()) continue;
-                Vec3 p = o.getPosition(part).add(0, o.getBbHeight() / 2, 0).subtract(cam);
-                int c = o.colour();
-                halo(pose, out, p.x, p.y, p.z, o.acting() ? 2.6 : 1.8, c >> 16 & 255, c >> 8 & 255, c & 255, (o.acting() ? 0.5f : 0.28f) * veil);
-            }
+            wheels(pose, out, mc, cam, veil);
             firmament(pose, out, veil);
             falling(pose, out, time, veil);
         });
+    }
+
+    /** The light round every lesser Ophan, in its own colour. */
+    private static void wheels(PoseStack.Pose pose, VertexConsumer out, Minecraft mc, Vec3 cam, float veil) {
+        float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        for (var e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof darktorch.abyss.mob.LesserOphan o) || !o.isAlive()) continue;
+            Vec3 p = o.getPosition(part).add(0, o.getBbHeight() / 2, 0).subtract(cam);
+            int c = o.colour();
+            halo(pose, out, p.x, p.y, p.z, o.acting() ? 2.6 : 1.8, c >> 16 & 255, c >> 8 & 255, c & 255, (o.acting() ? 0.5f : 0.28f) * veil);
+        }
     }
 
     /** The mouth of the well somebody fell down, small and round like a Moon, and smaller. */

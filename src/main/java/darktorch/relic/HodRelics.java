@@ -216,7 +216,11 @@ public final class HodRelics {
 
     /** Striking anything puts the finger out. */
     static void struckPutsOut(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Player p && glory(p)) p.getPersistentData().remove(GLORY);
+        if (event.getSource().getEntity() instanceof Player p && glory(p)) {
+            p.getPersistentData().remove(GLORY);
+            // Tell the clients too, or its flame burns on where they can see it.
+            RelicShow.on(p, RelicShow.Kind.GLORY, 0);
+        }
     }
 
     // ---- Red Tape ----

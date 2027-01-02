@@ -84,6 +84,7 @@
  "block.darktorch.candle_cage": "Candle Cage",
  "block.darktorch.card_drawers": "Card Drawers",
  "block.darktorch.carried_light": "Light",
+ "block.darktorch.snuffed": "Light",
  "block.darktorch.carved_heartwood": "Carved Heartwood",
  "block.darktorch.charred_hallwood": "Charred Hallwood",
  "block.darktorch.charred_shelf": "Charred Shelf",
@@ -573,6 +574,7 @@
  "effect.darktorch.sapped": "Sapped",
  "effect.darktorch.shocked": "Shocked",
  "effect.darktorch.webbed": "Webbed",
+ "effect.darktorch.weighed": "Weighed Down",
  "effect.darktorch.winded": "Winded",
  "effect.darktorch.wrath": "Wrath",
  "entity.darktorch.accuser": "The Accuser",
@@ -1799,5 +1801,8 @@
  "relic.darktorch.whole_armour.one_of_six": "One of six. With all of them, sneak and raise the Sword. Worn together: %s of 5.",
  "relic.darktorch.whole_armour.ready": "They glow together.",
  "relic.darktorch.whole_armour.cold": "Cold: its power comes back in %s min.",
- "relic.darktorch.whole_armour.set_cold": "The set can't be lit again for %s min."
+ "relic.darktorch.whole_armour.set_cold": "The set can't be lit again for %s min.",
+ "item.darktorch.sewn_lid": "Sewn Lid",
+ "item.darktorch.sewn_lid.does": "Carried, no eye opens on you.",
+ "item.darktorch.manna.does": "Eases a curse you already carry: halves what is left of the ascent curse, and keeps the eyes' glare off for 20 minutes."
 }

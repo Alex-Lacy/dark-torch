@@ -287,6 +287,21 @@ public final class Bodies {
         if (b.does == Does.WALKS && (now + m.getId()) % 20 == 0) follow(level, m, b);
     }
 
+    /** Whether one is lying dead here that could be called up now: not at a lamp or in the Queen's garden. */
+    public static boolean sleeps(ServerLevel level, Mob m) {
+        return fair(m) && of(m).does == Does.LIES && !Netzach.quiet(level, m.position());
+    }
+
+    /** Calls one up before its time. It costs it nothing: it gets up as often afterwards as it would have. There are never more after somebody than there may be. */
+    public static boolean wake(ServerLevel level, Mob m) {
+        if (!sleeps(level, m)) return false;
+        Body b = of(m);
+        ServerPlayer p = killer(level, b);
+        if (p != null && following(level, p).size() >= ModConfigs.BODIES_FOLLOW_MOST.getAsInt()) return false;
+        rise(level, m, b);
+        return true;
+    }
+
     private static void rise(ServerLevel level, Mob m, Body b) {
         set(m, new Body(Does.RISES, level.getGameTime() + RISES, b.killer, b.ridden, b.risen));
         level.playSound(null, m.blockPosition(), SoundEvents.MUDDY_MANGROVE_ROOTS_BREAK, SoundSource.HOSTILE, 1, 0.5f);
